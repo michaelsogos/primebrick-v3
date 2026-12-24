@@ -766,9 +766,11 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     assert.strictEqual(await createCta.count(), 1, 'the ELT create CTA must exist');
     const ctaText = await createCta.innerText();
     assert.ok(/carica/i.test(ctaText), `the create CTA is the upload gesture — got "${ctaText}"`);
-    // the new-folder action is a meta-declared bulk custom action with
-    // requires_selection=false — visible in the default (bulk) toolbar mode
-    assert.strictEqual(await page.locator('[data-testid="bulk-custom-action-new_folder"]').count(), 1, 'the new-folder custom action must live in the ELT chrome');
+    // R10 retarget (measurement precision, never a weakening): the new-folder
+    // action migrated from the bulk bar to the first toolbar — the ratified
+    // entity-level channel. Same end-user truth: the gesture lives in the
+    // ELT chrome; the measurement point follows the ratified placement.
+    assert.strictEqual(await page.locator('[data-testid="entity-custom-action-new_folder"]').count(), 1, 'the new-folder custom action must live in the ELT chrome');
   });
 
   await test('T33: end-to-end — creating a folder through the ELT chrome makes it appear in the tree', async () => {
@@ -779,7 +781,7 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     await page.locator('[data-testid="tree-root-personal"] button').first().click();
     await ensureExpanded(page, 'tree-root-personal');
     await page.waitForTimeout(500);
-    await page.locator('[data-testid="bulk-custom-action-new_folder"]').click();
+    await page.locator('[data-testid="entity-custom-action-new_folder"]').first().click();
     await page.waitForSelector('[data-testid="explorer-new-folder-name"]', { timeout: 10_000 });
     await page.locator('[data-testid="explorer-new-folder-name"]').fill(NAME);
     await page.locator('[data-testid="explorer-new-folder-confirm"]').click();
@@ -883,7 +885,7 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     // 1. the chrome is alive — the creation gestures never die with the rows
     const createCta = page.locator('[data-testid="entity-create-cta"]');
     assert.ok(await createCta.count() > 0 && await createCta.isVisible(), 'the Carica create CTA must stay visible inside the empty folder');
-    const newFolder = page.locator('[data-testid="bulk-custom-action-new_folder"]');
+    const newFolder = page.locator('[data-testid="entity-custom-action-new_folder"]');
     assert.ok(await newFolder.count() > 0 && await newFolder.isVisible(), 'the Nuova cartella action must stay visible inside the empty folder');
     // 2. the machine canonical empty surface renders — the centered watermark
     //    icon inside the tbody (size-20 → at least 40px measured), never a
@@ -923,6 +925,45 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     assert.ok(box && box.width >= 40, `the canonical watermark must render in the zero-rows shared listing — measured ${box?.width}px`);
     const tbodyText = await page.locator('[data-testid="explorer-listing"] tbody').textContent();
     assert.ok((tbodyText ?? '').includes('Non è stato ancora condiviso'), `the shared empty copy must be the drive vocabulary — got: ${(tbodyText ?? '').slice(0, 120)}`);
+  });
+
+  await test('T39: the new-folder creation gesture lives in the FIRST toolbar — top-right next to Carica, never in the bulk bar (R10)', async () => {
+    // ratified verbatim 2026-12-24: "i meta devono disegnare in alto a destra
+    // prima toolbar, è già stato deciso" — the meta-declared entity-level
+    // actions render themselves in the first toolbar beside the create CTA;
+    // the bulk bar is for selection-scoped operations only. End-user truths:
+    // the Nuova cartella button exists in the chrome, sits on the SAME ROW
+    // as the Carica create CTA (geometric measurement, never DOM assumptions),
+    // and no longer exists anywhere as a bulk action.
+    await page.locator('[data-testid="tree-root-personal"] button').first().click();
+    await page.waitForTimeout(700);
+    const nf = page.locator('[data-testid="entity-custom-action-new_folder"]');
+    assert.strictEqual(await nf.count(), 1, 'the new-folder entity-level action must render exactly once in the ELT chrome');
+    assert.ok(await nf.first().isVisible(), 'the new-folder entity-level action must be visible');
+    const nfText = await nf.first().innerText();
+    assert.ok(/nuova cartella/i.test(nfText), `the entity-level action is the new-folder gesture — got "${nfText}"`);
+    // geometric truth: same row as the create CTA — the first toolbar is the
+    // only horizontal band where both live; the bulk bar is a separate row below
+    const createCta = page.locator('[data-testid="entity-create-cta"]');
+    assert.strictEqual(await createCta.count(), 1, 'the create CTA must exist for the geometric comparison');
+    const nfBox = await nf.first().boundingBox();
+    const ctaBox = await createCta.first().boundingBox();
+    assert.ok(nfBox && ctaBox, 'both buttons must have measurable geometry');
+    assert.ok(Math.abs(nfBox.y - ctaBox.y) <= 8, `new-folder must share the create-CTA row — measured y gap ${Math.abs(nfBox.y - ctaBox.y)}px (first toolbar vs bulk bar rows are ~40px apart)`);
+    // migration complete: zero residual bulk rendering of the same gesture
+    assert.strictEqual(await page.locator('[data-testid="bulk-custom-action-new_folder"]').count(), 0, 'the new-folder gesture must no longer render as a bulk action — one gesture, one place');
+  });
+
+  await test('T40: clicking the first-toolbar new-folder action opens the creation dialog (R10)', async () => {
+    // the gesture fires the same consumer creation flow as before — the move
+    // is chrome placement, never a semantic change
+    await page.locator('[data-testid="tree-root-personal"] button').first().click();
+    await page.waitForTimeout(700);
+    await page.locator('[data-testid="entity-custom-action-new_folder"]').first().click();
+    await page.waitForSelector('[data-testid="explorer-new-folder-name"]', { timeout: 10_000 });
+    // close without creating — T33 owns the end-to-end creation proof
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
   });
 
   await ctx.close();

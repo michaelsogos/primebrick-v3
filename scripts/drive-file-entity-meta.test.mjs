@@ -24,6 +24,11 @@
 import { mintEphemeralAdminActor, destroyEphemeralActor, loginActor } from './test-auth-actor.mjs';
 
 const BE_BASE = process.env.BE_BASE_URL ?? 'http://localhost:3001';
+// lane-instancing truth (R7.1f): the lane instance registers as avalon_drivex;
+// the spec targets the lane service when present, the shared code otherwise.
+// Empirical as of 2026-12-24: the lane service composes with an UNDERSCORE —
+// the sdk create-microservice lane suffix is `_${PRIMEBRICK_LANE}`.
+const SVC = process.env.AVALON_SVC ?? 'avalon_drivex';
 
 async function probe(path, token, method = 'GET') {
   const res = await fetch(`${BE_BASE}${path}`, {
@@ -47,7 +52,7 @@ try {
   const token = await loginActor({ username: actor.username, password: actor.password });
 
   // M1 — the entity exists and serves meta
-  const meta = await probe('/svc/avalon/api/v1/entities/file/meta', token);
+  const meta = await probe(`/svc/${SVC}/api/v1/entities/file/meta`, token);
   check('M1', meta.status === 200, `GET entities/file/meta → ${meta.status} (expect 200)`);
 
   if (meta.status === 200) {
@@ -76,12 +81,21 @@ try {
     check('M4', hasDownload,
       `row custom actions: [${names.join(', ')}] (expect download; share is dialog-flow — rewire slice)`);
 
+    // M6 — R10 channel truth at the HTTP boundary: new_folder synthesizes
+    // into entity_custom_actions (the first-toolbar channel), never in bulk
+    const entityCustom = m?.table?.entity_custom_actions ?? [];
+    const entityNames = entityCustom.map((a) => a.action_name);
+    const bulkCustom = m?.table?.bulk_custom_actions ?? [];
+    const bulkNames = bulkCustom.map((a) => a.action_name);
+    check('M6', entityNames.includes('new_folder') && !bulkNames.includes('new_folder'),
+      `entity custom actions: [${entityNames.join(', ')}], bulk: [${bulkNames.join(', ')}] (expect new_folder in entity, never bulk)`);
+
     // M5 — no plain CRUD list endpoint for the file entity
-    const list = await probe('/svc/avalon/api/v1/entities/file/list', token, 'POST');
+    const list = await probe(`/svc/${SVC}/api/v1/entities/file/list`, token, 'POST');
     check('M5', list.status === 404 || list.status === 405,
       `POST entities/file/list → ${list.status} (expect 404/405 — bytepath projection, never plain CRUD)`);
   } else {
-    for (const id of ['M2', 'M3', 'M4', 'M5']) check(id, false, 'skipped — meta endpoint not serving');
+    for (const id of ['M2', 'M3', 'M4', 'M6', 'M5']) check(id, false, 'skipped — meta endpoint not serving');
   }
 } finally {
   await destroyEphemeralActor(actor);

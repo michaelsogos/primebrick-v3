@@ -939,7 +939,7 @@ const args = rawArgs.filter((a) => !a.startsWith('--'));
 //     lands on the LANE gateway, which carries the rooted-identity gate
 //     and routes lane codes. Absent the lane gateway: machine 3001, the
 //     pre-lane behavior, byte-identical.
-//   VITE_PRIMEBRICK_LANE_SERVICES — the service-code rewrite map the FE
+//   PUBLIC_LANE_SERVICES — the service-code rewrite map the FE
 //     api client consumes, discovered from the lane containers actually
 //     running (`primebrick-<svc>-<lane>` up ⇒ `<svc>:<svc>_<lane>`). Never
 //     hand-maintained: start a lane instance, the map grows; stop it, the
@@ -962,7 +962,7 @@ function laneFeEnv() {
         map.push(`${m[1]}:${m[1]}_${LANE}`);
       }
     }
-    if (map.length) env.VITE_PRIMEBRICK_LANE_SERVICES = map.join(',');
+    if (map.length) env.PUBLIC_LANE_SERVICES = map.join(',');
   } catch { /* docker unreachable — lane env absent, pre-lane behavior */ }
   return env;
 }

@@ -1152,6 +1152,53 @@ F. sezione "Preferiti" stellina gialla + futura action FAVORITE STAR su file E f
 
 ### Ledger
 
+### R10 — slice CANALE TOOLBAR entity-actions: CHIUSA (2026-12-24) — 40/40 verde in sessione
+
+**RED onesto misurato**: esattamente T39/T40 rossi sul canale non implementato, 37/37 verità
+pregresse verdi (il terzo "fail" nel conteggio era la suite genitore che conta i figli rossi).
+
+**Catena implementata** (4 repo, branch feature/drive-explorer-r10):
+- core: `EntityCustomAction` + `entity_custom_actions` in TableMeta — il terzo asse di scope
+  della famiglia custom-action (row/bulk/entity), additivo
+- sdk: `placement: "entity"` nel vocabolario EntityOpCta + sintesi in entity_custom_actions
+  + validazione dead-CTA estesa al canale — regression net: test sintesi 16/16 verdi
+- macchina fe: props entityLevelCustomActions/Handlers (naming: entityCustomActions era già
+  il canale ROW — collisione evitata, ledgerato), dispatch consumer-first nel composable bulk
+  (endpoint dispatch identico al requires_selection=false path), rendering nella PRIMA toolbar
+  accanto al create CTA — chrome via actionChromeButtonProps con fallback outline (il create
+  resta il solo filled blu — gerarchia primaria preservata); testid entity-custom-action-<op>
+- adapter explorer: rewiring new_folder bulk→entity-level; avalon: placement "entity" su
+  files_create_folder — la dichiarazione esisteva già, è migrata di canale
+
+**Verde misurato**: ux-tree 40/40 (94s, lane backend); meta HTTP spec 6/6 con M6 nuova
+(entity:[new_folder], bulk:[] sul confine). Spec migration documentata: T32/T33/T37 ritarghettati
+al testid entity-custom-action — stessa verità end-user, nuovo punto di misura ratificato.
+Prova del 9: screenshot p9-r10-toolbar-zoom.png — [Nuova cartella][Carica] affiancati nella
+prima toolbar, outline quieto vs blu primario.
+
+**SCOPERTA MATERIALE — la lane non aveva mai eseguito il proprio backend**:
+l'instancing R7.1f non era mai vissuto end-to-end. Tre difetti trovati e curati in sessione:
+1. dev-stack env mismatch: emetteva VITE_PRIMEBRICK_LANE_SERVICES ma il client legge
+   PUBLIC_LANE_SERVICES (unico prefisso esposto da SvelteKit) — la riscrittura non scattava MAI
+2. il container primebrick-avalon-dev condiviso eseguiva l'albero MACCHINA su branch altrui
+   (feature/t7-generation-log-surface) — ogni verifica browser precedente cavalcava codice
+   straniero a epoca-R7 (il merge b4d9163 in develop spiega perché T1-T38 passavano comunque)
+3. la vite girava senza env di lane (avvio manuale pre-instancing)
+Cura: dev-stack fix + avvio istanza primebrick-avalon-drivex (porta 3090, registrazione
+avalon_drivex verificata — probe 200 entity:[new_folder]) + restart vite via dev-stack con
+rewrite attiva. PROVA DELLA VERITÀ: T39 verde è impossibile senza il rewrite — la meta col
+canale entity esiste solo sull'istanza di lane. PRIMA VERIFICA ONESTA DELLA LANE.
+
+**Debiti aperti registrati**:
+- spec drive-lane-instancing L1 sonda /svc/avalon-drivex (dash) ma il service code compone
+  con UNDERSCORE (avalon_drivex — create-microservice.ts:449) — la spec non ha mai misurato
+  la verità; da ritarghettare con causa documentata
+- toast "Access denied /avalon/files-personal" per l'attore demo (admin effimero + grant
+  access.avalon.*): i dati caricano (bytepath capability-scoped) ma la nav-leaf non sopravvive
+  al filtro accessi — sotto indagine: gap di seeding demo vs fallout lane-instancing sulla
+  nav surface (avalon_drivex registra la stessa leaf sotto codice diverso?)
+
+
 ### R10 — slice CANALE TOOLBAR entity-actions: apertura governed (2026-12-24)
 
 Utente (ira): "il create folder NON E AL SUO POSTO" + rilettura integrale del piano imposta.
