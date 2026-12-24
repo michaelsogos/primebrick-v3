@@ -209,3 +209,30 @@ content unverified at runtime by design of the operation (user-ratified).
 - node_modules ora linux-native ovunque: host Windows non può più eseguire
   bun/vitest su quei moduli — COERENTE con dottrina (host mai consumato);
   le spec bun-test girano in buildbox d'ora in poi.
+
+## INCIDENT 2026-12-24 — passkey login down (BigInt boundary) — FIXED
+
+- **Sintomo live**: 500 `Invalid mix of BigInt and other type in multiplication`
+  su `/api/v1/auth/webauthn/signin/finish` — passkey signin KO sul dev stack.
+- **Root cause**: la campagna conversioni di dicembre ha portato il parsing dei
+  payload di risposta Casdoor su `extJsonParse` (codec ext-json — idrata gli
+  interi come bigint). `expires_in` arrivava bigint e la moltiplicazione
+  `expires_in * 1000` in `cookie-serialize.ts` (maxAge cookie) lanciava il
+  TypeError. Il file `webauthn.service.ts` era SFUGGITO all'audit della
+  campagna — i fratelli (auth-session login+refresh, mfa, claims.exp) portavano
+  già l'idioma `Number(...)` al confine.
+- **Fix** (commit `aa8b5a4` su release/3.6.7): conversione `Number(data.expires_in)`
+  ai due mapping token di webauthn.service (exchange + refresh) — la forma del
+  precedente interno. Hot-reload del container lancelot verificato post-fix.
+- **Audit classe chiusa nel modulo auth**: zero aritmetica raw su campi parsed,
+  zero `JSON.stringify` plain (serializer ext-json simmetrico ovunque), MFA e
+  password-login già convertiti. La superficie auth è pulita.
+- **DEBT aperto — audit sistemico inter-servizi**: extJsonParse è usato in 35
+  file di lancelot + altri servizi (chancellor 5, nimue/herald/galahad/blaise/
+  avalon 1 ciascuno). Il pattern "parse di risposta HTTP da sistema ESTERNO"
+  va censito ovunque: i boundary esterni non devono idratare bigint senza
+  conversione. Candidato a campagna standards successiva — non blocca release.
+- **Lezione**: l'audit della campagna conversioni era per-file non per-classe —
+  il criterio corretto è "ogni producer di expires_in/numerici esterni", non
+  "ogni file toccato". Registrato per le prossime campagne.
+
