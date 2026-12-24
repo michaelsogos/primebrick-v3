@@ -139,3 +139,10 @@ verificato (niente risorse orfane a fatturare).
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
 > archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+## Installer infra guidato (deciso 2026-12-24)
+- Infra prima dei brick: script terminale che guida la prima installazione e per ogni pezzo chiede on/off (default ON): installo io in versione prod, oppure lo fornisci tu (host/credenziali + verifica connessione).
+- Pezzi: PostgreSQL, NATS JetStream, SeaweedFS S3, Redis, Casdoor, ClamAV (via avscan). Default: forniamo tutto noi, one-shot; single-point-of-failure dichiarato, scelta rapida per provare.
+- Linguaggio: Bun. Bootstrap: binario compilato `bun build --compile` per OS/arch (niente Bun da installare) + script shell/PowerShell di download; se manca l'infra engine (Docker Desktop/Engine+Compose, k3s/k8s) l'installer lo rileva e guida/fallisce con istruzioni, non assume nulla.
+- Target v1: k3s/k8s e Docker hosted suite (PC/Mac con Docker Desktop, VM cloud come la Debian lab). Cloud gestito: infra fornita dall'utente.
+- Casa: repo workspace primebrick-v3 per adesso.
