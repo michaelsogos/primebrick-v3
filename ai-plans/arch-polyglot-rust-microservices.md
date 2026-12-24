@@ -1774,3 +1774,25 @@ Esecuzione nel dev container pinned (sdk-rs:dev), processo isolato per run, outp
 - fabric-spec: merge `8565302` su develop dal clone lane (include conformance-box con git — tooling di lane governato in-container), branch cancellato — matrix.md su develop porta `service-routes-composition | + | + |  | +` (28 superfici rs misurate);
 - prova del 9 end-user: la misura conformance E' la prova per costruzione — i probe HTTP reali rispondono byte-exact (meta con CTA sintetizzata, custom op eseguita, ping pubblico, openapi.json derivato) e i 4 construction error scattano a boot con messaggi esatti;
 - wave veloce perche' il piano era completo: censimento integrale -> spec RED misurato -> implementazione -> primo bug strutturale (merge path-method) trovato dalla misura, non dalla narrativa.
+
+### 2026-12-24 (turno 5) — loose-ends sweep: fastpath misura 3-85x, warning zero, censimenti cross-lane
+
+Direttiva utente "non lasciare indietro niente" — chiusura di TUTTI i punti aperti prima di nuovo lavoro.
+
+**1. Audit extjson external boundaries — impatto rs valutato: ZERO modifiche.** Letto integralmente `ai-plans/audit-extjson-external-boundaries.md` (fix TS chiuso in develop us-v3/be-v3 dalla sessione owning). La decisione ratificata (int di dominio esterni = number mai bigint; version = dottrina piattaforma) NON tocca il codec: la dottrina ext-json resta "ogni intero idrata bigint nel mesh simmetrico, coercion al consumption boundary, mai weaken the codec" (ext-json.mdx:109-112). Verifica receipt-based sul port rs: `entity_router.rs:846-852` as_version accetta gia' Number∩intero ∪ BigInt → i64 dominio — esattamente il pattern zBoundedInt del fix TS. I consumer di boundary esterni (casdoor/oauth) non esistono ancora nella lane rs: il vincolo e' FORWARD per le wave microservizi, non debito.
+
+**2. Orfani remoti fabric-spec verificati PULITI**: `git ls-remote` — solo develop/main/platfix-service-actor-spec (altrui). Zero orfani rs-w13/wmeta1: gia' cancellati.
+
+**3. Hook integrity drift SPIEGATO, non toccato**: i file untracked in `_platform/workspace-develop/devin-workspace/` (enforcement-consolidation.spec.mjs, DECISIONS.md, SELF-RULES.md) sono lavoro IN CORSO della lane platform/eh2 — il checkout e' sul loro branch `platform/eh2`, file delle 19:20 di oggi, spec doc-first della loro wave. Ne' commit ne' delete da parte mia: interferenza diretta con lavoro attivo altrui (dottrina isolamento). La chiusura spetta alla lane owning — il tripwire continua a ricordarglielo in ogni loro sessione. Riportato all'utente.
+
+**4. FASTPATH MISURA — adozione della diagnosi cs-lane, misurata prima/dopo.** Il cs pattern tmpfs-copy risponde a input read-only riesaminati; la mia anatomia e' diversa: il collo e' CARGO_TARGET_DIR sul bind virtiofs. Misure controllate (stesso fingerprint state, touch di un file sdk-rs):
+   - no-op fingerprint scan warm: bind 61s vs volume 0.72s (**85x**)
+   - rebuild incrementale touch sdk-rs: bind 72s vs volume 24s (**3x**, stessa user CPU ~105s — sparisce solo IO overhead)
+   - end-to-end: entity-export-engine 35/35 PASS in 19.6s totali (era minuti); service-routes-composition 6/6 PASS — verdetti immutati
+   Implementazione: volume named `primebrick-rs-testee-target` montato a /cargo-target; harness/out resta host-coherent (evidenze piccole). Locking cargo invariato. Seed del volume: copia una-tantum del target esistente (89s, mai piu' riletto). Commit d27c5a5 su feature/rs-infra-measure-fastpath.
+
+**5. Warning sweep composite testee: 6 → 0.** Tutti pre-esistenti in adapter di wave passate (zero dal W29): unused import sql/read-path/rpc-route-dispatch, now_ms morto http-server-boot, clone ridondante route-sse-stream, purge_subject deprecated → purge().filter() builder async-nats 0.53 events. Verificati single-occurrence prima dei tagli. Rebuild pulita: zero warning.
+
+**6. Escalation gleaming-witness — censimento finale.** Anatomia completa da temp/hookstate: sessione della lane blaise/compliance-center; ultima spec edit 17:37 `blaise-t7-generation-log-surface.test.mjs` mai eseguita dopo; stop_blocks spec-run:2 poi anti-loop aperto. NON scaricabile da me: il ledger test_runs e' per-sessione — solo la sessione owning puo' eseguire la spec e chiudere. Il record escalation resta storia permanente in escalations.jsonl. Riportato all'utente per contratto.
+
+**Prossimo**: RS-W30 microservice-boot-env (9 casi, sdk-rs) — il fastpath dimezza il costo di ogni misura della wave.
