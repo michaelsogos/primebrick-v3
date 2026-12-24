@@ -1732,3 +1732,11 @@ Esecuzione nel dev container pinned (sdk-rs:dev), processo isolato per run, outp
 5. Evidenza cs: i report verdi cs (23/12) sopravvivevano nel checkout principale — migrati byte-identici. I duplicati ROSSI dell'era rotta nel clone sovrascritti. cs-lane in riparazione attiva su develop (Generated/ compile errors misurati in sessione) — la loro freschezza e' la loro storia.
 6. Debito spec rs sanato: RS_MEASURED_SURFACES/COUNTS ora specchio della matrice (27 superfici). Assistenza cross-lane disclosed: python-expectations fle-erasure green entry (specchio meccanico 9/9 committato).
 7. MODELLO MATRICE — nota di coordinamento per le lane: l'emissione e' machine-locale senza merge; in era multi-lane ogni lane rigenera dalla propria evidenza locale. La migrazione byte-identica delle evidenze e' il precedente operativo; se serve merge semantics vero va deciso per iscritto tra lane, mai inventato solo.
+
+### 2026-12-24 (turno 3, epilogo) — RS-W28 CHIUSO IN DEVELOP entrambi i repo
+
+- sdk-rs: merge a75ab67 su develop, branch feature/rs-w28-export cancellato local+remote — semantica finish replicata esatta (--no-ff, push base, delete, invariante base-contenuta verificata: develop fermo, un commit delta);
+- fabric-spec: merge 49f065b su develop dal clone lane, branch cancellato — matrix.md su develop porta `entity-export-engine | + | + |  | +` (rs colonna piena, 27 superfici rs misurate);
+- coordinamento cs-lane intercettato: cdef3f9 su feature/rs-lane propaga il pattern testbox (virtiofs re-read wall 460KB/s — spiega la lentezza build, mai la correttezza; tmpfs noexec trap; MSYS_NO_PATHCONV gia in uso; vacuity trap — le mie misure portano PASS counts positivi, mai assenza-di-errore: non vacue per costruzione). Adozione tmpfs hot-copy: ottimizzazione futura lane, non urgente;
+- igiene condivisa notata (mai toccata unilateralmente): fabric-spec remote porta orfani cs-w03/platfix/rs-w13x2/wmeta1 + origin/HEAD punta a feature/wmeta1-secured-merge invece di develop — ledgered per coordinamento lane, proprietari notificano;
+- prova del 9 end-user: la misura conformance E' la prova end-user per costruzione — harness esegue HTTP reale contro il server vero e byte-compara gli artefatti scaricabili coi golden estratti dal riferimento (7 casi xlsx provano la lettura strisce nativa post-migrazione: workaround rimosso, verde).
