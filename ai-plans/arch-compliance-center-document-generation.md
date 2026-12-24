@@ -926,3 +926,54 @@ Conseguenze empiriche per il design (mai decisioni — input all'utente):
 - Q1: confermi la forma A del download (proxy blaise con delegazione contesto, zero modifiche avalon) o vuoi la B (nuovo endpoint avalon — tocca territorio drive-lane)?
 - Q2: generation_request (la coda) resta superficie admin-only o anche l'utente vede le proprie richieste in-flight? R.6 assegna lo stato a stadi al LOG — la risposta ratificata implica admin-only, ma e' esplicitata qui perche' cambia il nav.
 
+### T7 — DESIGN CORRETTO post-steering utente (2026-12-24, BINDING)
+
+**Correzione di frame utente (verbatim)**: "l'utente deve vedere le proprie
+richieste di elaborazione, e la stessa cosa funge da log — sono lo stesso log
+a stati!" + "il link in cella porta direttamente alla explorer con prefiltro —
+ARCH abbiamo gia' fatto una cosa praticamente identica". Q1 DISINTEGRATA:
+niente download op, niente proxy blaise, niente modifiche avalon — il download
+vive nella explorer come oggi. Il mio Q1/Q2 erano domande a frame rotto (R6 —
+la risposta era nel piano: mail→explorer e' la postura R.1 stessa).
+
+**Architettura censita esistente (ricevute questa sessione)**:
+
+- `fe-v3/src/lib/entity-list/entity-links.ts:139-154` — entityRefHref: colonna
+  type:"ref" con route:"list" → href alla lista target FILTRATA
+  (filteredListHref) — il link-in-cella-con-prefiltro ESISTE come contratto
+- `fe-v3/.../table/TableCell.svelte:97-123` — lazy ref resolution: ref.entity
+  statico o entity_field per-row, ref.key_field o il valore cella; rendering
+  link automatico nella ELT — "usa la lazy @ref" ratificato utente = questo
+- `fe-v3/src/lib/navigation/page-resolver.ts:124-131` — explorer e' pagina
+  ARCHETYPE dichiarata kind:"explorer" + page_props.explorer.scope
+- `avalon/src/nav-declaration.ts:171` — /avalon/files/personal route explorer
+  personal — il target del deep-link; NESSUN supporto query-param oggi
+  (perimetro: ExplorerPage.svelte + page-resolver — enhancement ledgered T5)
+- `dal-v3 entity-service.ts:218-237` + nimue precedente — ownership machinery
+
+**Design vincolato FINALE (4 pezzi)**:
+
+1. **Una superficie unica a stati**: generation_logs nasce all'accept con
+   status=queued, owner_user_uuid denormalizzato, file_path deterministico
+   (Downloads/<nome>); worker aggiorna status alle transizioni e completa con
+   output_object_uuid/delivery/page_count. generation_request resta coda
+   machine: read perms → ADMIN-only (utente non la vede, la superficie unica
+   e' il log per ratifica). Patch db-meta blaise + sign.
+2. **Ownership scoping governato**: ownership { field:"owner_user_uuid",
+   scope:"blaise.generation_log" } nel service — forma nimue. Escalation
+   admin blaise.generation_log.read.all.
+3. **Link cella → explorer con prefiltro**: colonna file_path nel meta come
+   type:"ref"-family verso la explorer; la explorer impara il deep-link
+   query-param (prefix+focus file) — enhancement piccolo nel page-resolver/
+   ExplorerPage. Il meta ELT generaziona la CTA per costruzione.
+4. **NIENTE altro**: zero download-op, zero cambi avalon, zero auto-download
+   FE. La mail continua a portare alla explorer (upgrade al deep-link dentro
+   Downloads/ dove economico).
+
+**Spec RED end-user (da scrivere)**: utente reale Casdoor via gateway:
+(a) vede nella lista generation_log SOLO le proprie generazioni — foreign
+rows invisibili; (b) la riga nasce queued e avanza a done dopo la pipeline;
+(c) la riga done espone il link alla explorer prefiltro; (d) admin vede
+tutte le righe. Forma: harness HTTP reale (precedente scripts/blaise-t5-*)
++ verifica DB viva.
+
