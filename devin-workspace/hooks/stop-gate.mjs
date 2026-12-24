@@ -138,6 +138,55 @@ async function hookIntegrity() {
   } catch { return { drift: null }; }
 }
 
+/** EH-2b — push-check, ported from the retired user-level primebrick-stop-gate
+ *  (2026-12-24 consolidation). Unpushed commits are the session's debt ONLY
+ *  when correlated per-file: at least one unpushed commit must touch a file
+ *  this session edited — foreign lanes' in-flight state never triggers the
+ *  gate (the measured 2026-12-20/21 noise-blocks lesson: repo-wide attribution
+ *  is a structural false positive in shared checkouts). Branches without
+ *  upstream are invisible by design — faithful to the retired semantics;
+ *  @{u}..HEAD simply errors there and the repo is skipped. Bounded parallel
+ *  scan over the same session-scoped repo set the backstop uses; scan failure
+ *  degrades to no evidence, never to a spurious block. */
+async function pushCheck(ledger, allEdits) {
+  try {
+    const repos = new Set(ledger.repo_mentions ?? []);
+    for (const e of allEdits) {
+      const r = repoRootOf(e.path);
+      if (r) repos.add(fwd(r));
+    }
+    const targets = [...repos].filter((r) => existsSync(join(r, ".git"))).slice(0, 10);
+    if (targets.length === 0) return null;
+
+    const editedByRepo = new Map();
+    for (const e of allEdits) {
+      const r = repoRootOf(e.path);
+      if (!r) continue;
+      const rf = fwd(r);
+      if (!editedByRepo.has(rf)) editedByRepo.set(rf, new Set());
+      editedByRepo.get(rf).add(fwd(e.path).slice(rf.length + 1).toLowerCase());
+    }
+
+    const results = await Promise.all(targets.map(async (repo) => {
+      try {
+        const { stdout } = await execFileP("git", ["-C", repo, "log", "--name-only", "--format=", "@{u}..HEAD"], { timeout: 2000, encoding: "utf8" });
+        return { repo, stdout };
+      } catch { return { repo, stdout: null }; }
+    }));
+
+    const hits = [];
+    for (const { repo, stdout } of results) {
+      if (!stdout || !stdout.trim()) continue;
+      const edited = editedByRepo.get(fwd(repo));
+      if (!edited || edited.size === 0) continue;
+      const overlap = stdout.split("\n").filter(Boolean).map((f) => fwd(f).toLowerCase()).filter((f) => edited.has(f));
+      if (overlap.length > 0) hits.push(`${repo.split("/").pop()}: ${overlap.slice(0, 3).join(", ")}`);
+    }
+    if (hits.length === 0) return null;
+    return `PUSH MANCANTE — commit non pushati che riguardano file editati da questa sessione (${hits.join("; ")}). Il turno che tocca sorgenti finisce con commit+push: il lavoro non e' consegnato finche' non e' su origin. Pusha ora.`;
+  } catch { return null; }
+}
+
 /** D — escalation recorder: when an anti-loop budget lets a violation pass,
  *  the opening must NOT die on stderr. Append-only jsonl, once per class per
  *  session — protocol-inject carries it in-context every following turn. */
@@ -203,8 +252,9 @@ const allCommits = [...(ledger.commits ?? []), ...aug.commits];
 
 const implEdits = allEdits.filter((e) => e.class === "impl");
 const integrity = await hookIntegrity();
+const pushReason = await pushCheck(ledger, allEdits);
 
-if (implEdits.length === 0 && !integrity.drift) pass();
+if (implEdits.length === 0 && !integrity.drift && !pushReason) pass();
 
 const specEdits = allEdits.filter((e) => e.class === "spec");
 const planEdits = allEdits.filter((e) => e.class === "plan");
@@ -232,6 +282,9 @@ if (implEdits.length > 0) {
 }
 if (integrity.drift) {
   violations.push(["hook-integrity", `HOOK INTEGRITY DRIFT — i file dell'enforcement in devin-workspace risultano modificati/non committati rispetto allo stato versionato (${integrity.drift}). L'enforcement è governance pubblica: o committi la modifica in modo tracciato, o la ripristini. Tampering silenzioso impossibile per costruzione — questa violazione va riportata all'utente.`]);
+}
+if (pushReason) {
+  violations.push(["push", pushReason]);
 }
 
 if (violations.length === 0) pass();
