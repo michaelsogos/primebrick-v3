@@ -1581,3 +1581,22 @@ Fixture realistico via RPC produzione, browser reale, stack macchina. Misure chi
 **Decisioni mai prese round-6 (D/E/F)**: fill icone cartella, sezione Recenti, sezione Preferiti.
 
 OUTPUT → report chat con cure arch propose, in attesa di ratifica utente.
+
+### NOTA COORDINAMENTO — lavoro straniero nell'albero macchina sull'explorer (2026-12-24)
+
+Lo stop-gate segnala dirty `primebrick-fe-v3/src/lib/components/explorer-page/ExplorerPage.svelte`
++ `entity-list-table/table/TableCell.svelte` — verificato empiricamente: i file sporchi sono nel
+checkout MACCHINA (condiviso), NON nei worktree della lane drivex (tutti puliti, tutto pushato).
+Contenuto del diff: feature deep-link `?path=...` nell'explorer (commento "T7 ratifica 2026-12-24")
++ drill file→explorer in TableCell ("no record sheet exists for drive objects, the explorer IS the
+file surface") — lavoro della lane compliance (document-generation: il PDF generato nel drive si
+linka nella generation-log/notification mail), NON committato e NON nel territorio della sua lane.
+
+Fatti di coordinamento registrati:
+1. il lavoro tocca il territorio della lane drivex (ExplorerPage) — la superficie e' di questa lane
+2. la direzione arch e' CORRETTA e convergente col nostro lavoro: il deep-link `?path=` si compone
+   con C1 (posizione di navigazione persistente) — quando implementeremo la persistenza, il
+   deep-link diventa il canale di entrata ratificato; i due design devono convergere nello stesso
+   contratto di stato di navigazione
+3. la lane drivex non tocca il checkout macchina per dottrina — il commit di quel lavoro spetta
+   al suo proprietario; segnalato all'utente in chat
