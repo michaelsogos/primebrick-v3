@@ -84,3 +84,10 @@ Every turn, in this order, NO EXCEPTIONS:
 - Service discovery standard: k8s inietta env <SVC>_SERVICE_HOST/PORT in ogni pod + DNS <svc>.<ns>.svc.cluster.local; Docker Compose DNS per nome servizio. Quindi endpoint infra sono nomi stabili noti a priori (postgres, nats, redis, seaweed, casdoor): non serve iniettare URL via env (vietato da env-policy), basta registrarli come config seed con nomi canonici; solo DATABASE_URL resta env. BYO: utente fornisce host reali, installer li registra in config.
 - Journal/ledger: approfondire, non riassumere: ogni probe TIC con comando, output, verdict, file:line.
 - Versioni prod: Muse propone tabella, Michael approva in TIC.
+
+## TIC probe 2026-12-24 21:58 CET (Michael: procedi fino a prima di 5)
+1. Binario Bun: `bun build --compile` ok in VM (bun 1.4.4), binario 105M, gira `primebrick-installer probe ok linux x64`. Probe su Debian GSW-PB-SRV BLOCCATO: macchina non risponde (Wi-Fi). Da ripetere a macchina viva.
+2. Baseline compose Lancelot: 264 righe, healthcheck su postgres/casdoor/nats/redis/seaweed, depends_on casdoor->postgres, seaweed command server+filer+s3, redis AOF, nats -js.
+3. Patch SQL per brick (db-meta/patches): lancelot 124, avalon 60, chancellor 4, herald 59, kay 24, nimue 42, galahad 13, bedivere 7, blaise 8, crm 66. Seed config inclusi nelle patch (es. avalon seed_storage_config, seed_storage_seaweedfs_dev_secret).
+4. Cerimonia proposta: rileva engine -> domande on/off default ON -> installa/fornisci con verifica -> infra pronta -> Lancelot primo -> brick con patch al boot -> smoke.
+5. TOC: NON ancora, attende Michael.
