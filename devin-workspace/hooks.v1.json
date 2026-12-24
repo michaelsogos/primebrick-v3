@@ -1,0 +1,42 @@
+{
+  "UserPromptSubmit": [
+    {
+      "matcher": "",
+      "hooks": [
+        { "type": "command", "command": "node \"$DEVIN_PROJECT_DIR/.devin/hooks/protocol-inject.mjs\"", "timeout": 5 }
+      ]
+    }
+  ],
+  "PostCompaction": [
+    {
+      "matcher": "",
+      "hooks": [
+        { "type": "command", "command": "node \"$DEVIN_PROJECT_DIR/.devin/hooks/protocol-inject.mjs\"", "timeout": 5 }
+      ]
+    }
+  ],
+  "PreToolUse": [
+    {
+      "matcher": "^(edit|write|notebook_edit)$",
+      "hooks": [
+        { "type": "command", "command": "node \"$DEVIN_PROJECT_DIR/.devin/hooks/doc-first-gate.mjs\"", "timeout": 5 }
+      ]
+    }
+  ],
+  "PostToolUse": [
+    {
+      "matcher": "^(edit|write|notebook_edit|exec)$",
+      "hooks": [
+        { "type": "command", "command": "node \"$DEVIN_PROJECT_DIR/.devin/hooks/session-ledger.mjs\"", "timeout": 5 }
+      ]
+    }
+  ],
+  "Stop": [
+    {
+      "matcher": "",
+      "hooks": [
+        { "type": "command", "command": "node \"$DEVIN_PROJECT_DIR/.devin/hooks/stop-gate.mjs\"", "timeout": 5 }
+      ]
+    }
+  ]
+}
