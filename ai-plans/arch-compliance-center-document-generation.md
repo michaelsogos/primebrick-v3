@@ -977,3 +977,50 @@ rows invisibili; (b) la riga nasce queued e avanza a done dopo la pipeline;
 tutte le righe. Forma: harness HTTP reale (precedente scripts/blaise-t5-*)
 + verifica DB viva.
 
+
+### T7 — LEDGER implementazione + misura (2026-12-24 sera, sessione continuazione)
+
+**Implementato e committato** (branch feature/t7-generation-log-surface in
+us-v3 + fe-v3, pushati): worker una-riga-per-generazione con stadi in-place,
+ownership scoping attivo, generation_request admin-only, meta ref-link,
+TableCell drill file (filename-only), ExplorerPage deep-link query-param.
+Typecheck blaise pulito; svelte MCP autofixer zero-issue su entrambe le
+modifiche FE.
+
+**Mistero "consumer sordo" RISOLTO — mai esistito**: i publish di smoke
+artigianali (seq 27-30) portavano payload fuori schema (campi inventati
+trigger_uuid/user_uuid/locale/mode invece del contratto vero
+{template_code, payload, requester_user_uuid}). Zod ValidationError →
+isTerminal → m.term() — terminazione silenziosa BY DESIGN: il messaggio
+veleno sparisce dallo stream (retention workqueue) e l'unico record e' il
+job-result publish. DEBITO LEDGERED: la terminazione terminale per
+validation-error non lascia traccia nei log del container — osservabilita'
+di una superficie di sicurezza affidata solo al job-result subject; valutare
+un logger.error metadata-only nel path terminale dell'sdk (jetstreamSubscribe).
+
+**Misura spec (2 run reali)**: 5/8 verdi stabili — A2 (foreign invisibile +
+404 + controllo proprietario 200), C1 (meta ref-link), D1 (coda admin-only).
+- A1/B1: MAI fallite su assertion di prodotto — entrambe casualty di un
+  restart del gateway bedivere a meta' spec (fetch socket-closed su
+  localhost:3001, dev-watch SIGTERM osservato). Verita' DB-level di B1
+  verificata diretta: delta nascita riga 5ms, status done, file_path
+  Downloads/gdpr-registry-<day>.pdf, owner popolato. Rerun necessario a
+  gateway stabile.
+- A3: FALLIMENTO STRUTTURALE VERO — il gap di escalation admin.
+
+**GAP STRUTTURALE misurato (censimento chiuso, ricevute)**: l'escalation
+ownership nel dal e' derivata SOLO dai permessi appiattiti
+({scope}.read.all — entity-service.ts:825-841); il booleano isAdmin — che al
+gate RBAC bypassa OGNI controllo (rbac.middleware.ts:146) — NON esiste nel
+tipo Session ALS (rpc-router.ts:753-764) e quindi non raggiunge il layer
+ownership. Misura: admin effimero (ruolo administrators, is_admin=t) vede
+ZERO righe generation_log. Lo stesso gap esiste in nimue.ai_conversation in
+produzione — mai notato perche' mai esercitato. Nessun seed concede
+l'escalation a nessun ruolo: role_mappings administrators porta solo
+access.system/crm/avalon.*. Il contratto ownership documentato
+(entity-service.ts:218-237) prescrive bypass SOLO per system/session-less —
+isAdmin non e' nel perimetro documentato: la decisione e' architetturale e
+spetta all'utente (domanda posta in chat 2026-12-24 sera).
+
+**Harness riparato e committato**: vault-custody-read timeout 45s→150s
+(misurato 26s idle, oltre 45s sotto carico) + stderr rumoroso su fallimento.
