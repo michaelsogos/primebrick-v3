@@ -622,3 +622,64 @@ onesta punto per punto con ricevute:
    richiesta. Il mio STOP era sproporzionato — lezione: mai concludere
    da frammenti grep, leggere il write-path integrale prima di dichiarare
    gap architetturali. (R8: fallimento registrato con stessa prominenza.)
+
+### S5b — doc receipts pre-implementazione (protocollo passo 1)
+
+Censimento chiuso. Fonti lette integralmente con ricevute:
+- `primebrick-dal-v3/src/entity/entity-service.ts:806` — actor resolution `cfg.actor?.() ?? "system"`
+- `entity-service.ts:1811-1830` — create write path: `resolvedActor = actor()` passato a repo.add con audit factory per-write
+- `entity-service.ts:210` — `actor?: () => string` opzionale in EntityServiceConfig
+- `entity-service.ts:1627` — defaultSort fallback `q.sort_key ?? cfg.list.defaultSort?.key ?? "updated_at"`
+- `entity-service.ts:797-804` — resolveAuditPort: undefined se no @AuditTrail
+- `primebrick-dal-v3/src/entity/domain-service.ts:~85-105` — svcFor: memoized, `actor: this.cfg.actor`, NO auditPort, list config fissa all-columns
+- `domain-service.ts:161-201` — base dichiara list/get/create/update/delete/restore con firme standard → COLLISIONE TS2416 con i metodi module-parametrizzati di TranslationsService
+- `lancelot/src/db/domain-service.ts` (integrale) — binding: ctor strip debugCode, buildConfig inietta auditPort factory + requireActor; runAs door
+- `primebrick-v3-sdk/src/auth/session-context.ts:120-125` — requireActor throwa fuori ALS session
+- `lancelot/src/modules/system/translations.service.ts` (584 righe integrali) — multi-entità dinamico, tx/onConflict API morta (nessun caller, grep integrale controllers+modules)
+- `lancelot/src/controllers/http/__tests__/oauth-success-path.spec.ts:60-140` — harness probe-user casdoor (mint/destroy, ruolo administrators full-replace)
+- verifiche live: translations senza audit tables (information_schema), MFA rows 90/90 system (coerente session-less), nats internal-request-routes SENZA runWithSession
+
+Decisioni di design (deviazione piccola dal piano venduto — ledgered onestamente):
+1. binding fix: ctor passa `actor` supplier graceful (try requireActor catch "system")
+   nel super() — svcFor eredita, zero rotture session-less, in-session riparato
+2. collisione firme: i metodi pubblici confliggenti vengono RINOMINATI
+   (listTranslations/createTranslation/…) — refactor onesto, caller in-repo aggiornati
+   (translations.router.ts). getI18nDict/findTranslations/resolveEntity non confliggono.
+3. svcFor per CRUD; list() folda language in filters + inietta sort key-asc default
+   consumer-side; residuo accettato: searchableKeys widening (trivial, ledgered)
+4. update conversione: read-version-then-write (optimistic locking, arricchimento dottrinale)
+censimento completo: sì
+
+### S5b — spec infrastructure quicksand (2026-12-24, ~01:10) — BLOCCO ledgered onestamente
+
+Turno intero consumato sulla matrice di esecuzione spec, zero righe di
+conversione implementate. Anatomia onesta:
+
+1. Spec HTTP-level scritta (translations-governed-crud.spec.ts) — harness
+   probe-user casdoor copiato da oauth-success-path.spec.ts. BLOCCATA:
+   `idp_client_secret` non esiste più in config_entries (né system né public)
+   — il secret è passato nel vault (arch-vault-kms V2, casdoor.service.ts:33-79
+   `peekVaultSecrets()?.get("idp_client_secret")`). boundary-integration.test.ts
+   e oauth-success-path.spec.ts leggono ancora la riga morta → SONO ROTTI in
+   questo ambiente, coerente col debito auth-specs già ledgered cross-lane.
+2. Riscritta service-level (runWithSession sintetico, initDal in-process) —
+   misura la stessa verità DB senza harness casdoor. BLOCCATA: initDal invoca
+   assertDbEnv → fs-bun fileExists → `Bun is not defined` — la piattaforma è
+   bun-first (R.26 no-shims ratificato), vitest host gira sotto node.
+   FALSO-VERDE CONFERMATO due volte con falsa-aspettativa iniettata: 6/6
+   "passed" vacui (i test saltano su !dalReady). La trappola skip-cleanly
+   documentata colpisce di nuovo — ledgered.
+3. Tentativo in-container: `docker exec primebrick-lancelot-dev bun x vitest`
+   — fallisce su `@rolldown/binding-linux-x64-musl` mancante, risoluzione
+   che scala a `primebrick-workspace/node_modules` (win32 host). E ANOMALIA
+   AMBIENTE: `node_modules/.bin` del container contiene `vitest.CMD` —
+   shim WINDOWS — la shadow-volume linux-native di lancelot è contaminata
+   o non in effetto (dottrina docker-images.mdx violata dall'ambiente,
+   probabile eredità del ripristino pid-mode post-release).
+4. File spurio `D:\git\primebrick\temp\webauthn-debug.log` come ENTRY dentro
+   la dir lancelot nel container — artifact di path-confusion, non investigato.
+
+STATO: spec esiste (modules/system/__tests__/translations-governed-crud.
+integration.test.ts), mai eseguita verde — stop-gate NON superabile in questo
+ambiente senza decidere la matrice. Conversione translations.service.ts NON
+iniziata. Decisione utente richiesta sul come verificare.
