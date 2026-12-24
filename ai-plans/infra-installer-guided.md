@@ -91,3 +91,8 @@ Every turn, in this order, NO EXCEPTIONS:
 3. Patch SQL per brick (db-meta/patches): lancelot 124, avalon 60, chancellor 4, herald 59, kay 24, nimue 42, galahad 13, bedivere 7, blaise 8, crm 66. Seed config inclusi nelle patch (es. avalon seed_storage_config, seed_storage_seaweedfs_dev_secret).
 4. Cerimonia proposta: rileva engine -> domande on/off default ON -> installa/fornisci con verifica -> infra pronta -> Lancelot primo -> brick con patch al boot -> smoke.
 5. TOC: NON ancora, attende Michael.
+
+## TIC mentre Debian va e viene (2026-12-24 22:04 CET)
+- Compose baseline letto integralmente: volumi primebrick_pg18_data, primebrick_casdoor_data, primebrick_nats_data, primebrick_redis_data, primebrick_seaweedfs_data; healthcheck pg_isready, casdoor OIDC well-known, nats /varz, redis PING, seaweed /healthz; depends_on service_healthy; rete primebrick-infra-net; waker restart unless-stopped, avscan restart no.
+- Motore migrazioni SDK: src/microservice/db-migration-step.ts + create-microservice.ts.
+- Binario Windows: bun build --compile --target=bun-windows-x64 ok, 110M. Trasferimento su GSW-PREDATOR caduto (lost connection), da ripetere.
