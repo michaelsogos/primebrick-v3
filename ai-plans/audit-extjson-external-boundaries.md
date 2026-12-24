@@ -147,3 +147,28 @@ non dichiarava il perimetro corretto. Registrato.
   int4" con contratto number — varianza di tipo version nel fleet NON
   censita oltre (fuori scope audit, registrata come domanda aperta).
 
+## FIX PHASE — ratifica utente "ripara" + dottrina dominio (2026-12-24)
+
+### Doc receipts fix (letti questa sessione)
+
+- `lancelot/src/http/validation.ts:59-66` — zBoundedInt: union number|bigint,
+  normalizza UP a bigint "the domain type" — per interi di piattaforma
+- `lancelot/src/http/validation.ts:74-79` — zBoundedNumber: normalizza bigint
+  DOWN a number — per float di dominio ("temperature, rank…") — la forma per
+  lat/lng, commento cita la trappola esatta "1.0 serialized without decimals"
+- `lancelot/src/http/entity-router.ts:238` — bulkUpdate handler tipizza items
+  version: bigint — il downstream legacy attende bigint: zBoundedInt coerente
+- `be-v3/src/index.ts:103` — anche be-v3 monta extJsonBodyParser: la mina
+  esiste identica nel twin be-v3, fix simmetrico
+- `crm/src/controllers/http/entities-route.ts:175-176` — wiring dto lat/lng
+- DECISIONS ratifica: int di dominio esterni = number mai bigint (casdoor e
+  amici); version segue dottrina piattaforma
+
+### Scope del fix
+
+1. lancelot entity-router.ts:95 — BulkItemsSchema.version → zBoundedInt
+2. be-v3 entity-router twin — stessa forma
+3. crm local_addresses dto.ts:22-23 — lat/lng → zBoundedNumber(-90,90)/(-180,180)
+
+### Spec (bun test in buildbox — forma canonical)
+
