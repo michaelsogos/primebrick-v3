@@ -191,19 +191,32 @@ in chat). Esecuzione py-lane, wave EH-1, ledger completo
    delle lane che vi lavorano sono intatti per costruzione (zero operazioni
    di scrittura in quel tree; la spec A6 lo verifica ad ogni esecuzione).
 
-**Residui aperti — coordinamento per iscritto, nessuno bloccante:**
+**Residui EH-1 CHIUSI dalla wave EH-2 (2026-12-24, spec 13/13 verde —
+`devin-workspace/hooks/enforcement-consolidation.spec.mjs`):**
 
-- `protocol-inject.mjs` legge `DECISIONS.md`/`SELF-RULES.md` dal checkout
-  macchina (`primebrick-workspace/ai-plans/`): quel checkout resta portante
-  per il contesto iniettato in ogni sessione. Neutralizzare anche questo
-  richiede decidere il canone di DECISIONS.md (oggi ogni lane ha la sua
-  versione sul proprio branch — quale fa fede per l'iniezione?) — decisione
-  trasversale, non della py-lane singola.
-- Vecchia generazione `hooks/{protocol-inject,session-ledger,stop-gate}.mjs`
-  alla radice di develop: predecessori morti della generazione corrente.
-  Proposta: cleanup dopo verifica che nulla li consumi — wave a sé.
-- Il ripristino del checkout macchina a develop pulito resta decisione utente
-  (suo territorio, oggi lavorato attivamente da più lane).
+- Il canone dottrinale È QUESTO FILE: `devin-workspace/DECISIONS.md` +
+  `SELF-RULES.md` su develop sono la casa unica (unione delle versioni di
+  lane); protocol-inject li legge self-relative — l'accoppiamento col
+  checkout macchina è reciso. Le copie in `primebrick-workspace/ai-plans/`
+  sulle lane sono storia, non fonte.
+- Il sistema user-level (`%APPDATA%/devin/hooks/primebrick-*`) è ritirato:
+  le sue capacità vive sono portate nel sistema workspace (git-guard,
+  push-check con correlazione per-file, piani-caldi estesi ai worktree di
+  lane). Un solo sistema, canonico, versionato.
+- Le generazioni morte `hooks/` e `hooks-userlevel/` alla radice di develop
+  sono cancellate. `.devin.bak` macchina-locale rimosso (archivio in temp).
+
+**Residuo aperto UNO — il checkout macchina occupato:**
+
+- `primebrick-workspace` (checkout macchina) resta sul branch feature/rs-lane
+  con lane straniere attive dentro — misurato il 2026-12-24 sera. L'enforcement
+  NON dipende più da esso in alcun modo (EH-2a): è igiene, non dipendenza.
+  **Condizione di chiusura ratificata**: quando le lane che lo occupano
+  (rs-lane, compliance) chiudono o migrano ai propri worktree isolati, il
+  checkout macchina si ripristina a develop pulito e resta area neutra —
+  mai più lavoro di lane dentro. Chiunque chiude per primo tra le lane
+  occupanti esegue o segnala all'utente. Fino ad allora: vietato sfrattare —
+  il lavoro altrui non si distrugge mai.
 
 **Lezioni di wave per tutte le lane:** (1) MSYS converte i pattern che
 iniziano per `/` in path Git-attributi (`MSYS_NO_PATHCONV=1` per git
