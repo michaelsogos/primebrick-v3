@@ -86,6 +86,7 @@ try {
 const tableCount = psql("select count(*) from information_schema.tables where table_schema='bedivere' and table_name='security_anomalies'");
 check("N0", "witness: tabella security_anomalies presente in bedivere", tableCount === "1", `count=${tableCount || "query-failed"}`);
 
+let actorUuid = "";
 if (!adminToken) {
   check("AUTH", "harness auth: ephemeral admin minted + login", false, setupError?.message ?? "token mint failed");
 } else {
@@ -95,8 +96,13 @@ if (!adminToken) {
   const listRes = await apiJson(adminToken, "GET", "/svc/crm/api/v1/entities/customer/list?limit=1");
   const listTotal = listRes.json?.total ?? listRes.json?.total_count ?? null;
 
+  // risolvi l'uuid interno piattaforma dell'attore — è ciò che ctx.user.id
+  // porta dentro l'export handler e il detector cattura come dimensione actor.
+  // (misura corretta post-finding: il harness ritorna solo username/password —
+  // il filtro diretto admin.uuid era sempre vuoto e celava la verità)
+  actorUuid = psql(`select uuid from public.user_profiles where idp_username='${ADMIN}'`);
   // baseline: quante anomalie MASS_EXPORT di questo attore esistono prima
-  const baseline = countAnomalies(admin.uuid ?? admin.id ?? "");
+  const baseline = countAnomalies(actorUuid);
 
   // ── M1: export massivo COMPLETA — mai un blocco ─────────────────────────
   const exp = await apiRaw(adminToken, "GET", "/svc/crm/api/v1/entities/customer/export?file_type=csv");
@@ -112,7 +118,7 @@ if (!adminToken) {
   let found = 0;
   for (let i = 0; i < 20 && found === baseline; i++) {
     await sleep(1000);
-    found = countAnomalies(admin.uuid ?? admin.id ?? "");
+    found = countAnomalies(actorUuid);
   }
   check(
     "M2",
@@ -122,7 +128,7 @@ if (!adminToken) {
   );
 
   // ── M3: dimensioni giuste — service, entity, attore, conteggio, freschezza
-  const row = latestAnomaly(admin.uuid ?? admin.id ?? "");
+  const row = latestAnomaly(actorUuid);
   const [aType, aService, aSubject, aIp, aEvidence, aDetected] = row.split("|");
   let evRows = null, evEntity = null;
   try {
@@ -130,20 +136,23 @@ if (!adminToken) {
     evRows = ev.rows_exported ?? null;
     evEntity = ev.entity ?? null;
   } catch {}
-  const detectedAt = aDetected ? new Date(aDetected.replace(" ", "T")) : null;
+  // postgres timestamp text usa offset bare-hour (`+00`) — fuori dal profilo
+  // ISO che ECMAScript accetta (vuole `+00:00` o Z): normalizza la misura.
+  const isoTs = aDetected ? aDetected.trim().replace(" ", "T").replace(/([+-]\d{2})$/, "$1:00") : null;
+  const detectedAt = isoTs ? new Date(isoTs) : null;
   const fresh = detectedAt && detectedAt >= new Date(windowStart.getTime() - 60_000);
   check(
     "M3",
     "dimensioni corrette: service_code=crm, entity customer in evidenza, rows_exported pareggia il totale reale, detected_at fresco",
     aService === "crm" && evEntity === "customer" && evRows !== null && (listTotal === null || evRows === listTotal) && !!fresh,
-    `service=${aService} entity=${evEntity} rows=${evRows} listTotal=${listTotal} detected=${aDetected}`,
+    `service=${aService} entity=${evEntity} rows=${evRows}(${typeof evRows}) listTotal=${listTotal}(${typeof listTotal}) detected=${aDetected} fresh=${fresh} winStart=${windowStart.toISOString()} parsedTs=${detectedAt && !isNaN(detectedAt) ? detectedAt.toISOString() : "INVALID"}`,
   );
 
   // ── M4: controllo negativo — export filtrato piccolo (INACTIVE ~18 righe) ──
-  const preSmall = countAnomalies(admin.uuid ?? admin.id ?? "");
+  const preSmall = countAnomalies(actorUuid);
   const small = await apiRaw(adminToken, "GET", "/svc/crm/api/v1/entities/customer/export?file_type=csv&filters[0][field]=status&filters[0][op]=%3D&filters[0][value]=INACTIVE");
   await sleep(4000);
-  const postSmall = countAnomalies(admin.uuid ?? admin.id ?? "");
+  const postSmall = countAnomalies(actorUuid);
   check(
     "M4",
     "export FILTRATO sotto soglia (INACTIVE, ~18 righe) NON genera allarme — zero rumore operatore",
@@ -162,10 +171,9 @@ if (!adminToken) {
 
 // ── cleanup: fixture anomaly rows di questo attore + attore effimero ────────
 if (admin) {
-  const actorId = admin.uuid ?? admin.id ?? "";
-  if (actorId) {
-    psql(`delete from bedivere.security_anomalies where anomaly_type='MASS_EXPORT' and actor='${actorId}'`);
-    psql(`delete from bedivere.security_anomalies_audit where entity_uuid not in (select uuid from bedivere.security_anomalies) and changed_by='${actorId}'`);
+  if (actorUuid) {
+    psql(`delete from bedivere.security_anomalies_audit where entity_uuid in (select uuid from bedivere.security_anomalies where anomaly_type='MASS_EXPORT' and actor='${actorUuid}')`);
+    psql(`delete from bedivere.security_anomalies where anomaly_type='MASS_EXPORT' and actor='${actorUuid}'`);
   }
   try { await destroyEphemeralActor(admin.username); } catch {}
 }

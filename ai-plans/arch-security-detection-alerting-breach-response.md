@@ -86,7 +86,7 @@ esistente, teniamoli separati e collegati tra loro!"** — quindi:
 | 1 | Censimento evidenze (export chokepoint, auth_events, herald rules, conformity vision, OTel, job machinery, verità F1) | ✅ done | 2026-12-23 | census-closure sotto — completo: sì |
 | 2 | DECISIONE UTENTE — perimetro SIEM | ✅ done | 2026-12-23 | ratificato Opzione A con ampliamento: anomaly taxonomy tipizzata + exportabilità OTel standard first-class (§ RATIFICHE 2026-12-23 sera) |
 | 3 | TIC detection job — pattern chiusi (spraying, scraping cadence, mass-export) su auth_events/audit + indice ip (link rows 6/8 bruteforce); scheduling su machinery chancellor (job_trigger/schedule/run) | ⏳ not done | — | ripresa: § COLD START |
-| 4 | TIC export alerting — emissione anomaly nel chokepoint `streamEntityExport` quando rows > soglia — MAI tetto righe (ratificato) | 🔵 TIC census chiuso | 2026-12-24 | census closure in § TASK 14 — cammino arch pulito su 3 repo (be-v3 seed config + sdk chokepoint + bedivere intake), zero workaround, zero decisioni pendenti |
+| 4 | TIC export alerting — emissione anomaly nel chokepoint `streamEntityExport` quando rows > soglia — MAI tetto righe (ratificato) | ✅ done — spec GREEN 7/7 + prova del 9 integrale 2026-12-24 | 2026-12-24 | census closure + chiusura in § TASK 14 — bigint wire truth + boundary conversion applicata; debito config.changed-wipe ledgered |
 | 5 | TIC taxonomy anomalie — vocabolario chiuso tipizzato estendibile per aggiunta + shape record | ✅ done — RATIFICATO integralmente 2026-12-23 (R-D8/R-D9/R-D10) | 2026-12-23 | design in § Anomaly taxonomy design (ratificato); domicilio = brick dedicato dormiente |
 | 6 | TIC emissione OTel — formato standard per security analysis verso APM/SIEM esterni: ricerca fonti primarie su cosa è "il formato più standard" (candidati in § OTel formato) + mapping taxonomy → formato | ⏳ not done | — | MAI inventare il formato dalla memoria — ricerca fonti in TIC |
 | 7 | TIC breach-response workflow GDPR — incident entity, timeline 72h Art. 33, stima records affetti, comunicazione interessati Art. 34, integrazione herald+Blaise | ⏳ not done | — | coordinato con conformity-center |
@@ -651,6 +651,65 @@ Verità end-user misurata sullo stack reale attraverso il gateway con attore adm
 Note di misura ledgered: (1) il target corretto è crm `customer` — UNICA entità fleet con permesso export dichiarato (`entities-route.ts:201` crm: `export: [Permission.CUSTOMER_EXPORT]`); avalon object NON dichiara export → rotta mai registrata, il 400 misurato era `:uuid` che rifiuta "export" — verità empirica, mai narrativa; (2) controllo negativo = export filtrato `status=INACTIVE` (18 righe) — stessa entità stesso path, variabile isolata il conteggio; (3) export pieno = 398 righe = totale list indipendente — pareggio esatto; (4) RIPARATO harness vault-custody-read: eseguiva bun su host violando la dottrina docker-dev post-release — ora il probe custody gira dentro il container avalon con connessioni container-shaped; l'intero parco spec workspace che usa auth era rotto per tutti, non solo per me.
 
 ---
+
+### TASK 14 CHIUSO — SPEC GREEN 7/7 + prova del 9 integrale sullo stack reale (2026-12-24)
+
+Corsa finale `node --test scripts/mass-export-detector-proof.test.mjs` ~18:00 UTC: **EXIT=0, 7/7 PASS** —
+N0 witness, AUTH harness, **M1 mai-blocco** (export 398 clienti completa, 27008 bytes), **M2 allarme esiste**,
+**M3 dimensioni corrette** (service_code=crm, entity=customer in evidence, rows_exported=398 pareggia il totale
+reale list, detected_at fresco), **M4 controllo negativo** (export filtrato INACTIVE 18 righe → zero allarmi),
+**M5 ip catturata** (172.19.0.1). Riga verificata anche a mano nel DB: `created_by=system:crm` (audit attribuito
+al servizio rilevatore), `actor=<uuid admin effimero>` (dimensione umana), evidence non-PII completa
+(threshold 250, duration_ms, filter_keys — mai valori filtro).
+
+**Implementazione (cammino arch pulito, zero workaround):**
+- SDK `src/http/mass-export-detection.ts` — `withMassExportDetection` wrap trasparente pull-based dello stream
+  righe, conteggio in transito a costo zero, report fire-and-forget a completamento su `bedivere.anomaly.report`;
+  composizione nel chokepoint export `entity-router.ts` (~:870); campo `security_mass_export_threshold` in
+  SharedConfig. Test bun **11/11 in-container**.
+- bedivere `src/controllers/nats-sub/anomaly-report.ts` — machine door durable+queue+serviceLaneVerify+zod,
+  scrittura via SecurityAnomaliesService dentro actorSession `system:<servizio>`; mount nel boot. Test wiring
+  **11/11 in-container** (incluse le due nuove contract della porta).
+- lancelot `src/modules/auth/security-detection-config.ts` + wiring index/config-entries hook + patch seed
+  `20270107150000_security_mass_export_config.sql` (1 riga config + audit, group security_parameters,
+  reserved) — applicata al dev DB (registry applied, tentativi 2: prima corsa fallita per JSON malformato
+  generato da me — emendata prima di qualsiasi applicazione riuscita, legittimo; lezione: validare il JSON
+  generato prima del commit della patch, non dopo). MANIFEST ri-firmato dev-micha.
+- typecheck verdi in-container: sdk, bedivere, lancelot (lane tree — dopo correzione di una misura vacua:
+  il primo typecheck lancelot girava per errore sul checkout principale).
+
+**Finding ledgered — bigint wire truth (validazione della decisione ratificata 2026-12-24):** la reply
+config.get porta gli interi come **bigint** attraverso il codec ext-json — prova empirica: sonda
+crypto-bootstrapped (SecretVaultReader+MessageKeyProvider, miniatura del boot reale) con REPLY-KEYS completa
+e `JSON.stringify cannot serialize BigInt` sul valore threshold. Il detector nella prima versione esigeva
+`typeof "number"` e scartava la chiave — sintomo live `mass_export_config_unavailable` pur con la chiave servita
+correttamente (fail-open VISIBILE funzionante come progettato: la degradation è strutturata, mai silenziosa).
+Fix: conversione `Number()` al confine + test di regressione bigint (11/11). La reply contiene anche tutte
+e 9 le chiavi rate-limit — la distribuzione config security è provata end-to-end per intero.
+
+**Finding ledgered — la spec misurava male, mai l'implementazione indebolita (2 correzioni di misura):**
+1. filtro attore sempre vuoto: il harness auth ritorna solo `{username,password}` — la spec contava per
+   `actor=''`; corretto risolvendo l'uuid interno da user_profiles (è ciò che ctx.user.id porta davvero).
+   La riga esisteva GIÀ corretta al primo giro verde del detector — il bug di misura la celava.
+2. postgres restituisce timestamp con offset bare-hour `+00` — fuori dal profilo ISO che ECMAScript accetta
+   (`+00:00` o Z): parse Invalid Date → freschezza mai verificabile. Normalizzata la misura.
+
+**Tecnica overlay replicata (post-release, documentata in TASK 11):** crm ricreato con bind lane-sdk sul path
+canonico sdk (il detector vive tutto nell'SDK — crm non ha codice lane proprio), lancelot ricreato con bind
+lane-lancelot. Entrambi i container restano shaped identici al pre-overlay (env/ports/network/cmd da inspect
+fedele — backup inspect in temp/overlay/). Lezione MSYS: `MSYS_NO_PATHCONV=1` obbligatorio per docker run
+con path assoluti in-container da Git Bash. Junction zod+deps lane lancelot replicate first-level dalla
+documentata tecnica workspace-store (bedivere pattern). dev-watch auto-reload su edit SDK verificato live.
+
+**DEBITO PLATFORM ledgered (non mio, non fixato qui — territorio SDK condiviso):** il subscriber
+`config.changed` in create-microservice ri-fetcha best-effort e fa `setSharedConfig(freshEffective)` anche
+quando il fetch fallisce ritornando `{}` — un config.changed durante irraggiungibilità transitoria del gateway
+PIALLA l'intero holder SharedConfig del servizio (redis_url, telemetry, rate-limit, threshold) fino al reload
+successivo. Amplificatore di degradation osservato leggendo il codice (create-microservice.ts ~:855), mai
+misurato live. Proposta per la lane di piattaforma: merge-over invece di replace, o skip su fetch vuoto.
+
+**Cleanup integrale verificato:** 4 righe anomalia + 4 audit artefatti dei run di test rimosse (tabella a zero —
+la spec pulisce le proprie da sola), probe file /tmp rimossi dai container crm/bedivere, temp spec host rimossi.
 
 ## Mandato documentale (R-D7) — struttura vincolante
 
