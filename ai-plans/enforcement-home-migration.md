@@ -122,3 +122,130 @@ permanente. Asserts:
 | 2026-12-24 | EH-1 TIC chiuso: censimento completo, junction-cap testata, accoppiamenti misurati | completato | ricevute sopra; ws-share-wt escluso (occupato); sparse-clone design per receipt 9 |
 | 2026-12-24 | EH-1 spec RED + implementazione migrazione | completato — GREEN 9/9, prova del 9 3/3 | RED genuino 5/9 (A1/A2/A3/A7 assenti per costruzione + A6 baseline-capture by design); regressioni A4/A5/A8 verdi già al RED. Implementazione: clone sparse non-cone `/devin-workspace/**`+`/.gitignore` a `_platform/workspace-develop`, estrazione byte-exact da origin/feature/rs-lane (diff vuoto verificato), commit 65d5eca su platform/devin-home, merge --no-ff 26dc78e su develop pushato. INCIDENTI di wave (tutti nella misura/costruzione, mai nel risultato): (1) sparse non-cone pattern `/devin-workspace/` copre la dir non i contenuti → corretto in `/devin-workspace/**`; (2) MSYS path conversion mangia `/.gitignore` → `C:/Program Files/Git/.gitignore` — stessa trappola ledgered cs-lane per docker, cura MSYS_NO_PATHCONV; (3) la regola ignore config.local.json viveva solo su feature/rs-lane — parte della modernizzazione trasversale, estratta byte-exact in emendamento platform/eh1-completion (merge cc3ccbf); (4) A6 racy per costruzione su checkout lavorato attivamente da lane straniera (rs-lane ha committato RS-W29 mid-migration, verificato 6140606) — invariante corretta a branch-stability+repo-health+nessuna-perdita-inspiegata, evoluzione straniera riportata informational. Emendamento eseguito seguendo la dottrina che la wave stessa stabilisce: branch off develop → merge → push — primo dogfooding. Junction ripuntata con finestra sub-secondo (rmdir+mklink /J in catena singola). GREEN 9/9 misurato in sessione. PROVA DEL 9 3/3 sul sistema reale: realpath junction → `_platform/workspace-develop`; ledger di TRE sessioni live scritti nel minuto corrente (hook in produzione attraverso la nuova casa); iniezione live completa 22214 chars, DECISIONI presente, drift assente. Pushato develop cc3ccbf. |
 | 2026-12-24 | EH-1 coordinamento scritto + chiusura | completato | nota DECISIONS.md con dottrina emendamenti + 3 residui aperti (protocol-inject accoppiamento, vecchia generazione root hooks, checkout macchina) — ledger pushato d2e3b42 |
+
+---
+
+## EH-2 — chiusura integrale dei tre residui (direttiva utente "non si lascia indietro niente", 2026-12-24)
+
+### DOC RECEIPTS EH-2 (letti questa sessione)
+
+1. `%APPDATA%/devin/hooks/primebrick-git-guard.mjs:1-30` — guardia staging:
+   blocca staging wholesale (add di punto/asterisco/tutto/directory/-u) e
+   commit -a su ogni segmento shell. Capacità UNICA del sistema user-level,
+   assente nel workspace. Falso positivo misurato in sessione: il regex
+   scansiona il testo dei comandi e colpisce anche stringhe dentro heredoc
+   che CITANO comandi git — limite da ledger, non bloccante.
+2. `%APPDATA%/devin/hooks/primebrick-stop-gate.mjs:1-15` — lo stop-gate
+   user-level verifica ANCHE i commit non pushati (push-check con correlazione
+   per-file anti-rumore cross-lane, commit 7df2ca1). Il workspace stop-gate
+   NON ha push-check — capacità unica da portare.
+3. `%APPDATA%/devin/hooks/primebrick-prompt-context.mjs:19-27` — il testo
+   "PROTOCOLLO OPERATIVO" che vediamo ogni turno viene dal sistema user-level,
+   più la lista piani-caldi-24h. Il workspace protocol-inject inietta
+   DECISIONS/SELF-RULES/escalation/drift — contenuti COMPLEMENTARI, non duplicati.
+4. `git log` lineage: hooks-userlevel (originale) → hooks/ radice
+   (generazione intermedia, fix async-stdin/evidence-classification) →
+   devin-workspace/hooks (corrente, commit ecff02a "live path is a junction").
+5. Misura live: journal user-level scritti al minuto corrente per le stesse
+   sessioni del ledger workspace — I DUE SISTEMI SPARANO IN PARALLELO oggi.
+   Le copie installate in APPDATA sono DIVERGENTI dai byte versionati su
+   develop = enforcement live non versionato (violazione di governance).
+6. `ai-plans/` esiste su develop (template, COMPLETED) ma DECISIONS.md e
+   SELF-RULES.md vi sono ASSENTI — esistono solo su feature/rs-lane
+   (127/81 righe). L'iniezione legge il checkout macchina per questo.
+7. SELF-RULES.md (rs-lane tip) — R1-Rn disciplina agente "ratificate dal
+   dolore" 2026-12-23: contenuto transversale per costruzione.
+8. `hooks/` radice su develop: predecessori immediati della generazione
+   corrente (stessa famiglia, fix inclusi in devin-workspace) — morti veri.
+   hooks-userlevel su develop: sorgente versionata STANTIA del sistema
+   user-level live — non morta finché il sistema user-level è attivo.
+
+### FATTI TIC STRUTTURALI
+
+- Lane straniere attive misurate al minuto corrente (hookstate+journal):
+  l'evizione del checkout macchina con lane vive è impossibile senza danno —
+  il punto 3 richiede lane ferme (decisione utente) o auto-migrazione coordinata.
+- Sparse clone della copia di servizio già operativo per gli emendamenti
+  (dottrina EH-1): tutti gli edit enforcement avvengono lì.
+
+### DESIGN EH-2 RATIFICATO
+
+**EH-2a — canone neutrale DECISIONS/SELF-RULES** (residuo 1): i due file
+vengono ospitati in `devin-workspace/` su develop (casa della governance
+trasversale — stesso perimetro degli hook, sparse cone già coperto, serviti
+via junction). protocol-inject li legge self-relative al proprio file —
+zero accoppiamento al checkout macchina. Contenuto iniziale = byte-exact
+dell'iniettato oggi (zero regressione comportamentale) + note transversali
+py-lane. Dottrina: le ratifiche transversali si promuovono qui via
+emendamento governed; le note lane restano in ai-plans per-branch (flusso
+leggero invariato, lettura cross-lane via fetch+show come oggi).
+
+**EH-2b — consolidamento dei due sistemi in UNO** (residuo 2, forma vera):
+il sistema workspace è il canonico (versionato, junction-servito, lane-neutrale,
+hardened). Port nella generazione workspace:
+  1. `git-guard.mjs` — port byte-fedele, registrato PreToolUse exec
+  2. push-check dentro stop-gate workspace (logica per-file anti-rumore,
+     timeout alzato — il check ha costo git misurabile)
+  3. PROTOCOL wrapper + hot-plans dentro protocol-inject
+Poi il ritiro: unwiring config utente (backup prima), rimozione copie
+installate APPDATA, cancellazione `hooks/` radice e `hooks-userlevel/` da
+develop. SEQUENZA VINCOLANTE: prima copertura verificata verde, poi unwiring
+— mai un gap di enforcement intermedio.
+
+**EH-2c — checkout macchina** (residuo 3): preparazione completa +
+coordinamento scritto; l'esecuzione finale richiede lane ferme —
+decisione utente al termine.
+
+### SPEC END-USER
+
+`devin-workspace/hooks/enforcement-consolidation.spec.mjs` — audit RED→GREEN:
+- B1 hooks.v1.json registra git-guard su PreToolUse exec
+- B2 git-guard blocca staging wholesale e passa staging per-file (esecuzione reale)
+- B3 stop-gate blocca sessione con commit non pushato in repo toccato (fixture)
+- B4 protocol-inject emette il testo PROTOCOLLO OPERATIVO + lista piani caldi
+- B5 config utente %APPDATA% senza hook primebrick (ritiro avvenuto)
+- B6 hooks/ radice e hooks-userlevel/ assenti su origin/develop
+- B7 copertura senza gap: ogni capacità user-level censita ha portata verde
+- B8 regressioni: suite enforcement-hardening 14/14 + doc-first 8/8 + home 9/9
+- A1 iniezione byte-equivalente pre/post (zero regressione contenuti)
+- A2 lettura DECISIONS/SELF-RULES risolve fuori dal checkout macchina
+- A3 i due file canonici esistono su develop in devin-workspace/
+
+| data | task | stato | note |
+|---|---|---|---|
+| 2026-12-24 | EH-2 TIC chiuso: due sistemi paralleli vivi censiti, capacità uniche mappate, lineage risolto | completato | ricevute sopra; residuo 2 ri-scoped onestamente da "byte morti" a consolidamento — la premessa "morto" era errata per hooks-userlevel |
+| 2026-12-24 | EH-2a canone neutrale DECISIONS/SELF-RULES | in corso | spec prima, implementazione poi |
+
+
+## EH-2 — consolidamento enforcement: CHIUSO 2026-12-24 sera (spec 13/13, prova del 9: 3/3)
+
+Verdict: i tre residui sono chiusi o governed con condizione esplicita.
+Misure: consolidation spec RED 5/13 → GREEN 13/13; regressione hardening
+14/14, doc-first intatta, home 9/9. Prova del 9 live 3/3: iniezione canonica
+completa (28.5k chars, zero drift warning), user-level veramente morto
+(config pulito + copie rimosse), ledger di sessioni straniere aggiornati
+nel minuto corrente dal sistema workspace — un solo sistema vivo.
+
+Cosa è stato fatto: (1) EH-2a — canone dottrinale devin-workspace/DECISIONS+
+SELF-RULES (unione lane), inject self-relative, accoppiamento macchina reciso;
+(2) EH-2b — port capacità user-level: git-guard (stdin hardened), push-check
+con correlazione per-file anti-rumore, piani-caldi estesi ai worktree lane,
+wrapper protocollo merged; ritiro user-level con backup, unwiring chirurgico,
+rimozione copie; cancellazione generazioni morte hooks/+hooks-userlevel/ su
+develop; .devin.bak archiviato e rimosso; (3) EH-2c — checkout macchina:
+lane straniere attive dentro misurate (19:35-19:37), sfratto impossibile
+senza distruggere lavoro altrui — coordinamento ratificato in DECISIONS con
+condizione di chiusura esplicita. L'enforcement NON dipende più da esso.
+
+Incidenti di wave (onesti): (1) due false positive operativi del git-guard
+su stringhe git dentro heredoc/test — limitazione ledgered nel file stesso,
+la scansione per-testo non distingue comandi da citazioni; la calibrazione
+(heredoc-aware) è debito tecnico aperto per una wave futura; (2) due difetti
+di MISURA corretti documentando — regex drift troppo larga su prosa dottrinale
+(marcatore esatto HOOK INTEGRITY DRIFT è il segnale), regex anti-accoppiamento
+che colpiva la scoperta piani invece della lettura dottrina; (3) push iniziale
+respinto due volte da push concorrenti della deploy-lane — integrato con merge,
+mai rebase.
+
+Push: develop bab1ad3 (coverage) → 06bb44d (retirement) → 2dc57d8 (closure).
+Ledger py-lane: questo file.
