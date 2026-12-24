@@ -80,7 +80,7 @@ Every turn, in this order, NO EXCEPTIONS:
 > archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
 
 ## TIC approfondimento 2026-12-24 (Michael)
-- Ordine nascita: INFRA tutta prima, poi brick, Lancelot ULTIMO. Nessun brick parte senza infra. (Correzione Michael: Lancelot non nasce in mezzo.)
+- Ordine nascita (correzione Michael 2026-12-24): INFRA tutta pronta e verificata prima, poi brick con Lancelot PRIMO dei brick. Nessun brick parte senza infra pronta, altrimenti tutti riavviati al primo avvio.
 - Service discovery standard: k8s inietta env <SVC>_SERVICE_HOST/PORT in ogni pod + DNS <svc>.<ns>.svc.cluster.local; Docker Compose DNS per nome servizio. Quindi endpoint infra sono nomi stabili noti a priori (postgres, nats, redis, seaweed, casdoor): non serve iniettare URL via env (vietato da env-policy), basta registrarli come config seed con nomi canonici; solo DATABASE_URL resta env. BYO: utente fornisce host reali, installer li registra in config.
 - Journal/ledger: approfondire, non riassumere: ogni probe TIC con comando, output, verdict, file:line.
 - Versioni prod: Muse propone tabella, Michael approva in TIC.
