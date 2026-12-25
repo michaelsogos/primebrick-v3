@@ -1993,3 +1993,31 @@ l'invocazione ledgered, mai comporla a memoria.
   signal-hook-registry transitivo); composite compila pulito --locked
 - contratto numerico: tutti gli interi contract-visible come Value::Number
   (plain JSON nel golden), wrapper {k,v} outcome
+
+### 2026-12-25 (turno 6) — RS-W33 VERDE 9/9 — boot-orchestration, la wave più pesante del programma
+
+**Risultato: PASS 9 FAIL 0** in box (harness/out/boot-orchestration.rs.json),
+dopo RED non-vacuo 0/9 e tre iterazioni di misura oneste. Regressioni 49/49
+(service-lifecycle 8/8 col registrar generic-izzato, http-server-boot 11/11,
+config-resolution 9/9, microservice-boot-env 9/9, message-key-provider 6/6,
+secret-vault-reader 6/6). Spec compliance-matrix 13/13 con riga pubblica
+`boot-orchestration | + | + |  | +` — 32ª superficie rs misurata.
+
+**Nota di censimento golden:** la tabella del piano diceva 5 casi — il golden
+reale ne contiene 9 (2 happy + degraded + remediation + construction +
+4 vault-rotation-hint). Il conteggio tabella è stantio, corretto qui.
+
+**Semantica scoperta in misura (le tre iterazioni):**
+1. infra: invocazione box forma canonica /mnt/host (ledgered turno 5)
+2. contratto wire: wrapper {k,v} outcome, numeri plain Number mai BigInt,
+   health check nats nel probe (il riferimento la aggiunge automaticamente)
+3. la più sottile: il recovery migrazione è GATED sull'arming del deferred
+   on_ready — durante register() la health evaluation lo salta per costruzione
+   (deferredOnReady non ancora assegnato nel riferimento TS), quindi il degraded
+   porta esattamente UN ciclo retry+rerun. In rs il gate è deterministico:
+   arming sincrono prima del primo yield post-spawn nel runtime current-thread.
+
+**Architettura convergente:** trait MessageKeyWindow condiviso — il provider
+RS-W31 e il cache-only provider nats_events implementano entrambi, registrar
+generic-izzato senza rottura call-site. La duplicazione rilevata in censimento
+(R9) si chiude per convergenza, mai per rimozione cieca.
