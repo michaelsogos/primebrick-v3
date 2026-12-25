@@ -1829,3 +1829,27 @@ Dottrina applicata (DECISIONS EH-2 residuo-UNO, ratifica: "chiunque chiude per p
 **Delta rs preciso** (nient'altro): (1) modulo `env.rs` in sdk-rs: assert_valid_schema_list + assert_db_env (con cwd parametrico, lettura .env std::fs, scansione process env) + validate_env/require_env con schema ordinato — errori come type con messaggi byte-exact; (2) adapter testee `microservice-boot-env.rs` con la danza di isolamento env per-caso + tmpdir per .env; (3) registrazione main.rs + RS_TESTEES + spec mirror.
 
 **SPEC RED** (risultato end-user codificato prima dell'implementazione): chi avvia il microservizio ottiene — (a) con env corretta: boot risolto con url trimmata, default applicati, schemas deduped; (b) con qualunque violazione: crash boot con la lista violazioni aggregata byte-exact, mai avvio parziale. RED meccanico atteso: harness fallisce 9/9 — il testee rs non conosce l'op `microservice-boot-env-run`. GREEN: PASS 9 FAIL 0 dentro la conformance-box, mai host.
+
+## RS-W30 microservice-boot-env — CLOSED 2026-12-25 (single session)
+
+- RED measured in conformance-box: PASS 0 FAIL 9, non-vacuous per spec.
+- GREEN: PASS 9 FAIL 0 first compile — 2 happy resolutions + 7 byte-exact
+  aggregated boot violations (U+2026/U+2014 exact UTF-8 in literals).
+- sdk-rs `src/env.rs` (additive module, zero edits to existing code):
+  assert_db_env / validate_env / require_env / assert_valid_schema_list
+  byte-port. Zero new dependencies. Chain 6/6 green (fmt/clippy/test/deny/
+  audit/arch-lint) — one clippy idiomatic fix (char-array pattern).
+- Adapter: env isolation RAII (save/clear/restore DATABASE_*/DB_*/CUSTOM_*),
+  fresh tmpdir per case, unsafe set_var/remove_var justified (single-threaded
+  batch loop, serialized by construction — edition 2024 requirement).
+- Regressions 58/58 across 5 nearest surfaces — additive change confirmed.
+- Compliance: row `microservice-boot-env | + | + |  | +` — 29th rs surface.
+  Spec compliance-matrix 13/13 green in the box.
+- INCIDENT ledgered honestly: accidental default-mode build-compliance run
+  in the box re-measured TS oracles without live PG, overwriting 38 green
+  TS evidence files with red ECONNREFUSED reports (they are git-ignored,
+  invisible to git). Repaired byte-identical from machine-checkout copies
+  (consolidated precedent), proven by spec 13/13. Lesson: the ONLY correct
+  invocation in the box is `--emit-only`; the default mode requires the
+  dev machine's live infrastructure and must never run in the box.
+- Finish: both repos merged --no-ff into develop, branches closed.
