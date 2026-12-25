@@ -2064,3 +2064,14 @@ committati per onestà dell'evidenza: 15/15 confermato. Regressioni 79/79
 Chain core+sdk verdi. Matrice: `logger-format | + | + |  | +` — 33ª superficie.
 Lezione strumentale ledgered: grep su output clippy ANSI multi-linea non
 affidabile — leggere il log della chain direttamente.
+
+### 2026-12-25 (turno 9b) — integrazione lane concorrente su fabric-spec develop
+
+Push develop rifiutato (non-fast-forward): la py-lane aveva mergiato
+sequence-testee-repair nel frattempo. Integrato per precedente consolidato
+(merge diretto origin/develop in develop, strategia ort pulita — registrazioni
+disgiunte). Matrix ri-emessa post-merge per coerenza dei byte generati:
+righe di entrambe le lane integre (logger-format rs +, sequence-runtime py —
+misura red onesta della py-lane in corso), spec 13/13. Pushato 45c8eda.
+Lezione: su repo condivisi il closeout va sempre preceduto da git fetch —
+l'integrazione concorrente è la norma, non l'eccezione.
