@@ -1,0 +1,39 @@
+name: installer-release
+
+on:
+  push:
+    tags:
+      - "installer-v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - name: Install dependencies
+        working-directory: installer
+        run: bun install --frozen-lockfile || bun install
+      - name: Build binaries
+        working-directory: installer
+        run: |
+          mkdir -p dist
+          for t in linux-x64 linux-arm64 darwin-arm64 darwin-x64 windows-x64; do
+            bun build --compile --target=bun-$t src/index.ts --outfile dist/primebrick-installer-$t
+          done
+          cd dist && sha256sum primebrick-installer-* > SHA256SUMS && cat SHA256SUMS
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            installer/dist/primebrick-installer-*
+            installer/dist/SHA256SUMS
+            installer/install.sh
+            installer/install.ps1
+          generate_release_notes: true
