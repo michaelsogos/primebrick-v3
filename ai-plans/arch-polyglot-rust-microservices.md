@@ -2053,3 +2053,14 @@ BYTE-TRUTH del contratto (misurata sul golden, non assunta):
 6. input numerico: TS JSON.parse=number, rs ext-parse=BigInt, ma stringify bare in entrambi — output identico per costruzione, verificato sulle tabelle di conversione
 
 Censimento completo: sì. Architettura: floor format in core-rs (pure fn, zero I/O — il sink console resta fuori), host formatLine+inspect in sdk-rs — lo split del riferimento.
+
+### 2026-12-25 (turno 9) — RS-W34 CHIUSO IN DEVELOP — logger-format verde 15/15, 33 superfici rs
+
+Verde al primo colpo di misura (dopo RED 0/15): il censimento byte-truth
+integrale ha pagato di nuovo. Tre fix clippy post-misura (len_zero, is_empty,
+to_string ridondante) — refactoring puro, misura finale rieseguita sui byte
+committati per onestà dell'evidenza: 15/15 confermato. Regressioni 79/79
+(ext-json 45, fabric-crypto 16, boot-orchestration 9, microservice-boot-env 9).
+Chain core+sdk verdi. Matrice: `logger-format | + | + |  | +` — 33ª superficie.
+Lezione strumentale ledgered: grep su output clippy ANSI multi-linea non
+affidabile — leggere il log della chain direttamente.
