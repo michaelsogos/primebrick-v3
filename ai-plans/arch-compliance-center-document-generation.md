@@ -1289,3 +1289,16 @@ Magagne minori ledgered (non bloccanti):
 **QUESTIONI APERTE per l'utente** (formulate in chat con ricevute inline):
 - Q1: bedivere è la casa della conformity/compliance surface? (estende dominio) vs nuovo brick dedicato vs resta in blaise
 - Q2: la custodia dei documenti compliance-class (registro autorità, breach report): resta user-drive diretto oppure nasce custodia legal-archive nel brick compliance?
+
+---
+
+## P6 — RATIFICHE UTENTE 2026-12-26 (verbatim "D1-A / D2-A") — BINDING
+
+**D1-A — bedivere È la casa della conformità**: il dominio bedivere si estende da security-detection a mattone vigilanza-e-conformità. La conformity/compliance surface (seed arch-conformity-center.md, placement Q1 CHIUSO da questa ratifica) vive in bedivere. Custodia archivio compliance in bedivere. Nessun brick nuovo. La security lane resta proprietaria degli internals detection; la compliance lane costruisce la superficie conformità — territorio file-disjoint, coordinamento per iscritto in DECISIONS.md/piani (dottrina lane-autonome).
+
+**D2-A — doppia custodia artifact compliance-class**: copia utente in Downloads (invariata, R.1 posture) + copia archivio nel drive protetto del brick compliance, postura retention-infinita (dottrina già ammessa 2026-12-23). Chiude il gap archivio-legale (:726-727). Trasporto invariato blaise→avalon diretto — la custodia è il punto, mai il transito. I documenti NON compliance-class (es. export utente futuri) restano single-custody user-drive: la classe compliance è del template/generazione, da censire come si dichiara.
+
+**Questioni implementative aperte per il censimento TOC** (mai indovinare):
+1. meccanica del deposito archivio in protected-bedivere: avalon machine-upload deriva il namespace dal FIRMATARIO (enforcement by construction T2 — `protected-<x-pb-service>`) ⇒ blaise NON può depositare in protected-bedivere. Candidati: (a) bedivere custode attivo — consuma evento generazione e deposita nella propria custodia (vigilance-custodian semantico); (b) archivio in protected-blaise/archive (custodia nel brick documenti). Censire il machinery eventi generazione esistente prima di decidere.
+2. lettura cross-service dei generation_logs per la superficie: cross-schema reads vietati — la federazione passa per mesh RPC/entity API machine-to-machine.
+3. la superficie conformity in bedivere: nav-declaration nuova, fe/ module-assets, RPC aggregazione — precedenti chancellor/herald censiti.
