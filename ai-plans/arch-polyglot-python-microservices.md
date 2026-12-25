@@ -9087,3 +9087,220 @@ implementazione innocente, sonda riparata; (4) escaping heredoc MSYS due volte
 matchBy compositi + ERR11 relation pairs, espressioni partial non-equality.
 Prerequisito W-SEQNOW ora sbloccato: la tabella sequence_counters può essere
 dichiarata e migrata col suo gruppo composito.
+
+### 13.x — W-SEQNOW.1 TIC: doc receipts del sottosistema numerazioni (2026-12-27)
+
+Censimento completo con ricevute — mai memoria. Il sottosistema sequence del
+riferimento è profondo e stratificato; la wave si misura sull'oracolo già
+estratto (golden/sequence-runtime, 9 casi) e sul valore end-user brick.
+
+**Ricevute riferimento TS (lette questa sessione):**
+
+1. **core/sequence.ts (992 righe)** — il motore grammaticale UNICO condiviso:
+   - `parseSequencePattern` (:114) — il gate costruttivo: grammatica chiusa
+     `{seq[:W]}` esattamente uno, date token `{yyyy}{yy}{MM}{dd}{q}`, time token
+     `{HH}{hh}{mm}{ss}` cosmetici (mai periodo), sezionali `{sez}{sez2}{sez3}`
+     posizionali, escape `{{`/`}}`; errori byte-exact ("missing the {seq}
+     counter slot", "unmatched '}' at index N", "unknown token {x} — allowed:…").
+   - `validateSequencePartitions` (:210) — slot usati obbligatori, non-usati vietati.
+   - `sequencePartitionKey` (:236) — tupla fissa 3 slot `sez\x1fsez2\x1fsez3`.
+   - `derivePeriodKey` (:301) — periodo dal token data più fine: year `yyyy`,
+     quarter `yyyy-Qn`, month `yyyy-MM`, day `yyyy-MM-dd`; `''` se period-free.
+   - `dateParts` — parti data risolte in IANA tz via Intl en-CA/h23; `renderSequenceValue`/
+     `renderSequenceRange` (:679/:713) — interpolazione MAI in SQL, il DB scorta
+     solo interi; counter bigint, width = min-pad mai max.
+   - `SequenceDecl` (:927) + `SequenceDirective` (:989) — tre forme wire:
+     `{seq:"uuid"}`, `{seq:{uuid,…ctx}}`, `{seq:{pattern,step,start,tz?}expr}`.
+2. **core/field-validation.ts:269** — `parseSequenceDirective`: shape chiusa,
+   ctx `sez/sez2/sez3/at` ammessi sulle forme oggetto, step/start bigint-only,
+   tz validata IANA, partizioni validate contro il pattern expr.
+3. **dal repository.ts:**
+   - `sequenceAllocateOn` (:1050-1092) — la claim atomica: `INSERT INTO
+     sequence_counters … VALUES (uuidv7(),…counter = start + count*step…)
+     ON CONFLICT (sequence_uuid,period_key,partition_key) DO UPDATE SET
+     counter = counter + count*step … RETURNING counter - count*step AS first,
+     counter - step AS last`. counter è NEXT-TO-EMIT; la claim vive nella tx
+     del consumer → ROLLBACK restituisce il range (no buchi, no doppi).
+   - `resolveSeqColumns` (:1972) / `resolveSeqRows` (:2005) — integrazione
+     write-path: omesso-in-create = alloca dal default binding `<table>.<field>`;
+     letterale raw RIFIUTATO anche a API-layer bypassato (repository-strict);
+     update: assente = mai rialloca, direttiva presente = rialloca; bulk strict:
+     stessa direttiva su tutte le righe o assente su tutte; UNA claim contigua
+     `count:N` per il gruppo, i letterali rimappano riga per riga.
+   - `withSeqTx` (:1662) — pool-bound + colonne seq ⇒ mini-tx lazy dedicata;
+     tx-bound ⇒ join inline. Eventi bufferizzati drenano post-COMMIT.
+   - catalogo: `querySequence`/`querySequenceSeries` (:1703/:1722 — series
+     resolution `default_from <= at ORDER BY default_from DESC NULLS LAST`),
+     `materializeSequenceRow` (:1781 — INSERT ON CONFLICT(uuid) DO NOTHING +
+     rilettura: una riga operator-managed vince sempre sul decl),
+     `adoptSequenceRow`, `loadOrMaterializeBound` (:1864),
+     `materializeExprSequence` (:1828 — uuid derivato `<bound.name>|expr|<hash16>`,
+     binding_key `<table>.<field>@expr_<hash16>`, name troncato a 100),
+     `mergeSequencePartitions` (:1881 — slot owned immutabili al claim).
+   - `SequenceEntity`/`SequenceCounterEntity` (entities/) — shape tabelle:
+     sequences uuid PK + audit + deletable + colonne revive; sequence_counters
+     uuid PK + audit + gruppo unique composito `(sequence_uuid,period_key,
+     partition_key)` via @Unique(name,order) — la wave W-UQCOMP.1 è il
+     prerequisito fisico esatto.
+   - `entity-decorators.ts:1724+` — resolution del fatto: `seqBound = {…decl,
+     name: "<table>.<sqlname>", uuid: sequenceBoundUuid(name)}`; enforcement
+     positive-form (no facet column, solo text/varchar).
+4. **Oracolo conformance estratto** — `golden/sequence-runtime/vectors.json`:
+   9 casi (omission first-alloc/increments/catalog-materialized/update-never,
+   refusal raw-literal, directive uuid-shares/at-fixed-date/step-start-expr,
+   atomicity rollback). Il fixture condiviso `tools/sequence-fixture.ts` è il
+   contratto: entità `seq_orders` con `@SequenceField({pattern:"ORD-{seq:5}",
+   step:1n,start:1n,tz:"UTC"})`, tabelle sequences/sequence_counters shape
+   patch produzione, ops add/update via Dal gateway pool-bound (mini-tx per op),
+   proiezione tabelle seq_orders+sequences+sequence_counters, wire revival
+   step/start stringhe→bigint + placeholder `__SEQNUM_UUID__`.
+5. **Scaffolding python già presente**: `harness/testees/py/sequence-testee.py`
+   (324 righe) — fixture DDL completa, NOTA FRONTIERA ONESTA esplicita; il RED
+   misurato è designed-red nel registry.
+
+**Censimento presenze/assenze python (misurato):**
+
+- PRESENTE: authoring dichiara il fatto sequence (`authoring.py:294`
+  `_validate_sequence_decl` — catena @SequenceField speculare), il decl lo
+  trasporta (`authoring.py:495`), `meta_derivation.py` ha `parse_sequence_pattern`
+  (:59) e `sequence_bound_uuid` (:144 — verificato: sha256 di
+  `primebrick.sequence|seq_orders.numero` = `468a72b3-…4b3d`, byte-identico
+  all'hardcode del testee).
+- DIVERGENTE (da correggere in wave): i messaggi d'errore di
+  `parse_sequence_pattern` python NON sono byte-exact col riferimento
+  ("exactly one {seq[:width]} slot is required — found none" vs "missing the
+  {seq} counter slot"; "unescaped '}'" vs "unmatched '}'"; check extra empty
+  token; messaggio unknown-token senza la lista allowed); mancano period_kind/
+  sez_slots nel risultato.
+- ASSENTE: tutto il runtime — nessuna propagazione del fatto nel WriteColumn
+  del write-meta, nessun catalogo (query/materialize/adopt), nessuna claim,
+  nessuna risoluzione write-path, nessun parsing direttive, nessun motore di
+  rendering, nessuna integrazione transazionale.
+- DIVERGENTE nel testee: la fixture entity python dichiara
+  `ORD-{yyyy}-{seq:5}` tz Europe/Rome — il fixture TS dichiara `ORD-{seq:5}`
+  tz UTC. Il golden atteso segue il TS: il testee va corretto sul contratto.
+  Manca inoltre la revival dei payload (step/start stringhe, `__SEQNUM_UUID__`
+  nei payload, non solo nell'arrange).
+
+### 13.x+1 — W-SEQNOW.1 DESIGN: il motore sequence end-to-end (2026-12-27)
+
+Scope della wave = i 9 casi dell'oracolo + il percorso end-user brick
+(single/bulk/update/atomicità) + verità fisica indipendente. NON scope
+(ledgered): revive machinery (revive_every/grace/slot, expire/switch,
+il job generazionale — W-SEQNOW.2), sequenceSetGoverned re-seed RPC,
+risoluzione catalogo multi-schema.
+
+**Architettura (speculare al riferimento):**
+
+1. **core-py `primebrick_core/sequence.py` (nuovo)** — motore grammaticale
+   canonico byte-exact: parse_sequence_pattern (messaggi reference-exact,
+   period_kind + sez_slots nel risultato), validate_sequence_partitions,
+   sequence_partition_key, derive_period_key, date parts via zoneinfo
+   (specchio di Intl en-CA/h23 — `%H` è già h23; hh = h24%12 con 0→12),
+   render_sequence_value/range, parse_sequence_directive. meta_derivation
+   re-esporta per compatibilità (nessuna rottura consumatori esistenti).
+2. **dal-py `primebrick_dal/sequence_runtime.py` (nuovo)** — il machinario
+   catalogo+claim: query_sequence/series, materialize_sequence_row,
+   adopt_sequence_row, load_or_materialize_bound, materialize_expr_sequence
+   (sha256 hex16), merge_sequence_partitions, sequence_allocate_on (SQL
+   byte-mirror), allocate_and_render, resolve_seq_columns/rows.
+   Tabelle catalogo risolte nello schema dell'entità (`"<schema>"."sequences"`,
+   `"<schema>"."sequence_counters"`) — decisione documentata: coincide col
+   riferimento quando domain.primary == schema entità (caso universale oggi);
+   la risoluzione multi-schema richiede wiring del service schema, ledgered.
+3. **Write-meta**: WriteColumn guadagna `seq_bound` {name,uuid,pattern,step,
+   start,tz,sez…}; write_meta_from_decl deriva name `<table>.<sqlname>` +
+   uuid deterministico — specchio entity-decorators.ts:1724.
+4. **Integrazione transazionale**: execute_add apre `conn.transaction()`
+   quando colonne seq-bound presenti (psycopg annida SAVEPOINT dentro tx
+   caller — stessa semantica del join inline reference); execute_add_many è
+   già sempre transazionale — risoluzione dentro, prima dello staging;
+   execute_update risolve mode="update" (assente salta, direttiva rialloca,
+   letterale rifiutato). Risoluzione SEMPRE dentro la tx prima dell'INSERT.
+5. **Testee repair**: fixture entity corretta sul contratto TS
+   (`ORD-{seq:5}`/UTC), uuid deterministico calcolato, revival payload
+   completa (step/start numerici-stringa → int, `__SEQNUM_UUID__` ovunque).
+
+**Errori tipizzati**: ValidationErrorDal con messaggio byte-exact
+`<Entity>.<prop>: seq-bound column accepts only a sequence directive — raw
+literals are rejected`; SequenceNotFoundErrorDal nuova (js_name
+SequenceNotFoundError) per uuid mancanti.
+
+**RED misurato (brick container, pre-implementazione):** spec end-user
+test_seqnow_plane_dx.py 10/10 fallisce — 4 failure + 6 errori, tutti per
+assenza di capacita' (numero None, nessun rifiuto tipizzato, nessuna riga
+catalogo). RED genuino confermato: nessun bug di spec, la macchina non esiste.
+
+### W-SEQNOW.1 — sequence runtime chiuso end-to-end (2026-12-27) — CHIUSA
+
+**Scope consegnato**: il sottosistema numerazioni automatiche (sequence
+counters) — il mattone write-path piu' profondo della coda tecnica. Un
+mattone python dichiara oggi `numero: str = column(sequence={"pattern":
+"BRK-{seq:5}", "step": 1, "start": 1, "tz": "UTC"})` e ogni create ottiene
+il codice governato: omissione alloca dal binding di default
+(`<table>.<field>` materializzato deterministicamente al primo uso),
+letterali raw rifiutati typed, direttive `{seq:uuid}`/expr con step/start,
+date business-driven che renderizzano token e period_key, update che non
+rialloca mai, bulk con UNA claim contigua, atomicita' piena — una write
+fallita rotola il contatore indietro nella STESSA transazione (no buchi,
+no doppi — la claim vive nella tx del consumer per costruzione).
+
+**Architettura**: core-py `primebrick_core/sequence.py` — motore
+grammaticale canonico byte-exact (grammar gate, partition identity,
+period scoping, rendering IANA-zoned, parser direttive tre forme);
+dal-py `primebrick_dal/sequence_runtime.py` — catalogo+claim+risoluzione
+(materialize idempotente ON CONFLICT DO NOTHING, la riga operator vince
+sempre; claim INSERT..ON CONFLICT DO UPDATE byte-exact con counter
+NEXT-TO-EMIT; resolve_seq_columns/rows strictness reference); executor —
+write-meta propaga il binding risolto (name+uuid deterministico),
+execute_add/update si avvolgono nella tx quando colonne seq presenti
+(savepoint nesting = join-inline semantics), execute_add_many forza le
+colonne seq nel key set e risolve dentro la tx bulk prima dello staging.
+meta_derivation delega il parser alla canonica core (divergenza messaggi
+chiusa). authoring — grammar gate a decorazione, mai sorpresa runtime.
+
+**Misure finali** (tutte sullo stato mergiato):
+- spec end-user test_seqnow_plane_dx.py: RED genuino 10/10 pre-implementazione
+  → GREEN **10/10** nel brick container
+- tribunale byte-exact **sequence-runtime 9/9 PASS** — i 9 casi dell'oracolo
+  (omission/increments/catalog-materialized/update-never/raw-literal/
+  uuid-directive/at-fixed-date/step-start-expr/atomicity-rollback) misurano
+  outcome identici inclusi catalogo e contatori fisici
+- tribunale write-path **10/10 intatto** — la ristrutturazione transazionale
+  preserva la conformita' byte-exact
+- regressioni: brick **134/134**, dal-py **120/120**, core-py **57/57**
+  (34+23 nuovi test motore)
+- prova del 9 **13/13** sul brick deployato: 7 atti end-user + verita'
+  fisica indipendente via psql nel container postgres (fuori processo) —
+  catalogo materializzato coll'identita' di binding, serie expr con
+  binding_key hashato, contatore principale next-to-emit 8 dopo 7 emissioni
+  (la write fallita non ha bruciato niente), contatore expr next-to-emit
+  60 — aritmetica step esatta; teardown zero residui verificato.
+
+**Incidenti onesti di wave**: (1) la prima stesura della claim SQL aveva i
+parametri %s posizionali errati — scoperto a design-review prima di
+qualsiasi esecuzione, risolto per costruzione usando i placeholder $n
+reference-exact attraverso _execute_pg (il layer di traduzione ribinda le
+ripetizioni); (2) edit del testee eseguito direttamente nel working tree
+del checkout principale fabric-spec — la consegna e' avvenuta col flusso
+gitflow corretto (feature branch + merge, precedente wfle6), nessun byte
+perso; (3) due bug della mia spec (LIKE con % in psycopg, contratto bulk
+input-mutated) — implementazione innocente, spec corretta sul contratto
+vero; (4) una mia attesa errata nel test brace-escapes (il trattino resta
+nel letterale) — il motore era corretto, il test fixato; (5) l'analisi del
+primo tribunale fallito ha richiesto di riconoscere che l'harness monta il
+checkout principale — il tribunale e' misura post-merge per dottrina, le
+regressioni pre-merge corrono nei container lane-mounted.
+
+**Decisioni documentate**: tabelle catalogo risolte nello schema
+dell'entita' (coincide col reference domain.primary per ogni servizio
+single-schema — caso universale oggi); risoluzione multi-schema ledgered.
+
+**W-SEQNOW.2+ ledgered aperto**: revive machinery (revive_every/grace/slot,
+expire_at/switch_at, il job generazionale — la struttura catalogo gia'
+trasporta le colonne), sequenceSetGoverned re-seed RPC operator,
+risoluzione catalogo multi-schema, serie generations resolution avanzata.
+
+**Commit**: core-py 535bdd0+merge 7d3ed16, dal-py c3a3414+0ac5755+merge
+47c88c6, us-v3 merge 06efd28, fabric-spec 438e42c+merge dad300b (integrato
+con la lane rs concorrente a 100ed79). Tutto pushato su develop.
