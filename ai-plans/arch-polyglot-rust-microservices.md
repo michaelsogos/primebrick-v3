@@ -1891,3 +1891,19 @@ Dottrina applicata (DECISIONS EH-2 residuo-UNO, ratifica: "chiunque chiude per p
   8/8 eseguita dalla sessione stessa la sera del 24/12 (chiusura onesta nel piano
   compliance); la riga persiste nel nagging solo per la finestra 48h del registratore
   append-only (protocol-inject.mjs): decade da sola il 26/12 ~17:57 UTC.
+
+### 2026-12-25 (turno 3) — RS-W32 secret-vault-reader TIC — censimento chiuso + spec RED
+
+**census-closure — censimento completo: sì.** Fonti lette con ricevute:
+
+- `primebrick-v3-fabric-spec-rs/golden/secret-vault-reader/vectors.json:1-100` — 6 casi: 3 happy (read-window-two-gen, read-single-gen, reader-feeds-message-key-provider — integrazione RS-W31 con chiave attesa Ee3MBL9PKlS6…) + 2 neg (empty/unknown-ref → null) + 1 construction (schema "bad;drop" → `SECRET_VAULT_SCHEMA_INVALID: "bad;drop" is not a safe SQL identifier` byte-exact).
+- `primebrick-v3-sdk/src/secrets/secret-vault.ts:1-380` integrale — la wave misura SOLO il reader: assertValidSchema regex `/^[a-z_][a-z0-9_]*$/` al costruttore; readGenerations SELECT generation,material ORDER BY generation DESC → null se zero righe, generations chiavi stringa numerica, generation = prima riga (max per DESC). Il writer (rotazione advisory-lock) NON è esercitato dal contratto — boundary onesta.
+- `primebrick-v3-fabric-spec-rs/tools/secret-vault-reader-fixture.ts:1-95` integrale — LIVE PG (write-path doctrine): DROP/CREATE SCHEMA fabric_spec_vault CASCADE, tabella secret_vault_generations (scope,name,generation,material,rotated_at,crypto_scheme — PK scope+name+generation), inserimento in ordine inverso (l'ORDER BY DESC è ciò che rende row[0] il max), DATABASE_URL da primebrick-dal-v3/.env.
+- `primebrick-v3-fabric-spec-rs/harness/testees/py/secret-vault-reader-testee.py` integrale — structural SqlPoolPort su psycopg, stesso DDL, riferimento semantico verde.
+- PRECEDENTE PORT COMPLIANT: `primebrick-v3-sdk-rs/src/config_loader.rs:20-24` — trait port static dispatch generico + `impl Future + Send` (R3-verdetto: COMPLIANT, è il pattern governato per le port strutturali rs).
+- EXTRACTOR SEMANTICS: `harness/run.ts:42-54` — deepEqual order-sensitive sulle chiavi oggetto MA JSON.parse normalizza le chiavi numeriche in ordine ascendente per costruzione JS: l'ordine di inserzione delle generazioni non è contratto per chiavi intere (spiega il verde py con inserzione DESC).
+- PG ACCESS rs: `harness/testees/rs/write-path.rs:60-67` — DATABASE_URL passato dalla harness (WP6 decision of record), tokio-postgres NoTls, OnceLock runtime+client condiviso.
+- STATO RS: `primebrick-v3-sdk-rs/src/message_key_provider.rs` (RS-W31, in develop) già presente per il caso integrazione. sdk-rs NON dipende da tokio-postgres direttamente — la port trait resta in sdk-rs (structural, come il TS che non dipende da pg), l'implementazione tokio-postgres vive adapter-side.
+- ZERO dipendenze nuove previste: tokio-postgres già nel composite testee.
+
+**Spec RED**: `bun harness/run.ts golden/secret-vault-reader/vectors.json harness/testees/rs/secret-vault-reader.rs harness/out/secret-vault-reader.rs.json` in conformance-box → atteso PASS 0 FAIL 6 unknown-adapter.
