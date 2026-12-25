@@ -98,6 +98,11 @@ same three measured walls — the cs-lane testbox pattern solves all three
    check asserting absence-of-error-text passes vacuously on infrastructure
    failure (use exit codes / positive evidence).
 
+## Coordinamento lane / gitflow
+
+- [2026-12-25] **INTEGRATE DEVELOP standard + comando governato** — direttiva utente verbatim: chiudere le feature appena verificate; le altre lane eseguono INTEGRATE DEVELOP = merge di develop nella PROPRIA feature con conflitti risolti NELLA feature, mai nella base, prima del push (semantica SmartGit). Comando governato nuovo: `bun tools/gitflow.ts integrate` (sdk, branch feature/gitflow-integrate in attesa di close — blocco fisico ledgered in arch-compliance plan; fino ad allora la semantica si esegue con `git fetch origin && git merge origin/develop` nella propria feature — operazione ordinaria di branch, mai proibita: i raw-ops proibiti riguardano la CHIUSURA). Spec del comando 12/12: no-op/clean+push/conflict-resume/dirty-refuse → `primebrick-v3-sdk/tools/gitflow.ts`, ledger `arch-compliance-center-document-generation.md` OPS
+- [2026-12-25] **T7/P5 compliance in develop — drivex deve integrare** — `feature/t7-generation-log-surface` chiusa in us-v3 (merge cb836cc) E fe-v3: il contratto deep-link explorer `?path=` + drill file-ref ELT è in develop. La lane drivex (feature/drive-explorer-r10, r9) DEVE integrare develop nelle proprie feature risolvendo i conflitti explorer-page lì — il click-through T7 si verifica sul codice unificato → ledger `arch-compliance-center-document-generation.md` OPS
+
 ## Metodo / workflow
 
 - [2026-12-16] **doc prima codice poi piano sempre** — "devi rifare lo stesso giro SEMPRE" — mai dalla memoria → ratifica verbatim utente
