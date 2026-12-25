@@ -3,11 +3,12 @@
 // Approved flow: ai-plans/infra-installer-guided.md (2026-12-25).
 import * as p from "@clack/prompts";
 import pc from "picocolors";
+import gradient from "gradient-string";
 import { execSync } from "node:child_process";
 import { writeFileSync, existsSync, readFileSync } from "node:fs";
 import { connect } from "node:net";
 
-const VERSION = "0.1.5";
+const VERSION = "0.1.6";
 const AUTHOR = "PrimeBrick";
 const SAVE_FILE = "primebrick-installer.json";
 
@@ -20,17 +21,8 @@ function gradientLogo() {
     "  ██║     ██║  ██║██║██║ ╚═╝ ██║███████╗██████╔╝██║  ██║██║╚██████╗██║  ██╗",
     "  ╚═╝     ╚═╝  ╚═╝╚═╝╚═╝     ╚═╝╚══════╝╚═════╝ ╚═╝  ╚═╝╚═╝ ╚═════╝╚═╝  ╚═╝",
   ];
-  // FE gradient #38bdf8 -> #818cf8 as ANSI 256 blocks (truecolor flattens on Debian console)
-  const steps = [81, 75, 69, 63, 99, 105];
-  lines.forEach((line, i) => {
-    let out = "";
-    [...line].forEach((ch, j) => {
-      const t = Math.min((j / Math.max(line.length - 1, 1)) * 0.75 + (i / 5) * 0.25, 1);
-      const code = steps[Math.min(Math.floor(t * steps.length), steps.length - 1)];
-      out += `\x1b[38;5;${code}m${ch}`;
-    });
-    console.log(out + "\x1b[0m");
-  });
+  // FE brand gradient #38bdf8 -> #818cf8 via gradient-string (multiline)
+  console.log(gradient(["#38bdf8", "#818cf8"]).multiline(lines.join("\n")));
   const [maj, min, pat] = VERSION.split(".");
   const ver = `\x1b[38;2;56;189;248m${maj}\x1b[0m.\x1b[38;2;99;102;241m${min}\x1b[0m.\x1b[38;2;129;140;248m${pat}\x1b[0m`;
   const link = `\x1b]8;;https://primebrick.dev\x07\x1b[38;2;56;189;248mhttps://primebrick.dev\x1b[0m\x1b]8;;\x07`;
