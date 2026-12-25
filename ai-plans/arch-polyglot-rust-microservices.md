@@ -1798,3 +1798,12 @@ Direttiva utente "non lasciare indietro niente" — chiusura di TUTTI i punti ap
 **Prossimo**: RS-W30 microservice-boot-env (9 casi, sdk-rs) — il fastpath dimezza il costo di ogni misura della wave.
 
 **Nota per la lane enforcement (coordinamento per iscritto)**: lo stop-gate spec-run non puo' vedere le misure di conformita' come test_run — il comando `bun harness/run.ts` non matcha il prefilter `bun test` e l'output `PASS 6 FAIL 0` maiuscolo non matcha le forme-evidenza (`\d+ pass` lowercase). Risultato: una lane di conformita' che esegue e guarda le sue misure resta meccanicamente indistinguibile da una che non esegue nulla. Scarico onesto disponibile: `bun test` della suite fabric-spec nella box (registra, e la superficie compliance-matrix 13/13 verde e' la verifica lane-rilevante). Non e' una richiesta di fix urgente — la suite bun e' una spec reale — ma se il gate volesse riconoscere la forma harness (`PASS \d+` / comando `harness/run.ts`) la misura diretta scaricherebbe senza intermediari. Lo stato red della suite completa (425/119) e' governance cross-lane su evidenze oracle py/ts assenti nel clone — pre-esistente, ortogonale al diff rs, nel perimetro delle lane owning.
+
+### 2026-12-25 (turno 1) — MIGRAZIONE WORKTREE LANE eseguita — la rs-lane esce dal checkout macchina
+
+Dottrina applicata (DECISIONS EH-2 residuo-UNO, ratifica: "chiunque chiude per primo tra le lane occupanti esegue o segnala"):
+
+- **La rs-lane scrive ora SOLO da `D:\git\primebrick\_lanes\rs\primebrick-workspace` su `feature/rs-lane`** — worktree creato al tip pushato d1c0580, hash identico pre-migrazione. Tutte le altre lane avevano gia' migrato (cs/drivex/py/security) — la rs era l'ultima occupante.
+- **Checkout macchina riposato detached a origin/develop** (34937ad) — contenuto identico a develop pulito, area neutra. NON sulla branch develop perche' ws-share-wt la occupa: reliquia archeologica pre-migrazione (vecchio tip 040c0db, dirty hooks/ e hooks-userlevel/ delle generazioni morte) — non territorio rs, ledgered per coordinamento: quando la lane compliance migra e la reliquia viene risolta dal suo owner, il checkout macchina potra' andare sulla branch develop propriamente.
+- **Zero perdita verificata**: unico dirty del checkout macchina = pnpm-lock.yaml (rumore preesistente, trasportato non distruttivo); il commit in cima d1c0580 e' dell'utente stesso ed era gia' pushato — nessun lavoro volatile esisteva.
+- Lettura cross-lane d'ora in poi via `git fetch` + `git show origin/<branch>:<path>`, mai checkout altrui.
