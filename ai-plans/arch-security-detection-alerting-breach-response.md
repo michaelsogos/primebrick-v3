@@ -85,7 +85,7 @@ esistente, teniamoli separati e collegati tra loro!"** — quindi:
 |---|------|--------|------|-------|
 | 1 | Censimento evidenze (export chokepoint, auth_events, herald rules, conformity vision, OTel, job machinery, verità F1) | ✅ done | 2026-12-23 | census-closure sotto — completo: sì |
 | 2 | DECISIONE UTENTE — perimetro SIEM | ✅ done | 2026-12-23 | ratificato Opzione A con ampliamento: anomaly taxonomy tipizzata + exportabilità OTel standard first-class (§ RATIFICHE 2026-12-23 sera) |
-| 3 | TIC detection job — pattern chiusi (spraying, scraping cadence, mass-export) su auth_events/audit + indice ip (link rows 6/8 bruteforce); scheduling su machinery chancellor (job_trigger/schedule/run) | ⏳ not done | — | ripresa: § COLD START |
+| 3 | TIC detection job — pattern chiusi (spraying, scraping cadence, mass-export) su auth_events/audit + indice ip (link rows 6/8 bruteforce); scheduling su machinery chancellor (job_trigger/schedule/run) | ✅ done — spec GREEN 8/8 + prova del 9 integrale 2026-12-25 (spraying+bruteforce; scraping dichiarato fuori scope: nessuna sorgente dati esiste) | 2026-12-25 | census + chiusura in § TASK 15 — dedup raffinata +subject ledgered; scraping cadence fuori perimetro dichiarato |
 | 4 | TIC export alerting — emissione anomaly nel chokepoint `streamEntityExport` quando rows > soglia — MAI tetto righe (ratificato) | ✅ done — spec GREEN 7/7 + prova del 9 integrale 2026-12-24 | 2026-12-24 | census closure + chiusura in § TASK 14 — bigint wire truth + boundary conversion applicata; debito config.changed-wipe ledgered |
 | 5 | TIC taxonomy anomalie — vocabolario chiuso tipizzato estendibile per aggiunta + shape record | ✅ done — RATIFICATO integralmente 2026-12-23 (R-D8/R-D9/R-D10) | 2026-12-23 | design in § Anomaly taxonomy design (ratificato); domicilio = brick dedicato dormiente |
 | 6 | TIC emissione OTel — formato standard per security analysis verso APM/SIEM esterni: ricerca fonti primarie su cosa è "il formato più standard" (candidati in § OTel formato) + mapping taxonomy → formato | ⏳ not done | — | MAI inventare il formato dalla memoria — ricerca fonti in TIC |
@@ -789,6 +789,69 @@ mai-blocco. Esito RED: **4 pass / 4 fail, EXIT=1** —
    identica per mass-export e spraying (subject nullo/costante), corretta per bruteforce.
    Strengthening dentro l'intento ratificato ("zero rumore operatore" senza mai perdere
    attacchi distinti) — ledgered, non silenzioso.
+
+## TASK 15 — CHIUSURA GREEN (2026-12-25 sera) — spec 8/8 EXIT=0 sullo stack reale
+
+Prova end-user integrale: attacco simulato attraverso il gateway REALE → detection batch →
+anomalie in bedivere con dimensioni corrette → dedup verificata → mai-blocco verificato.
+Esito finale: **8 pass / 0 fail** — AUTH, N0 (trigger governabile), M5 (13/13 login risposti
+401 — detection mai interviene sul flusso auth), M1/M1b (spraying: ip marcatore,
+distinct_count=6, window 15m, sample uuids), M2 (bruteforce: subject=username bersaglio),
+M3 (controllo negativo silenzioso), M4 (dedup: sweep ripetuti al minuto → spray 1→1, bf 1→1,
+log bedivere "deduplicated within cooldown" su ogni sweep successivo al primo).
+
+### Implementazione (tutta dentro il design ratificato)
+
+- `lancelot/src/modules/auth/security-detection-job.ts` — callable durable + evaluateDetections
+  pura esportata (testabile senza I/O) + sweep fire-and-forget verso bedivere.anomaly.report
+- `security-detection-config.ts` — 4 chiavi governed nuove (soglie+window spraying/bruteforce)
+  lette fresche ad ogni sweep dal DB (dottrina row-14: mai fidarsi del solo holder in memoria)
+- `auth-events.service.ts` — metodo dominio failedLoginSignals(window) via DSL
+- patch: seed 5 config (4 soglie + dedup minutes), indice auth_events(ip_address,event_at),
+  i18n callable en+it — firmate e applicate al dev reale (128 patch nel manifest)
+- `bedivere/anomaly-report.ts` — dedup intake con chiave anomaly_type+ip+actor+subject
+  (raffinamento ledgered in RED) via service.exists() — machine-door nessuna machinery nuova
+- SDK SharedConfig + `security_anomaly_dedup_minutes` (contratto allineato)
+
+### Verifiche
+
+- test in-container: lancelot 12/12 verdi (aggregazione pura: soglia esatta, sotto-soglia
+  silenzio, stesso-username non conta come spray, finestra esclude, ip indipendenti, null-dims,
+  bruteforce soglia esatta, retry stesso-ip non conta, vittime separate non collassano,
+  detector disabilitati, sample cap 5, attacchi misti) — bedivere 13/13 verdi (dedup contract)
+- typecheck lancelot rc=0, bedivere rc=0 (dopo rebuild dist SDK — tsc diretto, pnpm assente
+  in container)
+- segnale di fumo pre-GREEN: sweep seed @every 5m già vivo (20:38:34/20:43:34 esatti)
+- accelerazione governed nella spec: PUT entity con involucro {entity:{schedule_spec,version}}
+  → triggers-engine re-arma via publishTriggerChanged — cadence @every 1m osservata esatta
+  nei log (20:59:41 → 21:00:41 → 21:01:41)
+
+### Scoperte ledgered della sessione GREEN
+
+5. **entity update è PUT con involucro `{entity:{...}}` mai PATCH** — la prima corsa GREEN
+   fallì l'accelerazione con 405: la spec usava PATCH. Corretto la misura. Il version viaggia
+   DENTRO l'entity body.
+6. **bug di misura bf-evidence** — la spec cercava lo username bruteforce in evidence::text,
+   ma il design lo porta nella colonna `subject` (evidence = dimensioni aggregate: count,
+   window, sample uuids — mai PII oltre necessario). Sistema corretto, misura mentiva:
+   corretta la misura su subject in tutte le query (conteggi + cleanup). Stessa classe dei
+   due bug di misura del mass-export — mai indebolita l'implementazione.
+7. **prova indiretta dedup nella prima corsa fallita**: l'accelerazione 405 non impedi' la
+   detection — la cadenza seed @every 5m colpi' la finestra d'attacco comunque e scrisse
+   l'anomalia spraying reale prima del cleanup: la catena era end-to-end viva gia' alla
+   prima corsa, il fallimento era solo di misura.
+
+### Commits
+
+- workspace lane: spec RED (385a77d) + fix misura PUT/subject (questo commit)
+- us-v3 lane: 06e967f implementazione job+dedup+patches
+- sdk lane: c31170e chiave SharedConfig dedup
+
+### Debiti aperti segnalati (non riparati qui)
+
+- custody-harness margine 28s/45s (vault lane, cross-lane)
+- config.changed wipe SDK (piattaforma condivisa — segnalato al report utente)
+- compare db-meta rinviato al flusso manutenzione normale (come task 14)
 
 ## Mandato documentale (R-D7) — struttura vincolante
 

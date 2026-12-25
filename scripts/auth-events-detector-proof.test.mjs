@@ -127,20 +127,19 @@ const run = async () => {
   // l'assenza onesta per l'intera finestra.
   if (triggerUuid) {
     const versionRow = psql(`select version from chancellor.job_triggers where uuid='${triggerUuid}'`);
-    const patched = await apiJson(token, "PATCH", `/svc/chancellor/api/v1/entities/job_trigger/${triggerUuid}`, { schedule_spec: "@every 1m", version: Number(versionRow) });
+    const patched = await apiJson(token, "PUT", `/svc/chancellor/api/v1/entities/job_trigger/${triggerUuid}`, { entity: { schedule_spec: "@every 1m", version: Number(versionRow) } });
     console.log(`trigger accelerate PATCH status=${patched.status}`);
   }
 
   // ── M1/M2 — polling bounded: le anomalie nascono ─────────────────────────
   const baseline1 = countAnomalies("CREDENTIAL_SPRAYING", SPRAY_IP);
   const baseline2 = countAnomalies("BRUTEFORCE_DISTRIBUTED", SPRAY_IP === BF_IPS[0] ? BF_IPS[0] : BF_IPS[0]);
-  let sprayFound = 0, bfRow = "";
+  let sprayFound = 0;
   const deadline = Date.now() + 180_000;
   while (Date.now() < deadline) {
     sprayFound = countAnomalies("CREDENTIAL_SPRAYING", SPRAY_IP);
-    bfRow = latestAnomaly("BRUTEFORCE_DISTRIBUTED", BF_IPS[0]);
     // bruteforce: l'anomalia porta UN ip qualsiasi del set — cerca per evidence username
-    const bfAny = psql(`select count(*) from bedivere.security_anomalies where anomaly_type='BRUTEFORCE_DISTRIBUTED' and evidence::text like '%${BF_USER}%'`);
+    const bfAny = psql(`select count(*) from bedivere.security_anomalies where anomaly_type='BRUTEFORCE_DISTRIBUTED' and subject='${BF_USER}'`);
     if (sprayFound > 0 && parseInt(bfAny || "0", 10) > 0) break;
     await sleep(5000);
   }
@@ -159,8 +158,8 @@ const run = async () => {
     sprayEvidence.includes("window");
   check("M1b", "dimensioni spraying corrette: service=lancelot, ip marcatore, evidence con distinct count + window", sprayDims, sprayRow.slice(0, 260));
 
-  const bfCount = parseInt(psql(`select count(*) from bedivere.security_anomalies where anomaly_type='BRUTEFORCE_DISTRIBUTED' and evidence::text like '%${BF_USER}%'`) || "0", 10);
-  check("M2", "dopo l'attacco distribuito una security_anomaly BRUTEFORCE_DISTRIBUTED ESISTE con lo username in evidenza", bfCount > 0, `count=${bfCount}`);
+  const bfCount = parseInt(psql(`select count(*) from bedivere.security_anomalies where anomaly_type='BRUTEFORCE_DISTRIBUTED' and subject='${BF_USER}'`) || "0", 10);
+  check("M2", "dopo l'attacco distribuito una security_anomaly BRUTEFORCE_DISTRIBUTED ESISTE con lo username bersaglio in subject", bfCount > 0, `count=${bfCount}`);
 
   // ── M3 — controllo negativo: sotto soglia zero rumore ────────────────────
   const ctrlCount = countAnomalies("CREDENTIAL_SPRAYING", CONTROL_IP);
@@ -169,18 +168,18 @@ const run = async () => {
   // ── M4 — dedup: count stabile nel tempo (più sweep sulla stessa finestra) ─
   await sleep(70_000); // almeno un altro sweep ad @every 1m
   const sprayAfter = countAnomalies("CREDENTIAL_SPRAYING", SPRAY_IP);
-  const bfAfter = parseInt(psql(`select count(*) from bedivere.security_anomalies where anomaly_type='BRUTEFORCE_DISTRIBUTED' and evidence::text like '%${BF_USER}%'`) || "0", 10);
+  const bfAfter = parseInt(psql(`select count(*) from bedivere.security_anomalies where anomaly_type='BRUTEFORCE_DISTRIBUTED' and subject='${BF_USER}'`) || "0", 10);
   check("M4", "dedup: sweep ripetuti sulla stessa finestra NON duplicano — una sola anomalia per attacco", sprayAfter === sprayFound && bfAfter === bfCount, `spray ${sprayFound}→${sprayAfter} bf ${bfCount}→${bfAfter}`);
 
   // ── cleanup integrale + restore ──────────────────────────────────────────
   try {
     if (triggerUuid) {
       const v2 = psql(`select version from chancellor.job_triggers where uuid='${triggerUuid}'`);
-      await apiJson(token, "PATCH", `/svc/chancellor/api/v1/entities/job_trigger/${triggerUuid}`, { schedule_spec: seedSchedule || "@every 5m", version: Number(v2) });
+      await apiJson(token, "PUT", `/svc/chancellor/api/v1/entities/job_trigger/${triggerUuid}`, { entity: { schedule_spec: seedSchedule || "@every 5m", version: Number(v2) } });
     }
     const ips = [SPRAY_IP, CONTROL_IP, ...BF_IPS].map((i) => `'${i}'`).join(",");
-    psql(`delete from bedivere.security_anomalies_audit where entity_uuid in (select uuid from bedivere.security_anomalies where ip in (${ips}) or evidence::text like '%${BF_USER}%')`);
-    psql(`delete from bedivere.security_anomalies where ip in (${ips}) or evidence::text like '%${BF_USER}%'`);
+    psql(`delete from bedivere.security_anomalies_audit where entity_uuid in (select uuid from bedivere.security_anomalies where ip in (${ips}) or subject='${BF_USER}')`);
+    psql(`delete from bedivere.security_anomalies where ip in (${ips}) or subject='${BF_USER}'`);
     const users = [...SPRAY_USERS, BF_USER, ...CONTROL_USERS].map((u) => `'${u}'`).join(",");
     psql(`delete from auth_events where attempted_username in (${users})`);
     await destroyEphemeralActor(ADMIN);
