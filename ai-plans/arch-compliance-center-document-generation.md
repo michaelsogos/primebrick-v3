@@ -1190,3 +1190,39 @@ Magagne minori ledgered (non bloccanti):
 - PDF fumo verificato a occhio: struttura completa, inventario deduped, contatto titolare da config, DPO vuoto → stato onesto "non nominato".
 
 **Resta per la chiusura P5:** prova del 9 browser (documento nel drive utente via superficie reale) — eredita la questione frontend lane drivex già ledgered in T7.
+
+## OPS — gitflow close T7/P5 + comando integrate-develop (2026-12-25, direttiva utente in chat)
+
+### census-closure — censimento completo: SÌ
+
+| # | fonte | ricevuta | cosa prova |
+|---|---|---|---|
+| 1 | tool governato | `primebrick-v3-sdk/tools/gitflow.ts:1-37` (header) + `:174-240` (usage/finish) | comandi oggi: audit/finish/install-hooks — NESSUN integrate esiste; finish = merge --no-ff nel base → push → delete local+remote → audit, idempotente-resumable |
+| 2 | audit base-sync | `gitflow.ts:108-117` | "merge the base into X before its governed finish" — il bisogno di integrate è già riconosciuto dall'audit ma non esiste comando governato |
+| 3 | finish cleanOrDie | `gitflow.ts:196-198` + `:213` | finish rifiuta qualunque dirty tree — il checkout principale us-v3 è contaminato (87 file docs, 2 con diff reale chancellor territorio security-lane) ⇒ finish nel checkout principale FISICAMENTE IMPOSSIBILE senza distruggere stato altrui |
+| 4 | fleet-serving checkout | dev-stack mounts + summary sessione | il checkout principale us-v3 è montato dai container dev (hot-reload) — switchare il suo branch = cambiare cosa serve l'intera flotta = interferenza con tutte le lane — VIETATO |
+| 5 | merge preview | `git diff --name-only $(merge-base) origin/develop -- blaise/` = VUOTO | nessuno ha toccato blaise in develop dopo il branch point — il merge feature/t7→develop è pulito per costruzione |
+| 6 | deletion constraint | git worktree semantics | `git branch -d` rifiuta un branch checked out in un altro worktree — il tool finish lo gestisce silenziosamente (no die, gitflow.ts:233-235): merge+push+remote-delete completano comunque |
+| 7 | sdk checkout | misura live: develop + dirty tools/licensing/*.ts | anche il checkout principale sdk è territorio occupato (licensing work di altri) ⇒ lavoro sul tool in worktree proprio |
+| 8 | dottrina lane isolation | DECISIONS.md 2026-12-23 | ogni lane in worktree dedicato — la compliance lane ne crea uno ora |
+| 9 | SmartGit integrate | direttiva utente verbatim + docs.smartgit.dev | INTEGRATE DEVELOP = merge develop nella feature, conflitti risolti NELLA feature, prima del push — rendere standard nel nostro tooling |
+
+### DESIGN vincolato — `gitflow integrate`
+
+1. `bun tools/gitflow.ts integrate [branch]` — risoluzione branch come finish (corrente o esplicito, feature/release/hotfix).
+2. fetch origin prima di tutto; sorgente merge = `origin/<base>` (la verità fresca — il base locale può essere stantio, misurato: develop locale 6 commit dietro origin).
+3. dirty tree → rifiuto (stessa igiene di finish).
+4. merge conflittuale → MAI auto-resolve: il merge resta in progress, istruzioni esplicite (risolvi → commit → re-run). Re-run dopo risoluzione completa e pusha — idempotent resume, forma finish.
+5. push del work branch a merge pulito (commit⇒push) — mai push di stati conflittuali irrisolti.
+6. no-op pulito se già allineato.
+7. spec: repo scratch in container /tmp — scenari clean/conflict/already-integrated/mid-merge-resume, GREEN prima dell'uso reale.
+
+### OPS — esecuzione close + integrate (2026-12-25 sera) — RISULTATI
+
+**CHIUSO — us-v3 `feature/t7-generation-log-surface`** (merge cb836cc in origin/develop, pushato, branch remoto cancellato): porta T7 (generation log surface staged ownership-scoped) + P5 (registry federation). Merge pulito per costruzione — misurato zero overlap blaise/ dal branch point. RESIDUO: il branch locale sopravvive pinned nel checkout principale fleet-serving (orphan flaggato da audit finché il checkout macchina non migra a develop — questione già ledgered enforcement-home, non nuova).
+
+**CHIUSO — fe-v3 `feature/t7-generation-log-surface`** (finish completo pulito, local+remote): drill file-ref + deep-link explorer (2 file, +40/-9, additivo). Stato verifica onesto: spec-side blaise green, click-through end-to-end NON verificato per l'anomalia serving drivex — il contratto deep-link `?path=` è ora in develop e la lane drivex lo eredita integrando (risoluzione conflitti nella LORO feature, come da direttiva utente). Drivex ha 2 commit da integrare in fe-v3.
+
+**INTEGRATE implementato** — `tools/gitflow.ts integrate` in sdk, spec GREEN 12/12 scratch repo (no-op/clean+push/conflict-exit-1-resume/dirty-refused). Branch `feature/gitflow-integrate` pushato. **CLOSE BLOCCATO — anomalia riportata**: finish impossibile perché (1) develop sdk pinned nel checkout principale, (2) il checkout principale è dirty di lavoro licensing NON COMMITTATO (caniuse-lite CC-BY-4.0 overlay + validation, presente in NESSUN branch origin — lavoro altrui vero, mai distruggibile). Opzioni per l'utente nel report.
+
+**Mai più lane senza worktree**: compliance lane ora vive in `_lanes/compliance/{primebrick-v3-sdk,primebrick-us-v3}`.
