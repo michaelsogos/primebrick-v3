@@ -1236,3 +1236,31 @@ Magagne minori ledgered (non bloccanti):
 **DEVIAZIONE ledgered onestamente (R8)**: il finish fe-v3 della sera 2026-12-25 fu eseguito NEL CHECKOUT MACCHINA (`/d/git/primebrick/primebrick-fe-v3`) violando "non si lavora la macchina" — motivato allora da "tree pulito zero contese", la motivazione non assolve: il checkout macchina non è terra di operazioni git di lane, punto. Danno misurato: zero (il checkout era clean, il risultato corretto, la flotta fe non serve quel tree). Non ripetere: TUTTE le operazioni gitflow di questa lane vivono in `_lanes/compliance/*` anche quando il checkout macchina appare libero.
 
 **Stato finale branch sdk**: develop + main + 2 lane branches altrui (drivex/security) — audit pulito, era parallelo-legale riconosciuto dal tool stesso.
+
+---
+
+## P6-TIC — compliance center page (2026-12-26) — census-closure: SÌ
+
+| # | fonte | ricevuta | cosa prova |
+|---|---|---|---|
+| 1 | conformity-center seed | `arch-conformity-center.md:22-40` | visione ratificata 2026-12-18: CONFORMITY PAGE prima classe — dashboard KPI, drill-down, workflow eventi, **punto 4 reports/allegati scaricabili VPAT+compliance reports** — LA STESSA superficie di P6 |
+| 2 | seed stato | `arch-conformity-center.md` task table | ⚪ SEED mai aperto, nessuna lane lo possiede — i suoi candidati di placement (be-v3 module/brick dedicato/gateway) PRECEDONO la nascita di blaise (seed 12-18, blaise nato 12-22) |
+| 3 | relazione security lane | `arch-security-detection-alerting-breach-response.md:36-37,151,175` | security PRODUCE eventi/anomalie, la superficie che li governa è conformity-center — la lane la attende, mai la costruisce |
+| 4 | machinery pagina custom | `avalon/nav-declaration.ts:166` + `chancellor/nav-declaration.ts:103` + `sdk/service/nav-declaration.ts:506` | kind:"page" + component_url `/svc/<svc>/api/v1/module-assets/*.js` esm-mount — il modulo porta una dir `fe/` con sorgenti svelte compilate (precedente `chancellor/fe/src/RunDetailSheet.svelte`) |
+| 5 | federation legale | `blaise/src/services/registry-federation-assembler.ts:75-76` | blaise legge GIÀ service_registry.endpoints.fieldsecurity per il registro GDPR — la stessa fonte legale alimenta le KPI privacy |
+| 6 | VPAT oggi | `primebrick-v3-docs/.tmp-repo-sync/frontend/public/vpat/` | asset statico del sito docs — NON nel prodotto; P7 lo posizionerà |
+| 7 | pagine esistenti | grep conformity/compliance in fe-v3 src = zero hit | la superficie NON esiste in nessuna forma oggi |
+| 8 | acceptance madre | questo piano Parte E:1 | "operatore nella pagina conformità vede KPI/checklist/ratings reali e scarica GDPR e VPAT" — il criterio nomina la pagina conformità |
+
+**FRAME CONVERGENCE (non una decisione — la convergenza dei documenti ratificati)**: P6 È l'apertura del seed conformity-center, scoped al bisogno della campagna. Costruire una pagina documents-only separata violerebbe la visione ratificata (duplicazione di superficie). Lo scope della slice: ciò che serve all'acceptance della campagna + architettura estensibile per le slice future del seed (workflow eventi security, vault, DR — territori di altre lane, MAI invasi qui).
+
+**PLACEMENT determinato**: **blaise** — il brick compliance della piattaforma: possiede il dominio documenti, la federation legale già vive lì, nessun territorio altrui invaso. Le slice future del seed (security posture, vault, DR) aggiungono le loro fonti per federation quando le lane proprietarie le costruiscono — la pagina non cambia casa.
+
+**DESIGN vincolato (skeleton per la spec)**:
+1. `blaise/fe/` — sorgente svelte della conformity page, compilata in module-assets come i precedenti chancellor/herald.
+2. nav declaration blaise: route kind:"page" + component_url — superficie prima classe (NON sotto /system: la ratifica dice "operatore di prima classe" — la forma nav esatta si fissa in spec col censimento part_of).
+3. RPC blaise di aggregazione read-only: (a) privacy posture — censimento PII per servizio/entità/colonna dalla federation (fonte già legale); (b) artefatti documento — generation logs dei template compliance con stato e link (dominio proprio); (c) posture generation health — conteggi done/failed.
+4. Copy enabling-binding (seed Q5): la pagina mostra STATO ed EVIDENZA — mai verdict legali, mai "certificato".
+5. Estensibilità per costruzione: le sezioni KPI sono data-driven — nuove fonti (vault, DR, security events) si aggiungono come sezioni senza redesign.
+
+**FUORI SCOPE P6 (ledgered, slice future del seed)**: workflow eventi security con stati (territorio security-lane/bedivere), drill-down log viewers, DR/RTO/RPO, antivirus posture, retention matrix UI.
