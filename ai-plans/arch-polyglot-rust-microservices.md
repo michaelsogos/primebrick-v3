@@ -2021,3 +2021,14 @@ reale ne contiene 9 (2 happy + degraded + remediation + construction +
 RS-W31 e il cache-only provider nats_events implementano entrambi, registrar
 generic-izzato senza rottura call-site. La duplicazione rilevata in censimento
 (R9) si chiude per convergenza, mai per rimozione cieca.
+
+### 2026-12-25 (turno 7) — RS-W33 CHIUSO IN DEVELOP
+
+Chain sdk-rs verde 6/6 (dopo fix clippy: alias BoxedResultUnitFn/BoxedBoolFn —
+collisione di nome col preesistente BoxedUnitFn scoperta e riparata; i tre fix
+sono refactoring puro). Misura finale rieseguita sui byte committati per onestà
+dell'evidenza: PASS 9/9 confermato. Entrambi i repo mergiati in develop
+(sdk cfb9fb9, fabric-spec 325b113), branch feature chiusi locali e remoti.
+Lezione ulteriore ledgered: i file del composite nascono CRLF su questa
+macchina — le patch multi-linea con \n falliscono SILENZIOSAMENTE; verificare
+sempre ogni sostituzione con grep dopo la scrittura, mai fidarsi del replace.
