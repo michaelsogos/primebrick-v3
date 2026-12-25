@@ -1302,3 +1302,27 @@ Magagne minori ledgered (non bloccanti):
 1. meccanica del deposito archivio in protected-bedivere: avalon machine-upload deriva il namespace dal FIRMATARIO (enforcement by construction T2 — `protected-<x-pb-service>`) ⇒ blaise NON può depositare in protected-bedivere. Candidati: (a) bedivere custode attivo — consuma evento generazione e deposita nella propria custodia (vigilance-custodian semantico); (b) archivio in protected-blaise/archive (custodia nel brick documenti). Censire il machinery eventi generazione esistente prima di decidere.
 2. lettura cross-service dei generation_logs per la superficie: cross-schema reads vietati — la federazione passa per mesh RPC/entity API machine-to-machine.
 3. la superficie conformity in bedivere: nav-declaration nuova, fe/ module-assets, RPC aggregazione — precedenti chancellor/herald censiti.
+
+---
+
+## P6-TOC — design vincolato post-ratifiche (2026-12-26) — census meccanica chiuso
+
+**Census meccanica (ricevute — letti questa sessione)**:
+- `avalon/machine-actions-route.ts:117-135` — machine_download_init: l'oggetto DEVE vivere nel protected-<firmatario> del chiamante; cross-brick = existence-hiding 404. NESSUNA lettura machine di oggetti user-drive esiste in questa superficie (perimetro: machine-actions-route.ts integrale)
+- `avalon/machine-actions-route.ts:13-20` — upload enforcement fisico: destinazione SEMPRE protected-<signer>, il chiamante non può nemmeno nominare il namespace. Blaise NON PUÒ depositare in protected-bedivere — impossibile per costruzione, mai questione di permessi
+- `_lanes/security/.../bedivere/nats-sub/anomaly-report.ts:1-60` — il machine-door pattern della security lane: subject tipizzato, zod payload, serviceLaneVerify (la busta sealed A7 È la prova provenance), actorSession `system:<servizio>` per audit chain, entity-event emission gratis per herald rules. In develop bedivere non ha ancora nats-sub — la security lane lo sta costruendo ORA in parallelo
+- `blaise/generation-worker.ts` — zero eventi emessi oggi (grep publish/emit vuoto): la notifica custodia va costruita
+
+**DESIGN BINDING (dentro le ratifiche D1-A/D2-A)**:
+
+1. **Bedivere custode attivo** — subject NATS durable nuovo `bedivere.custody.deposit` mirror-shape dell'anomaly intake (stesso serviceLaneVerify, stesso actorSession, stessa dormancy-safety: durable queue trattiene mentre bedivere dorme). Payload: metadati artifact (template_code, generation_log_uuid, sha256, requester_user_uuid, document_class) + **bytes base64** — il transito byte-per-byte è obbligato: nessuna superficie avalon permette pull cross-brick né machine-read di oggetti utente (censito sopra — mai inventare una via che non esiste).
+2. **Cap onesto**: NATS max_payload default 1MB ⇒ artifact cap ~700KB base64. Il registro GDPR misurato = 38KB (5%). Se un artifact eccede: custody_state=failed LOUD nel custody record + generation_log lo marca — mai silenzio, mai fallback inventato. Slice future valuteranno il path artifact-grand+i (non scope).
+3. **Blaise emette** — nel generation-worker, post-consegna, se la generazione è compliance-class: pubblica il deposito. **Come si dichiara compliance-class**: colonna `document_class` sul template (closed vocabulary: `compliance` vs null=ordinary) — il registro GDPR template seed la porta. Patch db-meta blaise.
+4. **Bedivere intake**: deposita i bytes in `protected-bedivere/compliance-archive/<template>/<date>-<uuid>.pdf` via machine upload PROPRIO (firmatario bedivere — legale per costruzione) + scrive il custody record: entity nuova `compliance_artifact` (schema bedivere, @AuditTrail per dottrina, retention mai purge — la riga è metadati leggeri, i bytes stanno in avalon per dottrina-file).
+5. **La superficie conformity** (slice-1 campagna): bedivere nav-declaration nuova + fe/ module-assets page kind:"page" + RPC aggregazione read-only che legge SOLO fatti propri/legali: (a) compliance_artifact records (custodia propria — lista archivio reale); (b) security_anomaly counts per stato/tipo (quando la security lane li produce — zero fake); (c) federation service_registry fieldsecurity (privacy posture — stessa legalità T5/P5, proiezione ref entity). Copy enabling-binding: stato ed evidenza, mai verdict.
+6. **Download archivio**: endpoint autenticato bedivere che machine-download dal PROPRIO drive (legale — stesso firmatario) e serve il file all'operatore autorizzato — la custodia include l'accesso controllato, i brick-drive sono machine-only per costruzione e nessun umano li legge direttamente MAI.
+7. **Nav/placement**: bedivere nav-declaration nuova — part_of da censire in spec (system vs prima classe: la ratifica seed dice "superficie operatore di prima classe").
+
+**COORDINAMENTO security lane (dottrina lane-autonome, per iscritto)**: bedivere è territorio condiviso da ora — security lane possiede detection internals (anomaly-report.ts, security_anomaly, detection jobs), compliance lane aggiunge file DISJOINT (custody-deposit.ts, compliance_artifact entity, nav-declaration, fe/). Zero overlap file misurato oggi. La lane security leggerà questa nota in DECISIONS.md al prossimo avvio.
+
+**FUORI SCOPE slice-1 (ledgered)**: workflow stati anomalie nella pagina (slice 3 seed — la security lane governa gli eventi), drill-down log viewers, vault/DR/antivirus posture, wake-on-NATS trigger machinery (la security lane la sta costruendo per l'anomaly intake — la ereditiamo, mai risolvere due volte).
