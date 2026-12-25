@@ -7,7 +7,7 @@ import { execSync } from "node:child_process";
 import { writeFileSync, existsSync, readFileSync } from "node:fs";
 import { connect } from "node:net";
 
-const VERSION = "0.1.4";
+const VERSION = "0.1.5";
 const AUTHOR = "PrimeBrick";
 const SAVE_FILE = "primebrick-installer.json";
 
@@ -20,14 +20,14 @@ function gradientLogo() {
     "  ██║     ██║  ██║██║██║ ╚═╝ ██║███████╗██████╔╝██║  ██║██║╚██████╗██║  ██╗",
     "  ╚═╝     ╚═╝  ╚═╝╚═╝╚═╝     ╚═╝╚══════╝╚═════╝ ╚═╝  ╚═╝╚═╝ ╚═════╝╚═╝  ╚═╝",
   ];
-  // FE gradient: diagonal top-left -> bottom-right, #38bdf8 -> #818cf8
-  const c1 = [0x38, 0xbd, 0xf8], c2 = [0x81, 0x8c, 0xf8];
+  // FE gradient #38bdf8 -> #818cf8 as ANSI 256 blocks (truecolor flattens on Debian console)
+  const steps = [81, 75, 69, 63, 99, 105];
   lines.forEach((line, i) => {
     let out = "";
     [...line].forEach((ch, j) => {
       const t = Math.min((j / Math.max(line.length - 1, 1)) * 0.75 + (i / 5) * 0.25, 1);
-      const [r, g, b] = c1.map((v, k) => Math.round(v + (c2[k] - v) * t));
-      out += `\x1b[38;2;${r};${g};${b}m${ch}`;
+      const code = steps[Math.min(Math.floor(t * steps.length), steps.length - 1)];
+      out += `\x1b[38;5;${code}m${ch}`;
     });
     console.log(out + "\x1b[0m");
   });
