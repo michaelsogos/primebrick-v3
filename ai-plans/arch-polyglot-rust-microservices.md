@@ -1957,3 +1957,39 @@ mai toccati.
 - Precedente adapter-compliant: `harness/testees/rs/service-lifecycle.rs` — BE-role wire_fixture, frame capture, OnceLock runtime (R3: COMPLIANT).
 
 **Spec RED**: `bun harness/run.ts golden/boot-orchestration/vectors.json harness/testees/rs/boot-orchestration.rs harness/out/boot-orchestration.rs.json` → atteso PASS 0 FAIL 9 unknown-adapter.
+
+### 2026-12-25 (turno 5) — RS-W33 TOC: due incidenti onesti + ripresa
+
+**Incidente 1 — il revert di stamattina era SBAGLIATO (R8/R9):** la "reliquia"
+`pub use time::OffsetDateTime` in core-rs era LOAD-BEARING, non speculativa:
+`sdk-rs/src/export/helpers.rs:230-245` la consuma in 4 siti. Il verde 35/35 di
+export-engine RS-W29 era stato misurato col byte non committato presente — il
+commit della wave lo perse. La mia scansione consumatori di stamattina cercò
+negli adapter e in dal-rs, MAI dentro sdk-rs stesso — perimetro parziale, verdetto
+sbagliato (violazione R4, perimetro non dichiarato). Il revert ruppe la build
+sdk-rs silenziosamente — scoperto solo ricompilando per RS-W33. Riparato per
+processo: branch feature/rs-core-instant-reexport, chain core-rs verde 6/6,
+merge develop `b0d8fa5`. Lezione ledgered: "nessun consumatore" senza grep
+integrale di TUTTI i repo di lane non è un fatto — è una lacuna.
+
+**Incidente 2 — invocazione box inventata (R7 su me stesso):** la prima misura
+RS-W33 lanciata con mount `-v D:/git/primebrick:/ws` — forma inventata, mai
+ratificata. Il mount annidato `/ws/...` nello spawn sibling risolve VUOTO
+(daemon-level, verificato empiricamente) — la misura fallì rossa infrastrutturale.
+La forma canonica ERA già ledgered nel piano (riga meccanica conformance-box):
+mount tree a `/mnt/host/d/git/primebrick` — la stessa stringa che il daemon
+risolve nativamente, i path derivati restano bind-source validi senza rewrite.
+Rilanciato nella forma canonica. Lezione: prima di ogni misura rileggere
+l'invocazione ledgered, mai comporla a memoria.
+
+**Lavoro di wave completato nel frattempo:**
+- convergenza provider: trait `MessageKeyWindow` (message_key_provider.rs) —
+  entrambe le implementazioni + blanket Arc; service_registrar generic-izzato
+  senza rottura call-site
+- `graceful_shutdown.rs` nuovo modulo (cleanup chain + exit code)
+- `create_microservice.rs` (537 righe) — orchestratore measured-contract
+- composite: `boot-entry-mode.rs` fixture service + `boot-orchestration.rs`
+  driver + dispatch `--boot-entry`; tokio process feature (lock aggiornato:
+  signal-hook-registry transitivo); composite compila pulito --locked
+- contratto numerico: tutti gli interi contract-visible come Value::Number
+  (plain JSON nel golden), wrapper {k,v} outcome
