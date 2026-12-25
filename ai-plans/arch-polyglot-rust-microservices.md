@@ -1867,3 +1867,27 @@ Dottrina applicata (DECISIONS EH-2 residuo-UNO, ratifica: "chiunque chiude per p
 - `primebrick-v3-sdk-rs/src/lib.rs:6-25` — nessun modulo message-key esistente: greenfield sdk-rs, ZERO modifiche core-rs/dal-rs necessarie (derivazione già presente, reader produzione è wiring futuro).
 
 **Spec RED (risultato end-user)**: `bun harness/run.ts golden/message-key-provider/vectors.json harness/testees/rs/message-key-provider.rs harness/out/message-key-provider.rs.json` nella conformance-box → atteso PASS 0 FAIL 6 "no response from testee" (adapter inesistente). Non-vacuità: i fail devono essere assenza-testee, mai pass vacui.
+
+### 2026-12-25 (turno 2 closeout) — RS-W31 message-key-provider CHIUSA — verde 6/6 in develop
+
+- RED misurato in conformance-box: PASS 0 FAIL 6, non-vacuo (unknown adapter).
+- GREEN: PASS 6 FAIL 0 alla prima compilazione — swap atomico, window retention,
+  generazione assente → not ready, materiale mancante → not ready, miss controllato.
+- Implementazione: `src/message_key_provider.rs` sdk-rs (163 righe) — derivazione
+  core-rs riusata (generated RS-W02), zero modifiche core-rs/dal-rs. Arc::new_cyclic
+  per la proprietà condivisa del reactive task; reactive self-heal spawn tokio con
+  guard runtime (specchio esatto del precedente py `get_running_loop`).
+- Due scoperte edition-2024 in corsa: `gen` keyword riservata (rinominata), let-chains
+  `if let ... && ...` applicata per clippy collapsible-if.
+- Regressioni 49/49 (fabric-crypto 16, rpc-route-dispatch 18, microservice-boot-env 9,
+  service-routes-composition 6). Chain sdk-rs 6/6 verde. Spec compliance 13/13.
+- Falso allarme ledgered onestamente: primo batch regressioni incluse http-provenance
+  (wave RS-W35 futura, rossa PER STATO, mai implementata) e path golden errato per
+  fabric-crypto (`golden/crypto/` non `golden/fabric-crypto/`) — errore di selezione
+  mio, non regressione; batch corretto e verificato.
+- Matrice: `| message-key-provider | + | + |  | + |` — 30ª superficie rs.
+- Finish: entrambi i repo mergiati --no-ff in develop, branch chiusi.
+- Escalation gleaming-witness: VERIFICATA SCARICATA questa sessione — spec T7 green
+  8/8 eseguita dalla sessione stessa la sera del 24/12 (chiusura onesta nel piano
+  compliance); la riga persiste nel nagging solo per la finestra 48h del registratore
+  append-only (protocol-inject.mjs): decade da sola il 26/12 ~17:57 UTC.
