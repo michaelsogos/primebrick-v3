@@ -7,7 +7,7 @@ import { execSync } from "node:child_process";
 import { writeFileSync, existsSync, readFileSync } from "node:fs";
 import { connect } from "node:net";
 
-const VERSION = "0.1.7";
+const VERSION = "0.1.8";
 const AUTHOR = "PrimeBrick";
 const SAVE_FILE = "primebrick-installer.json";
 
@@ -113,6 +113,7 @@ async function askText(message: string, initialValue = ""): Promise<string> {
 
 async function main() {
   gradientLogo();
+  console.log();
   p.intro(pc.bgCyan(pc.black(" PrimeBrick · INFRA Installer ")));
 
   const det = detect();
