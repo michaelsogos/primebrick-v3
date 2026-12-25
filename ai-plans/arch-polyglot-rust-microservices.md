@@ -1907,3 +1907,21 @@ Dottrina applicata (DECISIONS EH-2 residuo-UNO, ratifica: "chiunque chiude per p
 - ZERO dipendenze nuove previste: tokio-postgres già nel composite testee.
 
 **Spec RED**: `bun harness/run.ts golden/secret-vault-reader/vectors.json harness/testees/rs/secret-vault-reader.rs harness/out/secret-vault-reader.rs.json` in conformance-box → atteso PASS 0 FAIL 6 unknown-adapter.
+
+### 2026-12-25 (turno 3 closeout) — RS-W32 secret-vault-reader CHIUSA — verde 6/6 in develop
+
+- RED misurato in conformance-box: PASS 0 FAIL 6, non-vacuo.
+- GREEN: PASS 6 FAIL 0 — live PG reale: la chiave del caso integrazione matcha
+  solo se il materiale letto dal database è quello inserito (prova costruttiva).
+- Implementazione: `src/secret_vault.rs` sdk-rs (113 righe) — reader-only per
+  boundary onesta (il writer advisory-lock non è esercitato dal contratto);
+  port strutturale `SqlVaultPoolPort` static dispatch — sdk-rs resta driver-free
+  esattamente come il riferimento resta pg-free. Zero dipendenze nuove.
+- Incidente di compilazione ledgered: tokio_postgres::Client non è Clone in
+  0.7.19 — forma onesta adottata: riferimenti &'static dal client OnceLock.
+- Regressioni 42/42 (message-key-provider 6, write-path 10, read-path 17,
+  microservice-boot-env 9). Chain sdk-rs 6/6. Spec compliance 13/13.
+- Matrice: `| secret-vault-reader | + | + |  | + |` — 31ª superficie rs.
+- Finish: entrambi i repo mergiati --no-ff in develop, branch chiusi.
+
+**Prossima**: RS-W33 boot-orchestration (5 casi, sdk-rs, same causal order).
