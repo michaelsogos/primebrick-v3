@@ -8924,3 +8924,166 @@ conflictKeys + relation-pair ERR11 (dipendono dalla frontier matchBy),
 seq-bound allocation e DAL_NOW sentinel (machinery assenti in python —
 la loro wave li porta ovunque in una volta), upsertMany (parcheggiato nel
 riferimento stesso), write-once plane.
+
+
+### W-UQCOMP.1 — gruppi unique compositi — TIC (2026-12-24)
+
+**Ordine di wave deciso per dipendenze misurate**: la tabella
+`sequence_counters` del sottosistema sequence (W-SEQNOW, ratificata come
+"la loro wave li porta ovunque in una volta") richiede ESSA STESSA un
+gruppo unique composito `(sequence_uuid, period_key, partition_key)` —
+i compositi sono prerequisito duro, non opzionale. Il consumo batch-aware
+resta decisione aperta dell'utente (ledger W-EV analisi: "decisione
+implementativa ancora APERTA — l'utente ha ordinato analisi, non
+implementazione") e la parte chancellor è territorio TS: fuori lane fino
+a ratifica.
+
+**Doc receipts (letti in sessione, mai memoria)**:
+- `primebrick-dal-v3/src/repository/repository.ts:2485-2508` —
+  uniqueConflictGroups: named composite groups da `col.uniques` ordinati
+  per `order`, bare-unique → gruppo singolo auto-nominato; una colonna può
+  stare in N gruppi
+- `repository.ts:2971-3060` — bulkConflictPredicates: temp-table refs
+  (`tmp.<col>` in payload, constantDefaultSql, altrimenti NULL); NULLS
+  DISTINCT semantics — attempted NULL mai in conflitto senza
+  nullsNotDistinct; partial-index where parse equality-literal terms;
+  conflictKeys narrowing exact-set match con UnknownColumnError/
+  ValidationError tipizzati; gruppi con colonne volatili skippati
+- `repository.ts:2537-2560` — resolveSelectorProps: matchBy expansion —
+  prop in gruppo composito trascina TUTTO il gruppo (fail-closed identity)
+  — FRONTIER matchBy, questa wave no
+- `schema-diff/build-entity-snapshot.ts:50-74` — DDL: gruppi → unique
+  INDEX con where parziale; `aliveOnly` default = deletable (`deleted_at
+  IS NULL` automatico su entità soft-deletable); spec.where compone con
+  AND; bare unique auto-nome `<table>_<col>_uq`; FLE mai in DDL
+  (enforcement app-side in-lock)
+- `meta/entity-decorators.ts:936-953` — @SequenceField validation chain
+  (già mirrorata in authoring.py:279-296 — misurato presente)
+- `repository.ts:1050-1092` — sequenceAllocateOn: INSERT…ON CONFLICT
+  (sequence_uuid,period_key,partition_key) DO UPDATE con RETURNING
+  first/last — la claim atomica che la wave sequence porterà
+- python assets misurati ORA: `meta_derivation.py:404-418` — uniques
+  named groups GIÀ derivati nel meta (`unique_group` input presente nel
+  formato spec); `_collect_unique_member_groups:582` mirror presente;
+  `unique_indexes` spec registry :276/:533 presente
+- python assenze misurate ORA: `authoring.py:148` — ColumnSpec accetta solo
+  `unique: bool`, NESSUN parametro per gruppi compositi né per
+  unique-index specs (nullsNotDistinct/where/aliveOnly); executor.py —
+  conflict detection solo single-column (commenti :1102/:1255/:1349 lo
+  dichiarano); sqlgen.py:76-89 — upsert-plane conflict CASE per singole
+  colonne; nessuna emissione DDL composite nelle patch dei brick
+- patch python authoring: SQL committate in db-meta/patches con MANIFEST —
+  nessun diff-tool python esiste (frontier a sé); la derivazione DDL
+  composite di questa wave è regola documentata + verifica spec, le patch
+  restano authored
+
+**DESIGN W-UQCOMP.1**:
+1. authoring: `unique_group(name, order)` + `unique_index_spec(name,
+   where=None, nulls_not_distinct=False, alive_only=None)` sul ColumnSpec —
+   eager validation mirror della reference chain (gruppo vuoto, order
+   duplicato, spec orfana = boot error)
+2. conflict detection composita in ENTRAMBI i piani esistenti: single-add/
+   upsert (sqlgen) e addMany (executor) — predicati AND su tutte le colonne
+   del gruppo, IS NOT DISTINCT FROM con clausola IS NOT NULL per-member
+   (NULLS DISTINCT default) o pura (nullsNotDistinct), partial-where
+   equality-literal terms, skip gruppi con colonne volatili/omesse senza
+   default; conflictKeys narrowing in bulk_create options con errori
+   tipizzati esatti
+3. ERR04/ERR05 riportano il NOME del gruppo (auto-nome `<table>_<col>_uq`
+   per i singoli — conformità reference) — verifica byte-exact del formato
+   offender keys esistente preservata sui singoli
+4. DDL rules documentate in docs/ai del dal-py: emissione unique INDEX
+   composita con where parziale derivata (aliveOnly=deletable default),
+   auto-naming, FLE mai in DDL — le patch brick restano authored ma la
+   spec verifica la regola su una entità fixture reale migrata
+5. matchBy compositi/ERR11/espressioni partial non-equality: ESPLICITAMENTE
+   fuori — frontier successive ledgered
+
+**SPEC RED end-user** (il consumatore interno di piattaforma è l'utente):
+entità fixture con gruppo composito (code, sez) + un single — addMany con
+duplicato composito esatto → ERR04 atomico col nome gruppo e keys completa;
+stessa code ma sez diversa → inserita (falso positivo impossibile); NULL
+in una member → mai conflitto (NULLS DISTINCT); nullsNotDistinct spec →
+NULL conflictua; single unique regression byte-identica; partial-index
+where rispettato; conflictKeys narrowing attivo; patch DDL fixture con
+indice composito parziale corretto; provisioning sequence_counters-shaped
+(rehearsal del prerequisito W-SEQNOW) migrabile e claim-shaped.
+
+**SCOPE REFINEMENT pre-spec (2026-12-24, onesto)**: il parsing dei partial-where
+custom (`parseEqualityLiteralWhereTerms`, equality-literal terms) è macchinario
+a sé — la superficie python non ha OGGI nessuna entità che dichiari spec.where
+custom (il caso comune aliveOnly=deletable è già coperto dallo split ERR04/ERR05
+esistente, che distingue conflitto vivo da solo-soft-deleted invece di ignorarlo
+— semantica reference misurata). W-UQCOMP.1 consegna: gruppi compositi +
+NULLS DISTINCT/NOT DISTINCT + conflictKeys + DDL rules documentate. Deferred
+ledgered a W-UQCOMP.2: custom spec.where parsing, matchBy compositi, ERR11.
+
+**W-UQCOMP.1 — SPEC RED misurato (2026-12-24)**: 9/10 fallimenti genuini nel
+container brick — 8 ERROR su TypeError authoring (`unique_indexes` kwarg
+inatteso, cascata su tutti i test behavioral) + 1 FAIL validazione assente.
+test_10 (DDL rule) passa per costruzione — verifica documentativa della DDL
+che la spec stessa scrive, legittimo. Capacità assenti misurate, mai simulate.
+
+### W-UQCOMP.1 — gruppi unique compositi — CHIUSA (2026-12-25)
+
+**Implementazione consegnata** (branch `feature/wuqcomp1-composite-unique` →
+merge develop `1053166`; spec brick `feature/wuqcomp1-uqcomp-spec` → merge
+develop us-v3 `37d2f22`):
+
+1. authoring — `unique=(name, order)` tuple membership su `column()` (mirror
+   dell'overloaded @Unique) + `unique_indexes` class-level spec
+   (nulls_not_distinct); validazione eager typed alla dichiarazione
+2. executor — conflict detection group-shaped in ENTRAMBI i piani (single-add
+   e addMany): predicati AND sui membri ordinati, IS NOT DISTINCT FROM con
+   guard IS NOT NULL (NULLS DISTINCT default) o pura (nnd); omissioni composte
+   da default costanti, volatili skippate mirror-shaped; bare singles
+   byte-frozen esatte (tribunale lo misura); ERR04/ERR05 riportano il NOME
+   gruppo con keys jsonb completa; conflict_keys narrowing con
+   UnknownColumnErrorDal/ValidationErrorDal tipizzati
+3. docs/ai/unique-index-ddl-rules.md — contratto normativo di emissione DDL
+   (indice group-named, auto-naming `<table>_<col>_uq`, aliveOnly=deletable
+   default, NULLS NOT DISTINCT, FLE mai in DDL, btree)
+
+**Misure finali**: spec end-user RED genuino 9/10 → GREEN **10/10** in-container;
+regressioni brick **124/124** (113+10 uqcomp+1 regressione bulknull), dal-py
+**120/120** in-container (host venv bloccato da application-control policy
+sulla DLL psycopg — fatto ambientale ledgered, la dottrina dev-container è la
+via canonica), governance GREEN, tribunale byte-exact write-path **10/10
+intatto** rieseguito post-merge nella conformance-box docker (dotnet host
+nativo impossibile — symlink MSYS-shaped nel node_modules condiviso illeggibili
+da win32: riparazione mirata 5 pacchetti pg-types + harness eseguito in
+conformance-box secondo dottrina, mai consumendo l'host).
+
+**Prova del 9 sul brick deployato: 7/7 PASS** — rehearsal sequence_counters-shaped
+(il consumatore reale W-SEQNOW): authoring produzione accetta la dichiarazione
+composita, indice fisico parziale verità catalogo, bulk_create atterra e la
+verità fisica indipendente lo conferma, duplicato esatto ERR04 tipizzato col
+nome gruppo + batch atomico (innocente fisicamente assente), NULLS DISTINCT
+end-to-end, claim INSERT…ON CONFLICT (sequence_uuid,period_key,partition_key)
+DO UPDATE incrementa atomicamente 1→2→3, brick vivo + zero residui.
+
+**INCIDENTE MAGGIORE DI WAVE — bug corruzione silenziosa trovato e fixato**:
+la prova del 9 ha misurato che un batch bulk con prima riga a valore
+esplicitamente null perdeva i valori reali delle righe sorelle nella scrittura
+fisica (partition_key 'wh-1' atterrava NULL). Causa radice: divergenza di port
+preesistente (W-MSV.2) — la reference deriva il key set come `Object.keys(first)`
+filtrato `!== undefined` (repository.ts:4703 — null ESPLICITO è chiave presente),
+il port python filtrava `is not None` scartando la chiave dall'intero batch.
+Fix una riga reference-fedele + test regressione test_06c nella spec bulk-create
+plane. Senza la prova del 9 shaped sul consumer reale il bug sarebbe arrivato
+in produzione invisibile — la wave si è pagata da sola.
+
+**Incidenti minori onesti**: (1) edit WriteColumn perso in uno script senza
+write finale — scoperto al primo GREEN mancato, riparato; (2) test_08 spec
+authored RED con modello mentale errato del narrowing ("unchecked = insert
+clean") — corretto sulla semantica reference misurata: il narrowing toglie
+solo la detection tipizzata, la violazione fisica emerge come errore PG grezzo
+che nomina l'indice (reference :4896-4899 — il final INSERT non ha ON CONFLICT);
+(3) due bug della sonda prova9 (needle case, ps assente nel container) —
+implementazione innocente, sonda riparata; (4) escaping heredoc MSYS due volte
+— lezione già ledgered, ribadita.
+
+**W-UQCOMP.2 ledgered aperto**: custom spec.where parsing (parseEqualityLiteralWhereTerms),
+matchBy compositi + ERR11 relation pairs, espressioni partial non-equality.
+Prerequisito W-SEQNOW ora sbloccato: la tabella sequence_counters può essere
+dichiarata e migrata col suo gruppo composito.
