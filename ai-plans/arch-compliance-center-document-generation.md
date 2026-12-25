@@ -1264,3 +1264,28 @@ Magagne minori ledgered (non bloccanti):
 5. Estensibilità per costruzione: le sezioni KPI sono data-driven — nuove fonti (vault, DR, security events) si aggiungono come sezioni senza redesign.
 
 **FUORI SCOPE P6 (ledgered, slice future del seed)**: workflow eventi security con stati (territorio security-lane/bedivere), drill-down log viewers, DR/RTO/RPO, antivirus posture, retention matrix UI.
+
+---
+
+## P6-TIC round 2 — CORREZIONE FRAME per steering utente (2026-12-26) — census-closure: SÌ
+
+**Steering utente**: "la compliance ha già una casa, dovrebbe essere un nuovo brick Bedivere! Blaise è quello che li genera, non mi è chiaro se li deposita lui su avalon o se li rimanda a bedivere". Verifica empirica integrale:
+
+| # | fonte | ricevuta | FATTO |
+|---|---|---|---|
+| 1 | bedivere README develop | `bedivere/README.md:1-10` | bedivere ESISTE in develop: "the platform **security detection and anomaly custody** brick" — anomalie, detection job, OCSF, breach-response GDPR 33/34. Zero-instance nato |
+| 2 | entità bedivere | `bedivere/src/domain/entities/` ls | solo `security_anomaly_entity` + standard — nessuna entità documenti/compliance |
+| 3 | superficie bedivere | ls nav-declaration | NON ESISTE nav-declaration — zero superficie propria oggi |
+| 4 | naming ratifica | piano security R-D11 | verbatim utente: "il nome sara Bedivere !!!" — il cavaliere che resta di guardia — semantica vigilanza |
+| 5 | placement conformity | piano security § Placement conformity:355-370 | MAI DECISO — assegnato alla TIC-1 conformity. Candidati: A brick dedicato (l'evidenza TENDE ad A), B lancelot (scoraggiato da R.10), C be-v3 (in transizione). "Questo piano non ratifica placement" |
+| 6 | flusso documenti OGGI | `blaise/generation-worker.ts:181-189` | blaise → avalon DIRETTO: `uploadBytesForUser` nel drive personale richiedente (Downloads/) oppure `uploadBytes` in protected-blaise staging se machine-trigger. Bedivere INESISTENTE nel path |
+| 7 | drive protetti live | psql avalon.namespaces | esistono solo protected-blaise e protected-herald — protected-bedivere MAI creato |
+| 8 | relazione documentata | piano security riga 44 | "i report breach per l'autorità useranno il machinery documentale Blaise" — bedivere USUFRUITORE di blaise, mai custode documenti |
+| 9 | gap archivio legale | questo piano :726-727 | audit trail = "trail operativo, NON archivio legale"; avalon versioning = retention-bounded "NON archivio infinito" — NESSUNA custodia legal-archive esiste nella piattaforma oggi |
+| 10 | memoria utente vs documenti | grep integrale bedivere in tutti i piani (multi-branch) | NESSUN documento ratifica bedivere=casa compliance. La memoria utente non ha riscontro scritto — ma il fatto che bedivere esista e sia il mattone vigilanza/compliance-events è vero |
+
+**R8 FALLIMENTO ledgered**: il mio primo P6-TIC (ieri) determinò placement=blaise SENZA censire la flotta brick — bedivere esiste in develop dal 23-12 e non l'ho mai visto perché il censimento grep nav-declarations (bedivere non ne ha) invece del listing dei brick. Violazione R4 (perimetro parziale non dichiarato). Il placement blaise è REVOCATO in attesa della decisione utente.
+
+**QUESTIONI APERTE per l'utente** (formulate in chat con ricevute inline):
+- Q1: bedivere è la casa della conformity/compliance surface? (estende dominio) vs nuovo brick dedicato vs resta in blaise
+- Q2: la custodia dei documenti compliance-class (registro autorità, breach report): resta user-drive diretto oppure nasce custodia legal-archive nel brick compliance?
