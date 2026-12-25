@@ -1925,3 +1925,19 @@ Dottrina applicata (DECISIONS EH-2 residuo-UNO, ratifica: "chiunque chiude per p
 - Finish: entrambi i repo mergiati --no-ff in develop, branch chiusi.
 
 **Prossima**: RS-W33 boot-orchestration (5 casi, sdk-rs, same causal order).
+
+### 2026-12-25 — stop-gate commit: reliquia core-rs risolta (R8 onestà)
+
+Il gate commit ha bloccato la chiusura del turno RS-W32. Diagnosi empirica:
+`primebrick-v3-core-rs/src/lib.rs` sporco su develop con un re-export
+`pub use time::OffsetDateTime` — reliquia NON committata del 23/12 ore 16:10
+(mtime), era wave precedente, mai passata per branch/chain/finish. Verificato:
+nessun consumatore la usa (`grep` integrale — gli adapter importano
+`primebrick_dal_pg::time::OffsetDateTime`, mai `primebrick_core::`); il razionale
+nel commento ("come BigInt") era aspirazionale e smentito dai fatti. Risoluzione:
+REVERT (`git checkout --`) — byte speculativi morti della mia lane, zero perdita;
+se una wave futura la vorrà, la ri-aggiungerà con evidenza. Tutto il lavoro di
+OGGI era già committato/pushato/finito — il gate ha trovato storia, non lavoro
+corrente. Registrato anche: dirty state in primebrick-v3-sdk tools/licensing +
+node-compile-cache/ in vari repo — territorio di ALTRE lane o artefatti runtime,
+mai toccati.
