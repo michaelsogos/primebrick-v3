@@ -50,7 +50,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2 | TIC: env doctrine: DATABASE_URL only (docs/ai/env-policy.md); rest = config table seed | ⏳ partial | — | first census done 2026-12-24; complete with file:line |
 | 3 | TIC: probe Bun --compile binary on Debian lab + Windows/macOS targets | ⏳ not done | — | verify size, startup, no runtime deps |
 | 4 | TIC: probe infra engine detection (docker/compose/k3s/k8s) failure modes | ⏳ not done | — | prerequisite failure = guided stop |
-| 5 | TIC: decide question flow exact (on/off default ON, BYO credentials + conn verify) | ⏳ not done | — | Michael approves wording/order |
+| 5 | TIC: decide question flow exact (on/off default ON, BYO credentials + conn verify) | ✅ done | 2026-12-25 | approved screen by screen with Michael, see section below |
 | 6 | TIC: decide generated outputs (compose file / helm values / secrets / env) | ⏳ not done | — | single source of truth for creds |
 | 7 | TOC gate: Michael says TOC | ⏳ not done | — | no implementation before |
 | 8 | TOC: implement installer in primebrick-v3 workspace | ⏳ not done | — | transcribe plan only |
@@ -96,3 +96,18 @@ Every turn, in this order, NO EXCEPTIONS:
 - Compose baseline letto integralmente: volumi primebrick_pg18_data, primebrick_casdoor_data, primebrick_nats_data, primebrick_redis_data, primebrick_seaweedfs_data; healthcheck pg_isready, casdoor OIDC well-known, nats /varz, redis PING, seaweed /healthz; depends_on service_healthy; rete primebrick-infra-net; waker restart unless-stopped, avscan restart no.
 - Motore migrazioni SDK: src/microservice/db-migration-step.ts + create-microservice.ts.
 - Binario Windows: bun build --compile --target=bun-windows-x64 ok, 110M. Trasferimento su GSW-PREDATOR caduto (lost connection), da ripetere.
+
+## TIC question flow INFRA approved 2026-12-25 (Michael, screen by screen)
+- Scope now: installer INFRA only, exit 0 after INFRA. Bricks added later; bricks are core, no ON/OFF questions; if already installed, low-level admin utilities (reinstall, restart, repair).
+- Tool is re-runnable and idempotent: on re-run, if INFRA exists ask "Review INFRA / Go to bricks"; skipping the INFRA survey makes fix-and-test cycles fast.
+- Survey first, zero changes until confirm. Confirm = SAVE. Execution is a separate command (`primebrick-installer run`), never confirm-and-run.
+- TUI in EN, standard libraries, inert preview first. ASCII logo with FE gradient direction (diagonal top-left to bottom-right, #38bdf8 -> #818cf8), version, author, https://primebrick.dev. Green ticks, red crosses, colored info, no grey squares. Real progress bars where measurable, spinners only where not.
+- Detection, never asked: engine (k3s/k8s or Docker/Compose), StorageClasses found, existing INFRA. Missing engine = guided stop.
+- Every answered question stays visible as a green tick trace above the current question, like the detection lines. One question at a time; subordinate choices open immediately under their answer, never as a new question; subordinate inputs one at a time.
+- Q1 Namespaces: "Namespaces primebrick-infra and primebrick-services do not exist. Create them?" Answers: (1) Yes, create them (default) — recorded, created at run time, first action, missing permissions = stop; (2) Reuse existing namespaces — subordinate list of existing namespaces, INFRA first then services, one at a time; (3) Different names — subordinate name inputs, INFRA first then services, one at a time, validated.
+- Q2 INFRA pieces ON/OFF, default all ON: PostgreSQL, NATS, Redis, SeaweedFS, Casdoor, ClamAV. ON = installer installs it, pinned prod version, persistent volume, healthcheck, generated credentials. OFF = BYO: subordinate inputs one at a time (PostgreSQL: host, port, database, user, password; per-piece fields for the others), connection verified immediately in survey, failure = stop or turn it ON; at run time the piece is not installed, real endpoint registered as config seed, credentials stored as cluster Secrets. ClamAV OFF = scan disabled (`scan_l3_clamav_enabled` off), no avscan/waker, no BYO host.
+- Q3 Storage: three answers, explained simply. (1) Use detected tiers (names in parentheses, e.g. primebrick-fast + local-path); (2) Use default storage (default StorageClass name in parentheses, e.g. local-path); (3) Show me the options — subordinate per piece, one piece at a time, only ON pieces, each piece has its own storage, no packages. No StorageClass and no cluster default = stop.
+- No separate credentials question: installed pieces get generated credentials stored as cluster Secrets, declared as a tick line; BYO credentials come from Q2 subordinates.
+- Auto path: user who knows nothing presses Enter through every default to confirm-and-save. Zero configuration.
+- Screenshots: one screen per choice, consequence of each answer shown, always provided without being asked.
+- Execution NOT started: implementation waits for Michael TOC word; run together step by step with screenshots.
