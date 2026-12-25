@@ -2032,3 +2032,24 @@ dell'evidenza: PASS 9/9 confermato. Entrambi i repo mergiati in develop
 Lezione ulteriore ledgered: i file del composite nascono CRLF su questa
 macchina — le patch multi-linea con \n falliscono SILENZIOSAMENTE; verificare
 sempre ogni sostituzione con grep dopo la scrittura, mai fidarsi del replace.
+
+### 2026-12-25 (turno 8) — RS-W34 logger-format TIC — census-closure
+
+Fonti lette integralmente in sessione (doc receipts):
+- `golden/logger-format/vectors.json` — 15 casi, byte integrali verificati caso per caso
+- `primebrick-v3-sdk/src/lifecycle/logger.ts:1-411` — host formatLine riferimento integrale
+- `primebrick-v3-sdk/src/lifecycle/inspect-format.ts:1-100` — il formatter deterministico (Finding 5: il contratto è DESIGNED, mai inspect del runtime)
+- `primebrick-v3-core/src/logger.ts:1-200` — floor defaultWrite/wireCoreConsoleTransport integrale
+- `harness/testees/ts/logger-format-testee.ts` + `tools/logger-format-fixture.ts` + `logger-format-worker.ts` — meccanica worker-per-case (color detection module-load in TS/py; in rust il colore è parametro di costruzione, zero subprocess)
+- `harness/testees/py/logger-format-testee.py` — precedente verde: wrapper {k:"logger-format-outcome",v:{line}} + mask ts
+- `core-rs/src/generated/ext_json.rs:34,695-740` — OrderedObject Vec-backed insertion-order; parse interi→BigInt; stringify BigInt→bare number (il floor meta count:3 resta bare sia in TS sia in rs — nessuna normalizzazione necessaria); instant_iso_millis esiste
+
+BYTE-TRUTH del contratto (misurata sul golden, non assunta):
+1. host: ts blue 94, level padEnd(5) colorato (debug90/info36/done32/warn33/error31), tag `[name` magenta95 + `#ver` magentaDark35 + `]` magenta95, padding a colonna 26 sul rawTag, tags amber 38;5;214 separati spazio, meta sempre multiline indent+2 con virgole solo tra entries, strings green32/39 single-quoted (escape backslash poi quote), numeri/bool yellow33/39, null plain, stack gray90 UNA paint attorno all'intero blocco
+2. floor: stessa ts/level/tag MA msg attaccato al tag-padding (8 spazi vs 9 host — byte-differenza reale verificata), meta dim2 single-line ext-json compatto, newline dal console sink non dal formato
+3. empty meta {} → zero output meta (nemmeno newline)
+4. color-off: zero byte ANSI, struttura identica
+5. ts mascherato `<ts>` dal runner — formato ISO millis esatto
+6. input numerico: TS JSON.parse=number, rs ext-parse=BigInt, ma stringify bare in entrambi — output identico per costruzione, verificato sulle tabelle di conversione
+
+Censimento completo: sì. Architettura: floor format in core-rs (pure fn, zero I/O — il sink console resta fuori), host formatLine+inspect in sdk-rs — lo split del riferimento.
