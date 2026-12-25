@@ -7,7 +7,7 @@ import { execSync } from "node:child_process";
 import { writeFileSync, existsSync, readFileSync } from "node:fs";
 import { connect } from "node:net";
 
-const VERSION = "0.1.0";
+const VERSION = "0.1.3";
 const AUTHOR = "PrimeBrick";
 const SAVE_FILE = "primebrick-installer.json";
 
@@ -31,7 +31,9 @@ function gradientLogo() {
     });
     console.log(out + "\x1b[0m");
   });
-  console.log(pc.bold("  PrimeBrick Installer") + pc.dim(`  v${VERSION}  ·  ${AUTHOR}  ·  https://primebrick.dev`));
+  const [maj, min, pat] = VERSION.split(".");
+  const ver = `\x1b[38;2;56;189;248m${maj}\x1b[0m.\x1b[38;2;99;102;241m${min}\x1b[0m.\x1b[38;2;129;140;248m${pat}\x1b[0m`;
+  console.log(pc.bold("  PrimeBrick Installer") + `  v${ver}  ·  ${AUTHOR}  ·  https://primebrick.dev`);
   console.log();
 }
 
