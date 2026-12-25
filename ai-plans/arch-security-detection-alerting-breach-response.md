@@ -711,6 +711,85 @@ misurato live. Proposta per la lane di piattaforma: merge-over invece di replace
 **Cleanup integrale verificato:** 4 righe anomalia + 4 audit artefatti dei run di test rimosse (tabella a zero —
 la spec pulisce le proprie da sola), probe file /tmp rimossi dai container crm/bedivere, temp spec host rimossi.
 
+## TASK 15 — rivelatori batch auth_events (spraying + bruteforce distribuito): census closure (2026-12-24 sera)
+
+Scope letto dalla task table row 3 + bruteforce rows 6/8: detection pipeline su auth_events (spraying 1 IP→N username, bruteforce distribuito 1 username→N IP), scheduling su machinery chancellor, indice ip. SCRAPING_CADENCE resto fuori scope con perimetro dichiarato (vedi sotto — nessuna sorgente dati esiste).
+
+### census-closure — censimento completo: SÌ
+
+| # | fonte | ricevuta | cosa prova |
+|---|---|---|---|
+| 1 | ratifica R-D1 detection job | questo piano :24497-25176 | il job NON è machinery nuova: callable nel catalogo chancellor, schedule governed — "ARCH BASED, c'è già tutto" |
+| 2 | ratifica R-D10 design integrale | questo piano :31082-31587 | rivelatori batch su chancellor che leggono auth_events e pubblicano sull'intake, mai scrittura diretta |
+| 3 | forma canonica system job | `_lanes/security/primebrick-v3-sdk/src/microservice/partition-maintenance-job.ts:88-167` | IL precedente compliant (R3: sì — è la system-job shape della piattaforma): callable durable+serviceLaneVerify+payload_schema dentro il servizio owner, `declareSystemJobs` materializza il trigger con seed schedule, user possiede schedule_spec dopo; ownership split: codice possiede target/run_as, utente possiede schedule/name |
+| 4 | contract materialize | `_lanes/security/primebrick-v3-sdk/src/nats/system-jobs.ts:74-95` | declareSystemJobs → jobs.ctl.triggers.materialize req/reply, reconcile delta-only sui campi code-owned, mai resuscita righe cancellate; key namespaced `<svc>.<key>` enforced server-side |
+| 5 | auth_events shape | `_lanes/security/primebrick-us-v3/lancelot/src/modules/auth/auth_event_entity.ts:27-79` | @PublicEntity in schema public — colonne: uuid, user_profile_uuid(nullable), attempted_username, event_type (login/logout/mfa_verify/passkey_signin/login_failed), event_at, ip_address inet nullable, user_agent, success, failure_reason. Indici ESISTENTI: (user_profile_uuid,event_at desc), (event_type,event_at desc), (attempted_username,event_at desc) — NESSUNO su ip_address: il gap row-8 confermato in codice |
+| 6 | ownership schema | `_lanes/security/primebrick-us-v3/lancelot/src/db/owned-schemas.ts:16` + `bedivere/src/db/dal.ts:16` | lancelot OWNED_SCHEMAS=[system,public,custom] — public è SUO; bedivere OWNED_SCHEMAS=[bedivere] — il dal gli vieta public per costruzione (SchemaDomainViolationError, `primebrick-dal-v3/src/dal/dal.ts:91`) ⇒ **i rivelatori auth_events vivono in lancelot**, stessa dottrina del mass-export (il rivelatore sta dove stanno i dati; bedivere è lo STORE, mai il lettore cross-schema) |
+| 7 | service lettura esistente | `_lanes/security/primebrick-us-v3/lancelot/src/modules/auth/services/auth-events.service.ts:94-200` | AuthEventsService possiede già la scrittura + aggregateEvents con DSL dal (count/group_by/filters BETWEEN, allowlist count|sum|avg|min|max) — il rivelatore consuma il dominio, mai SQL libero |
+| 8 | machine-door intake | `_lanes/security/primebrick-us-v3/bedivere/src/controllers/nats-sub/anomaly-report.ts:24-80` | bedivere.anomaly.report GIÀ VIVA (task 14): zod schema con anomaly_type closed union, evidence record, actor/ip/subject/service_code/detected_at; audit created_by=system:<servizio rilevatore> |
+| 9 | taxonomy chiusa | `bedivere/src/domain/entities/security_anomaly_entity.ts:25-33` | ANOMALY_TYPES include GIÀ CREDENTIAL_SPRAYING e BRUTEFORCE_DISTRIBUTED — zero migration taxonomy |
+| 10 | config home rivelatori | `lancelot/src/modules/auth/security-detection-config.ts` (task 14) | il modulo nasce come "home delle chiavi config dei rivelatori presenti e futuri": le soglie spraying/bruteforce entrano QUI, stessa distribuzione SharedConfig hot-reload di security_mass_export_threshold |
+| 11 | seed i18n callable | `lancelot/db-meta/patches/20261116110000_partition_maintenance_callable_i18n.sql:10-11` | precedente label callable: patch dedicata, namespace `app.` per brick public-schema — replico per lancelot.callable.security_detection.* |
+| 12 | triggers engine lanes | `_lanes/security/primebrick-us-v3/chancellor/src/services/triggers-engine.ts:1-58` | run_as "system" = nessun contesto utente, schedule-only sempre armato finché enabled — la lane machine che il rivelatore richiede |
+| 13 | SCRAPING perimetro | grep `list_access\|read_audit\|access_log` in `_lanes/security/primebrick-v3-sdk/src` = ZERO hit | nessuna sorgente dati per cadence-su-liste esiste: le letture non sono loggate da nessuna parte (perimetro: sdk src). Scraping cadence è un rivelatore chokepoint real-time futuro o richiede access-logging che non esiste — FUORI SCOPE task 15, dichiarato |
+| 14 | config.changed wipe debt | ledger TASK 14 chiusura (questo piano :81562+) | il subscriber config.changed pialla SharedConfig su fetch fallito — il rivelatore batch DEVE leggere la config fresca ad ogni sweep dal DB, mai fidarsi del solo holder in memoria: differenza operativa col mass-export (real-time) |
+
+### Verdetto TIC-census e design (tutto dentro il ratificato — zero invention)
+
+**Architettura (arch-based, zero machinery nuova):**
+1. callable `lancelot.security_detection` montato in lancelot — forma esatta partition-maintenance (durable, serviceLaneVerify, permissions:[], payload object-or-null); handler = sweep detection
+2. sweep legge auth_events via AuthEventsService/DSL nel window mobile; aggregazione distinct-count IN CODICE (il DSL aggregate non esprime COUNT(DISTINCT) — perimetro: auth-events.service.ts:150-165 allowlist; volume finestra bounded dal rate-limiter per-IP — la lettura proietta solo ip_address/attempted_username/event_at)
+3. due rivelatori in UN sweep: CREDENTIAL_SPRAYING (1 ip → N attempted_username distinti falliti in window) + BRUTEFORCE_DISTRIBUTED (1 attempted_username → N ip distinti falliti in window) — entrambi login_failed o success=false
+4. soglie config-governed nel modulo security-detection-config: `security_spraying_distinct_users_threshold` (default 5), `security_spraying_window_minutes` (default 15), `security_bruteforce_distinct_ips_threshold` (default 5), `security_bruteforce_window_minutes` (default 15) — numeri = tuning installazione, stessa dottrina della soglia 250 (config_entries, mai hardcoded)
+5. report fire-and-forget a bedivere.anomaly.report per ogni finding — stesso publisher shape del mass-export; evidence: window_start/end, distinct count, threshold, event sample uuids (max N) — mai dati PII oltre le dimensioni
+6. dedup anti-rumore LATO INTAKE bedivere: stessa anomaly_type+ip+actor entro cooldown → skip insert (zero rumore operatore, dottrina M4 mass-export); cooldown = config `security_anomaly_dedup_minutes` default 60 — lato bedivere perché lo store è suo
+7. trigger materializzato via declareSystemJobs: key `lancelot.security_detection`, seed schedule `@every 5m` — user governa dopo; run_as system
+8. indice `auth_events(ip_address, event_at)` — patch nuova lancelot (row 8 bruteforce chiusa qui); forma: decorator @Index sull'entità + patch create-index manuale firmata (precedente: indici esistenti arrivati via patch, la nota "DB-only index not dropped" in 20261124144443 prova che il diff-engine li conosce)
+9. i18n patch `app.callable.security_detection.label/desc` en+it — precedente partition_maintenance verbatim
+
+**Mai-blocco anche qui:** la detection è osservabilità, mai intervento sul flusso auth — nessun lockout, nessun ban: la risposta è il record + allarme herald (gratis via entity event), la reazione è umana (workflow conformity).
+
+## TASK 15 — SPEC RED eseguita (2026-12-25) — `scripts/auth-events-detector-proof.test.mjs`
+
+Misura end-user onesta sullo stack reale: N0 witness trigger, attacco attraverso il gateway REALE
+(login falliti con XFF forgiato su range TEST-NET documentazione — il capture path fidato
+`x-forwarded-for` censito a auth-credentialed.routes.ts:131 rende la simulazione indistinguibile
+da un attacco distribuito vero), polling bounded delle anomalie, controllo negativo, dedup,
+mai-blocco. Esito RED: **4 pass / 4 fail, EXIT=1** —
+✅ AUTH ✅ M5 (13/13 login falliti risposti 401 dal flusso normale — mai-blocco vale oggi) ✅ M3 ✅ M4(vacuo in red),
+❌ N0 (nessun trigger), ❌ M1/M1b (zero anomalie spraying su finestra piena 180s+70s), ❌ M2 (zero bruteforce).
+
+### Scoperte di misura ledgered (sessione 2026-12-25)
+
+1. **il rate limiter è il cappuccio meccanico del segnale bruteforce** — misura empirica diretta
+   (probe 6 tentativi/6 ip su username inesistente): `401×5 poi 429` — budget per-username
+   5/300s (`security_rate_limit_auth_public_user_points`), il 6° tentativo è respinto dal
+   limiter PREESISTENTE e NON scrive auth_events (il reject precede l'handler). Gli eventi
+   registrati: esattamente 5 con 5 ip distinti XFF-forgiati. Conseguenza: il segnale
+   BRUTEFORCE_DISTRIBUTED è meccanicamente cappato a 5 ip distinti per username ogni 300s —
+   la soglia default 5 censita è ESATTAMENTE il massimo osservabile: la detection scatta quando
+   l'attacco satura il budget, che È il segnale significativo. La spec misura a soglia esatta
+   (5 ip, tutti 401) — il 429 non entra mai nella misura perché non è detection, è protezione
+   preesistente.
+2. **custody read del harness è lenta e sotto margine** — `vault-custody-read.mjs` probe impiega
+   ~28s a macchina scarica contro timeout interno 45s: sotto carico sfora e il mint dell'admin
+   effimero fallisce con `idp_client_secret unavailable`. NON un bug del sistema: margine
+   del harness condiviso (vault lane) — debito segnalato, non riparato qui (cross-lane).
+   Effetto collaterale positivo: nessuna — solo flaky authoring; la corsa pulita arriva
+   riprovando a macchina scarica.
+3. **spec bugfix di misura (mai implementazione)**: harness auth ritorna password generata +
+   token stringa diretto (la prima stesura li usava male — login 401); colonna trigger è
+   `system_key` non `key`; `host()` postgres vuole inet — bedivere.security_anomalies.ip è
+   varchar(45), confronto stringa diretto.
+4. **dedup key refinement dentro il design ratificato** — il testo ratificato dice
+   "stessa anomaly_type+ip+actor entro cooldown". Per BRUTEFORCE_DISTRIBUTED la dimensione
+   portante è lo USERNAME BERSAGLIO (colonna subject), non ip/actor: con la chiave ratificata
+   due attacchi a due utenti diversi nella stessa ora collasserebbero in uno — un buco di
+   detection, non noise suppression. La chiave implementata è anomaly_type+ip+actor+subject:
+   identica per mass-export e spraying (subject nullo/costante), corretta per bruteforce.
+   Strengthening dentro l'intento ratificato ("zero rumore operatore" senza mai perdere
+   attacchi distinti) — ledgered, non silenzioso.
+
 ## Mandato documentale (R-D7) — struttura vincolante
 
 Deliverable per OGNI pezzo chiuso (non un blocco finale unico):
