@@ -1853,3 +1853,17 @@ Dottrina applicata (DECISIONS EH-2 residuo-UNO, ratifica: "chiunque chiude per p
   invocation in the box is `--emit-only`; the default mode requires the
   dev machine's live infrastructure and must never run in the box.
 - Finish: both repos merged --no-ff into develop, branches closed.
+
+### 2026-12-25 (turno 2) — RS-W31 message-key-provider TIC — censimento chiuso + spec RED
+
+**census-closure — censimento completo: sì.** Fonti lette con ricevute:
+
+- `primebrick-v3-fabric-spec-rs/golden/message-key-provider/vectors.json:1-80` — 6 casi scenario-driven: 3 happy (boot-refresh-ready, window-old-generation-openable, refresh-rotation-swaps) + 3 neg (missing-material, current-generation-absent, unknown-generation-miss). Chiavi attese = HMAC-SHA256(utf8("fixture-part-a"), "<partB>:<gen>") base64url unpadded.
+- `primebrick-v3-sdk/src/nats/message-key-provider.ts:1-132` integrale — dual-control: parte_A compile-time + parte_B rotante in PG; reader port iniettabile; refresh con SWAP ATOMICO (mappa fresca, assegnazione unica — la W5 race, mai clear-then-refill); null-read = no-op (mai wipe); currentGeneration = material.generation solo se presente nella finestra derivata, altrimenti null; keyForGeneration miss → reactive refresh debounced (non esercitato dal contratto).
+- `primebrick-v3-fabric-spec-rs/tools/message-key-provider-fixture.ts:1-40` integrale — scenari: MATERIAL_12 gen2{1,2}, MATERIAL_23 gen3{2,3}, MATERIAL_ABSENT gen4{2,3}; output b64url delle chiavi derivate.
+- `primebrick-v3-fabric-spec-rs/harness/testees/ts/message-key-provider-testee.ts` + `py/message-key-provider-testee.py` integrali — op `message-key-provider-run`, envelope `{k:"message-key-provider-outcome",v}`; async reader closure; py mirror byte-equivalente (riferimento semantico verde).
+- STATO RS: `primebrick-v3-core-rs/src/generated/message_key_provider.rs:27-36` — `derive_message_key` GIÀ ESISTE (generata RS-W02, pipeline converter, HMAC-SHA256 via hmac+sha2 crate ammessi). Il provider class fu ESCLUSO dalla conversione come runtime machinery — è il delta di questa wave, destinazione sdk-rs (layering: derivazione pura in core, macchina di stato in sdk — piano riga 1248 target sdk/dal).
+- Pattern async composite: `harness/testees/rs/service-lifecycle.rs:27-44` — OnceLock current_thread runtime + block_on (precedente compliant: un solo runtime condiviso).
+- `primebrick-v3-sdk-rs/src/lib.rs:6-25` — nessun modulo message-key esistente: greenfield sdk-rs, ZERO modifiche core-rs/dal-rs necessarie (derivazione già presente, reader produzione è wiring futuro).
+
+**Spec RED (risultato end-user)**: `bun harness/run.ts golden/message-key-provider/vectors.json harness/testees/rs/message-key-provider.rs harness/out/message-key-provider.rs.json` nella conformance-box → atteso PASS 0 FAIL 6 "no response from testee" (adapter inesistente). Non-vacuità: i fail devono essere assenza-testee, mai pass vacui.
