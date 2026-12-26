@@ -123,9 +123,13 @@ and GATEWAY-RESOLVED (read gateway headers, client-shield secret) modes.
   roles, org, client-shield secret), who terminates TLS, rate limiting
   placement, public routes (login, well-known, webhooks via Kay).
 
-### Talos — not yet discussed
-API keys machine-to-machine / AI agents: issue, verify, short-lived
-tokens, revoke. Next module to evaluate.
+### Talos — OUT (Michael, 2026-12-26)
+API keys machine-to-machine / AI agents: issue, verify, revoke, derive
+short-lived macaroon tokens (permissions only narrow, never widen), IP
+allowlist, TTL. OSS form is single-instance SQLite (prototyping/low
+volume); multi-tenancy, PostgreSQL, Redis cache, rate limiting are
+Enterprise. PrimeBrick already has API keys (hash, cache, NATS verify,
+is_system bypass) and client credentials. Out.
 
 ## Shape of the target
 
@@ -144,7 +148,6 @@ unblocked once Casdoor leaves (see redis-tls-password-best-practice.md).
 
 ## Open points
 
-- [ ] Talos evaluation.
 - [ ] Header contract Oathkeeper → Lancelot/bricks; TLS termination;
       rate limiting placement; public-route rules.
 - [ ] Kratos identity schema: same email in two orgs = two identities;
@@ -152,3 +155,18 @@ unblocked once Casdoor leaves (see redis-tls-password-best-practice.md).
 - [ ] Migration Casdoor → Kratos (users, credentials, WebAuthn, roles).
 - [ ] Logto officially verified caveats, kept as fallback candidate.
 - [ ] Installer module screens for Ory components (after Redis).
+
+## If the customer brings Keycloak instead (Michael, 2026-12-26)
+
+Ory modules speak standard protocols, they are not intrinsically bound
+to each other. Swap matrix:
+
+| Piece | With customer Keycloak |
+|---|---|
+| Kratos | Replaced by Keycloak (identity, MFA, WebAuthn, organizations). |
+| Hydra | Replaced by Keycloak (OAuth2/OIDC server). |
+| Polis | Stays or goes: Keycloak federates SAML/OIDC/SCIM itself; Polis only if we want one B2B surface regardless of IdP. |
+| Oathkeeper | STAYS. Authenticates via generic bearer/JWT/introspection against Keycloak, mutates the same identity headers. It does not care who issued the token. |
+| PrimeBrick | Unchanged: government, RBAC, field security, ACL, orgs. Adapter swaps underneath. |
+
+Same logic for Entra ID / AWS IAM / GCP via Polis + Oathkeeper.
