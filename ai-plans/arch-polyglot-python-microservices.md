@@ -10300,3 +10300,170 @@ integrale, ratificata dall'utente in chat:
    Windows; mai "riparare" stato condiviso host senza ratifica utente;
    anomalia su link/path -> prima il confronto con riferimento sano,
    poi STOP e report.
+
+## W-CACHE.2 — integrazione EntityService: TIC census-closure (2026-12-26 sera)
+
+### Fonti lette integralmente questa sessione (doc:line)
+
+| fonte | cosa vincola |
+|---|---|
+| piano stesso :10176-10183 | confine wave ledgered W-CACHE.2: read path fuso non accoglie cache trasparente; design innesto + wire proof HTTP = wave propria; findAll/findByPage MAI |
+| entity-service.ts:12-38 (dal-v3) | il cache si innesta AVVOLGENDO il repo alla costruzione (withCache), mai dentro il service |
+| entity-service.ts:1164-1181 | reads proiettano secured ciphertext-shaped; decryptSecuredRows apre "after the cache boundary" — la cache deposita righe PRE-decrypt |
+| entity-service.ts:1746-1770 | `get` legge via `repo.find` con projectRead()+joinsFor — e find per contratto wrapper e' DB-FIRST SEMPRE (popola, mai legge cache): il wire get del riferimento e' sempre fresco, mai cache-servito |
+| cached_repository.py:1-120 (sdk-py, W-CACHE.1) | semantica wrapper byte-exact: find_by_uuid unica porta cache-read; find/find_by_id DB-first+populate; add mai invalida; update/delete/restore/hard_delete/update_many invalidano prefisso post-write; ERR01/03 evict chirurgico |
+| lancelot/src/db/dal-gateway.ts:50-66 | wiring produzione: repoDecorator=withCache(repo,lazyCachePort,logger) in getDal bootstrap; cache OPZIONALE (redis_url in config_entries) — degrada a no-op trasparente; tx-scoped repos MAI decorati (invalidazione mai prima di commit) |
+| lancelot user-preferences.service.ts:8-10,76-92 | consumatore production tipo: entity @Cached(300000), reads via svc.find (DB-first+populate) — il beneficio cache e' latente/infrastrutturale |
+| lancelot user.service.ts:401 | cultura freschezza del riferimento: "DB-first read — findByUUID/findById may serve a stale cached row" — i path freshness-critical EVITANO deliberatamente i finder cached |
+| lancelot config_entry_entity.ts:25, organization_entity.ts:37 | entita' production marcate @Cached(300_000) — TTL 5 minuti |
+| be-v3 translations.service.ts:565,574 | unico consumatore findByUUID diretto censito (perimetro: grep us-v3+be-v3 src, esclusi test) — beneficio cache-read reale scarso in produzione TS |
+| py entity_service.py:1260-1320 | il get python compone inline: build_select(projections+joins) su conn raw, poi _decrypt_secured_rows, poi _resolve_secured_display_names, poi _dto_row — NESSUN seam Repository nel read path |
+| py-boilerplate dal.py intero | bootstrap: psycopg conn singolo in init_dal, PgPool facade async, mesh custody singleton I/O-free; NESSUN cache holder oggi |
+| py-boilerplate services/test_items.py:1-80 | composizione memoized lazy: make_entity_service(conn.raw, entity, meta, actor, fle_custody, event_port); write plane via execute_* diretti |
+| py-boilerplate entities.py:1-60 | le entita' python SONO classi decorate (@entity) con __entity_decl__ derivato — il marking @cached dei decorators sdk e' applicabile nativamente (stessa forma del testee CacheItemEntity) |
+| cache-testee.py:48-76 | la forma conformance provata: @cached(300_000) class + write_meta_from_decl + with_cache(repo,port,logger) |
+| redis_port.py:16-17 | RedisCachePort(redis) — costruzione trivial dal redis client esistente (sdk get_redis_client, gia' usato dal mesh) |
+
+**Censimento completo: si** — perimetro esplicito delle negazioni: "nessun consumatore findByUUID wire-hot" vale per il grep su us-v3/lancelot/src + be-v3/src esclusi test; "python non ha seam cache" vale per py-boilerplate+dal-py+sdk-py interi.
+
+### Fatti misurati che decidono il design
+
+1. **Il riferimento NON serve mai righe cached sul wire entity get** — il get e' DB-first per costruzione; la cultura riferimento tratta le righe cached come potenzialmente stantie e le evita dove la freschezza conta (user.service.ts:401). Conformita' = il wire get python resta DB-first composto, SEMPRE.
+2. **La cache in produzione TS e' infrastruttura latente**: costruzione wired, entita' marcate, write invalidano, read compongono+popolano — e quasi nessuno legge dalla porta cache-read. Il valore della wave NON e' un effetto wire-visibile: e' completare il wiring production-grade (la meta' mancante della conformance).
+3. **La divergence architetturale python/TS e' il cuore della wave**: TS entity-service legge tramite repo.find (composition-capable, dentro il Repository); python compone inline nel service. Il populate del riferimento avviene perche' il service CHIAMA il finder wrappato — in python il populate va innestato nel punto semanticamente equivalente del service.
+4. **Il confine decrypt e' contrattuale**: la cache deposita la riga PRE-decrypt (ciphertext-shaped per secured) — il populate python avviene dopo la composizione SQL e PRIMA di _decrypt_secured_rows; decrypt+display-resolution restano per-lettura.
+5. **Il write path python deve invalidare**: oggi chiama execute_* diretti — il wrapper with_cache sopra la Repository facade (W-CACHE.1) implementa gia' invalidazione+evict byte-exact; il routing write del service attraverso la facade wrappata riusa il macchinario misurato senza reimplementazione (facade delega gli stessi executor — comportamento write identico per costruzione).
+
+### FORK DESIGN irrisolto nel boundary note — da decidere (evidenza sopra)
+
+Il boundary note ledgered ("base-row cache + composizione per-lettura") descrive
+un design dove il GET wire serve cache-hit della riga base e compone fresco —
+**deviazione dal riferimento**: li' il get non legge MAI la cache. Le opzioni:
+
+- **A — conformita' pura (mirror)**: wiring production-equivalente; get/list DB-first + populate; write invalidano; porta find_by_uuid disponibile ai consumatori interni. Il wire end-user NON cambia semantica (sempre fresco); la prova del 9 e' la verita' fisica redis guidata via HTTP reale + porta cache-read dimostrata. Il wire proof = physics end-to-end, non visibilia'.
+- **B — il graft del boundary note**: il GET endpoint serve cache-hit (riga base) e compone join/decrypt fresco per-lettura. Effetto wire-visibile reale (read amplification) MA devia dal riferimento: righe fino a 5 min stantie sul wire entity, contro la cultura freschezza misurata. Richiede ratifica utente esplicita perche' cambia semantica wire — NON e' conformance, e' enhancement.
+
+La decisione FORK va all'utente con le ricevute di cui sopra — R6.
+
+### W-CACHE.2 — correzione di frame utente + direttive ratificate (2026-12-26 sera)
+
+**Correzione utente verbatim**: "analisi sbagliata è DAL a gestire REDIS insieme
+a SDK, non funziona per niente come dici tu, è tutto cached, la differenza è
+optin o optout arch la cache? secondo me optin!" + "secondo me devi partire
+dalla decoration cache".
+
+**Dove il mio frame era sbagliato** (R9 — il frame muore, i fatti restano):
+- "la cache e' infrastruttura latente che nessuno usa" — FALSO come
+  caratterizzazione: il sistema e' partecipazione totale — OGNI lettura
+  singola popola, OGNI scrittura invalida, la porta per-chiave esiste per
+  i consumatori key-access. Il get wire DB-first e' una scelta di correttezza
+  per le letture composte (freschezza dei join), non il sintomo di un sistema
+  dormiente. "E' tutto cached" = ogni entita' opt-in partecipa a tutto il
+  ciclo cache, non "il get legge dalla cache".
+- il fork A/B che avevo proposto era un'invenzione del mio frame: non esiste
+  fork — il design del riferimento E' il design. La speculazione "base-row
+  cache + composizione per-lettura" nel boundary note W-CACHE.1 era inventata
+  e va ritirata (non e' il design riferimento, non sara' implementata).
+
+**Direttive ratificate utente**:
+1. **opt-in** — la cache e' opt-in per decorazione d'entita', mai opt-out:
+   entita' non marcate passano untouched (verificato: e' gia' la semantica
+   del riferimento — is_entity_cached gate, cached-repository.ts:28)
+2. **si parte dalla decoration cache** — la wave si apre sul piano della
+   decorazione: il marking @cached sull'entita' brick come esempio vivo
+   canonico per ogni brick author (stesso ruolo di secret_note per FLE),
+   la propagazione del fatto decorativo nella composizione, e il contrasto
+   opt-in dimostrato end-user (entita' marcata vs non marcata)
+3. DAL+SDK gestiscono redis INSIEME — sdk possiede il macchinario (wrapper,
+   porta, decoratori), il wiring dal/servizio lo applica alla costruzione:
+   la divisione del lavoro e' collaborativa per architettura
+
+**Design wave corretto (post-correzione)**:
+1. decoration: `@cached(300_000)` su TestItemEntity (brick, esempio vivo);
+   TestCustomerEntity resta non marcata — controllo contrasto opt-in
+2. cache port holder lazy nel brick (mirror cache-port-holder.ts +
+   lazyCachePort): RedisCachePort(redis client esistente); assenza redis
+   degrada a pass-through trasparente (best-effort contrattuale)
+3. service integration in make_entity_service: facade Repository interna
+   avvolta with_cache per le scritture (invalidazione byte-exact misurata,
+   riuso zero reimplementazione — write behavior identico per costruzione
+   perche' la facade delega gli stessi executor); populate helper pubblico
+   sdk per le letture composte single-row (stessa semantica del wrapper,
+   estrazione onesta); list/findByPage MAI popolano (conforme)
+4. confine decrypt: populate PRIMA di _decrypt_secured_rows — ciphertext
+   in cache, decrypt/display-resolution per-lettura (contratto riferimento)
+5. porta find_by_uuid cache-read esposta ai consumatori brick
+6. tx-scoped repos mai decorati — frontiera ledgered (python non ha ancora
+   il piano deferred-transaction)
+7. wire proof end-user: fisica redis guidata da HTTP reale + contrasto
+   opt-in marcato/non-marcato + porta cache-read non-vacua (mutazione PG
+   out-of-band, hit serve la verita' cached)
+
+### W-CACHE.2 — spec RED misurata (2026-12-26 sera)
+
+Spec `test_cache_integration_dx.py` scritta prima dell'implementazione
+(protocollo): 10 punti di contratto end-user sul filo HTTP reale. Misura RED
+dentro `primebrick-py-boilerplate` (mount lane live): create 201 OK, list 200
+OK, get 200 OK — ma **nessuna chiave redis materializza**: `dal:test_items:
+01a2b47b-... not found in []` — RED genuino, l'infrastruttura spec funziona
+e l'integrazione non esiste. Correzioni di authoring durante la misura: forme
+wire `{entity: {...}}` + `?version=` su PUT/DELETE (precedente
+test_entity_events_dx.py:288).
+
+### W-CACHE.2 — CHIUSA (2026-12-26 notte) — la decorazione cache vive nel brick
+
+**Esito**: la cache è integrata nel filo production del brick python — il
+contratto opt-in ratificato è visibile end-user. Hash consegna: sdk-py lane
+`205206c` → develop `85977c6`; dal-py lane `e53b721` → develop `5b65c5e`;
+us-v3 lane `7904d65` (feature/cache-runtime-spec, pushata).
+
+**Misure (tutte genuine, checkout finali)**:
+- spec end-user RED→GREEN: 10 punti di contratto sul filo HTTP reale —
+  create/list non popolano, get popola (shape {data,etag,cached_at} + TTL
+  300s onorato), wire sempre fresco (DB-first provato con mutazione
+  out-of-band), confine decrypt (ciphertext in cache, plaintext sul filo),
+  update/delete evict fisicamente, contrasto opt-in (zero chiavi per
+  l'entità non marcata), porta key-access non-vacua, self-heal through reads
+- regressioni: brick **204/204**, dal-py **120/120**, sdk-py **163/163**,
+  governance entrambe GREEN
+- tribunali post-merge (misura vera sui byte consegnati): cache-runtime
+  **8/8** (neutralità refactor wrapper), entity-list-composition **42/42**,
+  write-modes **13/13**, ref-joins **7/7**, write-path **10/10**,
+  sequence **9/9**
+- **prova del 9: 12/12** sul brick DEPLOYATO reale — HTTP firmato con la
+  catena vault-derived reale (provenance enforce on), fisica redis ispezionata
+  con client indipendente: chiave nata al primo get (TTL 300s esatti), eviction
+  fisica su update/delete, ripopolamento, zero chiavi per test_customers
+
+**Decisioni di design implementate**:
+1. integrazione per INIEZIONE costruzione — il DAL non importa mai l'sdk;
+   `cache_integration=cache_integration_for(TestItemEntity)` nella
+   composizione, stessa dottrina leaf di fle_custody/event_port
+2. primitive condivise in service_integration.py — wrapper e service
+   condividono UNA implementazione (byte-exact preservato, tribunale 8/8)
+3. populate nel get PRIMA del decrypt edge — ciphertext-shaped at rest
+4. obliviate NON invalida — mirror riferimento (il wrapper non avvolge
+   obliviateRows). **OSSERVAZIONE PER L'UTENTE**: possibile lacuna privacy
+   nel riferimento stesso — una riga cached pre-erasure potrebbe sopravvivere
+   in cache fino a TTL dopo l'oblivio. Da valutare a monte, non in lane.
+5. la scoperta di misura: ogni lettura DB-first ripopola — la cache si
+   auto-guarisce attraverso le letture (la spec iniziale misurava la porta
+   DOPO un secondo get e falliva perché il sistema funzionava correttamente —
+   spec corretta, contratto arricchito del punto self-heal)
+
+**Anomalia territoriale (ledger per coordinamento lane)**: il checkout
+principale primebrick-us-v3 è occupato — 126 file sporchi di docs generati
+(avalon/docs/user-guide/generated/*) dal lavoro di un'altra lane (merge
+recente feature/p6-conformity-custody). Il merge della lane cache in quel
+checkout NON è stato eseguito per isolamento — i file lane sono disjoint
+(py-boilerplate vs avalon/docs) ma la dottrina vieta operazioni git in tree
+occupati. Il branch feature/cache-runtime-spec è pushato e sicuro; il merge
+in develop può avvenire quando la lane occupante chiude. I tribunali non
+consumano us-v3 — nessuna misura è compromessa.
+
+**Residui aperti**:
+- tx-scoped repos mai decorati — frontiera ledgered (python non ha ancora
+  il piano deferred-transaction)
+- la porta key-access è disponibile ma nessun consumatore brick la usa
+  ancora — apparirà con i primi consumatori hot key-access (mirror della
+  latenza riferimento)
