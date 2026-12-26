@@ -651,6 +651,19 @@ pair in the product contract; the FE sees only: "here is a challenge
 JSON, give me an assertion JSON". Pattern continuity proven: exactly the
 shape the product already runs today against Casdoor.
 
+## MEASUREMENT — refresh rotation + reuse detection (2026-12-27, probe live, D4 evidence)
+
+measure-refresh-rotation.mjs + measure-reuse-detection.mjs on hydra v26.2.0:
+- rotation returns a NEW RT; the old RT is dead on first reuse attempt (400
+  invalid_grant); the predecessor AT dies at rotation; normal rotation never
+  harms the fresh AT
+- REUSE DETECTION: presenting a used RT revokes the ENTIRE grant chain at
+  introspection instantly (separation measured clean: AT2 live before the
+  reuse attempt, dead after) — stolen-token detonation, inherited free
+- fosite source cross-check (flow_refresh.go:109-111): RT expiry resets to
+  now+lifespan at every refresh — the TTL is SLIDING by construction. User
+  policy D4 implementable exactly as ratified: AT 1h, RT 24h sliding.
+
 ## R-IAM-10 — Edge validation = introspection stateful SYNCED, never offline-only (RATIFIED user directive 2026-12-27)
 
 User verbatim: "se sono 10ms o 30ms, accetto l'overhead, preferisco

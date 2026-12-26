@@ -134,16 +134,50 @@ the machine plane.
 - Casdoor token stash in redis
 - the dual-write substrate → single admin adapter
 
-## 4. Open decision points for user ratification (receipts inline)
+## 4. Decision points — RATIFIED by the user 2026-12-27, with measured evidence
 
-D1 — cookie shape as proposed in §2 (two-cookie bearer vs alternatives).
-D2 — the pending-login TTL: how long the password-verified/MFA-pending state
-     lives in redis before the login attempt dies (today the mfa_challenge_token
-     is 5min per census A.2 — keep 5min?).
-D3 — passkey signin identifier-first UX: today signin/begin takes the email;
-     kratos passwordless supports the same two-step (measured) — keep
-     email-first, or evaluate username-less passkey (discoverable credentials)
-     as a later enhancement? Design assumption: keep email-first, no regression.
-D4 — session lifetime policy: hydra measured expires_in 3599 (1h access);
-     refresh rotation on/off and refresh TTL — to pin in implementation config,
-     but the POLICY is product design.
+D1 — two cookies RATIFIED ("per me va bene due cookie"). Continuity fact:
+     today we ALREADY do exactly this — setAuthCookies writes access_token
+     httpOnly/SameSite=lax/maxAge=expires_in and refresh_token httpOnly/lax/
+     24h, path-scoped to /api/v1/auth/refresh so the RT never travels to API
+     calls (receipts: auth-session.service.ts:539-562); the refresh execution
+     is already server-side with confidential client creds (:273-307). The
+     new world keeps the shape; the difference is the RT lifetime becomes a
+     REAL enforced token TTL in hydra instead of a hardcoded cookie maxAge.
+
+D2 — pending-login TTL RATIFIED 5min ("si"), MADE CONFIGURABLE per user
+     directive ("si può rendere configurabile in config entry?") — yes:
+     config_entries is the mandated runtime-config plane (AGENTS.md rule 13 —
+     never process.env). Key candidate: auth.pending_login_ttl_sec default 300.
+
+D3 — passkey signin: user correctly challenged the email-first assumption
+     ("passkey è BY PC HW, cosa c'entra la mail?"). MEASURED FACT, source-level
+     census: kratos does NOT implement discoverable-credential (usernameless)
+     login — login.go uses web.BeginLogin scoped to an identity resolved by
+     identifier, even on master; BeginDiscoverableLogin exists in the
+     go-webauthn library but kratos never calls it. Behavioral confirmation
+     in the probe: the login trigger only appears AFTER the identifier submit.
+     VERDICT ratified: identifier-first is FORCED BY THE MACHINERY, not a
+     design preference. The identifier may be username OR email (schema-driven)
+     — the passkey page accepts what the user knows. Usernameless passkey UX
+     ledgered as a possible upstream contribution / future enhancement, NOT
+     in this migration's scope.
+
+D4 — session policy RATIFIED verbatim: AT 1h, RT 24h, SLIDING — "devi entrare
+     ogni giorno per non dover fare la login, altrimenti login da zero".
+     "torna?" — YES, measured + source-verified:
+     - fosite flow_refresh.go:109-111 — every refresh grant sets the new RT
+       expiry to time.Now()+rtLifespan: the 24h window SLIDES forward at
+       every use. Daily use = never re-login; 24h idle = RT dead = full login.
+     - probe-measured (measure-refresh-rotation.mjs): rotation returns a NEW
+       RT, the old RT is immediately invalid (400 invalid_grant); the
+       predecessor AT dies at rotation; the fresh AT is unaffected by normal
+       rotation.
+     - REUSE DETECTION measured green (measure-reuse-detection.mjs):
+       presenting an already-used refresh token REVOKES THE ENTIRE GRANT
+       CHAIN instantly — the stolen-token detonation property, the strongest
+       standard refresh protection. Ledgered as a security feature the
+       product inherits free: if a stolen RT is ever replayed after rotation,
+       everyone is logged out and the theft is bounded to the AT's 1h.
+     - hydra config keys for implementation: ttl.access_token=1h,
+       ttl.refresh_token=24h — pin in the installer.
