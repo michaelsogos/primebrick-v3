@@ -139,7 +139,7 @@ afterAll(async () => {
   await revokeFieldsecurityGrants().catch(() => {});
   if (state.op) await destroyEphemeralActor(state.op.username).catch(() => {});
   if (state.intruder) await destroyEphemeralActor(state.intruder.username).catch(() => {});
-});
+}, 240000);
 
 // ── M1 — doppia custodia felice ─────────────────────────────────────────────
 

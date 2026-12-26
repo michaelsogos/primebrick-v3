@@ -1475,3 +1475,51 @@ Setup beforeAll VERDE: attori efimeri mint+login OK, generazione registro reale 
 4. **docker daemon Windows si accoda sotto concorrenza**: troppe invocazioni docker CLI parallele sotto pressione virtiofs (build) hanggano il canale — i comandi si accodano e sembrano daemon-morto. Rimedio misurato: uccidere i client CLI accodati (sicuri, solo client) e serializzare. MAI riavviare docker desktop — le lane altrui pagano il costo
 
 **Verifica GREEN in corso**: container ricreato persistente con overlay fe/ (stesso shape di prima + fe), boot e re-registration nav da verificare, poi spec 7/7 attesa e prova del 9 browser.
+
+
+## P6-M5 sessione 2026-12-26 pomeriggio — deployment storm, ripresa, fix nav-plural
+
+### La tempesta docker (16:00-16:20) — anatomia onesta
+
+Durante il build fe in buildbox (martellamento virtiofs) il runtime docker
+della macchina è degradato: control plane a latenza 2min+, poi la flotta
+intera è uscita pulita (exit 0) durante un restart di postgres (pg error
+57P01 admin_shutdown nei log). Diagnosi misurata dentro la VM: loadavg
+15min=13.32 durante la tempesta, poi 0.38 — la tempesta è passata da sola,
+ma i container senza restart-policy sono rimasti fermi. I container `--rm`
+effimeri (blaise-dev, avalon-dev, herald-dev) si sono auto-rimossi morendo.
+
+### Ripresa — cosa è stato fatto
+
+1. Restart dei container persistenti esistenti (lancelot, crm, bedivere
+   security+compliance) — operazione non distruttiva di ripristino servizio.
+2. Ricreazione blaise-dev — stessa ricetta overlay della mattina, questa
+   volta PERSISTENTE (docker create senza --rm) così sopravvive ai restart.
+3. avalon-dev ricreato dalla via canonica dev-stack.ps1 — mai hand-craft
+   di mattoni altrui: il launcher possiede le ricette esatte.
+4. Lezione registrata: i container della flotta dev senza restart policy
+   sono fragili ad ogni degradazione docker — la creazione persistente è
+   la postura corretta per mattoni long-running di lane.
+
+### Bug trovato e riparato: enrollment nav rifiutava service_registry_ref
+
+Al riavvio la registrazione di bedivere veniva RIFIUTATA dal BE:
+`endpoints.nav.routes[4]: list route '/system/bedivere/service_registry'
+must end in a plural segment`. Causa misurata, mai inventata: la sdk
+`derive-entity-nav` (create-microservice.ts:679+, derive-entity-nav.ts:1-30)
+deriva le foglie nav TOTALMENTE e incondizionatamente dalle entity decls —
+la proiezione machine census service_registry_ref derivava una leaf dalla
+sua foreign table name (singolare), correttamente rifiutata al enrollment.
+Riparazione: `nav: false` opt-out sulla decl (entities-route.ts) — escape
+hatch previsto dalla dottrina stessa ("absence must be chosen",
+derive-entity-nav.ts:25-26); il tipo `nav?: false` esiste in
+entity-router.ts:268. Registrazione poi riuscita al primo tentativo,
+leaf conformity presente in service_registry (updated 16:31:46).
+
+### Verifiche intermedie GREEN in attesa della spec
+
+- gateway :3001 risponde 200
+- chunk diretto anonimo bedivere:3012 → 401 (auth corretta, mai transport hang)
+- chunk via gateway anonimo → 401 idem
+- dist/compliance-pages.js presente nel container (13,683 bytes)
+- custody subscription bedivere.custody.deposit attiva (durable, stream BEDIVERE)
