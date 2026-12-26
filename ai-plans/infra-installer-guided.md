@@ -22,6 +22,14 @@ Every turn, in this order, NO EXCEPTIONS:
 10. Stop-gate mechanical: implementation edit without pre-existing RED
     spec / spec never executed GREEN in-session / missing commit / plan
     not updated — each BLOCKS the turn's closure.
+11. Michael turn rules (2026-12-26, binding every turn): discuss →
+    real screenshot → Michael yes/no → if yes commit+push on the feature
+    branch → restart. No summaries, no describing screenshots in words:
+    show the image, stay silent, wait for judgement. Speak only when
+    useful, short sentences. Finish/merge/release ONLY on Michael's
+    explicit command. No initiative beyond the instruction given.
+    Without permission, do nothing. Chat memory is labile: persist
+    rules/decisions immediately in this plan.
 
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
