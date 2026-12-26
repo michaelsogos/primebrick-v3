@@ -414,6 +414,48 @@ choreography: restart + poll), ledgered in the spec itself.
 3. Docker Desktop recovery happened without agent diagnosis (user-side or
    self-heal) — the CLI hang root cause remains UNCERTAIN, not censited.
 
+## TIC CENSUS — the three questions DISSOLVED (2026-12-27, user-corrected)
+
+User: questions were ignorant, answers already in the code. Census with
+receipts — all three questions dissolved, no user decision needed:
+
+**Q1 stateful validation — already the design, always was**:
+- lancelot auth-session flow: JWT signature verified offline JWKS
+  (sdk oidc-verifier.ts:1-15 STANDALONE-only) BUT every request then
+  resolves the user STATEFULLY: user.service.ts:496-545 resolveInternalUuid
+  = redis cache first (getCachePort, idpCodeCacheKey, TTL) -> DB SELECT
+  user_profiles -> JIT provisioning insert. Role mappings redis-cached
+  5min (sdk-auth-ports.ts:38-39, ROLE_MAPPINGS_TTL_MS). ApiKey cache
+  shared sdk api-key-cache.ts:10 (5min TTL). User verbatim confirmation:
+  "se non validi whoami non si va avanti, attenzione a redis cache,
+  tutto gia' cosi'". Kratos whoami-statefulness = SAME SHAPE, zero
+  paradigm change. The edge-whoami becomes one more cached resolution
+  in an architecture already built of cached stateful resolutions.
+
+**Q2 no public registration — invitation-only, always was**:
+- auth-invitation.router.ts:1-20 + invitation.service.ts:1-15 — full
+  onboarding machinery: admin-created invitation, SHA-256 hashed token
+  (never raw), email via NATS/herald magic link, welcome page uses URL
+  fragment #token (never leaks via Referer/logs), OTP 6-digit 5min
+  10-attempts proves email ownership, complete-onboarding sets password
+  in Casdoor, status machine COMPLETED/revoke/resend. Public endpoints
+  return booleans only, never PII. Kratos public-registration flow is
+  NOT the product shape — mapping question for tasks 5/7: admin-created
+  identity + onboarding, kratos recovery/code flows are the candidate
+  machinery, exact mapping is design work not probe measurement.
+
+**Q3 email-verification enforcement — already a config flag, enforced**:
+- sdk-auth-ports.ts:80 loads enable_email_verification_check from
+  config_entries; auth-session.service.ts:168-172 enforces AT LOGIN:
+  flag on + claims.emailVerified===false -> 401 email_not_verified.
+  Our-policy-already; kratos mapping = same semantics, policy stays ours.
+
+**METHOD FAILURE ledgered (R2/R6, second in 24h)**: questions posed to
+the user whose answers were in the censitable code. Rule reinforced in
+practice: before ANY question about current-system behavior, census the
+current system. The probe measures ORY; behavior questions about
+PrimeBrick are answered in PrimeBrick code, never asked.
+
 ## IDENTITY FLOWS TIC LEDGER — measurement batch 1 (2026-12-27)
 
 **Measured live against kratos v26.2.0** (scripts measure-identity.mjs +
