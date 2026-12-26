@@ -1960,7 +1960,7 @@ Censimento completo: si
 
 **Censimento scan/security a supporto (ricevute verificate questa sessione)**:
 - scan_state vocabolario CHIUSO 4 valori: pending/clean/infected/error — CHECK constraint
-   (object_versions), default 'pending'
+  patch 20261215000000_create_storage_object_model.sql:68 (object_versions), default 'pending'
 - SHADOW-FILE ARCHITECTURE ESISTE PER COSTRUZIONE: commit metadata PRIMA (object+version row
   in PG con scan_state) POI byte staged in BUCKET_INGEST e promossi in BUCKET_PRIVATE
   (bytepath.ts:~435-520); download gate fail-closed — solo scan_state=clean servito, identico
@@ -1986,9 +1986,8 @@ Censimento completo: si
 - object entity porta retention_until/retention_mode/legal_hold (object_entity.ts:37-43) —
   materia prima dello sheet sicurezza gia' a schema
 - MetaColumnType union piattaforma: text/badge/boolean/color/date/datetime/number/sparkline/
-  ref/ref_count/avatar + estendibile ( — renderer custom
+  ref/ref_count/avatar + estendibile (type: MetaColumnType pipe string — renderer custom
   ammessi, entity-meta.ts:259-271,:546-550); RowCustomAction machinery completa
   (action_name/translation_key/icon lucide/color/disabled_when_deleted, entity-meta.ts:1128+)
-- sheet infrastructure piattaforma: openSheet in $lib/shell/sheets/sheet-manager.svelte +
+- sheet infrastructure piattaforma: openSheet in sheet-manager.svelte +
   useSheetPanels composable dentro la ELT stessa (EntityListTable.svelte:19,42)
- — il documento di design per ratifica utente e' autorizzato.
