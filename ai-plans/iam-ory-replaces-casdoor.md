@@ -306,6 +306,35 @@ with forged token verified; passthrough mathematically excluded.
 5. **echo upstream**: bun 1.5.0-alpine fleet pin, 25-line echo.ts — the
    terminal consumer pattern for all future chain probes.
 
+## PRIME-INFRA MIGRATION + RELIABILITY LEDGER (2026-12-26 night)
+
+User ratification (verbatim anger, correct): the Ory suite belongs in project
+prime-infra — casdoor IS service casdoor of project prime-infra (label-verified
+on postgres/redis/nats/casdoor), Ory replaces it THERE. The agent's prime-ory
+project choice was an override of the user's explicit instruction — corrected.
+Lifecycle discipline fossilized in the compose header: NEVER bare compose down
+in any prime-infra file; per-service stop/rm/up only (same discipline the
+existing infra files already live by).
+
+Migration executed: daemons renamed to infra-citizen names (primebrick-hydra,
+primebrick-kratos, primebrick-oathkeeper, primebrick-polis — casdoor naming
+convention), one-shot scaffolding keeps primebrick-ory-* prefix, echo stays
+scaffolding. LESSON measured: renaming containers breaks INTERNAL references
+— oathkeeper jwks_url pointed at the old hydra name, frontier spec dropped to
+7/12 with 401s. Any rename must grep for internal consumers, not just labels.
+
+**Reliability measured (user question — do restarts break keys?)**:
+- hydra JWKS kids IDENTICAL across full container recreation AND restart
+  (81dba788…/87647ed0… before = after): hydra stores signing keys in its
+  postgres database — containers are disposable, keys are not. Tokens issued
+  before a restart remain valid after. NO surprise rotations.
+- oathkeeper frontier key persists in the named volume across restarts
+  (keygen test -f guard never regenerates) — BUT volumes are project-scoped:
+  the project rename created fresh volumes (one-time migration artifact,
+  no consumers existed — noted for the installer: project naming is
+  forever, choose once).
+- Both specs re-GREEN post-migration in this session: probe 15/15, frontier 12/12.
+
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|

@@ -30,7 +30,7 @@ authenticators:
     enabled: true
     config:
       jwks_urls:
-        - http://primebrick-ory-hydra:4444/.well-known/jwks.json
+        - http://primebrick-hydra:4444/.well-known/jwks.json
       trusted_issuers:
         - https://localhost:4444/
 

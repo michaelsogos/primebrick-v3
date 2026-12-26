@@ -182,7 +182,7 @@ check('frontier token signature verifies against oathkeeper public key (math pro
   const authz = e.json?.headers?.authorization;
   if (!authz) return 'FAIL — no authorization header in echo';
   const frontier = authz.replace(/^bearer\s+/i, '');
-  const jwksRaw = sh('docker', ['exec', 'primebrick-ory-oathkeeper', 'cat', '/keys/jwks.json']);
+  const jwksRaw = sh('docker', ['exec', 'primebrick-oathkeeper', 'cat', '/keys/jwks.json']);
   const jwks = JSON.parse(jwksRaw);
   const { header, payload } = decodeJwt(frontier);
   const jwk = jwks.keys.find((k) => k.kid === header.kid) || jwks.keys[0];

@@ -1,18 +1,19 @@
 # Ory IAM probe — task 3.5 (dockerization of the Ory suite on supplied infra).
 #
-# Project name is deliberately `prime-ory`, NOT `prime-infra`: the existing
-# prime-infra containers are owned by a different compose project (be-v3 infra)
-# and `docker compose down` removes EVERY container carrying the project label —
-# sharing the name would make any probe teardown a shared-infra kill switch.
-# Topology membership is instead guaranteed by the shared external network
-# primebrick-infra-net: these containers ARE in the infra topology, with an
-# isolated lifecycle.
+# Project `prime-infra` — RATIFIED by the user 2026-12-26: casdoor lives here
+# (service casdoor of project prime-infra) and Ory replaces it HERE, nowhere
+# else. The Ory suite is infrastructure, not lane scaffolding.
+# LIFECYCLE DISCIPLINE — mandatory, same as the existing infra compose files:
+# NEVER bare `docker compose down` in ANY prime-infra compose file (it would
+# remove every container carrying the project label, including postgres/redis/
+# nats). Lifecycle is per-service: docker compose stop/rm/up -d <service>.
+# Topology membership: shared external network primebrick-infra-net.
 #
 # Secrets here are dev-only throwaway values, same class as `primebrick_dev`
 # in dev-stack — never production material. Pinned versions per doctrine;
 # digests to be added in the installer phase (probe measures behavior first).
 
-name: prime-ory
+name: prime-infra
 
 networks:
   infra:
@@ -47,7 +48,7 @@ services:
       - probe-tls:/tls
     entrypoint: ["/bin/sh", "-c"]
     command:
-      - "if [ ! -f /tls/tls.crt ]; then openssl req -x509 -newkey rsa:2048 -keyout /tls/tls.key -out /tls/tls.crt -days 3650 -nodes -subj /CN=localhost -addext subjectAltName=DNS:localhost,DNS:hydra,DNS:primebrick-ory-hydra,DNS:kratos,DNS:primebrick-ory-kratos,IP:127.0.0.1; fi; chmod 644 /tls/tls.key /tls/tls.crt"
+      - "if [ ! -f /tls/tls.crt ]; then openssl req -x509 -newkey rsa:2048 -keyout /tls/tls.key -out /tls/tls.crt -days 3650 -nodes -subj /CN=localhost -addext subjectAltName=DNS:localhost,DNS:hydra,DNS:primebrick-hydra,DNS:kratos,DNS:primebrick-kratos,IP:127.0.0.1; fi; chmod 644 /tls/tls.key /tls/tls.crt"
     restart: "no"
 
   hydra-migrate:
@@ -64,7 +65,7 @@ services:
 
   hydra:
     image: oryd/hydra:v26.2.0@sha256:ff67c7fb5f95074fa53374d41151713554960504b340cd3f95b09e65deaea2a9
-    container_name: primebrick-ory-hydra
+    container_name: primebrick-hydra
     networks: [infra]
     ports:
       - "4444:4444"
@@ -96,7 +97,7 @@ services:
 
   kratos:
     image: oryd/kratos:v26.2.0@sha256:2a13bb8d362c7a7ae33bd7c0f5168aee46921f15c916a06346db91c06dc76643
-    container_name: primebrick-ory-kratos
+    container_name: primebrick-kratos
     networks: [infra]
     ports:
       - "4433:4433"
@@ -122,7 +123,7 @@ services:
 
   oathkeeper:
     image: oryd/oathkeeper:v26.2.0@sha256:467329abde34feefca217b7af76fff59e77fe1795a19376e9d479f33c7c198fc
-    container_name: primebrick-ory-oathkeeper
+    container_name: primebrick-oathkeeper
     networks: [infra]
     ports:
       - "4455:4455"
@@ -138,7 +139,7 @@ services:
 
   polis:
     image: boxyhq/jackson:26.2.0@sha256:9165f3db9d9f5d3262f23446e860f4929f462d1d9c954af13f3bb44910c3a699
-    container_name: primebrick-ory-polis
+    container_name: primebrick-polis
     networks: [infra]
     ports:
       - "5225:5225"

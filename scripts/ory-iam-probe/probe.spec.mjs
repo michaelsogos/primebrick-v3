@@ -46,10 +46,10 @@ async function httpGet(url) {
 // ---------------------------------------------------------------- containers
 
 const CONTAINERS = [
-  { name: 'primebrick-ory-kratos', imagePrefix: 'oryd/kratos:v26.2.0' },
-  { name: 'primebrick-ory-hydra', imagePrefix: 'oryd/hydra:v26.2.0' },
-  { name: 'primebrick-ory-oathkeeper', imagePrefix: 'oryd/oathkeeper:v26.2.0' },
-  { name: 'primebrick-ory-polis', imagePrefix: 'boxyhq/jackson:26.2.0' },
+  { name: 'primebrick-kratos', imagePrefix: 'oryd/kratos:v26.2.0' },
+  { name: 'primebrick-hydra', imagePrefix: 'oryd/hydra:v26.2.0' },
+  { name: 'primebrick-oathkeeper', imagePrefix: 'oryd/oathkeeper:v26.2.0' },
+  { name: 'primebrick-polis', imagePrefix: 'boxyhq/jackson:26.2.0' },
 ];
 
 for (const c of CONTAINERS) {
@@ -68,17 +68,17 @@ for (const c of CONTAINERS) {
 // The artifact is the proof, never the pin alone (docker-images doctrine).
 
 check('kratos binary reports v26.2.0', () => {
-  const out = sh('docker', ['exec', 'primebrick-ory-kratos', 'kratos', 'version']);
+  const out = sh('docker', ['exec', 'primebrick-kratos', 'kratos', 'version']);
   return out.includes('26.2.0') ? 'ok' : `FAIL — version output: ${out.slice(0, 120)}`;
 });
 
 check('hydra binary reports v26.2.0', () => {
-  const out = sh('docker', ['exec', 'primebrick-ory-hydra', 'hydra', 'version']);
+  const out = sh('docker', ['exec', 'primebrick-hydra', 'hydra', 'version']);
   return out.includes('26.2.0') ? 'ok' : `FAIL — version output: ${out.slice(0, 120)}`;
 });
 
 check('oathkeeper binary reports v26.2.0', () => {
-  const out = sh('docker', ['exec', 'primebrick-ory-oathkeeper', 'oathkeeper', 'version']);
+  const out = sh('docker', ['exec', 'primebrick-oathkeeper', 'oathkeeper', 'version']);
   return out.includes('26.2.0') ? 'ok' : `FAIL — version output: ${out.slice(0, 120)}`;
 });
 
