@@ -10,6 +10,7 @@ import Table from "cli-table3";
 import { execSync } from "node:child_process";
 import { writeFileSync, existsSync, readFileSync, readdirSync, accessSync, constants } from "node:fs";
 import { connect } from "node:net";
+import { connect as tlsConnect } from "node:tls";
 
 const VERSION = "0.1.8";
 const BOX_WIDTH = 78;
@@ -101,6 +102,33 @@ function tcpCheck(host: string, port: number, timeoutMs = 5000): Promise<boolean
     sock.once("connect", () => done(true));
     sock.once("timeout", () => done(false));
     sock.once("error", () => done(false));
+  });
+}
+
+// Real Redis protocol check over TLS: AUTH (when password given) + PING.
+function redisCheck(host: string, port: number, password?: string): Promise<"ok" | "wrongpass" | "unreachable"> {
+  return new Promise((resolve) => {
+    const sock = tlsConnect({ host, port, rejectUnauthorized: false, ...(/^[0-9.]+$/.test(host) ? {} : { servername: host }) });
+    let buf = ""; let stage = password ? "auth" : "ping"; let done = false;
+    const finish = (r: "ok" | "wrongpass" | "unreachable") => { if (!done) { done = true; sock.destroy(); resolve(r); } };
+    sock.setTimeout(5000);
+    sock.once("timeout", () => finish("unreachable"));
+    sock.once("error", () => finish("unreachable"));
+    sock.once("secureConnect", () => {
+      sock.write(password ? `AUTH ${password}\r\n` : "PING\r\n");
+    });
+    sock.on("data", (d) => {
+      buf += d.toString();
+      if (stage === "auth") {
+        if (buf.startsWith("+OK")) { stage = "ping"; buf = ""; sock.write("PING\r\n"); }
+        else if (/WRONGPASS|NOAUTH|invalid password/i.test(buf)) finish("wrongpass");
+        else if (buf.startsWith("-")) finish("wrongpass");
+      } else {
+        if (buf.includes("+PONG")) finish("ok");
+        else if (/NOAUTH|WRONGPASS/i.test(buf)) finish("wrongpass");
+        else if (buf.startsWith("-")) finish("unreachable");
+      }
+    });
   });
 }
 
@@ -828,18 +856,26 @@ async function main() {
           byo[piece.id]["Password"] = v;
         }
       }
-      let ok = await workingInWindow(` Setup question · ${piece.label} connection `, `Connecting to your ${piece.label} server at ${host}:${port}…`, (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]), () => tcpCheck(host, port));
+      const verify = async (): Promise<boolean> => {
+        if (piece.id !== "redis") return tcpCheck(host, port);
+        const r = await redisCheck(host, port, byo[piece.id]["Password"]);
+        (byo[piece.id] as any)["__verify"] = r;
+        return r === "ok";
+      };
+      let ok = await workingInWindow(` Setup question · ${piece.label} connection `, `Connecting to your ${piece.label} server at ${host}:${port}…`, (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]), verify);
       while (!ok) {
         const retry = await selectInWindow(
           ` Setup question · ${piece.label} connection `,
-          pc.bold(`Could not reach your ${piece.label} server at ${host}:${port}.`) + "\n" + pc.red("Connection failed. Check the server is running and reachable, then try again."),
+          (byo[piece.id] as any)["__verify"] === "wrongpass"
+            ? pc.bold(`Your ${piece.label} server at ${host}:${port} rejected the password.`) + "\n" + pc.red("Password not correct. Check the Redis password, then try again.")
+            : pc.bold(`Could not reach your ${piece.label} server at ${host}:${port}.`) + "\n" + pc.red("Connection failed. Check the server is running and reachable, then try again."),
           [{ value: "retry", label: "Try the connection again" }],
           (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]),
           () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
           true, true,
         );
         if (retry === "__back") { backToModule = true; break; }
-        ok = await workingInWindow(` Setup question · ${piece.label} connection `, `Connecting to your ${piece.label} server at ${host}:${port}…`, (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]), () => tcpCheck(host, port));
+        ok = await workingInWindow(` Setup question · ${piece.label} connection `, `Connecting to your ${piece.label} server at ${host}:${port}…`, (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]), verify);
       }
       if (backToModule) continue;
       if (piece.id === "postgres") {
