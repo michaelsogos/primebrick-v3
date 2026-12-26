@@ -1567,6 +1567,28 @@ sola codebase mergiata), ma in dev colpisce OGNI lane con istanze
 parallele — questione di piattaforma aperta: routing capability-aware
 (il registry porta endpoints per istanza) o altra soluzione da decidere.
 
+**CORREZIONE (2026-12-26 sera, direttiva utente "tutto sbagliato")** —
+la frameshooting qui sopra e' ERRATA e la questione di piattaforma NON
+ESISTE. Il round-robin e' il comportamento corretto e progettato per il
+traffico NON pinnato, e il traffico non pinnato semplicemente non e' il
+modo in cui una lane testa se stessa. Il design e' ratificato e scritto
+nel contratto: sdk instance-identity.ts — "a brick booted twice — by
+accident, by scaling, BY PARALLEL LANES — is ONE shape, and the platform
+absorbs it by construction; forcing deliverability to a specific replica
+(TEST/DEBUG/PROBE) requires every replica to carry a stable, discoverable
+identity". Il pin x-pb-instance-pin (proxy-service.ts:250-271: pin
+sconosciuto = 502 esplicito, mai redirezione silenziosa) e i subject
+ombra NATS pin.<instance>.<subject> SONO la risposta di piattaforma —
+progettata, ratificata, documentata. La spec P6 stessa pinna correttamente
+tutto il suo traffico HTTP (spec:65, risoluzione per porta da
+service_registry — spec:125). Il fallimento e' stato mio: analisi
+improvvisata in TOC senza eseguire il protocollo del dubbio (docs prima,
+mai indovinare), memoria decaduta in sessione lunga — avevo io stesso
+scritto il pin nella spec e l'avevo dimenticato. Le due opzioni presentate
+all'utente erano entrambe sbagliate: la prima legittimava testare senza
+pin (deriva), la seconda proponeva di modificare la piattaforma per cio'
+che la piattaforma gia' risolve. Nessuna decisione trasversale e' aperta.
+
 ### Bug harness trovato — grant condiviso a semantica di rimpiazzo
 
 grantFieldsecurity fa upsert della STESSA riga role_mappings con REPLACE
@@ -1585,3 +1607,45 @@ un solo grant call con tutti i permessi. Da valutare: fix harness
 - security_anomalies count=0 nel DB al momento della prova — la
   pipeline security è delle loro lane, osservazione riportata non
   investigata (non territorio mio).
+
+## P6 — CORREZIONE DOTTRINALE UTENTE + INTEGRATE DEVELOP + FINISH (2026-12-26 sera, turno correttivo)
+
+### La correzione utente (5 punti) e l'analisi onesta
+
+Direttiva verbatim: "tutto sbagliato" — (1) enunciare la dottrina e
+comprendere perche' non seguita, (2) workflow stessa cosa, (3) il sistema
+E' progettato per testare sulla propria lane indirizzando l'endpoint
+(pin) — NATS garantito, HTTP ha gli header — quindi la frameshooting
+round-robin era sbagliata, (4) integrate develop ora, (5) rifare analisi.
+
+Violazioni riconosciute con ricevute:
+- workflow.md re-read obligation violata ("memory decays inside a long
+  session") — sessione lunga, memoria decaduta, pin dimenticato pur
+  avendolo scritto io nella spec (spec:65,121-126).
+- Doubt protocol violato (docs → user → mai indovinare): il dubbio
+  round-robin e' andato all'utente senza la ricerca documenti — la
+  risposta era in sdk/src/service/instance-identity.ts e
+  be-v3 proxy-service.ts:250-271.
+- Analisi in TOC proibita: il round-robin e' emerso durante la prova
+  del 9 (TOC) e l'ho analizzato improvvisando invece di fermarmi e
+  tornare ai documenti.
+- Opzioni-drift presentate all'utente: "lasciare cosi'" legittimava il
+  test senza pin; "routing capability-aware" proponeva di cambiare cio'
+  che e' gia' risolto per design.
+
+### INTEGRATE DEVELOP eseguito (punto 4) — tutti e tre i repo della lane
+
+- us-v3 feature/p6-conformity-custody: integrate origin/develop pulito, pushato
+- workspace feature/compliance-lane: integrate con 8 conflitti — TUTTI file
+  trasversali (piani fabric/cs-lane, enforcement devin-workspace canonico,
+  generazione morta hooks/, buildbox.Dockerfile): zero contenuto compliance
+  dentro (verificato per-file), risolti prendendo develop. Merge 2a69230, pushed.
+- sdk feature/bedivere-custody-permissions: gia' conteneva develop, pushed.
+
+### Lezione registrata per il canone
+
+Il pin NON e' una porta-test secondaria: e' IL modo progettato in cui una
+lane riceve e testa il proprio traffico. Ogni prova end-user di lane
+(browser incluso) si esegue pinnando l'istanza di lane; traffico non
+pinnato in dev multi-istanza non e' una misura della lane. La spec che
+pinna e' il contratto — la prova browser pinnata e' la prova del 9.
