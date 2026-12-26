@@ -1906,4 +1906,29 @@ censimento chiuso):
    nel rispetto del vincolo HMAC proxy
 5. basename-vs-path nelle righe cartella (ATTO-1: i nomi mostrano il path completo)
 
+**CENSURA FINALE pre-design (2026-12-26 tardo pomeriggio) — scoperte decisive**:
+- multipart server-side COMPLETO sulla superficie S3 SigV4 (s3surface.ts:270-460): create/
+  uploadPart/complete/abort/listParts, staging BUCKET_INGEST mp/<uploadId>/<part>, parts jsonb
+  con merge CAS bounded-retry, TTL reaper (multipart_upload_ttl_hours default 24h), assembly
+  che converge in ingestBytes — nessuna riga metadata prima del complete gated. Il browser NON
+  la usa: la superficie S3 richiede credenziali macchina SigV4. Gap = il byte leg browser
+  ticket-scoped a parti, non la meccanica multipart.
+- upload browser oggi: files_upload_init -> PUT File intero via proxy (HMAC bufferizza TUTTO,
+  vincolo v1) -> upload_object?ticket -> ingestBytes, cap max_upload_bytes 64MB. Con parti da
+  ~8MB il buffering proxy diventa memoria costante per richiesta — il vincolo si dissolve per
+  costruzione, senza toccare il proxy.
+- files_usage SHAPE COMPLETA (files-browser.ts usage): used/live/history_bytes + cap_bytes +
+  percent_used + warn_level (soglie server-side) + retention echo — zero lavoro server per la
+  quota bar, e' solo consumo UX.
+- BASENAME: files_list serve gia' name = key meno il prefix corrente (basename IN-CONTEXTO,
+  files-browser.ts listFolder) — il difetto ATTO-1 del path completo nelle righe NASCE dalla
+  META: fileMeta dichiara display_field key e colonna key order 10, NESSUNA colonna name
+  (metas.ts:287-308). Riparazione = meta server-side, zero travasi client.
+- versioni: count NON servito nella list payload; listVersions esiste per-oggetto. La list
+  loop gia' fa una query per riga per la current version — il count e' stessa classe di costo
+  a scala personale ratificata.
+- canonical sessionStorage composables (useViewMode/useColumnOrder): chiave storageKey,
+  restore validato mai trusted-blind — il pattern per la persistenza navigazione e' identico
+  a quello della split (localStorage, gia' implementato nella pagina stessa).
+
 Censimento completo: si — il documento di design per ratifica utente e' autorizzato.
