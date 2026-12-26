@@ -710,6 +710,18 @@ INFRASTRUCTURE DISCOVERIES (R9 — the M2 anomaly forced the stop):
   SUCCESS over the encrypted channel; pg server ssl=on measured live).
   No plaintext postgres channel exists anywhere in the probe anymore.
 
+## TASK 4 DESIGN OPENED — FE↔Lancelot contract (2026-12-27, TIC, design-only)
+
+Design artifact: `ai-plans/iam-fe-lancelot-contract.md` — endpoint-by-endpoint
+mapping of today's surface (census receipts) onto the measured machinery.
+Keystone finding: today's contract is ALREADY product-shaped (no endpoint
+leaks IdP protocol shapes) — the migration is an ENGINE SWAP behind a
+surviving contract, not a rewrite. Dies: both PG mirrors (passkeys,
+mfa factors), mfa_challenge_token substrate, ceremony-cookie replay,
+sync machinery. Open decision points D1-D4 listed at the bottom of the
+design doc, pending user ratification. User directive active: TIC only —
+STOP and warn before any product-code phase (TOC).
+
 ## DESIGN ANALYSIS — anti-lock-in: why the wire facade is the wrong tool + the SPA-runtime fork (2026-12-27, user question, PENDING DECISION)
 
 User: "il facade/adapter serve per non cadere nel lock-in — se domani
