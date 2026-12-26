@@ -36,6 +36,7 @@ selfservice:
     webauthn:
       enabled: true
       config:
+        passwordless: true
         rp:
           display_name: PrimeBrick Probe
           id: localhost

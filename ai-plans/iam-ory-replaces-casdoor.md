@@ -555,6 +555,102 @@ short expiry + refresh rotation, or edge introspection stateful); exact
 cookie content shape; ordering/claims of the kratos-verify → challenge
 accept glue incl. AAL2/MFA placement; WebAuthn ceremony pass-through.
 
+## MEASUREMENT — MFA through API flows + hydra revocation cascade (2026-12-27, probe live, commit 8dc515c)
+
+Ledgered late — measurement executed before commit 8dc515c, ledger gap
+closed in the WebAuthn session. All byte-per-byte on kratos v26.2.0.
+
+MFA/TOTP:
+- Enrollment via settings API flow: secret extractable as base32 (len 32)
+  from the node of type `text` with id `totp_secret_key` at
+  `attributes.text.text`; QR available as base64 img node. Our pages can
+  render both with own design — full UX ownership preserved.
+- Password login on an MFA-enrolled identity COMPLETES AT AAL1 — kratos
+  does NOT force the second factor. The MFA mandate is product policy
+  (same shape as the email-verification flag today): Lancelot glue
+  orchestrates the step-up before telling hydra "authenticated".
+- aal2 flow creation WITHOUT a session -> 401 session_aal1_required by
+  design; creating one with a session already aal2 -> 400 already logged
+  in. Both logical, both measured.
+- STEP-UP GREEN: aal2 flow + existing session + TOTP submit -> the SAME
+  session upgraded to aal2, amr [password, totp] — not a new session.
+- The enrollment session itself becomes aal2 (enrollment verifies a TOTP
+  code) — UX design must remember this.
+- Consequence: today's hand-rolled MFA machinery (challenge tokens,
+  redis parking, mirrored secrets) has a measured native replacement.
+
+Hydra revocation cascade:
+- Revoking the refresh token CASCADES: the access token of the same
+  grant becomes inactive at introspection. Instant logout is achievable.
+- Introspection cost ~5-10ms/call — cacheable in redis with short TTL,
+  matching the product's existing stateful-cached paradigm (profiles,
+  role mapping, API keys already work this way).
+- Offline JWKS validation cannot see logout until natural expiry — the
+  core trade-off for the pending edge-validation-mode decision. Numbers
+  now on the table.
+
+Measure bugs honestly ledgered (mine, not design): hydra requires a
+`state` param of minimum length (short -> invalid_state); the step-up
+submit must present the existing session; the admin API has no TOTP
+credential import field — enrollment via settings flow is the production
+path anyway. Probe config gained totp/lookup_secret/webauthn methods
+(were absent — reason the first TOTP inspection showed no nodes).
+
+## MEASUREMENT — WebAuthn ceremony pass-through, end-to-end GREEN (2026-12-27, probe live)
+
+The last big open measure — closure proof for R-IAM-9's riskiest surface.
+Measured with a SOFTWARE AUTHENTICATOR standing in for the browser's
+navigator.credentials (CBOR-encoded attestation, ES256 keys, correct
+clientDataJSON), all flows driven ENTIRELY server-side by a cookie-jar
+HTTP client. Script: measure-webauthn-passthrough.mjs.
+
+HARD FACT 1 — API-variant flows carry NO webauthn nodes. The settings
+API flow groups are [default, profile, password, lookup_secret, totp];
+the BROWSER-variant settings flow additionally carries the `webauthn`
+group. Same for login. WebAuthn is browser-flow-only in kratos v26 —
+architecturally significant: the webauthn slice of the FE<->Lancelot
+contract will be server-driven BROWSER-flow relays (cookie jar + CSRF
+echo held in server memory, never in the browser — the same machinery
+as the hydra dance). NOT a violation of R-IAM-9: the user's CSRF critique
+targeted tokens-in-browser as defense; here nothing security-bearing
+ever reaches the browser — the CSRF token is an internal server-side
+mechanic of the relay.
+
+HARD FACT 2 — the challenge is self-contained standard JSON. The
+`webauthn_register_trigger` node's value IS the full
+PublicKeyCredentialCreationOptions (rp, user, challenge b64url,
+pubKeyCredParams, timeout, authenticatorSelection). Perfectly
+transferable: Lancelot extracts -> FE feeds navigator.credentials ->
+assertion JSON returns -> Lancelot submits. The relay payload is pure
+JSON both ways.
+
+Measured enrollment green:
+1. settings browser flow server-driven: 200, csrf + trigger present
+2. software-authenticator attestation submitted (webauthn_register field
+   = {id, rawId, type, response{attestationObject, clientDataJSON}} all
+   base64url): state success — passkey enrolled
+
+Measured passwordless sign-in green (passwordless: true config required):
+3. submit identifier+method=webauthn WITHOUT webauthn_login -> 422 by
+   design (BrowserLocationChangeRequired — kratos has now persisted the
+   challenge inside the flow internal context)
+4. re-fetch MUST use /self-service/login/flows?id=<id> — the /browser
+   endpoint CREATES A NEW FLOW (measure bug of mine, honestly ledgered);
+   the re-fetched flow carries webauthn_login_trigger WITH the challenge
+   (and a hidden identifier node)
+5. assertion submitted ({id, rawId, type, response{authenticatorData,
+   clientDataJSON, signature}} + identifier field — required, omitting
+   it -> 400 "Property identifier is missing"): 200, ory_kratos_session
+   cookie set
+6. whoami with the passkey session: 200, correct identity, amr
+   [webauthn]
+
+The challenge dance is a two-step state machine inside one flow —
+identifier first, then ceremony. For Lancelot this is a single endpoint
+pair in the product contract; the FE sees only: "here is a challenge
+JSON, give me an assertion JSON". Pattern continuity proven: exactly the
+shape the product already runs today against Casdoor.
+
 ## DESIGN ANALYSIS — anti-lock-in: why the wire facade is the wrong tool + the SPA-runtime fork (2026-12-27, user question, PENDING DECISION)
 
 User: "il facade/adapter serve per non cadere nel lock-in — se domani
@@ -945,6 +1041,8 @@ FALSE, never censited. Corrected census with receipts:
 | 2026-12-26 eve | user confrontation round 1 | doctrine ratified R-IAM-1..5 | chat verbatim in sections | fossilized in plan |
 | 2026-12-26 eve | version research (github releases + docker hub + ory docs) | versions pinned, OSS/OEL split discovered | table below | probe pins |
 | 2026-12-26 eve | live infra measurement `docker ps` | primebrick-infra-net + pg18/redis/nats/seaweedfs/casdoor running separate containers | docker ps output | R-IAM-6 topology |
+| 2026-12-27 | MFA through API flows + step-up + revocation cascade (commit 8dc515c) | all green — native replacement for hand-rolled MFA; instant logout achievable | measurement sections in plan | validation-mode decision inputs |
+| 2026-12-27 | WebAuthn pass-through end-to-end (measure-webauthn-passthrough.mjs) | GREEN — enrollment + passwordless sign-in server-driven, browser-flow relay shape proven | measurement section in plan | cookie/validation-mode decision |
 
 ## Status: 🔵 TIC — Plan date: 2026-12-26 11:04 CET — updated 2026-12-26 evening: doctrine ratified + docker probe task active
 
