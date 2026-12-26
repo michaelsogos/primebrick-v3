@@ -9467,3 +9467,192 @@ trasporto del firing senza toccare l'algoritmo; le tabelle catalogo
 sequences/sequence_counters nello schema reale del boilerplate attendono
 l'integrazione migrations (il sweep in loro assenza fallisce con warning
 resiliente e ritenta — mai fatale, per costruzione).
+
+### 13.x+4 — W-WMODE.1 DESIGN: write-once freeze + write-only never-read (2026-12-27)
+
+**Scopo end-user**: il mattone python dichiara una colonna col lifecycle di
+scrittura — `codice: str = column(write_mode="once")` si scrive una volta
+sola nella vita della riga (da vuoto a valore; poi QUALUNQUE scrittura che
+la tocchi — anche riscrivere lo stesso valore, anche svuotarla — viene
+rifiutata typed con errore esatto, e il rifiuto e' atomico: nessun altro
+campo della scrittura si muove); `secret: str = column(write_mode="only")`
+e' write-never-read: si scrive fisicamente ma non torna MAI in nessun echo
+di scrittura ne' in nessuna lettura di servizio (get/list), e l'audit
+conserva solo il fatto-del-cambio (chiave presente, valori mai persistiti —
+neppure ciphertext). L'unica escape e' la lettura leaf raw code-authored —
+censita onestamente nel contratto.
+
+**Doc receipts (letti integralmente in TIC)**:
+
+- `primebrick-dal-v3/src/repository/repository.ts:3637-3675` — freeze
+  write-once nel piano update singolo: touch = payload key presente con
+  valore !== undefined (null-out E' un touch); la riga si carica
+  INCONDIZIONATAMENTE quando una colonna write-once e' toccata (mai a
+  carico del fetch audit); frozen = colonne toccate il cui valore corrente
+  e' non-null non-empty-string; errore ValidationError byte-exact
+  `update: write-once column{s} <Entity>.<prop>[, …] already hold{s} a
+  value — the write-once lifecycle is absolute (no correction path)`;
+  freeze solo se la riga esiste (oldRecord !== null); prima del write,
+  atomico per costruzione.
+- `repository.ts:3209-3271` — bulk freeze diagnose ERR12 pg_raise —
+  SCARTO DI SCOPE documentato: il design riferimento della superficie
+  stessa (piano 13.112) deferi' il bulk a entity-extended-ops; l'oracolo
+  non misura bulk. Stessa frontiera per la wave python.
+- `repository.ts:388-413` — applyWriteOnlyAuditDelta: il cambio e'
+  evidenza — la chiave RESTA nel delta come fatto nudo `{old:undefined,
+  new:undefined}` (serializza `{}` in jsonb); le chiavi rimosse dal delta
+  per l'esclusione RETURNING si ri-aggiungono bare quando touched.
+- `repository.ts:415-470` — buildReturningClause: writeMode:"only" mai
+  emesso in RETURNING (`if (c.writeMode === "only") continue`) — l'echo
+  di scrittura e' una risposta wire, mai un canale di lettura.
+- `dal-v3/src/entity/entity-service.ts:708-722` — projectAllExceptSurrogateId:
+  write-only escluso da OGNI proiezione del builder condiviso (read path E
+  write echo); vince anche sul re-add FLE secured (never-read e' il
+  lifecycle piu' forte).
+- `entity-service.ts:1160-1175` — projectRead: il re-add secured salta le
+  write-only (`c.writeMode !== "only"` guardia esplicita).
+- `repository.ts:2448/3879/4342/4581` — i quattro punti del funnel audit:
+  insert (touched=keys della row), update (touched=keys di finalUpdates),
+  delete (touched=[] — nessun fatto), clone (touched=chiavi nel clone).
+- `meta/column-constraints.ts:733-758` — il 2x2 lifecycle: immutable e'
+  STRETTAMENTE piu' forte di write-once (congelato dopo create anche se
+  vuoto); immutable+once contraddittori rifiutati; write_once/write_only
+  authored a mano nel wire meta = drift rifiutato (derivano dalla classe).
+- `golden/write-modes-runtime/vectors.json` — i 13 casi oracolo: 7
+  write-only (echo add/update escluso, leaf-read escape DESIGNED incluso,
+  svc list/get esclusi, audit fact-of-change insert+update) + 6 write-once
+  (frozen-after-create/same-value/null-out TUTTI rifiutati, first-set-
+  from-null ammesso, freeze atomico — il nome normale non si muove,
+  update-senza-la-chiave riesce).
+
+**Censimento python (misurato)**: ColumnSpec.write_once bool esiste in
+authoring e propaga al decl Column + registrazione wire `writeMode:"once"`
+(gia' byte-conforme sul piano meta — non si tocca); @ReasonOf deriva
+write-once (authoring.py:503 mirror entity-decorators.ts:1509). NESSUNA
+enforcement executor (grep write_once in executor.py vuoto), NESSUNA
+esclusione proiezione service, NESSUN funnel audit, write_only inesistente
+come fatto authoring. write_meta_from_decl NON trasporta il fatto nel
+WriteColumn. entity.py Column ha write_once bool ma non write_only.
+Il freeze check python trova il terreno pronto: _preselect carica la riga
+vecchia INCONDIZIONATAMENTE gia' oggi (executor.py:742) — il check si
+innesta dopo, prima di qualsiasi scrittura.
+
+**Architettura della wave**:
+
+1. **Rappresentazione interna uniforme** — migrazione write_once bool →
+   `write_mode` stringa chiusa ("once"/"only"/None) mirror del riferimento,
+   su entity.py Column + authoring ColumnSpec + propagazione decl.
+   `write_once=True` authoring resta accettato come alias legacy di
+   write_mode="once" (lo usa solo authoring interno anonymized_at — zero
+   uso brick misurato); reason_of continua a derivare "once".
+   Validazione boot-time: vocabolario chiuso, mai sorpresa runtime.
+2. **WriteColumn.write_mode** in write_meta_from_decl — il write path
+   conosce il lifecycle.
+3. **Freeze write-once in _execute_update_inner** — dopo _preselect,
+   prima del build SET: touched = colonne write-once con chiave presente
+   in user_fields; frozen = touched il cui old[col] non e' None ne' "";
+   errore ValidationErrorDal byte-exact con pluralizzazione reference
+   (column/columns, holds/hold). Nessuna scrittura parziale: il raise e'
+   prima di qualunque SQL di scrittura — atomicita' per costruzione.
+4. **Echo exclusion** — returning_cols in execute_add/_execute_update_inner
+   esclude write_mode=="only" accanto all'esclusione field_secured
+   (stessa riga di filtro, stessa forma).
+5. **Service projection exclusion** — entity_service._list_shape salta le
+   colonne write-only nel loop di proiezione (mirror projectAllExcept
+   SurrogateId): mai restituite da list/get, mai nel SQL stesso.
+6. **Audit funnel** — apply_write_only_audit_delta mirror: entry write-
+   only nel delta → `{}` (fatto nudo); chiavi write-only touched assenti
+   dal delta → ri-aggiunte `{}`. Innesto nei punti insert/update mirroring
+   i quattro call-site reference (delete/clone: delete gia' passa per
+   soft-write — touched vuoto; clone python esiste? — verifica in TOC;
+   l'oracolo misura solo insert/update).
+7. **Testee fixture repair** — il testee dichiara i fatti write_mode
+   nell'authoring class e nel fixture_entity EntityDecl (entrambe le forme
+   che l'harness esercita), mirror del fixture TS — poi il tribunale misura.
+
+**NON scope (ledgered)**: bulk freeze ERR12 pg_raise (scarto reference-
+sanctioned, territorio entity-extended-ops); checkEntityFields validation
+boundary (service-plane, non misurata dall'oracolo); write_mode su bulk
+echo (execute_add_many/update_many RETURNING — stessa nota); il matchBy
+non-uuid freeze (l'oracolo usa uuid).
+
+**Verifica**: spec RED brick end-user (13 casi mirror-oracolo sul servizio
+reale); unit dove utile; regressioni brick/dal-py/core-py + tribunali
+write-path/write-modes-runtime in container; prova del 9 sul brick
+deployato con verita' fisica psql.
+
+### 13.x+5 — W-WMODE.1 CLOSED: write-modes byte-exact, tribunale 1/13 → 13/13 (2026-12-26)
+
+**CONSEGNATO** — merge hashes su origin/develop: dal-py `0215c88`, us-v3
+`7a1cf99` (spec + dimostrazione brick), fabric-spec `4efe1fb` (testee
+repair + proiezione bigint). Implementazione mirror reference-esatta:
+
+- entity.py Column: fatto `write_mode` vocabolario chiuso con convergenza
+  post-init — il bool legacy write_once e la stringa mai divergenti dopo
+  la costruzione; authoring validazione eager; registry emission
+  writeMode byte-preservata; meta_merge write_once/write_only derivati.
+- executor: freeze write-once in _execute_update_inner — mirror
+  repository.ts:3643-3675, qualunque update che tocchi una colonna
+  write-once con valore corrente non-null non-empty rifiutato typed
+  byte-exact prima di qualunque SQL di scrittura (same-value resend e
+  null-out inclusi, atomico per costruzione, first-set-from-null ammesso).
+- echo exclusion: write-only mai in nessun RETURNING dei 4 siti
+  (add/update/delete-restore/clone) — mirror buildReturningClause.
+- entity_service: write-only escluso da ogni proiezione del builder
+  condiviso list/get — mai nel SQL stesso, nessuna strip logic a valle.
+- audit funnel: entry write-only nel delta → `{}` fatto nudo, chiavi
+  touched ri-aggiunte bare — valori mai persistiti at-rest.
+
+**MISURE** (tutto in container, mai host):
+- spec end-user brick: RED 13/13 TypeError pre-implementazione → GREEN
+  13/13 al primo colpo post-implementazione completa;
+- regressioni: brick 162/162 (149+13), dal-py 120/120 — intatte;
+- tribunale write-modes-runtime byte-exact post-merge: **13/13 PASS**
+  (era 1/13 — la superficie torna verde); write-path 10/10 e
+  sequence-runtime 9/9 intatti;
+- prova del 9 sul brick deployato: **9/9 sul filo firmato di produzione**
+  — echo create senza pin_code, rifiuto freeze byte-exact su resend e
+  null-out, atomicita' freeze sui sibling, first-set-from-null, list/get
+  mai con pin_code, pin_code riscrivibile mai ecato — verita' fisica
+  indipendente dentro postgres: pin-ROTATED persistito pur mai esposto,
+  external_ref congelato al valore originale attraverso ogni scrittura
+  rifiutata.
+
+**INCIDENTE RISOLTO IN WAVE** — la divergenza bigint: i casi svc-list/get
+fallivano perche' l'oracolo attende version/total come buste tipate
+`{"k":"bigint","v"}` mentre python rendeva int puri. Analisi onesta: il
+riferimento normalizza il pin VERSION a bigint per dottrina
+(column-pg-io.ts:201-209 — int4 storage, bigint TS representation, "the
+type annotation never lies at runtime") e il driver parsa int8 come
+bigint nativo; ext-json emette numeri nudi sul filo reale in entrambe le
+lingue — il comportamento wire e' identico, la busta esiste SOLO nella
+proiezione dell'esito dell'oracolo perche' JSON non puo' contenere
+bigint nativi JS. Riparazione testee-side (mai implementazione):
+proiezione per conoscenza di schema — colonne int8-storage o pin VERSION
+bustano gli int scalari, total bustato strutturalmente (COUNT-backed,
+BigInt(total) nel contratto reference), page/page_size mai bustati.
+Documentato nel testee con la ricevuta reference esatta.
+
+**Dimostrazione brick** (pattern wave FLE): external_ref write-once +
+pin_code write-only su test_items con patch migrazione firmata
+(20261231010000 — la chiave .signing-key recuperata dal checkout
+principale, gitignored: fd la nasconde senza --no-ignore, lezione
+registrata). Audit trail NON abilitato sul boilerplate — mirror-coerente
+col riferimento TS (opt-in deliberato, test_item_entity.ts); la verita'
+audit write-only e' misurata byte-exact nel tribunale dove il fixture la
+provisiona.
+
+**DEBITO/LEZIONI registrate**:
+1. fd rispetta .gitignore — cercare file gitignored richiede -I.
+2. La catena di firma migrazioni: MANIFEST.json signed ed25519, resign
+   dentro il container brick con PYTHONPATH libs; la chiave privata vive
+   solo come file gitignored — mai committata.
+3. Verbo update del brick: PUT (mai PATCH); health: /health senza
+   prefisso, non autenticato.
+4. IANA/specs: la superficie write-modes-runtime python torna "+" nella
+   matrice alla prossima rigenerazione compliance:update.
+
+**NON scope conseguito (inalterato dal design)**: bulk freeze ERR12
+(scarto reference-sanctioned), checkEntityFields boundary, matchBy
+non-uuid, immutable lifecycle (wave a se'), composizione
+writeOnly+immutable, rendering FE.
