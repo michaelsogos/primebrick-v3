@@ -2183,3 +2183,18 @@ NODO CRITICO — l'asimmetria bigint (congelata nel golden, byte-parity):
 BYTE-TRUTH: body order type/title/status/detail/instance/internal_code/severity/extra; count key sempre PRIMA in bulkExtra; err04/05/11 extra order uuid/constraint/keys/bulk/[deleted]; err09+page_out_of_range spread info as-is; err10 match/table; typeOverride /errors/validation-error e /errors/not-found per i codici generici; severity HIGH>=500 MEDIUM<500... no — severity e' per-code tabellare nel riferimento, verificata caso per caso.
 
 Censimento completo: sì.
+
+### 2026-12-26 (turno 7) — RS-W-ERR.1 misura verde 26/26 al primo colpo
+
+- RED 0/26 non-vacuo (assenza adapter). Implementazione: mapper puro in sdk-rs
+  (port integrale 14 famiglie + generici + negativi) + adapter con ritipizzazione
+  ricorsiva safe-domain che rispecchia JSON.parse al boundary — l'asimmetria bigint
+  riprodotta NATIVAMENTE dal Value model, zero hack di provenienza (a differenza del py
+  che la doveva simulare: in rust la distinzione e' nel tipo stesso).
+- Verde 26/26 alla prima misura. Regressioni 45/45 sul composite condiviso
+  (http-provenance 25, http-server-boot 11, boot-orchestration 9).
+- Compliance: riga `dal-error-mapping | + | + |  | +` — 35a superficie rs.
+  Spec compliance-matrix 13/13 eseguita in forma sincrona REGISTRATA (keepalive dottrina).
+- INCIDENTE ripetuto ledgered: il pipe esterno con tail ha annullato il keepalive UNA
+  SECONDA VOLTA nonostante la lezione ledgered al turno 5 — la regola ora e': nessun
+  pipe esterno mai sulle esecuzioni da registrare, il filtro si fa dentro il container.
