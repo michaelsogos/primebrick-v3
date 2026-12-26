@@ -62,6 +62,13 @@ selfservice:
       lifespan: 10m
 
 courier:
+  delivery_strategy: http
+  http:
+    request_config:
+      url: http://host.docker.internal:4499/courier
+      method: POST
+      headers:
+        X-Probe-Courier: probe-courier-secret
   smtp:
     connection_uri: smtp://blackhole:1025/
 

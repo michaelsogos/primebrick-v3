@@ -56,7 +56,7 @@ services:
     container_name: primebrick-ory-hydra-migrate
     networks: [infra]
     environment:
-      DSN: postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/hydra?sslmode=disable&max_conns=20
+      DSN: postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/hydra?sslmode=require&max_conns=20
     command: migrate sql -e --yes
     depends_on:
       pg-init:
@@ -88,7 +88,7 @@ services:
     command:
       - migrate
       - sql
-      - postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/kratos?sslmode=disable
+      - postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/kratos?sslmode=require
       - --yes
     depends_on:
       pg-init:
@@ -104,7 +104,7 @@ services:
       - "4434:4434"
     volumes:
       - ./kratos:/etc/config/kratos:ro
-    command: serve -c /etc/config/kratos/kratos.yml
+    command: serve -c /etc/config/kratos/kratos.yml --watch-courier
     depends_on:
       kratos-migrate:
         condition: service_completed_successfully

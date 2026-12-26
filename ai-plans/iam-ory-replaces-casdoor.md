@@ -651,6 +651,65 @@ pair in the product contract; the FE sees only: "here is a challenge
 JSON, give me an assertion JSON". Pattern continuity proven: exactly the
 shape the product already runs today against Casdoor.
 
+## R-IAM-10 — Edge validation = introspection stateful SYNCED, never offline-only (RATIFIED user directive 2026-12-27)
+
+User verbatim: "se sono 10ms o 30ms, accetto l'overhead, preferisco
+sicurezza massima, subito synced". The validation-mode fork is CLOSED:
+browser-plane access tokens are validated at the edge by hydra
+introspection, live, per-request — no offline-JWKS-only validation where
+revocation stays invisible until natural expiry. The offline trade-off
+is rejected by the user, not by measurement.
+
+MEASURED numbers behind the ratification (measure-introspection-cost.mjs,
+hydra v26.2.0 probe):
+- sequential per-request pattern, 200 warm calls: min 4.2ms, p50 5.3ms,
+  p95 8.2ms, p99 14.6ms, max 17.8ms, mean 5.7ms — inside the user's
+  accepted envelope
+- burst 20 parallel: wall 171ms, effective 8.6ms/call — hydra holds
+- REVOCATION PROPAGATION: 34ms from revoke call to introspection
+  inactive (the first poll already saw it dead) — "subito synced" is not
+  approximate, it is measured-instant. Combined with the cascade fact
+  (revoking the refresh token kills the access token of the same grant),
+  logout is architecturally instant end-to-end.
+- redis caching of introspection is NOT part of this ratification —
+  synced means live per-request. Any future cache proposal must come
+  with honest staleness numbers and is a separate decision.
+
+Oathkeeper alignment note: oathkeeper ships an oauth2_introspection
+authenticator — the supplied edge implements R-IAM-10 natively; the
+frontier contract (R-IAM-3) is untouched since validation happens once
+at the edge, never per-brick.
+
+## MEASUREMENT — courier HTTP payload byte-exact + infra fixes (2026-12-27, probe live)
+
+Courier (measure-courier-payload.mjs, user-initiated recovery — case (b)
+of the census, the pipe where courier is the ONLY extraction channel):
+- kratos v26 config shape is courier.http.request_config {url, method,
+  headers, body} — the naive courier.http.{uri,auth} shape is REJECTED
+  at boot with a schema error (measure bug of mine, honestly ledgered;
+  exact shape read from embedx/config.schema.json)
+- the POST arrives with our custom auth header intact; payload (default
+  jsonnet template) carries: recipient, to, subject, body (kratos-rendered
+  plaintext, ignorable), template_type ("recovery_code_valid" — the
+  discriminator herald switches on), and the RAW MATERIAL IN THE CLEAR:
+  recovery_code "139025", recovery_url, verification_code, verification_url.
+  Herald can render the entire envelope with own templates/i18n/branding
+  and never use kratos's rendered body — the design assumption of the
+  courier receipts section is now byte-proven.
+- the default template extracts a FIXED field subset; widening (identity
+  traits, per-template extras) is a jsonnet template decision at config
+  time (file/base64 URI) — flagged for the task-4 design, not blocking.
+
+INFRASTRUCTURE DISCOVERIES (R9 — the M2 anomaly forced the stop):
+- kratos serve requires --watch-courier or messages queue in the DB and
+  are NEVER dispatched — no error, silent black hole. Installer-critical
+  knowledge, now in the probe compose and fossilized here.
+- sslmode drift CLOSED: the two migrate one-shots (hydra/kratos) were
+  sslmode=disable while daemons run sslmode=require — aligned, verified
+  green (kratos-migrate rerun: "Migrations already up to date" +
+  SUCCESS over the encrypted channel; pg server ssl=on measured live).
+  No plaintext postgres channel exists anywhere in the probe anymore.
+
 ## DESIGN ANALYSIS — anti-lock-in: why the wire facade is the wrong tool + the SPA-runtime fork (2026-12-27, user question, PENDING DECISION)
 
 User: "il facade/adapter serve per non cadere nel lock-in — se domani
@@ -1043,6 +1102,9 @@ FALSE, never censited. Corrected census with receipts:
 | 2026-12-26 eve | live infra measurement `docker ps` | primebrick-infra-net + pg18/redis/nats/seaweedfs/casdoor running separate containers | docker ps output | R-IAM-6 topology |
 | 2026-12-27 | MFA through API flows + step-up + revocation cascade (commit 8dc515c) | all green — native replacement for hand-rolled MFA; instant logout achievable | measurement sections in plan | validation-mode decision inputs |
 | 2026-12-27 | WebAuthn pass-through end-to-end (measure-webauthn-passthrough.mjs) | GREEN — enrollment + passwordless sign-in server-driven, browser-flow relay shape proven | measurement section in plan | cookie/validation-mode decision |
+| 2026-12-27 | introspection latency + revocation propagation (measure-introspection-cost.mjs) | p50 5.3ms p95 8.2ms p99 14.6ms; revocation visible in 34ms | measurement in R-IAM-10 section | R-IAM-10 ratified — decision closed |
+| 2026-12-27 | courier HTTP payload capture (measure-courier-payload.mjs) | byte-exact payload, raw code in the clear, template_type discriminator — herald owns envelope | measurement section in plan | task-4 design input |
+| 2026-12-27 | sslmode drift cleanup + --watch-courier fix | migrate one-shots sslmode=require verified green; courier dispatches | measurement section in plan | installer knowledge fossilized |
 
 ## Status: 🔵 TIC — Plan date: 2026-12-26 11:04 CET — updated 2026-12-26 evening: doctrine ratified + docker probe task active
 
