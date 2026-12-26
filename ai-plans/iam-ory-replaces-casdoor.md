@@ -439,6 +439,95 @@ choreography: restart + poll), ledgered in the spec itself.
 3. Docker Desktop recovery happened without agent diagnosis (user-side or
    self-heal) — the CLI hang root cause remains UNCERTAIN, not censited.
 
+## TIC CENSUS — full auth-surface mapping Casdoor→Ory (2026-12-27, user-commissioned)
+
+### Topology measure (R9 anomaly resolved)
+
+- `primebrick-lancelot-dev` serves port 3001 LIVE (docker ps measured) —
+  lancelot (us-v3 brick) IS the gateway today; be-v3 is the extraction
+  origin. auth-session.service.ts byte-near-identical in both (599 lines,
+  1 import-line diff). Census target = lancelot paths, valid for both.
+- us-v3 arch doc confirms shape: FE -> gateway only, bricks behind /svc
+  proxy, GATEWAY-RESOLVED headers (primebrick-us-v3/docs/dev-guide/architecture.mdx).
+
+### A. Today's surface — the complete inventory (receipts: lancelot/src)
+
+1. BROWSER SESSION (cookie-only end-to-end, census already ledgered):
+   POST /auth/login (password grant proxied to Casdoor, MFA branch,
+   email-verification enforcement auth-session.service.ts:168-172, sets
+   httpOnly cookies), POST /auth/refresh (refresh grant proxied :281-283),
+   POST /auth/logout, GET/PATCH /auth/me, preferences CRUD,
+   change-password, mcp-oauth-consent, dismiss-auth-method-enforcer.
+2. MFA — HYBRID hand-rolled+Casdoor: enroll begin/finish proxy Casdoor
+   /api/mfa/setup/* (casdoor-api-client.ts:790-952); factor MIRROR in our
+   PG user_mfa_factor with encrypted TOTP secret copy (mfa.service.ts:286-296);
+   mfa_challenge_token = OUR signed JWT with vault secret
+   (mfa-challenge-token.ts, vault key mfa_challenge_signing_secret);
+   Casdoor tokens stashed in redis keyed by jti TTL 5min pending verify;
+   step-up initiate/verify for sensitive ops (mfa-step-up.middleware.ts).
+3. WEBAUTHN — fully proxied to Casdoor: signup/signin begin/finish replay
+   Casdoor ceremony cookies (webauthn.service.ts:410-504); after signin
+   finish OAuth authorization-code exchange; user_passkeys PG MIRROR table
+   exists because Casdoor bytea lookup is broken on PG (documented);
+   sync-passkeys endpoint = reconciliation machinery for that mirror.
+4. INVITATIONS — 100% ours (already censused): token SHA-256 our DB,
+   OTP ours, magic link fragment, complete-onboarding writes password
+   to Casdoor as final step.
+5. USERS/ORGS/ROLES — dual-write: users CRUD/suspend/reactivate/
+   change-password sync to Casdoor /api/add-user|update-user|set-password|
+   delete-user; organizations sync /api/*-organization; roles /api/*-role
+   with role.users membership driving the JWT roles claim.
+6. MCP OAUTH — hand-rolled server delegating to Casdoor: our endpoints
+   /.well-known/oauth-authorization-server + oauth-protected-resource,
+   /mcp/oauth/authorize|token|register|callback; token endpoint proxies
+   Casdoor /api/login/oauth/access_token with our oidc client credentials
+   (oauth-public.routes.ts:261-337); consent ours; DCR ours
+   (mcp_oauth_client_entity PG); transaction state in redis.
+7. VALIDATION/RESOLUTION per request (already censused): JWT offline JWKS
+   then STATEFUL user resolution redis/PG/JIT; role_mappings redis 5min;
+   api keys = OUR PG entity (api_key_entity) + redis cache — never Casdoor.
+8. SECURITY PLANE ours: auth_events, login-alert, traffic keying/rate
+   limiting (security-auth-bruteforce-hardening campaign), check-email/
+   check-username public endpoints, password-policy.
+
+### B. Ory capability receipts (docs, 2026-12-27)
+
+- MFA native: TOTP/WebAuthn/lookup secrets/SMS/email-code; AAL1/AAL2 in
+  session with authentication_methods array; STEP-UP native doc
+  (ory.com/docs/kratos/mfa/overview — network/kratos/mfa/step-up-authentication)
+  + probe config already carries privileged_session_max_age: 15m.
+- Import: PATCH /admin/identities batch up to 1000 pre-hashed; credentials
+  import covers passwords (cleartext or hashed BCrypt $2a$ PHC), TOTP,
+  WebAuthn, passkeys, lookup secrets, social sign-in
+  (ory.com/docs/kratos/manage-identities/import-user-accounts-identities).
+- Password migration hook exists (UsePasswordMigrationHook field,
+  kratos identity/handler.go) + documented transition-period pattern;
+  sessions NOT importable (docs migrate-to-ory/migrate-identities).
+- MEASURED in dev casdoor DB: password_type per-user, bcrypt format
+  $2a$10$... byte-standard (189 plaintext rows = E2E users, dev-only).
+
+### C. Mapping + exploitation verdict (the user question)
+
+Rows: see chat report 2026-12-27. Verdict summary ledgered:
+- WELL-EXPLOITED rows: MFA (kratos deletes our hand-rolled challenge/
+  step-up machinery), WebAuthn (ceremony proxy + PG mirror both die),
+  MCP OAuth (hydra certified replaces hand-rolled, R-IAM-7 facade),
+  password migration (native bcrypt import, zero resets),
+  invitations (stay ours + admin extraction measured).
+- FORCING-RISKS catalogued (how NOT to use Ory): replicating password-
+  grant credential-proxying through Lancelot; recreating /auth/refresh
+  for browser sessions (kratos sessions have lifespan, no refresh grant);
+  keeping a passkey mirror table; wrapping every kratos flow behind
+  adaptation layers recreating today's API verbatim.
+- STAYS-OURS rows (correct division): orgs/RBAC/permissions/api keys/
+  invitations machine/security plane/preferences — never IdP concerns.
+
+### small drift note (parked, not today's scope)
+
+compose migrate one-shots still carry sslmode=disable + hydra env DSN
+duplicate (daemons use config-file sslmode=require, tls-posture spec
+10/10 attests runtime posture) — align in the installer task.
+
 ## MEASUREMENT — admin-driven secret extraction (2026-12-27, probe live)
 
 Kratos v26.2.0 measured (measure-admin-driven.mjs):
