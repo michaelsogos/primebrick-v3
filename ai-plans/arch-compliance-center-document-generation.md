@@ -1363,3 +1363,17 @@ Magagne minori ledgered (non bloccanti):
 - M4 fonti pagina leggibili: projection service_registry + security_anomaly esposte via entity API (la superficie legge verità, mai numeri inventati)
 - M6 custody failure loud: artifact oversize ⇒ generation_log.custody_state='failed' visibile, mai silenzio
 - M7 documenti ordinari intoccati: document_class null ⇒ zero artifact, custody_state null
+
+---
+
+## P6 — SPEC RED MISURATO (2026-12-26, `bun test scripts/bedivere-p6-conformity-surface.test.mjs`)
+
+RED onesto — tutti i milestone falliscono perché il PRODOTTO manca il machinery, mai il harness:
+- M1/M3 RED: `relation "bedivere.compliance_artifacts" does not exist` — la custodia non esiste
+- M2 RED: lista artifact irraggiungibile (entità non registrata)
+- M4 RED: `/svc/bedivere/api/v1/entities/service_registry_ref/list` → 404 ROUTE_NOT_FOUND — la proiezione non esiste in bedivere
+- M5 RED: nav senza conformity leaf (spec bug riparato post-run: schema corretto `public.service_registry` — misurato live: la tabella vive in public, mai platform)
+- M6 RED: `column "custody_state" does not exist` su generation_logs
+- M7 RED: `column "document_class" of relation "document_templates" does not exist`
+
+Setup beforeAll VERDE: attori efimeri mint+login OK, generazione registro reale done — la pipeline esistente regge, il RED è solo custody/superficie. Implementazione sbloccata.
