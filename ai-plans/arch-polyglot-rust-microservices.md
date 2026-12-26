@@ -2096,3 +2096,12 @@ BYTE-TRUTH: headers output order service,keygen,timestamp,nonce,signature,[seale
 Integrate-check pre-wave: tutti i 5 repo lane allineati origin/develop, zero debito — protezione ratificata = fetch+integrate nella feature prima del closeout.
 
 Censimento completo: sì.
+
+### 2026-12-26 (turno 2) — RS-W35 http-provenance misura verde 25/25
+
+- RED 0/25 non-vacuo misurato (invocazione canonica /mnt/host, zero tentativi inventati).
+- Implementazione: sign_internal_request in sdk-rs (port integrale del riferimento — fail-closed senza key material, nonce/timestamp input o generati, ordine header service/keygen/timestamp/nonce/signature/[sealed]).
+- Refactor ordinato: HashMap→Vec<(String,String)> in open/verify output e slice ordinata in seal/sign input — l'ordine di inserzione e' contratto perche' sopravvive dal plaintext sigillato alla proiezione aperta; il golden confronta key-order strettamente. Nessun consumatore rotto (http_server itera k-v per costruzione).
+- Prima misura 22/25: drift timestamp (wire stringa vs numero — il fixture TS converte con Number(), l'adapter ora accetta entrambe le forme) e ordine chiavi sensitive perso in input (HashMap nel percorso di sigillatura). Entrambi riparati alla radice.
+- Verde 25/25. Regressioni 49/49 (http-server-boot che consuma il verifier refactorato, boot-orchestration, service-lifecycle, microservice-boot-env, message-key-provider, secret-vault-reader).
+- Compliance: riga `http-provenance | + | + |  | +` — 34a superficie rs. Spec compliance-matrix 13/13 (il censimento vive nella spec-oracolo stessa: RS_MEASURED_SURFACES + CASE_COUNTS — registrazione in due punti per costruzione).
