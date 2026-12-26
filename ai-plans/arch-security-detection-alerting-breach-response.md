@@ -1088,6 +1088,76 @@ Il budget proposto va presentato con: capacità attaccante misurata (25-60 req/s
 legittimo FE, anatomia dual-bucket già provata. storage E4 (row 14) è FUORI scope questa
 attivazione — feature sellable separata, system-default per classe basta.
 
+## TASK 18b — TIC ESTESA D2: le case di tutto — verifica empirica integrale (2026-12-26)
+
+Direttiva utente verbatim: "verifica tutte le tue ipotesi empiricamente, approfondisci,
+troviamo una casa a tutto e a tutti, fase tic estesa. non scelte difensive, ma quelle
+giuste, piani e arch dicono già tutto insieme a doc e codice!" + "la ux della conformity
+ancora non c'è quindi rimandiamo quella della taratura e osservabilità".
+
+**censimento completo: sì** — ogni affermazione sotto porta ricevuta file:linea o misura.
+
+### Ipotesi verificate empiricamente
+
+| # | ipotesi | verdetto | evidenza |
+|---|---|---|---|
+| H1 | health probe non consuma budget authed | ✅ CONFERMATA | `/api/v1/health` dichiara `traffic` classe **exempt** con motivo ratificato visibile "probe — orchestrator polling, machine-consumed, no business cost" (`primebrick-be-v3/src/controllers/http/auth/auth-public.routes.ts:96-101`) — il polling FE 5s/tab pesa zero su ogni budget |
+| H2 | pipeline OTel come fonte dati interna | ❌ FALSIFICATA | OTel è **export-only** verso SIEM del deployer: capability completa config-driven ma dormiente (`lancelot/src/observability/telemetry.ts:32-40`, piano :64); nessun collector nello stack dev (misurato `docker ps`); mai dipendere da un backend esterno per la superficie interna |
+| H3 | esistono generatori di burst legittimi nel FE | ✅ CONFERMATA — e sono il dato decisivo | bulk operations scope='all': enumerazione paginata di TUTTE le righe in loop `/list` sequenziale a velocità MACCHINA dentro il browser (`primebrick-fe-v3/src/lib/components/entity-list-table/composables/useBulkActions.svelte.ts:107-132` — `for (let page = 1; ; page++)` con await apiFetch per pagina). Un "seleziona tutti → operazione" su 10k righe = 100-200 richieste a raffica legittima. La calibrazione DEVE misurare questo, non solo i click umani |
+| H4 | playwright può misurare il traffico reale | ✅ capacità provata in casa | network interception già usata nelle spec e2e esistenti (`primebrick-fe-v3/src/e2e/auth-config-cache.spec.ts`, `collaboration-form.spec.ts` et al. — perimetro: grep `page.route|waitForRequest` su src/e2e) |
+| H5 | anatomy job periodico security esiste | ✅ CONFERMATA | `security-detection-job.ts:290-305` — `declareSystemJobs` con chancellor.job_triggers: l'utente possiede schedule, il codice il contratto; il job detection auth_events gira già così |
+| H6 | auth_events = anatomia stream continui security | ✅ CONFERMATA | audit log BE-internal in public schema (`auth-events.service.ts:2-4`), scritto nel path caldo da lancelot always-on, letto dal job periodico |
+
+### Le case trovate — una per cosa, derivate dai vincoli fisici mai dalla convenienza
+
+**CASA-1 — campioni traffico per la taratura: stream in territorio always-on, MAI in bedivere diretto.**
+Vincolo fisico decisivo: bedivere è brick **dormiente** per ratifica R-D8 (piano :234-235) — va a zero
+quando non serve. Scritture continue (campionamento traffico) lo terrebbero sveglio per sempre,
+violando la zero-instance vision R.10. Ma gli allarmi (eventi rari, alto valore) possono svegliarlo
+via intake NATS — anatomie DIVERSE per dati diversi: anomalie = eventi rari → bedivere (già ratificato);
+campioni traffico = stream continuo basso valore-per-riga → territorio always-on, specchio di
+auth_events (H6). La conformity surface li LEGGE via federation quando un operatore apre la pagina —
+lettura rara, wake meritato, zero-instance intatta.
+
+**CASA-2 — la raccolta: job chancellor che fotografa i contatori esistenti, zero costo nel path caldo.**
+I contatori Redis del rate-limiter esistono GIÀ per l'enforcement (rate-limit.ts:42-46 prefissi) —
+un job schedulato chancellor (anatomia H5, specchio security-detection-job) li campiona e compatta
+in rollup. Nessuna scrittura aggiuntiva nel path della richiesta: la misura costa zero al runtime.
+
+**CASA-3 — shadow mode: comportamento della chain SDK, config-gated.**
+Consume-but-never-block + contatore would-have-blocked, nella stessa chain traffic dell'SDK
+(rpc-router.ts) — il dato "cosa avrebbe bloccato" emerge dagli stessi contatori campionati da CASA-2.
+Rollout graduale documentato best-practice (Earthshaker/OWASP: "logging what would have been blocked
+before actually enforcing").
+
+**CASA-4 — la superficie taratura/osservabilità: conformity center, area security-posture — RIMANDATA.**
+La visione ratificata conformity (`arch-conformity-center.md` seed, visione binding) include
+testualmente "security posture — stato generale controlli" e "chart e KPI aggregate: ogni KPI
+risponde a una domanda che un auditor farebbe". "Le mie protezioni DoS sono tarate bene?" È una
+domanda da auditor (NIS2/ISO) — la taratura rate-limit È security posture. Divieto piano :173 rispettato:
+non è dashboard metriche generiche (SIEM camuffato) ma decision-support a scopo preciso.
+**Rimandata per decisione utente 2026-12-26**: la UX conformity non esiste ancora — la superficie
+taratura arriva con/dopo quella. La pipeline dati (CASA-1/2) la precede: quando la superficie
+esisterà, avrà già storia da mostrare.
+
+**CASA-5 — classi internal/webhook: slice separata machine-consumer.**
+Row 13 bruteforce-plan già la delimita: per-client-key docs/pack S2S (E7), per-source-key webhook.
+Ritmi macchina radicalmente diversi dagli umani — calibrazione dedicata, non questa slice.
+
+**CASA-6 — misura traffico legittimo: harness playwright su stack reale.**
+Workflow pilotati browser vero (H4) inclusi gli scenari bulk scope='all' (H3 — il generatore
+che detta il picco) + profili umano/intensivo. Output: distribuzione per classe/route-pattern,
+P50/P95/picco — il baseline P95×margine del metodo OWASP documentato.
+
+### Sequenza derivata (tutta ARCH, end-to-end)
+
+1. misura legittimo (harness playwright — nessuna modifica codice)
+2. tabella confronto misura↔metadati soglie + numeri derivati → ratifica utente
+3. wiring SDK (enforcement authed post-auth + reward escluso + shadow mode) + rollup job + stream campioni
+4. shadow sullo stack reale — prova zero falsi positivi sui flussi legittimi inclusi i bulk
+5. enforcement + prova del 9 — martellamento fermato, uso legittimo invisibile
+6. (rimandato) superficie taratura in conformity center quando la sua UX nasce
+
 ## Mandato documentale (R-D7) — struttura vincolante
 
 Deliverable per OGNI pezzo chiuso (non un blocco finale unico):
