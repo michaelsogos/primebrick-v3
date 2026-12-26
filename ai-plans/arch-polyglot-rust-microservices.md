@@ -2109,3 +2109,31 @@ Censimento completo: sì.
 ### 2026-12-26 (turno 3) — RS-W35 CLOSED in develop
 
 Chain sdk-rs 6/6 verde; misura finale 25/25 sui byte committati; entrambi i repo mergiati in develop con finish gitflow, branch chiusi locali e remoti. 34 superfici rust misurate. Incidente minore ledgered: due comandi di closeout eseguiti nel cwd sbagliato (shell persistente — il cd iniziale vale solo per il primo comando della catena); rilevato subito perche' il finish fabric falliva visibilmente, mai silenziosamente. Regola: un repo per comando di closeout, mai catene cross-repo.
+
+### 2026-12-26 (turno 4) — escalation audit: verita' delle tre voci + correzione identita' stellar-foam
+
+Verifica empirica su richiesta utente (fonti: temp/hookstate/escalations.jsonl integrale,
+ledger per-sessione, git log reale, session-ledger.mjs:128-131):
+
+1. **CORREZIONE AI REPORT PRECEDENTI**: stellar-foam NON e' una sessione sconosciuta —
+   e' QUESTA sessione rs-lane (il suo ledger porta i miei edit di stanotte su
+   http-provenance.rs ai minuti esatti). Avevo riportato "non mia" senza verificare —
+   errore di perimetro, ledgered come da R8/R4.
+2. **La violation commit di stellar-foam (25/12 21:13) e' un FALSO POSITIVO misurato**:
+   git log prova che il commit RS-W33 e3a04ff e' atterrato 21:11:55 UTC — DUE MINUTI
+   PRIMA dell'escalation. Radice meccanica: il gate rileva i commit solo se il comando
+   matcha /git\s+commit/ E l'output porta evidenza ([branch hash] o "N files changed")
+   — session-ledger.mjs:128-131. `git commit -q` non produce output: i miei commit quiet
+   sono INVISIBILI all'enforcement. Il lavoro era committato; la violazione non e' mai
+   esistita in realta', solo nel ledger euristico.
+3. **Azione correttiva di lane adottata subito**: mai piu `git commit -q` — output
+   visibile sempre, perche' l'evidenza e' il contratto col gate. Il difetto meccanico
+   (detection evidence-based fragile al quiet flag) e' segnalato qui per iscritto alle
+   altre lane — la modifica dell'hook e' governance trasversale, non della rs-lane.
+4. tasty-firefly (security lane): violation spec-run REALE al momento del fatto
+   (spec editata 20:42, turno chiuso senza esecuzione 21:20) — MA la lane sta
+   scaricando attivamente: stanotte ha eseguito mass-export-detector-proof e
+   auth-events-detector-proof (00:12-00:22 UTC) committando, e alle 08:54 UTC era
+   ancora al lavoro sulle proof. Nessuna azione richiesta da noi.
+5. gleaming-witness (compliance lane): gia' verificata scaricata il 24 sera —
+   residuo append-only, decade oggi 26/12 alle 16:57 UTC.
