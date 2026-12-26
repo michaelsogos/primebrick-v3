@@ -35,10 +35,13 @@ import { randomBytes, createHash } from 'node:crypto';
 import { readFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { mintEphemeralUserActor, loginActor, destroyEphemeralActor, grantFieldsecurity, revokeFieldsecurityGrants } from './test-auth-actor.mjs';
+import { mintEphemeralUserActor, mintEphemeralAdminActor, loginActor, destroyEphemeralActor, grantFieldsecurity, revokeFieldsecurityGrants } from './test-auth-actor.mjs';
 
 const BE_BASE = process.env.BE_BASE_URL ?? 'http://127.0.0.1:3001'; // vedi test-auth-actor.mjs — IPv6 flake
-const FE_REPO = process.env.FE_REPO ?? 'D:/git/primebrick/primebrick-fe-v3';
+const FE_REPO = process.env.FE_REPO ?? 'D:/git/primebrick/_lanes/compliance/primebrick-fe-v3';
+// Il census deve misurare l'albero SERVITO dal dev server — in dev il checkout
+// macchina, mai il branch di corsia (sono identici solo dopo il merge).
+const SERVED_ROUTES = process.env.SERVED_ROUTES_ROOT ?? 'D:/git/primebrick/primebrick-fe-v3/src/routes';
 const SCAN_SCRIPT = join(FE_REPO, 'scripts', 'vpat-scan.mjs');
 const SCAN_OUT = join(tmpdir(), `p7-vpat-scan-${process.pid}.json`);
 
@@ -97,7 +100,12 @@ beforeAll(async () => {
   // Actors: operator (granted deposit+read), intruder (no grants).
   const opName = `e2e-p7-op-${randomBytes(3).toString('hex')}`;
   const intrName = `e2e-p7-intr-${randomBytes(3).toString('hex')}`;
-  const op = await mintEphemeralUserActor(opName);
+  // L'operatore è un ADMIN effimero: la scansione deve misurare le pagine come
+  // le vede un attore pienamente abilitato — il census nav di /api/v1/modules è
+  // access-filtered per costruzione e gli access.* wildcards vivono nel ruolo
+  // administrators (lezione smoke-scan 2026-12-26: con l'attore non-admin il
+  // census moduli tornava vuoto e la copertura misurava un prodotto ridotto).
+  const op = await mintEphemeralAdminActor(opName);
   const intr = await mintEphemeralUserActor(intrName);
   // Grants in ONE call (harness replace-semantics lesson — never two calls)
   // BEFORE the login: il JWT porta i ruoli al momento dell'emissione —
@@ -115,9 +123,14 @@ beforeAll(async () => {
   state.intruder = { ...intr, username: intrName, uuid: uuidOf(intrName), token: loginIntr.token ?? loginIntr };
 
   // M1 setup — run the scan suite ONCE (minutes-class, real fleet, real
-  // browser). The scan authenticates itself as its own measurement actor.
+  // browser). The scan authenticates itself with the operator's credentials —
+  // scan actor = deposit actor = the measurement identity the document declares.
   if (existsSync(SCAN_OUT)) rmSync(SCAN_OUT);
-  const scanRun = spawnSync('node', [SCAN_SCRIPT, '--out', SCAN_OUT, '--base-url', 'http://localhost:5173'], {
+  const scanRun = spawnSync('node', [
+    SCAN_SCRIPT, '--out', SCAN_OUT, '--base-url', 'http://localhost:5173',
+    '--username', opName, '--password', op.password,
+    '--routes-root', SERVED_ROUTES,
+  ], {
     encoding: 'utf8',
     timeout: 30 * 60 * 1000,
     cwd: FE_REPO,
@@ -206,7 +219,7 @@ test('M4 — download byte-exact del PDF VPAT', async () => {
 
 test('M5 — la verità coverage entra nella generazione', () => {
   assert.ok(state.scan, 'scan dal setup');
-  const row = psql(`select payload::text from blaise.generation_requests where template_code = 'vpat' order by created_at desc limit 1`);
+  const row = psql(`select gr.payload::text from blaise.generation_requests gr join blaise.document_templates dt on dt.uuid = gr.template_uuid where dt.code = 'vpat' order by gr.created_at desc limit 1`);
   assert.ok(row.length > 50, 'generation request vpat persistita');
   const payload = JSON.parse(row);
   const scanInPayload = payload.scan ?? payload;

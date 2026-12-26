@@ -1807,3 +1807,34 @@ ruoli all'emissione — lezione P6), harness `test-auth-actor.mjs` hardened
 localhost→127.0.0.1 (Docker desktop Windows non forwarda IPv6: localhost risolve
 ::1 a intermittenza, ECONNRESET misurato in questa sessione — stessa patch sulla
 spec). RED onesto confermato: il gate di intake non esiste, la pipeline non esiste.
+
+### P7 implementation receipts (doc-first, 2026-12-26 sera)
+
+File toccati in questa fase, con ricevute di lettura verificate in sessione:
+
+- `primebrick-v3-sdk/src/auth/permissions.ts:455-458` (kms/galahad action-verb precedent), `:511-513` (herald action verbs `herald.send.email`), `:534-541` (avalon action verbs `avalon.upload/retry_scan/publish_asset`), `:733-740` (compliance_artifact read-set + dottrina "no human write grant"), `:743-745` (chiusura enum `as const` + type). Grammatica chiusa ratificata `primebrick-be-v3/AGENTS.md:371-379` — service actions = `{scope}.{verb}` (es. `emailsender.send`).
+- `bedivere/src/controllers/http/compliance-actions-route.ts:1-81` (lettura integrale — shape route: method/path/auth/permissions/openapi/body/handler, zod strict body, existence-hiding 404, integrity re-verify pattern).
+- `blaise/src/services/custody-publisher.ts:1-78` — machine-lane publish: `buildNatsAuthHeaders(systemAuthUser("system:<brick>"), await getAuthConfig())` + `NatsClient.publish(subject, payload, authHeaders)`, cap bytes LOUD, mai throw (stato nel log).
+- `blaise/src/controllers/nats-sub/types.ts:14-30` — GenerateDocumentSchema: template_code + payload record verbatim + requester_user_uuid.
+- `blaise/src/controllers/nats-sub/generate-document.ts:4` — subject `blaise.generate.document`.
+- `blaise/src/services/generation-worker.ts:1-265` — accept() persiste + sweeper; render inputs `{payload, federation}`; assembly vocabolario chiuso; delivery user-drive vs brick-staging; custody publish su document_class compliance.
+- `blaise/src/services/template-sync.ts:1-135` — deposit boot templates/*.typ + sidecar `<code>.assembly.json` vocabolario chiuso (assembly, document_class); assembly oggi obbligatorio se sidecar presente — widening necessario per vpat (document_class senza assembly).
+- `blaise/templates/gdpr-registry.assembly.json` — sidecar esistente `{assembly: registry-federation, document_class: compliance}`.
+- `primebrick-fe-v3/src/lib/api.ts:433-452` — `GET /api/v1/modules` è IL discovery document della shell (nav+routes+sheets access-filtered, "route census" nel commento).
+- `primebrick-fe-v3/src/lib/api-types.ts:39-66` — ModuleInfo: `nav?: ModuleNavNode[]`, `routes?: ModuleRouteDecl[]` access-filtered.
+- `primebrick-fe-v3/src/e2e/helpers/admin-login.ts:321-326` — testid login: `login-username-input`, `login-password-input`, `login-submit-button`; login UI una volta per worker (rate-limit doctrine).
+- `primebrick-v3-docs/scripts/generate-vpat-pdf.mjs` — WCAG_SC table estratta in `primebrick-fe-v3/scripts/wcag-22-sc-table.json` (87 criteri); mappatura legacy sottile (17/87) — superata dalla derivazione via tag axe `wcag<sc>` a scan-time.
+- Rotte host misurate: 33 +page.svelte = 26 statiche + 7 parametriche/wildcard (`[uuid]`×5, `docs/[...path]`, `[...path]`).
+
+Decisioni implementative chiuse in questo censimento (non domande):
+- permesso intake = `bedivere.deposit_scan` (Category-2 verb, precedente avalon.retry_scan) — MAI entity-create sulla custody: la dottrina scritta vieta write grant umani sulle righe archivio, e il deposito non scrive righe direttamente.
+- scan actor = admin ephemeral minted dalla spec harness (test-auth-actor.mjs:9-23 — mintEphemeralUserActor è già admin-level: role administrators + idp_is_admin).
+- transport scan→blaise: intero scan nel payload del generation request (precedente bytes-in-NATS ratificato custody-deposit.ts:14-24); cap onesto controllato a intake.
+
+### scan-suite smoke truth (2026-12-26 sera — primi dati reali della pipeline viva)
+
+Prima corsa `vpat-scan.mjs` contro flotta dev reale: **26/33 pagine host testate in 103s**, 3-10 violation rules per pagina, conformance census veritiero {not_evaluated: 72, supports: 10, partially_supports: 5} — la distribuzione onesta attesa (la maggior parte dei criteri WCAG richiede valutazione umana, cinque criteri hanno violazioni misurate). Tre fix emersi e applicati:
+1. sessione = JWT in cookie `access_token` (doppio cookie: clearing+real, later-wins — stesso contratto loginActor test-auth-actor.mjs:355-375), mai body field;
+2. rotte parametriche: le righe lista sono click-handler non href — risoluzione a tre meccanismi (harvest → entity-probe derivata dal segmento → untested-with-reason);
+3. wildcard: istanza rappresentativa = prefix root (`/docs` per `docs/[...path]`).
+Derivazione conformance via tag axe `wcag<sc>` verificata live: `1.4.3 partially_supports` con macchina `color-contrast` — la mappatura axe-native funziona, la hand-table legacy (17/87) è superata.
