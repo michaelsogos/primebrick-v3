@@ -414,6 +414,67 @@ choreography: restart + poll), ledgered in the spec itself.
 3. Docker Desktop recovery happened without agent diagnosis (user-side or
    self-heal) — the CLI hang root cause remains UNCERTAIN, not censited.
 
+## IDENTITY FLOWS TIC LEDGER — measurement batch 1 (2026-12-27)
+
+**Measured live against kratos v26.2.0** (scripts measure-identity.mjs +
+measure-identity2.mjs — exploratory assets, NOT specs):
+- registration AJAX browser flow: 200, identity created state=active,
+  NO session issued (response = identity + continue_with redirect only)
+- login correct: 200 + ory_kratos_session cookie (HttpOnly|Secure|
+  SameSite=Lax, Max-Age 86399 = 24h); session_token ABSENT (API-flow
+  only); session aal1; whoami with cookie 200 carrying identity traits +
+  authentication_methods + expires_at; logout 204 then whoami 401
+- anti-enumeration measured: wrong-password vs nonexistent-user login
+  responses byte-identical (400, error id 4000006). CONTRAST: duplicate
+  registration leaks existence (400 id 4000007 "account exists already")
+- verification: email sent at registration (courier blackhole), identity
+  verified:false, but login WORKS unverified — kratos does not enforce
+  verification before login by default
+- probe-own bug found+fixed during measurement: naive cookie jar split
+  on every '=' truncated base64 cookie values -> false CSRF violations;
+  fixed to first-'=' split. Lesson: cookie values may contain '='.
+
+**TIC FAILURE ledgered (R2 violation, user-caught)**: the first analysis
+claimed "the browser SPA today uses bearer tokens (Casdoor JWT)" —
+FALSE, never censited. Corrected census with receipts:
+- lancelot/src/controllers/http/auth/auth-session.router.ts:4 — login =
+  "Casdoor OAuth password grant, sets cookies"
+- lancelot/src/modules/auth/services/auth-session.service.ts:543-548 —
+  setAuthCookies writes access_token/refresh as httpOnly sameSite=lax
+  cookies; JS never sees tokens
+- lancelot/src/modules/auth/auth.middleware.ts:106-108 — cookie token
+  injected as Bearer header internally when Authorization absent
+- VERDICT: the browser contract today is COOKIE-ONLY end to end; the
+  JWT exists inside the cookie value, invisible to the browser. User
+  verbatim: "non abbiamo mai usato jwt bearer! solo cookie!"
+- CONSEQUENCE: ARCH point 1 as originally posed was malformed — the
+  kratos cookie-session model is the NATURAL continuation of today's
+  contract, not a regression. Hydra/OAuth plane is for MCP + machine
+  clients, not for the browser SPA.
+
+## DOC RECEIPTS — identity flows slice (2026-12-27)
+
+- ory.com/docs/kratos/self-service/flows/user-registration — "There are two
+  Registration Flow types: browser (server-side AND client-side/AJAX) and API";
+  DANGER verbatim: "Never use API flows to implement Browser applications!
+  ... opens up several potential attack vectors, including Login and other
+  CSRF attacks"; AJAX init = GET /self-service/registration/browser with
+  Accept: application/json -> 200 + flow JSON + csrf_token Set-Cookie;
+  REQUIREMENT verbatim: "Ory and your UI must be hosted on the same top
+  level domain" (ory.bar.com + app.bar.com works; not-bar.com does not).
+- ory.com/docs/kratos/self-service/flows/user-login — same dual structure;
+  methods supported password/oidc/passkey/code/webauthn(legacy); AJAX login
+  init returns flow nodes with hidden csrf_token input; login form POSTs to
+  ui.action ?flow=<id>.
+- scripts/ory-iam-probe/kratos/kratos.yml — password method enabled,
+  haveibeenpwned off, courier smtp blackhole, CORS origin localhost:4499,
+  ui URLs all :4499 placeholders, identity schema file mount.
+- scripts/ory-iam-probe/kratos/identity.schema.json — email identifier +
+  recovery/verification via email; name.first/last traits; additionalProps
+  false.
+- scripts/ory-iam-probe/docker-compose.yml — kratos public 4433, admin 4434
+  published on host.
+
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|
