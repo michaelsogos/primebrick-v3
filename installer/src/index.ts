@@ -1,13 +1,18 @@
 #!/usr/bin/env bun
+import "./force-color";
 // PrimeBrick INFRA installer — survey + save. Run is a separate command.
 // Approved flow: ai-plans/infra-installer-guided.md (2026-12-25).
 import * as p from "@clack/prompts";
 import pc from "picocolors";
+import boxen from "boxen";
+import chalk from "chalk";
+import Table from "cli-table3";
 import { execSync } from "node:child_process";
-import { writeFileSync, existsSync, readFileSync } from "node:fs";
+import { writeFileSync, existsSync, readFileSync, readdirSync, accessSync, constants } from "node:fs";
 import { connect } from "node:net";
 
 const VERSION = "0.1.8";
+const BOX_WIDTH = 78;
 const AUTHOR = "PrimeBrick";
 const SAVE_FILE = "primebrick-installer.json";
 
@@ -97,12 +102,12 @@ function tcpCheck(host: string, port: number, timeoutMs = 5000): Promise<boolean
 }
 
 const PIECES = [
-  { id: "postgres", label: "PostgreSQL pgvector+pg_partman", byoFields: ["Host", "Port", "Database", "User", "Password"], byoPort: 5432 },
-  { id: "nats", label: "NATS JetStream", byoFields: ["Host", "Port", "User", "Password"], byoPort: 4222 },
-  { id: "redis", label: "Redis", byoFields: ["Host", "Port", "Password"], byoPort: 6379 },
-  { id: "seaweed", label: "SeaweedFS S3", byoFields: ["Endpoint", "Access key", "Secret key", "Bucket"], byoPort: 8333 },
-  { id: "casdoor", label: "Casdoor", byoFields: ["Endpoint", "Client ID", "Client secret"], byoPort: 8000 },
-  { id: "clamav", label: "ClamAV / Avscan", byoFields: [], byoPort: 0 },
+  { id: "postgres", tier: "hot", label: "PostgreSQL", own: "PostgreSQL server", version: "18", desc: "It will install PostgreSQL 18 with the pgvector, pg_partman and pgcrypto extensions.", byoFields: ["Host", "Port", "User", "Password"], byoPort: 5432 },
+  { id: "nats", tier: "hot", label: "NATS JetStream", own: "NATS JetStream server", version: "2.14.3", desc: "It will install NATS 2.14.3 with JetStream durable messaging.", byoFields: ["Host", "Port"], byoPort: 4222 },
+  { id: "redis", tier: "hot", label: "Redis cache", own: "Redis cache server", version: "8.8.0", desc: "It will install Redis 8.8.0 as the PrimeBrick cache.", byoFields: ["Host", "Port"], byoPort: 6379 },
+  { id: "seaweed", tier: "standard", label: "SeaweedFS S3", own: "SeaweedFS S3 storage", version: "4.56", desc: "It will install SeaweedFS 4.56 with the S3 object storage API.", byoFields: ["Endpoint", "Access key", "Secret key", "Bucket"], byoPort: 8333 },
+  { id: "casdoor", tier: "standard", label: "Casdoor", own: "Casdoor server", version: "3.118.0", desc: "It will install Casdoor 3.118.0 for identity and single sign-on.", byoFields: ["Endpoint", "Client ID", "Client secret"], byoPort: 8000 },
+  { id: "clamav", tier: "none", label: "ClamAV", desc: "It will install ClamAV antivirus scanning for uploaded files.", byoFields: [], byoPort: 0 },
 ] as const;
 
 async function askText(message: string, initialValue = ""): Promise<string> {
@@ -111,28 +116,288 @@ async function askText(message: string, initialValue = ""): Promise<string> {
   return (v as string).trim();
 }
 
+const SPINNER = ["◐", "◓", "◑", "◒"];
+let lastScreenHeight = 0;
+
+async function workingInWindow<T>(title: string, body: string, header: (frame: string) => string, work: () => Promise<T>): Promise<T> {
+  let frame = 0; let lastHeight = 0;
+  const render = (first: boolean) => {
+    const box = boxen(`${chalk.hex("#fb923c").bold(SPINNER[frame % SPINNER.length])} ${body}`, { title, titleAlignment: "left", padding: { top: 1, bottom: 1, left: 2, right: 2 }, margin: { left: 2 }, borderStyle: "round", borderColor: "#38bdf8", width: BOX_WIDTH });
+    const screen = header(SPINNER[frame % SPINNER.length]) + "\n\n" + box;
+    if (!first) process.stdout.write(`\x1b[${lastHeight}A`);
+    else if (lastScreenHeight) process.stdout.write(`\x1b[${lastScreenHeight}A\x1b[J`);
+    process.stdout.write(screen + "\n");
+    lastHeight = screen.split("\n").length; lastScreenHeight = lastHeight;
+  };
+  render(true);
+  const timer = setInterval(() => { frame++; render(false); }, 120);
+  try { return await work(); } finally { clearInterval(timer); }
+}
+
+async function selectInWindow(
+  title: string,
+  body: string,
+  options: { value: string; label: string }[],
+  header?: (frame: string) => string,
+  headerDone?: string | ((value: string) => string),
+  replacePrevious = false,
+  allowBack = false,
+): Promise<string> {
+  if (allowBack) options = [{ value: "__back", label: "Back to the previous question" }, ...options];
+  let idx = options.findIndex((o) => o.value !== "__back" && o.value !== "__header"); if (idx < 0) idx = 0;
+  let frame = 0;
+  let lastHeight = 0;
+  const render = (first: boolean, done = false) => {
+    const lines = [body, ""];
+    options.forEach((o, i) => {
+      if (o.value === "__header") lines.push(pc.dim(`  ${o.label}`));
+      else if (o.value === "__back") lines.push(i === idx ? chalk.hex("#c084fc").bold(`← ${o.label}`) : `  ${o.label}`);
+      else lines.push(i === idx ? chalk.hex("#fb923c").bold(`❯ ${o.label}`) : `  ${o.label}`);
+    });
+    const box = boxen(lines.join("\n"), { title, titleAlignment: "left", padding: { top: 1, bottom: 1, left: 2, right: 2 }, margin: { left: 2 }, borderStyle: "round", borderColor: "#38bdf8", width: BOX_WIDTH });
+    const head = done && headerDone
+      ? (typeof headerDone === "function" ? headerDone(options[idx].value) : headerDone)
+      : header ? header(SPINNER[frame % SPINNER.length]) : "";
+    const screen = head ? head + "\n\n" + box : box;
+    if (!first) process.stdout.write(`\x1b[${lastHeight}A`);
+    else if (replacePrevious && lastScreenHeight) process.stdout.write(`\x1b[${lastScreenHeight}A\x1b[J`);
+    process.stdout.write(screen + "\n");
+    lastHeight = screen.split("\n").length;
+    lastScreenHeight = lastHeight;
+  };
+  render(true);
+  return new Promise((resolve) => {
+    const stdin = process.stdin;
+    stdin.setRawMode?.(true);
+    stdin.resume();
+    const timer = header ? setInterval(() => { frame++; render(false); }, 120) : undefined;
+    const onData = (buf: Buffer) => {
+      const s = buf.toString();
+      if (s === "\x1b[A" || s === "k") { do { idx = (idx - 1 + options.length) % options.length; } while (options[idx].value === "__header"); render(false); }
+      else if (s === "\x1b[B" || s === "j") { do { idx = (idx + 1) % options.length; } while (options[idx].value === "__header"); render(false); }
+      else if (s === "\r" || s === "\n") {
+        if (timer) clearInterval(timer);
+        render(false, true);
+        stdin.setRawMode?.(false);
+        stdin.pause();
+        stdin.off("data", onData);
+        resolve(options[idx].value);
+      } else if (allowBack && (s === "\x1b" || s === "\x1b[D")) {
+        if (timer) clearInterval(timer);
+        idx = 0;
+        render(false, true);
+        stdin.setRawMode?.(false);
+        stdin.pause();
+        stdin.off("data", onData);
+        resolve("__back");
+      } else if (s === "\x03") { process.exit(1); }
+    };
+    stdin.on("data", onData);
+  });
+}
+
+async function textInWindow(
+  title: string,
+  body: string,
+  placeholder: string,
+  header: (frame: string) => string,
+  headerDone: (value: string) => string,
+  opts: { secret?: boolean; hint?: string; validate?: (v: string) => string | undefined } = {},
+): Promise<string> {
+  let value = "";
+  let frame = 0;
+  let lastHeight = 0;
+  let error = "";
+  const valid = (v: string) => /^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/.test(v) && v.length <= 63;
+  const render = (first: boolean, done = false) => {
+    const shown = value ? chalk.hex("#38bdf8").bold(opts.secret ? "•".repeat(value.length) : value) + chalk.hex("#38bdf8")("_") : chalk.hex("#64748b")(placeholder) + chalk.hex("#38bdf8")("_");
+    const lines = [body, "", "  Back to the previous question", `${chalk.hex("#38bdf8").bold("»")}  ${shown}`, "", pc.dim(opts.hint ?? "Lowercase letters, numbers and dashes · Enter confirms · Esc goes back")];
+    if (error) lines.push(pc.red(`✘  ${error}`));
+    const box = boxen(lines.join("\n"), { title, titleAlignment: "left", padding: { top: 1, bottom: 1, left: 2, right: 2 }, margin: { left: 2 }, borderStyle: "round", borderColor: "#38bdf8", width: BOX_WIDTH });
+    const head = done ? headerDone(value || "__back") : header(SPINNER[frame % SPINNER.length]);
+    const screen = head + "\n\n" + box;
+    if (!first) process.stdout.write(`\x1b[${lastHeight}A`);
+    else if (lastScreenHeight) process.stdout.write(`\x1b[${lastScreenHeight}A\x1b[J`);
+    process.stdout.write(screen + "\n");
+    lastHeight = screen.split("\n").length;
+    lastScreenHeight = lastHeight;
+  };
+  render(true);
+  return new Promise((resolve) => {
+    const stdin = process.stdin;
+    stdin.setRawMode?.(true);
+    stdin.resume();
+    const timer = setInterval(() => { frame++; render(false); }, 120);
+    const finish = (result: string) => {
+      clearInterval(timer);
+      if (result === "__back") value = "";
+      render(false, true);
+      stdin.setRawMode?.(false);
+      stdin.pause();
+      stdin.off("data", onData);
+      resolve(result);
+    };
+    const onData = (buf: Buffer) => {
+      const str = buf.toString();
+      if (str === "\x1b" || str === "\x1b[D") finish("__back");
+      else if (str === "\x03") process.exit(1);
+      else if (str === "\r" || str === "\n") {
+        const v = value || placeholder;
+        const err = opts.validate ? opts.validate(v) : (!valid(v) ? "Not a valid namespace name." : undefined);
+        if (err) { error = err; render(false); return; }
+        value = v;
+        finish(v);
+      } else if (str === "\x7f" || str === "\b") { value = value.slice(0, -1); error = ""; render(false); }
+      else if (/^[\x20-\x7e]+$/.test(str)) { value += str; error = ""; render(false); }
+    };
+    stdin.on("data", onData);
+  });
+}
+
+async function multiselectInWindow(
+  title: string,
+  body: string,
+  options: { value: string; label: string }[],
+  header: (frame: string, on: Set<string>) => string,
+): Promise<Set<string> | "__back"> {
+  const on = new Set(options.map((o) => o.value));
+  const items = [{ value: "__back", label: "Back to the previous question" }, ...options];
+  let idx = 1;
+  let frame = 0;
+  let lastHeight = 0;
+  const render = (first: boolean) => {
+    const lines = [body, ""];
+    items.forEach((o, i) => {
+      if (o.value === "__back") {
+        lines.push(i === idx ? chalk.hex("#c084fc").bold(`← ${o.label}`) : `  ${o.label}`);
+      } else {
+        const state = on.has(o.value) ? pc.green("● ON ") : pc.red("○ OFF");
+        const label = `${state}  ${o.label}`;
+        lines.push(i === idx ? chalk.hex("#fb923c").bold(`❯ ${label}`) : `  ${label}`);
+      }
+    });
+    lines.push("", pc.dim("Space toggles ON/OFF · Enter confirms · OFF = you provide your own"));
+    const box = boxen(lines.join("\n"), { title, titleAlignment: "left", padding: { top: 1, bottom: 1, left: 2, right: 2 }, margin: { left: 2 }, borderStyle: "round", borderColor: "#38bdf8", width: BOX_WIDTH });
+    const screen = header(SPINNER[frame % SPINNER.length], on) + "\n\n" + box;
+    if (!first) process.stdout.write(`\x1b[${lastHeight}A`);
+    else if (lastScreenHeight) process.stdout.write(`\x1b[${lastScreenHeight}A\x1b[J`);
+    process.stdout.write(screen + "\n");
+    lastHeight = screen.split("\n").length;
+    lastScreenHeight = lastHeight;
+  };
+  render(true);
+  return new Promise((resolve) => {
+    const stdin = process.stdin;
+    stdin.setRawMode?.(true);
+    stdin.resume();
+    const timer = setInterval(() => { frame++; render(false); }, 120);
+    const finish = (v: Set<string> | "__back") => {
+      clearInterval(timer);
+      stdin.setRawMode?.(false);
+      stdin.pause();
+      stdin.off("data", onData);
+      resolve(v);
+    };
+    const onData = (buf: Buffer) => {
+      const s = buf.toString();
+      if (s === "\x1b[A" || s === "k") { idx = (idx - 1 + items.length) % items.length; render(false); }
+      else if (s === "\x1b[B" || s === "j") { idx = (idx + 1) % items.length; render(false); }
+      else if (s === " ") {
+        const v = items[idx].value;
+        if (v !== "__back") { on.has(v) ? on.delete(v) : on.add(v); render(false); }
+      }
+      else if (s === "\r" || s === "\n") finish(items[idx].value === "__back" ? "__back" : on);
+      else if (s === "\x1b" || s === "\x1b[D") finish("__back");
+      else if (s === "\x03") process.exit(1);
+    };
+    stdin.on("data", onData);
+  });
+}
+
 async function main() {
   gradientLogo();
   console.log();
-  p.intro(pc.bgCyan(pc.black(" PrimeBrick · INFRA Installer ")));
+  console.log("  " + pc.bold("\x1b[38;5;81mPhase 1 of 2\x1b[0m") + pc.dim("  ·  ") + pc.bold("PrimeBrick infrastructure installation"));
+  console.log("  " + "\x1b[38;5;63m" + "─".repeat(BOX_WIDTH) + "\x1b[0m");
 
   const det = detect();
   if (!det.engine) {
-    p.log.error("No infra engine detected. Install k3s/k8s or Docker + Compose first, then re-run.");
+    console.log(boxen(
+      `${pc.red("✘")}  ${pc.bold("No infra engine detected.")}\n\n${pc.yellow("Required:")}  Install k3s/k8s or Docker + Compose first, then re-run.`,
+      { title: " Checks ", titleAlignment: "left", padding: { top: 1, bottom: 1, left: 2, right: 2 }, margin: { left: 2 }, borderStyle: "round", borderColor: "red", width: BOX_WIDTH }
+    ));
     process.exit(1);
   }
-  p.log.success(`Engine detected: ${det.engineLabel}`);
+  const checkLines = [
+    `${pc.green("✔")}  Engine detected: \x1b[38;5;81m${det.engineLabel}\x1b[0m`,
+  ];
   if (det.storageClasses.length) {
-    p.log.success(`StorageClasses found: ${det.storageClasses.map((s) => s.name + (s.isDefault ? " (default)" : "")).join(", ")}`);
+    checkLines.push(`${pc.green("✔")}  StorageClasses: ${det.storageClasses.map((s) => `\x1b[38;5;105m${s.name}\x1b[0m` + (s.isDefault ? pc.dim(" (default)") : "")).join(", ")}`);
   } else if (det.engine !== "docker") {
-    p.log.error("No StorageClass found and no cluster default. Volumes cannot be provisioned. Installer stops here.");
+    console.log(boxen(
+      `${pc.red("✘")}  ${pc.bold("No StorageClass found and no cluster default.")}\n\n${pc.yellow("Required:")}  Volumes cannot be provisioned. Installer stops here.`,
+      { title: " Checks ", titleAlignment: "left", padding: { top: 1, bottom: 1, left: 2, right: 2 }, margin: { left: 2 }, borderStyle: "round", borderColor: "red", width: BOX_WIDTH }
+    ));
     process.exit(1);
   }
-  if (det.existingInfra) p.log.success("Existing INFRA: found (primebrick-infra)");
-  else p.log.error("Existing INFRA: none");
+  checkLines.push(det.existingInfra
+    ? `${pc.green("✔")}  Existing PrimeBrick: found (primebrick-infra)`
+    : `\x1b[38;5;75m●\x1b[0m  Existing PrimeBrick: \x1b[38;5;75mnot yet configured\x1b[0m`);
+  // --- Checks: ONE systemic renderer. Every screen passes section state;
+  // formatting (indent, tick, spinner, collapse) lives only here. ---
+  type CheckChild = { label: string; state: "done" | "current" | "off"; value?: string; suffix?: string; detail?: string };
+  type CheckSection = { label: string; state: "done" | "current"; summary?: string; children?: CheckChild[] };
+  const spin = (frame: string) => chalk.hex("#fb923c")(frame);
+  const greenVal = (v: string) => pc.green(pc.bold(v));
+  const renderChecks = (frame: string, sections: CheckSection[] = []) => {
+    const lines = [...checkLines];
+    for (const sec of sections) {
+      if (sec.state === "done") {
+        lines.push(`   ${pc.green("✔")}  ${sec.label}${sec.summary ? `: ${sec.summary}` : ""}`);
+      } else {
+        lines.push(`   ${spin(frame)}  ${sec.label}`);
+        for (const c of sec.children ?? []) {
+          if (c.state === "done") { lines.push(`       ${pc.green("✔")}  ${c.label}${c.value ? `: ${greenVal(c.value)}` : ""}${c.suffix ? `, ${c.suffix}` : ""}`); if (c.detail) lines.push(`          ${c.detail}`); }
+          else if (c.state === "off") lines.push(`       ${pc.red("✘")}  ${c.label}${c.value ? `: ${pc.red(pc.bold(c.value))}` : ""}`);
+          else lines.push(`       ${spin(frame)}  ${c.label}`);
+        }
+      }
+    }
+    const wrapLine = (line: string): string[] => {
+      const vis = (t: string) => t.replace(/\x1b\[[0-9;]*m/g, "").length;
+      if (vis(line) <= 70) return [line];
+      const indent = line.match(/^ */)?.[0] ?? "";
+      const out: string[] = []; let cur = "";
+      for (const w of line.trimStart().split(" ")) {
+        if (cur && vis(indent + cur + " " + w) > 70) { out.push(indent + cur); cur = w; }
+        else cur = cur ? cur + " " + w : w;
+      }
+      if (cur) out.push(indent + cur);
+      return out;
+    };
+    return boxen(lines.flatMap(wrapLine).join("\n"), { title: " Checks ", titleAlignment: "left", padding: { top: 1, bottom: 1, left: 2, right: 2 }, margin: { left: 2 }, borderStyle: "round", borderColor: "#22c55e", width: BOX_WIDTH });
+  };
+  const nsSection = (infra?: string, services?: string, currentInfra = false): CheckSection =>
+    infra && services
+      ? { label: "Namespaces", state: "done", summary: `infra=${greenVal(infra)}, services=${greenVal(services)}` }
+      : { label: "Namespaces", state: "current", children: [
+          ...(infra ? [{ label: "PrimeBrick infrastructure", state: "done" as const, value: infra }]
+            : currentInfra ? [{ label: "PrimeBrick infrastructure", state: "current" as const }] : []),
+          ...(infra && !services ? [{ label: "PrimeBrick services", state: "current" as const }] : []),
+          ...(services ? [{ label: "PrimeBrick services", state: "done" as const, value: services }] : []),
+        ] };
+  const storageSection = (fast?: string, standard?: string, summary?: string): CheckSection =>
+    summary
+      ? { label: "Storage", state: "done", summary }
+      : { label: "Storage", state: "current", children: [
+          ...(fast ? [{ label: "Fast", state: "done" as const, value: fast }] : [{ label: "Fast", state: "current" as const }]),
+          ...(fast && !standard ? [{ label: "Standard", state: "current" as const }] : []),
+          ...(standard ? [{ label: "Standard", state: "done" as const, value: standard }] : []),
+        ] };
 
   // Re-run: review or go to bricks
   if (det.existingInfra && existsSync(SAVE_FILE)) {
+    console.log(renderChecks("◐"));
     const again = await p.select({
       message: "INFRA already exists. What now?",
       options: [
@@ -148,108 +413,521 @@ async function main() {
     }
   }
 
-  // Q1 namespaces
+  // Q1 namespaces (wizard: subordinate questions can go Back)
   let nsInfra = "primebrick-infra", nsServices = "primebrick-services", nsMode = "create";
   if (!det.namespaces.includes(nsInfra) || !det.namespaces.includes(nsServices)) {
-    const q1 = await p.select({
-      message: `Namespaces ${nsInfra} and ${nsServices} do not exist. Create them?`,
-      options: [
-        { value: "create", label: "Yes, create them (default)" },
-        { value: "reuse", label: "Reuse existing namespaces" },
-        { value: "rename", label: "Different names" },
-      ],
-      initialValue: "create",
-    });
-    if (p.isCancel(q1)) { p.cancel("Survey aborted. Nothing saved, nothing changed."); process.exit(1); }
-    nsMode = q1 as string;
-    if (q1 === "reuse") {
-      const pick = async (what: string) => {
-        const v = await p.select({
-          message: `${what} namespace:`,
-          options: det.namespaces.map((n) => ({ value: n, label: n })),
-        });
-        if (p.isCancel(v)) { p.cancel("Survey aborted."); process.exit(1); }
-        return v as string;
-      };
-      nsInfra = await pick("INFRA");
-      nsServices = await pick("Services");
-    } else if (q1 === "rename") {
-      nsInfra = await askText("INFRA namespace name:", nsInfra);
-      nsServices = await askText("Services namespace name:", nsServices);
-    }
-  }
-  p.log.success(`Namespaces: ${nsMode} ${nsInfra} + ${nsServices}`);
-
-  // Q2 pieces ON/OFF + BYO subordinates
-  const selected = await p.multiselect({
-    message: "INFRA pieces I install for you (space ON/OFF, enter to confirm)",
-    options: PIECES.map((x) => ({ value: x.id, label: x.label })),
-    initialValues: PIECES.map((x) => x.id),
-    required: false,
-  });
-  if (p.isCancel(selected)) { p.cancel("Survey aborted. Nothing saved, nothing changed."); process.exit(1); }
-  const on = new Set(selected as string[]);
-  const byo: Record<string, Record<string, string>> = {};
-  for (const piece of PIECES) {
-    if (on.has(piece.id)) continue;
-    if (piece.id === "clamav") {
-      p.log.warn("ClamAV OFF: scan disabled (scan_l3_clamav_enabled = off), no avscan/waker");
-      continue;
-    }
-    byo[piece.id] = {};
-    for (const field of piece.byoFields) {
-      const isSecret = /password|secret/i.test(field);
-      if (isSecret) {
-        const v = await p.password({ message: `${piece.label} — ${field}:` });
-        if (p.isCancel(v)) { p.cancel("Survey aborted."); process.exit(1); }
-        byo[piece.id][field] = v as string;
-      } else {
-        byo[piece.id][field] = await askText(`${piece.label} — ${field}:`, field === "Port" ? String(piece.byoPort) : "");
+    let firstQ1 = true;
+    q1Loop: while (true) {
+      const q1 = await selectInWindow(
+        " Setup question ",
+        `${pc.bold("We need to create namespaces on your k3s.")}\nWe suggest these names: \x1b[38;5;81mprimebrick-infra\x1b[0m and \x1b[38;5;81mprimebrick-services\x1b[0m.\nCan we create them for you, or do you want to specify them yourself?`,
+        [
+          { value: "create", label: "Yes, create them for me (default)" },
+          { value: "reuse", label: "No, reuse existing namespaces" },
+          { value: "rename", label: "No, I specify different names" },
+        ],
+        (frame) => renderChecks(frame, [nsSection()]),
+        (value) => renderChecks("◐", [value === "create"
+          ? nsSection("primebrick-infra", "primebrick-services")
+          : nsSection()]),
+        !firstQ1,
+      );
+      firstQ1 = false;
+      nsMode = q1;
+      if (q1 === "create") break;
+      if (q1 === "reuse") {
+        const pick = async (what: string, step: string, chosenInfra?: string) => selectInWindow(
+          ` Setup question · Namespaces ${step} of 2 `,
+          pc.bold(`Pick the ${what} namespace from the ones already on your k3s:`),
+          det.namespaces.map((n) => ({ value: n, label: n })),
+          (frame) => renderChecks(frame, [nsSection(chosenInfra, undefined, !chosenInfra)]),
+          (value) => renderChecks("◐", [value === "__back"
+            ? nsSection(chosenInfra)
+            : chosenInfra
+              ? nsSection(chosenInfra, value)
+              : nsSection(value)]),
+          true,
+          true,
+        );
+        while (true) {
+          const infra = await pick("PrimeBrick infrastructure", "1");
+          if (infra === "__back") continue q1Loop;
+          const services = await pick("PrimeBrick services", "2", infra);
+          if (services === "__back") continue;
+          nsInfra = infra;
+          nsServices = services;
+          break q1Loop;
+        }
+      }
+      if (q1 === "rename") {
+        while (true) {
+          const infra = await textInWindow(
+            " Setup question · Namespaces 1 of 2 ",
+            pc.bold("Type the PrimeBrick infrastructure namespace name:"),
+            "primebrick-infra",
+            (frame) => renderChecks(frame, [nsSection(undefined, undefined, true)]),
+            (value) => renderChecks("◐", [value === "__back" ? nsSection() : nsSection(value)]),
+          );
+          if (infra === "__back") continue q1Loop;
+          const services = await textInWindow(
+            " Setup question · Namespaces 2 of 2 ",
+            pc.bold("Type the PrimeBrick services namespace name:"),
+            "primebrick-services",
+            (frame) => renderChecks(frame, [nsSection(infra)]),
+            (value) => renderChecks("◐", [value === "__back" ? nsSection(infra) : nsSection(infra, value)]),
+          );
+          if (services === "__back") continue;
+          nsInfra = infra;
+          nsServices = services;
+          break q1Loop;
+        }
       }
     }
-    const hostRaw = byo[piece.id]["Host"] ?? byo[piece.id]["Endpoint"] ?? "";
-    const host = hostRaw.replace(/^https?:\/\//, "").split(/[:/]/)[0];
-    const port = Number(byo[piece.id]["Port"] ?? piece.byoPort);
-    const ok = await tcpCheck(host, port);
-    if (!ok) {
-      p.log.error(`Connection failed: ${piece.label} not reachable at ${host}:${port}. Fix it or turn it ON.`);
-      process.exit(1);
-    }
-    p.log.success(`Connection verified: ${piece.label} reachable`);
   }
-  p.log.success(`INFRA: ${PIECES.map((x) => x.id + (on.has(x.id) ? " ON" : " BYO")).join(", ")}`);
-
-  // Q3 storage
+  // Q2 storage policy: PrimeBrick data placement, infra and bricks alike.
+  // Each piece has a predefined tier: hot data goes to the fast class.
   const defaultSc = det.storageClasses.find((s) => s.isDefault)?.name ?? det.storageClasses[0]?.name;
-  const fastSc = det.storageClasses.find((s) => !s.isDefault)?.name;
+  const fastSc = det.storageClasses.find((s) => /fast|ssd|nvme/i.test(s.name))?.name;
   const tiersLabel = fastSc && defaultSc ? `${fastSc} + ${defaultSc}` : (defaultSc ?? "none");
+  const nsDone = nsSection(nsInfra, nsServices);
+  let storagePolicy = "default";
+  let chosenFast = fastSc;
+  let chosenStandard = defaultSc;
+  if (det.engine !== "docker") {
+    const q2s = await selectInWindow(
+      " Setup question · Storage ",
+      pc.bold("Where should PrimeBrick data live?"),
+      [
+        { value: "best-practice", label: fastSc
+          ? `Use PrimeBrick best practice (${fastSc} + ${defaultSc}) (default)`
+          : `Create PrimeBrick best practice (fast path + ${defaultSc}) (default)` },
+        { value: "default", label: `Use the easy way (${defaultSc} for everything)` },
+      ],
+      (frame) => renderChecks(frame, [nsDone, { label: "Storage", state: "current" }]),
+      (value) => renderChecks("◐", [nsDone, value === "__back"
+        ? { label: "Storage", state: "current" }
+        : storageSection(undefined, undefined, value === "best-practice"
+          ? `PrimeBrick best practice (${greenVal(`${chosenFast} + ${chosenStandard}`)})`
+          : `easy way (${greenVal(defaultSc ?? "")})`)]),
+      true,
+      true,
+    );
+    if (q2s === "__back") { p.cancel("Back from Storage: not wired yet."); process.exit(1); }
+    storagePolicy = q2s;
+  }
+  if (storagePolicy === "best-practice") {
+    const storageTodo = (frame: string, fast?: string, standard?: string) =>
+      renderChecks(frame, [nsDone, storageSection(fast, standard)]);
+    const verify = async (step: string, tier: string, identified: string | undefined, evidence: string, chosenFastSoFar?: string) => {
+      while (true) {
+        const answer = await selectInWindow(
+          ` Setup question · Storage ${step} of 2 `,
+          identified
+            ? `${pc.bold(`We identified \x1b[38;5;105m${identified}\x1b[0m as the ${tier} StorageClass.`)}\n${evidence} Is that right?`
+            : pc.bold(`We could not identify a ${tier} StorageClass. What should we do?`),
+          identified
+            ? [
+                { value: "yes", label: `Yes, use ${identified} as ${tier} (default)` },
+                { value: "pick", label: `No, let me pick the ${tier} StorageClass` },
+                { value: "create", label: `No, create a new ${tier} path` },
+              ]
+            : [
+                { value: "create", label: `Create primebrick-fast (fast path to define)` },
+                { value: "pick", label: `Let me pick the ${tier} StorageClass` },
+              ],
+          (frame) => storageTodo(frame, chosenFastSoFar),
+          (value) => storageTodo("◐", chosenFastSoFar ?? (value === "yes" ? identified : value === "create" ? undefined : undefined), chosenFastSoFar ? (value === "yes" ? identified : undefined) : undefined),
+          true,
+          true,
+        );
+        if (answer === "__back") return "__back";
+        if (answer === "yes") return identified;
+        if (answer === "create") {
+          let paths: { value: string; label: string }[] = [];
+          try {
+            const out = execSync("lsblk -J -o name,mountpoint,rota,model,serial,size,fsavail", { encoding: "utf8" });
+            const rows: { mount: string; dev: string; rota: boolean; model: string; serial: string; size: string; free: string }[] = [];
+            const walk = (devs: any[], model = "", serial = "") => {
+              for (const d of devs ?? []) {
+                const m = d.model || model;
+                const s = d.serial || serial;
+                if (d.mountpoint?.startsWith("/") && !d.mountpoint.startsWith("/boot"))
+                  rows.push({ mount: d.mountpoint, dev: d.name, rota: !!d.rota, model: m, serial: s, size: d.size ?? "", free: d.fsavail ?? "" });
+                walk(d.children, m, s);
+              }
+            };
+            walk(JSON.parse(out).blockdevices);
+            rows.sort((a, b) => tier === "fast" ? Number(a.rota) - Number(b.rota) : Number(b.rota) - Number(a.rota));
+            const table = new Table({
+              head: ["PATH", "DEVICE", "TYPE", "SIZE", "FREE", "S/N"].map((content) => ({ content, hAlign: "left" as const })),
+              colAligns: ["left", "left", "left", "left", "left", "left"],
+              colWidths: [17, 9, 4, 6, 6, 16],
+              wordWrap: true,
+              chars: { top: "", "top-mid": "", "top-left": "", "top-right": "", bottom: "", "bottom-mid": "", "bottom-left": "", "bottom-right": "", left: "", "left-mid": "", mid: "", "mid-mid": "", right: "", "right-mid": "", middle: "  " },
+              style: { head: [], border: [], "padding-left": 0, "padding-right": 0 },
+            });
+            for (const r of rows) table.push([r.mount, r.dev, r.rota ? "HDD" : "SSD", r.size, r.free, r.serial]);
+            const tableLines = table.toString().split("\n").map((l) => l.trimEnd());
+            paths = rows.map((r, i) => ({ value: r.mount, label: tableLines[i + 1] }));
+            paths.unshift({ value: "__header", label: tableLines[0] });
+          } catch {}
+          if (!paths.length) paths = [{ value: tier === "fast" ? "/mnt/ssd" : "/var/lib/primebrick", label: tier === "fast" ? "/mnt/ssd" : "/var/lib/primebrick" }];
+          const path = await selectInWindow(
+            ` Setup question · Storage ${step} of 2 `,
+            pc.bold(`Pick the ${tier} path on this node:`),
+            paths,
+            (frame) => storageTodo(frame, chosenFastSoFar),
+            (value) => storageTodo("◐", chosenFastSoFar ?? (value === "__back" ? undefined : `primebrick-${tier} (to create on ${value})`), chosenFastSoFar ? (value === "__back" ? undefined : `primebrick-${tier} (to create on ${value})`) : undefined),
+            true,
+            true,
+          );
+          if (path === "__back") continue;
+          const folder = `${path.replace(/\/$/, "")}/primebrick-storage`;
+          const lines: string[] = [];
+          let blocked = false;
+          if (existsSync(folder)) {
+            const items = readdirSync(folder);
+            if (items.length === 0) lines.push(`${pc.green("✔")}  Folder ${folder} exists and is empty. We will reuse it.`);
+            else { lines.push(`${pc.yellow("⚠")}  Folder ${folder} exists with ${items.length} item(s). We will not delete anything.`); }
+          } else lines.push(`\x1b[38;5;75m●\x1b[0m  Folder ${folder} does not exist. We will create it.`);
+          try { accessSync(existsSync(folder) ? folder : path, constants.W_OK); lines.push(`${pc.green("✔")}  Writable.`); }
+          catch { blocked = true; lines.push(`${pc.red("✘")}  Not writable. Pick another path.`); }
+          const scName = `primebrick-${tier}`;
+          if (det.storageClasses.some((s) => s.name === scName)) {
+            let provisioner = "";
+            let configuredPath = "";
+            try { provisioner = JSON.parse(execSync(`kubectl get sc ${scName} -o json`, { encoding: "utf8" })).provisioner ?? ""; } catch {}
+            try {
+              const cm = JSON.parse(execSync(`kubectl -n kube-system get cm local-path-config-${tier} -o json`, { encoding: "utf8" }));
+              configuredPath = JSON.parse(cm.data["config.json"]).nodePathMap?.[0]?.paths?.[0] ?? "";
+            } catch {}
+            if (configuredPath === folder) lines.push(`${pc.green("✔")}  StorageClass ${scName} already exists and points here. We will adopt it.`);
+            else { blocked = true; lines.push(`${pc.red("✘")}  StorageClass ${scName} already exists${configuredPath ? ` and points to ${configuredPath}` : ""}. We cannot reuse that name here.`); }
+          } else lines.push(`\x1b[38;5;75m●\x1b[0m  StorageClass ${scName} does not exist. We will create it.`);
+          const verdict = await selectInWindow(
+            ` Setup question · Storage ${step} of 2 `,
+            `${pc.bold(`Checking ${path}:`)}\n\n${lines.join("\n")}`,
+            blocked ? [] : [{ value: "use", label: `Yes, use ${path} for ${tier} storage (default)` }],
+            (frame) => storageTodo(frame, chosenFastSoFar),
+            (value) => storageTodo("◐", chosenFastSoFar ?? (value === "use" ? `primebrick-${tier} (to create on ${path})` : undefined), chosenFastSoFar ? (value === "use" ? `primebrick-${tier} (to create on ${path})` : undefined) : undefined),
+            true,
+            true,
+          );
+          if (verdict === "__back") continue;
+          return `primebrick-${tier} (to create on ${path})`;
+        }
+        const picked = await selectInWindow(
+          ` Setup question · Storage ${step} of 2 `,
+          pc.bold(`Pick the ${tier} StorageClass from the ones already on your k3s:`),
+          det.storageClasses.map((s) => ({ value: s.name, label: s.name + (s.isDefault ? " (default)" : "") })),
+          (frame) => storageTodo(frame, chosenFastSoFar),
+          (value) => storageTodo("◐", chosenFastSoFar ?? (value === "__back" ? undefined : value), chosenFastSoFar ? (value === "__back" ? undefined : value) : undefined),
+          true,
+          true,
+        );
+        if (picked === "__back") continue;
+        return picked;
+      }
+    };
+    const fastAnswer = await verify("1", "fast", fastSc, "Identified from its name.");
+    if (fastAnswer === "__back") { p.cancel("Back from Storage: not wired yet."); process.exit(1); }
+    chosenFast = fastAnswer;
+    const standardAnswer = await verify("2", "standard", defaultSc, "It is the cluster default.", chosenFast);
+    if (standardAnswer === "__back") { p.cancel("Back from Storage: not wired yet."); process.exit(1); }
+    chosenStandard = standardAnswer;
+  }
+  const storageDone = storageSection(undefined, undefined, storagePolicy === "best-practice"
+    ? `PrimeBrick best practice (${greenVal(`${chosenFast} + ${chosenStandard}`)})`
+    : `easy way (${greenVal(defaultSc ?? "docker volumes")})`);
+  const defaultStorageFor = (piece: typeof PIECES[number]) =>
+    piece.tier === "none" ? null
+    : storagePolicy === "default" ? (chosenStandard ?? "")
+    : piece.tier === "hot" ? (chosenFast ?? "primebrick-fast (to create)")
+    : (chosenStandard ?? "");
+
+  // Q3 modules, one at a time. Checks shows decided modules + current only.
+  const on = new Set<string>();
+  const byo: Record<string, Record<string, string>> = {};
+  const decided: { piece: typeof PIECES[number]; mode: "install" | "byo" | "disabled" }[] = [];
+  const storageOverride: Record<string, string> = {};
+  const moduleStorage = (piece: typeof PIECES[number]) => storageOverride[piece.id] ?? defaultStorageFor(piece);
+  const modulesSection = (current?: typeof PIECES[number]): CheckSection => ({
+    label: "Modules", state: "current",
+    children: [
+      ...decided.map((d) => d.mode === "install"
+        ? { label: d.piece.label, state: "done" as const, value: `supplied${(d.piece as any).version ? ` v${(d.piece as any).version}` : ""}`, suffix: `namespace=${greenVal(nsInfra)}${moduleStorage(d.piece) ? `, storage=${greenVal(moduleStorage(d.piece)!)}` : ""}` }
+        : d.mode === "byo" ? { label: d.piece.label, state: "done" as const, value: "your own", suffix: `host=${greenVal((byo[d.piece.id]?.["Host"] ?? byo[d.piece.id]?.["Endpoint"] ?? "") + (byo[d.piece.id]?.["Port"] ? ":" + byo[d.piece.id]["Port"] : ""))}` } : { label: d.piece.label, state: "off" as const, value: "disabled" }),
+      ...(current ? [{ label: current.label, state: "current" as const }] : []),
+    ],
+  });
+  const gate = await selectInWindow(
+    " Setup question · Modules ",
+    `${pc.bold("Do you want the small server, all-in-one full optional?")}\nAll modules installed for you, inside your k3s:\n${PIECES.map((x) => x.label).join(", ")}.`,
+    [
+      { value: "all", label: "Yes, small server all-in-one (default)" },
+      { value: "choose", label: "No, I choose my modules one by one" },
+    ],
+    (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection()]),
+    (value) => renderChecks("◐", [nsDone, storageDone, value === "all"
+      ? { label: "Modules", state: "done", summary: greenVal("small server all-in-one") }
+      : modulesSection()]),
+    true,
+    true,
+  );
+  if (gate === "__back") { p.cancel("Back from Modules: not wired yet."); process.exit(1); }
+  if (gate === "all") {
+    for (const piece of PIECES) { on.add(piece.id); decided.push({ piece, mode: "install" }); }
+  }
+  for (let i = 0; gate !== "all" && i < PIECES.length; i++) {
+    const piece = PIECES[i];
+    while (true) {
+      const sc = moduleStorage(piece);
+      const ns = nsInfra;
+      const answer = await selectInWindow(
+        ` Setup question · Modules ${i + 1} of ${PIECES.length} `,
+        `${pc.bold(`Should we install the ${piece.label} module for you?`)}\n${piece.desc}\n\nNamespace: \x1b[38;5;81m${ns}\x1b[0m${sc ? `\nStorage: \x1b[38;5;105m${sc}\x1b[0m` : ""}`,
+        piece.id === "clamav"
+          ? [
+              { value: "install", label: "Yes, install it for me (default)" },
+              { value: "disabled", label: "No, disable file scanning" },
+            ]
+          : [
+              { value: "install", label: "Yes, install it for me (default)" },
+              { value: "change-storage", label: "Change the storage" },
+              { value: "byo", label: `No, I provide my own ${(piece as any).own}` },
+            ],
+        (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]),
+        (value) => renderChecks("◐", [nsDone, storageDone, modulesSection(value === "__back" ? piece : undefined)]),
+        true,
+        true,
+      );
+      if (answer === "__back") { p.cancel("Back from Modules: not wired yet."); process.exit(1); }
+      if (answer === "change-storage") {
+        const picked = await selectInWindow(
+          ` Setup question · ${piece.label} storage `,
+          pc.bold(`Pick the ${piece.label} StorageClass from the ones already on your k3s:`),
+          [...det.storageClasses].sort((a, b) => (a.name === sc ? -1 : b.name === sc ? 1 : 0)).map((x) => ({ value: x.name, label: x.name === sc ? `${x.name} (best practice default)` : x.isDefault ? `${x.name} (k8s default)` : x.name })),
+          (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]),
+          () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
+          true,
+          true,
+        );
+        if (picked !== "__back") storageOverride[piece.id] = picked;
+        continue;
+      }
+      if (answer === "install") {
+        on.add(piece.id);
+        decided.push({ piece, mode: "install" });
+        break;
+      }
+      if (answer === "disabled") {
+        decided.push({ piece, mode: "disabled" });
+        break;
+      }
+      // BYO: fields one at a time, immediately under the answer
+      byo[piece.id] = {};
+      let backToModule = false;
+      for (let f = 0; f < piece.byoFields.length; f++) {
+        const field = piece.byoFields[f];
+        const v = await textInWindow(
+          ` Setup question · ${piece.label} ${f + 1} of ${piece.byoFields.length} `,
+          pc.bold(`Type your ${piece.label} ${field.toLowerCase()}:`),
+          field === "Port" ? String(piece.byoPort) : field.toLowerCase(),
+          (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]),
+          () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
+          { secret: /password|secret/i.test(field), hint: "Enter confirms · Esc goes back", validate: (x) => x.trim() ? undefined : "Required." },
+        );
+        if (v === "__back") { backToModule = true; break; }
+        byo[piece.id][field] = v;
+        if (piece.id === "postgres" && field === "User" && v.trim().toLowerCase() === "postgres") {
+          const warn = await selectInWindow(
+            ` Setup question · PostgreSQL user `,
+            pc.yellow("⚠ postgres is the superuser.") + "\n" + "Best practice is a dedicated PrimeBrick user with minimum privileges, for example primebrick.",
+            [
+              { value: "continue", label: "Continue with the postgres superuser (not recommended)" },
+            ],
+            (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]),
+            () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
+            true, true,
+          );
+          if (warn === "__back") { f--; continue; }
+        }
+      }
+      if (backToModule) continue;
+      const hostRaw = byo[piece.id]["Host"] ?? byo[piece.id]["Endpoint"] ?? "";
+      const host = hostRaw.replace(/^https?:\/\//, "").split(/[:/]/)[0];
+      const port = Number(byo[piece.id]["Port"] ?? piece.byoPort);
+      let sslMode = "disable";
+      if (piece.id === "postgres") {
+      sslMode = await selectInWindow(
+        ` Setup question · PostgreSQL SSL `,
+        pc.bold("How should PrimeBrick secure the connection to your PostgreSQL server?"),
+        [
+          { value: "verify-full", label: "Require SSL and verify the server certificate (best practice default)" },
+          { value: "require", label: "Require SSL without certificate verification" },
+          { value: "disable", label: "No SSL, plain connection (not recommended)" },
+        ],
+        (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]),
+        () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
+        true, true,
+      );
+      if (sslMode === "__back") continue;
+      byo[piece.id]["SslMode"] = sslMode;
+      }
+      if (piece.id === "nats") {
+        const natsSecurity = await selectInWindow(
+          ` Setup question · NATS JetStream security `,
+          pc.bold("How should PrimeBrick secure the connection to your NATS JetStream server?") + "\n" + "PrimeBrick already encrypts every message payload.",
+          [
+            { value: "none", label: "No authentication, private network (best practice default)" },
+            { value: "auth", label: "Username and password" },
+            { value: "tls-auth", label: "TLS with username and password" },
+          ],
+          (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]),
+          () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
+          true, true,
+        );
+        if (natsSecurity === "__back") continue;
+        byo[piece.id]["Security"] = natsSecurity;
+        if (natsSecurity !== "none") {
+          let authBack = false;
+          for (const field of ["User", "Password"]) {
+            const v = await textInWindow(
+              ` Setup question · NATS JetStream ${field.toLowerCase()} `,
+              pc.bold(`Type your NATS JetStream ${field.toLowerCase()}:`),
+              field.toLowerCase(),
+              (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]),
+              () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
+              { secret: field === "Password", hint: "Enter confirms · Esc goes back", validate: (x) => x.trim() ? undefined : "Required." },
+            );
+            if (v === "__back") { authBack = true; break; }
+            byo[piece.id][field] = v;
+          }
+          if (authBack) continue;
+        }
+      }
+      if (piece.id === "redis") {
+        const redisSecurity = await selectInWindow(
+          ` Setup question · Redis cache security `,
+          pc.bold("How should PrimeBrick secure the connection to your Redis cache server?") + "\n" + "PrimeBrick does not support unencrypted Redis connections.",
+          [
+            { value: "tls-password", label: "TLS with password (best practice default)" },
+            { value: "tls", label: "TLS without password (not recommended)" },
+          ],
+          (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]),
+          () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
+          true, true,
+        );
+        if (redisSecurity === "__back") continue;
+        byo[piece.id]["Security"] = redisSecurity;
+        if (redisSecurity === "tls-password") {
+          const v = await textInWindow(
+            ` Setup question · Redis cache password `,
+            pc.bold("Type your Redis cache password:"),
+            "password",
+            (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]),
+            () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
+            { secret: true, hint: "Enter confirms · Esc goes back", validate: (x) => x.trim() ? undefined : "Required." },
+          );
+          if (v === "__back") continue;
+          byo[piece.id]["Password"] = v;
+        }
+      }
+      let ok = await workingInWindow(` Setup question · ${piece.label} connection `, `Connecting to your ${piece.label} server at ${host}:${port}…`, (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]), () => tcpCheck(host, port));
+      while (!ok) {
+        const retry = await selectInWindow(
+          ` Setup question · ${piece.label} connection `,
+          pc.bold(`Could not reach your ${piece.label} server at ${host}:${port}.`) + "\n" + pc.red("Connection failed. Check the server is running and reachable, then try again."),
+          [{ value: "retry", label: "Try the connection again" }],
+          (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]),
+          () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
+          true, true,
+        );
+        if (retry === "__back") { backToModule = true; break; }
+        ok = await workingInWindow(` Setup question · ${piece.label} connection `, `Connecting to your ${piece.label} server at ${host}:${port}…`, (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]), () => tcpCheck(host, port));
+      }
+      if (backToModule) continue;
+      if (piece.id === "postgres") {
+        // Connect first, then census databases: primebrick suggested, pick existing or create new
+        let pickedDb: string | null = null;
+        while (!pickedDb) {
+          let dbs: string[] = [];
+          try {
+            const sql = new (Bun as any).SQL({ hostname: host, port, username: byo[piece.id]["User"], password: byo[piece.id]["Password"], database: "postgres", connectionTimeout: 5, tls: sslMode === "disable" ? false : sslMode === "verify-full" ? { rejectUnauthorized: true, ...(byo[piece.id]["CaCert"] ? { ca: byo[piece.id]["CaCert"] } : {}) } : { rejectUnauthorized: false } });
+            const rows = await sql`SELECT datname FROM pg_database WHERE datistemplate = false ORDER BY datname`;
+            dbs = rows.map((r: any) => r.datname);
+            await sql.close();
+          } catch (e: any) {
+            const msg = String(e?.message ?? e);
+            if (sslMode === "verify-full" && !byo[piece.id]["CaCert"] && /cert|self.signed|unable to verify|issuer/i.test(msg)) {
+              const caPath = await textInWindow(
+                ` Setup question · PostgreSQL CA certificate `,
+                pc.bold("The server certificate is not trusted by the system store.") + "\n" + "We need the certificate authority (CA) certificate. Type the path to the CA PEM file on this node:",
+                "/path/to/ca.pem",
+                (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]),
+                () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
+                { hint: "Enter confirms · Esc goes back", validate: (x) => { try { return readFileSync(x.trim(), "utf8").includes("BEGIN CERTIFICATE") ? undefined : "That file does not contain a PEM certificate."; } catch { return "Cannot read that file."; } } },
+              );
+              if (caPath === "__back") { backToModule = true; break; }
+              byo[piece.id]["CaCert"] = readFileSync(caPath.trim(), "utf8");
+              continue;
+            }
+            const retry = await selectInWindow(
+              ` Setup question · PostgreSQL database `,
+              pc.bold(`Could not connect to your PostgreSQL server at ${host}:${port}.`) + "\n" + pc.red(String(e?.message ?? e).slice(0, 120)),
+              [{ value: "retry", label: "Try the connection again" }],
+              (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]),
+              () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
+              true, true,
+            );
+            if (retry === "__back") { backToModule = true; break; }
+            continue;
+          }
+          const opts = [
+            ...(dbs.includes("primebrick")
+              ? [{ value: "primebrick", label: "primebrick (best practice default)" }]
+              : [{ value: "__create_primebrick", label: "Create primebrick (best practice default)" }]),
+            ...dbs.filter((d) => d !== "primebrick").map((d) => ({ value: d, label: d })),
+            { value: "__create", label: "Create a new database" },
+          ];
+          const pick = await selectInWindow(
+            ` Setup question · PostgreSQL database `,
+            pc.bold("Pick the database PrimeBrick will use on your PostgreSQL server:"),
+            opts,
+            (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]),
+            () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
+            true, true,
+          );
+          if (pick === "__back") { backToModule = true; break; }
+          if (pick === "__create" || pick === "__create_primebrick") {
+            if (pick === "__create_primebrick") { byo[piece.id]["Database"] = "primebrick"; byo[piece.id]["CreateDatabase"] = "true"; pickedDb = "primebrick"; break; }
+            const name = await textInWindow(
+              ` Setup question · PostgreSQL database `,
+              pc.bold("Type the new database name:"),
+              "primebrick",
+              (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]),
+              () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
+              { hint: "Lowercase letters, numbers and underscores · Enter confirms · Esc goes back", validate: (x) => /^[a-z_][a-z0-9_]*$/.test(x.trim()) ? undefined : "Not a valid database name." },
+            );
+            if (name === "__back") continue;
+            byo[piece.id]["Database"] = name; byo[piece.id]["CreateDatabase"] = "true"; pickedDb = name; break;
+          }
+          byo[piece.id]["Database"] = pick; pickedDb = pick;
+        }
+        if (backToModule) continue;
+      }
+      decided.push({ piece, mode: "byo" });
+      break;
+    }
+  }
+
+  // Storage assignment: policy defaults per piece tier; per-piece override lives in INFRA step
   const storage: Record<string, string> = {};
   if (det.engine !== "docker") {
-    const q3 = await p.select({
-      message: "Storage for INFRA volumes",
-      options: [
-        { value: "tiers", label: `Use detected tiers (${tiersLabel})` },
-        { value: "default", label: `Use default storage (${defaultSc})` },
-        { value: "options", label: "Show me the options" },
-      ],
-      initialValue: "tiers",
-    });
-    if (p.isCancel(q3)) { p.cancel("Survey aborted. Nothing saved, nothing changed."); process.exit(1); }
     for (const piece of PIECES) {
-      if (!on.has(piece.id) || piece.id === "clamav") continue;
-      if (q3 === "tiers") storage[piece.id] = piece.id === "casdoor" ? (defaultSc ?? "") : (fastSc ?? defaultSc ?? "");
-      else if (q3 === "default") storage[piece.id] = defaultSc ?? "";
-      else {
-        const v = await p.select({
-          message: `${piece.label} storage:`,
-          options: det.storageClasses.map((s) => ({ value: s.name, label: s.name + (s.isDefault ? " (default)" : "") })),
-          initialValue: fastSc ?? defaultSc,
-        });
-        if (p.isCancel(v)) { p.cancel("Survey aborted."); process.exit(1); }
-        storage[piece.id] = v as string;
-      }
+      if (!on.has(piece.id) || piece.tier === "none") continue;
+      storage[piece.id] = moduleStorage(piece) ?? "";
     }
-    p.log.success(`Storage: ${q3 === "tiers" ? `detected tiers (${tiersLabel})` : q3 === "default" ? `default storage (${defaultSc})` : "per piece"}`);
   }
   p.log.success("Credentials: generated, stored as cluster Secrets");
 
