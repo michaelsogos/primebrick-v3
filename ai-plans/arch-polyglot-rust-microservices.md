@@ -2198,3 +2198,14 @@ Censimento completo: sì.
 - INCIDENTE ripetuto ledgered: il pipe esterno con tail ha annullato il keepalive UNA
   SECONDA VOLTA nonostante la lezione ledgered al turno 5 — la regola ora e': nessun
   pipe esterno mai sulle esecuzioni da registrare, il filtro si fa dentro il container.
+
+### 2026-12-26 (turno 8) — RS-W-ERR.1 CLOSED in develop — 35 superfici rust
+
+Chain sdk-rs 6/6 verde (fix clippy: len_zero x3 + too_many_arguments allow col precedente
+rpc_router — mirror of reference signature). Misura finale 26/26 sui byte committati.
+Closeout con disciplina fetch-before-closeout PAGATA: develop fabric-spec era avanzata
+di 5 commit (py-lane write-modes fixture repair) — integrate nella feature eseguito,
+merge pulito per file disgiunti, matrice ri-verificata byte-coerente, finish pulito.
+Entrambi i repo mergiati in develop, branch chiusi locali e remoti, un repo per comando
+di closeout (la lezione del turno RS-W35 applicata). Commit tutti senza quiet flag,
+evidenza completa nei log hook.
