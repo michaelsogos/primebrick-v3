@@ -1671,3 +1671,57 @@ pinna e' il contratto — la prova browser pinnata e' la prova del 9.
 - Il branch workspace feature/compliance-lane RESTA APERTO per design:
   e' la casa ledger persistente della lane (dottrina lane-isolation
   2026-12-23), non una feature da chiudere.
+
+## MANDATE — brand identity template authoring (ratifica verbatim utente 2026-12-26 sera, NON OPZIONALE)
+
+> "segnati nel piano da qualche parte alla fine di tutto, ma da fare, non è
+> optionale! che facciamo authoring del template in con la nostra brand
+> identity di partenza ! bello il PDF GDPR , ma possiamo farlo meglio !"
+
+- **Cosa**: authoring dei template documentali (Typst) con la brand identity
+  Primebrick di partenza — layout, tipografia, colori, logo. Il PDF GDPR
+  attuale è funzionale ma neutro: va elevato a qualità brand.
+- **Quando**: alla fine di tutto (dopo la campagna document-generation),
+  ma NON è opzionale — è un deliverable ratificato.
+- **Scope**: tutti i template documentali di piattaforma (GDPR registry,
+  VPAT quando entra in Blaise, futuri documenti compliance-class).
+
+## P7-TIC round 2 — scan source: ricerca web 2025 + reframe (2026-12-26 sera)
+
+Critica utente verbatim: "ma anche bedivere va down. stai abusando dei docker a
+cazzum! esiste un modo migliore di farlo? altre lib fanno meglio? ci sono altre
+tecniche di qualità elevata in giro? […] mi sta bene tutto, ma non mi convince
+il microservizio stupido."
+
+**Reframe fondamentale (ricerca-verificato)**: la conformità accessibilità è
+proprietà del BUILD/della versione di codice, NON dello stato runtime della
+flotta — diversamente dalle anomalie security (eventi runtime). Conseguenza:
+lo scanner NON appartiene alla flotta in nessuna forma — né microservizio
+dedicato né browser embedded nei brick.
+
+**Evidenze web (ultimo anno)**:
+- Pratica mainstream 2025: scansione dentro le suite E2E esistenti
+  (playwright/cypress), browser effimero nel runner CI o nella macchina dev,
+  MAI infrastruttura permanente. Fonte: mironsoft.de CI-pipeline guide,
+  rishikc.com ci-integration, Slack engineering blog — scansione dopo
+  interazioni reali, in contesto autenticato, dopo che il contenuto dinamico
+  si è stabilizzato. Il crawl di route non-autenticate è anti-pattern noto.
+- Copertura macchina reale ~1/3 delle violazioni WCAG (fonte: Deque stessa) —
+  il layer manuale/assistive-tech resta authored per natura dello standard.
+- axe-core resta lo standard industriale (Lighthouse/WAVE ci si appoggiano);
+  IBM Equal Access copre più criteri WCAG in comparazione accademica
+  (ceur-ws.org/Vol-3776/paper05) — complemento possibile, mai sostituto
+  necessario.
+- CONTESTO LEGALE NUOVO: European Accessibility Act in enforcement dal
+  28 giugno 2025 — i clienti B2B nella catena procurement EU RICHIEDONO il
+  VPAT ai fornitori (levelaccess.com EAA-B2B). EN 301 549 v4.1.0 draft
+  2025-11 adotta WCAG 2.2. Il VPAT non è più nice-to-have: è requisito di
+  vendita. Alza la posta sulla veridicità del pipeline.
+
+**Direzione design emersa**: lo scanner è CODICE DI TEST nella machinery E2E
+esistente (attore di misura autenticato, fleet dev production-shaped, browser
+playwright effimero già presente) — zero infrastruttura nuova di qualsiasi
+tipo. La piattaforma INGESTS l'artefatto di misura (deposit API bedivere,
+precedente machine-door security) → templating Typst in Blaise → custodia
+archivio. Emissione esterna / consumo interno: la stessa dottrina del
+confine SIEM ratificata per le anomalie (R-D6), qui in ingresso.
