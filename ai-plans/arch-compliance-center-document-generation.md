@@ -1725,3 +1725,42 @@ tipo. La piattaforma INGESTS l'artefatto di misura (deposit API bedivere,
 precedente machine-door security) → templating Typst in Blaise → custodia
 archivio. Emissione esterna / consumo interno: la stessa dottrina del
 confine SIEM ratificata per le anomalie (R-D6), qui in ingresso.
+
+## P7 — DESIGN RATIFICATO (2026-12-26 sera) — pipeline viva VPAT
+
+Ratifiche utente registrate in DECISIONS.md (due righe 2026-12-26: pipeline
+viva scanner=test-code + coverage census veritiero). Verbatim coverage:
+"deve stare in piedi, dobbiamo avere il census della coverage, dire siamo
+compliant 100% su queste 3 pagine e non ne hai testate 100".
+
+**Architettura ratificata**:
+1. Scanner = suite nella machinery E2E esistente — browser playwright
+   effimero, attore di misura autenticato, flotta dev production-shaped.
+   ZERO infrastruttura nuova: niente container scanner, niente browser nei
+   brick. La misura vive nel ciclo di verifica del codice (proprietà del
+   build, non del runtime — reframe ricerca 2025 ledgered sopra).
+2. Coverage census veritiero OBBLIGATORIO: denominatore = inventario reale
+   pagine = host routes (census filesystem fe-v3 src/routes — misurato oggi:
+   33 +page.svelte) + module remote routes (federation nav declarations —
+   verificato: ModuleNavDeclaration porta nav[].href + routes[] espliciti,
+   es. bedivere/src/nav-declaration.ts:22-33). Claim scoped alle pagine
+   testate; superficie non testata dichiarata NON TESTATA, mai implicita.
+   Pagine parametriche ([id], [...path]) — risoluzione istanze da chiudere
+   in TIC dettagli.
+3. Scan JSON → deposit intake autenticato bedivere (precedente machine-door
+   security intake) → templating Typst in Blaise (vpatchain pdfmake nel
+   docs-repo muore come sorgente del documento prodotto) → custodia archivio
+   compliance P6, document_kind='vpat', scaricabile dalla pagina conformità.
+4. Layer manuale (criteri non machine-misurabili, ~2/3 per Deque): input
+   authored versionato — shape da chiudere in TIC.
+5. Contesto legale ledgered: EAA enforcement 2025-06-28 — VPAT = requisito
+   procurement B2B EU, EN 301 549 v4.1.0 draft adotta WCAG 2.2.
+
+**Coordinamento per iscritto**: feature-accessibility-conformance.md possiede
+remediation violazioni + copertura criteri; questa campagna possiede la
+pipeline documentale. Link vicendevole, nessuna sovrapposizione.
+
+**TIC dettagli da chiudere prima della spec**: (a) shape deposit intake API;
+(b) census route parametriche e istanze; (c) struttura template VPAT Typst
+(WCAG 2.2 SC table, conformance levels, authored rows merge); (d) dove vive
+la scan suite (fe-v3 e2e vs workspace harness); (e) trigger/cadence wiring.
