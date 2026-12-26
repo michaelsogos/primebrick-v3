@@ -1377,3 +1377,22 @@ RED onesto — tutti i milestone falliscono perché il PRODOTTO manca il machine
 - M7 RED: `column "document_class" of relation "document_templates" does not exist`
 
 Setup beforeAll VERDE: attori efimeri mint+login OK, generazione registro reale done — la pipeline esistente regge, il RED è solo custody/superficie. Implementazione sbloccata.
+
+---
+
+## P6 — IMPLEMENTAZIONE CORE SCRITTA, DEPLOY TOPOLOGY APERTO (2026-12-26 sera)
+
+**Implementazione committata e pushata** (mai verificata — onestà di ledger):
+- sdk `feature/bedivere-custody-permissions`: permessi read-set compliance_artifact + service_registry_ref — read-only by design, nessun write grant esistente perché nessuna write route umana esiste
+- us-v3 `feature/p6-conformity-custody` (commit 63010d5): bedivere — compliance_artifact entity + intake custody.deposit (integrità sha256 verificata all'intake, riga scritta solo post-deposito riuscito) + download action (integrità ri-verificata al serve) + proiezione registry + avalon bytepath client + 2 patch db; blaise — document_class/custody_state colonne + custody-publisher (cap 700KB loud) + hook worker fire-and-forget + sidecar template esteso + gdpr-registry dichiarato compliance + probe harness M6
+
+**Falsificazione empirica importante (R9 — il frame muore, il fatto resta)**: il ledger precedente dichiarava il checkout macchina us-v3 "orfano inerte". MISURATO FALSO oggi: la punta è `efe5999 Merge feature/wuqcomp1-uqcomp-spec` — la py-lane ci sta attivamente mergiando lavoro (py-boilerplate test 335 righe non in develop). Il checkout macchina è un integration point vivo di lane terze — la migrazione a develop-neutro ledgered come residuo NON è eseguibile senza distruggere lavoro altrui. Il percorso deploy per la compliance lane è quindi l'OVERLAY PATTERN della security lane (mount del worktree di lane sopra il path macchina dentro il container), mai la migrazione.
+
+**Deploy topology — il piano per il prossimo turno**:
+1. blaise: ricreare primebrick-blaise-dev con mount overlay `_lanes/compliance/primebrick-us-v3/blaise` → `/mnt/host/d/git/primebrick/primebrick-us-v3/blaise` (blaise è territorio compliance — ricreazione nei diritti della lane; verificato: nessun altro overlay su blaise)
+2. bedivere: container security lane INTOCCABILE (pipeline anomaly live-fire misurata attiva — log 2026-12-26T00:17 con report BRUTEFORCE/SPRAYING processati). Spawn proprio `primebrick-bedivere-compliance-dev` con stesso overlay pattern: custody.deposit deterministico (solo la mia istanza lo sottoscrive — queue per-subject); anomaly.report mai toccato dalla mia istanza (non lo sottoscrive affatto); HTTP multi-istanza da misurare empiricamente — la security_anomaly entity API è identica in entrambe (develop la porta già), quindi il routing verso la mia istanza è trasparente-addittivo per chiunque
+3. firma manifest db-meta entrambi i servizi (dev-micha key, procedura P5 ledgered) + boot-apply patch
+4. typecheck in-container post-overlay (la lane worktree non ha node_modules — la risoluzione deps funziona SOLO attraverso il path-macchina overlay, per costruzione del trucco)
+5. spec GREEN + prova del 9 browser
+
+**Compile mai verificata** — bun build probe fallisce nella lane per assenza node_modules (atteso per costruzione overlay): la prima verifica reale è il boot overlay. Errori emergeranno loud nei log container.
