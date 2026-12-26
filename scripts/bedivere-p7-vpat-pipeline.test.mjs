@@ -46,7 +46,10 @@ const SCAN_SCRIPT = join(FE_REPO, 'scripts', 'vpat-scan.mjs');
 const SCAN_OUT = join(tmpdir(), `p7-vpat-scan-${process.pid}.json`);
 
 const SCAN_DEPOSIT_PATH = '/svc/bedivere/api/v1/actions/compliance_vpat_scan_deposit';
-const DEPOSIT_PERMISSION = 'bedivere.compliance_artifact.create';
+// Category-2 service-action verb (ratificato 2026-12-26): il deposito è una
+// ACTION della machina di misura, mai un create umano sulla riga di custodia —
+// precedenti herald.send.email / avalon.upload.
+const DEPOSIT_PERMISSION = 'bedivere.deposit_scan';
 
 const psql = (sql) =>
   execSync(`docker exec -i primebrick-postgres-18 psql -U primebrick -d primebrick -qAt -c "${sql.replace(/"/g, '\\"')}"`, { encoding: 'utf8' }).trim();
@@ -187,10 +190,15 @@ test('M2 — intake gate: 401 senza auth, 403 senza grant, 2xx col grant', async
 });
 
 test('M3 — render+custodia automatica: artifact VPAT in archivio', async () => {
+  // Correlazione per-attore, MAI per-recency: l'operatore è minted fresco a
+  // ogni run, quindi una riga col suo requester_user_uuid è DI QUESTO run —
+  // la lezione del primo giro (2026-12-26): query per-recency passavano
+  // vacuamente sull'artifact dello smoke manuale stantio. Falso verde = bug
+  // della spec, non del prodotto.
   const row = await waitFor(
-    'artifact vpat in compliance_artifact',
+    'artifact vpat in compliance_artifact per QUESTO attore',
     () => {
-      const r = psql(`select uuid || '|' || coalesce(bytes::text,'') || '|' || coalesce(document_class,'') || '|' || coalesce(template_code,'') from bedivere.compliance_artifacts where template_code = 'vpat' order by generated_at desc limit 1`);
+      const r = psql(`select uuid || '|' || coalesce(bytes::text,'') || '|' || coalesce(document_class,'') || '|' || coalesce(template_code,'') from bedivere.compliance_artifacts where template_code = 'vpat' and requester_user_uuid = '${state.op.uuid}' order by generated_at desc limit 1`);
       return r.length > 5 ? r : null;
     },
     420000,
@@ -219,7 +227,8 @@ test('M4 — download byte-exact del PDF VPAT', async () => {
 
 test('M5 — la verità coverage entra nella generazione', () => {
   assert.ok(state.scan, 'scan dal setup');
-  const row = psql(`select gr.payload::text from blaise.generation_requests gr join blaise.document_templates dt on dt.uuid = gr.template_uuid where dt.code = 'vpat' order by gr.created_at desc limit 1`);
+  // Stessa correlazione per-attore di M3 — la riga deve essere di QUESTO run.
+  const row = psql(`select gr.payload::text from blaise.generation_requests gr join blaise.document_templates dt on dt.uuid = gr.template_uuid where dt.code = 'vpat' and gr.requester_user_uuid = '${state.op.uuid}' order by gr.created_at desc limit 1`);
   assert.ok(row.length > 50, 'generation request vpat persistita');
   const payload = JSON.parse(row);
   const scanInPayload = payload.scan ?? payload;

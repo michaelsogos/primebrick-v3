@@ -1838,3 +1838,30 @@ Prima corsa `vpat-scan.mjs` contro flotta dev reale: **26/33 pagine host testate
 2. rotte parametriche: le righe lista sono click-handler non href — risoluzione a tre meccanismi (harvest → entity-probe derivata dal segmento → untested-with-reason);
 3. wildcard: istanza rappresentativa = prefix root (`/docs` per `docs/[...path]`).
 Derivazione conformance via tag axe `wcag<sc>` verificata live: `1.4.3 partially_supports` con macchina `color-contrast` — la mappatura axe-native funziona, la hand-table legacy (17/87) è superata.
+
+### P7 implementation ledger (2026-12-26 sera/notte)
+
+Implementazione completata e INTEGRATION-SMOKE VERIFICATA end-to-end prima del GREEN formale:
+- deposito scan reale (309KB, 27/33 pagine) → 202 accepted → generation done → artifact `vpat-2026-12-26.pdf` 149.017 bytes in custodia archivio — la pipeline intera funziona.
+- Prova visiva del PDF: coverage census 27/33 in prima pagina, bold "conformance statements apply to the 27 tested pages only", righe untested CON MOTIVO ("parameterized route — no instance link harvested, entity probe found no rows"), `/docs` risolto via wildcard-prefix, tabelle WCAG A/AA con stati veritieri (Not Evaluated manuali, Supports verde con regole macchina citate). Il documento regge.
+
+Bug/lacune trovate e corrette in implementazione (tutto ledgered per R8):
+1. ext-json decodifica interi wire come bigint — z.literal(1) e z.number().int() fallivano a intake; schema rilassato a union/intish + arithmetic normalizzata Number(); size check migrato a extJsonStringify (JSON.stringify esplode su bigint).
+2. gitflow guard ha bloccato commit diretti su develop (worktree tornate su develop dopo finish P6) — branch feature/p7-vpat-pipeline creati in sdk+us-v3, fe su feature/p7-vpat-scan. IL GUARD HA FATTO ESATTAMENTE IL SUO LAVORO.
+3. mintEphemeralUserActor è il NON-admin (nome ingannevole) — la spec usa mintEphemeralAdminActor: il census nav /api/v1/modules è access-filtered per access.* wildcard che vivono nel ruolo administrators (is_admin non eredita nulla — test-role non vede nulla, misurato: 0/19 moduli con nav).
+4. Scan actor = deposit actor = identità di misura dichiarata — credenziali passate allo scan subprocess.
+5. generation_requests non ha template_code — join document_templates per M5.
+6. fe lane worktree creata (feature/p7-vpat-scan) — scan suite MAI nel checkout macchina; node_modules via junction locale (store pnpm condiviso primebrick-workspace — symlink relativi ../../primebrick-workspace/node_modules/.pnpm — richiesta junction anche in _lanes/compliance/primebrick-workspace; infrastruttura dev-locale non committata).
+7. --routes-root flag: il census misura l'albero SERVITO (checkout macchina in dev), default il proprio repo (produzione).
+8. template-sync widening: assembly opzionale nel sidecar quando presente solo document_class (vpat non consuma federation).
+9. Bedivere intake cap 600KB scan serialized — 413 LOUD mai troncamento.
+
+### P7 primo GREEN attempt (2026-12-26 notte) — 3/5, lezioni misurate
+
+Primo run spec completo (631s): M1 PASS (census admin 128 pagine — il census nav access-filtered ora misura il prodotto pieno), M3/M4 PASS ma VACUI, M2 FAIL 413, M5 FAIL 33!==128. Tre difetti veri trovati dalla misura:
+
+1. SCAN OVERSIZE reale: scan admin 694KB > cap 600KB. Causa: rule_tags (metadato engine-identico, ~80% del payload) ripetuto per pagina. Fix scanner: hoisting a scan-level rule_metadata union — deduplicazione pura, zero perdita informazione. passing_rules per-pagina RESTANO (evidenza per-pagina della derivazione — mai droppata).
+2. Permission costante spec SBAGLIATA: era bedivere.compliance_artifact.create — la ratifica è bedivere.deposit_scan (Category-2 service action). Il primo giro non l'ha mai misurato perché il 413 sparava prima.
+3. CORRELAZIONE VACUA M3/M4/M5 — il difetto più grave, della spec non del prodotto: query per-recency passavano sull'artifact dello smoke manuale (33 pagine) mentre lo scan del run era 128 — M5 ha smascherato il disallineamento. Falso verde strutturale. Fix: correlazione per requester_user_uuid dell'attore efimero minted-fresco — una riga col suo uuid è dimostrabilmente DI QUESTO run. Verificato empiricamente: artifact e generation_requests portano entrambi user_profiles.uuid del richiedente.
+
+Nota topology: generation_requests ha 143 righe persistenti (non una queue consumata) — la correlazione per attore resta valida nel tempo.
