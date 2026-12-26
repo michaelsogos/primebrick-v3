@@ -9701,3 +9701,189 @@ banale, lezioni registrate permanentemente:
    iana-pair-validation 5/8 (validazione coppia instant/zone assente —
    divergenza genuina di capability, NON crash), cache-runtime 0/8,
    schema-ddl-generation 0/8. Prossime wave candidate.
+
+---
+
+## W-REFJOIN — ref-display-joins: display join di dominio @Ref (wave design, 2026-12-26)
+
+### Il contratto (ricevute TIC, mai memoria)
+
+**Superficie oracolo** `golden/ref-display-joins/vectors.json` — 7 casi, tutti
+misurati rossi python oggi (0/7). Entita' fixture: `ref_orders` con tre colonne
+ref (`customer_uuid` → target registrato template composto, `carrier_uuid` →
+target registrato token singolo, `ghost_uuid` → nome mai registrato); target
+`ref_customers` (ragione_sociale+codice) e `ref_carriers` (label).
+
+**Semantica reference** (ricevute file:linea):
+- `@Ref("ref_customer")` — fatto authoring sulla colonna, porta il NOME api
+  servito del target (entity-registry.ts:1-25). Python: `ref_entity` ESISTE
+  GIA' su Column/ColumnSpec/authoring + emissione wire (censimento: entity.py:52,
+  authoring.py:153,590) — zero lavoro di rappresentazione.
+- Registry processo-globale nome→(entity, display template)
+  (entity-registry.ts:28-63): registrazione autocostruita in makeEntityService
+  (entity-service.ts:793) + sink route-decl registerRefDisplay alimentato da
+  makeServiceRoutes con resolveDisplayTemplate(meta) PRIMA di ogni svc build
+  (service-routes.ts:313). Merge: il display nuovo non-null sovrascrive,
+  mai downgrade a null.
+- `resolveDisplayTemplate` = `meta.display_name ?? "${"+display_field+"}"`
+  (core entity-meta.ts:1317). Python sdk entity_router.py:92 GIA' lo implementa
+  identico per il meta servito — manca solo l'alimentazione del registry.
+- Join SQL per colonna ref risolta: LEFT JOIN target ON uid = colonna,
+  alias `ref_<col>`, proiezione `<col>_name` =
+  `COALESCE(renderDisplayTemplate(...), <col>::text)` (query-builder.ts:195-211)
+  — orfano → uuid raw come testo, mai nome sbagliato, mai errore.
+- renderDisplayTemplate (display-template.ts): token `${key}` validati a
+  render-time (ValidationError se non colonna del target); NULL-token →
+  segmento vuoto via COALESCE(ref,''); espressione NULL solo se OGNI token
+  NULL (CASE WHEN COALESCE(guards...) IS NULL THEN NULL); template a token
+  singolo esatto `"${k}"` → bare ref, NULL propaga senza CASE.
+- Risoluzione PER-REQUEST, mai frozen a costruzione (entity-service.ts:1121
+  commento + chiamate joinsFor() a 1400/1542/1757): target che si registra
+  dopo viene raccolto.
+- Skip rules: colonne audit/deletable/clone mai trattate come domain ref;
+  target non registrato o senza display → skip totale (nessuna join, nessuna
+  chiave `_name` — degradazione onesta, il uuid raw resta); segregazione
+  schema: solo stesso schema o shared tables; uid target = colonna propertyKey
+  "uuid" o isUnique.
+- Template che referenzia colonne SECURED del target: la join SQL e'
+  impossibile (ciphertext non renderizzabile) → la proiezione e' composta
+  APP-SIDE (entity-service.ts:1255-1315): batch fetch IN-query per superficie
+  per pagina, deleted inclusi, decrypt al bordo, materializeDisplayTemplate
+  in memoria, fallback raw key su miss. piece-5 ratificato.
+- Sort/search integration: sort_key su colonna ref ordina sull'alias
+  `<col>_name` proiettato; la search risolve l'espressione joinata
+  COALESCE'd (stessa machinery degli attori, gia' presente python per
+  created_by/updated_by).
+
+### Censimento python (stato reale, verificato)
+
+ESISTE: `ref_entity` end-to-end authoring+wire; actor pin machinery completa
+(created_by_name/_ref_entity/_ref_key con join user + risoluzione service);
+search/sort integration per chiavi attore; FLE decrypt edge
+(_decrypt_secured_rows + open_rows_secured_in_place); resolve_display_template
+nel sdk per il meta servito; entity_api_name param (usato solo per eventi).
+
+MANCA (la wave): registry modulo; hook registrazione in costruttore;
+display param; display_template port (render SQL + materialize + keys);
+domain ref joins in _list_shape per-request; proiezione COALESCE;
+integrazione sort/search per colonne ref; composizione app-side secured;
+sink registerRefDisplay nella composizione brick.
+
+### Design della wave
+
+1. **core-py**: niente — il template rendering e' dal-domain (come TS: vive in
+   dal/query). Zero tocchi core.
+2. **dal-py `display_template.py`** — port byte-exact delle tre funzioni.
+   ValidationError dal errori python esistenti.
+3. **dal-py `entity_registry.py`** — mirror entity-registry.ts: mappa globale
+   modulo, entity_api_name(derivazione da entity_class string:
+   strip suffix "Entity", camel→snake), register/lookup con merge rule.
+4. **dal-py EntityService**: parametro `display` su constructor/factory;
+   autoregistrazione in __init__; `_ref_display_joins()` per-request mirror di
+   refDisplayJoinsFor con skip rules + segregazione schema + uid resolution +
+   analisi secured; inserimento join+proiezioni in _list_shape; sort/search
+   integration mirror; composizione app-side secured in list/get post-fetch
+   (batch IN-query + decrypt + materialize, fallback raw key).
+5. **sdk-py**: sink register-ref-display nella composizione service_routes —
+   al boot, per ogni entita' dichiarata, resolve_display_template(meta) nel
+   registry prima della costruzione lazy dei svc.
+6. **Boilerplate dimostrazione end-user** (pattern stabilito): entita' target
+   dimostrativa + colonna ref su test_items + patch firmata + template display
+   nel meta — la prova del 9 misura il `<col>_name` sul filo HTTP reale.
+7. **Testee repair**: costruzione target-first mirror del fixture TS (customer
+   con display composto, carrier token singolo, ordine dopo) + riproiezione
+   bigint semantica gia' presente — la misura diventa onesta sul nuovo
+   comportamento.
+
+### Ordine esecutivo (TOC = trascrizione)
+
+spec RED end-user → implementazione dal-py (template+registry+joins) → GREEN →
+app-side secured → sdk sink → regressions → consegna governata → tribunali
+(testee repair) → prova del 9 brick → ledger → matrice.
+
+### Scope boundary ledgered (fuori wave, onesto)
+
+- Clone self-join `cloned_from_name` (superficie clone-lineage separata —
+  python non ha ancora il piano read clone): la registrazione del display
+  proprio serve i referrer esterni, il self-join resta alla wave clone.
+- `displayJoins:false` escape hatch (opzione read reference): non misurata,
+  arriva col primo consumatore.
+
+### W-REFJOIN — CHIUSA (2026-12-26): ref-display-joins byte-exact 0/7 → 7/7, prova del 9 12/12, matrice verde
+
+**CONSEGNATO** — dal-py `55647cf` (implementazione), us-v3 `d31186a` (spec) +
+`259ef2a` (dimostrazione), fabric-spec `9cb4c65` (testee repair) + `7d1f953`
+(matrice). La superficie ref-display-joins python torna "+" nella matrice —
+diff esattamente di una cella, nient'altro si e' mosso.
+
+**MISURE** (tutto in container, mai host):
+- spec end-user brick: RED genuino pre-implementazione (`TypeError:
+  make_entity_service() got an unexpected keyword argument 'display'`) →
+  GREEN **13/13** post-implementazione;
+- regressioni intatte: brick **175/175**, dal-py **120/120**;
+- tribunale byte-exact post-merge: **7/7 PASS** (era 0/7) — composite
+  rendering, token singolo, null-ref null, orphan raw-uuid fallback,
+  partial-null empty segment, unregistered niente-chiave, multi-ref stessa
+  riga; write-path 10/10, sequence-runtime 9/9, write-modes 13/13 intatti;
+- prova del 9 sul brick deployato: **12/12 sul filo firmato di produzione**
+  — customer Rossi/Bianchi creati via HTTP, item linked/null/orphan/partial
+  creati via HTTP, list e get proiettano `customer_uuid_name` esattamente
+  come l'oracolo: "Rossi SRL (C-100)", null, uuid raw, "Bianchi SPA ()";
+  verita' fisica indipendente dentro postgres: ZERO colonne `_name` at-rest
+  — la proiezione e' SQL read-time, mai persistita; gli orphan uuid sono
+  fisicamente presenti e puntano nel vuoto (degradazione onesta strutturale).
+
+**ANATOMIA del port** (mirror reference, ricevute nel design):
+- dal-py `display_template.py` NUOVO — renderer/materiale/key-extraction
+  byte-exact; `entity_registry.py` NUOVO — mappa processo-globale con merge
+  rule mai-downgrade; `entity_service.py` — parametro display, autoregistro,
+  `_resolve_ref_display_shape` per-request, join+proiezioni in `_list_shape`,
+  sort/search integration, composizione app-side secured post-decrypt.
+- Registrazione una-tantum sotto il nome servito esplicito
+  (entity_api_name) — semplificazione ledgered: il sink route-decl alimenta
+  PRIMA di ogni build lazy, il merge rule rende l'autoregistrazione del
+  servizio inerte (mai downgrade).
+- sdk-py sink gia' esistente (service_routes.py) — il wave non l'ha toccato:
+  il callable register_ref_display mancava solo nei facade brick.
+- Brick dimostrativo: test_customers (target, template composto
+  "${ragione_sociale} (${codice})" dichiarato UNA volta nel served meta —
+  due piani alimentati: FE labels + ref-join registry), customer_uuid su
+  test_items, patch firmata 20261226000000, sink register_ref_display su
+  entrambi i service facade.
+
+**INCIDENTI E LEZIONI di wave**:
+1. **Docker Desktop wedge sul restart del brick** — `docker restart` si e'
+   impigliato in containerd: `docker ps` muto, inspect appeso, ma
+   `docker info` vivo (35 container running). Diagnosi: wedge per-container,
+   non daemon-wide. Sblocco chirurgico: kill dei client docker.exe impigliati
+   + `docker kill` del container (andato a buon fine) — il task si e'
+   risolto, daemon tornato sano SENZA restart di Docker Desktop (i 35
+   container degli altri lane mai toccati). Lezione: prima del restart
+   invasivo, kill mirato del task impigliato.
+2. **Mesh sync skipped al boot** — il reboot post-wedge ha corso il sync
+   prima che redis fosse raggiungibile: custody FLE mai sigillata, list 500
+   FleCustodyUnsealedError mentre get funzionava (la proiezione non tocca i
+   secured del target non-FLE). Il sync e' best-effort per design — un
+   restart con redis su ha chiuso. Lezione: dopo un caos infrastrutturale,
+   verificare `[fle] mesh sync resolved` nei log prima di misurare.
+3. **with_column_constraints fail-closed ha intercettato il nullable
+   riaffermato nel meta** — enforcement by design: la classe entita' e' la
+   fonte, il meta authored non ripete i fatti derivati. Boot crashloop
+   onesto, fix in una riga.
+4. **Filo della sonda**: create busta `{entity: {...}}`, list GET con query
+   bracket, firma HMAC mesh con sensitive headers x-user sealed — la
+   produzione esatta. La sonda vive in temp host come scratch di authoring,
+   esecuzione dentro il container via stdin-pipe, mai persistita.
+5. **Report tribunale nel path canonico** `harness/out/compliance/` — la
+   prima corsa ha scritto nella dir madre e l'emissione (che legge solo
+   compliance/) non si e' mossa: diff vuoto scoperto e corretto. Lezione:
+   verificare sempre il diff post-emissione — un'emissione muta e' un
+   segnale di stop, mai un dettaglio.
+6. Byte-parity shape tests: aggiornati con disclosure comments per wave
+   (pattern stabilito) — customer_uuid entra in inventory/domain/registry.
+
+**DEBITO aperto** (onesto, non bloccante): i seed della prova del 9 restano
+nel database dev (rdjoin-* + clienti Rossi/Bianchi duplicati per i due run)
+— sporcizia dimostrativa nel db di sviluppo condiviso, ripulibile con una
+delete fisica se mai servisse. NON scope conseguito: clone self-join,
+displayJoins:false, rendering FE — boundary invariata dal design.
