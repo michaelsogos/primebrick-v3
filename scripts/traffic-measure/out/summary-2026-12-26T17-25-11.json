@@ -1,0 +1,113 @@
+{
+  "run": "2026-12-26T17-25-11",
+  "profile": "human",
+  "totals": {
+    "all_events": 12626,
+    "api_requests": 453,
+    "scenarios": {
+      "s0_boot_login": 107,
+      "s1_list_navigation": 138,
+      "s3_search_typeahead": 2,
+      "s4_detail_edit_save": 20,
+      "s5_bulk_export_all": 139,
+      "s7_poweruser_nav": 47
+    }
+  },
+  "peak_windows": {
+    "10s": {
+      "count": 241,
+      "per_sec": 24.1
+    },
+    "60s": {
+      "count": 406,
+      "per_sec": 6.77
+    },
+    "300s": {
+      "count": 453,
+      "per_sec": 1.51
+    }
+  },
+  "top_paths": [
+    {
+      "path": "/api/v1/health",
+      "count": 82,
+      "peak_10s": 4
+    },
+    {
+      "path": "/api/v1/system/translations/galahad_drivex/it-IT",
+      "count": 72,
+      "peak_10s": 3.9
+    },
+    {
+      "path": "/api/v1/system/translations/crm_drivex/it-IT",
+      "count": 33,
+      "peak_10s": 2.4
+    },
+    {
+      "path": "/api/v1/system/translations/boilerplate/it-IT",
+      "count": 32,
+      "peak_10s": 2.1
+    },
+    {
+      "path": "/api/v1/system/translations/chancellor/it-IT",
+      "count": 31,
+      "peak_10s": 2.1
+    },
+    {
+      "path": "/api/v1/system/translations/bedivere/it-IT",
+      "count": 23,
+      "peak_10s": 1.6
+    },
+    {
+      "path": "/api/v1/system/translations/kay/it-IT",
+      "count": 22,
+      "peak_10s": 1.6
+    },
+    {
+      "path": "/api/v1/system/translations/avalon_drivex/it-IT",
+      "count": 20,
+      "peak_10s": 1.2
+    },
+    {
+      "path": "/api/v1/system/translations/blaise/it-IT",
+      "count": 17,
+      "peak_10s": 1.2
+    },
+    {
+      "path": "/api/v1/system/translations/crm/it-IT",
+      "count": 11,
+      "peak_10s": 0.7
+    },
+    {
+      "path": "/api/v1/modules",
+      "count": 10,
+      "peak_10s": 0.5
+    },
+    {
+      "path": "/api/v1/system/translations/galahad/it-IT",
+      "count": 10,
+      "peak_10s": 0.9
+    },
+    {
+      "path": "/api/v1/system/translations/custom/it-IT",
+      "count": 9,
+      "peak_10s": 0.6
+    },
+    {
+      "path": "/api/v1/system/translations/system/it-IT",
+      "count": 9,
+      "peak_10s": 0.6
+    },
+    {
+      "path": "/api/v1/system/translations/app/it-IT",
+      "count": 9,
+      "peak_10s": 0.6
+    }
+  ],
+  "failures": [
+    {
+      "scenario": "s5_bulk_export_all",
+      "error": "Error: bulk export non visibile"
+    }
+  ]
+}
