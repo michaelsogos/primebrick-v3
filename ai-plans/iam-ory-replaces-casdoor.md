@@ -439,6 +439,46 @@ choreography: restart + poll), ledgered in the spec itself.
 3. Docker Desktop recovery happened without agent diagnosis (user-side or
    self-heal) — the CLI hang root cause remains UNCERTAIN, not censited.
 
+## DESIGN ANALYSIS — kratos rebate through Lancelot vs direct edge exposure (2026-12-27, user question, PENDING RATIFICATION)
+
+User question: "serve che browser chiami kratos? non possiamo far fare al
+lancelot il rebate proxy? non si espone kratos anche se e' previsto perche'
+non e' sotto lancelot rate limiter!!!"
+
+Verdict analysis with receipts — the rebate is viable AND required:
+
+1. VIABILITY — nothing in kratos browser flows requires direct exposure:
+   flows are pure cookie+JSON HTTP (measured probe: login/registration/
+   whoami/logout all AJAX-JSON with cookie jar, zero server-side redirects
+   needed — IDENTITY FLOWS TIC LEDGER). Cookies are host-only HttpOnly
+   (measured: no Domain attribute) — they rebind transparently to whatever
+   host the browser sees, a transparent proxy adds nothing but forwarding.
+   Action URLs inside flow JSON are generated from serve.public.base_url
+   config (probe kratos.yml:7-9) — pointing base_url at the external
+   rebate path makes emitted URLs browser-correct by configuration.
+   OPEN MEASURE for probe: base_url path-prefix support + return_to
+   validation through the rebate (small, measurable).
+2. NECESSITY — the user catch is architecturally decisive: login is THE
+   brute-force surface and the keyed rate-limiting machinery lives in
+   Lancelot (auth-credentialed.routes.ts:1-30 — traffic keying table
+   ratified 2026-12-09 in the bruteforce campaign: per-username keys,
+   ip_only for identity-less endpoints). Edge-exposed kratos would bypass
+   ALL of it — unacceptable under one-quality-level doctrine.
+3. REBATE vs FACADE — the distinction that keeps exploitation clean:
+   rebate = byte-transparent forwarding of the kratos flow protocol
+   (browser speaks native kratos JSON, zero payload reshaping) with our
+   security plane in front; facade = recreating /api/v1/auth/login-shaped
+   endpoints re-servering the flows = trap 1 of the exploitation census.
+   The rebate is the GOOD pattern.
+4. CONSISTENCY — same shape as R-IAM-7 hydra facade (MCP clients never
+   hit hydra directly). Generalized doctrine candidate: NO Ory public API
+   is ever edge-exposed; browser/machine traffic reaches Ory ONLY through
+   Lancelot; oathkeeper<->kratos whoami validation and all admin API
+   usage stay server-to-server inside the network, never browser-path.
+5. WebAuthn RP-id unaffected: ceremonies bind to the domain the BROWSER
+   sees (Lancelot's), configured in kratos webauthn rp settings — proxy
+   topology irrelevant to the ceremony.
+
 ## TIC CENSUS — full auth-surface mapping Casdoor→Ory (2026-12-27, user-commissioned)
 
 ### Topology measure (R9 anomaly resolved)
