@@ -2156,3 +2156,30 @@ rebufferizzano tutto e annullano il keep-alive (misurato: primo tentativo fallit
 proprio per il tail). Nota per le lane: stessa classe di difetto del -q dei commit —
 l'enforcement evidence-based e' cieco a cio' che non produce output nel momento
 dell'evento. La riparazione strutturale dell'hook resta governance trasversale.
+
+### 2026-12-26 (turno 6) — RS-W-ERR.1 dal-error-mapping TIC — census-closure
+
+NOTA ORDINAMENTO (onesta): la tabella §10.2 non numera dal-error-mapping — superficie
+errata aggiunta dopo la stesura (spec: "W-ERR.1 dal-error-mapping joined"). La py-lane
+l'ha chiusa come W-ERR.1 (arch-polyglot-python-microservices.md:6552); questa lane adotta
+lo stesso numero per coerenza cross-lane. RS-W36 entity-meta-derivation resta la prossima
+numerata dopo questa. Il mio report precedente l'aveva chiamata "in ordine di piano" —
+impreciso: e' la superficie approvata dall'utente col procedi, fuori sequenza numerata.
+
+Fonti lette integralmente in sessione (doc receipts):
+- `golden/dal-error-mapping/vectors.json` — 26 casi verificati uno a uno: 14 famiglie err01-err14 + page-out-of-range/not-found/validation/unknown-column/multiple-rows + 7 negativi (null outcome)
+- `primebrick-v3-sdk/src/errors/dal-error-mapper.ts:1-326` — riferimento INTEGRALE: pure function keyed su err.code strutturale, parseDetail duality jsonb-string/native-object, bulkExtra order (count,issues,entity,table), per-family extra order verificato sul golden
+- `harness/run.ts:405-435` — meccanica wire: il RUNNER wrappa input come {error: golden.input, instance: "/api/v1/entities/test_item"} fisso, op "map", output {k:"outcome",v:mapped|null}; deep-equal ORDER-SENSITIVE — key order nel corpo RFC7807 e' contratto
+- `harness/testees/ts/dal-error-mapping-testee.ts` integrale + py integrale — adapter shape: error fact matererialized con code/detail attributes, zero judgment
+- `primebrick-v3-sdk-py/.../dal_error_mapper.py` — precedente verde: provenance flag from_string per l'asimmetria bigint (py non puo' esprimerla a type level)
+- `sdk-rs/src/http_server.rs:408-413` — boundary crash-mapping gia' preparato: il mapper corre PRIMA del fallback, outcome None = caduta nel fallback; nessun produttore di errori con attributi dal esiste ancora in dal-rs (verificato grep vuoto) — wiring boundary NON e' scope di questa wave, il golden misura la pure function
+- `harness/testees/rs/src/main.rs:136` — composite parsa input con ext_json_parse: tutti gli interi arrivano BigInt
+
+NODO CRITICO — l'asimmetria bigint (congelata nel golden, byte-parity):
+- detail STRINGA (jsonb PG wire): il mapper la parsa con extJsonParse nel riferimento — gli interi diventano bigint, typeof mai "number", quindi la count key (stale/conflicts/missing/frozen) NON entra mai in extra. Golden err01: extra SENZA stale.
+- detail OGGETTO nativo: nel riferimento arriva da JSON.parse dell'adapter — gli interi sono number veri, la count key ENTRA. Golden err01-detail-as-object: extra CON stale:2.
+- In rust la distinzione e' NATIVA (Value::BigInt vs Value::Number — niente hack py): l'adapter ritipa ricorsivamente i BigInt safe-domain del detail-oggetto in Number — mirror esatto di JSON.parse al boundary TS. Il detail-stringa passa dal ext_json_parse interno al mapper e resta BigInt per costruzione.
+
+BYTE-TRUTH: body order type/title/status/detail/instance/internal_code/severity/extra; count key sempre PRIMA in bulkExtra; err04/05/11 extra order uuid/constraint/keys/bulk/[deleted]; err09+page_out_of_range spread info as-is; err10 match/table; typeOverride /errors/validation-error e /errors/not-found per i codici generici; severity HIGH>=500 MEDIUM<500... no — severity e' per-code tabellare nel riferimento, verificata caso per caso.
+
+Censimento completo: sì.
