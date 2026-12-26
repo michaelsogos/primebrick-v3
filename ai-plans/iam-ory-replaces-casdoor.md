@@ -499,6 +499,62 @@ frontier contract R-IAM-3 must stay satisfied); hydra's exact role in
 the browser plane in supplied mode (possibly none — kratos session
 direct, hydra stays machine-plane R-IAM-7 — TO MEASURE, not assume).
 
+## R-IAM-9 REFINEMENT — ONE OIDC machinery everywhere, not two drivers (user directive 2026-12-27, MEASURED)
+
+User verbatim: "se per connettermi a keycloak o entra devo usare client
+OIDC riservato, per quale cazzo di motivo non lo posso fare anche con
+KRATOS/HYDRA". Answer measured: NO REASON — you can. The earlier
+two-driver framing (kratos API flows for supplied vs OIDC for BYO) was
+wrong: hydra IS a certified OIDC issuer, and the full authorization-code
+dance is executable ENTIRELY server-to-server.
+
+MEASURED 2026-12-27 on the probe (measure-server-side-oidc.mjs), zero
+browser participation:
+1. create web client (authorization_code + refresh_token): 201
+2. GET /oauth2/auth server-side: 302 to login URL, login_challenge
+   present; hydra carries state in ONE cookie — held in server memory
+   for the duration of the single login operation, never in a browser
+3. PUT admin/oauth2/auth/requests/login/accept (subject, amr, acr): 200
+4. follow redirect: consent_challenge present
+5. PUT consent/accept with session claims (id_token/access_token extra):
+   200, authorization code obtained
+6. POST /oauth2/token: 200 — access_token + refresh_token + id_token
+   (1281 chars), expires_in 3599
+
+The correct division of labour this makes visible:
+- HYDRA issues tokens and knows NOTHING about users — by design. The
+  proof of authentication enters through the login challenge, accepted
+  via ADMIN api server-side. No browser redirect is required in supplied
+  mode: Lancelot executes the whole dance.
+- KRATOS remains the credential store and the authentication proof: in
+  supplied mode Lancelot verifies the user credentials against kratos
+  FIRST (API flow / mechanisms still being measured for MFA+WebAuthn),
+  THEN tells hydra "subject X authenticated with amr/aal" via the
+  challenge accept. This is hydra's reference architecture, minus the
+  browser redirects.
+- BYO mode: identical OIDC client machinery, issuer = customer IdP;
+  the only difference is WHERE credentials are typed — their pages,
+  inherent to federation, not a UX cost.
+
+Consequences:
+- ONE token model in every mode: hydra-issued (or issuer-config) access
+  token + refresh; edge validation uniform via JWKS per-issuer config
+  (R-IAM-3 frontier contract untouched).
+- The adapter count answer stands but shrinks further: not even two
+  drivers — ONE protocol machinery + the irreducible per-mode
+  authentication-step glue (kratos-verify in supplied, external-IdP
+  pages in BYO).
+- Probe artifact noted: issuer configured https://localhost:4444 while
+  the probe speaks plain http internally — redirect follows needed a
+  scheme rewrite. Production config is consistent; installer must pin
+  issuer correctly.
+
+OPEN measures (unchanged + sharpened): revocation semantics of the
+browser session (offline-JWKS access tokens outlive logout — candidates:
+short expiry + refresh rotation, or edge introspection stateful); exact
+cookie content shape; ordering/claims of the kratos-verify → challenge
+accept glue incl. AAL2/MFA placement; WebAuthn ceremony pass-through.
+
 ## DESIGN ANALYSIS — anti-lock-in: why the wire facade is the wrong tool + the SPA-runtime fork (2026-12-27, user question, PENDING DECISION)
 
 User: "il facade/adapter serve per non cadere nel lock-in — se domani
