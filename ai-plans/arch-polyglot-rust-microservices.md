@@ -2209,3 +2209,26 @@ merge pulito per file disgiunti, matrice ri-verificata byte-coerente, finish pul
 Entrambi i repo mergiati in develop, branch chiusi locali e remoti, un repo per comando
 di closeout (la lezione del turno RS-W35 applicata). Commit tutti senza quiet flag,
 evidenza completa nei log hook.
+
+### 2026-12-26 (turno 9) — escalation spec-run 09:27 stellar-foam: FORENSI COMPLETA — due difetti strutturali del gate, zero violazioni reali
+
+Escalation spec-run registrata alle 09:27:12 su questa sessione DOPO che lo scarico
+era avvenuto due volte (test-run registrati 09:01:37 e 09:18:14, entrambi verdi).
+Forensi sui byte del gate (stop-gate.mjs) — ricevute:
+- backstop riga 96: gli edit rilevati dal filesystem scan portano `ts = ora della
+  scansione` (MAI il mtime del file) — nessun test-run può mai essere "dopo il
+  presente": la violazione da backstop è strutturalmente non scaricabile finché
+  il file resta sporco, indipendentemente da quante volte la spec venga eseguita.
+- backstop righe 65-70: lo scan copre fino a 10 repo da repo_mentions + edit-path
+  — la sessione multi-giorno ne accumula 19 incluse le terre di lavoro delle ALTRE
+  lane (fabric-spec main = py-lane, workspace main occupato, cs-fabric-spec).
+  Sporcizia spec-class di altre lane viene attribuita a QUESTA sessione.
+- Prova temporale: il finish merge e4c29a9 è 10:25:25 locale — 2 minuti prima
+  dell'escalation — tutti i repo della lane erano committati e puliti (verificato
+  porcelain). La py-lane era mid-flight nel checkout main fabric-spec (i suoi
+  commit testee/matrix sono atterrati 11:59-12:59 locale, ORE dopo).
+Verdetto: nessuna violazione reale della lane — spec verde 13/13 eseguita e
+registrata due volte, tutto committato. La riga escalation è rumore dei due
+difetti strutturali (scan-time-ts + attribuzione cross-lane). Segnalato per
+iscritto per la governance trasversale hook — la riparazione NON è della singola
+lane. La riga decade naturalmente 2026-12-28T09:27.
