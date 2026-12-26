@@ -28,6 +28,23 @@ Every turn, in this order, NO EXCEPTIONS:
     No summaries, no backstory. Nothing on Michael's machines or real
     services without his prior approval.
 
+
+12. PARALLEL MODE (Michael, 2026-12-26): prepare everything with zero
+    impact on running sessions. No code changes to Lancelot/bricks/SDK
+    until the critical point of no return, and STOP before that point:
+    Michael reviews how the change will be made before it is made.
+    Standalone auth logic will be removed forever — always GATEWAY mode,
+    something is always in front. That removal is a critical-point change.
+13. QUALITY: superior development quality. Doctrine, docs, patterns and
+    conventions govern every line — naming, where, when, how. Before
+    anything in TIC, read the documentation. No code written "as you like".
+14. SYSTEM SHAPE: complex, multi-microservice, multi-repository. An impact
+    anywhere is an impact everywhere. Census cross-repo before touching.
+15. ISOLATION: clone, pull, feature/hotfix branch, work isolated in Docker
+    dev. Never work on the host machine. Never disturb other sessions.
+16. PINNING: these rules live in this plan, re-read every turn, because
+    chat memory is labile. The plan is the pin.
+
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|
