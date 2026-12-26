@@ -237,10 +237,10 @@ test("C.1 tampered hook file → protocol-inject carries the drift warning + sto
   plantIntegritySandbox(root, { tamperHook: true });
   writeLedger(root, baseLedger());
   const inj = runHook(INJECT, { session_id: "sess-test", hook_event_name: "UserPromptSubmit" }, { DEVIN_PROJECT_DIR: root });
-  assert.match(inj.stdout, /integrit|drift|tamper/i, `inject must surface drift — ${inj.stdout.slice(0, 300)}`);
+  assert.match(inj.stdout, /HOOK INTEGRITY DRIFT/, `inject must surface the exact drift warning — ${inj.stdout.slice(0, 300)}`);
   const stop = runHook(STOP, { session_id: "sess-test" }, { DEVIN_PROJECT_DIR: root });
   assert.equal(decisionOf(stop), "block");
-  assert.match(stop.stdout, /integrit/i);
+  assert.match(stop.stdout, /HOOK INTEGRITY DRIFT/);
 });
 
 test("C.1b uncommitted new artifact in the hooks dir → same drift treatment", () => {
@@ -249,7 +249,7 @@ test("C.1b uncommitted new artifact in the hooks dir → same drift treatment", 
   writeLedger(root, baseLedger());
   const stop = runHook(STOP, { session_id: "sess-test" }, { DEVIN_PROJECT_DIR: root });
   assert.equal(decisionOf(stop), "block");
-  assert.match(stop.stdout, /integrit/i);
+  assert.match(stop.stdout, /HOOK INTEGRITY DRIFT/);
 });
 
 test("C.2 pristine hooks + clean tree → zero integrity violations", () => {
@@ -257,7 +257,7 @@ test("C.2 pristine hooks + clean tree → zero integrity violations", () => {
   plantIntegritySandbox(root);
   writeLedger(root, baseLedger());
   const inj = runHook(INJECT, { session_id: "sess-test", hook_event_name: "UserPromptSubmit" }, { DEVIN_PROJECT_DIR: root });
-  assert.doesNotMatch(inj.stdout, /integrit.*drift|tamper/i, "pristine state must stay silent");
+  assert.doesNotMatch(inj.stdout, /HOOK INTEGRITY DRIFT/, "pristine state must stay silent — topic prose in canonical doctrine is not a warning (measure precision fixed 2026-12-24: the exact marker is the signal)");
   const stop = runHook(STOP, { session_id: "sess-test" }, { DEVIN_PROJECT_DIR: root });
   assert.equal(decisionOf(stop), "pass", `pristine must pass — ${stop.stdout.slice(0, 300)}`);
 });

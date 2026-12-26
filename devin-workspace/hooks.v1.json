@@ -17,6 +17,12 @@
   ],
   "PreToolUse": [
     {
+      "matcher": "^exec$",
+      "hooks": [
+        { "type": "command", "command": "node \"$DEVIN_PROJECT_DIR/.devin/hooks/git-guard.mjs\"", "timeout": 5 }
+      ]
+    },
+    {
       "matcher": "^(edit|write|notebook_edit)$",
       "hooks": [
         { "type": "command", "command": "node \"$DEVIN_PROJECT_DIR/.devin/hooks/doc-first-gate.mjs\"", "timeout": 5 }
