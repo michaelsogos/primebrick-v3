@@ -2105,3 +2105,7 @@ Censimento completo: sì.
 - Prima misura 22/25: drift timestamp (wire stringa vs numero — il fixture TS converte con Number(), l'adapter ora accetta entrambe le forme) e ordine chiavi sensitive perso in input (HashMap nel percorso di sigillatura). Entrambi riparati alla radice.
 - Verde 25/25. Regressioni 49/49 (http-server-boot che consuma il verifier refactorato, boot-orchestration, service-lifecycle, microservice-boot-env, message-key-provider, secret-vault-reader).
 - Compliance: riga `http-provenance | + | + |  | +` — 34a superficie rs. Spec compliance-matrix 13/13 (il censimento vive nella spec-oracolo stessa: RS_MEASURED_SURFACES + CASE_COUNTS — registrazione in due punti per costruzione).
+
+### 2026-12-26 (turno 3) — RS-W35 CLOSED in develop
+
+Chain sdk-rs 6/6 verde; misura finale 25/25 sui byte committati; entrambi i repo mergiati in develop con finish gitflow, branch chiusi locali e remoti. 34 superfici rust misurate. Incidente minore ledgered: due comandi di closeout eseguiti nel cwd sbagliato (shell persistente — il cd iniziale vale solo per il primo comando della catena); rilevato subito perche' il finish fabric falliva visibilmente, mai silenziosamente. Regola: un repo per comando di closeout, mai catene cross-repo.
