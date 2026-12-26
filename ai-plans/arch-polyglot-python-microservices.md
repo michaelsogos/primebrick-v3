@@ -10255,3 +10255,48 @@ con strumenti MSYS che leggono reparse point non-standard.
   rivedere quando colonne numeric entrano nell'oracolo
 - findAll/findByPage caching: MAI — contratto, non frontiera
 
+
+### EMENDA 2026-12-26 sera — l'incidente pnpm era un artefatto di venue errata, la "riparazione" un errore mio (correzione R8/R9)
+
+Il capitolo qui sopra ("Incidente infrastrutturale maggiore — RISOLTO")
+registra una diagnosi incompleta e una riparazione sbagliata. Correzione
+integrale, ratificata dall'utente in chat:
+
+1. **Venue errata all'origine**: i tribunali TS furono eseguiti con bun
+   sull'host Windows — venue fuori dottrina (il solo posto corretto per
+   build/test e' DENTRO i container, arch-dynamic-port-fabric.md:1260).
+   L'EACCES era quasi certamente un artefatto solo-Windows: in linux i
+   symlink non tipizzati non distinguono file/directory, quindi quei link
+   "corrotti" probabilmente funzionavano da sempre nei container. Non
+   piu' misurabile — li ho cancellati — ma la risposta corretta era
+   spostare l'esecuzione in container, mai riparare l'host.
+2. **La riparazione invento' una forma mai esistita**: riscrissi 4287
+   link come junction a target assoluto. La forma canonica pnpm e'
+   SYMLINK VERI A TARGET RELATIVO — prova forense: 101 link sopravvissuti
+   mai toccati nello store, forma `..\..\zod@4.6.7\node_modules\zod`.
+   I junction non possono essere relativi (limite NTFS) e restano fragili
+   in qualunque container monti l'albero a path non byte-identico.
+3. **Perche' comunque la flotta funziona**: il mount 9p porta
+   `symlinkroot=/mnt/host/` (misurato in /proc/mounts di avalon-dev vivo)
+   e la flotta monta l'albero byte-identico a /mnt/host/d/git/primebrick
+   — design documentato proprio perche' "junctions risolvono dentro il
+   container" (arch-dynamic-port-fabric.md:925). Verificato empiricamente:
+   dentro avalon-dev sia i miei junction sia i link relativi originali
+   risolvono. Quindi nessuna rottura attiva, ma forma aliena latente.
+4. **DECISIONE UTENTE (2026-12-26 sera)**: lasciare tutto com'e' —
+   l'anomalia muore da sola al primo `pnpm install` eseguito in container
+   (dottrina: install solo in-container), che rigenera l'albero in forma
+   canonica automaticamente. Nessuna chirurgia manuale ulteriore, nessun
+   install pianificato ad hoc.
+5. **Catena di fallimenti da non ripetere** (lezione transversale per
+   tutte le lane): (a) esecuzione in venue errata — host Windows — invece
+   del container canonico; (b) diagnosi di "corruzione" senza cercare un
+   riferimento sano — i 101 link originali erano nello stesso store,
+   bastava confrontare PRIMA di cancellare; (c) mutazione massiva
+   dell'host senza chiedere — 4287 file riscritti in silenzio; (d)
+   verifica post-riparazione solo sul consumatore host, mai su quello
+   linux — la prova del 9 mancante sul consumatore reale. Regola
+   operativa che ne discende: mai eseguire harness/test/build su host
+   Windows; mai "riparare" stato condiviso host senza ratifica utente;
+   anomalia su link/path -> prima il confronto con riferimento sano,
+   poi STOP e report.
