@@ -27,6 +27,20 @@ selfservice:
       enabled: true
       config:
         haveibeenpwned_enabled: false
+    totp:
+      enabled: true
+      config:
+        issuer: PrimeBrickProbe
+    lookup_secret:
+      enabled: true
+    webauthn:
+      enabled: true
+      config:
+        rp:
+          display_name: PrimeBrick Probe
+          id: localhost
+          origins:
+            - http://localhost:4499
   flows:
     error:
       ui_url: http://localhost:4499/error
