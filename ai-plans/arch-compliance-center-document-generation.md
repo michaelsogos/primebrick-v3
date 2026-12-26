@@ -1764,3 +1764,46 @@ pipeline documentale. Link vicendevole, nessuna sovrapposizione.
 (b) census route parametriche e istanze; (c) struttura template VPAT Typst
 (WCAG 2.2 SC table, conformance levels, authored rows merge); (d) dove vive
 la scan suite (fe-v3 e2e vs workspace harness); (e) trigger/cadence wiring.
+
+## P7 — CENSUS CLOSURE dettagli + design consolidato (2026-12-26 sera)
+
+censimento completo: sì. Fonti lette integralmente con ricevute:
+
+- `scripts/bedivere-p6-conformity-surface.test.mjs:1-120` — harness: test-auth-actor.mjs helpers (mintEphemeralUserActor/loginActor/grantFieldsecurity), apiRaw con pin bedivere, fabricPublish via docker exec in blaise container, psql verify. Postgres container = primebrick-postgres-18.
+- `bedivere/src/controllers/nats-sub/custody-deposit.ts:1-140` — machine-door custodia: subject bedivere.custody.deposit, serviceLaneVerify envelope, sha256 verificato a intake, bytes base64 in payload (cap ~700KB, precedent ratificato di bytes-in-NATS per questa classe), custody key compliance-archive/<template>/<file>, versioning avalon naturale. **PIPELINE GENERICA: qualsiasi template compliance-class generato da blaise entra in custodia automaticamente.**
+- `blaise/src/controllers/nats-sub/types.ts:1-34` — GenerateDocumentSchema: template_code + payload record ARBITRARIO passato VERBATIM come sys.inputs.payload + requester_user_uuid. Taken-charge: trigger valido = riga generation_requests durevole, execution asincrona sweeper.
+- `blaise/src/controllers/http/` — solo config+entities: NESSUN trigger http utente esiste oggi — generazione solo NATS machine-lane (le spec pubblicano via docker exec nel container). La pagina conformità è read-only (ConformityPage.svelte:55 compone solo entity list).
+- `bedivere/src/controllers/http/compliance-actions-route.ts` — precedente action permission-gated: compliance_artifact_download con Permission.BEDIVERE_COMPLIANCE_ARTIFACT_READ_SINGLE, existence-hiding 404, integrity verify sha256 al serve.
+- `primebrick-v3-docs/scripts/generate-vpat-pdf.mjs` integrale (531 righe via overflow): WCAG_SC table completa 86 criteri WCAG 2.2 con mapping axeRules; logica conformance legacy: violating-anywhere ⇒ Partially, passing-everywhere ⇒ Supports, no-rules ⇒ Not Evaluated. **CRITICITÀ MISURATA: aggrega su unique_passing/violating cross-route — "Supports" anche se la regola è passata solo su UNA pagina. Non sopravvive al mandato coverage: la nuova pipeline calcola PER-PAGINA.**
+- fe-v3 e2e machinery: `playwright.config.ts` (workers/edge discipline), `src/e2e/helpers/admin-login.ts` (loginAsTestAdmin), deps già presenti: @axe-core/playwright 4.12.1, axe-core 4.12.1. La scan suite vive qui — è verifica del prodotto FE, usa le deps del FE.
+- Rotte host: 33 +page.svelte totali = 26 statiche + 7 parametriche ([uuid]×5, docs/[...path], catch-all [...path]).
+- vpat-data.json legacy: 157KB — include snippet html per violazione; shape nuova controllata da noi.
+
+### DESIGN CONSOLIDATO P7 (vincolante per la spec)
+
+**Flusso end-to-end**:
+1. `primebrick-fe-v3/scripts/vpat-scan.mjs` — suite node playwright: (a) deriva il coverage census: rotte host statiche da filesystem src/routes + rotte modulo remote da federation service_registry (nav leafs/routes) via API autenticata; (b) login attore di misura admin-level (helpers esistenti); (c) walk seriale con AxeBuilder per pagina — risultati PER-PAGINA; (d) derivazione conformance per-criterio × pagina con WCAG_SC mapping (conoscenza di MISURA, sta nello scanner — il template decide solo come presentarla); (e) POST scan JSON a bedivere intake.
+2. bedivere HTTP action `compliance_vpat_scan_deposit` — authenticated + permission dedicata; valida shape scan (zod); pubblica `blaise.generate.document` machine-lane con template_code='vpat' e payload={scan, coverage, conformance} verbatim. bedivere orchestra per ratifica — ha le fabric key, lo scanner no.
+3. blaise: ZERO modifiche al brick — il contratto payload verbatim è già generico. Solo il NUOVO TEMPLATE `blaise/templates/vpat.typ` (+ registration automatica boot come gdpr-registry). Template renderizza: cover VPAT 2.5 INT, metodologia + data scansione, COVERAGE CENSUS dichiarato (tested X/Y, superficie non testata esplicita), tabelle WCAG/508/EN con stati per criterio, righe authored manuali (input payload.authored — shape versionata, slice-1 file JSON nel repo blaise accanto al template).
+4. Custodia automatica compliance-class: artifact in archivio, document_kind derivato dal template_code — scaricabile dalla pagina conformità esistente. Nessuna modifica FE in slice-1: l'archivio è già generico.
+
+**Scelte chiuse nel censimento**:
+- deposit HTTP non NATS: lo scanner è apparatus esterno senza fabric key — la machine-door NATS è brick-to-brick; HTTP authenticated è la lane corretta.
+- scan payload intero nel generation request: stessa classe di trasporto dei bytes custodia (precedente ratificato); cap onesto — se lo scan supera il cap il deposit rifiuta LOUD (mai troncamento silenzioso).
+- attore admin-level dichiarato nel documento: la copertura dipende dai grant — il documento dichiara CON QUALE profilo è stata misurata la superficie.
+- rotte parametriche: slice-1 istanzia [uuid]/[code] con fixture reali dove l'entità esiste in dev (users/roles/organizations/clients/modules — il measurement actor può leggere gli uuid dalla list API); catch-all e docs/[...path] dichiarate wildcard-coverage con istanza rappresentativa; ciò che non si istanzia va in NON TESTATO con motivo — mai omesso dal denominatore.
+- pdfmake chain nel docs repo MUORE come sorgente del documento di prodotto (resta storia); il VPAT di piattaforma nasce in blaise/Typst.
+
+**Timeout/rischi**: scan runtime stimato minuti (seriale 30+ pagine × axe). La spec lo esegue in setup una volta sola.
+
+### P7 spec RED misurato (2026-12-26 sera, 157s)
+
+`scripts/bedivere-p7-vpat-pipeline.test.mjs` scritta e misurata RED: 0 pass / 5 fail
+— M1 MODULE_NOT_FOUND (scan suite non esiste), M2/M5 cascade, M3 tabella interrogata
+con nome errato nella prima stesura (`compliance_artifact` singolare) — corretta al
+vocabolario live: `compliance_artifacts`, colonne `bytes`/`document_class`. Fix
+strutturali applicate prima del GREEN loop: grant PRIMA del login (il JWT porta i
+ruoli all'emissione — lezione P6), harness `test-auth-actor.mjs` hardened
+localhost→127.0.0.1 (Docker desktop Windows non forwarda IPv6: localhost risolve
+::1 a intermittenza, ECONNRESET misurato in questa sessione — stessa patch sulla
+spec). RED onesto confermato: il gate di intake non esiste, la pipeline non esiste.
