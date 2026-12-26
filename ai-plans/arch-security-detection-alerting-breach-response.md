@@ -920,6 +920,119 @@ Ogni microservizio che consuma SharedConfig: detection mass-export (misurata mor
 rate-limit (`readSecurityRateLimitConfig` THROWS TrafficConfigError su chiavi mancanti —
 degrado visibile fail-open), telemetry, redis cache. Superficie sicurezza piattaforma intera.
 
+## TASK 17 — TIC census-closure: riparazione piano consumo SharedConfig (config.changed wipe)
+
+**censimento completo: sì** — lista integrale delle fonti lette con ricevute file:linea.
+
+### Meccanismo del difetto (byte-exact)
+
+| fonte | ricevuta | fatto |
+|---|---|---|
+| fetchSharedConfig fail-open indistinguibile | `_lanes/security/primebrick-v3-sdk/src/config/shared-config.ts:162-176` | catch-all + timeout 5s ritornano `{}` — identico a config genuinamente vuota: impossibile distinguere fallimento da assenza |
+| setSharedConfig sostituzione totale | `sdk/src/config/shared-config.ts:184-192` | `currentSharedConfig = config` — nessuna fusione, il titolare è un rimpiazzo intero |
+| handler config.changed wipe | `sdk/src/microservice/create-microservice.ts:850-874` | fetch → setSharedConfig(freshEffective) — una fetch fallita cancella ogni chiave; il catch logga solo "failed to apply" |
+| boot fetch + retry parziale | `create-microservice.ts:799-816` | retry solo finché mancano ENTRAMBI redis_url e telemetry — le chiavi security non sono nella condizione: boot "sano" con security assenti è possibile |
+| applyTelemetry(undefined) spegne | `create-microservice.ts:638-653` | `enabled: t?.enabled ?? false` — anche la telemetria si svuota nel wipe |
+| consumer del titolare | `sdk/src/http/mass-export-detection.ts:102`, `sdk/src/http/traffic/rate-limit.ts:69`, `_lanes/security/primebrick-us-v3/bedivere/src/controllers/nats-sub/anomaly-report.ts:73` | detection mass-export, rate-limit (throws), dedup bedivere (default 60 immune per ratifica) |
+| consumer della fetch | `sdk/src/cache/cache-bootstrap.ts:56` | `prefetched ?? fetchSharedConfig` — eredita lo stesso contratto |
+
+### Prove del broadcast lossy e dell'assenza di healing
+
+| fonte | ricevuta | fatto |
+|---|---|---|
+| publish LOSSY per contratto | `_lanes/security/primebrick-us-v3/lancelot/src/observability/telemetry.ts:148` + `sdk/src/nats/nats-client.ts:336-346` | `publishEphemeralLossy(CONFIG_CHANGED_SUBJECT)` — core NATS nc.publish fire-and-forget, zero persistenza: un servizio spento/disconnesso perde l'avviso PER SEMPRE — il nome è la dichiarazione della piattaforma stessa |
+| nessun reconcile periodico | grep `setInterval\|periodic` in `create-microservice.ts` → zero risultati | il recovery esiste solo via broadcast o riavvio — degrado persistente misurato 29+ ore |
+| dottrina owner-side corretta (2 luoghi) | `lancelot/src/modules/auth/security-rate-limit-config.ts:99-110` (merge `{...getSharedConfig(), ...cached}` + catch "keeping previous values") e `lancelot/src/observability/telemetry.ts:139-143` ("failed to reload — keeping previous telemetry config") | la piattaforma CONOSCE la dottrina keep-last-known-good — il piano consumatore la viola: il bug è asimmetria, non design ignoto |
+| **precedente decisivo self-heal** | `create-microservice.ts:788-795` — vault rotation hints: "Unqueued broadcast… Hint loss is irrelevant by construction — the provider's reactive debounced self-heal re-reads…" | la piattaforma ha GIÀ risolto la stessa classe di problema per le chiavi vault: broadcast lossy + meccanismo di guarigione indipendente dal broadcast. Il piano config è l'unico piano lossy SENZA self-heal — questa è la non-conformità esatta |
+
+### Verdetto censimento su F1/F2 — la domanda si scioglie leggendo (R6)
+
+La scelta non è più aperta: il broadcast è lossy per contratto della piattaforma stessa
+(ricevuta sopra), quindi una riparazione che copra solo il wipe (F1) lascia aperto il buco
+documentato dell'avviso perso. Il precedente vault impone self-heal indipendente. **Design
+unico conforme: keep-last-known-good su fallimento + reconcile adattivo indipendente dal
+broadcast.** Non è una domanda per l'utente: è la dottrina della piattaforma applicata.
+
+### Design della riparazione (precedente-backed, mai inventato)
+
+1. **`fetchSharedConfig` tri-state**: ritorna `null` su errore/timeout (distinguibile dal
+   `{}` genuino di un responder sano senza righe). Consumer adattati: create-microservice,
+   cache-bootstrap (unico altro chiamante — perimetro chiuso censito).
+2. **Keep-last-known-good**: handler config.changed E reconcile applicano la nuova config
+   SOLO su fetch riuscita; su fallimento il titolare resta intatto e un security_event
+   strutturato `shared_config_refresh_failed` rende il degrado visibile — la stessa dottrina
+   owner-side di security-rate-limit-config.ts:99-110.
+3. **Reconcile adattivo** (self-heal indipendente, mirroring del precedente vault):
+   timer unref'd (mai tenere vivo il processo) — su fetch fallita riprova a cadenza breve
+   (30s), su successo settle a cadenza lunga (5min, allineata alla cadenza sweep detection
+   già ratificata). La corsa di boot degradato guarisce entro ~1 minuto invece che mai.
+4. **Semantica cancellazioni preservata**: la sostituzione totale resta — ma solo su verità
+   scaricata con successo. Le cancellazioni si propagano, i fallimenti no.
+5. **Nessuna chiave nuova, nessuna config nuova**: meccanismo interno, mai superficie utente.
+
+### Spec RED end-user (da scrivere prima dell'implementazione)
+
+Risultato end-user codificato: **dopo un boot degradato (responder assente), il servizio
+guarisce da solo — detection viva senza restart e senza scritture config** — la misura
+esatta dell'incidente delle 29 ore. Iniezione deterministica: stop lancelot → restart crm
+(boot fetch fallita) → start lancelot → attesa bounded → export reale >250 → l'anomalia
+DEVE esistere. Pre-fix: mai (polling esaurisce). Post-fix: entro il reconcile adattivo.
+Più wiring test in-container per la logica keep-on-failure (bun test canonico).
+
+## TASK 17 — LEDGER esecuzione: riparazione piano consumo SharedConfig (2026-12-26)
+
+### Spec RED — eseguita PRIMA dell'implementazione, verdetto come disegnato
+
+`scripts/config-heal-proof.test.mjs` corsa RED 2026-12-26 ~09:00 (exit 1, 6/7):
+iniezione boot degradato riprodotta byte-exact (lancelot congelato via docker pause,
+crm riavviato sotto di esso — zero perdita di stato, fabric ripristinata e verificata),
+13 export probe tutti completati 200, **zero guarigione in 200 secondi** — M1 rosso:
+il servizio non guarisce MAI da solo. La firma `mass_export_config_unavailable`
+visibile nei log — la fotografia compressa dell'incidente delle 29 ore.
+
+### Implementazione (dopo RED, mai prima)
+
+| file | cambio | perché |
+|---|---|---|
+| `sdk/src/config/shared-config.ts` | `fetchSharedConfig` tri-state: oggetto = verità scaricata (anche vuoto — cancellazioni propagate), `null` = fallimento | il wipe nasce dall'indistinguibilità fallimento/vuoto |
+| `sdk/src/config/shared-config.ts` | responder BE: rimossa la maschera `catch → {}` — un getConfig che lancia propaga error envelope | il fallimento owner-side non deve mascherarsi da successo vuoto |
+| `sdk/src/cache/cache-bootstrap.ts` | null-tolleranza: fetch fallita → cache disabilitata come oggi (best-effort invariato) | unico altro consumer censito |
+| `sdk/src/microservice/create-microservice.ts` | boot null-aware + cattura degrado; refresh estratto UNO condiviso handler/reconcile; keep-last-known-good su fallimento + `security_event: shared_config_refresh_failed`; reconcile adattivo 30s degradato/5min sano, timer unref'd | anatomia identica al watchdog KMS mesh (mesh-client-sync.ts:60-75) — dottrina ratificata piattaforma |
+| `sdk/src/config/__tests__/shared-config-fetch.test.ts` | wiring test contratto tri-state 5/5 verdi in-container | prova del confine |
+
+Deviazione registrata onestamente (R8): il reload local/auth nel refresh è ora
+disaccoppiato dal piano shared — un fallimento di configLoader non blocca più la
+guarigione shared. Meglio della forma precedente (un solo try totale), notato qui.
+
+### Verifiche
+
+- typecheck SDK in-container: TSC_EXIT=0 onesto (misura senza pipe-mask — prima
+  misura mascherata rilevata e ripetuta, R8)
+- regressione suite mass-export in-container: 11/11 verdi
+- build dist in-container: BUILD_EXIT=0, dist fresco 09:17
+- **SPEC GREEN 7/7 — EXIT=0** (2026-12-26 09:19-09:22, 187s): stessa spec identica
+  della rossa. Guarigione autonoma misurata end-user: boot degradato → detection
+  viva senza restart e senza scritture config entro il primo minuto; mai-blocco intatto
+- prova del 9 mass-export: **7/7 GREEN** — detection piena post-fix, dimensioni esatte
+  (rows=398 pareggiati, ip catturata, controllo negativo silenzioso)
+- prova del 9 auth-events: **8/8 GREEN — EXIT=0** (2026-12-26 10:29): entrambi gli attacchi
+  rilevati con dimensioni esatte, dedup 1→1, controllo negativo silenzioso, mai-blocco
+  13×401 — zero regressioni del piano config sulla catena detection batch
+
+### Documentazione
+
+`cache-layer.mdx` — il contratto documentato era diventato falso ("returns empty object"):
+riscritto tri-state + anatomia reconcile; esempio Direct API corretto (null-check).
+`microservice-anatomy.mdx` — nuova sezione "The config plane — hints and self-healing":
+tabella truth/hint, cadenze, visibilità degrado, tempo di guarigione.
+
+### Precedenti testati contro dottrina (R3)
+
+- mesh-client-sync.ts self-heal watchdog — compliant: sì (dottrina ratificata piattaforma,
+  "loss-while-alive heals within one interval instead of waiting for a hint that may never come")
+- vault rotation hints — compliant: sì (hint loss irrilevante per costruzione)
+- owner-side lancelot merge+keep — compliant: sì
+
 ## Mandato documentale (R-D7) — struttura vincolante
 
 Deliverable per OGNI pezzo chiuso (non un blocco finale unico):
