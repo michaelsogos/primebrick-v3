@@ -439,6 +439,66 @@ choreography: restart + poll), ledgered in the spec itself.
 3. Docker Desktop recovery happened without agent diagnosis (user-side or
    self-heal) — the CLI hang root cause remains UNCERTAIN, not censited.
 
+## R-IAM-9 — The merged browser-plane architecture (RATIFIED user directive 2026-12-27)
+
+User verbatim: "la UX e' nostra non si discute, ma sfruttiamo lo standard
+oidc che prevede perfettamente che la page non debba necessariamente
+essere hosted da idp — la regola e' che tutto il sistema deve essere
+protetto server side perche' in qualsiasi caso il FE e' la superficie
+attaccabile e quindi fonte insicura, questo per design (CSRF e' provato
+che e' una tecnica che non funziona) — noi dobbiamo usare il nostro FE
+interfacciato con lancelot che esegue per noi i processi OIDC standard
+in modo che tramite config la superficie IDP possa cambiare".
+
+**The ratified shape:**
+
+1. FE talks ONLY to Lancelot, product contract, ONE shape in every mode.
+   The browser never speaks any IdP protocol — not kratos flows, not
+   OIDC redirects as a client.
+2. Lancelot is the confidential server-side executor of the identity
+   processes. The FE is the attackable surface by design — everything
+   security-bearing executes server-side (BFF doctrine).
+3. SUPPLIED mode driver: Lancelot drives kratos SERVER-SIDE through the
+   API flows (no cookies, no CSRF — MEASURED 2026-12-27 probe:
+   GET /self-service/login/api 200, password login 200 returns
+   session_token `ory_st_…` len 39, NO cookie set, whoami with Bearer
+   session_token 200 — the full server-driven path exists and works).
+   The session material never reaches the browser as JS-visible data;
+   the browser carries an httpOnly cookie whose exact content shape is
+   probe-design work (candidate: the kratos session token itself, so the
+   edge whoami validates it directly and revocation stays instant).
+4. BYO mode driver: Lancelot is the OIDC confidential client — authorize
+   URL built from CONFIG issuer, code exchange server-side with vault
+   client secret, tokens never touch the browser. Same FE contract.
+   The one redirect to the customer IdP page is inherent to federation
+   and correct there (the user authenticates AT their IdP by design).
+5. IdP surface swappable BY CONFIG: the per-mode driver is the adapter
+   boundary — each driver fully exploits its own IdP natively (kratos
+   API flows / OIDC standard), no fake common wire protocol. The product
+   contract above the drivers is uniform; below them each mode is native.
+6. Kratos/hydra public APIs are NEVER edge-exposed: browser traffic
+   reaches identity components only through Lancelot (rate-limited,
+   keyed — the bruteforce campaign plane stays in front).
+   Server-to-server paths (oathkeeper whoami validation, admin API for
+   invitations/provisioning) stay inside the network.
+
+**SUPERSEDED before ratification**: the rebate analysis (browser speaks
+kratos-native through transparent Lancelot proxy, ledgered earlier same
+day) — viable but architecturally inferior: it would couple the FE to
+the kratos flow protocol and depend on browser-side CSRF. The merged
+design replaces it entirely. Honest ledger: the rebate was never built,
+no code dies.
+
+**Open implementation measures for probe (task-4 design inputs)**:
+MFA/aal2 upgrade through API flows; WebAuthn ceremony pass-through
+(server-issued challenge, browser navigator.credentials, assertion
+return — the pattern already proven today in webauthn.service.ts
+against Casdoor); exact browser-cookie content shape; edge validation
+shape in BYO mode (who validates the Lancelot-issued session — the
+frontier contract R-IAM-3 must stay satisfied); hydra's exact role in
+the browser plane in supplied mode (possibly none — kratos session
+direct, hydra stays machine-plane R-IAM-7 — TO MEASURE, not assume).
+
 ## DESIGN ANALYSIS — anti-lock-in: why the wire facade is the wrong tool + the SPA-runtime fork (2026-12-27, user question, PENDING DECISION)
 
 User: "il facade/adapter serve per non cadere nel lock-in — se domani
