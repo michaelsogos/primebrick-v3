@@ -145,7 +145,7 @@ services:
       - "5225:5225"
     environment:
       API_KEYS: dev-only-probe-polis-admin-key
-      DB_URL: postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/polis
+      DB_URL: postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/polis?sslmode=no-verify
       EXTERNAL_URL: http://localhost:5225
       NEXTAUTH_URL: http://localhost:5225
       NEXTAUTH_SECRET: dev-only-probe-nextauth-secret-000001

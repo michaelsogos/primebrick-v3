@@ -3,7 +3,7 @@
 # URLs pointing at :4499 are placeholders for the future login/consent frontend —
 # they are config obligations, nothing listens there yet in this probe slice.
 
-dsn: postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/kratos?sslmode=disable&max_conns=20
+dsn: postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/kratos?sslmode=require&max_conns=20
 
 serve:
   public:

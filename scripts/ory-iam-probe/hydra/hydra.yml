@@ -4,7 +4,7 @@
 # http internally with serve.tls.allow_termination_from = edge CIDR — same
 # binary mode, zero --dev anywhere (R-IAM doctrine).
 
-dsn: postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/hydra?sslmode=disable&max_conns=20
+dsn: postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/hydra?sslmode=require&max_conns=20
 
 secrets:
   system:

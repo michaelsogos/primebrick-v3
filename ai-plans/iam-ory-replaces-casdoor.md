@@ -372,6 +372,48 @@ CANNOT talk TLS redis (measured — irrelevant post-migration since Ory
 replaces casdoor), secret placement doctrine: only env var is DATABASE_URL,
 everything else lives in config_entries.
 
+## TLS POSTURE SLICE LEDGER (2026-12-26 late night — tls-posture.spec 10/10 + regressions green)
+
+**Result**: PostgreSQL terminates TLS natively (cert self-signed in PGDATA
+volume, ssl=on persisted via ALTER SYSTEM in the volume — survives recreation
+by construction). Dual-accept migration posture measured: pg_hba `host all
+all all scram-sha-256` already covers plain+TLS — zero consumer breakage.
+Ory suite migrated: hydra/kratos sslmode=require, polis sslmode=no-verify.
+Database testimony (pg_stat_ssl): hydra/kratos/polis sessions TLSv1.3
+TLS_AES_256_GCM_SHA384. Full recreation re-verified: probe 15/15,
+frontier 12/12, tls-posture 10/10 in this session.
+
+**MEASURED — the node-postgres CA trap (user predicted it verbatim)**:
+node-postgres diverges from libpq sslmode semantics — `require`/`prefer`/
+`verify-ca` are ALIASES FOR verify-full (security warning printed by
+pg-connection-string itself, measured in-container). Doctrine posture
+(encrypted channel, no CA verification) = `sslmode=no-verify` producing
+ssl:{rejectUnauthorized:false}. Go components (hydra/kratos, pgx) follow
+libpq semantics — require is correct there. This split is PERMANENT
+installer knowledge: the sslmode value depends on the CLIENT DRIVER, not
+on the doctrine — same posture, different spelling per driver.
+
+**Polis lazy pooling**: connections exist only during activity, idle-close
+in seconds — pg_stat_ssl capture needs the boot-migration window (spec
+choreography: restart + poll), ledgered in the spec itself.
+
+**INCIDENTS — agent failures, ledgered with equal prominence (R8)**:
+1. RESTART OF SHARED INFRA DURING OTHER LANES' WORK — the postgres restart
+   for ssl enablement (a) was unnecessary in form: ssl is reloadable since
+   PG10, SELECT pg_reload_conf() would have sufficed — not verified
+   beforehand; (b) coincided with a Docker Desktop control-plane hang that
+   stopped ALL lanes for ~30 minutes. User ratification verbatim: work on
+   Ory only, NEVER restart machines in use. RULE: shared-infra mutations
+   require zero-restart methods or explicit scheduling — never during
+   active multi-lane work.
+2. `docker compose rm -f --stop` in a mixed daemon/one-shot compose file
+   removes the DAEMONS TOO, not just the exited workers — the Ory suite
+   was fully recreated as consequence. Data safe by construction (volumes+
+   db) but the lesson stands: one-shot cleanup is per-service `compose rm
+   <service>` never blanket rm. RULE fossilized here.
+3. Docker Desktop recovery happened without agent diagnosis (user-side or
+   self-heal) — the CLI hang root cause remains UNCERTAIN, not censited.
+
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|
