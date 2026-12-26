@@ -45,6 +45,110 @@ Every turn, in this order, NO EXCEPTIONS:
 16. PINNING: these rules live in this plan, re-read every turn, because
     chat memory is labile. The plan is the pin.
 
+# ⭐ RATIFIED DOCTRINE — the current truth, fossilized (2026-12-26 evening)
+
+Ratified in user confrontation, first round. These are BINDING constraints
+for every design and implementation decision in this lane.
+
+> ⚠️ **FOSSILIZATION RULE (user directive 2026-12-26 evening):** this plan
+> carries ONLY the latest truth. Anything superseded is rewritten in place
+> or explicitly marked ❌ SUPERSEDED with pointer to current truth — never
+> left as confusing parallel versions.
+
+## R-IAM-1 — Lancelot NEVER validates user tokens, in NO deployment configuration
+
+User verbatim: "lancerot non fa più quello che fa adesso, fa meno" — agreed.
+The only token Lancelot ever verifies is the **frontier token** (the edge
+attestation proving the request came through the approved edge). On top of
+that verification Lancelot does its real work: extract claims, resolve
+(IdP sub → internal UUID, roles → permissions via `role_mappings`), produce
+the sealed+signed AuthUser package for the mesh. Authentication and
+resolution are TWO DIFFERENT THINGS, separated forever: if Lancelot ever
+validates user tokens again we have two partial authenticators ("un piede
+in due scarpe") and the edge component becomes pointless.
+
+**❌ SUPERSEDED — the "passthrough family" is DEAD:** the agent had proposed
+a fallback where an edge unable to sign tokens passes the user token through
+and Lancelot validates it via the IdP JWKS (what happens today with Casdoor).
+The user killed this: the answer for an incapable edge is NEVER "Lancelot
+validates the user token" — it is "the supplied Oathkeeper stays installed".
+No passthrough mode exists in the design. Ever.
+
+## R-IAM-2 — No valid deployment without an authentication terminator
+
+Every valid deployment has exactly ONE authentication terminator in the
+request path in front of Lancelot:
+
+| Customer situation | What installs | Who terminates authentication |
+|---|---|---|
+| Brings a capable edge (Kong, Traefik, Tyk, Gravitee, APIM, Apigee, AWS/GCP/Azure gateways) | Oathkeeper NOT installed (BYO gateway) | Their edge — emits the frontier token |
+| Brings nothing, or only a WAF/Front Door (not an auth terminator) | Oathkeeper ALWAYS installed (supplied module) | Our Oathkeeper |
+
+A WAF / Azure Front Door alone is a network appliance, NOT an authentication
+terminator — it can coexist in front of everything without changing anything.
+This is rule 12 of the turn protocol made stricter and explicit.
+
+## R-IAM-3 — The frontier contract is a STANDARD, never Oathkeeper-specific
+
+The edge→Lancelot contract MUST be expressible as pure configuration
+(issuer, JWKS URL, claims mapping) — never a mechanism only Oathkeeper can
+produce. Verified facts:
+
+- Oathkeeper's `id_token` mutator transforms any authenticated credential
+  into a signed **RS256 JWT**, public key exposed at
+  `/.well-known/jwks.json` — pure OIDC standard, nothing proprietary
+  (Ory docs, verified 2026-12-26).
+- Lancelot ALREADY owns the exact verification machine: `verifyAccessToken`
+  does JWKS discovery from the configured issuer, verifies
+  signature/expiry/issuer/audience (`primebrick-v3-sdk/src/auth/oidc-verifier.ts:85-93`),
+  issuer is pure configuration — the same code that today validates Casdoor
+  tokens tomorrow validates the frontier token, whoever mints it.
+- Proof test of the constraint: swapping Oathkeeper for APIM/Kong/any
+  capable edge MUST be a configuration change, never a code change. If a
+  need ever appears that only Oathkeeper can satisfy, the design has failed
+  and gets redone.
+
+## R-IAM-4 — Oathkeeper is a replaceable module like everything else
+
+Oathkeeper is the SUPPLIED/reference implementation of the edge role, never
+an architectural invariant. Keycloak replaces Kratos+Hydra+Polis functionally,
+and the customer edge replaces Oathkeeper when capable — otherwise the
+supplied Oathkeeper stays. Verified structural fact: even the Keycloak
+ecosystem treats edge and IdP as separate roles — Keycloak's own edge proxy
+(Gatekeeper/Louketo) was EOL'd in November 2020, they redirect to
+oauth2-proxy. Keycloak does NOT provide a frontier component. Polis plays on
+the LOGIN plane (how enterprise users sign in — SAML/OIDC normalization +
+SCIM provisioning), NOT the traffic plane — it does not help with the edge
+attestation question at all.
+
+## R-IAM-5 — Bricks are zero-impact BY CONSTRUCTION
+
+Verified on code: bricks never receive any user JWT — the internal
+Lancelot→brick transport carries per-service HMAC-signed provenance headers
++ AES-256-GCM sealed identity blob, verified in five gates before routing
+(presence, ±30s freshness, anti-replay nonce, per-service vault-derived
+HMAC, GCM integrity — plus cleartext `x-user-*` injection stripping).
+This chain is IdP-agnostic by construction: the migration changes NOTHING
+brick-side. Receipts: `primebrick-v3-sdk/src/auth/http-signing.ts:256-303`,
+`src/auth/edge-verification.ts:37-46`, `src/http/http-server.ts:164-172`,
+`src/microservice/create-microservice.ts:1102` (default enforce).
+
+## R-IAM-6 — Container topology: separate containers, one process each
+
+Answer to the user question (2026-12-26 evening): the Ory components run as
+SEPARATE Docker containers, one process per container — never crammed into
+a single container. Rationale: (a) one-process-per-container is the Docker
+best practice; (b) modular lifecycle IS the product doctrine — every
+component is independently present/absent per deployment (BYO replacements),
+and independent containers are exactly that modularity made physical;
+(c) they share the `primebrick-infra-net` network and the supplied
+PostgreSQL server (logical databases per component), matching the platform
+infra shape — redis/nats/seaweedfs/postgres already run as separate
+containers on that network (measured live 2026-12-26: `primebrick-redis`
+redis:8.8.0-trixie, `primebrick-nats` nats:2.14.3, `primebrick-seaweedfs`
+chrislusf/seaweedfs:4.56, `primebrick-postgres-18` prime-infra-postgres,
+`primebrick-casdoor` casbin/casdoor:3.118.0).
+
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|
@@ -53,6 +157,12 @@ Every turn, in this order, NO EXCEPTIONS:
 | primebrick-v3-sdk/docs/dev-guide/authentication.mdx:3 | STANDALONE and GATEWAY-RESOLVED modes | Oathkeeper gateway doctrine |
 | primebrick-v3-sdk/src/auth/permissions.ts:1-30 | RBAC registry, role_mappings, sentinels | Keto rejected |
 | lancelot/docs/dev-guide/rbac.mdx | permission grammar, fieldsecurity family | Keto rejected |
+| primebrick-v3-sdk/src/auth/http-signing.ts:256-303 | five-gate internal provenance verification | R-IAM-5 bricks zero-impact |
+| primebrick-v3-sdk/src/auth/oidc-verifier.ts:85-93 | JWKS discovery, sig/exp/iss/aud verification, issuer = config | R-IAM-3 frontier contract standard |
+| primebrick-v3-sdk/src/auth/edge-verification.ts:37-46 | cleartext x-user-* stripping anti-injection | R-IAM-5 |
+| arch-edge-gateway-trust.md:51-61 | backend MUST verify frontline cryptographically; APIM yes, Kong yes, bare Front Door no | R-IAM-2 terminator matrix |
+| ai-plans/PLAN-CONVENTIONS.md (docs/dev-guide/docker-images.mdx in us-v3) | exact pins + digest doctrine, enforced by docker-image-doctrine.test.mjs | Ory probe images pinned exact |
+| ws scripts/object-storage-probe/compose.seaweedfs.yml | precedent: probe composes live in workspace scripts/<probe>/ | ory probe home |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
@@ -61,15 +171,19 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-26 | census Lancelot auth endpoints | parity Hydra/Kratos full | endpoint list in body | design |
 | 2026-12-26 | census RBAC SDK+docs | Keto not needed | 14 perms/entity + fieldsecurity | Keto out |
 | 2026-12-26 | census SAML/SCIM | none exists | grep empty | Polis in |
+| 2026-12-26 eve | user confrontation round 1 | doctrine ratified R-IAM-1..5 | chat verbatim in sections | fossilized in plan |
+| 2026-12-26 eve | version research (github releases + docker hub + ory docs) | versions pinned, OSS/OEL split discovered | table below | probe pins |
+| 2026-12-26 eve | live infra measurement `docker ps` | primebrick-infra-net + pg18/redis/nats/seaweedfs/casdoor running separate containers | docker ps output | R-IAM-6 topology |
 
-## Status: 🔵 TIC — Plan date: 2026-12-26 11:04 CET
+## Status: 🔵 TIC — Plan date: 2026-12-26 11:04 CET — updated 2026-12-26 evening: doctrine ratified + docker probe task active
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
 | 1 | Candidate census + license matrix gate | ✅ done | 2026-12-26 | body table |
 | 2 | Doctrine: PrimeBrick governs IAM, lazy reverse sync, tenancy | ✅ done | 2026-12-26 | Michael decisions |
 | 3 | Module verdicts Kratos/Hydra/Polis/Oathkeeper in, Keto/Talos out | ✅ done | 2026-12-26 | body |
-| 4 | Header contract Oathkeeper→Lancelot/bricks, TLS termination, rate limiting, public routes | ⏳ not done | — | TIC design |
+| 3.5 | **Docker probe: mount the Ory suite containers (kratos/hydra/oathkeeper/polis), pinned exact, on primebrick-infra-net with logical DBs on supplied PG** — parallel, zero interference, before ANY design task (user directive 2026-12-26 eve: "non inizierei dal task 4, perché comprende modifiche di codice — incomincerei a montare veramente direttamente solamente i Docker") | 🔄 in progress | 2026-12-26 eve | spec RED → compose → GREEN → prova del 9 |
+| 4 | Header contract edge→Lancelot/bricks per R-IAM-1/2/3, TLS termination, rate limiting, public routes | ⏳ not done | — | TIC design AFTER probe |
 | 5 | Kratos identity schema: same email two orgs = two identities, per-org MFA/config | ⏳ not done | — | TIC design |
 | 6 | E2E spec impact census: every spec touching Casdoor, all bricks | ⏳ not done | — | before TOC |
 | 7 | Migration Casdoor→Kratos (users, credentials, WebAuthn, roles) | ⏳ not done | — | |
@@ -127,7 +241,47 @@ fail-closed.
    Kratos OSS has NO B2B organizations/multi-tenancy (Enterprise only) —
    so organizations stay PrimeBrick's, as today. This is accepted.
 
-## Ory suite, module by module (all Apache-2.0, Go)
+## Ory suite, module by module (all Apache-2.0 — Go except Polis)
+
+> ❌ CORRECTION fossilized 2026-12-26 eve: the original header said "all Go"
+> — inaccurate: **Ory Polis (formerly BoxyHQ Jackson) is TypeScript/Node.js**
+> (verified: github.com/ory/polis README + boxyhq/jackson docker image).
+> Kratos/Hydra/Oathkeeper are Go. License Apache-2.0 everywhere — the gate
+> result is unchanged.
+
+### Versions pinned for the probe (researched 2026-12-26 eve)
+
+| Component | OSS version | Released | Docker image | Notes |
+|---|---|---|---|---|
+| Kratos | **v26.2.0** | 2026-03-20 | `oryd/kratos:v26.2.0` | latest OSS on GitHub/Docker Hub |
+| Hydra | **v26.2.0** | 2026-03-20 | `oryd/hydra:v26.2.0` | latest OSS |
+| Oathkeeper | **v26.2.0** | 2026-03-20 | `oryd/oathkeeper:v26.2.0` | latest OSS (distroless variant exists) |
+| Polis | **26.2.0** | 2026-03-20 | `boxyhq/jackson:26.2.0` | OSS image still published under boxyhq — `oryd/polis` does NOT exist on Docker Hub (verified) |
+
+**⚠️ OSS/OEL SPLIT — strategic discovery (2026-12-26 eve, verified on
+ory.com docs + changelog):** Ory now ships two lines. OSS (GitHub/Docker
+Hub `oryd/*`, `boxyhq/jackson`) is at **v26.2.0 (March 2026)**; the Ory
+Enterprise License line (private registry, frequent releases) is at
+**26.4.33 (2026-12-18)**. New features land in OEL/Ory Network first or
+exclusively. What this means for us, verified against changelogs:
+
+- Everything we need for the CORE scope IS in OSS v26.2.0: Kratos identity/
+  MFA/passkeys/sessions, Hydra full certified OAuth2+OIDC server (code+PKCE,
+  refresh, client_credentials, DCR, introspection, revocation — present
+  since v2.x), Oathkeeper full authenticator/authorizer/mutator pipeline
+  incl. `id_token` mutator, Polis core SAML SSO + SCIM directory sync.
+- OEL-only, NOT blocking now: post-quantum signing, DPoP, Hydra MCP
+  resource indicators RFC 8707 (v26.4.7 — relevant later for MCP but the
+  plan already keeps Lancelot's own MCP metadata endpoints), Polis identity
+  federation/branding/YugabyteDB/FIPS.
+- Open question parked for user decision when relevant: stay pure-OSS,
+  or evaluate OEL for production. NOT needed for the probe.
+
+DB support (needed for the probe): Kratos/Hydra support PostgreSQL —
+logical databases on the supplied pg18 server. Polis supports Postgres
+`DB_URL` natively (its own compose uses `postgres:18.4` — same major as
+ours, verified in repo ory/polis docker-compose.yml). Oathkeeper is
+stateless, no DB.
 
 ### Kratos — WANTED
 Identity, credentials, sessions, login, recovery, email/phone verification,
@@ -239,7 +393,7 @@ to each other. Swap matrix:
 | Kratos | Replaced by Keycloak (identity, MFA, WebAuthn, organizations). |
 | Hydra | Replaced by Keycloak (OAuth2/OIDC server). |
 | Polis | Stays or goes: Keycloak federates SAML/OIDC/SCIM itself; Polis only if we want one B2B surface regardless of IdP. |
-| Oathkeeper | STAYS. Authenticates via generic bearer/JWT/introspection against Keycloak, mutates the same identity headers. It does not care who issued the token. |
+| Oathkeeper | ❌ SUPERSEDED 2026-12-26 eve — replaced by R-IAM-2/R-IAM-4: if the customer brings a CAPABLE edge (signs the frontier token per R-IAM-3), Oathkeeper is NOT installed; otherwise the supplied Oathkeeper stays and validates Keycloak tokens via standard JWKS. Keycloak itself never provides the edge (its own Gatekeeper/Louketo EOL'd Nov 2020 — verified). |
 | PrimeBrick | Unchanged: government, RBAC, field security, ACL, orgs. Adapter swaps underneath. |
 
-Same logic for Entra ID / AWS IAM / GCP via Polis + Oathkeeper.
+Same logic for Entra ID / AWS IAM / GCP via Polis + a capable edge.
