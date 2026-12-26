@@ -9887,3 +9887,179 @@ nel database dev (rdjoin-* + clienti Rossi/Bianchi duplicati per i due run)
 — sporcizia dimostrativa nel db di sviluppo condiviso, ripulibile con una
 delete fisica se mai servisse. NON scope conseguito: clone self-join,
 displayJoins:false, rendering FE — boundary invariata dal design.
+
+---
+
+## W-IANA — iana-pair-validation: atomicita' della coppia istante/fuso (wave design, 2026-12-26)
+
+### Il contratto (ricevute TIC file:linea, mai memoria)
+
+**Superficie oracolo** `golden/iana-pair-validation/vectors.json` — 8 casi,
+python misurato 5/8 (i 5 accettati passano per assenza di rifiuto, i 3
+rifiutati divergono: python accetta silentemente). Entita' fixture:
+`iana_appointments` con `starts_at` (timestamptz nullable) + `starts_at_tz`
+(text nullable, `@IanaOf("starts_at")`) + title varchar non-null.
+
+**Semantica reference** — KEY-PRESENCE pura, mai value-nullness
+(`primebrick-v3-core/src/field-validation.ts:846-865`):
+- per ogni colonna con `datetime_iana_toggle.record_iana_field` nel served
+  meta: `hasInstant = col.key in entity`, `hasZone = zoneKey in entity`
+  (operatore `in` — chiave presente ANCHE se null);
+- XOR => issue `incomplete_pair` / `app.common.validation.incomplete_pair`
+  sul partner MANCANTE (chi scrive impara cosa aggiungere);
+- both-null coerente, neither-present coerente, instant+zone-null esplicito
+  coerente — la coppia viaggia insieme o non viaggia affatto;
+- create e update identiche (update: partial=true ma la regola pair e'
+  presence-based, invariante).
+
+**Inversione di derivazione** (`primebrick-dal-v3/src/meta/column-constraints.ts:125-131,199`):
+`@IanaOf` vive sulla colonna ZONA, ma il fatto servito `datetime_iana_toggle`
+{record_iana_field: <zone>} si emette sulla colonna ISTANTE — mappa invertita
+instant→zone costruita iterando le colonne fisiche. Authoring a mano del
+toggle = drift rifiutato (column-constraints.ts:713-715).
+
+**Composizione enforcement** (`primebrick-v3-sdk/src/http/entity-router.ts:880-893,1028-1031`):
+- default: niente schema a mano + meta dichiarato => entityFieldValidator(meta)
+  (partial:true su update);
+- schema a mano + meta ENTRAMBI => lo schema vince la forma MA
+  `assertDerivedEntityFields` gira SEMPRE sull'entita' raw wire — gli
+  invarianti derivati sono il contratto entita', mai bypassabili;
+- entityFieldValidator (`entity-field-validator.ts:36-67`): busta strict
+  (chiavi ammesse entity+translations), summarize primo-3 "; " join
+  "path: message", ValidationError con extra.issues tipizzato.
+
+**Livelli misurati** (fixture `tools/iana-pair-fixture.ts`): core
+(checkEntityFields raw issues) + http (throw/return shape con error_code
+VALIDATION_ERROR e issues). Superficie PURA — validazione come funzione
+meta × entita' wire, zero database.
+
+### Censimento python (census-closure)
+
+- `iana_of` ESISTE in authoring: authoring.py:157 (parametro), :198 (spec),
+  :517 (propagazione Column), :537-539 (guardia self-binding); entity.py:55
+  (Column.iana_of) — ma ZERO propagazione al served meta.
+- NESSUN check_entity_fields in tutto il perimetro core-py/dal-py/sdk-py src
+  (grep vuoto — il layer di validazione campi e' assente in toto).
+- meta_merge.py:164-200 emette nullable/db_default/max_length/managed/
+  audited/ref/secured/write_once/write_only — datetime_iana_toggle manca.
+- entity_router.py:574-590 make_envelope_validator: schema custom vince,
+  nessuna enforcement derivata — il punto d'innesto esatto.
+- ValidationError rpc_router.py:49-57: internal_code + extra gia'
+  wire-compatibili col reference.
+- entity_body del brick dichiara schema a mano (service_routes.py:41-47) =>
+  il brick cadra' nel ramo "schema+meta entrambi": assert sempre.
+- Fonti lette: vectors.json (8/8 casi), field-validation.ts:780-870,
+  column-constraints.ts:115-215+705-720, entity-field-validator.ts:1-130,
+  entity-router.ts:880-893+1028-1040, iana-pair-fixture.ts intero,
+  iana-pair-testee.ts/py interi, authoring.py:505-560, meta_merge.py:150-250,
+  entity_router.py:570-620, rpc_router.py:45-60.
+- **censimento completo: si.**
+
+### Design della wave
+
+1. **dal-py meta_merge.py** — mappa invertita instant→zone dalle colonne
+   fisiche (col.iana_of); emissione `datetime_iana_toggle.record_iana_field`
+   sulla colonna istante; guardia drift: toggle authored a mano rifiutato
+   (mirror column-constraints.ts:713).
+2. **core-py `field_validation.py` NUOVO** — `check_entity_fields(meta,
+   entity, partial=False, existing=None)`: regole implementate = quelle i
+   cui fatti meta python SERVONO OGGI: required su create (nullable=false,
+   chiave assente, non managed/db_default/calculated), required su valore
+   vuoto presente (null/""), atomicita' pair IANA (la wave). Bordo ledgered
+   nel docstring: type-coherence (checkFieldValue) e immutable NON portati
+   — wave proprie, i fatti meta non esistono ancora in python; write_once
+   validation-level non portato perche' nessun consumatore passa `existing`
+   oggi (il freeze fisico W-WMODE resta enforcement write-path, invariato).
+3. **sdk-py `entity_field_validator.py` NUOVO** — entity_field_validator +
+   assert_derived_entity_fields mirror byte-exact (busta strict, summarize,
+   extra.issues).
+4. **sdk-py entity_router.py** — composizione mirror: create/update validator
+   = schema a mano ?? default(meta); assert derivati SEMPRE quando entrambi;
+   partial=true su update.
+5. **Testee repair** — costruzione fixture mirror (decl IanaAppointment via
+   authoring python, served meta derivato, entrambi i livelli reali).
+6. **Dimostrazione brick** — starts_at/starts_at_tz su test_items (coppia
+   nullable, il caso dimostrativo canonico appuntamento) + patch firmata +
+   meta entries + prova del 9 sul filo.
+
+### Ordine esecutivo
+
+spec RED end-user → core-py+dal-py+sdk-py implementazione → GREEN →
+regressioni → consegna → tribunale (testee repair) → prova del 9 brick →
+matrice → ledger.
+
+### Scope boundary ledgered (fuori wave, onesto)
+
+- checkFieldValue type-coherence (superficie propria, grande — i fatti meta
+  python non portano ancora le regole valore);
+- immutable validation (python non ha colonne immutable — authoring assente);
+- write_once validation-level con existing (il freeze write-path fisico resta);
+- validazione IANA tz genuina (zona esistente nel database tz) — il reference
+  non la misura in questa superficie, il fatto valid_iana_tz resta in sequence.
+
+---
+
+## W-IANA — CHIUSURA (2026-12-26, sessione corrente)
+
+Wave chiusa in ogni sua parte. **iana-pair-validation python: rosso → verde
+in matrice** (diff esattamente una cella — emissione --emit-only da esecuzioni
+reali, mai a mano).
+
+### Hash di consegna — tutto pushato su develop
+
+| repo | commit | contenuto |
+|---|---|---|
+| core-py | `d1ab3aa` | field_validation.py NEW — check_entity_fields (required + pair atomicity) |
+| dal-py | `d80eafc` | meta_merge: inversione datetime_iana_toggle + drift guard a due bracci |
+| sdk-py | `1d90b56` | entity_field_validator.py NEW + composizione entity_router mai bypassabile |
+| us-v3 | `3b8203c` + `94a64ed` | spec end-user 16/16 + dimostrazione brick (patch firmata 13) |
+| fabric-spec | `985e66c` + `2745888` | testee repair + matrice rigenerata |
+
+### Misure — tutte in container, mai host
+
+- spec end-user: RED genuino (ModuleNotFoundError — assenza onesta) → GREEN **16/16**;
+- regressioni intatte: brick **191/191** (175+16 della spec — la validazione
+  required attiva non ha rotto alcun test esistente: i test brick scrivono
+  entita' ben formate), dal-py **120/120**;
+- tribunale byte-exact: **8/8** (era 5/8 — i tre casi di rifiuto divergevano:
+  python accettava silentemente le coppie spezzate);
+- tribunali regressione intatti: write-path 10/10, sequence-runtime 9/9,
+  write-modes-runtime 13/13, ref-display-joins 7/7;
+- **prova del 9: 9/9 sul filo firmato di produzione** — coppia completa
+  accettata in create e update, instant-solo/zone-solo rifiutati con issue
+  tipizzata incomplete_pair sul partner mancante, neither/both-null/null-zone
+  coerenti, update partial mai assolvendo; verita' fisica indipendente in
+  postgres: le righe accettate persistono la coppia (stato post-update
+  Europe/Berlin), le rifiutate mai scritte.
+
+### Lezioni ledgered
+
+1. **Testee path resolution** — il primo repair ha indovinato path di mount
+   container (/impl/...) inesistenti: ogni misura era vacua ("no response
+   from testee"). La dottrina freshness canonica e' parents[4] sibling-
+   checkout (write-testee pattern), tutti i sibling su sys.path. Verificare
+   sempre un testee nuovo con una corsa manuale prima del tribunale.
+2. **prova del 9 difetti di sonda, non di implementazione** — tre iterazioni:
+   header identita' (x-user-id non x-user-uuid, contratto esatto in
+   auth_user_serializer.py), shape risposta create (entita' nuda, non
+   busta {entity}), update auditable richiede version (concorrenza
+   ottimistica ERR02), asserzione fisica post-update. Ogni difetto chiarito
+   empiricamente prima di toccare l'implementazione — che era corretta.
+3. **Matrice: l'emissione legge i report presenti** — il batch completo
+   compliance:update ri-misura tutto (e le celle cs restano verdi solo
+   perche' i report lane-context sopravvivono quando la misura cs nel
+   contesto sporco non scrive); la via governed per la wave e': tribunali
+   diretti nel compliance dir + --emit-only deterministico. Il report rs
+   entity-meta-derivation mancava nel checkout principale (misurato nel
+   worktree rs-lane) — ri-misurato 66/66 prima dell'emissione, mai assumed.
+4. **Integrazione develop concorrente** — rs-lane pusha in parallelo; il
+   push diretto fallisce con ahead/behind, si integra origin/develop e si
+   ripusha. Due volte in questa wave.
+
+### DEBITO aperto (onesto, non bloccante)
+
+- seed dimostrativi iana-* nel db dev (come rdjoin — sporcizia dimostrativa
+  ripulibile con delete fisica se mai servisse);
+- frontiera validation residua ledgered nel design: checkFieldValue
+  type-coherence, immutable, write_once validation-level, validazione IANA
+  tz genuina (zona esistente nel db tz) — wave proprie.
