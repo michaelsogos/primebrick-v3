@@ -32,7 +32,14 @@ PrimeBrick already is the enterprise version.
 - Baseline compose: `redis-server --appendonly yes`, no password, no TLS.
 - SDK default `redis_url`: `redis://redis:6379` (config, not env).
   The SDK client already supports `rediss://` and user/password in URL.
-- Casdoor: `redisEndpoint: "redis:6379"` plain. TLS support unverified.
+- Casdoor: `redisEndpoint: "redis:6379"` plain. TLS support TESTED
+  2026-12-26 against disposable containers on Michael's Windows machine
+  (Casdoor 3.118.0 + Redis 8.8.0 TLS-only + requirepass):
+  `redisEndpoint=host:6380,100,<password>` fails, connection reset by
+  peer, Casdoor falls back to in-memory device store and panics on
+  session store. The redisEndpoint format is
+  `host:port[,poolSize[,password[,db]]]` — password supported, no TLS
+  option. Casdoor cannot talk to a TLS-only Redis today.
 - Windows Docker stack: same plain Redis.
 
 ## Work split
@@ -42,9 +49,14 @@ PrimeBrick already is the enterprise version.
 - [x] BYO Redis screens: host, port, security question
       (TLS + password default / TLS without password not recommended),
       password subordinate. Unencrypted not offered, stated on screen.
-- [ ] Screenshots of the new screens for Michael's judgment.
-- [ ] Real BYO test against a TLS + password Redis (protocol level,
-      not only TCP): PING with password, wrong password refused.
+- [x] Screenshots of the new screens for Michael's judgment (2026-12-26).
+- [x] Real BYO test at protocol level (2026-12-26): installer does
+      TLS + AUTH + PING; wrong password stops with "Password not
+      correct". Against Michael's Windows Redis via plain rebait proxy
+      6380->6379 it fails TLS, as expected: his Redis is still plain.
+      Proxy doctrine: PostgreSQL TLS terminated by the lab proxy;
+      NATS and Redis are plain rebait only, TLS terminated by the
+      service itself.
 - [ ] Supplied Redis in run phase: generate password + certificate,
       `tls-auth-clients no`, plain port disabled.
 - [ ] Secret placement per env doctrine: the only env var is
@@ -63,8 +75,12 @@ PrimeBrick already is the enterprise version.
 - [ ] Baseline compose: Redis TLS + requirepass, certs mounted,
       `tls-auth-clients no`, plain port off.
 - [ ] Config seed/default `redis_url` → `rediss://` with password.
-- [ ] Casdoor: verify Redis TLS support; if unsupported, decide
-      (separate plain instance inside the private network vs upgrade).
+- [ ] Casdoor: TLS unsupported (tested 2026-12-26, see above).
+      Decision needed from Michael: (a) Casdoor keeps a plain Redis
+      port/instance inside the private network only, bricks use TLS;
+      (b) Redis serves both plain 6379 (private network, Casdoor) and
+      TLS 6380 (bricks/BYO), password on both; (c) drop Redis session
+      store for Casdoor (file sessions, single replica).
 - [ ] Windows Docker stack aligned to TLS + password.
 - [ ] Development workflow: certs/password available locally so dev
       runs the same best practice, no plain fallback.
