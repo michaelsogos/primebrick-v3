@@ -276,6 +276,36 @@ oathkeeper actively denying unmatched requests — all verified over the wire.
   OPENID_RSA keys optional for boot (embedded OIDC provider keys — needed
   when SAML→OIDC bridge used, evaluate in the polis slice).
 
+## FRONTIER SPIKE LEDGER (2026-12-26 evening, spec 12/12 GREEN)
+
+The R-IAM chain measured end-to-end on our own stack, spec `frontier.spec.mjs`
+12/12 GREEN: machine client → hydra token (audience-bound) → oathkeeper
+validates via JWKS offline → substitutes frontier JWT → echo upstream receives
+ONLY the frontier attestation carrying aud+scp+sub. Denial without token and
+with forged token verified; passthrough mathematically excluded.
+
+**Measured truths that close open design questions:**
+
+1. **audience NOT auto-bound for client_credentials** even with client
+   allowlist configured (`aud=[]` measured). BUT explicit `audience` param at
+   /oauth2/token binds correctly, and non-allowlisted audience is REJECTED
+   with invalid_request — the invalid_target semantics exist natively in OSS
+   v26.2.0. The facade injection design (R-IAM-7) is fully viable with native
+   mechanisms, zero workarounds.
+2. **frontier token claim propagation works via template**: jwt authenticator
+   copies ALL user-token claims into session.Extra
+   (`pipeline/authn/authenticator_jwt.go` — `session.Extra = claims`); the
+   id_token mutator `claims` template re-emits them. Frontier token now
+   carries aud+scp+sub — R-IAM-7 point 3 contract proven.
+3. **hydra TLS reverted to plain-http internal** — production truth: hydra
+   never terminates TLS in real deployments (edge does); the slice-1 self-TLS
+   experiment closed as detour (findings stay valid: enabled flag, silent
+   degradation, nonroot uid). probe.spec.mjs checks back to http, still 15/15.
+4. **jwt authenticator config**: jwks_urls + trusted_issuers; offline JWKS
+   validation (no per-request introspection — the production-efficient shape).
+5. **echo upstream**: bun 1.5.0-alpine fleet pin, 25-line echo.ts — the
+   terminal consumer pattern for all future chain probes.
+
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|

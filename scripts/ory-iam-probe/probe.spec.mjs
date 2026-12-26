@@ -90,7 +90,7 @@ check('kratos /health/ready on admin port answers 200', async () => {
 });
 
 check('hydra /health/ready on admin port answers 200', async () => {
-  const r = await httpGet('https://localhost:4445/health/ready');
+  const r = await httpGet('http://localhost:4445/health/ready');
   return r.status === 200 ? 'ok' : `FAIL — status ${r.status}: ${r.body.slice(0, 120)}`;
 });
 
@@ -109,7 +109,7 @@ check('polis /api/health answers 200 with version payload', async () => {
 // The shape a real consumer sees: hydra answers OIDC discovery on public port.
 
 check('hydra OIDC discovery document served on public port', async () => {
-  const r = await httpGet('https://localhost:4444/.well-known/openid-configuration');
+  const r = await httpGet('http://localhost:4444/.well-known/openid-configuration');
   if (r.status !== 200) return `FAIL — status ${r.status}`;
   return r.body.includes('"issuer"') && r.body.includes('"jwks_uri"')
     ? 'ok'

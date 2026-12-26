@@ -1,5 +1,5 @@
 # Hydra probe configuration — dev-only throwaway secrets, NEVER for production.
-# Non-dev mode, TLS served directly for the probe slice (no edge yet).
+# Non-dev mode, plain HTTP inside the trust boundary (production shape).
 # Production shape documented in-repo: edge terminates TLS, hydra serves plain
 # http internally with serve.tls.allow_termination_from = edge CIDR — same
 # binary mode, zero --dev anywhere (R-IAM doctrine).
@@ -29,12 +29,11 @@ serve:
   admin:
     port: 4445
     host: 0.0.0.0
-  tls:
-    enabled: true
-    key:
-      path: /tls/tls.key
-    cert:
-      path: /tls/tls.crt
+  # tls: INTENTIONALLY ABSENT — production truth measured in the probe:
+  # hydra serves plain HTTP inside the trust boundary; TLS terminates at the
+  # edge (allow_termination_from when the edge is in front). The slice-1
+  # self-TLS experiment is closed: it blocks the frontier chain's internal
+  # jwks fetch and matches NO production deployment. Findings stay ledgered.
 
 strategies:
   access_token: jwt

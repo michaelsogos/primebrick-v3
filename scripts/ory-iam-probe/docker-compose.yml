@@ -153,3 +153,13 @@ services:
       pg-init:
         condition: service_completed_successfully
     restart: unless-stopped
+
+  echo:
+    image: oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645
+    container_name: primebrick-ory-echo
+    networks: [infra]
+    volumes:
+      - ./echo:/app:ro
+    working_dir: /app
+    command: ["bun", "echo.ts"]
+    restart: unless-stopped

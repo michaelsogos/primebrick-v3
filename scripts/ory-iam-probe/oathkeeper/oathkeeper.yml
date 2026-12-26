@@ -26,6 +26,13 @@ authenticators:
       subject: guest
   noop:
     enabled: true
+  jwt:
+    enabled: true
+    config:
+      jwks_urls:
+        - http://primebrick-ory-hydra:4444/.well-known/jwks.json
+      trusted_issuers:
+        - https://localhost:4444/
 
 authorizers:
   allow:
@@ -40,6 +47,11 @@ mutators:
       issuer_url: http://localhost:4455/
       jwks_url: file:///keys/jwks.json
       ttl: 1h
+      # R-IAM-7 point 3: the frontier token MUST carry the original token's
+      # audience (and scope) — the jwt authenticator copies ALL user-token
+      # claims into session.Extra (measured in authenticator_jwt.go:
+      # session.Extra = claims); the template re-emits them here.
+      claims: '{"aud": [{{ range $i, $a := .Extra.aud }}{{ if $i }},{{ end }}{{ printf "%q" $a }}{{ end }}], "scp": [{{ range $i, $s := .Extra.scp }}{{ if $i }},{{ end }}{{ printf "%q" $s }}{{ end }}]}'
 
 access_rules:
   repositories:
