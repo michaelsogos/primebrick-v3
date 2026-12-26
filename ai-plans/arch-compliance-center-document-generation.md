@@ -1523,3 +1523,65 @@ leaf conformity presente in service_registry (updated 16:31:46).
 - chunk via gateway anonimo → 401 idem
 - dist/compliance-pages.js presente nel container (13,683 bytes)
 - custody subscription bedivere.custody.deposit attiva (durable, stream BEDIVERE)
+
+
+## P6 GREEN FINALE — spec 7/7 + prova del 9 browser (2026-12-26 sera)
+
+### Spec GREEN eseguita in sessione — 7 pass / 0 fail, 643s
+
+Run pulita dopo il fix harness (afterAll timeout esplicito 240s — la vault
+probe misura 26-45s per design e il default bun 5s la uccideva al teardown):
+M1 doppia custodia, M2 RBAC lista, M3 download byte-identici, M4 fonti
+postura, M5 leaf conformity nel registry, M6 failure loud oversize,
+M7 negativo document_class null — tutti verdi sullo stack reale.
+
+### Prova del 9 browser — evidenza visiva completa
+
+Attore efemero reale (casdoor), login reale su FE :5173, navigazione reale:
+
+1. **La pagina remota si monta** — titolo "Conformità · Primebrick",
+   breadcrumb Sistema/Bedivere—Security/Conformità, sidebar con entrambe
+   le leaf (Archivio compliance + Conformità), traduzioni italiane risolte.
+2. **Archivio compliance (archetype entity list)**: 10 artifact reali
+   gdpr-registry-2026-12-26.pdf — template_code gdpr-registry,
+   document_class compliance.
+3. **Pagina Conformità con dati veri**: tabella artifact con timestamp
+   generazione reali e dimensioni (38-41KB), bottoni Scarica; postura
+   privacy con censimento reale (2 servizi, 4 entità, 14 colonne protette);
+   sezione anomalie con stato vuoto onesto.
+4. **Download autenticato dal browser**: gdpr-registry-2026-12-26.pdf
+   scaricato, 42.109 bytes, header %PDF-1.7 verificato.
+
+### Trovata piattaforma misurata — round-robin multi-istanza in dev
+
+Misura: 10 fetch autenticati identici al gateway → esattamente 5×200+5×404
+alternati. In dev due istanze bedivere con codebase DIVERSE condividono il
+service code; il gateway round-robin per-request (production semantics
+corretta per repliche identiche, proxy-service.ts:250-272) rende
+impossibile QUALUNQUE caricamento multi-fetch completo: ogni pagina
+distribuisce le fetch su entrambe le istanze, metà falliscono sempre.
+La prova browser ha usato x-pb-instance-pin (la test door ratificata)
+iniettato via fetch patch — dimostrando che il prodotto funziona quando
+il routing è deterministico. In produzione il problema non esiste (una
+sola codebase mergiata), ma in dev colpisce OGNI lane con istanze
+parallele — questione di piattaforma aperta: routing capability-aware
+(il registry porta endpoints per istanza) o altra soluzione da decidere.
+
+### Bug harness trovato — grant condiviso a semantica di rimpiazzo
+
+grantFieldsecurity fa upsert della STESSA riga role_mappings con REPLACE
+integrale dei permissions: due grant consecutivi si cancellano a vicenda,
+e revokeFieldsecurityGrants (teardown di ogni spec) cancella i grant di
+chiunque altro stia usando la role in quel momento. Workaround usato:
+un solo grant call con tutti i permessi. Da valutare: fix harness
+(merge invece di replace) — territorio del proprietario del harness.
+
+### Gap cosmetici onesti registrati
+
+- Colonne entity list mostrano le chiavi grezze di traduzione
+  (bedivere.entities.compliance_artifact.fields.*) — i seed delle
+  traduzioni campo entity non ci sono ancora; il canale
+  missing-translation visibility funziona come progettato.
+- security_anomalies count=0 nel DB al momento della prova — la
+  pipeline security è delle loro lane, osservazione riportata non
+  investigata (non territorio mio).
