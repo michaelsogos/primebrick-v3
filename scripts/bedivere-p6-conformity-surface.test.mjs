@@ -62,6 +62,7 @@ async function apiRaw(token, method, path, body) {
       method,
       headers: {
         ...(token ? { authorization: `Bearer ${token}` } : {}),
+        ...(path.startsWith('/svc/bedivere') && state.bediverePin ? { 'x-pb-instance-pin': state.bediverePin } : {}),
         'content-type': 'application/json',
       },
       body: body ? JSON.stringify(body) : undefined,
@@ -117,6 +118,13 @@ beforeAll(async () => {
   state.intruder = { ...intruder, username: intruderName, uuid: userUuid(intruderName), token: loginIntr.token ?? loginIntr };
   assert.ok(state.op.uuid.length > 10, 'uuid operatore risolto');
 
+  // dev-topology pin: due istanze bedivere convivono in dev (security lane +
+  // compliance lane) e il gateway round-robina — la spec misura la verita del
+  // prodotto mergiato pinnando l'istanza compliance (x-pb-instance-pin e la
+  // test door della piattaforma: pin sconosciuto = 502 esplicito, mai false green).
+  state.bediverePin = psql(`select instance_id from public.service_registry where code = 'bedivere' and base_url like '%:${process.env.BEDIVERE_COMPLIANCE_PORT ?? '3012'}' and status = 'online' limit 1`);
+  assert.ok(state.bediverePin.length > 4, 'istanza bedivere compliance online risolta per il pin');
+
   // Arrange: una generazione compliance-class reale per l'operatore.
   state.marker1 = `p6a-${randomBytes(4).toString('hex')}`;
   triggerGeneration(state.marker1, state.op.uuid);
@@ -159,7 +167,7 @@ test('M1 — la generazione compliance produce copia utente E copia archivio in 
   assert.match(sha256, /^[0-9a-f]{64}$/, 'sha256 esadecimale presente');
 
   // i bytes vivono nel namespace protected-bedivere — la custodia fisica
-  const nsCheck = psql(`select n.code || '|' || o.bytes::text from avalon.objects o join avalon.namespaces n on n.uuid = o.namespace_uuid where o.uuid = '${objectUuid}'`);
+  const nsCheck = psql(`select n.code from avalon.objects o join avalon.namespaces n on n.uuid = o.namespace_uuid where o.uuid = '${objectUuid}'`);
   const [nsCode] = nsCheck.split('|');
   assert.equal(nsCode, 'protected-bedivere', `i bytes archivio devono vivere in protected-bedivere — got ${nsCode}`);
 }, 150000);
@@ -231,7 +239,7 @@ test('M4 — proiezione registry e security_anomaly rispondono via entity API co
 // ── M5 — nav servita ────────────────────────────────────────────────────────
 
 test('M5 — il registry porta la leaf conformity di bedivere al path ratificato', () => {
-  const nav = psql(`select endpoints::text from public.service_registry where service_code = 'bedivere' limit 1`);
+  const nav = psql(`select coalesce(string_agg(endpoints::text, ' '), '') from public.service_registry where code = 'bedivere'`);
   assert.ok(nav.includes('/system/bedivere/conformity'), `la nav servita deve portare /system/bedivere/conformity — la FE deriva il rendering da li`);
 });
 

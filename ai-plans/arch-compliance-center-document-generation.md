@@ -1396,3 +1396,19 @@ Setup beforeAll VERDE: attori efimeri mint+login OK, generazione registro reale 
 5. spec GREEN + prova del 9 browser
 
 **Compile mai verificata** — bun build probe fallisce nella lane per assenza node_modules (atteso per costruzione overlay): la prima verifica reale è il boot overlay. Errori emergeranno loud nei log container.
+
+---
+
+## P6 — DEPLOY TOPOLOGY RISOLTO + MISURA INTERMEDIA (2026-12-26 sera, sessione operativa)
+
+**Il deploy è RISOLTO e misurato funzionante — pattern overlay chirurgico** (non quello security full-dir):
+- blaise `primebrick-blaise-dev` ricreato: bind tree intero + overlay solo `src`, `db-meta`, `templates`, `scripts` della lane — node_modules macchina resta visibile (mai shadowed), zero install necessario. Boot pulito, migrazione document_class/custody_state applicata, custody emission live
+- bedivere `primebrick-bedivere-compliance-dev` (nuova istanza propria della lane, porta host 3012): overlay `src`+`db-meta`+**sdk/src della lane** + zod 4.6.7 montato read-only dallo store pnpm condiviso. La security lane bedivere MAI toccata — la sua pipeline anomaly continua parallelamente (queue group per-subject: la mia istanza non sottoscrive affatto anomaly.report)
+
+**Lezioni misurate (per tutte le lane):**
+1. **il brick binda la sua porta canonica interna** (bedivere 3011) indipendentemente dalla advertise URL — il publish corretto è `hostport:porta-canonica` (3012:3011), mai 3012:3012. Il log "Listening on advertise-url" inganna: eco dell'advertise, non il bind reale
+2. **Permission enum SDK = runtime** — `Permission.X` è una lookup runtime nell'enum: se il membro manca nella sdk consumata è `undefined` e la route richiede undefined — ogni grant 403 per sempre, boot pulito, zero errori. Le lane che aggiungono permessi DEVONO overlayare anche sdk/src nel container
+3. **x-pb-instance-pin header** (proxy-service.ts:252) — la test door ufficiale del mesh: pin per instance_id, pin sconosciuto = 502 esplicito MAI fallback silenzioso. La spec pinna l'istanza compliance risolta dinamicamente dal registry (base_url like '%:3012') — misura la verità del prodotto mergiato senza false green possibili. Round-robin tra repliche è la semantica produzione corretta (istanze fungibili post-merge)
+4. zod nuovo dep: montato dal path store `.pnpm/zod@4.6.7/node_modules/zod` read-only — convergenza dichiarata in package.json lane (stessa versione security lane — merge identico)
+
+**Spec intermedia (run 2): M1+M6+M7 GREEN** — doppia custodia end-to-end vera (artifact reali: gdpr-registry/compliance/compliance-archive/... 38KB sha256), failure oversize loud su custody_state, document_class null zero artifact. M2/M3/M4 red causa bug enum sdk (fix deployato, rerun in corso). M5 red onesto: la nav leaf conformity richiede il fe chunk machinery (nimue precedent: fe/ vite build → dist → module-assets-route + nav-declaration.ts) — prossimo chunk implementativo, censimento completato.
