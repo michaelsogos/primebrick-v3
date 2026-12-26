@@ -439,6 +439,65 @@ choreography: restart + poll), ledgered in the spec itself.
 3. Docker Desktop recovery happened without agent diagnosis (user-side or
    self-heal) — the CLI hang root cause remains UNCERTAIN, not censited.
 
+## DESIGN ANALYSIS — anti-lock-in: why the wire facade is the wrong tool + the SPA-runtime fork (2026-12-27, user question, PENDING DECISION)
+
+User: "il facade/adapter serve per non cadere nel lock-in — se domani
+kratos non c'e', se ci danno keycloak o entra cloud?"
+
+Census-based answer, three layers:
+
+1. THE WIRE FACADE DOES NOT PROTECT — IdPs differ in WHAT CAN BE DRIVEN,
+   not just in wire format. Kratos headless flow-JSON has no equivalent in
+   Keycloak (browser login there = OIDC redirect to its pages, themes) nor
+   in cloud (Entra/Okta = OIDC redirect, always). A facade hiding kratos
+   flows behind generic endpoints cannot be re-implemented on top of an
+   IdP that has no drivable flow API — the adapter would be a lie. What
+   is portable across IdPs is PROTOCOL: OIDC is the one thing every IdP
+   on earth speaks (keycloak, entra, okta, hydra itself).
+2. WHERE THE ADAPTER LEGITIMATELY LIVES — the admin/management plane:
+   createUser/setPassword/suspend/provisioning — already the architecture
+   today (casdoor-api-client.ts IS that adapter; doctrine "PrimeBrick
+   governs the IAM, sync before local write"). Kratos admin API, keycloak
+   admin REST, entra graph = three implementations of one port. That port
+   is ours, small, and honest. NOT the login wire protocol.
+3. PRODUCT-OWNED SURFACES are already lock-in-free: invitations,
+   onboarding, RBAC, orgs, api keys, audit — never depend on any IdP
+   (R-IAM-8 family).
+
+THE FORK THIS OPENS (browser-plane runtime, machine plane is ratified
+R-IAM-7 and unaffected):
+
+- OPTION A — dual runtime: supplied mode = SPA speaks kratos flows
+  through the rebate, cookie session, edge whoami (stateful, instant
+  revocation); BYO mode = SPA gains a second runtime, OIDC redirect,
+  which must be built anyway because BYO is ratified. Cost: two browser
+  runtimes. Gain: today's UX continuity (form login, no redirect dance),
+  instant logout.
+- OPTION B — uniform OIDC everywhere, BFF-shaped: SPA speaks ONLY OIDC
+  authorization-code+PKCE in every mode. Supplied: hydra is the issuer,
+  login/consent pages are ours playing kratos flows inside the challenge;
+  Lancelot does code exchange server-side and sets tokens in httpOnly
+  cookie (BFF pattern — JS never sees tokens, today's doctrine intact).
+  BYO keycloak/entra: SAME SPA contract, different issuer — hydra may
+  still normalize in front (polis federates SAML/OIDC upstream), or the
+  customer IdP directly when the whole Ory stack is replaced. Edge
+  validates hydra JWT offline JWKS (already measured frontier spec) —
+  stateless. Cost: redirect dance UX, logout = revoke refresh + short
+  access expiry (not instant); more moving parts (hydra login/consent
+  challenges). Gain: SPA never speaks any IdP-specific protocol — the
+  strongest anti-lock-in posture possible; the swap becomes issuer
+  config, not code.
+- IN BOTH options the kratos-flow login/settings PAGES exist only in
+  supplied mode (in BYO mode credentials are managed at the customer
+  IdP — those pages simply do not exist there) — that part of kratos
+  coupling is irreducible AND harmless, because it is per-mode by
+  definition.
+
+Receipts: hydra OSS certified code+PKCE+refresh+DCR (plan module table);
+login/consent challenge machinery inherent to hydra since v1; frontier
+spec measured hydra JWT offline JWKS validation; kratos session whoami
+measured probe; doctrine "JS never sees tokens" auth-session census.
+
 ## DESIGN ANALYSIS — kratos rebate through Lancelot vs direct edge exposure (2026-12-27, user question, PENDING RATIFICATION)
 
 User question: "serve che browser chiami kratos? non possiamo far fare al
