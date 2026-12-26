@@ -1781,3 +1781,129 @@ era una non-domanda: si usa la macchina, punto.
   e' design macchina, fuori scope lane
 - COMMIT: fe feature/drive-explorer-r9 (nuovo branch pushato); spec T37/T38 + ledger nel
   workspace branch feature/drivex-lane
+
+## R11 — INTEGRATE DEVELOP + riallineamento runtime (2026-12-26) — CHIUSO, 40/40 verde sul codice unificato
+
+Contesto: ripresa della lane dopo l'incidente user_profiles (ripristino dati completato in
+sessioni dedicate — mai scope di questo piano). Primo atto ratificato della ripresa, per
+sequenza piano (:1627) e DECISIONS (T7/P5 compliance in develop — drivex deve integrare).
+
+**Misura pre-merge**: fe ahead 2/behind 2 · us-v3 ahead 1/behind 106 · sdk ahead 1/behind 27 ·
+core ahead 1/behind 0 (gia' allineato, nessuna fusione necessaria). Sporco nei tree = solo
+artifact rigenerati (docs user-guide generated, licensing, api.json) — stashati recuperabili,
+mai distrutti.
+
+**Merges (strategia ort, zero conflitti testuali manuali)**: us-v3 `a86ed06`, sdk `0bbbdf4`,
+fe `e1c0f04c` — ExplorerPage.svelte auto-mergiato: il deep-link T7 si e' composto testualmente
+col lavoro R9-A1/R10. Pushati: fe `52cd42d3..4001dc15`, us-v3 `66d4a31..a86ed06`,
+sdk `0fd579c..0bbbdf4`.
+
+**Il contratto deep-link T7 misurato nel codice unificato** (ExplorerPage.svelte:69-84):
+`?path=` semina `current_prefix` UNA VOLTA all'ingresso (trailing slash = la cartella stessa,
+altrimenti il dirname), poi il tree possiede lo stato. Questo e' il punto di innesto esatto
+per la persistenza sessionStorage di R7.2 — stessa variable di stato, stessa precedenza
+URL-canale-deep-link del canone use-url-filters-sync.
+
+**INCIDENTE 1 — violazione lint nel codice T7 mergiato da develop**: TableCell.svelte:594
+`goto()` senza `resolve()` (svelte/no-navigation-without-resolve) — il gate predev lint
+bloccava il boot di vite post-merge. NOTA CROSS-LANE: la violazione vive in develop, non nel
+lavoro di questa lane — chi possiede il drill T7 la misuri sul proprio tree. Riparazione di
+integrazione (forma canonica, stesso file usa gia' resolve per service_registry), zero
+semantica: commit fe `4001dc15`.
+
+**INCIDENTE 2 — la trappola boot-time del lane wiring (lezione per tutte le lane)**:
+`laneFeEnv()` in dev-stack.mjs:949-967 scopre la mappa PUBLIC_LANE_SERVICES dai container
+`primebrick-<svc>-<lane>` attivi AL MOMENTO DEL BOOT di vite — mai dopo. Il vite in esecuzione
+era partito nella finestra incidente con mappa incompleta: il browser parlava all'istanza
+avalon MACCHINA (develop) invece che alla lane. Firma diagnostica: T32/T33/T37/T39 rossi con
+backend sano — sonda meta discriminante: `/svc/avalon_drivex/.../file/meta` serviva
+entity_custom_actions corretto, `/svc/avalon/...` no (atteso). Cura: restart vite via
+dev-stack a container su = mappa corretta per costruzione. Regola cristallizzata: dopo ogni
+avvio di container lane, il vite va riavviato — la mappa non si aggiorna a caldo.
+
+**Verifiche sul codice unificato**:
+- typecheck: fe pnpm check green (svelte-check 0/0, stringify 296 file, wait-budget 148 spec);
+  avalon tsc 0 errori; sdk tsc exit 0
+- spec ux-tree: corsa 1 = 36/40 (wiring morto — i 4 rossi della firma), corsa 2 = 38/40
+  (T21 flake da carico — era verde nella corsa 1 sullo STESSO codice, timeout 25s vs 6.8s
+  tipico, macchina sotto carico multi-sessione), corsa 3 = **40/40 GREEN** (102s, T21 verde
+  6.8s — flake confermato, mai regressione)
+- il container primebrick-avalon-drivex ha ricaricato il codice fuso via watch autonomamente
+  (heartbeat 18:33 misurato nei log)
+
+**Runtime riallineato**: vite lane up :5173 con env corretta, avalon-drivex up e sano.
+L'integrazione e' verificata end-user sullo stack reale — la base per R7.2 esiste.
+
+## R7.2 — TIC censimento (2026-12-26) — census-closure
+
+Slice: multipart-only upload + breadcrumb/quota-bar + sessionStorage + colonne complete.
+Sequenza ratificata :1335/:1535/:1627 — mai rinegoziata.
+
+**Fonti lette integralmente questa sessione (doc:line)**:
+- piano stesso :1347 — tabella colonne ratificata TIC round-2 (key/size_bytes/mime/scan_state/
+  visibility/created_at/updated_at/versioni default-visibili; owner/retention/legal_hold
+  off-default; internals MAI)
+- piano :1229-1244 — homework R9-A2 mime: catena causale completa (ticket senza colonna mime
+  `access_ticket_entity.ts`; ingest hardcode octet-stream `bytepath.ts:369`; lettura join
+  versions.mime gia' corretta `files-browser.ts:194-215`; download serve octet-stream
+  `bytepath.ts:656`)
+- piano radice feature-drive-and-vault-user-spaces.md:191 — F4 verbatim: quote HARD, avvisi
+  10%/5%/1% residuo poi BLOCCO; soglie configurabili, blocco no; enforcement via RBAC+nav
+- piano radice :138 — B2 motore quote: accounting SUM(size_bytes) live-query, enforcement al
+  mint del ticket (chokepoint), staged-uncommitted bytes contano fino a expiry
+- `primebrick-us-v3/avalon/src/services/policies.ts:43-63` — NamespaceUsage
+  {used,live,history}_bytes live-query + cap/threshold resolution (warn_remaining_pct_notice/
+  warning/critical sulla policy entity — le soglie F4 configurabili esistono nel modello)
+- `primebrick-us-v3/avalon/src/controllers/http/files-actions-route.ts:93-105` — files_usage
+  RPC GIA' ESISTENTE ("Disk usage and quota surface") — il piano dati quota e' servito, il
+  gap e' solo UX
+- `primebrick-v3-ui/src/lib/components/ai/StorageBreakdownBar.svelte` — anatomia barra
+  segmentata: header used/quota+pct, barra h-1.5 rounded-full bg-muted con segmenti colorati
+  width proporzionale, legenda dot+label+bytes, variante compact, legendAction snippet slot;
+  testid storage-breakdown-bar. HARD-CODED ai segmenti cache AI — da generalizzare a segments
+  prop (censimento round-7.1 gia' ledgered)
+- `primebrick-fe-v3/src/lib/components/entity-list-table/composables/use-url-filters-sync.svelte.ts:1-40` —
+  dottrina persistenza: URL filters prendono precedence su sessionStorage ("Call this BEFORE
+  restoring from sessionStorage — the AI explicitly requested them"); formato URL standard
+  piattaforma filters[N][field|op|value|connector]+search+search_in
+- `primebrick-fe-v3/src/lib/components/explorer-page/ExplorerPage.svelte:440-530` — FATTO
+  STRUTTURALE: la pagina NON usa PageHeader — zero slot breadcrumb esistenti; content pane =
+  input file invisibile + ELT che riempie tutto (T35 vincolante)
+- `primebrick-fe-v3/src/lib/components/page-header/PageHeader.svelte` — anatomia fissa:
+  breadcrumb nav app (non percorso cartelle), star, h1, description, presence-area; nessuno
+  slot extras aperto
+- `files-actions-route.ts:149-172` — files_upload_init: ticket single-use con mime/size
+  dichiarati + owner pinning; entity_op crud_action create.single
+- `bytepath.ts:245-252,337` — initUpload: cap max_upload_bytes config default 64MB;
+  performUpload(ticket, bytes: Buffer) — il byte leg bufferizza intero in memoria
+- `primebrick-be-v3/src/modules/proxy/proxy-service.ts` — binary buffered whole per firma
+  HMAC (vincolo v1 documentato) — la ragione strutturale della degradazione upload grandi
+- `bytepath.ts:133-140` — seam multipart GIA' concettualizzati: staging cleanup per multipart
+  abort/complete; entities-route.ts:324 registra entity admin multipart_upload — l'impianto
+  S3-multipart esiste come dominio, mai consumato dal files-personal path
+- competitive map piano :961 — OneDrive/GDrive/Dropbox: nav piatta + breadcrumb dentro l'area
+  contenuto; nessun tree. La breadcrumb explorer vive nel content pane, mai nel PageHeader
+- ATTO-1 census piano :1666-1700 — difetti prima-vista misurati che questa slice assorbe:
+  reload perde posizione (sessionStorage), colonne rumore macchina (scan_state "clean"/
+  visibility "private" costanti inglesi), MIME octet-stream ovunque, nomi con path completo
+  invece di basename dentro le cartelle
+- `primebrick-v3-sdk/src/http/rpc-router.ts:187` — vocabolario rotta body_format form|binary
+  chiuso: la forma multipart/form-data viaggia gia' nel framework
+
+**STATO RATIFICHE preesistenti vincolanti**: breadcrumb approvata round-1 p.7 ma mai disegnata;
+mime sniff+fallback+label umane ratificato in apertura R10 (:1210-1213); cartelle colore
+piattaforma ratificato verdetto-visivo-p9; quota bar mai disegnata; deep-link T7 in develop =
+canale entrata ratificato che la persistenza DEVE rispettare (precedence URL).
+
+**PUNTI DI DESIGN APERTI che il documento di ratifica chiude** (non domande premature —
+censimento chiuso):
+1. breadcrumb: posizione/stile nel content pane (nessuno slot esiste — superficie nuova)
+2. quota bar: posizione (footer status bar vs fascia sopra ELT vs cima tree) + semantica
+   avvisi 10/5/1%
+3. colonne: scan_state/visibility default-visibili MA rumore costante misurato — tensione
+   tabella-ratificata vs prima-vista: la cura (hide-default vs umanizzazione) va ratificata
+4. multipart: forma del byte leg (chunked ticket vs form multipart vs S3 multipart diretto)
+   nel rispetto del vincolo HMAC proxy
+5. basename-vs-path nelle righe cartella (ATTO-1: i nomi mostrano il path completo)
+
+Censimento completo: si — il documento di design per ratifica utente e' autorizzato.
