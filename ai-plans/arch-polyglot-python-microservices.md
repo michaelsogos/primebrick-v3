@@ -10063,3 +10063,195 @@ reali, mai a mano).
 - frontiera validation residua ledgered nel design: checkFieldValue
   type-coherence, immutable, write_once validation-level, validazione IANA
   tz genuina (zona esistente nel db tz) — wave proprie.
+
+---
+
+## W-CACHE.1 — cache-runtime machinery (design ledgered 2026-12-26 sera)
+
+### census-closure — fonti lette con ricevute
+
+Contratto oracolo:
+- `golden/cache-runtime/vectors.json` — 8/8 casi letti integralmente;
+- `specs/w85-cache-runtime.spec.ts:1-80` — end-user contract: hit serve la
+  cached truth dentro TTL (out-of-band invisibile), type degradation su hit
+  (Date→string), update invalida, add mai, cache-down fallthrough entrambe
+  le vie, conflict eviction self-healing;
+- `tools/cache-fixture.ts` INTERO — fixture entities `@Cached(300_000)`
+  CacheItemEntity + PlainItemEntity controllo (:55-111), scenario executor
+  (:193-260), redis db 9 (:52), dead client :6399 (:53), outcome projection
+  `projectRedis` entries ARRAY aligned a sorted keys (:152-177);
+- TS testee `harness/testees/ts/cache-testee.ts` intero — thin adapter.
+
+Riferimento implementazione (TUTTO in primebrick-v3-sdk/src/cache/, il DAL
+non e' coinvolto — governed seam `DalConfig.repoDecorator` dal.ts:147):
+- `cached-repository.ts` intero — withCache: solo `@Cached` (:115,137,175),
+  solo single-row finders; findByUUID pre-DB lookup SOLO se cache key prop
+  e' uuid (:138-141), hit unwrap `data` se shape `{data,etag}` (:146-147),
+  NESSUNA rehydration — degradation contrattuale; miss DB-first poi set
+  fire-and-forget mai awaited (:162-164); writes DB-first poi
+  `delByPrefix("dal:<table>:")` INTERO prefisso (:194-201); add/addMany/clone
+  MAI invalidanti (:204-207); ERR01/ERR03 evict surgically per uuid o prefix
+  fallback poi rethrow (:223-242);
+- `cache-port.ts` — CacheKeyBuilder.forEntity `dal:<tableName>:` (:57-60),
+  forRowFromMeta: @CacheKey prop → row.uuid → @Key col → throw se nessuna
+  sorgente → null per righe non entity-shaped (:126-167);
+- `cache-decorators.ts` — Cached(ttl ms) WeakMap, ttl<=0 throw, nessun
+  default: @Cached() senza arg = no-expiry immutable-only (:47-76);
+- `etag.ts` — computeETag `"` + sha256hex(extJsonStringify(data))[0:16] + `"`,
+  wrapCacheEntry {data, etag, cached_at: Date.now()} (:40-46);
+- `redis-cache-port.ts` — extJson stringify/parse, SET PX ttl / plain SET,
+  delByPrefix scanIterator MATCH prefix* COUNT 100 batched del (:28-61);
+- Repository surface `primebrick-dal-v3/src/repository/repository.ts:504,764`
+  — findByUUID valida uuid-v7, buildSelectQuery+hydrateEntityRows.
+
+Harness/confronto:
+- `harness/run.ts:948-1017` — driveScenarioSurface: deepEqual(masked,
+  frozen) byte-exact, masking SOLO uuid/timestamp (write-fixture.ts:181-200);
+- PRECEDENTE RATIFICATO engine-specific error identity NON contrattuale:
+  neg semantics `harness/run.ts:12-14` — "the engine-specific
+  exception-class prefix is NOT contractual".
+
+Censimento python (entrambi gli agenti, ricevute nel transcript):
+- sdk-py redis singleton gia' pronto e PROFETICO: redis_client.py:17-20
+  "When the cache plane lands in python, it consumes the same singleton";
+  boot wiring create_microservice.py:216-227;
+- dal-py executor: execute_find_by_uuid (:2714), execute_add (:459),
+  execute_update (:723), delete/restore/hard_delete/update_many presenti;
+  WriteEntityMeta write_meta_from_decl (:190);
+- python NON ha oggetto Repository — funzioni executor module-level;
+  EntityService.get compone SQL fuso projections+joins (entity_service.py:1281)
+  — la cache a livello repository NON si innesta trasparente;
+- ext_json.dumps NON serializza datetime (ext_json.py:148 raise) — il
+  wire-normalization e' del chiamante (rows DTO gia' ISO sul filo);
+- python testee cache-testee.py — honest frontier stub, proiezione vuota
+  per costruzione; describe_result_value projection logic GIA' presente
+  (:163-172) e calibrata write-path.
+
+Misura empirica decisiva (container, questa sessione): redis-py su porta
+morta/client chiuso → `ConnectionError: Error 111 connecting to
+127.0.0.1:6399. Connection refused.` — testo irriducibilmente diverso dal
+node-redis `Error: The client is closed` congelato nel golden.
+
+censimento completo: si.
+
+### La questione contrattuale scoperta — warns error-text
+
+I warns cache-down congelano `"Error: The client is closed"` — testo
+node-redis, runtime-specifico, NON mascherato dal positional volatile
+masking. Byte-exact cross-linguaggio impossibile per costruzione: il testo
+errore infrastrutturale e' identita' del motore, mai comportamento.
+Precedente ratificato identico: neg semantics — la classe eccezione del
+motore NON e' contrattuale (run.ts:12-14). cache-runtime e' la PRIMA
+superficie dove testo errore runtime-infrastrutturale entra l'outcome
+(write-path ecc. portano vocabulary implementazione-controllato: ERR01).
+
+**Decisione di wave (ledgered, reference-neutral)**: emendamento harness —
+il confronto normalizza la coda errore engine-specifica nelle stringhe
+warn `[cache] ... failed for ...: <tail>` su ENTRAMBI i lati (golden e
+testee) prima del deepEqual. La misura TS resta byte-identica (testo
+identico normalizza a identico), la precisione comportamentale resta
+integra: canale, numero warns, prefisso shape, entita', uuid byte-exact.
+Goldens congelati MAI toccati, extraction intatta. Visibilita' cross-lane
+via questo ledger + report finale — il judge e' territorio condiviso.
+
+### Confine di wave ratificato nel design
+
+**W-CACHE.1 (questa wave)** — il macchinario byte-exact:
+1. sdk-py cache package: cache_decorators / cache_port+CacheKeyBuilder /
+   cache_entry / etag / redis_cache_port / cached_repository.with_cache;
+2. dal-py Repository facade — surface avvolgibile minima delegante
+   l'executor (find_by_uuid/find_by_id/find/add/update/delete/restore/
+   hard_delete/update_many) — senza di essa non esiste nulla da avvolgere,
+   e' parte del wave non scope creep;
+3. wire-normalization datetime/UUID/Decimal dentro RedisCachePort.set
+   (python rows driver-native; TS degrada Date→ISO string nel round-trip —
+   il degradation sul hit e' contratto byte-exact);
+4. testee repair — scenario executor mirror di cache-fixture.ts;
+5. harness warn-normalization amendment;
+6. spec end-user RED-first nel brick (DX brick-author);
+7. prova del 9 live nel brick deployato contro PG/redis produzione —
+   comportamenti oracolo eseguiti col macchinario reale, verita' fisica
+   indipendente in redis (chiavi dal:* materializzate/eliminati) e PG.
+
+**W-CACHE.2 (prossima, ledgered boundary)** — integrazione EntityService:
+il read path fuso python (projections+joins in una SQL, entity_service.py:1281)
+non accoglie la cache trasparente; il design dell'innesto (base-row cache +
+composizione joins/decrypt per-lettura) e il wire proof HTTP sono wave
+propria. Fuori scope anche: findAll/findByPage caching (MAI — contratto),
+CacheKey custom property, etag-middleware HTTP, cache-headers.
+
+### Semantica byte-exact da portare (checklist implementazione)
+
+- chiave `dal:<table>:<uuid>`; prefisso `dal:<table>:` per invalidazione;
+- hit unwrap: shape `{data, etag}` → data verbatim, legacy raw pass-through;
+- set fire-and-forget con warn `[cache] set failed for {cls}: {e}`;
+- get failure warn `[cache] get failed for {cls} uuid={uuid}: {e}`;
+- invalidate failure warn `[cache] invalidate failed for {cls}: {e}`;
+- conflict evict failure warn `[cache] conflict-evict failed for {cls}: {e}`;
+- entity class name nel warn = nome classe python (CacheItemEntity);
+- add MAI invalida; update/delete/restore/hardDelete/updateMany invalidano
+  prefisso intero post-write-success;
+- ERR01/ERR03: evict surgically `dal:<table>:<match.uuid>` se match porta
+  uuid stringa, altrimenti prefix; poi RETHROW sempre;
+- ttl: @Cached(300000) ms → SET PX; entry shape {data, etag, cached_at ms};
+- findById/find: DB-first sempre (chiave dalla riga risultato).
+
+## 13.xx — W-CACHE cache-runtime: CLOSEOUT evidence (2026-12-26)
+
+**Stato: CHIUSA byte-exact 8/8.** Il piano cache di riga python e' verde in
+matrice. Hash di consegna: sdk-py `07b652f` (cache package + bytes decode),
+dal-py `6c40227` (Repository facade), us-v3 `2429732` (spec end-user),
+fabric-spec `5600d70` + `c82f841` (testee, emendamento harness, matrice).
+
+### Misure (tutto in container, mai host)
+
+- spec end-user RED genuino (ModuleNotFound primebrick_sdk.cache) → GREEN 12/12
+- regressioni: brick 203/203 OK, dal-py 120/120 OK
+- tribunale byte-exact cache-runtime: **8/8** (era 0/8) — regressioni intatte:
+  write-path 10/10, sequence 9/9, write-modes 13/13, ref-joins 7/7
+- **neutralita' emendamento provata**: riferimento TS ri-misurato 8/8 verde
+  con l'harness emendato — la normalizzazione engine-error e' identita' sul
+  testo identico, come da design
+- **prova del 9 non-vacua**: chiave fisica in redis db 9 con payload
+  contrattuale `{data,etag,cached_at}` verificata da redis-cli indipendente
+  (TTL ~290s/300s); PG porta MUTATED e il hit serve cached-original —
+  cache-truth dentro TTL dimostrata con divergenza fisica reale; redis
+  fisicamente vuoto dopo update attraverso il wrapper
+
+### L'emendamento harness (ratificato in design, implementato, provato)
+
+`normalizeEngineWarnErrorsDeep` in run.ts — la coda errore engine-specifica
+nei warns cache (`Error: The client is closed` di node-redis, irriproducibile
+in ogni altro runtime) normalizza a `<engine-error>` su ENTRAMBI i lati del
+confronto. Comportamento byte-exact intatto: canale, conteggio warns, forma
+prefisso, entita', uuid tutti confrontati verbatim. Precedente ratificato:
+il prefisso classe-eccezione engine non era mai contrattuale (neg semantics).
+
+### Incidente infrastrutturale maggiore — lo store pnpm corrotto (RISOLTO)
+
+Durante la wave TUTTI i testee TS con grafo pg hanno smesso di rispondere:
+`Could not read ...pg-connection-string: EACCES`. Diagnosi forense completa:
+**4287 symlink dello store pnpm workspace erano corrotti** — reparse point
+di tipo FILE puntanti a directory (visibili come FileInfo+ReparsePoint in
+PowerShell, invisibili a python os.path.islink, illeggibili da node/bun/
+dotnet, leggibili solo dagli strumenti MSYS). Causa probabile: creazione
+attraverso layer MSYS o razza di installazione parallela pnpm su Windows.
+Il danno era latente dal 24/12 (data creazione store) e si e' palesato solo
+quando un testee TS ha costruito una pg.Pool — i tribunali python non lo
+esercitano mai. **Riparazione: tutti i 4287 link riscritti come junction
+(native Windows, stesse target) — verifica node stat 4287/4287 OK, zero
+rotti.** La riparazione e' shared-infra e beneficia tutte le lane — il
+riferimento TS cache-runtime ha ripreso a misurare immediatamente.
+Lezione ledgered: i link dello store vanno verificati con node stat, mai
+con strumenti MSYS che leggono reparse point non-standard.
+
+### Frontiere ledgered della wave
+
+- **W-CACHE.2** — integrazione EntityService wire: il read path fuso python
+  (projections+joins in una SQL) non accoglie cache trasparente; il design
+  dell'innesto (base-row cache + composizione per-lettura) e il wire proof
+  HTTP sono wave propria
+- numeric/Decimal nel cache round trip: str() lossless scelto e ledgered;
+  rivedere quando colonne numeric entrano nell'oracolo
+- findAll/findByPage caching: MAI — contratto, non frontiera
+
