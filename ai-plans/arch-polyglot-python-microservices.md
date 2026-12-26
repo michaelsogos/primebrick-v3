@@ -9656,3 +9656,48 @@ provisiona.
 (scarto reference-sanctioned), checkEntityFields boundary, matchBy
 non-uuid, immutable lifecycle (wave a se'), composizione
 writeOnly+immutable, rendering FE.
+
+### 13.x+6 — W-WMODE.1 matrix chapter: compliance regeneration + cs debris finding (2026-12-26)
+
+**CONSEGNATO** — fabric-spec `1c8de0c`: la matrice di conformita'
+rigenerata mostra write-modes-runtime py `+` e sequence-runtime py `+`
+(le uniche due celle mosse — tutto il resto immutato). Capitolo non
+banale, lezioni registrate permanentemente:
+
+1. **La compliance box richiede `--network host`** per la colonna TS: la
+   DATABASE_URL canonica e' loopback (127.0.0.1:5432) — senza host
+   networking i testee TS subprocess dentro la box non raggiungono il
+   postgres e le celle TS PG-dipendenti false-falliscono. Prima corsa
+   senza: migration-outcomes/write-path TS 0/N — corrotta, mai emessa.
+2. **Rottura ereditata SEQNOW.1 scoperta e riparata**: dal-py importa
+   primebrick_core.sequence dal merge del sequence engine — authoring-
+   parity-testee ed entity-meta-derivation-testee non avevano il core
+   sibling in sys.path e morivano all'import (matrix 0/3 e 0/66
+   "no response"). Riparazione col pattern write-testee (2 linee,
+   freshness doctrine), consegnata come fix separato (`4f02d3d`) —
+   rimisurati 3/3 e 66/66. NOTA: il commit iniziale falli' silenziosamente
+   per l'hook gitflow (prefisso `fix/` vietato — solo feature/release/
+   hotfix): verificare SEMPRE che il commit esista dopo una catena &&.
+3. **boot-orchestration py 8/9 nel batch era flaky da port collision**
+   (Errno 98 nel caso migration-remediation) — 9/9 in isolamento.
+   Regola: un singolo fallimento boot in una corsa batch si ri-misura
+   isolato prima di dichiarare regressione.
+4. **Detrito cs nel checkout principale** (finding per la lane cs):
+   primebrick-v3-dal-cs main ha 7 file Generated modificati il 2026-12-23
+   e mai committati — rigenerazione parziale incoerente che non compila
+   (155 errori). La colonna cs misurata li' e' tutta rossa FALSAMENTE.
+   Per dottrina la matrice sopra evidenza corrotta non si emette: le
+   superfici cs sono state ri-misurate nel contesto della lane cs
+   (l'harness e' lane-aware per design) — TUTTE VERDI (ext-json 45/45,
+   fabric-crypto 16/16, type-mapping 37/37, schema-domain 13/13,
+   entity-meta-derivation 66/66) — e quei report alimentano l'emissione.
+   Il detrito resta nel checkout principale: mai toccato (regola
+   distruzione lavoro altrui) — la lane cs decida alla sua prossima
+   sessione se ripulirlo.
+5. **schema-domain cs nel contesto lane richiede DATABASE_URL inoltrato**
+   — il fixture legge il .env del repo TS dal-v3 che nella lane cs non
+   esiste; il mount ro del repo + `-e DATABASE_URL` risolvono.
+6. Frontiera canonica python invariata e onesta: ref-display-joins 0/7,
+   iana-pair-validation 5/8 (validazione coppia instant/zone assente —
+   divergenza genuina di capability, NON crash), cache-runtime 0/8,
+   schema-ddl-generation 0/8. Prossime wave candidate.
