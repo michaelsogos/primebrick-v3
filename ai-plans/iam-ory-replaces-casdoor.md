@@ -439,6 +439,29 @@ choreography: restart + poll), ledgered in the spec itself.
 3. Docker Desktop recovery happened without agent diagnosis (user-side or
    self-heal) — the CLI hang root cause remains UNCERTAIN, not censited.
 
+## MEASUREMENT — admin-driven secret extraction (2026-12-27, probe live)
+
+Kratos v26.2.0 measured (measure-admin-driven.mjs):
+- POST /admin/identities -> 201 active, verifiable address status PENDING
+  — compare self-service registration where status was SENT: admin-driven
+  creation is SILENT, zero mail fired, kratos knows nothing about delivery
+- POST /admin/recovery/code -> 201 with FULL EXTRACTION in response body:
+  recovery_code (6-digit OTP), recovery_link (URL carrying the flow id,
+  host part = OUR ui_url from config), expires_at. PrimeBrick logic calls,
+  receives the material, renders in herald, sends. Kratos generates and
+  later verifies — never sends, never knows the mail existed.
+- POST /admin/recovery/link -> 404 "disabled by system administrator" —
+  the link-only variant is config-gated in v26; exact key non censited,
+  irrelevant for the architecture: the code variant is the measured path
+  and matches the OTP-shaped onboarding PrimeBrick already runs today.
+- TWO extraction pipes therefore exist, one per initiator: (a) product-
+  initiated (invitation, onboarding, admin reset) = admin API response,
+  courier never involved; (b) user-initiated (self-service forgot-password
+  click inside a kratos flow) = generation happens inside the flow state
+  machine and the ONLY extraction pipe is the courier — hence the HTTP
+  courier channel is not optional but is precisely the extraction pipe
+  for case (b). Both pipes terminate in herald; envelope always ours.
+
 ## TIC CENSUS — the three questions DISSOLVED (2026-12-27, user-corrected)
 
 User: questions were ignorant, answers already in the code. Census with
