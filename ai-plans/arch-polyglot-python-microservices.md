@@ -9304,3 +9304,166 @@ risoluzione catalogo multi-schema, serie generations resolution avanzata.
 **Commit**: core-py 535bdd0+merge 7d3ed16, dal-py c3a3414+0ac5755+merge
 47c88c6, us-v3 merge 06efd28, fabric-spec 438e42c+merge dad300b (integrato
 con la lane rs concorrente a 100ed79). Tutto pushato su develop.
+
+### 13.x+2 — W-SEQNOW.2 DESIGN: il revive generazionale end-to-end (2026-12-27)
+
+**Scopo end-user**: il mattone python dichiara una colonna numerata con
+fatti revive — `sequence={"pattern":"FAT-{sez}-{seq:4}","step":1,"start":1,
+"sez":"26","revive_every":"1 year","revive_slot":"sez"}` — e la serie
+cambia generazione da sola: al confine di calendario il catalogo cresce
+una generazione successore (sezionale avanzato 26→27, contatore che
+riparte da start, nome concatenato `x#26`→`x#27`), le allocazioni da quel
+momento rendono i codici della generazione nuova; i documenti retrodatati
+(direttiva `at`) risolvono la generazione che possiede la loro data; le
+generazioni scadute vanno in pensione (soft-delete) dopo la finestra di
+grazia. Un servizio spento al confine recupera al riavvio — la catena
+avanza un periodo reale alla volta, mai salti, mai storia fabbricata.
+
+**Doc receipts (letti integralmente in TIC)**:
+
+- `primebrick-dal-v3/src/repository/repository.ts:1148-1271` — sequenceRevive:
+  fase A loop `FOR UPDATE OF s` chained (NOT EXISTS successor = idempotent
+  re-fire per costruzione), costruzione successore atomica coll'INSERT
+  (slot avanzato via derivePeriodLabel parse-and-preserve, nome base+#label,
+  expire calendario concatenato, switch=expire+grace, default_from=expire
+  del predecessore, binding_key/pattern/step/start/tz ereditati, pin `at`
+  mai propagati — il successore vive come generazione finale permanente);
+  fase B soft-delete dove switch_at passato — spazza TUTTA la tabella
+  indipendentemente da only_uuid.
+- `repository.ts:1695-1900` — series resolution (`default_from <= at`
+  NULLS LAST) già portata in W-SEQNOW.1; adoptSequenceRow; merge partitions.
+- `primebrick-v3-core/src/sequence.ts:300-680` — parseReviveInterval
+  (RE chiusa `N unit[s]`), parseReviveSpec/parseGraceSpec (pin `@at`/
+  `@until` RFC3339 con offset esplicito), reviveAdvanceSpec (at-pin →
+  `1 <period_kind>`, null se pattern period-free), wallToInstant
+  (correzione iterativa offset ≤3 passi — i confini revive sono mezzanotti
+  locali che esistono sempre sul wall clock), reviveAddInterval (aritmetica
+  grace sul WALL calendar della tz — DST-safe), reviveExpireAt (primo
+  confine di periodo strettamente dopo `at` nella tz della riga — ISO-week
+  Monday per week, quarter start, Jan-1), isoWeekParts (Thursday rule),
+  derivePeriodLabel (parse-and-preserve: YYYY/YY/MM/YYYY-MM/YYYY-Q/
+  YYYY-Www/YYYY-MM-DD; unità mai più fine della granularità label;
+  addMonths clamp a fine mese — 01-31 + 1 month → 02-28, mai rollover
+  Mar-3; MM bare con incremento anno-multiplo = errore perché non avanza).
+- `primebrick-v3-core/src/field-validation.ts:913-1010` —
+  sequenceReviveShapeIssues: il contratto shape unico (sez nel pattern,
+  slot richiede/è richiesto da every, slot nel pattern, valore presente e
+  avanzabile) consumato da form/wire/service nel riferimento.
+- `sequence.ts:927-960` — SequenceDecl canonico TRASPORTA revive_every/
+  revive_grace/revive_slot: la via dichiarativa è reference-sanctioned
+  (immutable post-create — il contratto del periodo è identità della riga).
+- `dal.ts:815-870` + `sdk/microservice/sequence-revive-job.ts` — il firing
+  di riferimento: chancellor job_triggers + JetStream schedule + durable
+  work item, seed cadence `15 4 * * *`, executor = il servizio stesso in
+  processo, late job mai fatale per costruzione.
+
+**Censimento python**: `_query_sequence_series` già portata (W-SEQNOW.1) —
+la risoluzione generazionale in allocazione FUNZIONA già; materialize
+trasporta le colonne revive ma ancora NULL (decl mai validate né anchor
+computate); authoring valida pattern/step/start/tz ma ignora i fatti
+revive; NESSUN machinario job nel sdk-py (niente chancellor/triggers/
+scheduler — la infrastruttura di firing TS non esiste nella lane).
+
+**Architettura della wave**:
+
+1. **core-py `primebrick_core/sequence.py`** — port byte-exact della
+   matematica revive: parse_revive_interval/spec/grace, revive_advance_spec,
+   wall_to_instant (zoneinfo), revive_add_interval, revive_expire_at,
+   iso_week_parts, derive_period_label con LABEL_SHAPES + UNIT_GRAIN +
+   messaggi d'errore reference-exact.
+2. **dal-py authoring** — validazione fatti revive a decorazione (boot
+   error, mai sorpresa runtime): every/grace devono parsare, slot nel
+   vocabolario chiuso + nel pattern, valore slot presente e avanzabile
+   (sonda derive_period_label — la stessa funzione del clone, per
+   costruzione mai divergente). Specchio dello shape contract.
+3. **dal-py sequence_runtime** — (a) materialize computa gli anchor:
+   expire_at = revive_expire_at(now, every, tz) quando every presente,
+   switch_at = expire+grace (grace assente → expire); (b) il primitivo
+   `sequence_revive(conn, meta, actor, now=None, only_uuid=None)` —
+   specchio byte-faithful fase A+B in UNA transazione (loop FOR UPDATE,
+   INSERT SELECT dal predecessore, parametri $n via _execute_pg).
+   `now` iniettabile = la seam di testabilità (stessa del riferimento).
+4. **Firing — trasporto lane-adapted, documentato**: il riferimento spara
+   via chancellor job harness che la lane non ha. La semantica esecutiva
+   però è reference-esatta: l'executor è il servizio stesso in processo.
+   Trasporto interim onesto: task asyncio spawnato da create_microservice
+   quando il servizio passa l'opzione (specchio del wiring TS
+   `sequenceRevive: makeSequenceReviveJob()`), fire at-boot + tick orario,
+   cancel a shutdown. Più fine del seed giornaliero TS (mai più tardi di
+   1h dal confine vs mai più tardi di 24h) — catch-up più rapido dopo
+   downtime, semantica identica perché il primitivo è idempotente e il
+   gap pre-fire è reference-accettato per design. Safety multi-replica per
+   costruzione: FOR UPDATE serializza, NOT EXISTS rende il re-fire un
+   no-op — esattamente le proprietà documentate del riferimento. Quando
+   W-JOBS porterà il job harness, il trasporto si aggiorna senza toccare
+   l'algoritmo.
+
+**NON scope (ledgered)**: sequenceReviveAxesUpdate (edit in-tempo operatore),
+sequenceSetGoverned reseed RPC, la superficie admin builtin dell'entità
+sequence (non esiste in python — territorio W-SEQNOW.3+), il job harness
+chancellor (W-JOBS), golden conformance estesi (estrazione TS-driven,
+wave a sé — la misura della wave è spec end-user + prova del 9).
+
+**Verifica**: spec RED brick con now-injection per determinismo temporale;
+unit core-py sulla matematica (casi reference-derivati inclusi DST e
+clamp fine-mese); regressioni brick/dal-py/core-py + tribunali in
+container; prova del 9 con verità fisica psql fuori processo.
+
+### 13.x+3 — W-SEQNOW.2 CLOSED: il revive generazionale e' vivo e il brick lo spara da solo (2026-12-27)
+
+**Esito: CHIUSA.** Il brick deployato spara il sweep generazionale col
+proprio loop — misurato end-to-end con verita' fisica fuori processo.
+
+**Misure finali (tutte in container, mai host)**:
+
+- spec end-user `test_seqnow2_revive_dx.py`: RED genuino misurato
+  (6 failure + 8 errori per capacita' assenti) → **15/15 GREEN**
+- regressioni: brick **149/149** (134+15), dal-py **120/120**, core-py
+  **67/67** (57+10 nuovi sulla matematica revive — DST spring-forward,
+  clamp fine-mese, confini tz-aware Europe/Rome, errori di costruzione)
+- tribunali post-merge nella conformance-box: sequence-runtime **9/9**
+  byte-exact intatto, write-path **10/10** intatto
+- prova del 9 sul brick deployato: **10/10** — arrangement SQL di una
+  serie scaduta (sez 2025, expire nel passato, zero grazia), restart del
+  container come UNICO atto possibile di firing: il boot-fire del loop
+  interno al servizio ha concatenato il successore 2025→2026
+  (`revived_by=system` — l'attore del loop, mai della sonda), ritirato
+  gen0, e le allocazioni end-user attraverso il servizio reale hanno reso
+  `FAT-2026-0001`/`FAT-2026-0002` sulla generazione nuova; contatore
+  fisico next-to-emit 3; re-fire idempotente (mai duplicato); teardown
+  zero residui fisici.
+
+**Incidente di wave (ledgered, dottrina: gli incidenti si registrano)**:
+il primo giro della prova misuro' 4/10 — il firing non partiva affatto.
+Causa radice NON nel codice ma nel flusso git dell'agente: il merge-temp
+us-v3 era avvenuto nel lane su branch temporaneo pushato su origin/develop,
+ma `git checkout --detach develop` stacco' il working tree sul develop
+LOCALE stantio (mai avanzato perche' la compliance lane trattiene il ref).
+Il container monta i sorgenti della lane → il parametro `sequence_revive`
+semplicemente non esisteva nei sorgenti montati, pur essendo consegnato
+correttamente su origin/develop. L'investigazione asyncio (GC footgun,
+strong-ref) insegui' un fantasma per un'ora prima della diagnosi vera.
+Riparazione: detach su `origin/develop` (il ref locale resta della
+compliance lane — fatto topologico preesistente, non di questa wave).
+**Lezione permanente: in lane multi-worktree il detach deve essere su
+`origin/<base>`, mai sul ref locale — e la prova end-to-end ha pescato
+esattamente cio' per cui esiste: la consegna "verde" non era vera nel
+punto dove il runtime la consuma.** Integrita' del grafo verificata post
+hoc: entrambe le spec W1+W2 presenti su origin/develop, ascendenza completa.
+
+**Consegne (tutte pushate su develop)**:
+
+- core-py `c19ff01` — matematica revive byte-exact + 10 unit test
+- dal-py `43b0f71` — shape contract authoring + anchor materialize +
+  primitivo sequence_revive + factory make_sequence_revive_job
+- sdk-py `bb97af7` — trasporto firing lane-adapted in create_microservice
+- us-v3 `3952c89` — wiring boilerplate + spec end-user
+
+**Resta aperto (eredita' ledgered, wave future)**: W-SEQNOW.3+ —
+sequenceReviveAxesUpdate, reseed governato, superficie admin builtin;
+l'estensione golden dell'oracolo revive (estrazione TS-driven, wave a se'
+come da design); W-JOBS — il job harness chancellor che upgrade'era il
+trasporto del firing senza toccare l'algoritmo; le tabelle catalogo
+sequences/sequence_counters nello schema reale del boilerplate attendono
+l'integrazione migrations (il sweep in loro assenza fallisce con warning
+resiliente e ritenta — mai fatale, per costruzione).
