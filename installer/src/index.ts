@@ -15,6 +15,8 @@ const VERSION = "0.1.8";
 const BOX_WIDTH = 78;
 const AUTHOR = "PrimeBrick";
 const SAVE_FILE = "primebrick-installer.json";
+let BANNER = "";
+const drawScreen = (screen: string) => process.stdout.write("\x1b[H\x1b[J" + BANNER + screen + "\n");
 
 function gradientLogo() {
   const lines = [
@@ -28,6 +30,7 @@ function gradientLogo() {
   // FE brand gradient #38bdf8 -> #818cf8 via gradient-string (multiline)
   // 16-color console safe: gradient in 6 ANSI 256 steps, per character
   const steps = [81, 75, 69, 63, 99, 105];
+  const outLines: string[] = [];
   lines.forEach((line, i) => {
     let out = "";
     [...line].forEach((ch, j) => {
@@ -35,13 +38,13 @@ function gradientLogo() {
       const code = steps[Math.min(Math.floor(t * steps.length), steps.length - 1)];
       out += `\x1b[38;5;${code}m${ch}`;
     });
-    console.log(out + "\x1b[0m");
+    outLines.push(out + "\x1b[0m");
   });
   const [maj, min, pat] = VERSION.split(".");
   const ver = `\x1b[38;2;56;189;248m${maj}\x1b[0m.\x1b[38;2;99;102;241m${min}\x1b[0m.\x1b[38;2;129;140;248m${pat}\x1b[0m`;
   const link = `\x1b]8;;https://primebrick.dev\x07\x1b[38;2;56;189;248mhttps://primebrick.dev\x1b[0m\x1b]8;;\x07`;
-  console.log(pc.bold("  PrimeBrick Installer") + `  v${ver}  ·  \x1b[38;2;255;255;255m${AUTHOR}\x1b[0m  ·  ${link}`);
-  console.log();
+  outLines.push(pc.bold("  PrimeBrick Installer") + `  v${ver}  ·  \x1b[38;2;255;255;255m${AUTHOR}\x1b[0m  ·  ${link}`);
+  return outLines.join("\n");
 }
 
 function sh(cmd: string): string | null {
@@ -124,9 +127,7 @@ async function workingInWindow<T>(title: string, body: string, header: (frame: s
   const render = (first: boolean) => {
     const box = boxen(`${chalk.hex("#fb923c").bold(SPINNER[frame % SPINNER.length])} ${body}`, { title, titleAlignment: "left", padding: { top: 1, bottom: 1, left: 2, right: 2 }, margin: { left: 2 }, borderStyle: "round", borderColor: "#38bdf8", width: BOX_WIDTH });
     const screen = header(SPINNER[frame % SPINNER.length]) + "\n\n" + box;
-    if (!first) process.stdout.write(`\x1b[${lastHeight}A`);
-    else if (lastScreenHeight) process.stdout.write(`\x1b[${lastScreenHeight}A\x1b[J`);
-    process.stdout.write(screen + "\n");
+    drawScreen(screen);
     lastHeight = screen.split("\n").length; lastScreenHeight = lastHeight;
   };
   render(true);
@@ -159,9 +160,7 @@ async function selectInWindow(
       ? (typeof headerDone === "function" ? headerDone(options[idx].value) : headerDone)
       : header ? header(SPINNER[frame % SPINNER.length]) : "";
     const screen = head ? head + "\n\n" + box : box;
-    if (!first) process.stdout.write(`\x1b[${lastHeight}A`);
-    else if (replacePrevious && lastScreenHeight) process.stdout.write(`\x1b[${lastScreenHeight}A\x1b[J`);
-    process.stdout.write(screen + "\n");
+    drawScreen(screen);
     lastHeight = screen.split("\n").length;
     lastScreenHeight = lastHeight;
   };
@@ -216,9 +215,7 @@ async function textInWindow(
     const box = boxen(lines.join("\n"), { title, titleAlignment: "left", padding: { top: 1, bottom: 1, left: 2, right: 2 }, margin: { left: 2 }, borderStyle: "round", borderColor: "#38bdf8", width: BOX_WIDTH });
     const head = done ? headerDone(value || "__back") : header(SPINNER[frame % SPINNER.length]);
     const screen = head + "\n\n" + box;
-    if (!first) process.stdout.write(`\x1b[${lastHeight}A`);
-    else if (lastScreenHeight) process.stdout.write(`\x1b[${lastScreenHeight}A\x1b[J`);
-    process.stdout.write(screen + "\n");
+    drawScreen(screen);
     lastHeight = screen.split("\n").length;
     lastScreenHeight = lastHeight;
   };
@@ -279,9 +276,7 @@ async function multiselectInWindow(
     lines.push("", pc.dim("Space toggles ON/OFF · Enter confirms · OFF = you provide your own"));
     const box = boxen(lines.join("\n"), { title, titleAlignment: "left", padding: { top: 1, bottom: 1, left: 2, right: 2 }, margin: { left: 2 }, borderStyle: "round", borderColor: "#38bdf8", width: BOX_WIDTH });
     const screen = header(SPINNER[frame % SPINNER.length], on) + "\n\n" + box;
-    if (!first) process.stdout.write(`\x1b[${lastHeight}A`);
-    else if (lastScreenHeight) process.stdout.write(`\x1b[${lastScreenHeight}A\x1b[J`);
-    process.stdout.write(screen + "\n");
+    drawScreen(screen);
     lastHeight = screen.split("\n").length;
     lastScreenHeight = lastHeight;
   };
@@ -315,10 +310,10 @@ async function multiselectInWindow(
 }
 
 async function main() {
-  gradientLogo();
-  console.log();
-  console.log("  " + pc.bold("\x1b[38;5;81mPhase 1 of 2\x1b[0m") + pc.dim("  ·  ") + pc.bold("PrimeBrick infrastructure installation"));
-  console.log("  " + "\x1b[38;5;63m" + "─".repeat(BOX_WIDTH) + "\x1b[0m");
+  BANNER = gradientLogo() + "\n\n"
+    + "  " + pc.bold("\x1b[38;5;81mPhase 1 of 2\x1b[0m") + pc.dim("  ·  ") + pc.bold("PrimeBrick infrastructure installation") + "\n"
+    + "  " + "\x1b[38;5;63m" + "─".repeat(BOX_WIDTH) + "\x1b[0m" + "\n\n";
+  process.stdout.write("\x1b[H\x1b[J" + BANNER);
 
   const det = detect();
   if (!det.engine) {
