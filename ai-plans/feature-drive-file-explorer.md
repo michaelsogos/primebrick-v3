@@ -1344,7 +1344,7 @@ Verdetto TIC ratificato: la regola check-standards interdice l'authoring di voca
 - `avalon/src/controllers/http/files-actions-route.ts:69-316` — le rotte files_* attuali: tutte POST `/api/v1/actions/files_*` con `permissions: [AUTHENTICATED_USER]` — il disco personale è capability-scoped per costruzione (il ticket pinna owner server-side), il permesso è solo "utente autenticato".
 
 **DESIGN — entità `file` come superficie meta+operazioni (non list entity)**:
-1. Registrazione entity `file` in avalon con meta curata: le colonne ratificate nella tabella TIC round-2 (key, size_bytes, mime, scan_state, visibility, created_at, updated_at, versioni count — visibili default; owner/retention/legal_hold disponibili off-default; internals MAI esposti). Il file entity NON è l'entity `object` admin — proiezione diversa, dominio diverso.
+1. Registrazione entity `file` in avalon con meta curata: le colonne ratificate nella tabella TIC round-2 (key, size_bytes, mime, scan_state, visibility, created_at, updated_at, versioni count — visibili default; owner/retention/legal_hold disponibili off-default; internals MAI esposti). Il file entity NON è l'entity `object` admin — proiezione diversa, dominio diverso. **⚠ SUPERSEDED su un punto, lettore avvisato: scan_state/visibility default-visibili e' stato re-ratificato in R7.2 round-2 utente (opzione D, 2026-12-26) — ora HIDDEN di default con colonna icona sicurezza computata + sheet "Stato di sicurezza"; vedi §R7.2 DESIGN DEFINITIVO. Il resto della tabella resta vincolante.**
 2. **List/get/purge/duplicate/bulkUpdate NON registrati** (nessun permesso dichiarato → endpoint non esistono): le righe dell'explorer sono una proiezione mista cartelle+file prefix-scoped che NON può essere una plain entity list per costruzione — il data plane resta l'RPC `files_list` (proiezione bytepath). Il file entity serve META + operazioni.
 3. **entity_op sulle rotte RPC esistenti**: `files_delete` → `entity_op: {entity:"file", op:"delete", crud_action:"delete.single"}` + variante bulk; `files_download_init` → row custom action "download"; `files_grant` (share) → row custom action "share"; `files_create_folder`/`files_upload_init` restano entity-level (canale toolbar R7.1b/c successivo — NON in questa slice).
 4. Meta endpoint permission: `AUTHENTICATED_USER` — coerente colle rotte files_* (capability-scoped domain).
@@ -1842,7 +1842,9 @@ Sequenza ratificata :1335/:1535/:1627 — mai rinegoziata.
 **Fonti lette integralmente questa sessione (doc:line)**:
 - piano stesso :1347 — tabella colonne ratificata TIC round-2 (key/size_bytes/mime/scan_state/
   visibility/created_at/updated_at/versioni default-visibili; owner/retention/legal_hold
-  off-default; internals MAI)
+  off-default; internals MAI) — ⚠ scan_state/visibility default-visibili SUPERSEDED da
+  ratifica round-2 opzione D: hidden di default + colonna icona sicurezza computata
+  (vedi §R7.2 DESIGN DEFINITIVO)
 - piano :1229-1244 — homework R9-A2 mime: catena causale completa (ticket senza colonna mime
   `access_ticket_entity.ts`; ingest hardcode octet-stream `bytepath.ts:369`; lettura join
   versions.mime gia' corretta `files-browser.ts:194-215`; download serve octet-stream
@@ -1991,3 +1993,191 @@ Censimento completo: si
   (action_name/translation_key/icon lucide/color/disabled_when_deleted, entity-meta.ts:1128+)
 - sheet infrastructure piattaforma: openSheet in sheet-manager.svelte +
   useSheetPanels composable dentro la ELT stessa (EntityListTable.svelte:19,42)
+
+## R7.2 — DESIGN DEFINITIVO RATIFICATO (round-2, 2026-12-26 sera — "mi piace tutto … poi procedi")
+
+Contratto implementativo completo. Ogni elemento qui e' ratificato verbatim o per
+approvazione integrale del design consolidato in chat; i riferimenti `:linea` sono le
+ricevute del censimento. Le sezioni storiche del piano che contraddicono questo design
+portano annotazione SUPERSEDED inline — questa sezione e' l'unica fonte vincolante.
+
+### E1 — Breadcrumb strip (D1 ratificato)
+
+- **Posizione**: striscia orizzontale in cima al content pane, sopra la ELT, larghezza piena;
+  la tabella si restringe sotto (la flex-column del pane esiste gia', ExplorerPage.svelte:462-475).
+  Primo chrome di livello pane — la ELT resta intatta sotto.
+- **Struttura**: radice = label disco (`avalon.files.shared_with_me` in modalita' shared,
+  `avalon.nav.files_personal` in disk — le stesse chiavi i18n del tree, mai vocabolario nuovo);
+  un segmento per livello di prefix. Ultimo segmento = pagina corrente (breadcrumb-page, non
+  cliccabile, colore pieno); antenati = breadcrumb-link (muted, hover).
+- **Primitive**: il set breadcrumb piattaforma esiste in fe `$lib/components/ui/breadcrumb/*`
+  (list/item/link/separator/page/ellipsis — grammatica shadcn gia' usata da AppPageBreadcrumb):
+  zero invenzione visiva.
+- **Comportamento click**: scrive `current_prefix` (disk) o `shared_filter` (shared) — la STESSA
+  variabile di stato del tree; la selezione del tree segue per derivazione, mai sincronizzazione
+  doppia. Separatore chevron.
+- **Overflow**: contesa di larghezza con la quota (E2) → i segmenti intermedi collassano in
+  breadcrumb-ellipsis PRIMA che la quota si comprima oltre il suo formato minimo (vincolo
+  derivato dalla ratifica D2-c verbatim).
+- **Root state**: a prefix vuoto la strip mostra solo la radice — mai vuota.
+
+### E2 — Quota bar compatta nella strip, allineata a destra (D2 opzione-c ratificata verbatim)
+
+- **Data plane**: `files_usage` RPC esistente (shape completa verificata: used/live/history_bytes,
+  cap_bytes, percent_used, warn_level server-side alle soglie 10/5/1% rimanente, retention echo —
+  files-browser.ts usage()). Caricata al mount e ricaricata a ogni invalidate() (stesso trigger
+  del refresh lista — una sola fonte di ingaggio).
+- **Formato compatto**: mini-barra sottile (h-1/h-1.5, ~80-120px) a segmenti live/history +
+  testo `<usato> di <cap>` formattato + percentuale. Segmenti: file vivo vs storico versioni —
+  ratifica binding tarda-3 punto 2(A) (:410): "un colore dato dal file vivo e un colore simile
+  ma diverso dello storico". Palette: live = colore primario/azzurro, history = stessa famiglia
+  desaturata — la coppia esatta si fissa in implementazione sui token esistenti.
+- **Escalation avvisi**: warn_level none → tinta neutra; notice (10% rimanente) → ambra tenue;
+  warning (5%) → ambra; critical (1%) → rosso + testo rimanente esplicito. Copy server-seeded.
+- **Cap zero/assente**: disco senza cap configurato → la quota non renderizza affatto (mai
+  barra infinita falsa).
+- Primitiva StorageBreakdownBar NON generalizzata in questa slice: il formato compatto strip
+  e' troppo diverso dal suo layout (header+legenda); la mini-barra e' markup semplice nel
+  componente strip. La generalizzazione resta debito ledgered per quando servira' la versione
+  estesa (es. sheet quota futuro).
+
+### E3 — Colonne (D3 opzione-D utente, ratificato round-2)
+
+- **scan_state/visibility → default_visible false** nella fileMeta servita (metas.ts:287-308):
+  presenti nel configuratore colonne, spente di default. I valori ovunque umanizzati IT
+  server-seeded quando visibili.
+- **Riparazione basename**: fileMeta aggiunge colonna `name` (order 10, la prima visibile) —
+  il server serve GIA' name = basename-in-context (files-browser.ts listFolder); colonna `key`
+  → default_visible false (path completo disponibile ma mai default). display_field resta key
+  internamente; la colonna visiva primaria e' name.
+- **versioni count**: files_list payload guadagna `versions_count` per riga (count aggregato
+  object_versions per object_uuid — stessa classe di costo del loop per-riga esistente a scala
+  personale ratificata); colonna meta default-visibile come da tabella round-2.
+- **Colonna icona sicurezza** (il campo computato della opzione-D): colonna stretta (~36-40px),
+  prima posizione, sempre visibile. Valore computato da scan_state (gia' nel payload righe):
+  clean → scudo con spunta, stroke verde; pending → scudo+orologio, stroke ambra; infected →
+  scudo-x, stroke rosso; error → scudo-punto-interrogativo, stroke grigio. Tooltip umanizzato
+  server-seeded. Implementazione: colonna meta virtuale con type renderer custom (ammesso da
+  entity-meta.ts:546-550 `type: MetaColumnType | string`) — es. `security_icon` — con cella
+  custom nel adapter explorer (TableCell injection point esistente). Nomi lucide esatti
+  verificati su lucide.dev in implementazione (protocollo icone — MAI assunti).
+- **Mime umanizzato**: riparazione catena in E5 (sniff+fallback) + etichette umane server-seeded
+  per i tipi comuni (ratifica R10 :1210-1213 — chiavi seed server-side).
+- **owner/retention/legal_hold**: colonne off-default come ratificato round-2 — owner ha senso
+  reale solo in vista shared; retention/legal_hold dati esistono su object (object_entity.ts:37-43).
+
+### E4 — Sheet "Stato di sicurezza" (D3 opzione-D)
+
+- **Row menu action**: `security_state` row custom action dichiarato in fileMeta (machinery
+  RowCustomAction esistente: action_name/translation_key/icon/color — entity-meta.ts:1128+) —
+  stessa disciplina di download/share: la meta dichiara, la macchina renderizza, il consumer
+  possiede il gesto.
+- **RPC nuovo** `files_object_security` {object_uuid} — auth user, owner-scope identico alle
+  altre files_* (mai leak esistenza). Payload:
+  - scan: {state, engine, signature_version, scanned_at, events: per-layer layer/result/engine/
+    signature_version/created_at/detail} — da scan_events (vocabolario patch:137-149)
+  - versions: [{version_seq, size_bytes, scan_state, created_at}] + count — il "quante copie"
+    dell'utente = versioni storiche
+  - retention: {retention_until, retention_mode, legal_hold} dalla riga object + echo policy
+    globale effettiva
+  - access: {visibility, grants_count attivi}
+  - quarantine: {status, reason, engine, since} | null — solo se caso aperto/esistente
+- **Sheet hosted**: openSheet piattaforma (sheet-manager) — componente ExplorerSecuritySheet
+  in fe explorer-page (host-rendered, zero remote). Sezioni come sopra, copy server-seeded,
+  layout a definizione-lista. Testid per spec.
+- **Righe shadow (non-clean)**: scan_state != clean → riga resa con testo attenuato
+  (classe muted sulla riga), azioni byte disabilitate nel menu riga (download/share/delete
+  disabilitati — delete valutazione implementativa: delete su infetto e' la cura, NON
+  disabilitarlo; download/share sicuramente off), security_state sempre abilitato (e' il modo
+  di capire perche'). In dev non occorre mai naturalmente — spec lo verifica con stato iniettato
+  a DB (UPDATE object_versions scan_state — scrittura fixture, identica classe delle fixture
+  esistenti della harness ux-tree).
+
+### E5 — Upload multipart-only, byte leg browser (D4+D5 ratificati)
+
+**Server — superficie nuova, thin adapter sulla meccanica s3surface esistente**:
+- `files_upload_init` (esteso, stesso schema): crea la riga multipart_upload (state initiated,
+  TTL config multipart_upload_ttl_hours default 24h — gia' esistenti) con owner pinning +
+  NUOVA colonna `declared_mime` (patch db-meta su avalon — la riparazione mime loss-1:
+  il mime dichiarato non muore piu' nel ticket); risposta: {upload_id, part_size_bytes,
+  part_upload_url} dove part_upload_url = `/svc/<svc>/api/v1/actions/upload_part?upload_id=<id>`
+  template — upload_id e' randomBytes(32) hex, stessa entropia/capability-class del ticket
+  attuale, scoped alla sessione, TTL-bound. Il vecchio upload_url single-shot MUORE per il
+  percorso browser (multipart-only: una pipeline, mai due); upload_object resta per il machine
+  path esistente (retrocompatibilita' s3/machine — NON scope di questa slice toccarlo).
+- `PUT /api/v1/actions/upload_part?upload_id=X&part=N` — byte leg binary (stessa forma di
+  upload_object oggi: body binary crudo via proxy): valida upload live (state/expiry/key-class
+  vocabulary onesto), scrive physical bytes mp/<uploadId>/<part> in BUCKET_INGEST, registra
+  parte nel jsonb con merge CAS bounded — esattamente s3surface.uploadPart (estrarre/condividere
+  la logica, mai copiarla). Risposta: {etag sha256 hex}.
+- `POST /api/v1/actions/files_upload_complete` {upload_id, parts:[{part_number,etag}]} (session-auth):
+  validazione ordine/etag/min-part-size (5MiB tranne ultima — semantica s3surface esistente),
+  assemblaggio, funnel ingestBytes — stesse porte L1/L2/quota/versioning — con mime threading:
+  ingestBytes guadagna parametro mime (declared dalla riga multipart) + SNIFF byte-magic
+  server-side tabella tipi comuni (png/jpeg/gif/webp/pdf/zip-famiglia/docx-xlsx-pptx come zip,
+  testo utf8 euristico) — sniff vince se confident, altrimenti declared, altrimenti octet-stream
+  onesto (riparazione loss-2 ratificata R10). Cleanup parti staged + state completed.
+- `POST /api/v1/actions/files_upload_abort` {upload_id} (session-auth): drop parti + state aborted.
+- **Cap dimensione = policy per-disco admin (D4 verbatim)**: la risoluzione quota
+  (policies.ts resolveQuota — stessa riga policy di cap_bytes/soglie) guadagna max_upload_bytes
+  nullable: cap per-namespace admin-set vince sul config globale max_upload_bytes (fallback).
+  Enforcement doppio come oggi: dichiarato al init (rifiuto immediato onesto) + byte reali al
+  funnel ingest. Messaggio errore esplicito "chiedi all'amministratore" (copy tone-of-voice).
+  Admin edit: le policy sono entita' avalon registrate (quota_policies/retention_policies —
+  census :535), la superficie admin entity esiste per costruzione.
+- **Quota staged bytes**: B2 ratificato — staged-uncommitted contano fino a expiry: le parti
+  staged entrano nel computo used_bytes? VERIFICA implementativa contro policies.usageForNamespace
+  (live-query SUM object_versions — le parti staged NON sono object_versions quindi oggi non
+  contano; la ratifica B2 dice che dovrebbero contare fino a expiry — gap da chiudere in slice:
+  la usage query guadagna il contributo staged delle sessioni live). ⚠ se il gap si rivela
+  architetturalmente grande si ledgera come debito con nota utente, mai silenzio.
+
+**FE — upload premium (D5 ratificato "fallo alla grande")**:
+- **Composable useUploadQueue** (nuovo, fe explorer-page/): coda file → per ogni file: init →
+  slicing File.slice() zero-copy in parti da part_size_bytes server → upload parti con
+  concorrenza globale bounded (4-6 parti in volo totale across tutti i file — memoria costante,
+  banda satura) → complete. Per-file state machine: queued/uploading/done/error/cancelled.
+  Progress per-parte granulare onesto (parti completate × part_size, ultima parte pesata).
+  Cancel: AbortController sui fetch in volo + files_upload_abort. Retry: riparte dalle parti
+  mancanti della STESSA sessione se ancora viva (le parti riuscite non si ricaricano — il
+  client sa quali: l'etag tornato), altrimenti nuova sessione.
+- **Drop zone**: tutto il content pane droppable — dragover overlay velo con bordo tratteggiato
+  + copy "Rilascia per caricare in <nome cartella corrente>" server-seeded; counter enter/leave
+  per nesting corretto; dataTransfer.files → stessa pipeline del picker (identico shape File).
+- **Picker OS**: invariato (input hidden esistente, CTA ELT invariata).
+- **Nessun cap numerico file**: verificato assente oggi e non introdotto — la coda smaltisce
+  qualsiasi cardinalita'.
+- **Launcher panel** (ExplorerUploadPanel): fisso in fondo al pannello tree (aside), appare
+  con almeno un upload attivo: barra aggregata pesata sui BYTE totali (bytes uploaded/total —
+  mai per-conteggio: un file da 2GB dominerebbe disonestamente una barra per-count), indicatore
+  `<done>/<total> file`, velocita' istantanea + tempo stimato residuo. Click → espansione verso
+  l'alto dentro il pannello: righe per-file (nome, mini-barra, dimensione, stato, azioni
+  annulla/riprova). File completati escono dalla lista dopo ~3s; la barra totale completa e
+  svanisce; errori RESTANO finche' l'utente non li chiude/riprova — mai auto-dismiss.
+- Al completamento di ogni file: invalidate() (refresh lista + quota) — la riga appare appena
+  il complete committa.
+
+### E6 — sessionStorage navigazione (ratificato, dottrina canonica)
+
+- Chiave `primebrick.explorer.nav`, payload snake_case {nav_mode, current_prefix, shared_filter}.
+- Scrittura a ogni cambio di stato navigazione (effect sulle tre variabili).
+- Restore al mount con validazione shape completa (discriminated union shared_filter, stringhe
+  bounded 1024) — payload corrotto → default root, mai crash (pattern canonical useColumnOrder).
+- **Precedenza deep-link T7**: `?path=` in URL vince SEMPRE (intento esplicito) e diventa la
+  nuova posizione persistita; assente → restore sessionStorage; entrambi assenti → root.
+- **Espansione tree coerente**: gli antenati del prefix ripristinato/corrente devono risultare
+  espansi nel tree (la posizione ripristinata non e' una bugia visiva) — meccanica: i branch
+  lungo il path di current_prefix montano aperti (design implementativo da chiudere in slice:
+  ExplorerTreeBranch espansione guidata dal prefix attivo, mai stato doppio persistito).
+- sessionStorage (per-tab continuity) NON localStorage: tab nuova = root, reload = posizione
+  mantenuta — la ratifica e' esplicita sul vocabolario.
+
+### Materiale NON in scope R7.2 (ledgered, mai silenzio)
+- R7.3 preview (sequenza ratificata successiva)
+- edit UI admin per policy quota/cap (superficie entity gia' esistente — l'admin edita via
+  entity machinery/SQL come oggi per retention)
+- quota bar estesa/legenda completa (versione sheet futura — la compatta strip e' la ratifica)
+- backfill mime dei file gia' caricati (domanda utente ancora aperta dal round precedente —
+  NON ratificato, resta in attesa decisione)
+- tree-node drop mirato per-cartella (content-pane drop e' la ratifica; drop su nodo tree =
+  possibile evoluzione, mai promessa)
