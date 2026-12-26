@@ -17,7 +17,7 @@ import { spawnSync } from 'node:child_process';
  * @param {string[]} keys — vault keys (global scope)
  * @returns {Promise<Map<string, string>>} key → plaintext, missing keys absent
  */
-export async function readVaultSecretsThroughCustody(keys) {
+export async function readVaultSecretsThroughCustody(keys, { timeoutMs = 120000 } = {}) {
   // docker-dev doctrine (post-release 2026-12-23): node_modules is linux-native
   // everywhere, the Windows host NEVER executes — the probe runs inside the
   // avalon dev container (sdk linked, linux bindings present). Connection
@@ -47,7 +47,7 @@ export async function readVaultSecretsThroughCustody(keys) {
     'sh', '-c', 'cd /mnt/host/d/git/primebrick/primebrick-us-v3/avalon && exec bun --conditions=development -e "$1"', 'probe', probeBody,
   ], {
     encoding: 'utf8',
-    timeout: 45000,
+    timeout: timeoutMs, // virtiofs wall measured 2026-12-26: trivial redis probe alone >10s under parallel-lane load; the full chain legitimately needs minutes. 45s was wishful.
   });
   if (probe.status !== 0) return new Map();
   try {
