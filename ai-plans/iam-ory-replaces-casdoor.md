@@ -1,9 +1,65 @@
 # IAM: Ory replaces Casdoor (Kratos, Hydra, Polis, Oathkeeper)
 
-## Status: 🔵 TIC
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
 
-Decision path (Michael + Muse, 2026-12-26, voice session). Nothing here is
-implemented yet. Execution only on Michael's explicit word, step by step.
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, not "still running".
+6. TIC verifies everything verifiable BEFORE execution — probes, tests,
+   web research, simulations, live-stack queries are MANDATORY in TIC
+   whenever a question is open. Writing "verify in TOC" is a protocol
+   violation. TOC transcribes the plan: zero analysis — an open question
+   in TOC means the plan is defective, stop and return to TIC. Every TOC
+   ends with the definitive E2E test on the real stack.
+7. Before closing: write verdict + ledger + next step into the plan.
+8. Prova del 9: every state claim carries `file:line` — if you cannot
+   cite it, you did not verify it, it is an assumption.
+9. Non-vacuity: every prova del 9 carries evidence the problem existed
+   BEFORE the fix — a proof that could never fail proves nothing.
+10. Stop-gate mechanical: implementation edit without pre-existing RED
+    spec / spec never executed GREEN in-session / missing commit / plan
+    not updated — each BLOCKS the turn's closure.
+11. Michael turn rules (2026-12-26): evidence first, then decide. Commit +
+    push on the feature branch every turn, no approval needed for
+    commit/push. Finish/merge/release ONLY on Michael's explicit command.
+    No summaries, no backstory. Nothing on Michael's machines or real
+    services without his prior approval.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| ai-plans/_template.md | turn protocol, ledger, task table | this plan follows it |
+| ai-plans/PLAN-CONVENTIONS.md | status vocabulary, COMPLETED rule, drift re-homing | header/table honesty |
+| primebrick-v3-sdk/docs/dev-guide/authentication.mdx:3 | STANDALONE and GATEWAY-RESOLVED modes | Oathkeeper gateway doctrine |
+| primebrick-v3-sdk/src/auth/permissions.ts:1-30 | RBAC registry, role_mappings, sentinels | Keto rejected |
+| lancelot/docs/dev-guide/rbac.mdx | permission grammar, fieldsecurity family | Keto rejected |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-26 | Casdoor+Redis TLS disposable test | Casdoor no Redis TLS | connection reset, session panic | Casdoor out |
+| 2026-12-26 | census Lancelot auth endpoints | parity Hydra/Kratos full | endpoint list in body | design |
+| 2026-12-26 | census RBAC SDK+docs | Keto not needed | 14 perms/entity + fieldsecurity | Keto out |
+| 2026-12-26 | census SAML/SCIM | none exists | grep empty | Polis in |
+
+## Status: 🔵 TIC — Plan date: 2026-12-26 11:04 CET
+
+| # | Task | Status | When | Notes |
+|---|------|--------|------|-------|
+| 1 | Candidate census + license matrix gate | ✅ done | 2026-12-26 | body table |
+| 2 | Doctrine: PrimeBrick governs IAM, lazy reverse sync, tenancy | ✅ done | 2026-12-26 | Michael decisions |
+| 3 | Module verdicts Kratos/Hydra/Polis/Oathkeeper in, Keto/Talos out | ✅ done | 2026-12-26 | body |
+| 4 | Header contract Oathkeeper→Lancelot/bricks, TLS termination, rate limiting, public routes | ⏳ not done | — | TIC design |
+| 5 | Kratos identity schema: same email two orgs = two identities, per-org MFA/config | ⏳ not done | — | TIC design |
+| 6 | E2E spec impact census: every spec touching Casdoor, all bricks | ⏳ not done | — | before TOC |
+| 7 | Migration Casdoor→Kratos (users, credentials, WebAuthn, roles) | ⏳ not done | — | |
+| 8 | Installer modules Ory supplied/BYO, BYO gateway | ⏳ not done | — | after Redis module |
+| 9 | Logto caveats official verification (fallback candidate) | ⏳ not done | — | |
+
+---
 
 ## Why Casdoor goes
 
