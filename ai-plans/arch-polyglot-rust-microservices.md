@@ -2232,3 +2232,90 @@ registrata due volte, tutto committato. La riga escalation è rumore dei due
 difetti strutturali (scan-time-ts + attribuzione cross-lane). Segnalato per
 iscritto per la governance trasversale hook — la riparazione NON è della singola
 lane. La riga decade naturalmente 2026-12-28T09:27.
+
+### 2026-12-26 (turno 10) — RS-W36 OPENING — entity-meta-derivation census-closure
+
+**censimento completo: sì** — ricevute:
+- fixture TS riferimento `primebrick-v3-fabric-spec-rs/tools/entity-meta-derivation-fixture.ts:1-238`
+  (materialize + deriveOutcome + serializeMeta key-sorted undefined-dropping bigint-tagging)
+- golden `golden/entity-meta-derivation/vectors.json` — 66 casi, 41 rifiuti `{thrown:"TypeError:…"|"Error:…"}`
+  byte-exact, 25 positivi meta serializzato; invarianti: input decl wire-shaped, bigint tagged,
+  echo-proof by construction
+- port python VERDE (modello diretto) `primebrick-v3-dal-py/src/primebrick_dal/meta_derivation.py:1-1160`
+  — traslitterazione integrale di getEntityPersistenceMeta + decorator-registration semantics;
+  errore typing TypeError/JsError = distinzione contratto; serialize_meta None-dropping (specchio
+  provato verde — null mai sopravvive nel golden)
+- adapter py `harness/testees/py/entity-meta-derivation-testee.py` — zero ritipizzazione input,
+  step/start arrivano STRINGHE sul wire, materialize le converte; output {k,v} con v = meta
+  serializzato O {thrown} piatto
+- sequence grammar `primebrick-v3-core-py/src/primebrick_core/sequence.py:72-186` — parser
+  grammatica chiusa + _js_number (Number() semantics per width); in rs NON esiste — il suo
+  home canonico per dottrina mirror è core-rs (come core-py/core TS), pre-costruisce il pezzo
+  per la futura wave sequence-runtime
+- riusabili rs verificati: sha2 =0.11.3 in dal-rs crate (Cargo.toml:36) per sequence_bound_uuid;
+  tzif::ZoneInfo::load (tzif.rs:131) legge /usr/share/zoneinfo nel container — validazione IANA
+- adapter modello `harness/testees/rs/entity-meta-merge.rs` — execute(op,&Value)->Result<Value,String>
+- stato rs: meta.rs tipi statici compile-time esistono ma la macchina di derivazione runtime
+  NON esiste (design compile-time per costruzione) — il port è ex-novo come fu per python
+
+Design di wave: `core-rs/src/sequence.rs` (parser grammatica, home canonico) +
+`dal-rs/crates/primebrick-dal-pg/src/meta_derivation.rs` (macchina integrale ~1300 righe:
+error typing TypeError/JsError, infer_pg_type cascade, materialize_decl registration model
+insertion-ordered, derive_persistence_meta con tutte le famiglie di validazione, serialize_meta
+key-sorted) + adapter `harness/testees/rs/entity-meta-derivation.rs` thin.
+
+### 2026-12-26 (turno 11) — RS-W36 implementazione: port integrale ex-novo + prima misura 66/66 al primo colpo
+
+Implementazione in tre pezzi, poi la lettura comparativa INTEGRALE contro il mirror
+python (1160 righe rilette una a una DOPO la prima stesura — il port era stato
+scritto dal censimento, la verifica comparativa ha pagato):
+
+1. `primebrick-v3-core-rs/src/sequence.rs` (233 righe) — parse_sequence_pattern,
+   grammatica chiusa byte-exact (unclosed-brace/width/duplicati/unknown-token/
+   missing-counter), js_number semantics per la width. Home canonica per dottrina
+   mirror — la stessa scelta della py-lane (core-py), pre-costruisce sequence-runtime.
+2. `primebrick-v3-dal-rs/crates/primebrick-dal-pg/src/meta_derivation.rs` (~2270 righe)
+   — la macchina runtime ex-novo: DeriveError due varianti (Type/Js — la distinzione
+   di classe TS è contratto), infer_pg_type cascade con apply_type_modifiers,
+   materialize_decl (semantica decorator-application della fixture: @Key prima di
+   @Column, @Calculated primo di tutti, ritipizzazione integrale dei numeri wire
+   BigInt/Number — stringhe per step/start), derive_persistence_meta (pin defaultSql
+   semantici, uuid-v7 autodefault, seqBound con sha256 namespaced uuid, writeMode
+   facet-gate, iana/reason resolution con writeback, partition/retention single-axis,
+   @Index gruppi + class specs con where-vocabulary, @ForeignKey target synthesis,
+   unique-index merge enforcement), serialize_meta key-sorted null-dropping bigint-tagging.
+3. Adapter `harness/testees/rs/entity-meta-derivation.rs` — thin, outcome capture
+   {thrown: render} per i rifiuti, mai giudice.
+
+Divergenze trovate e riparate dalla lettura comparativa PRIMA di misurare:
+- la facet-chain di writeMode NON ha la testa ref/foreignKey (quella di seq/iana/
+  reason sì) — due catene separate nel riferimento, io le avevo fuse;
+- where_identifiers: la regex riferimento è case-INSENSITIVE — il mio hand-roll
+  perdeva gli identificatori con iniziale maiuscola;
+- keyGenerated chain col.get or-reg or-identity con or-semantics JS (stringa vuota
+  cade) — non la leggevo affatto dal wire;
+- i membri delle class index specs possono essere stringhe nude o oggetti;
+- lunghezza: condizione di validazione mal scritta nella prima stesura.
+canonical_pg_type rimossa post-clippy: morta anche nel riferimento python (definita,
+mai chiamata in questo piano) — il vocabolario alias ri-atterra con schema-ddl.
+
+RED misurato 0/66 non-vacuo (unknown adapter), poi implementazione e PRIMA MISURA
+VERDE 66/66 AL PRIMO COLPO — la disciplina censimento-integrale + lettura-comparativa
+ha pagato per intero. Regressioni composite 85/85 verdi su sei superfici dal-adjacent
+(entity-meta-merge 10, dal-error-mapping 26, write-path 10, read-path 17,
+entity-crud-core 14, sql-generation 8). Incidente minore ledgered: il primo giro di
+regressioni ha mancato sql-generation per doppio errore di path mio (golden vive in
+golden/sql/ e il testee è sql.rs non sql-generation.rs) — rieseguito corretto, verde.
+
+### 2026-12-26 (turno 12) — RS-W36 chain + misura finale sui byte committandi
+
+Chain entrambe verdi dopo due giri di riparazione: fmt (riformattazioni meccaniche)
+poi clippy -D warnings — core-rs 3 manual_contains, dal-rs 9 (dead-code canonical_pg_type
+rimossa perché morta anche nel riferimento, DerivedColumn sfields, 6 collapsible_if
+convertiti a let-chains, len_zero x2, is_empty aggiunto). Spec matrix-oracolo 13/13
+verde incluso re-emission byte-identica. Matrice pubblica:
+`entity-meta-derivation | + | + | + | +` — 36ª superficie rust, e la PRIMA riga
+della storia della fabric con tutti e quattro gli oracle verdi insieme. Audit
+evidenza cross-lane sulla riga (precedente incidente RS-W35): ts 66/66, py 66/66,
+cs 66/66 — tutti freschi di lane proprietarie, nessuna stantia. Misura finale
+66/66 eseguita SUI BYTE POST-FMT/CLIPPY (la disciplina dei byte committandi).
