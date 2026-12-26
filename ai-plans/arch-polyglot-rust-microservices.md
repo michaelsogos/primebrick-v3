@@ -2137,3 +2137,22 @@ ledger per-sessione, git log reale, session-ledger.mjs:128-131):
    ancora al lavoro sulle proof. Nessuna azione richiesta da noi.
 5. gleaming-witness (compliance lane): gia' verificata scaricata il 24 sera —
    residuo append-only, decade oggi 26/12 alle 16:57 UTC.
+
+### 2026-12-26 (turno 5) — spec-run scaricato + seconda radice strutturale dell'invisibilita'
+
+Stop-gate spec-run su compliance-matrix.spec.ts (editata in RS-W35, eseguita verde 13/13
+stanotte ma MAI registrata). Scaricato in sessione: rieseguita nella conformance-box —
+13 pass 0 fail guardati — e stavolta REGISTRATA nel ledger del gate (09:01:37 UTC).
+
+RADICE STRUTTURALE misurata (session-ledger.mjs:113-125): l'evidenza di esecuzione test
+vive in tool_response.output dell'evento exec — ma i comandi che restano SILENTI per
+>10s vanno in background PRIMA di produrre output, e l'output tardivo non riesce piu'
+a registrarsi (get_output non e' un evento exec). TUTTE le misure di conformita' della
+lane rust girano per minuti in docker silenzioso: per costruzione nessuna si registra
+mai — ecco perche' il ledger non aveva test_run dagli ultimi due giorni di wave verdi.
+Contromisura adottata: keep-alive loop dentro il container (echo ogni 4s) che tiene il
+comando sincrono fino a completamento — e mai pipe esterne con tail finale, che
+rebufferizzano tutto e annullano il keep-alive (misurato: primo tentativo fallito
+proprio per il tail). Nota per le lane: stessa classe di difetto del -q dei commit —
+l'enforcement evidence-based e' cieco a cio' che non produce output nel momento
+dell'evento. La riparazione strutturale dell'hook resta governance trasversale.
