@@ -1865,3 +1865,7 @@ Primo run spec completo (631s): M1 PASS (census admin 128 pagine — il census n
 3. CORRELAZIONE VACUA M3/M4/M5 — il difetto più grave, della spec non del prodotto: query per-recency passavano sull'artifact dello smoke manuale (33 pagine) mentre lo scan del run era 128 — M5 ha smascherato il disallineamento. Falso verde strutturale. Fix: correlazione per requester_user_uuid dell'attore efimero minted-fresco — una riga col suo uuid è dimostrabilmente DI QUESTO run. Verificato empiricamente: artifact e generation_requests portano entrambi user_profiles.uuid del richiedente.
 
 Nota topology: generation_requests ha 143 righe persistenti (non una queue consumata) — la correlazione per attore resta valida nel tempo.
+
+### P7 — WCAG census corruption trovata e corretta (2026-12-26 notte)
+
+La tabella legacy (estratta dalla chain pdfmake) era FALSATA contro la Raccomandazione W3C 2024-12-12 verificata in sessione: 87 righe invece di 86, includeva 4.1.1 Parsing (RIMOSSO in WCAG 2.2), fabbricava due righe inesistenti 4.2.1/4.2.2 (WCAG non ha alcun criterio 4.2.x), ometteva le aggiunte 2.2 3.3.8/3.3.9 Accessible Authentication. Livelli errati in tutte e tre le classi (33/25/29 vs verità 31/24/31). Riscritta dalla fonte autorevole: 86 criteri con titoli ufficiali — il documento VPAT censiva criteri che NON ESISTONO nello standard: esattamente la classe di menzogna documentale che la campagna esiste per uccidere. axeRules legacy mai letto da alcun consumatore — rimosso (mapping = axe tags a misura-time, mai hand-table).
