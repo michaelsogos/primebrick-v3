@@ -20,9 +20,10 @@
 //   M5 — mai-blocco: tutti i login falliti rispondono come sempre (401/400/200
 //        anti-enumeration) — la detection non interviene MAI sul flusso auth
 // Cleanup integrale dei propri artefatti a fine corsa + restore schedule trigger.
-// Run: node scripts/auth-events-detector-proof.test.mjs  (real stack required)
+// Run: bun test scripts/auth-events-detector-proof.test.mjs  (real stack required)
 
 import { execSync } from "node:child_process";
+import { test } from "bun:test";
 import {
   mintEphemeralAdminActor,
   loginActor,
@@ -106,7 +107,7 @@ const run = async () => {
   if (!token) {
     results.forEach((r) => console.log(`${r.ok ? "✅" : "❌"} ${r.id} — ${r.desc}${r.detail ? `  [${r.detail}]` : ""}`));
     console.log(`${pass} pass / ${fail} fail`);
-    process.exit(1);
+    throw new Error("auth harness failed — token non ottenuto");
   }
 
   // ── A1/M5 — l'attacco reale attraverso il gateway ────────────────────────
@@ -189,8 +190,11 @@ const run = async () => {
   }
 };
 
-await run();
-
-results.forEach((r) => console.log(`${r.ok ? "✅" : "❌"} ${r.id} — ${r.desc}${r.detail ? `  [${r.detail}]` : ""}`));
-console.log(`${pass} pass / ${fail} fail`);
-process.exit(fail === 0 ? 0 : 1);
+// harness canonico bun test (task 16 — direttiva utente 2026-12-26): la misura
+// viaggia dentro la registration così il fallimento è un test failure reale.
+test("auth-events-detector-proof — end-user", async () => {
+  await run();
+  results.forEach((r) => console.log(`${r.ok ? "✅" : "❌"} ${r.id} — ${r.desc}${r.detail ? `  [${r.detail}]` : ""}`));
+  console.log(`${pass} pass / ${fail} fail`);
+  if (fail > 0) throw new Error(`${fail} milestone(s) failed`);
+}, 420000);

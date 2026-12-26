@@ -22,9 +22,10 @@
 // esiste ancora. M1 è verde da subito e deve RESTARE verde: è la guardia
 // vivente della ratifica mai-blocco.
 //
-// Run: node scripts/mass-export-detector-proof.test.mjs  (real stack required)
+// Run: bun test scripts/mass-export-detector-proof.test.mjs  (real stack required)
 
 import { execSync } from "node:child_process";
+import { test } from "bun:test";
 import {
   mintEphemeralAdminActor,
   loginActor,
@@ -178,9 +179,14 @@ if (admin) {
   try { await destroyEphemeralActor(admin.username); } catch {}
 }
 
-console.log("\n═══ mass-export-detector-proof ═══");
-for (const r of results) {
-  console.log(`${r.ok ? "✅" : "❌"} ${r.id} — ${r.desc}${r.detail ? `  [${r.detail}]` : ""}`);
-}
-console.log(`\n${pass} pass / ${fail} fail`);
-process.exit(fail > 0 ? 1 : 0);
+// harness canonico bun test (task 16 — direttiva utente 2026-12-26): la misura
+// gira a module-load (TLA, provato empiricamente) e la registration finale
+// fallisce il test se anche una sola milestone è rossa — exit code onesto.
+test("mass-export-detector-proof — end-user", () => {
+  console.log("\n═══ mass-export-detector-proof ═══");
+  for (const r of results) {
+    console.log(`${r.ok ? "✅" : "❌"} ${r.id} — ${r.desc}${r.detail ? `  [${r.detail}]` : ""}`);
+  }
+  console.log(`\n${pass} pass / ${fail} fail`);
+  if (fail > 0) throw new Error(`${fail} milestone(s) failed`);
+});

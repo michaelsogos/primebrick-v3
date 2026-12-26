@@ -853,6 +853,32 @@ log bedivere "deduplicated within cooldown" su ogni sweep successivo al primo).
 - config.changed wipe SDK (piattaforma condivisa — segnalato al report utente)
 - compare db-meta rinviato al flusso manutenzione normale (come task 14)
 
+## TASK 16 — conversione harness prove end-user a bun test (direttiva utente 2026-12-26)
+
+**Direttiva verbatim**: "A! c'è un solo modo" — conversione delle prove end-user al harness
+canonico `bun test` (scelta A tra le opzioni presentate con ricevute). Causa radice censita:
+il riconoscitore spec-run dell'enforcement (`_platform/workspace-develop/devin-workspace/hooks/session-ledger.mjs:123`)
+riconosce `/playwright\s+test|vitest(\s+run)?|bun\s+test|bun-test-runner\.mjs|pytest|cargo\s+test|dotnet\s+test/`
+— `node --test` NON nella lista, quindi ogni esecuzione verde delle prove restava invisibile
+al gate (escalation spec-run aperte = falsi positivi di riconoscimento, mai esecuzioni mancate).
+
+### doc receipts (letti in sessione, verificati byte-exact)
+
+| fonte | ricevuta | cosa prova |
+|---|---|---|
+| regex riconoscimento spec-run | `_platform/workspace-develop/devin-workspace/hooks/session-ledger.mjs:123` | la lista chiusa dei comandi riconosciuti — `bun test` presente, `node --test` assente: la conversione del harness è l'unica via senza toccare enforcement |
+| stop-gate obbligo | `_platform/workspace-develop/devin-workspace/hooks/stop-gate.mjs:266-274` | la violazione scatta se la spec è editata dopo l'ultima run REGISTRATA — la re-esecuzione post-conversione scarica l'obbligo meccanicamente |
+| wrapper operativo | `_lanes/security/primebrick-us-v3/docs/ai/workflow.md:147-186` | spec GREEN in-session + prova del 9 non-vacua — la conversione NON altera la misura, solo il runner |
+| harness host-shape BY DESIGN | `_lanes/security/primebrick-workspace/scripts/test-auth-actor.mjs:80-88` | il harness d'auth porta una translation layer documentata (cutover docker-dev 2026-12-20): "This harness runs on the HOST" — decisione di design della piattaforma, mai mia invenzione: i client di misura end-user sono host-shaped per costruzione documentata |
+| struttura spec | `scripts/auth-events-detector-proof.test.mjs:44,109,196` + `mass-export-detector-proof.test.mjs:40,186` | le prove sono script auto-verificanti (check()+results+exit code), MAI framework node:test — il wrap bun:test è meccanico: una registration che esegue run() e lancia se fail>0, zero alterazione della misura |
+| bun disponibilità | `which bun` → 1.5.0 host (misurato 2026-12-26) | bun già installato dove il harness è shaped per girare |
+
+### Forma della conversione (zero alterazione di misura)
+
+- wrap del corpo esistente in `test("...", async () => { await run(); if (fail>0) throw })` da `bun:test`, timeout esteso (le prove durano minuti per costruzione — polling bounded, sweep wait)
+- epilogo: stampa milestone invariata; `process.exit` sostituito da throw — bun test esce non-zero sul fallimento, il gate riconosce il comando, l'output porta le righe `N pass / N fail`
+- NESSUNA modifica a witness/attacchi/cleanup — la misura resta byte-identica
+
 ## Mandato documentale (R-D7) — struttura vincolante
 
 Deliverable per OGNI pezzo chiuso (non un blocco finale unico):
