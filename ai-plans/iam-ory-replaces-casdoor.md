@@ -494,6 +494,32 @@ FALSE, never censited. Corrected census with receipts:
   contract, not a regression. Hydra/OAuth plane is for MCP + machine
   clients, not for the browser SPA.
 
+## DOC RECEIPTS — courier/headless boundary (2026-12-27)
+
+- ory.com/docs/kratos/emails-sms/sending-emails-smtp — courier has TWO
+  delivery strategies: smtp (any relay URI) and `delivery_strategy: http`
+  — kratos POSTs every email to ANY configurable URL; body built by a
+  Jsonnet template (self-hosted loads from file://); auth header
+  configurable (api_key type). Integrations documented for
+  SendGrid/Brevo/SparkPost HTTP APIs — but the URL is arbitrary.
+- same page #payload — the ctx object (kratos courier/http_channel.go
+  httpDataModel): recipient, subject, body (rendered plaintext),
+  html_body, template_type (recovery_valid/verification_code_valid/
+  login_code_valid/registration_code_valid/verifiable_address_changed/
+  authenticator_key_added...), template_data (RAW per-template variables
+  — code/link/identity), message_type, request_headers.
+- ory.com/docs/kratos/concepts/email-sms — built-in templates exist for
+  all security messages; overridable per-template in config
+  (base64:// or file:// in self-hosted); template rendering is Go
+  text/template + html/template. The template_type table documents
+  exactly which event fires which email and what gates it
+  (notify_unknown_recipients flags = the anti-enumeration controls).
+- CONSEQUENCE (design input, not yet ratified): herald can own the
+  envelope entirely — kratos HTTP courier -> our ingress -> herald
+  renders from template_type + template_data with OUR templates/i18n/
+  branding/audit. Kratos keeps ONLY the security-intrinsic decisions
+  (when a code/token must go out, its secrecy, expiry, single-use).
+
 ## DOC RECEIPTS — identity flows slice (2026-12-27)
 
 - ory.com/docs/kratos/self-service/flows/user-registration — "There are two
