@@ -1424,3 +1424,33 @@ Setup beforeAll VERDE: attori efimeri mint+login OK, generazione registro reale 
 - (fail unnamed) = hook cleanup attori efimeri in afterAll — harness, mai prodotto
 
 **Resta per la chiusura P6:** nav-declaration + fe conformity page (scaffolding censito), spec green piena 7/7, prova del 9 browser come la vede l'operatore, gitflow finish feature/p6-conformity-custody + feature/bedivere-custody-permissions.
+
+## P6-M5 — TIC census-closure pagina conformity (2026-12-26 turno 2) — censimento completo: sì
+
+**Fonti lette con ricevute**:
+| fonte | ricevuta | fatto |
+|---|---|---|
+| contratto P6 item 7/8/9 | questo piano linee 1355-1357 | nav leaf `/system/bedivere/conformity` kind:"page" esm-mount + bedivere/fe vite mirror herald; la pagina compone da entity API standard, ZERO RPC custom slice-1 |
+| spec M5 | `scripts/bedivere-p6-conformity-surface.test.mjs:241-244` | assert: service_registry.endpoints di bedivere porta `/system/bedivere/conformity` |
+| avalon nav precedent | `avalon/src/nav-declaration.ts` (kind page `/avalon/vault/personal` component_url module-assets esm-mount) | la forma esatta della dichiarazione page remota — compliant: sì (dottrina adding-a-service) |
+| herald nav system-module | `herald/src/nav-declaration.ts:1-60` | part_of system ⇒ access `access.system.herald` + entityPaths + leaf access derivato — mirror per bedivere |
+| module-assets route | `herald/src/controllers/http/module-assets-route.ts:1-130` | transport-only, serve fe/dist con traversal guard + cache policy — copia verbatim |
+| doc canonica | `primebrick-us-v3/docs/dev-guide/adding-a-service.mdx:100-145` | chunks in `<svc>/fe/` vite app → dist, serviti module-assets, host mai legge i sorgenti; nav in endpoints.nav validata a enrollment |
+| herald fe chunk | `herald/fe/src/index.ts:1-50` | esm-mount entry: PAGES map dispatch su ctx.nav.route + mountModuleContent |
+| vite build machinery | `herald/fe/vite.config.ts:1-30` + pkg devDeps | vendor plane + deps manifest + sha256 — vite 8.3.4 / svelte 5.57.2 / plugin 7.3.1 pinned |
+| bridges | `primebrick-v3-ui/src/lib/bridges.ts:14-68` + `ai/service-api.ts:1-15` | bindRemoteCtx(ctx,{service}) wires ctx.api service-bound autenticato; getServiceApi service-relative paths |
+| bedivere container mounts | docker inspect 2026-12-26 | overlay attuali src+db-meta+sdk; fe/ e package.json NON overlaid — da aggiungere |
+| node in brick image | `which node` in-container = /usr/local/bun-node-fallback-bin/node | vite build eseguibile in-container, dottrina rispettata |
+| herald vite presente | `herald/node_modules/.bin/vite` esiste linux-native | install in-container materializza nel bind host — precedente |
+| service_registry_ref entity | `bedivere/src/domain/entities/service_registry_ref_entity.ts:1-60` | proiezione census mesh: code + endpoints jsonb (fieldsecurity census) — fonte posture privacy |
+| seed translations | `bedivere/db-meta/patches/20261223000004_seed_bedivere_translations.sql` | shape seed en-GB, altre lingue BE-managed runtime |
+| nav bedivere oggi | ls nav-declaration in develop/security/compliance — assente ovunque | file nuovo disgiunto, zero conflitto security lane |
+
+**DESIGN vincolato slice-M5**:
+1. `bedivere/src/nav-declaration.ts` — BEDIVERE_NAV mirror herald: route_prefixes ["/system/bedivere"], access access.system.bedivere, leaf conformity default, route kind:"page" component_url `/svc/bedivere/api/v1/module-assets/compliance-pages.js` esm-mount.
+2. module-assets route copia herald + wiring in service-routes.ts rpc array.
+3. index.ts += `nav: BEDIVERE_NAV` — persisted a registration.
+4. `bedivere/fe/` — vite.config mirror herald (entry compliance-pages), tsconfig, src/index.ts dispatch, src/ConformityPage.svelte: tre sezioni data-driven — archivio artifact con download autenticato, privacy posture dal census service_registry_ref, evidenza anomalie security_anomaly — copy enabling mai verdict (seed Q5).
+5. package.json += devDeps pinned herald-exact + scripts fe:build.
+6. patch seed traduzioni conformity + re-sign manifest.
+7. Deploy: ricreo primebrick-bedivere-compliance-dev con overlay fe/ + package.json; install in-container; vite build in-container (node fallback presente); boot re-registration porta la leaf.
