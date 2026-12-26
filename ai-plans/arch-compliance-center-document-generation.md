@@ -1326,3 +1326,40 @@ Magagne minori ledgered (non bloccanti):
 **COORDINAMENTO security lane (dottrina lane-autonome, per iscritto)**: bedivere è territorio condiviso da ora — security lane possiede detection internals (anomaly-report.ts, security_anomaly, detection jobs), compliance lane aggiunge file DISJOINT (custody-deposit.ts, compliance_artifact entity, nav-declaration, fe/). Zero overlap file misurato oggi. La lane security leggerà questa nota in DECISIONS.md al prossimo avvio.
 
 **FUORI SCOPE slice-1 (ledgered)**: workflow stati anomalie nella pagina (slice 3 seed — la security lane governa gli eventi), drill-down log viewers, vault/DR/antivirus posture, wake-on-NATS trigger machinery (la security lane la sta costruendo per l'anomaly intake — la ereditiamo, mai risolvere due volte).
+
+---
+
+## P6 — CENSUS CLOSURE pre-spec (2026-12-26) — censimento completo: sì
+
+**Fonti lette con ricevute**:
+| fonte | ricevuta | fatto |
+|---|---|---|
+| spec P5 harness | `scripts/blaise-p5-gdpr-registry-content.test.mjs:15-60` | forma harness: psql helper, fabricPublish in-container, waitFor bounded, machineDownloadBytes — node:test però NON riconosciuto dal gate |
+| gate riconoscimento | `_platform/workspace-develop/devin-workspace/hooks/session-ledger.mjs:123` (ricevuta security lane task 16) | solo `bun test`/vitest/playwright/pytest/cargo/dotnet contano — la spec P6 È bun:test shaped |
+| auth harness | `_lanes/security/primebrick-workspace/scripts/test-auth-actor.mjs:1-30` + copia compliance in `scripts/test-auth-actor.mjs` | mintEphemeralAdminActor/UserActor + loginActor + grantFieldsecurity — attori efimeri, mai backdoor statiche |
+| T7 spec | `scripts/blaise-t7-generation-log-surface.test.mjs:1-50` | apiJson con retry keepalive, BE_BASE :3001, subject generate `blaise.generate.document` |
+| nav precedente | `herald/src/nav-declaration.ts:1-50` | entityPaths-derived, part_of system ⇒ access.system.<modulo>, kind list/create/page, esm-mount per custom |
+| bedivere boot | `bedivere/src/index.ts:30-80` | partOf "system" già dichiarato ⇒ superficie a `/system/bedivere/conformity`, access key derivato `access.system.bedivere.conformity`; entity registry + partition maintenance + sequence revive già wired |
+| publish machine-door | `blaise/src/services/delivery-notifier.ts:95-97` | `NatsClient.publish(subject, payload, buildNatsAuthHeaders(systemAuthUser(actor), await getAuthConfig()))` — il precedente esatto dentro blaise stesso |
+| anomaly intake shape | `_lanes/security/.../bedivere/nats-sub/anomaly-report.ts:1-60` | zod payload, serviceLaneVerify, actorSession system:<servizio>, entity-event gratis |
+| fe module assets | `herald/fe/` vite.config.ts + src + dist | build vite, chunk esm-mount servito come module-asset |
+| stato live templates | psql misura 2026-12-26 | UN SOLO template: gdpr-registry it-IT enabled; colonne document_templates SENZA document_class; generation_logs SENZA custody_state |
+
+**CONTRATTO DEFINITIVO sotto test (la spec lo fissa, mai l'implementazione lo improvvisa)**:
+1. `document_templates.document_class` text null — vocabolario chiuso: `'compliance'` | null. gdpr-registry la porta (deposito boot aggiornato).
+2. `generation_logs.custody_state` text null — null documenti ordinari; compliance-class: `'emitted'` | `'failed'` — il canale loud lato generazione (oversize >700KB o publish failure ⇒ failed, mai silenzio).
+3. Subject NATS durable `bedivere.custody.deposit` — payload zod: generation_log_uuid, template_code, requester_user_uuid, file_name, sha256, bytes_base64. Mirror-shape anomaly intake (serviceLaneVerify + actorSession system:blaise).
+4. Entity bedivere `compliance_artifact` (table compliance_artifacts, @AuditTrail, retention mai purge): uuid, generation_log_uuid, template_code, requester_user_uuid, object_uuid, file_path, sha256, bytes bigint→number domain, generated_at. Riga scritta SOLO a deposito avalon riuscito in `protected-bedivere/compliance-archive/`; failure ⇒ throw ⇒ redelivery durable, mai riga parziale.
+5. Entity API compliance_artifact esposta con RBAC standard (403 senza grant, righe col grant) — il download degli artifact usa action dedicata.
+6. Action `POST /api/v1/actions/compliance_artifact_download` {uuid} → bytes application/pdf autenticato+permesso; 401 senza auth, 403 senza grant, 404 existence-hiding. MAI bearer.
+7. Nav bedivere: leaf conformity `/system/bedivere/conformity` kind:"page" esm-mount + bedivere/fe/ vite build mirror herald.
+8. Privacy posture: ServiceRegistryRefEntity projection in bedivere (copia pattern blaise — platform shared table legale) entity-API leggibile per la pagina.
+9. Anomalie: security_anomaly entity API già leggibile — la pagina compone da entity API standard, ZERO RPC custom in slice-1.
+
+**Milestone spec (end-user truth)**:
+- M1 doppia custodia felice: generazione registro ⇒ copia utente Downloads invariata + riga compliance_artifacts con metadati veri + oggetto avalon in protected-bedivere con i bytes
+- M2 archivio leggibile: operatore col grant legge la lista via entity API; senza grant 403
+- M3 download autenticato: bytes %PDF identici (sha256), 401/403/404 corretti, mai bearer
+- M4 fonti pagina leggibili: projection service_registry + security_anomaly esposte via entity API (la superficie legge verità, mai numeri inventati)
+- M6 custody failure loud: artifact oversize ⇒ generation_log.custody_state='failed' visibile, mai silenzio
+- M7 documenti ordinari intoccati: document_class null ⇒ zero artifact, custody_state null
