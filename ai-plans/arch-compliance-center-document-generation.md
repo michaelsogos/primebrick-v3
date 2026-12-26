@@ -1888,3 +1888,14 @@ Misure del run verde:
 - conformità derivata sulla tabella WCAG CORRETTA (86 criteri, verifiche documento: 3.3.8/3.2.6/2.4.11 presenti, fabbricazioni 4.2.x/4.1.1 assenti; AAA correttamente fuori target dichiarato).
 - ispezione visiva post-GREEN: pagina 1 dichiara motore axe-core 4.14.0, attore e2e-p7-op-252673, "Conformance statements apply to the 114 tested pages only" — la frase-lettera della ratifica utente.
 - violazioni per-pagina REALI e alte (10-137): il documento rivela lo stato vero dell'accessibilità del prodotto — scomodo e veritiero, esattamente lo scopo.
+
+### P7 — PROVA DEL 9 browser completata (2026-12-26 23:46)
+
+End-user path reale in browser (playwright MCP, attore efimero admin minted ad hoc):
+1. logout dalla sessione residua, login UI reale con l'attore efimero;
+2. navigazione /system/bedivere/conformity + pin x-pb-instance-pin sull'istanza compliance (dev-topology, meccanismo ratificato);
+3. la sezione "Archivio dei documenti di conformità" mostra la riga vpat-2026-12-26.pdf 238.8KB del run GREEN in cima, sopra lo smoke e le righe gdpr-registry — la machinery di archivio è davvero generica, nessuna modifica UI necessaria;
+4. click sul pulsante "Scarica" della riga VPAT → download browser reale del file;
+5. sha256 del file scaricato via UI: 028c9caa318378b74fdf270e565a6efc61ba42db05baff971d33fd1cea304f79 — IDENTICO allo sha256 della riga di custodia. Byte-exact attraverso il percorso end-user completo.
+
+Bug di sessione trovato nel cleanup: destroyEphemeralActor accetta la USERNAME STRING — passando un oggetto la DELETE matchava '[object Object]' e mentiva ("distrutto" vacuo). Lezione: mai fidarsi del report, verificare sempre empirical — count righe dopo il destroy. 11 orfani e2e-p7% (run interrotti + ispezione + browser) distrutti correttamente.
