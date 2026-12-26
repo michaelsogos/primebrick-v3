@@ -2075,3 +2075,24 @@ righe di entrambe le lane integre (logger-format rs +, sequence-runtime py —
 misura red onesta della py-lane in corso), spec 13/13. Pushato 45c8eda.
 Lezione: su repo condivisi il closeout va sempre preceduto da git fetch —
 l'integrazione concorrente è la norma, non l'eccezione.
+
+### 2026-12-26 (turno 1) — RS-W35 http-provenance TIC — census-closure
+
+Fonti lette integralmente in sessione (doc receipts):
+- `golden/http-provenance/vectors.json` — 25 casi, outcome di ogni famiglia verificati
+- `primebrick-v3-sdk/src/auth/http-signing.ts:194-264` — signInternalRequest riferimento integrale
+- `tools/http-provenance-fixture.ts:1-257` — meccanica integrale: key-independence doctrine (vettori positivi costruiti con iv fisso e derivazione indipendente — se la derivazione interna drifta, la verifica fallisce), proiezioni behavioral per il caso volatile, wiring provider gen1+gen2
+- `sdk-rs/src/http_signing.rs:1-380` — macchinario RS-W14 ESISTENTE: canonical/open/seal/verify completi con error taxonomy byte-identica al golden (verificato caso per caso); nonce_cache.rs:1-67 completo
+- `core-rs/generated/message_key_provider.rs:27` — derive_message_key(partA,partB,gen) = la derivazione indipendente del fixture per costruzione
+- `sdk-rs/src/http_server.rs:363` — unico consumatore di sensitive_headers (iterazione k-v)
+
+GAP misurati (implementazione wave):
+1. `sign_internal_request` NON ESISTE in rs — canonical/seal/verify ci sono, il sign manca (RS-W14 implementò il lato server; il lato publisher non serviva)
+2. `HashMap<String,String>` in open/verify PERDE l'ordine di inserzione — il golden confronta key-order strettamente (x-user-id,x-user-email,x-user-roles,...) — refactor a Vec<(String,String)> ordered, consumatore http_server compatibile per costruzione
+3. adapter + wiring MessageKeySource fixture (gen1/gen2 via derive_message_key + MESSAGE_KEY_PART_A nats_events:28 + partB fixture-fake cross-language)
+
+BYTE-TRUTH: headers output order service,keygen,timestamp,nonce,signature,[sealed]; keygen stringa "2"; errori exact con em-dash; verify projection shape success/failure distinta; nonce masking volatile del runner (uuid-shaped → <uuid-1>), mai nel testee.
+
+Integrate-check pre-wave: tutti i 5 repo lane allineati origin/develop, zero debito — protezione ratificata = fetch+integrate nella feature prima del closeout.
+
+Censimento completo: sì.
