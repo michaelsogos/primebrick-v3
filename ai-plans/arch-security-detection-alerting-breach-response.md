@@ -1033,6 +1033,61 @@ tabella truth/hint, cadenze, visibilità degrado, tempo di guarigione.
 - vault rotation hints — compliant: sì (hint loss irrilevante per costruzione)
 - owner-side lancelot merge+keep — compliant: sì
 
+## TASK 18 — TIC census-closure D2: verifica empirica Surface-2 (superficie autenticata)
+
+**censimento completo: sì** — lista integrale delle fonti con ricevute file:linea.
+
+### Il buco — misurato empiricamente sullo stack reale (2026-12-26, sonda `scripts/surface2-empirical-probe.mjs`)
+
+| misura | risultato | significato |
+|---|---|---|
+| A — 120 entity-list a raffica (ondate da 30 parallele) con sessione valida su `/svc/crm/api/v1/entities/customer/list` | **200×120 — zero 429** | una sessione compromessa enumera senza alcun freno — il vettore Unieuro esatto, misurato non teorico |
+| B — controllo auth-public: 7 login falliti stesso username finto | **401×5 poi 429×2** | la machinery FUNZIONA dove accesa — il buco è attivazione, non capability |
+| capacità attaccante stimata dalla sonda | ~25-60 req/sec sostenute per sessione | a quel ritmo l'intera tabella customer si scarica ogni pochi secondi; in forma export: ~48k righe/minuto potenziale |
+
+Volume calibrato della sonda: budget utente su username inesistente, mai escalation IP
+(budget IP 50/300s mai avvicinato) — zero impatto sull'utente reale. Attore effimero rimosso.
+
+### Lo stato della machinery — byte-exact con ricevute
+
+| fatto | ricevuta |
+|---|---|
+| classi esistono tutte: auth-public/authed/internal/webhook/exempt | `primebrick-v3-sdk/src/http/traffic/rate-limit.ts:9` |
+| derivazione: public→auth-public, api_key→internal, default user→authed | `sdk/src/http/rpc-router.ts:480-486` |
+| enforcement letteralmente `if (trafficClass === "auth-public")` — le altre classi passano senza consumo | `rpc-router.ts:640` |
+| entity CRUD passa per makeRpcRouter → deriva authed → illimitato | `sdk/src/http/entity-router.ts:1123` |
+| contratto config porta SOLO chiavi auth_public — zero shape per le altre classi | `rate-limit.ts:11-21` (interfaccia SecurityRateLimitConfig) |
+| righe DB presenti: solo `security_rate_limit_auth_public_*` + escalation + proxy — misurato psql 2026-12-26 | rows 13/17 bruteforce-plan confermate empiricamente |
+| deferral visibile per ratifica: security_event `rate_limit_class_enforcement_deferred` presente nei boot crm/lancelot (misurato) | `rpc-router.ts:534-545` |
+| ratifica scoping: Fase 1 solo auth-public, Surface-2 = Fase 2 — mai una dimenticanza | `security-auth-bruteforce-hardening.md:149` |
+| calibrazione per CLASSE mai per endpoint (E4) | `security-auth-bruteforce-hardening.md:669` |
+| tiering override client→tenant→default = row 14, feature commerciale sellable separata | `security-auth-bruteforce-hardening.md:197,442` |
+
+### I punti strutturali che l'attivazione deve risolvere (censimento per il design)
+
+1. **Ordine della catena**: il consumo oggi avviene PRE-auth (`rpc-router.ts:640-716`), l'identità
+   utente esiste solo DOPO (`verifyHttpRequest` a :718+). Per authed la chiave naturale è l'uuid
+   utente → l'enforcement authed deve avvenire post-auth-resolution. Punto strutturale vero.
+2. **Trappola reward-on-success**: il reward rimborso a successo (`rpc-router.ts:622-638`) esiste
+   perché per login il segnale d'attacco è il FALLIMENTO. Per la superficie authed il successo È
+   l'abuso — rimborsarlo renderebbe il budget inutile proprio nel caso esfiltrazione. Il reward
+   NON deve applicarsi alla classe authed — deduzione di correttezza, non preferenza.
+3. **Keying**: la machinery generica già supporta user_key e ip_key (`rate-limit.ts:232-236`).
+   Per authed: per-user cattura la sessione rubata da qualunque IP (vettore Unieuro esatto);
+   per-IP cattura abuso multi-sessione da una sorgente; uffici NAT condividono IP pubblico
+   (DN3 — "NAT = Network Address Translation", bruteforce-plan:112) → la calibrazione IP deve
+   essere generosa. La doppia dimensione mirror auth-public è l'anatomia già provata.
+4. **fail-open visibile già ereditato**: `traffic rate-limit check failed; request allowed
+   fail-open` + security_event (`rpc-router.ts:709-715`).
+
+### Decisioni che spettano all'utente (R6 — ricevute inline, conseguenze pratiche)
+
+Per row 17 (`security-auth-bruteforce-hardening.md:200`) i numeri sono decisione utente;
+per riga 252 della tabella priorità: "numeri row 17 e storage E4 sono decisioni utente".
+Il budget proposto va presentato con: capacità attaccante misurata (25-60 req/sec), burst
+legittimo FE, anatomia dual-bucket già provata. storage E4 (row 14) è FUORI scope questa
+attivazione — feature sellable separata, system-default per classe basta.
+
 ## Mandato documentale (R-D7) — struttura vincolante
 
 Deliverable per OGNI pezzo chiuso (non un blocco finale unico):
