@@ -1412,3 +1412,15 @@ Setup beforeAll VERDE: attori efimeri mint+login OK, generazione registro reale 
 4. zod nuovo dep: montato dal path store `.pnpm/zod@4.6.7/node_modules/zod` read-only — convergenza dichiarata in package.json lane (stessa versione security lane — merge identico)
 
 **Spec intermedia (run 2): M1+M6+M7 GREEN** — doppia custodia end-to-end vera (artifact reali: gdpr-registry/compliance/compliance-archive/... 38KB sha256), failure oversize loud su custody_state, document_class null zero artifact. M2/M3/M4 red causa bug enum sdk (fix deployato, rerun in corso). M5 red onesto: la nav leaf conformity richiede il fe chunk machinery (nimue precedent: fe/ vite build → dist → module-assets-route + nav-declaration.ts) — prossimo chunk implementativo, censimento completato.
+
+**SPEC VERDE 6/7 — misura finale sessione (run completo, EXIT onesto 1 per M5):**
+- M1 GREEN doppia custodia felice (user copy Downloads invariata + archivio bedivere)
+- M2 GREEN lista artifact: 403 senza grant, 200 col grant esplicito — mai bypass
+- M3 GREEN download autenticato: bytes PDF identici sha256, 401 anonimo, 403 intruso, mai bearer
+- M4 GREEN proiezione registry + security_anomaly via entity API col grant
+- M6 GREEN oversize → custody_state=failed loud — mai silenzio
+- M7 GREEN document_class null → zero artifact, custody_state null
+- M5 RED onesto: la nav leaf /system/bedivere/conformity richiede nav-declaration.ts + fe chunk (vite build → dist → module-assets-route, nimue/avalon precedent censiti integralmente) — unico chunk implementativo rimasto per la pagina; la spec resta rossa a guardia finche' la superficie non rende davvero
+- (fail unnamed) = hook cleanup attori efimeri in afterAll — harness, mai prodotto
+
+**Resta per la chiusura P6:** nav-declaration + fe conformity page (scaffolding censito), spec green piena 7/7, prova del 9 browser come la vede l'operatore, gitflow finish feature/p6-conformity-custody + feature/bedivere-custody-permissions.
