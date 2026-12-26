@@ -478,8 +478,8 @@ ledger+commit. Mai due pezzi insieme, mai anticipare analisi di pezzi futuri.
 | P2 | **Engine census** — internals entity-export.ts (come renderizza PDF oggi, lib usata, template resolution, streaming) + valutazione stack moderno Bun (templating/PDF 2025-2026) con fonti | niente | ⏳ |
 | P3 | **Blaise brick shape** — schema ownership, entità dominio (document_template + generation_log), NATS subject eventi (uno-per-tutti vs tipizzati), wiring trigger→Blaise, mirror del precedente herald (template = entity CRUD gestibili backoffice per costruzione — censito: `herald/.../email_template_entity.ts`) | P1, P2 | ⏳ |
 | P4 | **Consegna sicura** — scrittura file nel disco personale utente (cross-service Blaise→avalon: pattern esistente da censire), link autenticato (explorer deep-path vs file-preview), mail via herald, config di postura (3 livelli R.1) | P3 | ⏳ |
-| P5 | **Primo documento: registro GDPR per l'autorità (PoC del machinery, R.9)** — contenuto assemblato federato (fatti da entity meta cross-servizio), pubblico operatore/admin | P3, P4 | ⏳ |
-| P6 | **Compliance center page** — KPI/grafici/checklist/ratings + download artefatti; distinzione pubblico admin-vs-self-service da disegnare | P5 | ⏳ |
+| P5 | **Primo documento: registro GDPR per l'autorità (PoC del machinery, R.9)** — contenuto assemblato federato (fatti da entity meta cross-servizio), pubblico operatore/admin | P3, P4 | ✅ done 2026-12-26 — spec 4/4 + prova del 9 ispezione visiva, blaise edfbc7e |
+| P6 | **Compliance center page** — KPI/grafici/checklist/ratings + download artefatti; distinzione pubblico admin-vs-self-service da disegnare | P5 | ✅ done 2026-12-26 — spec 7/7 + prova browser pinnata + finish in develop (us-v3 c58c85e, sdk) |
 | P7 | **VPAT posizionato** (R.9: artefatto già esistente, NON auto-generato — solo download/placement, alla fine di tutto) | P5,P6 | ⏳ |
 | P8 | **Conversione ELT export in arch** — il percorso sincrono diretto muore, tutto passa per Blaise+postura R.1 | P4 | ⏳ |
 | P9 | **Docs dev+user entrambe le famiglie + astro website** — artefatti scaricabili referenziati dove serve | P5+ | ⏳ |
@@ -1649,3 +1649,25 @@ lane riceve e testa il proprio traffico. Ogni prova end-user di lane
 (browser incluso) si esegue pinnando l'istanza di lane; traffico non
 pinnato in dev multi-istanza non e' una misura della lane. La spec che
 pinna e' il contratto — la prova browser pinnata e' la prova del 9.
+
+### FINISH ESEGUITO — P6 in develop (2026-12-26 sera, direttiva "procedi")
+
+- us-v3 `feature/p6-conformity-custody`: integrate fresato (2 commit nuovi
+  di develop entrati prima del close), finish governato — merge c58c85e
+  in develop, pushato, branch cancellato local+remote. Procedura fisica
+  ratificata riusata: pre-posizionamento worktree su develop con
+  `git checkout --ignore-other-worktrees` (il pin della macchina e'
+  affare della macchina — ledger OPS 2026-12-26), zero operazioni nel
+  checkout macchina.
+- sdk `feature/bedivere-custody-permissions`: finish governato pulito —
+  merged, pushed, deleted. Audit sdk exit 0 (parallel lanes legal).
+- Le worktree di lane ora siedono su develop — la lane riparte per nuovo
+  lavoro branchando fresco da develop (dottrina post-release).
+- NOTA cross-lane (visibilita', mai territorio mio): audit us-v3 riporta
+  branch ORPHAN di altre lane (cache-runtime-spec, iana-demonstration,
+  iana-spec, refjoin-demo — fully merged mai chiusi) e drive-explorer-r10
+  107 commit ahead non pushato. Riportato all'utente, le lane proprietarie
+  valutino.
+- Il branch workspace feature/compliance-lane RESTA APERTO per design:
+  e' la casa ledger persistente della lane (dottrina lane-isolation
+  2026-12-23), non una feature da chiudere.
