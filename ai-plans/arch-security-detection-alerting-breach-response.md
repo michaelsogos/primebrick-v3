@@ -879,6 +879,47 @@ al gate (escalation spec-run aperte = falsi positivi di riconoscimento, mai esec
 - epilogo: stampa milestone invariata; `process.exit` sostituito da throw — bun test esce non-zero sul fallimento, il gate riconosce il comando, l'output porta le righe `N pass / N fail`
 - NESSUNA modifica a witness/attacchi/cleanup — la misura resta byte-identica
 
+## D1 VERDICT — config.changed wipe: VERO BUG ARCHITETTURALE (census+empirico 2026-12-26)
+
+Mandato utente verbatim: "verifica bene e cerca se non è un workaround il tuo o non stai
+usando correttamente la arch o è un vero bug arch risolto per tutti".
+
+### Evidenza empirica live (misurata, mai dedotta)
+
+1. **2026-12-26 00:02** — la spec mass-export (verde 7/7 la sera prima) va ROSSA su M2/M3/M5:
+   nessuna anomalia dopo export reale. Log crm: `mass_export_config_unavailable — detection inactive`.
+2. **La riga config ESISTE nel DB** (`security_mass_export_threshold|250`, seed 2026-12-24) —
+   il dato c'è, è il piano di distribuzione/consumo che lo perde.
+3. **Boot crm 2026-12-25 20:31** (reload dev-watch): `Global configuration received from BE —
+   1 keys found (redis_url)` — fetch parziale (lancelot mid-boot, race concorrente).
+   Da quel momento detection morta per **29+ ore** senza che nulla la risanasse.
+4. **Riavvio crm 2026-12-26 00:09** (prova del 9): fetch completo → spec di nuovo **GREEN 7/7**.
+   Diagnosi confermata: persistenza del degrado lato consumatore, mai problema di dati/distribuzione.
+
+### I tre difetti architetturali (ricevute byte-exact)
+
+| # | difetto | ricevuta |
+|---|---|---|
+| W1 | `fetchSharedConfig` è fail-open indistinguibile: ritorna `{}` identico per timeout/errore E per config genuinamente vuota — il consumatore non può distinguere "fetch fallita" da "config vuota" | `sdk/src/config/shared-config.ts:162-176` |
+| W2 | l'handler `config.changed` in createMicroservice sostituisce TUTTO con il risultato della fetch: una fetch fallita cancella ogni chiave in memoria (threshold detection, budget rate-limit, telemetry, redis_url) | `sdk/src/microservice/create-microservice.ts:858-861` |
+| W3 | nessun healing: il recovery avviene solo alla prossima SCRITTURA config o riavvio — un degrado persiste indefinitamente (29+h misurati). Bonus: il retry-loop di boot copre solo redis_url/telemetry, mai le chiavi security | `create-microservice.ts:803-807` + assenza di reconcile periodico |
+
+### L'asimmetria decisiva — la dottrina corretta ESISTE già in piattaforma
+
+Il lato OWNER (lancelot) implementa il pattern corretto: merge + keep-last-known-good
+(`security-rate-limit-config.ts:refreshSecurityRateLimitConfig` →
+`setSharedConfig({...getSharedConfig(), ...cached})` + catch "keeping previous values").
+Il lato CONSUMER (SDK createMicroservice) viola la stessa dottrina con sostituzione totale
+fail-open. **Non è un mio workaround, non è misuse del consumatore** (mass-export usa il piano
+esattamente come i rate-limiter — il precedente della piattaforma stessa): è un bug del piano
+di consumo condiviso SDK e va risolto per tutti nel piano stesso.
+
+### Raggio d'impatto (per tutti)
+
+Ogni microservizio che consuma SharedConfig: detection mass-export (misurata morta 29h),
+rate-limit (`readSecurityRateLimitConfig` THROWS TrafficConfigError su chiavi mancanti —
+degrado visibile fail-open), telemetry, redis cache. Superficie sicurezza piattaforma intera.
+
 ## Mandato documentale (R-D7) — struttura vincolante
 
 Deliverable per OGNI pezzo chiuso (non un blocco finale unico):
