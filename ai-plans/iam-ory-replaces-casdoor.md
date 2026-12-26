@@ -149,6 +149,31 @@ redis:8.8.0-trixie, `primebrick-nats` nats:2.14.3, `primebrick-seaweedfs`
 chrislusf/seaweedfs:4.56, `primebrick-postgres-18` prime-infra-postgres,
 `primebrick-casdoor` casbin/casdoor:3.118.0).
 
+## R-IAM-8 — TUTTA la comunicazione transazionale la invia PrimeBrick, in OGNI modo di deploy (ratificato 2026-12-27)
+
+Verbatim utente: "SE ANCHE FOSSE OKTA LE MAIL LE INVIO IO E TRANSACTIONAL
+COMM!!!". Binding, senza eccezioni e senza distinzioni di deployment:
+
+1. NESSUN IdP — supplied Ory, Keycloak on-prem, Okta/Entra cloud — invia
+   MAI una mail agli utenti per conto del prodotto. L'IdP non è un mailer,
+   mai. Al massimo (modo supplied) segnala un evento a noi; nei modi BYO
+   non segnala nemmeno — gli eventi di prodotto nascono nel prodotto.
+2. TUTTA la posta transazionale esce da herald con template/i18n/branding/
+   audit PrimeBrick: inviti, onboarding, magic link, OTP di invito, alert,
+   notifiche, codici di verifica/recupero del piano credenziali supplied.
+3. Conseguenza architetturale vincolante: il prodotto NON entra mai in
+   flussi dove l'IdP spedirebbe mail ai nostri utenti — provisioning negli
+   IdP esterni è silenzioso (API/SCIM), la superficie di onboarding è
+   sempre nostra. Le mail di sicurezza del piano credenziali esistono solo
+   nel modo supplied, e lì il courier HTTP di kratos le consegna a noi.
+4. ERRORE CORRETTO (ledgered, R8): l'analisi precedente aveva concesso
+   che in modo cloud "le mail di famiglia B sono dell'IdP e va bene così" —
+   FALSO come frame: non esiste mail di prodotto che appartenga all'IdP
+   in nessun modo. Ciò che avviene dentro l'IdP aziendale del cliente
+   (reset password dei dipendenti interni presso il LORO IdP) non è
+   comunicazione transazionale del prodotto — è interna al cliente e fuori
+   dal perimetro PrimeBrick per costruzione.
+
 ## R-IAM-7 — MCP audience: facade injection + Lancelot intrinsic enforcement (ratified 2026-12-26 night)
 
 User directive: "non si lascia indietro niente e nessuno… c'è solo il perfetto,
