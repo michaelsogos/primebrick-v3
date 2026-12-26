@@ -1869,3 +1869,22 @@ Nota topology: generation_requests ha 143 righe persistenti (non una queue consu
 ### P7 — WCAG census corruption trovata e corretta (2026-12-26 notte)
 
 La tabella legacy (estratta dalla chain pdfmake) era FALSATA contro la Raccomandazione W3C 2024-12-12 verificata in sessione: 87 righe invece di 86, includeva 4.1.1 Parsing (RIMOSSO in WCAG 2.2), fabbricava due righe inesistenti 4.2.1/4.2.2 (WCAG non ha alcun criterio 4.2.x), ometteva le aggiunte 2.2 3.3.8/3.3.9 Accessible Authentication. Livelli errati in tutte e tre le classi (33/25/29 vs verità 31/24/31). Riscritta dalla fonte autorevole: 86 criteri con titoli ufficiali — il documento VPAT censiva criteri che NON ESISTONO nello standard: esattamente la classe di menzogna documentale che la campagna esiste per uccidere. axeRules legacy mai letto da alcun consumatore — rimosso (mapping = axe tags a misura-time, mai hand-table).
+
+## P7 — SPEC GREEN 5/5 (2026-12-26 23:47, run 583s)
+
+```
+(pass) M1 — coverage census veritiera nella scansione
+(pass) M2 — intake gate: 401 senza auth, 403 senza grant, 2xx col grant
+(pass) M3 — render+custodia automatica: artifact VPAT in archivio
+(pass) M4 — download byte-exact del PDF VPAT
+(pass) M5 — la verità coverage entra nella generazione
+ 5 pass  0 fail  [583.12s]
+```
+
+Misure del run verde:
+- census admin: 128 pagine in inventario, 114 testate, 14 non testate con motivo — il denominatore onesto include le rotte dei moduli (avalon/crm/chancellor/boilerplate/bedivere, la pagina conformity stessa misurata).
+- scan payload 241.333 bytes (era 694.541 — slimming -65%, cap 600KB con headroom vero).
+- artifact vpat 244.491 bytes, 6 pagine PDF, sha-verified byte-exact download.
+- conformità derivata sulla tabella WCAG CORRETTA (86 criteri, verifiche documento: 3.3.8/3.2.6/2.4.11 presenti, fabbricazioni 4.2.x/4.1.1 assenti; AAA correttamente fuori target dichiarato).
+- ispezione visiva post-GREEN: pagina 1 dichiara motore axe-core 4.14.0, attore e2e-p7-op-252673, "Conformance statements apply to the 114 tested pages only" — la frase-lettera della ratifica utente.
+- violazioni per-pagina REALI e alte (10-137): il documento rivela lo stato vero dell'accessibilità del prodotto — scomodo e veritiero, esattamente lo scopo.
