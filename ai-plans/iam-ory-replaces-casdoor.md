@@ -335,6 +335,43 @@ scaffolding. LESSON measured: renaming containers breaks INTERNAL references
   forever, choose once).
 - Both specs re-GREEN post-migration in this session: probe 15/15, frontier 12/12.
 
+## TLS DOCTRINE LEDGER (2026-12-26 night — user verbatim, ratified)
+
+**Mesh TLS posture — user doctrine, ratified verbatim**: encrypted channel
+everywhere (TLS 1.3+), NO certificate-authority verification, NO mTLS — like
+"connect with sslmode=require": the channel is encrypted, the server cert is
+self-signed and accepted, identity protection is handled by other means
+(passwords, secrets, network posture). PrimeBrick is the enterprise product
+in every deployment size — no TLS-less tier. The postgres-native-TLS campaign
+exists in the user's roadmap (not yet written as a plan — his words).
+
+**pg-proxy is PERMANENT infrastructure, never to be eliminated** — corrected
+the agent's earlier reading ("lab device to be removed"). Its role is
+TOPOLOGICAL, not just TLS termination: it is the DMZ publication point of
+the dev-machine-as-production simulation. Topology ratified verbatim: this
+Windows machine is dev/UAT; `devian` is the production-test server where the
+installer is installed/tested; Tailscale is the VNet connecting them; devian
+may cross machine-to-machine ONLY via TLS. The proxy (project prime-infra,
+service pg-proxy, bound on the Tailscale IP 100.119.98.96) IS the public
+exposure of postgres (5433 TLS-terminating sniffing relay), redis (6380 plain
+rebait), NATS (4223 plain rebait) — installer BYO tests connect through it
+exactly as production would connect to remote TLS infra. When postgres goes
+TLS-native, the proxy becomes plain rebait for postgres too (same shape as
+NATS/Redis today — TLS terminated at the service itself) and STAYS as the
+publication point.
+
+**Measured for the Ory TLS slice**: 100.119.98.96:5433 REACHABLE from inside
+primebrick-hydra (nc probe 2026-12-26) — the production-shape measurement
+(Ory → TLS → proxy → postgres) is executable today with zero new infra.
+Current Ory DSNs are sslmode=disable (probe initial state).
+
+**redis-tls plan cross-read receipts** (ai-plans/redis-tls-password-best-
+practice.md, same workspace): redis TLS+password doctrine ratified
+2026-12-26, no mTLS, tls-auth-clients no measured requirement, casdoor
+CANNOT talk TLS redis (measured — irrelevant post-migration since Ory
+replaces casdoor), secret placement doctrine: only env var is DATABASE_URL,
+everything else lives in config_entries.
+
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|
