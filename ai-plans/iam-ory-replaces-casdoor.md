@@ -149,6 +149,73 @@ redis:8.8.0-trixie, `primebrick-nats` nats:2.14.3, `primebrick-seaweedfs`
 chrislusf/seaweedfs:4.56, `primebrick-postgres-18` prime-infra-postgres,
 `primebrick-casdoor` casbin/casdoor:3.118.0).
 
+## R-IAM-7 — MCP audience: facade injection + Lancelot intrinsic enforcement (ratified 2026-12-26 night)
+
+User directive: "non si lascia indietro niente e nessuno… c'è solo il perfetto,
+sempre e comunque" — one quality level everywhere, decisions NOW not in a
+mythical future. And: "se Oathkeeper non riesce a fare la validazione AUD…
+facciamola noi, in lancelot SEMPRE… se poi domani lo fa authkeeper lo
+disattiveremo con bool in config o lo teniamo come doppio controllo — pur
+mantenendo lancelot GATEWAY ONLY".
+
+**The ratified design, fossilized:**
+
+1. **The OAuth facade stays in Lancelot** (as today): MCP clients hit
+   Lancelot's OAuth endpoints, never Hydra directly. The facade SEES the
+   `resource` parameter before anyone can ignore it, stores it in the
+   transaction (mechanism already existing: `lancelot/src/modules/mcp/oauth/oauth-transaction.service.ts`),
+   and at consent-accept injects `grant_access_token_audience` with the
+   correct per-resource audience, rejecting unknown resources.
+   **Multi-resource is fully correct TODAY** — no Hydra upgrade, no license,
+   no future dependency. (This corrects the agent's earlier lazy claim
+   "multi-resource requires upgrade" — wrong: nothing is traded away.)
+
+2. **Audience-resource enforcement in Lancelot is INTRINSIC and always-on** —
+   classified correctly as AUTHORIZATION ("was this token meant for this
+   surface?"), not authentication. The MCP spec itself puts the MUST on the
+   resource server, which is us. It lives in Lancelot because the edge is
+   replaceable (R-IAM-3/R-IAM-4): enforcement in the edge could silently
+   vanish when a customer swaps gateways — in Lancelot it is invariant
+   across edge, Hydra version, license. If the edge also covers it one day:
+   config boolean or double-check (user verbatim). Quality enterprise for
+   everyone, always — no tiering.
+
+3. **The boundary that never moves**: cryptographic validation of user
+   tokens (signature, expiry, issuer) = authentication = edge only, NEVER
+   Lancelot (R-IAM-1 intact). Semantic authorization on edge-attested
+   claims (audience-resource match, scopes, RBAC) = Lancelot, forever.
+   The frontier token MUST carry the original token's audience claim —
+   Oathkeeper's mutator copies claims natively; the frontier contract
+   includes it (R-IAM-3 covers the mechanism).
+
+**MCP research ledger (verified 2026-12-26 night, sources):**
+
+- Empirical third-party spike on the EXACT version we install (Hydra
+  v26.2.0, Aug 2026, `kljensen/yelukerest` issue #271): RFC 8707 `resource`
+  param silently ignored in OSS v26.2.0 ("no adapter can make it bind"),
+  but Hydra's native audience mechanism works end-to-end — verdict GO —
+  provided the client audience allowlist contains the MCP resource URL
+  (or refresh breaks). Real-world note: claude.ai observed NOT sending
+  `resource` at all — client behavior is inconsistent by measurement.
+- fosite (Hydra's engine) merged RFC 8707 support 2026-05-25 (commit
+  54bfd0b, external contribution motivated by the MCP spec) — AFTER the
+  OSS v26.2.0 cut (March 2026). OEL ships it since 26.4.7 (Oct 2026).
+  OSS will get it eventually — timing unknown, decisions are made on
+  today's facts.
+- `oidc.dynamic_client_registration.default_audience` config NOT present
+  in v26.2.0 nor master config schema (verified spec/config.json both
+  tags) — OEL-only convenience. Irrelevant: the facade injects audience
+  at registration proxying, mechanism already ours.
+- MCP spec (2026-07-28) verified: clients MUST send `resource`, servers
+  MUST validate tokens were issued for them, token passthrough forbidden.
+- Our current custom implementation already ships consent+PKCE-S256+DCR+
+  RFC 9728/8414 metadata but has NO resource/audience binding anywhere
+  (grep-verified) — migration to Hydra loses NOTHING on this front; the
+  audience design above is a net gain over both today's state and stock
+  OSS Hydra.
+- Access token strategy consequence: tokens MUST be JWT (`strategies.access_token=jwt`)
+  for audience to be inspectable — probe config decision, fossilized here.
+
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|
