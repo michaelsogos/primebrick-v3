@@ -1,0 +1,46 @@
+# Oathkeeper probe configuration — the replaceable edge module.
+# Doctrine: the id_token mutator emits STANDARD RS256 JWT (OIDC-pure, JWKS
+# endpoint) — the frontier contract is configuration, never proprietary
+# mechanism (R-IAM-3).
+
+serve:
+  proxy:
+    port: 4455
+    host: 0.0.0.0
+  api:
+    port: 4456
+    host: 0.0.0.0
+
+errors:
+  fallback:
+    - json
+
+log:
+  level: info
+  format: json
+
+authenticators:
+  anonymous:
+    enabled: true
+    config:
+      subject: guest
+  noop:
+    enabled: true
+
+authorizers:
+  allow:
+    enabled: true
+
+mutators:
+  noop:
+    enabled: true
+  id_token:
+    enabled: true
+    config:
+      issuer_url: http://localhost:4455/
+      jwks_url: file:///keys/jwks.json
+      ttl: 1h
+
+access_rules:
+  repositories:
+    - file:///etc/config/oathkeeper/access-rules.json

@@ -1,0 +1,21 @@
+[
+  {
+    "id": "probe-frontier-echo",
+    "description": "probe slice placeholder — anonymous in, frontier id_token out; upstream is the future app placeholder",
+    "upstream": {
+      "url": "http://localhost:4499/",
+      "preserve_host": false
+    },
+    "match": {
+      "url": "http://localhost:4455/probe<.*>",
+      "methods": ["GET"]
+    },
+    "authenticators": [
+      { "handler": "anonymous" }
+    ],
+    "authorizer": { "handler": "allow" },
+    "mutators": [
+      { "handler": "id_token" }
+    ]
+  }
+]

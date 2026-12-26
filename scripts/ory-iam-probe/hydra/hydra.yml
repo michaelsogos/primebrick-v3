@@ -1,0 +1,43 @@
+# Hydra probe configuration — dev-only throwaway secrets, NEVER for production.
+# Non-dev mode, TLS served directly for the probe slice (no edge yet).
+# Production shape documented in-repo: edge terminates TLS, hydra serves plain
+# http internally with serve.tls.allow_termination_from = edge CIDR — same
+# binary mode, zero --dev anywhere (R-IAM doctrine).
+
+dsn: postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/hydra?sslmode=disable&max_conns=20
+
+secrets:
+  system:
+    - dev-only-probe-system-secret-32char-000001
+  cookie:
+    - dev-only-probe-cookie-secret-32char-000001
+
+urls:
+  self:
+    issuer: https://localhost:4444/
+    public: https://localhost:4444/
+  login: https://localhost:4499/login
+  consent: https://localhost:4499/consent
+  logout: https://localhost:4499/logout
+  error: https://localhost:4499/error
+  post_logout_redirect: https://localhost:4499/
+
+serve:
+  public:
+    port: 4444
+    host: 0.0.0.0
+  admin:
+    port: 4445
+    host: 0.0.0.0
+  tls:
+    enabled: true
+    key:
+      path: /tls/tls.key
+    cert:
+      path: /tls/tls.crt
+
+strategies:
+  access_token: jwt
+
+log:
+  level: info

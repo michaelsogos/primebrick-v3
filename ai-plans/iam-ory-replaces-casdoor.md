@@ -216,6 +216,66 @@ mantenendo lancelot GATEWAY ONLY".
 - Access token strategy consequence: tokens MUST be JWT (`strategies.access_token=jwt`)
   for audience to be inspectable — probe config decision, fossilized here.
 
+## PROBE 3.5 LEDGER — dockerization Ory suite (2026-12-26, spec 15/15 GREEN)
+
+Status: DONE in one session. Compose + configs: `scripts/ory-iam-probe/`.
+Spec: `probe.spec.mjs` 15/15 GREEN. Project name `prime-ory` (NOT prime-infra:
+compose-down lifecycle collision with be-v3 infra compose would be a shared-infra
+kill switch — topology membership via shared external network primebrick-infra-net).
+
+**Probe findings — measured, all valuable for the installer/task-4:**
+
+1. **hydra serve.tls needs `enabled: true`** — undocumented in the reference
+   config yaml (`internal/config/config.yaml`) but required by code
+   (`cmd/server/handler.go`: `if cfg.TLS.Enabled`). Without it hydra silently
+   serves plain HTTP even with valid key/cert configured.
+2. **hydra SILENTLY degrades to HTTP when the TLS key is unreadable** — no
+   fatal, only a generic "HTTPS is disabled" warning. Installer must verify
+   the handshake, never trust config presence.
+3. **Ory images run as uid 65532 (nonroot)** — mounted secrets/keys MUST be
+   world-readable or owned accordingly (tls.key 0600 root = invisible to hydra;
+   volume writes fail for keygen unless run as root + chmod).
+4. **hydra non-dev REFUSES http issuer** (fatal at boot); **kratos does NOT
+   enforce https** on base_url — asymmetric posture, measured.
+5. **Production TLS shape confirmed in-repo**: `serve.tls.allow_termination_from`
+   (CIDR whitelist) — "Hydra serves http instead of https when this option is
+   set" — the documented edge-terminates-TLS deployment. Non-dev everywhere,
+   zero --dev. Probe currently self-terminates TLS (no edge yet).
+6. **kratos v26 config renames**: `default_browser_url` → `default_browser_return_url`
+   (required key); `log.sensitive_redaction` removed. Strict config validation
+   at boot (fails fast — good).
+7. **oathkeeper config**: `authorizers` plural (not authorizer). Readiness =
+   `rules_loaded` checker — empty rules file = permanent 503. First real rule
+   `probe-frontier-echo` in place (anonymous → id_token mutator, upstream
+   placeholder :4499) — the frontier-spike seed.
+8. **hydra health endpoints live under /admin prefix internally** but answer on
+   both paths; admin+public BOTH become TLS when serve.tls.enabled — spec must
+   speak https to admin too.
+9. **polis = zero-friction**: boots with env-only config (DB_URL/EXTERNAL_URL/
+   NEXTAUTH_*), self-migrates postgres store, health answers version. Embeds
+   Next.js 16.2.0. API_KEYS admin auth, NEXTAUTH_ADMIN_CREDENTIALS for UI.
+10. Migration scale: hydra 224 migrations, kratos 338 — first-boot time cost
+    seconds, no failure on supplied PG 18.
+11. MSYS path trap hit again despite being ledgered (docker exec absolute
+    paths) — MSYS_NO_PATHCONV=1 on EVERY docker invocation, no exceptions.
+
+**Prova del 9 (end-user surface)**: discovery doc with real endpoints, JWKS
+with live RSA keys, kratos admin API answering, polis health version payload,
+oathkeeper actively denying unmatched requests — all verified over the wire.
+
+**Startup/config inventory for the installer** (user question — measured):
+- hydra: config file strongly preferable to env (tls nested keys); needs
+  secrets.system+cookie, issuer https, strategies.access_token=jwt (R-IAM-7),
+  serve.tls or allow_termination_from depending on edge presence.
+- kratos: config file mandatory-shaped (identity schema file mount, courier
+  smtp, selfservice ui URLs — the future login/consent app URLs are config
+  obligations even before the app exists).
+- oathkeeper: keygen one-shot pattern (credentials generate RS256) + shared
+  volume; access rules as mounted json repos; id_token mutator jwks file.
+- polis: env-only, self-migrating, needs NEXTAUTH_SECRET + API_KEYS;
+  OPENID_RSA keys optional for boot (embedded OIDC provider keys — needed
+  when SAML→OIDC bridge used, evaluate in the polis slice).
+
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|

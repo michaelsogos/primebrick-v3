@@ -1,0 +1,155 @@
+# Ory IAM probe — task 3.5 (dockerization of the Ory suite on supplied infra).
+#
+# Project name is deliberately `prime-ory`, NOT `prime-infra`: the existing
+# prime-infra containers are owned by a different compose project (be-v3 infra)
+# and `docker compose down` removes EVERY container carrying the project label —
+# sharing the name would make any probe teardown a shared-infra kill switch.
+# Topology membership is instead guaranteed by the shared external network
+# primebrick-infra-net: these containers ARE in the infra topology, with an
+# isolated lifecycle.
+#
+# Secrets here are dev-only throwaway values, same class as `primebrick_dev`
+# in dev-stack — never production material. Pinned versions per doctrine;
+# digests to be added in the installer phase (probe measures behavior first).
+
+name: prime-ory
+
+networks:
+  infra:
+    external: true
+    name: primebrick-infra-net
+
+volumes:
+  oathkeeper-keys:
+  probe-tls:
+
+services:
+
+  pg-init:
+    image: postgres:18.4
+    container_name: primebrick-ory-pg-init
+    networks: [infra]
+    volumes:
+      - ./pg-init:/init:ro
+    command:
+      - psql
+      - postgresql://primebrick:primebrick_dev@primebrick-postgres-18:5432/postgres
+      - -v
+      - ON_ERROR_STOP=1
+      - -f
+      - /init/init.sql
+    restart: "no"
+
+  tls-certgen:
+    image: postgres:18.4
+    container_name: primebrick-ory-tls-certgen
+    volumes:
+      - probe-tls:/tls
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - "if [ ! -f /tls/tls.crt ]; then openssl req -x509 -newkey rsa:2048 -keyout /tls/tls.key -out /tls/tls.crt -days 3650 -nodes -subj /CN=localhost -addext subjectAltName=DNS:localhost,DNS:hydra,DNS:primebrick-ory-hydra,DNS:kratos,DNS:primebrick-ory-kratos,IP:127.0.0.1; fi; chmod 644 /tls/tls.key /tls/tls.crt"
+    restart: "no"
+
+  hydra-migrate:
+    image: oryd/hydra:v26.2.0@sha256:ff67c7fb5f95074fa53374d41151713554960504b340cd3f95b09e65deaea2a9
+    container_name: primebrick-ory-hydra-migrate
+    networks: [infra]
+    environment:
+      DSN: postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/hydra?sslmode=disable&max_conns=20
+    command: migrate sql -e --yes
+    depends_on:
+      pg-init:
+        condition: service_completed_successfully
+    restart: "no"
+
+  hydra:
+    image: oryd/hydra:v26.2.0@sha256:ff67c7fb5f95074fa53374d41151713554960504b340cd3f95b09e65deaea2a9
+    container_name: primebrick-ory-hydra
+    networks: [infra]
+    ports:
+      - "4444:4444"
+      - "4445:4445"
+    volumes:
+      - probe-tls:/tls:ro
+      - ./hydra:/etc/config/hydra:ro
+    command: serve all -c /etc/config/hydra/hydra.yml
+    depends_on:
+      hydra-migrate:
+        condition: service_completed_successfully
+      tls-certgen:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  kratos-migrate:
+    image: oryd/kratos:v26.2.0@sha256:2a13bb8d362c7a7ae33bd7c0f5168aee46921f15c916a06346db91c06dc76643
+    container_name: primebrick-ory-kratos-migrate
+    networks: [infra]
+    command:
+      - migrate
+      - sql
+      - postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/kratos?sslmode=disable
+      - --yes
+    depends_on:
+      pg-init:
+        condition: service_completed_successfully
+    restart: "no"
+
+  kratos:
+    image: oryd/kratos:v26.2.0@sha256:2a13bb8d362c7a7ae33bd7c0f5168aee46921f15c916a06346db91c06dc76643
+    container_name: primebrick-ory-kratos
+    networks: [infra]
+    ports:
+      - "4433:4433"
+      - "4434:4434"
+    volumes:
+      - ./kratos:/etc/config/kratos:ro
+    command: serve -c /etc/config/kratos/kratos.yml
+    depends_on:
+      kratos-migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  oathkeeper-keygen:
+    image: oryd/oathkeeper:v26.2.0@sha256:467329abde34feefca217b7af76fff59e77fe1795a19376e9d479f33c7c198fc
+    container_name: primebrick-ory-oathkeeper-keygen
+    user: root
+    volumes:
+      - oathkeeper-keys:/keys
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - "if [ ! -f /keys/jwks.json ]; then oathkeeper credentials generate --alg RS256 > /keys/jwks.json; fi; chmod 644 /keys/jwks.json"
+    restart: "no"
+
+  oathkeeper:
+    image: oryd/oathkeeper:v26.2.0@sha256:467329abde34feefca217b7af76fff59e77fe1795a19376e9d479f33c7c198fc
+    container_name: primebrick-ory-oathkeeper
+    networks: [infra]
+    ports:
+      - "4455:4455"
+      - "4456:4456"
+    volumes:
+      - ./oathkeeper:/etc/config/oathkeeper:ro
+      - oathkeeper-keys:/keys:ro
+    command: serve -c /etc/config/oathkeeper/oathkeeper.yml
+    depends_on:
+      oathkeeper-keygen:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  polis:
+    image: boxyhq/jackson:26.2.0@sha256:9165f3db9d9f5d3262f23446e860f4929f462d1d9c954af13f3bb44910c3a699
+    container_name: primebrick-ory-polis
+    networks: [infra]
+    ports:
+      - "5225:5225"
+    environment:
+      API_KEYS: dev-only-probe-polis-admin-key
+      DB_URL: postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/polis
+      EXTERNAL_URL: http://localhost:5225
+      NEXTAUTH_URL: http://localhost:5225
+      NEXTAUTH_SECRET: dev-only-probe-nextauth-secret-000001
+      NEXTAUTH_ADMIN_CREDENTIALS: admin@probe.local:dev-only-probe-admin-password
+    depends_on:
+      pg-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
