@@ -1454,3 +1454,24 @@ Setup beforeAll VERDE: attori efimeri mint+login OK, generazione registro reale 
 5. package.json += devDeps pinned herald-exact + scripts fe:build.
 6. patch seed traduzioni conformity + re-sign manifest.
 7. Deploy: ricreo primebrick-bedivere-compliance-dev con overlay fe/ + package.json; install in-container; vite build in-container (node fallback presente); boot re-registration porta la leaf.
+
+## P6-M5 — IMPLEMENTAZIONE PAGINA + BUILD CHUNK (2026-12-26 turno 2, sera)
+
+**Implementazione scritta, committata, pushata** (us-v3 `6196d76` su feature/p6-conformity-custody):
+- `bedivere/src/nav-declaration.ts` — BEDIVERE_NAV: leaf conformity `/system/bedivere/conformity` kind:"page" esm-mount default + archivio come lista host-rendered EntityTablePage (kind:"list" entity compliance_artifact) — zero codice modulo per la lista, la tabella nativa piattaforma
+- `bedivere/src/controllers/http/module-assets-route.ts` — copia verbatim herald (transport-only, traversal guard, cache policy) + wiring service-routes rpc array
+- `bedivere/src/index.ts` += nav: BEDIVERE_NAV — persisted a registration boot
+- `bedivere/fe/` — vite.config mirror herald (vendor plane + deps manifest + sha256), tsconfig, src/index.ts esm-mount dispatch, src/ConformityPage.svelte 397 righe: tre sezioni data-driven — archivio artifact con download autenticato via action dedicata (blob→save), privacy posture union-merge esattamente come registry-federation-assembler (mai double-count registrazioni duplicate), evidenza anomalie per tipo. Ogni sezione degrada onesto: 403 permission-state, errore error-state, vuoto empty-state — mai un numero fabbricato. Copy enabling (seed Q5): stato ed evidenza, mai verdict, mai "certificato"
+- `bedivere/package.json` += devDeps pinned herald-exact (vite 8.3.4, svelte 5.57.2, plugin 7.3.1, svelte-check 4.3.4, @primebrick/ui workspace:*) + scripts fe:build/fe:check
+- patch `20261226130000_seed_conformity_translations.sql` — 48 chiavi en-GB+it-IT, copy enabling onesto — MANIFEST ri-firmato dev-micha (10 patch)
+- inclusa la firma manifest blaise delle colonne custody (mattina, mai committata — residuo riparato)
+
+**Build chunk eseguito e verificato**: `fe/dist/compliance-pages.js` 13.68kB + css + deps.json + sha256 + map — buildbox primebrick-buildbox:dev (node 24 vero), 736ms compile. dist gitignored come da contratto repo.
+
+**Lezioni deploy misurate (per il canone lane)**:
+1. **`node` nell'immagine oven/bun è uno shim che esegue bun** (`/usr/local/bun-node-fallback-bin/node → /usr/local/bin/bun`) — vite 8 (rolldown-based) non gli si può affidare: il build dei chunk fe va in buildbox (node vero), MAI nel container brick. La buildbox è la macchina di build canonica già ratificata (`docker-images.mdx`)
+2. **bind-mount di package singoli rompe la risoluzione node**: node risolve i symlink per realpath — un package montato ha realpath nel mountpoint e i suoi sibling dep dentro .pnpm diventano irraggiungibili (`rolldown/parseAst` non trovato misurato). La via è il SYMLINK dentro node_modules come fa pnpm — realpath dentro .pnpm dove i sibling esistono
+3. **trappola mountpoint fantasma**: ricreare container con bind su path inesistenti crea DIRECTORY vuote in node_modules che resistono alla rimozione del container — un successivo `ln -sfn` ci scrive DENTRO senza errore visibile e la risoluzione muore silenziosa. Verificare sempre readlink dopo aver linkato
+4. **docker daemon Windows si accoda sotto concorrenza**: troppe invocazioni docker CLI parallele sotto pressione virtiofs (build) hanggano il canale — i comandi si accodano e sembrano daemon-morto. Rimedio misurato: uccidere i client CLI accodati (sicuri, solo client) e serializzare. MAI riavviare docker desktop — le lane altrui pagano il costo
+
+**Verifica GREEN in corso**: container ricreato persistente con overlay fe/ (stesso shape di prima + fe), boot e re-registration nav da verificare, poi spec 7/7 attesa e prova del 9 browser.
