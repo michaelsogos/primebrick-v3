@@ -1931,4 +1931,64 @@ censimento chiuso):
   restore validato mai trusted-blind — il pattern per la persistenza navigazione e' identico
   a quello della split (localStorage, gia' implementato nella pagina stessa).
 
-Censimento completo: si — il documento di design per ratifica utente e' autorizzato.
+Censimento completo: si
+
+## R7.2 — TIC ratifica round-1 utente (2026-12-26 sera) — VERBATIM
+
+- **D1 breadcrumb RATIFICATA** come proposta (striscia in cima al content pane, segmenti
+  cliccabili stessa variabile di stato del tree, grammatica breadcrumb piattaforma esistente).
+  Nota utente: l'esempio di path era illustrativo, non vincolante.
+- **D2 quota bar = opzione (c) RATIFICATA VERBATIM**: dentro la striscia breadcrumb,
+  allineata a destra. Vincolo di design derivato: formato compatto obbligatorio; in caso di
+  contesa di larghezza i segmenti intermedi della breadcrumb collassano in ellipsis PRIMA
+  che la quota venga schiacciata — la quota non si comprime mai oltre il formato minimo.
+- **D4 cap upload RATIFICATO VERBATIM**: "i limiti si impostano sul disco, come le quote,
+  e lo fa admin, non l'utente" — max_upload_bytes diventa policy per-namespace amministrata,
+  stessa superficie di governance delle quote (cap_bytes/warn thresholds gia' entity-backed),
+  non configurazione globale sola ne' scelta utente.
+- **D3 = opzione D utente (nuova, sostituisce a/b/c)**: colonne scan_state/visibility HIDDEN;
+  row menu action "Stato di sicurezza" che apre uno sheet hosted con dati scansione AV
+  (quando/come/motore), conteggio copie-versioni, stato retention, info security/privacy;
+  valutare campo calcolato colonna icona/bool/badge per lo stato file; shadow-file UX — righe
+  non-clean renderizzate disabilitate. IN RAFFINAMENTO: risposte utente in chat con ricevute,
+  ratifica finale al prossimo giro.
+- **D5 upload premium**: drop su tutta la superficie content + picker OS invariato; progress
+  placement — utente propone fondo tree sidebar stile launcher (Epic/UBI/EA) con barra totale
+  e ratio uploaded/total, chiede valutazione. Cap 10 file ricordato dall'utente: VERIFICATO —
+  non esiste nessun cap nel codice attuale (ExplorerPage.svelte onUploadFiles itera tutto).
+  IN RAFFINAMENTO come D3.
+
+**Censimento scan/security a supporto (ricevute verificate questa sessione)**:
+- scan_state vocabolario CHIUSO 4 valori: pending/clean/infected/error — CHECK constraint
+   (object_versions), default 'pending'
+- SHADOW-FILE ARCHITECTURE ESISTE PER COSTRUZIONE: commit metadata PRIMA (object+version row
+  in PG con scan_state) POI byte staged in BUCKET_INGEST e promossi in BUCKET_PRIVATE
+  (bytepath.ts:~435-520); download gate fail-closed — solo scan_state=clean servito, identico
+  su ticket path e S3 surface (s3-route.ts openapi GET description); writeback asincrono
+  ScanWritebackService consuma verdicti avscan via stream NATS con CAS su scan_state
+  (scan-writeback.ts:1-60 docblock integrale); quarantine_cases vincolati strutturalmente a
+  scan_state infected (trigger storage_quarantine_cases_require_infected patch:~290-310);
+  reclassification fail-closed: versione che diventa non-clean ritira tutte le pubblicazioni
+  nella stessa tx (trigger object_versions_withdraw_assets_on_non_clean patch:~330-345)
+- perche' tutto e' sempre clean in dev: scan_l3_clamav_enabled != true => scan resolution
+  sincrona in ingestBytes, scan_state nasce 'clean' (bytepath.ts:369-372) — pending/infected/
+  error mai esercitati in dev, ma l'architettura li ha gia' tutti
+- scan_events vocabolario: layer l1_hash_reputation/l2_structural_validation/l3_clamav,
+  result clean/infected/error/rejected, engine+signature_version+detail jsonb — evidenza
+  completa per-lo-sheet gia' censita a DB (patch:137-149)
+- quarantine_cases: status open/acknowledged/false_positive/confirmed_infected/purged/expired,
+  reason/engine/signature_version/retention_until/resolution_notes (patch:155-169)
+- visibility vocabolario CHIUSO: private/organization/shared (patch:14,:36) — VERIFICATO:
+  nessun write path la riscrive mai da 'private' (bytepath.ts:465 e machine-drives.ts:59 gli
+  unici due writer, entrambi costanti; sharing usa object_grants separati e NON tocca
+  visibility) — visibility e' costante PER COSTRUZIONE in v1, la colonna nascosta e' la cura
+  esatta
+- object entity porta retention_until/retention_mode/legal_hold (object_entity.ts:37-43) —
+  materia prima dello sheet sicurezza gia' a schema
+- MetaColumnType union piattaforma: text/badge/boolean/color/date/datetime/number/sparkline/
+  ref/ref_count/avatar + estendibile ( — renderer custom
+  ammessi, entity-meta.ts:259-271,:546-550); RowCustomAction machinery completa
+  (action_name/translation_key/icon lucide/color/disabled_when_deleted, entity-meta.ts:1128+)
+- sheet infrastructure piattaforma: openSheet in $lib/shell/sheets/sheet-manager.svelte +
+  useSheetPanels composable dentro la ELT stessa (EntityListTable.svelte:19,42)
+ — il documento di design per ratifica utente e' autorizzato.
