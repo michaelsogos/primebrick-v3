@@ -494,6 +494,31 @@ FALSE, never censited. Corrected census with receipts:
   contract, not a regression. Hydra/OAuth plane is for MCP + machine
   clients, not for the browser SPA.
 
+## DOC RECEIPTS — cross-IdP portability of the email-signal pattern (2026-12-27)
+
+- github.com/keycloak/keycloak/pull/56479 (open 2026-12-21, target KC
+  27.0.0) — the EmailSender SPI is INTERNAL today ("implementing the
+  internal SPI emailSender ... may change without notice"); a PR opened
+  THIS WEEK proposes making it a supported extension point. Verdict:
+  delegating email delivery out of Keycloak = custom Java plugin inside
+  the customer's server on an officially-unsupported SPI today.
+- github.com/p2-inc/keycloak-transactional-email — community extension
+  exists: routes email sends to external providers passing RAW variable
+  data, per-email-type per-realm routing, fallback to SMTP. Proof the
+  pattern is implementable — as a plugin, not native.
+- medium/visarsoft — industry practice confirms: companies implement
+  custom EmailTemplateProvider in Java to make Keycloak "just notify
+  the event" and delegate the send to their backend.
+- CONSEQUENCE for the plan (design input, not yet ratified): emails
+  split in two families — (A) product-domain (invitations, onboarding,
+  alerts, notifications): born in PrimeBrick product logic, herald-owned
+  in EVERY mode, never touch the IdP; (B) security-protocol (verify/
+  recovery/login codes): born inside whoever holds credentials. Kratos
+  HTTP courier = native implementation of family B delegation in
+  supplied mode ONLY. BYO Keycloak: family B delegation possible but
+  plugin-priced. Cloud IdP: family B does not exist for us at all —
+  the surface is the IdP's own, and no customer expects otherwise.
+
 ## DOC RECEIPTS — courier/headless boundary (2026-12-27)
 
 - ory.com/docs/kratos/emails-sms/sending-emails-smtp — courier has TWO
