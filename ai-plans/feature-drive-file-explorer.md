@@ -2229,3 +2229,97 @@ Lezioni misurate nella corsa a verde:
   lavoro): i test di sicurezza navigano home via breadcrumb, il gesto
   end-user reale
 
+## R7.3 — pin/identity repair wave (sessione 2026-12-27, direttiva utente)
+
+### Doc receipts (letti in sessione, mai memoria)
+
+- `primebrick-v3-core/docs/dev-guide/entity-meta.mdx:129` — sticky = pinned
+  left, before normal columns
+- `primebrick-v3-core/docs/dev-guide/entity-meta.mdx:207` — convenzione order:
+  uuid -1, display_field 0
+- `primebrick-v3-core/src/entity-meta.ts:552-554` — gruppi sticky→normal→audited,
+  il gruppo precede il numero
+- `primebrick-v3-core/src/entity-meta.ts:1281` — display_field "drives
+  first-column/sticky table identity"
+- `primebrick-dal-v3/src/meta/column-constraints.ts:1165-1245` —
+  enforceIdentityColumnContract: uid contract fisso; pin derivato su
+  display_field quando nessun pin dichiarato; iniezione forzata
+  sticky+hideable:false SENZA toccare default_visible
+- `primebrick-dal-v3/src/meta/column-constraints.ts:34-49` — header dei vincoli
+  (regole 5/6/7/8 esistenti)
+- `primebrick-v3-core/src/columns.ts:60-76` — orderedColumns implementazione
+- `primebrick-dal-v3/test/column-constraints.test.ts:1-60` — harness vitest
+  dei vincoli colonna
+- `primebrick-v3-sdk/tools/check-standards.ts:1-80` — scanner zero-dep
+  regex-based: NON può valutare il pin derivato a runtime (caso nostro) —
+  la prevenzione per costruzione nel dal è la sede ratificabile
+- `avalon/db-meta/patches/20270123090000_seed_file_entity_translations.sql:13-14`
+  — key → Nome (origine collisione)
+- `avalon/db-meta/patches/20270126090000_r72_multipart_browser_upload.sql:26-27`
+  — name → Nome (collisione)
+- `primebrick-us-v3/avalon/src/modules/catalog/metas.ts` fileMeta —
+  display_field:"key" ereditato, key default_visible:false, nessun pin dichiarato
+
+### Direttiva utente verbatim (2026-12-27)
+
+1. check standard lint ERROR: la tripla `sticky:true + hideable:false +
+   default_visible:false` è illegale — "hideable deve essere true, non può
+   essere FALSE" — oppure impedire per costruzione
+2. la field KEY deve essere "Chiave", non "Nome"
+3. ok alla riparazione (display_field:name + spec aggiornata)
+4. (ripetizione enfatica del punto 1)
+5. ORDINE: "facciamo i check e la spec prima, non la fix!"
+
+### Decisione di sede (da ratificare implicitamente col lavoro — motivata)
+
+Il check vive in `enforceIdentityColumnContract` (dal-pg): prevenzione per
+costruzione, copre authored E derivato. Lo scanner lint è regex-based
+(ricevuta sdk:80) e non può vedere il pin derivato — il caso misurato è
+esattamente quello derivato. La scelta "per costruzione" è l'alternativa
+esplicita offerta dall'utente e qui è attuabile al 100%.
+
+### Sequenza wave
+
+1. ricevute nel piano (questa sezione)
+2. spec RED: test vitest del throw + asserzioni browser ordine colonne/Chiave
+3. check nel dal → misura: avalon boot throw sulla meta corrente (prova check)
+4. fix: fileMeta display_field:name + patch traduzioni Chiave/Key
+5. spec GREEN 24/24+nuove, prova del 9 visiva
+6. ledger + commit + push
+
+
+### R7.3 — esecuzione (sessione 2026-12-27, seconda parte)
+
+**Check implementato e provato end-to-end.** Sweep finale in
+`enforceIdentityColumnContract` (dal-pg column-constraints.ts): la tripla
+proibita lancia construction error con vocabolario di rimedio. Unit vitest:
+2 test RED poi verdi; 154/163 nel file (i 9 fallimenti seq preesistenti alla
+sessione, misurati via stash — non nostri). Prova end-to-end misurata:
+avalon boot throw su ObjectEntity (fileMeta), lancelot boot throw su
+UserProfileEntity (meMeta) — due violazioni reali preesistenti.
+
+**Raggio d'azione misurato (non teorizzato).** Riavvio pulito di tutti i
+servizi lane dopo il check: zero violazioni ulteriori. La scansione statica
+(display_field non servito come colonna) produce falsi positivi per spread/
+helper — la verità di boot è la misura. be-v3 meMeta: stessa costruzione di
+lancelot, fix preventivo identico (non gira nel mondo dev attuale).
+
+**Fix applicate.**
+1. fileMeta display_field:"name" + pin canonico esplicito su name —
+   meta servita verificata via probe: name sticky+hideable:false,
+   key normale, display_field:name
+2. patch 20270127100000_r73_key_label_chiave.sql — Chiave/Key; MANIFEST
+   rifirmato. TRAPPOLA misurata: la chiave privata dev-micha.ed25519.pkcs8.b64
+   corrisponde a key_id `dev-micha`, NON dev-micha-3 — firmare con l'identità
+   sbagliata produce manifest_bad_signature al boot (migrazione rifiutata,
+   servizio degraded). Verifica empirica della coppia chiave prima di firmare.
+3. meMeta lancelot+be-v3: display_name servito pinned canonico — il form /me
+   è hardcoded e già edita display_name: zero cambio prodotto, meta
+   strutturalmente corretta.
+
+**Spec — difetto di authoring trovato nella spec stessa.** Le regex `\b`
+scritte via catena heredoc/python erano byte backspace letterali (0x08):
+l'asserzione Chiave non poteva mai passare. In più il conteggio "Nome" su
+body contava anche l'header tabella (legittimo) — asserzione riscritta
+scoped al dialog, Escape in finally (la cascata overlay-aperto misurata:
+C5/SS1 fallivano per intercettazione click, non per regressioni).

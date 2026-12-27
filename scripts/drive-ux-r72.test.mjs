@@ -359,13 +359,48 @@ test('drive-ux-r72: R7.2 slice conformance — end-user truth', { timeout: 420_0
     assert.ok(/version/i.test(headerText), `a versions column header must render — got '${headerText.slice(0, 160)}'`);
   });
 
-  await test('C4: the security icon column renders first in every row — svg shield with state color', async () => {
+  await test('C4: identity contract — Nome is the FIRST visible column, security the second — svg shield with state color', async () => {
+    // the finder/explorer law the user verbatim'd: the file NAME is the row
+    // identity — pinned, first, never hideable; the security synthesis is the
+    // first NORMAL column, immediately after the pinned identity zone
+    const listing = page.locator('[data-testid="explorer-listing"]');
+    await listing.locator('[role="row"], tr').first().waitFor({ timeout: 10_000 });
+    const headTexts = await listing.locator('thead th, [role="columnheader"]').allInnerTexts();
+    const names = headTexts.map((t) => t.trim()).filter((t) => t.length > 0);
+    assert.ok(names.length >= 2, `expected at least two visible column headers — got ${JSON.stringify(names)}`);
+    assert.match(names[0] ?? '', /nome/i, `the first visible column must be Nome (the pinned identity) — got '${names[0]}' in ${JSON.stringify(names)}`);
+    assert.match(names[1] ?? '', /sicurezza/i, `the second visible column must be Sicurezza — got '${names[1]}' in ${JSON.stringify(names)}`);
     const firstIcon = page.locator('[data-testid="explorer-security-icon"]').first();
     await firstIcon.waitFor({ timeout: 10_000 });
     assert.ok((await firstIcon.locator('svg').count()) >= 1, 'the security icon must be an svg');
     const cls = (await firstIcon.getAttribute('class')) ?? '';
     const style = (await firstIcon.getAttribute('style')) ?? '';
     assert.ok(/green|emerald|text-|stroke|style/i.test(cls + style), 'the icon must carry a state-carrying color affordance');
+  });
+
+  await test('C6: exactly ONE column is labeled Nome — the key column is labeled Chiave, never Nome', async () => {
+    // the translation-collision repair the user ordered: two columns both
+    // labeled "Nome" made the pinned zone indistinguishable from the basename.
+    // End-user measure: open the columns sheet — one "Nome", and "Chiave" exists.
+    await page.locator('[data-testid="elt-toolbar-column-selector"]').first().click();
+    await page.waitForTimeout(900);
+    // Scoped to the DIALOG: the table header behind the sheet legitimately
+    // renders its own "Nome" (the pinned visible column) — measuring body
+    // text counts it twice by construction. Escape in a finally: a failed
+    // assertion must never leak the open overlay into the next tests
+    // (measured cascade 2026-12-27 — the overlay intercepts every click).
+    const dialog = page.locator('[role="dialog"]').first();
+    try {
+      await dialog.waitFor({ timeout: 10_000 });
+      await page.waitForTimeout(900);
+      const sheetText = await dialog.innerText();
+      const nomeCount = (sheetText.match(/\bNome\b/g) ?? []).length;
+      assert.ok(nomeCount === 1, `the picker must carry exactly ONE 'Nome' label — measured ${nomeCount} in ${JSON.stringify(sheetText.slice(0, 200))}`);
+      assert.ok(/\bChiave\b/.test(sheetText), `the key column must surface as 'Chiave' in the picker — got ${JSON.stringify(sheetText.slice(0, 200))}`);
+    } finally {
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(500);
+    }
   });
 
   await test('C5: the multipart-uploaded text file does NOT show application/octet-stream in the listing', async () => {
