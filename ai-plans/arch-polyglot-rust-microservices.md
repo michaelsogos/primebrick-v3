@@ -2935,3 +2935,75 @@ Ingresso: discovery dinamica del container lancelot in esecuzione + porta pubbli
 ### Ambiente di lane (verificato in questa sessione)
 
 `_lanes/rs/` ricostruita da zero: clone indipendenti freschi da origin su develop di workspace+us-v3+sdk-rs+dal-rs+core-rs+decimal-rs+fabric-spec-rs — zero stato condiviso coi checkout macchina, branch feature/rs-w44-* aperti off develop. Nessun byte preesistente riusato.
+
+## RS-W44 — CLOSEOUT (2026-12-27 sera) — instance-pin citizenship GREEN 8/8 nella casa canonica
+
+### La correzione di rotta dell'utente — ledgered come fallimento mio (R8)
+
+La wave era partita con la spec pin come estensione bash di citizenship.spec.sh nel
+brick + orchestrazione docker ad-hoc dalla sessione (container effimeri a nome
+casuale per i compile-check). Utente: "le specs devono essere lanciate con una
+convention precisa dentro la Prime Brick Specs, e invece tu stai creando dei Docker
+random — stai sbagliando". Verdetto accettato: forma sbagliata, sostanza salvata.
+La spec canonica è `us-v3/scripts/fabric-instance-pin-rs.test.mjs` — stessa casa,
+stessa forma, stesso lancio (`node scripts/…` host-side) della spec madre
+`fabric-instance-pin.test.mjs` (arch-dynamic-port-fabric R.12, GREEN 10/10 sul
+mondo TS). La bash citizenship.spec.sh è rimasta la P1 originale invariata
+(diff vuoto vs develop — misurato; il commit message 0da3075 overclaima una
+estensione che di fatto non sopravvive nel file: ledgered onestamente qui).
+
+### Verdi misurati in sessione
+
+- **spec GREEN 8/8** (exit 0), eseguita due volte: prima corsa 8/8, corsa finale
+  post-fix timing 8/8. Casi: coesistenza repliche con identità distinte, advertise
+  iniettato byte-exact, self-evidence container-id, health intra-fabric per
+  replica, consistenza health↔registry, assorbimento kill, convergenza stale.
+- **RED per mutazione provato**: aspettativa invertita sul caso 1 → FAIL
+  esattamente lì, exit 1 — la spec sa fallire (wave nata impl-first per correzione
+  utente a corsa iniziata: il RED-true retrospettivo non esisteva, la mutazione è
+  la prova di sensitività onesta).
+- **scoperta timing reale**: la finestra di convergenza morta→stale dimensionata a
+  90s era strutturalmente marginale — misurato `STALE_THRESHOLD_MS = 90_000`
+  (be-v3 stale-detection-job.ts:29) + tick sweeper. Prima corsa verde per fase
+  fortunata, seconda rossa. Finestra corretta a 110×2s con la misura citata inline.
+  Regola: le finestre si dimensionano sulle soglie misurate, mai a naso.
+- **prova del 9 end-user**: service_registry reale mostra il lifecycle completo —
+  dev instance online, tre repliche spec tutte converse `stale` da sole; health
+  vivo riporta instance_id coerente; zero container residui (grep rs-pinprobe = 0).
+
+### Implementazione committata (feature/rs-w44-* — chain sdk GREEN 6/6)
+
+- sdk-rs `645be2a`: pin_subject_for port byte-exact + PRIMEBRICK_ADVERTISE_URL
+  precedence (env orchestratore vince sulla config-row — fedele a
+  create-microservice.ts:767-774) + wiring fonte chiavi firma HTTP
+  (MessageKeySource sul vault provider — difetto latente misurato: mai wired
+  prima, qualunque verify interno sarebbe fallito alla derivazione).
+- us-v3 `0da3075`: bin fabric-http rust (port del fabric-http.mjs di herald —
+  attore firmato interno, self-contained) + `.gitattributes` regola universale
+  `*.sh text eol=lf` (CRLF misurato rompere dev-watch al boot sui clone Windows:
+  `$'\r': command not found` — cura repo-level, stesso fix che avscan aveva per
+  un file solo).
+
+### Fatti di mondo misurati (vincolano il futuro)
+
+1. **Il proxy /svc/ è piano utente, sempre**: anche il firmatario interno TS di
+   riferimento riceve 401 AUTH_TOKEN_MISSING — la firma interna NON classifica
+   l'ingresso utente (misurato su bedivere-security con fabric-http.mjs). Il pin
+   via proxy si prova solo nel mondo e2e con sessioni utente — esattamente la
+   decomposizione ratificata R.11 della madre. Il piano interno-firmato è
+   brick-to-brick diretto, mai /svc/.
+2. **health diretto intra-fabric è aperto** — il veicolo di prova è il bin
+   fabric-http dentro il dev instance stesso: nessuna dipendenza host, nessun
+   container random.
+3. **NATO shadows deferred a P4** (vincolo binding già scritto sopra): nessuna
+   route NATS rust può nascere senza shadow — il consumer di pin_subject_for.
+4. lancelot-drivex subisce restart per dev-watch altrui — ECONNREFUSED transienti
+   misurati; ritentare, mai concludere irraggiungibilità da un singolo refused.
+
+### Residui aperti
+
+- commit message 0da3075 overclaim (citizenship estesa) — contenuto reale corretto,
+  notato qui, mai rewriting history.
+- il canone spec è ora doppio-cittadino: la madre herald TS e la gemella rust
+  convivono in scripts/ — quando P4 porta le route NATS, questa spec guadagna i
+  casi 3/4/5/6/10 della madre adattati.
