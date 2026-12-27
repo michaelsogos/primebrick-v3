@@ -1,0 +1,9 @@
+{
+  "name": "traffic-measure",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Legitimate-traffic measurement harness — D2 Surface-2 calibration evidence. Host-side browser tooling, same shape as fe-v3 e2e (browsers shared from machine cache).",
+  "dependencies": {
+    "@playwright/test": "1.64.1"
+  }
+}

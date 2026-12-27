@@ -229,6 +229,27 @@ const SERVICES = [
       cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/blaise --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
       publish: [3010, 3010],
     } },
+  // bedivere — security detection and anomaly custody, docker-dev ONLY
+  // (security lane, arch-security-detection-alerting-breach-response task 11).
+  // Same converged shape as the fleet: one bind mount of the whole tree.
+  // Dormant-capable per zero-instance vision — detectors publish to durable
+  // NATS queues; asleep bedivere loses nothing.
+  { name: 'bedivere', dir: resolve(ROOT, 'primebrick-us-v3/bedivere'),   port: 3011,
+    docker: {
+      image: 'primebrick-bedivere:dev',
+      container: 'primebrick-bedivere-dev',
+      network: 'primebrick-infra-net',
+      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
+      env: {
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        PRIMEBRICK_MIGRATION_TRUST: 'dev',
+        PRIMEBRICK_DEV_CONTAINER: '1',
+        PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3011',
+      },
+      workdir: `${VIRTIOFS_ROOT}/primebrick-us-v3/bedivere`,
+      cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/bedivere --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
+      publish: [3011, 3011],
+    } },
   // kms — memory-mesh key custody, FIRST TypeScript brick on the docker-dev
   // standard (feature-field-security-fle T1, user directive 2026-12-18: the
   // container is the ONLY way of working — host-process dev does not exist).
