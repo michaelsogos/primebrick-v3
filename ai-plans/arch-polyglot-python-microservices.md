@@ -10763,3 +10763,69 @@ bump (o l'ancora equivalente) e chiusa governatamente per repo:
   sorgente: single-branch block ritirato nell'era parallel-lanes) — il
   testo di gitflow.md che lo descrive come fisicamente enforced è drift
   documentale da valutare (non corretto in questa wave: fuori scope).
+
+
+---
+
+## W-VALID — il piano validazione completo, wave ampia (TIC 2026-12-27 sera, direttiva "procedi a wave più ampie")
+
+### census-closure: SÌ — fonti lette integralmente con ricevute
+
+| # | fonte | ricevuta | cosa prova |
+|---|---|---|---|
+| 1 | riferimento integrale | `primebrick-v3-core/src/field-validation.ts:1-1495` | la macchina validation completa: checkFieldValue (:582), checkEntityFields (:787), jsonSchemaCheck (:454), payloadMapConformance (:1414), payloadPassthroughConformance (:1469), schedule/sequence grammars, FORMAT_CHECKS (:388) |
+| 2 | port python esistente | `core-py/src/primebrick_core/field_validation.py:1-110` | il subset W-IANA: presence/required/pair — con integration point checkFieldValue già predisposto e ledgered come frontiera |
+| 3 | numeric-kind riferimento | `primebrick-v3-core/src/numeric-kind.ts:1-53` | kind resolution bigint/number/decimal — pg canonical + spellings, prefix-match parameterized |
+| 4 | dipendenze python | inventory core-py: ext_json, fabric_crypto, field_crypto, field_validation, logger, nav_tree, reason_graph, sequence | MANCANO: numeric_kind, parse_sequence_directive, schedule-spec grammar, revive/grace parsers, payload_map (W-VALID.2) |
+| 5 | decimal question | field-validation.ts:624-645 | il ramo decimal usa dec/cmp/signum perché JS non ha decimali esatti — python ha `decimal.Decimal` stdlib: la semantica di confronto è identica per costruzione, NESSUN port di decimal-py serve per questa wave |
+| 6 | precedente estrazione | `fabric-spec/tools/extract-iana-pair-validation.ts` esiste | le lane creano superfici conformance: extractor + golden vectors + testee + registrazione matrice — la wave include la creazione del contratto |
+| 7 | consumatore wire | sdk-py entity_router W-IANA composition | check_entity_fields è già composto nel validator del filo create/update — completare il port aggiorna il comportamento wire senza nuovo wiring |
+| 8 | matrix state | compliance/matrix.md — 45/45 verdi py | la validazione valori NON è in matrice: è frontiera oltre-contratto — la wave crea il contratto |
+
+### il design della wave ampia — tre slice, una sola chiusura di piano
+
+**W-VALID.1 — il piano valore entità** (questa wave): jsonSchemaCheck +
+checkFieldValue + checkEntityFields completo (immutable, write_once con
+primo consumatore) + numeric-kind + parse_sequence_directive +
+schedule-spec/revive grammars. Contratto NUOVO in fabric-spec: superficie
+`field-value-validation` — extractor che importa il riferimento TS,
+vettori golden authored sul caso contrattuale, testee python, matrice.
+
+**W-VALID.2 — payload-map conformance** (wave successiva): port del modulo
+payload-map + payloadMapConformance/passthrough — consumatore: wiring
+eventi/callable.
+
+**W-VALID.3 — grammars ausiliarie di shape** (wave successiva):
+jobTriggerShapeIssues + sequenceReviveShapeIssues + consumatori.
+
+### decomposition di W-VALID.1 (ordine esecutivo governed)
+
+1. extractor + vettori golden in fabric-spec (branch dedicato) — il
+   contratto nasce PRIMA del port, authored sulle classi di caso:
+   type-coherence per ramo (boolean/numeric int+decimal/json/string),
+   format vocabulary completo, min/max/length, pattern, badge vocab,
+   sequence directive, json_schema embedding, entity-level immutable/
+   write_once/required/partial
+2. spec RED end-user in dal-py/sdk-py — il filo HTTP: write con tipi
+   errati → 400 issues esatti; write corretti passano invariati
+3. port implementazione in core-py (json_schema_check, check_field_value,
+   completion check_entity_fields) + dipendenze (numeric_kind,
+   sequence_directive, schedule/revive grammars)
+4. GREEN + regressioni + governance
+5. testee onesto + tribunale byte-exact + matrice
+6. prova del 9 brick reale — HTTP end-user visibile
+7. consegna + ledger
+
+### decisioni di design registrate (mai riaprire senza utente)
+
+- **decimal = stdlib python**: il ramo exact-numeric usa decimal.Decimal
+  nativo — semantica di confronto identica per costruzione; la forma
+  interna non è contratto, l'esito validazione sì. Nessun decimal-py.
+- **una superficie conformance sola** `field-value-validation` per il
+  piano valore entità — il caso contrattuale copre sia checkFieldValue
+  che checkEntityFields (il secondo compone il primo per costruzione).
+- **immutable/write_once**: la regola immutable si attiva (python authoring
+  la porta? — misura in implementazione; se authoring assente la regola
+  resta dormiente ma ported, esattamente come il riferimento su colonne
+  non-immutable); write_once ported con parametro existing — primo
+  consumatore futuro, come ledgered in W-IANA.
