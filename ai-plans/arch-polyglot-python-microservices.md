@@ -11082,3 +11082,45 @@ post-finish sul contenuto, mai sul log del tool:
 Worktree di lane riposizionati detached su origin/develop, scratch clone rimossi,
 zero ref wconv residui (verificato con fetch --prune sui tre repos).
 **W-CONV.1 chiusa in tutto.** La wave successiva è W-CONV.2 (forma produzione / vendoring).
+
+## W-CONV.2 — forma produzione python (vendoring) — TIC census-closure (2026-12-27 sera)
+
+Censimento completo: sì. Fonti lette con ricevute:
+
+1. `py-boilerplate/Dockerfile:50-58` — COPY libs/src/db-meta/dev_watch; **fe/ NON copiato** (secondo bug di seam: il brick perde le sue pagine custom in produzione — fe/boilerplate-pages.js esiste); **PYTHONPATH=/app/src:/libs/sdk/src:... incoerente** — il COPY deposita in /app/libs, il path cerca /libs: anche con vendoring implementato il boot prod fallirebbe. Il commento :55-57 documenta il disegno corretto ("this env is the single source of truth" in prod) — la realtà non lo implementa.
+2. `py-boilerplate/libs/README.md` — layout vendoring documentato: libs/sdk/src/primebrick_sdk, libs/dal/src/primebrick_dal, libs/core/src/primebrick_core.
+3. `py-boilerplate/src/boilerplate/__main__.py:22-29` — bootstrap sibling post-fix W-CONV.1: in immagine i probe non esistono → no-op per costruzione, PYTHONPATH è il meccanismo prod (come da disegno documentato).
+4. `py-boilerplate/src/boilerplate/fe_build.py:1-30` — build FE boot-time pura stdlib (shutil+hashlib): funziona in python:3.13-slim senza tooling esterno, scrive nel fs container — production-safe.
+5. `dev-stack-uat.mjs` (SOLO su feature/iam-lane, misurato: `git show origin/develop:scripts/dev-stack-uat.mjs` vuoto — il file NON esiste in develop; iam-lane ci lavora attivamente, commit odierni 11e30ea/e47dd6f) — BRICKS table (:56-66) 10 brick TS zero dimensione linguaggio, **boilerplate TS assente** (la UAT è la simulazione della flotta reale — il template non è un citizen); buildBrick (:261-306) hardwired su `node scripts/deploy-service.mjs` + tar-in-container + docker build stdin; UAT_REPOS (:44-50) 5 repo TS — i repo python non entrano né in preflight né nella chiave costellazione.
+6. `us-v3/scripts/deploy-service.mjs:1-20` — contratto vendoring TS di riferimento: input nome brick, output contesto auto-contenuto in temp/deploy-out/<brick>, è la stessa macchina della CI.
+7. TS boilerplate Dockerfile — contratto produzione: COPY di artifact vendored, NODE_ENV=production, EXPOSE porta interna, healthcheck localhost.
+8. Checkout macchina python (sdk-py/dal-py/core-py) misurati live: tutti su develop — pronti a entrare in UAT_REPOS.
+9. Zero symlink negli alberi python (misurato find -type l vuoto) — la trappola Windows/tar dei contesti TS non esiste per python: il contesto può essere camminato dall'host.
+10. Tassonomia gruppi ratificata (iam plan I2): container di spec/test → prime-bricks-specs; la spec di verifica produzione è un container effimero di quel gruppo, mai un citizen permanente.
+11. Porta interna canonica boilerplate-py: 3020 (healthcheck + health live misurato 200 in container dev).
+
+### Design W-CONV.2 (post-censimento)
+
+End-user result ratificato: `dev-stack start --uat` builda+avvia brick python forma produzione zero mount.
+Verità di territorio misurata: dev-stack-uat.mjs è cantiere attivo iam-lane NON ancora in develop —
+scriverci dentro è interferenza. La wave si spezza per costruzione in:
+
+**Territorio py-lane (implementazione completa ora):**
+- `us-v3/scripts/deploy-python-service.mjs` — il vendoring python, specchio di contratto di
+  deploy-service.mjs: input brick dir, output contesto auto-contenuto in temp/deploy-out/<brick>/
+  (brick payload src+db-meta+fe+dev_watch+Dockerfile, libs vendored dai 3 repo macchina develop).
+  Copie pure, zero rete, host-safe (nessun db:check necessario: python non compila contro il db,
+  nessun symlink da preservare — solo il bytecode-gate in Dockerfile).
+- Fix seam Dockerfile: PYTHONPATH=/app/src:/app/libs/sdk/src:/app/libs/dal/src:/app/libs/core/src
+  + COPY fe ./fe + gate `python -m compileall` nel build (un'immagine con syntax error non deve
+  esistere — enforcement at build, mai verifica a posteriori).
+- Spec end-user `py-boilerplate-prod-shape.spec.mjs`: vendoring → build → container zero-mount
+  gruppo prime-bricks-specs su infra-net → health → registrazione → pin through gateway →
+  asset FE servito → distruzione container nello stesso comando (lezione probe-dead).
+
+**Territorio iam-lane (coordinamento per iscritto, mai scrittura sul loro branch):**
+- Integrazione dev-stack-uat.mjs: entry BRICKS per i brick python futuri, UAT_REPOS += repo py,
+  dispatch buildBrick per linguaggio. PROPOSTA concreta scritta nel piano condiviso: dispatch
+  per auto-rilevamento — `existsSync(<usv3>/<brick>/pyproject.toml)` → deploy-python-service.mjs,
+  zero dimensione linguaggio nella tabella. boilerplate-py NON entra in BRICKS (mirror del TS:
+  il clone-source non è un citizen UAT) — la prova di produzione è la spec effimera.
