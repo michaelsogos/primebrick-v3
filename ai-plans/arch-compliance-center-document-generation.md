@@ -2311,3 +2311,13 @@ Stato: W1 iniziata — pull protocol module.
 - workspace: FINISH BLOCCATO — develop occupato da ws-share-wt che e sporco (5 file) di lavoro altrui. Integrazione origin/develop nella lane branch eseguita e pushata (3 commit DECISIONS.md, nessun conflitto).
 - Orfani preesistenti di altre lane rilevati dall audit us-v3 (STOP-and-report, non miei): feature/iana-demonstration, feature/iana-spec, feature/refjoin-demo — fully merged mai chiusi.
 - Imprecisione tool ledgered: gitflow.ts finish stampa deleted local+remote anche quando la deletion locale fallisce perche il branch e checked out in un altro worktree — la verifica empirica resta dovuta.
+
+### Pulizia ambiente (2026-12-27, direttiva utente: censimento docker propri + orfani)
+
+**Container di corsia compliance — censimento misurato sui mount**: esattamente DUE, entrambi spenti su richiesta utente (docker stop, nessuna distruzione volumi/container): primebrick-blaise-dev e primebrick-bedivere-compliance-dev (montavano _lanes/compliance sdk+us-v3). NON miei (misurato): bedivere-dev/crm-dev/lancelot-dev = security-lane; avalon-dev = nessun mount lane; famiglia drivex = drivex-lane; infra condivisa. Tutto il lavoro servito dai container era gia su origin — zero perdita.
+
+**Orfani us-v3 CHIUSI 3/3 col finish governato**: feature/iana-demonstration, feature/iana-spec, feature/refjoin-demo — misurato 0 commit fuori da develop ciascuno (residuo puro, chiusura senza perdita possibile). Contenuto: onde dimostrative boilerplate W-IANA/W-REFJOIN del 26/12, autori misti Michael/Devin/Muse — territorio condiviso piattaforma, non una lane singola. Zero omonimi in sdk/fe-v3/dal-v3 (ls-remote verificato).
+
+**Effetto collaterale misurato**: dopo il finish us-v3, il checkout macchina mostra rigenerazione docs avalon (openapi.json, generated/*.mdx) — i brick live hot-reloadano su develop che si muove e rigenerano artefatti nel tree host. Non committati da me: output di rigenerazione, terra del dev-stack owner.
+
+**Blocchi invariati**: finish sdk ancora impossibile (checkout macchina sporco di lavoro altrui con staged-revert permessi compliance), finish workspace impossibile (ws-share-wt sporco).
