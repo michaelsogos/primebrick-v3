@@ -1913,3 +1913,42 @@ Post-finish verificato live: intake route 401 unauth (viva), container bedivere-
 **In develop ora**: scan suite + wcag census corretto (fe-v3), intake action + vpat template + template-sync widening (us-v3), deposit_scan permission (sdk). Le altre lane ereditano integrando develop nelle loro feature — la nota spec-run-class escalation horse-gravity (2026-12-27T00:03) è apparsa durante la notte, non è della mia lane.
 
 **Stato campagna dopo P7**: restano P8 (conversione export ELT nel canale asincrono Blaise) e P9 (docs dev+user+astro). P8 è la prossima slice naturale — il machinery documentale è tutto in piedi, la conversione è una rewiring del percorso export esistente.
+
+---
+
+## P8-TIC — conversione export ELT nella postura arch (2026-12-27) — census-closure: SÌ
+
+| # | fonte | ricevuta | cosa prova |
+|---|---|---|---|
+| 1 | sync export oggi | `sdk/src/http/entity-export.ts:131-241` | streamEntityExport UNICO chokepoint: meta-derived columns, template xlsx/html per-convenzione `<cwd>/templates/<entity>_export_template.<ext>`, stream diretto in response — sincrono, nessun log, nessuna custodia |
+| 2 | renderer formati | `sdk/src/export/` indice | csv-serializer + ldml + numeric-pattern + types — i formati csv/xlsx/html NON sono materiale typst: il renderer è la lib export del sdk, non il motore Blaise |
+| 3 | detection security | `sdk feature/security-lane diff: mass-export-detection.ts:191righe + entity-router.ts:864-880` | la security lane ha già strumentato il chokepoint (task 4 done 12-24, spec green): `withMassExportDetection` wrappa `service.stream()` dentro il router sync — conta righe mentre fluiscono, emette MASS_EXPORT oltre soglia. MAI mergiato in develop ancora — il loro aggancio muore col sync se P8 non lo traghetta |
+| 4 | FE trigger | `fe-v3 entity-list-table/composables/useExport.svelte.ts:79` + `dialogs/ExportDialog.svelte:21` + `toolbar/BulkActionsToolbar.svelte:217` | il dialog export (scope selected/all, formati) costruisce URL `${entityApiBase}/export` — download browser diretto sincrono oggi |
+| 5 | flusso ratificato R.5 | questo piano :88-95 | utente richiede → trigger nel servizio OWNER costruisce payload+template → Blaise renderizza → disco personale utente → evento → mail link. R.5 assumeva payload piccoli assemblati (GDPR/VPAT) |
+| 6 | consegna R.1 esistente | `blaise/src/services/generation-worker.ts:165-215` + `delivery-notifier.ts:1-50` | la postura R.1 è GIÀ COSTRUITA: user drive Downloads/ owner-stamped, generation log con delivery truth, mail herald fire-and-forget — P8 non costruisce consegna, la riusa |
+| 7 | log generation esistente | R.6 piano + T7 merged | generation log surface già in develop — "qualsiasi utente vede i log delle generazioni da lui richiesti" è già vero |
+| 8 | transport cap | P7 ledger + custody doctrine | NATS payload cap ~1MB — un export entity unbounded (MAI tetto righe, ratificato security 12-23) NON PUÒ viaggiare come payload di generation request |
+| 9 | data ownership | dottrina brick | solo il servizio owner può streammare le sue righe (`service.stream(query)` — la stessa filter-semantics di list, FLE-filtered per-viewer). Blaise non ha accesso ai dati di crm/avalon/etc |
+
+### LA TENSIONE CENTRALE — misurata, mai teorizzata
+
+R.5 dice "tutto passa per Blaise". Ma per export entity: (a) le righe sono unbounded — non entrano in un payload NATS; (b) il rendering xlsx/csv non è typst; (c) i dati vivono nel brick owner. La renderizzazione centralizzata in Blaise è impossibile per costruzione su tre assi indipendenti. Ciò che PUÒ centralizzare in Blaise: il log di generazione (R.3 — sua entity di dominio), la custodia compliance-class, la postura di consegna R.1 (già costruita). Ciò che DEVE restare federato: lo streaming delle righe e il rendering del file — nel brick owner, con la lib export sdk e i template brick-owned che già esistono lì.
+
+### FORK architetturale da decidere (proposta utente con ricevute in chat)
+
+La forma del wiring intent→execution. Tutte le opzioni preservano: log unificato in blaise, consegna R.1 identica a oggi, detection security traghettata sullo stream (è un wrapper dell'async-iterable — viaggia col flusso dati per costruzione).
+
+### P8-TIC correzione dottrinale (2026-12-27, utente): il fork A/B era FALSO — architettura ratificata verbatim
+
+**Fallimento ledgered (R8)**: il fork A/B proposto in chat era interamente sbagliato — entrambe le opzioni distribuivano il rendering documentale fuori dal dominio Blaise; la A lo trasformava in orchestratore (mai: è il fondo della catena come Herald), la B faceva renderizzare ai brick owner (violando la topologia risorse: brick piccoli/dormienti MAI long-running-memory-intensive). Inoltre la mia proposta di staging S3 delle righe creava copie di dati a riposo — il problema "stream verso brick" che l'utente ha vietato. Verbatim utente: "Tutto da rifare… non come le avete spiegate quanto meno".
+
+**L'architettura corretta — dettata dall'utente, verificata reggere**:
+
+1. **L'evento porta ZERO dati, solo metadati** — verbatim: "l'utente ha richiesto l'esportazione. Semplice. Ci sono dati? No. Ci sono metadati, quello sì: qual è il template, cosa, come, la lingua e perché". Il brick owner (crm/bedivere/chiunque) interpreta l'azione utente (click ELT, CTA custom, RPC — indifferente) ed emette l'evento architetturale uniforme, ripetibile, valido per qualunque modulo.
+2. **Chancellor orchestra l'evento** verso Blaise (il delegato). Blaise non orchestra mai — è il fondo della catena, esattamente come Herald per le comunicazioni.
+3. **Blaise va a prendersi i dati DA SOLO — coreografia, non orchestrazione**: dal payload sa modulo/brick/entity/filtri/lingua/richiedente; contatta il servizio owner DIRETTAMENTE (mai di nuovo via NATS/chancellor), service-to-service HTTP firmato. Precedente fisico già in produzione: `blaise/src/services/avalon-file-client.ts` — blaise parla ad avalon via `internalFetch` con identità servizio firmata (`sdk/src/http/internal-client.ts:52` + http-signing, arch-internal-trust §12). Il tessuto fiduciario machine-to-machine ESISTE già.
+4. **Un solo canale dati unbounded in tutto l'ecosistema: `service.stream()`** (`sdk/src/http/entity-router.ts:105-106` — "the SAME query/filter contract as list"), oggi cablato solo nel path export. Nessuna route findAll esposta (grep crm+avalon: zero). La pull-door machine verso lo stream è la generalizzazione architetturale da costruire — UNA forma, sdk-owned, valida per ogni entità, mai mille if per modulo.
+5. **Templates = dominio Blaise, governatore come Herald lo è dei transazionali** — ratifica ribadita verbatim. I file template restano artefatti versionati nei repo dei moduli (co-evoluzione con l'entità) ma la custodia è di Blaise: deposito a boot nel drive di Blaise (template intake, precedente machine-door). CRM non possiede template documentali, mai.
+6. **Topologia risorse — la ragione profonda**: Blaise è una macchina CARROZZATA e dormiente perché la generazione documenti è memory-intensive per definizione (pdf/xlsx leak memory); Herald idem per volume invii. Tutti gli altri brick sono cervelli piccoli specializzati — MAI long-running-processing. Renderizzare in crm violerebbe la forma della macchina oltre che il dominio.
+7. **Retrofit obbligatorio di P7**: il scan JSON VPAT oggi viaggia NEL payload dell'evento (241KB, metà del tetto trasporto — il limite di crescita che l'utente ha visto: "ci impedisce qualcosa che domani il JSON non cresca?"). Bedivere custodisce già il dato — Blaise deve tirarlo via pull-door come qualunque altro dato. Stessa conversione, stesso shape.
+8. **Il punto sensibile onesto — contesto permessi**: le righe vanno filtrate coi permessi dell'utente richiedente (FLE + row grants). La pull-door machine accetta user_uuid e valuta la query COME quell'utente — precedente fisico ratificato: `machine_user_upload_init` in avalon (scrittura user-context tramite porta machine, avalon-file-client.ts:35). La barriera permesso-export resta nel brick owner all'azione utente; la filtratura dati viaggia col contesto utente nella pull.
