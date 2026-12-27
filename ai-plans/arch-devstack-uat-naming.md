@@ -266,3 +266,46 @@ ratificati. L'utente ha corretto a vista. Verdetto corretto con ricevute:
    policy dentro createMicroservice (come avscan gia' fa); waker resta solo svegliatore
    ma dinamico — reattivo via NATS/config.changed, mai one-shot. "molti container non
    si spengono" — misurato vero: solo avscan dorme oggi.
+
+## VERIFICA PROFONDITA' PORT-FABRIC + TOPOLOGIA WORKSPACE (2026-12-27 turno corrente) — correzione verdicto con ricevute
+
+L'utente ha contestato il mio "mai implementato": verifica profonda eseguita. Verdetto corretto:
+
+**COSA E' ATTERRATO DAVVERO (ricevute):**
+- capitolato migrazione fleet docker-dev CHIUSO 2026-12-19 (arch-dynamic-port-fabric.md:951-956):
+  ai✓ webhook→kay✓ crm✓ storage→avalon✓ boilerplate✓ — ognuno con spec GREEN in sessione
+  (fleet-docker-dev 13/13, kay-rename 7/7, avalon 9/9, fabric-instance-pin 10/10 + prova del 9)
+- instance-pin infra: instance_id in service_registry (misurato live), pin in job envelopes S2 VERDE (:974)
+- advertise truth: ogni brick dichiara PRIMEBRICK_ADVERTISE_URL host.docker.internal (dev-stack.mjs:103-110)
+- prod-build-in-container: deploy-service.mjs self-forward in buildbox, R.20 ratificato utente
+- il piano fu poi risucchiato in: rinomine kay/avalon/nimue/lancelot, purga node:x bun (R.26a-k),
+  cutover docker (R.27), DAL purge (R.28-29), harness migration (R.31-34) — il cuore allocazione
+  porte annego' in una campagna molto piu' grande
+
+**COSA NON E' ATTERRATO (ricevute):**
+- allocazione dinamica host-port (R5: -p 0:C + docker port discovery): dev-stack.mjs oggi pubblica
+  statico 1:1 `publish: [3008,3008]` ecc. — con commento che giustifica lo statico come scelta
+  convergente ("host-published port mapping is unknowable from inside the container by construction")
+- R4 (brick interni MAI pubblicati su host): non implementato — ogni brick pubblica ancora
+- status line del piano mai aggiornata dal 2026-12-19 ("attesa risposta Q-A") — la tabella task
+  iniziale mai sincronizzata: il lavoro fu fatto ma il piano non lo racconta. Fallimento ledger
+  delle lane eseguenti, conferma la critica utente.
+
+**TOPOLOGIA WORKSPACE — la radice del problema mount (ricevute):**
+- primebrick-workspace/pnpm-workspace.yaml referenzia `../primebrick-*`: il workspace pnpm SPANNA
+  tutti i checkout macchina fratelli (us-v3, sdk, dal, core, decimal, fe, be, ui, py, cs...)
+- brick package.json: `@primebrick/sdk: workspace:*`, `@primebrick/dal-pg: workspace:*` —
+  node_modules contiene junction che puntano FUORI dall'albero del brick, oltre i confini dei repo:
+  nessun sub-albero e' auto-contenuto → ecco perche' i container montano tutta la root
+  (dev-stack.mjs commento esplicito: "node_modules junctions resolve byte-identically")
+- la via di fuga production-shaped ESISTE GIA': deploy-service.mjs = pnpm deploy --prod con
+  inject-workspace-packages → artefatto auto-contenuto con libs vendorate come pacchetti reali,
+  workspace:* riscritti. E' il build context delle immagini CI. Ratificato utente R.20.
+- .pnpm-store condiviso alla root esiste — cache install gia' in posto
+- le lane hanno copie proprie dei repo che servono (drivex 10+, compliance 4+workspace)
+
+**INPUT UTENTE BINDING (verbatim 2026-12-27):** UAT = branch develop forzato, checkout automatico
+all'avvio, install (una volta o sempre, indifferente), libs consumate come versioni PINNATE vere
+("vere conversioni pinnate, altrimenti la cosa non sta in piedi"). Dev: clone/install libero.
+Il mount-whole-root nasce dal problema workspace:* cross-repo — trovare soluzione intelligente,
+MAI implementare senza proposta ratificata.
