@@ -10706,3 +10706,60 @@ pura. In attesa di autorizzazione utente.
 
 W-DDL è CHIUSA in tutte le sue parti: macchina, spec, tribunale,
 prova del 9, testee in develop, cella verde in matrice.
+
+
+---
+
+## Wave DOTTRINA-GITFLOW + igiene orfani (2026-12-27 sera, direttiva "procedi")
+
+### 1. Orfani fabric-spec — 8/8 py-lane chiusi governatamente
+
+`gitflow finish` per: cache-testee-kind-fix, cache-runtime-matrix,
+cache-runtime-matrix-json, cache-runtime-py-testee, iana-matrix,
+iana-testee-pathfix, iana-testee-repair, refjoin-matrix — tutti fully
+merged, chiusura = merge documentale + cancellazione locale+origin.
+Il tool gestisce l'orfan-close correttamente (misura empirica).
+
+### 2. Caso di studio cross-lane propagato nella flotta — 7/10 repo in develop
+
+Sezione "Cross-lane coordination — integrate, finish, notify (never wait)"
++ "The occupied-checkout case study" inserita prima della sezione version
+bump (o l'ancora equivalente) e chiusa governatamente per repo:
+
+- fabric-spec `c529864` (canon), sdk-py, dal-py, dal-v3, core, ui, be-v3 —
+  tutti verificati presenti in origin/develop (grep = 1).
+
+**Bloccati per occupazione straniera (mai toccati — notifica scritta)**:
+
+- `primebrick-v3-sdk` — dirty con `tools/gitflow.ts` stesso modificato
+  (staged) + licensing files: lavoro in volo reale, probabilmente la
+  compliance-lane sul comando integrate (DECISIONS 2026-12-25).
+  Chi ci lavora: quando chiude, propaghi la sezione dal canone fabric-spec.
+- `primebrick-fe-v3` — dirty con file VPAT cancellati/modificati (P7
+  compliance in volo). Stessa notifica.
+- `primebrick-us-v3` — 128 file sporchi (regen documentazione P6) e doc
+  drifted (ancora version-bump assente, 210 righe vs 207). Stessa notifica.
+
+### 3. Orfani stranieri residui in fabric-spec — notifica per iscritto
+
+- `feature/cs-w03-entity-meta-testee` (locale+origin) → cs-lane: fully
+  merged, chiudere con `gitflow finish cs-w03-entity-meta-testee`.
+- `feature/platfix-service-actor-spec` (locale+origin) → lane piattaforma/
+  compliance: idem.
+- Remote-only su origin: `feature/rs-w28-export`, `rs-w29-service-routes`,
+  `rs-w34-logger-format`, `rs-w36-entity-meta-derivation`, `rs-w38-write-modes`,
+  `rs-w39-ref-display`, `rs-w42-cache-runtime` → rs-lane: wave mergiate ma
+  branch mai cancellati su origin — la cancellazione è parte del finish
+  governato; sono byte di branch pointer, cancellazione pura.
+
+### 4. Note operative oneste (R8)
+
+- `node-compile-cache/` rimosso in dal-v3 e core per sbloccare il finish:
+  cache di compilazione runtime untracked, rigenerabile per costruzione,
+  mai lavoro — il tool rifiuta il finish su qualunque sporco, anche noise.
+- be-v3 aveva l'ancora drifted: sezione inserita prima di
+  "Automated Package.json Version Sync" (stessa posizione logica).
+- Il hook pre-commit NON blocca più i branch multipli (commento nel
+  sorgente: single-branch block ritirato nell'era parallel-lanes) — il
+  testo di gitflow.md che lo descrive come fisicamente enforced è drift
+  documentale da valutare (non corretto in questa wave: fuori scope).
