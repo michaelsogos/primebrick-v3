@@ -25,6 +25,20 @@ Nota di trasparenza security-lane: il commit precedente su questo branch (873385
 (pipeline bash con python fallito a meta — errore mio, confessato e riparato in questo stesso commit che ripristina
 integralmente il contenuto da 11dfa7c con la presente correzione).
 
+## RATIFICA UTENTE — service code MAI suffissato (2026-12-27 sera, verbatim: "ovvio che e' A")
+
+Il meccanismo lane-instancing R7.1f (PRIMEBRICK_LANE che suffissa il service code, es. avalon_drivex)
+e' ILLEGALE e fuori ARC — verdetto utente. Il service code e' identita' di modulo pura: la lane instance
+si registra col codice vero (bedivere) accanto alla UAT. Lo slug serve SOLO al nome container per il DNS
+fabric. La porta di lane/test e' il pin di istanza x-pb-instance-pin (proxy-service.ts, S1 dynamic-port-fabric)
+— gia' costruito e battesimato. Prova pilota security-lane: bedivere-security registrato online come
+code bedivere puro, instance_id = container id, base_url fabric-DNS, gate enrollment superato al primo
+tentativo; la forma suffissata veniva invece rifiutata dal gate per contraddizione nav interna.
+Conseguenze per il design: kill switch su PRIMEBRICK_LANE-service-code (sdk create-microservice),
+le lane esistenti (drivex) convergono, registry multi-istanza per codice e' la forma vera (round-robin
+produzione, pin test) — il GC registry (S-D) copre i fossili.
+Registrato cross-lane per ordine esplicito dell'utente.
+
 ## Stato
 
 | # | task | stato |
