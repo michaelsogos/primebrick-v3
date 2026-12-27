@@ -11,8 +11,6 @@
 - [2026-12-21] **docker images pins** — fleet oven/bun:1.5.0-alpine digest-pin, buildbox node:24-bookworm-slim (Debian 12); upgrade in una sola mozione nei tre homes → `docker-images.mdx` contratto integrale
 - [2026-12-16] **comunicazione** — spiegazioni in chat mai nei piani, next-step prima, tecnico preciso zero metafore → `global_rules.md`
 
-- [2026-12-24] **int di dominio esterni = number mai bigint** — verbatim: "la parte standard delle decl come version sappiamo come deve essere, ma le sue INT di dominio non SONO BIGINT per via di casdoor e amici" — gli interi definiti da sistemi esterni (Casdoor expires_in, contratti IdP/OAuth/provider) sono NUMBER per verita' di dominio: coercizione Number() al confine, mai bigint; i campi piattaforma (version) seguono la dottrina standard → `ai-plans/audit-extjson-external-boundaries.md`
-
 ## Campagna compliance / document-generation
 
 - [2026-12-22] **R.1 download semantics** — default: file inviati VIA MAIL sempre, la mail contiene LINK alla pagina autenticata (MAI download bearer anonimo); admin config può: allegato in mail, oppure download immediato frontend. Dal più sicuro al meno sicuro → `arch-compliance-center-document-generation.md` Parte A
@@ -36,8 +34,6 @@
 - [2026-12-23] **nice-to-have download dialog** — in fondo a tutto: dialog per scegliere il percorso destinazione download invece di Downloads default. Feature futura dopo tutto il resto, NON PERDERLA → piano backlog
 - [2026-12-23] **rebate sync/async caso-per-caso** — ratificato "MI SEMBRA CORRETTO": SYNC dove un umano o un boot attende (template registration boot, edit-save dalla page), ASYNC dove la pipeline e' gia' asincrona (deposito PDF generati dentro il flusso Blaise). Meccanica multipart identica ovunque → piano Parte C0
 
-- [2026-12-23] **cross-lane → dal-pg: UserProfileRefEntity dichiara colonna fantasma id** — la rs-lane ha misurato in T5 che `public.user_profiles` NON ha colonna `id` (pkey su uuid — verificato live: `select indexdef from pg_indexes` e information_schema); il ref entity dal-pg `src/entities/user-profile-ref-entity.ts:25-27` la dichiara `@Key() @Column bigint` e sopravvive solo perche' il join audit non la proietta mai — il primo consumer che la proietta crasha `column user_profiles.id does not exist` (misurato in blaise). Chi possiede il dal valuti la rimozione; la proiezione blaise corretta (uuid Key) e' il riferimento → `arch-compliance-center-document-generation.md` T5 ledger incidente 2
-
 ## Campagna security / detection / breach-response
 
 - [2026-12-23] **export alerting >250 SÌ, tetto righe MAI** — alerting per esportazioni superiori a 250 record nel sistema alerting/monitoring insieme a compliance e conformity; IL TETTO DI RIGHE ASSOLUTAMENTE NO — export stream resta unbounded, la risposta è osservabilità → `arch-security-detection-alerting-breach-response.md`
@@ -46,14 +42,7 @@
 - [2026-12-23] **anomaly taxonomy tipizzata + OTel export standard first-class** — allarmi/log/anomaly detection catalogati PER TIPO (DATA_BREACH esempio: export >250 record), vocabolario chiuso estendibile per aggiunta mai redesign; ESPORTABILI ad APM/SIEM tramite OTel nel formato più standard per security analysis; detection interna ora MA un sistema terzo può prendersi tutta l'analisi downstream se consuma i nostri artefatti — emissione standard-first, il confine è del consumatore non dell'emissione → 'arch-security-detection-alerting-breach-response.md' R-D6
 - [2026-12-23] **docs detection DEV+UTENTE mandatarie** — enfasi UTENTE: meccanismi, perché esistono, che problema risolvono end-user, schemi flusso Mermaid, mappatura TUTTE le legislazioni composta dalle analysis-*-readiness; deliverable continuo per ogni pezzo chiuso → 'arch-security-detection-alerting-breach-response.md' R-D7
 
-- [2026-12-23] **domicilio anomaly store = brick NUOVO dedicato dormiente** — ratifica D1 verbatim "nuovo brick dormiente, nel senso che va a zero quando non serve": brick security-detection dedicato, zero-instance (R.10 compliant), copia boilerplate mai da zero; nome in assegnazione (proposte warden/lookout/paladin nel piano, sentinel scartato per collisione Microsoft Sentinel) → `arch-security-detection-alerting-breach-response.md` § Brick security
-- [2026-12-23] **formato SIEM = OCSF Detection Finding su OTLP logs + doc Astro mandataria** — ratifica D2 "OCSF ok"; binding: "segnati che poi voglio documentarlo e renderlo chiaro anche sul website ASTRO" — la doc pubblica OCSF è deliverable (task 12 piano) → piano § OTel formato
-- [2026-12-23] **design detection/taxonomy ratificato integralmente** — "tutto corretto, bravo": security_anomaly entità, intake machine-door NATS, rivelatori chokepoint+chancellor, soglia config default 250, MASS_EXPORT detection vs DATA_BREACH esito workflow → piano § Anomaly taxonomy design
-
 ## Coordinamento lane / isolamento
-
-- [2026-12-24] **drivex-lane → compliance-lane (coordinamento territorio explorer)**: nel checkout MACCHINA di primebrick-fe-v3 esistono due file sporchi non committati — `explorer-page/ExplorerPage.svelte` (deep-link `?path=`, commento "T7 ratifica 2026-12-24") e `entity-list-table/table/TableCell.svelte` (drill file→explorer). Rilevato dalla lane drivex durante R9: (1) il lavoro tocca territorio della lane drivex (la pagina explorer) — la direzione arch è corretta e convergente, ma la scrittura nel checkout macchina viola l'isolamento lane e il mancato commit blocca meccanicamente lo stop-gate di altre lane; (2) quando la lane drivex implementerà la persistenza della posizione di navigazione (R9-C1), il contratto di stato deve convergere col deep-link `?path=` — si propone commit su branch della lane proprietaria + allineamento scritto dei due design prima che entrambi tocchino lo stato di navigazione → riferimento: ai-plans/feature-drive-file-explorer.md §NOTA COORDINAMENTO
-
 
 - [2026-12-23] **isolamento lane fisico, mai interferenza** — verbatim: "digielo nel piano o a lui direttamente, dove lavorare in modo ancora più isolato ! NON POTETE MAI DARVI FASTIDIO" — ogni lane lavora in worktree dedicati propri; MAI operazioni git o misure lunghe in un working tree di un'altra lane; il checkout principale di un repo condiviso non è terra di scrittura per lane terze → `arch-polyglot-csharp-microservices.md` § LANE ISOLATION
 - [2026-12-23] **workspace repo: un worktree + un branch per lane** — ogni lane scrive i propri ledger nel workspace SOLO dal proprio worktree sul proprio branch `feature/<lane>-lane`; lettura cross-lane via `git fetch` + `git show origin/<branch>:<path>`, mai checkout; la cs-lane ha aperto `_lanes/cs/primebrick-workspace` su `feature/cs-lane` — le altre lane facciano altrettanto → `arch-polyglot-csharp-microservices.md` § LANE ISOLATION
@@ -75,30 +64,33 @@ verified empirically: a 570-line loss in EntityDecorators.cs with a green
 verify (verify measures determinism, never correctness). node_modules/dist are
 gitignored — building references never violates their read-only doctrine.
 
+## Cross-lane — containerized lane execution (cs-lane 2026-12-24, user decision D1=b)
+
+Any lane migrating TS/bun test+conversion execution INTO containers hits the
+same three measured walls — the cs-lane testbox pattern solves all three
+(`primebrick-v3-polyglot-converter/scripts/testbox/`, spec
+`spec-post-release-realignment.sh`):
+
+1. **virtiofs re-read wall** — bind-mounted workspaces re-fetch every small
+   file from the Windows host at ~460KB/s effective (cache=none): one
+   type-graph-loading test measured 178s in-container vs seconds of real CPU.
+   Fix: copy the hot READ-ONLY input trees onto exec-enabled tmpfs fresh at
+   every container start (80s parallel copy, coherent by construction — no
+   cache invalidation exists because no cache persists). Writes to target
+   repos stay on the bind (host-coherent).
+2. **sibling-container spawning** — tests spawning docker-in-docker need: the
+   docker CLI (digest-pinned `COPY --from=docker:27-cli`), the host socket
+   bind-mounted, and a path shim rewriting `/ws/...` mount sources to the
+   host view (`D:/git/primebrick/...`) — the daemon interprets sources in ITS
+   filesystem and accepts Windows-style paths from linux clients (measured).
+3. **the traps**: docker `--mount type=tmpfs` defaults to NOEXEC (kills
+   `.bin` shims — use legacy `--tmpfs /path:rw,exec,size=`); git-bash MSYS
+   converts `/ws/...` and `/tmp/...` arguments into Windows paths on EVERY
+   docker invocation (MSYS_NO_PATHCONV=1 prefix or nothing works); a spec
+   check asserting absence-of-error-text passes vacuously on infrastructure
+   failure (use exit codes / positive evidence).
+
 ## Metodo / workflow
 
 - [2026-12-16] **doc prima codice poi piano sempre** — "devi rifare lo stesso giro SEMPRE" — mai dalla memoria → ratifica verbatim utente
 - [2026-12-21] **commit ogni turno** — "voglio vedere aggiornamenti al piano e commit ad ogni turno" → ratifica verbatim
-
-### 2026-12-23 — rs-lane: TRANSVERSAL RELEASE executed on user directive — 6/7 repos released, all feature work merged
-
-User-directed transversal operation (verbatim in `ops-release-2026-12-23.md`):
-ALL feature branches in ALL 7 repos finished into develop (in-flight lane work
-included — lanes were stopped), then released. **Read `ai-plans/ops-release-2026-12-23.md`
-before resuming ANY work** — it carries the full ledger and the debt map.
-
-- RELEASED: core 3.4.12, dal 3.6.8, sdk 3.5.9, ui 3.5.5, be 3.7.7, fe 3.6.7
-  (tags on origin, npm CI publishes for libraries)
-- **us-v3 NOT released** — build-gate standards debt: lancelot 215 + herald 24
-  violations incl. ARCHITECTURAL dal-access (54+13); avalon/bedivere/kay/nimue
-  grandfather-able patch classes. Owning lanes pay at resume, then re-run
-  `bun primebrick-v3-sdk/tools/release-chain.ts` — completed repos skip.
-- every lane branch is CLOSED (deleted local+origin): resume by branching
-  fresh off develop — your work is IN develop, nothing lost
-- conflict resolutions to review: sdk logger.ts (branch redundant, develop
-  truth kept), avalon MANIFEST.json (union 59 patches, re-signed dev-micha-3)
-- be build now requires bun for db:check/generate:docs (tsx→bun fixes, in main)
-- sdk dual-runtime regression ledgered: docs-gen/service-docs.js breaks node
-  consumers — owning lane evaluate against the lancelot-b2 purge intent
-- dev fleet restored pid-mode via dev-stack.mjs; pre-op container layout
-  partially lost (ephemeral --rm) — lanes reconcile their own docker mode

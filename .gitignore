@@ -9,3 +9,6 @@ OLD/
 
 # Scratch area — one-off scripts/dumps live here, never committed
 temp/
+
+# machine-local devin config — never committed
+devin-workspace/config.local.json

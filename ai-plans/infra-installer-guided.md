@@ -1,0 +1,113 @@
+# Guided infra installer — infra prima dei brick
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, not "still running".
+6. TIC verifies everything verifiable BEFORE execution — probes, tests,
+   web research, simulations, live-stack queries are MANDATORY in TIC
+   whenever a question is open. Writing "verify in TOC" is a protocol
+   violation. TOC transcribes the plan: zero analysis — an open question
+   in TOC means the plan is defective, stop and return to TIC. Every TOC
+   ends with the definitive E2E test on the real stack.
+7. Before closing: write verdict + ledger + next step into the plan.
+8. Prova del 9: every state claim carries `file:line` — if you cannot
+   cite it, you did not verify it, it is an assumption.
+9. Non-vacuity: every prova del 9 carries evidence the problem existed
+   BEFORE the fix — a proof that could never fail proves nothing.
+10. Stop-gate mechanical: implementation edit without pre-existing RED
+    spec / spec never executed GREEN in-session / missing commit / plan
+    not updated — each BLOCKS the turn's closure.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| ai-plans/PLAN-CONVENTIONS.md:1 | plans live in workspace ai-plans, template exact | this file |
+| ai-plans/_template.md:6 | TIC verifies everything before execution; TOC zero analysis | phase = TIC until Michael says TOC |
+| primebrick-v3-microservices/scripts/prime-infra-scan.test.mjs:8 | STALE reference: be-v3 dead, Lancelot is king (Michael 2026-12-24) | installer defines new canonical infra, no be-v3 reuse |
+| primebrick-v3-microservices/scripts/prime-infra-scan.test.mjs:16 | seaweed creds truth = seaweedfs-conf/s3-config.json | credential generation must keep single source |
+| deploy-cloud-k8s-and-managed-containers.md (installer section) | decisions 2026-12-24: Bun binary, k3s/k8s + Docker hosted, default all-on, workspace repo | scope fixed by Michael |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-24 19:24 CET | census brick .env + env names in microservices | infra needs PG/NATS/Seaweed/Redis/Casdoor/ClamAV | DATABASE_URL in every brick .env; NATS_URL, REDIS_URL, CASDOOR_*, AVSCAN_SEAWEEDFS_* in code | read canonical compose (be-v3, not in this VM) |
+| 2026-12-24 19:24 CET | ls microservices scripts | prime-infra doctrine exists | prime-infra-scan.test.mjs, provision-avscan.mjs | TIC probes below |
+
+> Continuation of `deploy-cloud-k8s-and-managed-containers.md` — installer
+> extracted as its own workstream; deploy plan keeps cloud/k8s/managed scope.
+> Related plans: deploy-cloud-k8s-and-managed-containers.md
+
+## Status: 🔵 TIC — Plan date: 2026-12-24 19:24 CET
+
+| # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
+|---|--------------------------------------------------------|--------|------|-------|
+| 1 | TIC: define canonical infra from Lancelot/microservices truth (be-v3 dead) | ⏳ not done | — | versions/ports verified empirically |
+| 2 | TIC: env doctrine: DATABASE_URL only (docs/ai/env-policy.md); rest = config table seed | ⏳ partial | — | first census done 2026-12-24; complete with file:line |
+| 3 | TIC: probe Bun --compile binary on Debian lab + Windows/macOS targets | ⏳ not done | — | verify size, startup, no runtime deps |
+| 4 | TIC: probe infra engine detection (docker/compose/k3s/k8s) failure modes | ⏳ not done | — | prerequisite failure = guided stop |
+| 5 | TIC: decide question flow exact (on/off default ON, BYO credentials + conn verify) | ✅ done | 2026-12-25 | approved screen by screen with Michael, see section below |
+| 6 | TIC: decide generated outputs (compose file / helm values / secrets / env) | ⏳ not done | — | single source of truth for creds |
+| 7 | TOC gate: Michael says TOC | ⏳ not done | — | no implementation before |
+| 8 | TOC: implement installer in primebrick-v3 workspace | ⏳ not done | — | transcribe plan only |
+| 9 | E2E definitivo: fresh install on GSW-PB-SRV k3s + Docker suite, bricks connect | ⏳ not done | — | real stack, prova del 9 |
+
+---
+
+## Decisions already taken by Michael (2026-12-24)
+- Infra prima dei brick; guided terminal installer; per-piece on/off, default ON.
+- Default: we provide everything, one-shot; single-point-of-failure declared.
+- Bun, compiled binary (no Bun install on target); bootstrap download script.
+- Targets v1: k3s/k8s + Docker hosted suite; managed cloud = BYO infra.
+- Home: primebrick-v3 workspace for now.
+
+## Open TIC questions (verify empirically, never in TOC)
+- Canonical infra definition post-be-v3: images/versions/ports/volumes from microservices+Lancelot.
+- Casdoor/Redis/Seaweed exact prod images + persistence + healthchecks.
+- Credential generation + storage (file perms, secret manager, rotation).
+- BYO verification probes per piece (PG, NATS, S3, Redis, Casdoor, ClamAV).
+- Upgrade/re-run idempotency: installer run twice must not destroy data.
+
+---
+
+> **Lifecycle rules**: plans live here; only fully-done plans move to
+> `COMPLETED/` (one-way archive — nothing inside is ever revisited).
+> Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
+> archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+## TIC approfondimento 2026-12-24 (Michael)
+- Ordine nascita (correzione Michael 2026-12-24): INFRA tutta pronta e verificata prima, poi brick con Lancelot PRIMO dei brick. Nessun brick parte senza infra pronta, altrimenti tutti riavviati al primo avvio.
+- Service discovery standard: k8s inietta env <SVC>_SERVICE_HOST/PORT in ogni pod + DNS <svc>.<ns>.svc.cluster.local; Docker Compose DNS per nome servizio. Quindi endpoint infra sono nomi stabili noti a priori (postgres, nats, redis, seaweed, casdoor): non serve iniettare URL via env (vietato da env-policy), basta registrarli come config seed con nomi canonici; solo DATABASE_URL resta env. BYO: utente fornisce host reali, installer li registra in config.
+- Journal/ledger: approfondire, non riassumere: ogni probe TIC con comando, output, verdict, file:line.
+- Versioni prod: Muse propone tabella, Michael approva in TIC.
+
+## TIC probe 2026-12-24 21:58 CET (Michael: procedi fino a prima di 5)
+1. Binario Bun: `bun build --compile` ok in VM (bun 1.4.4), binario 105M, gira `primebrick-installer probe ok linux x64`. Probe su Debian GSW-PB-SRV BLOCCATO: macchina non risponde (Wi-Fi). Da ripetere a macchina viva.
+2. Baseline compose Lancelot: 264 righe, healthcheck su postgres/casdoor/nats/redis/seaweed, depends_on casdoor->postgres, seaweed command server+filer+s3, redis AOF, nats -js.
+3. Patch SQL per brick (db-meta/patches): lancelot 124, avalon 60, chancellor 4, herald 59, kay 24, nimue 42, galahad 13, bedivere 7, blaise 8, crm 66. Seed config inclusi nelle patch (es. avalon seed_storage_config, seed_storage_seaweedfs_dev_secret).
+4. Cerimonia proposta: rileva engine -> domande on/off default ON -> installa/fornisci con verifica -> infra pronta -> Lancelot primo -> brick con patch al boot -> smoke.
+5. TOC: NON ancora, attende Michael.
+
+## TIC mentre Debian va e viene (2026-12-24 22:04 CET)
+- Compose baseline letto integralmente: volumi primebrick_pg18_data, primebrick_casdoor_data, primebrick_nats_data, primebrick_redis_data, primebrick_seaweedfs_data; healthcheck pg_isready, casdoor OIDC well-known, nats /varz, redis PING, seaweed /healthz; depends_on service_healthy; rete primebrick-infra-net; waker restart unless-stopped, avscan restart no.
+- Motore migrazioni SDK: src/microservice/db-migration-step.ts + create-microservice.ts.
+- Binario Windows: bun build --compile --target=bun-windows-x64 ok, 110M. Trasferimento su GSW-PREDATOR caduto (lost connection), da ripetere.
+
+## TIC question flow INFRA approved 2026-12-25 (Michael, screen by screen)
+- Scope now: installer INFRA only, exit 0 after INFRA. Bricks added later; bricks are core, no ON/OFF questions; if already installed, low-level admin utilities (reinstall, restart, repair).
+- Tool is re-runnable and idempotent: on re-run, if INFRA exists ask "Review INFRA / Go to bricks"; skipping the INFRA survey makes fix-and-test cycles fast.
+- Survey first, zero changes until confirm. Confirm = SAVE. Execution is a separate command (`primebrick-installer run`), never confirm-and-run.
+- TUI in EN, standard libraries, inert preview first. ASCII logo with FE gradient direction (diagonal top-left to bottom-right, #38bdf8 -> #818cf8), version, author, https://primebrick.dev. Green ticks, red crosses, colored info, no grey squares. Real progress bars where measurable, spinners only where not.
+- Detection, never asked: engine (k3s/k8s or Docker/Compose), StorageClasses found, existing INFRA. Missing engine = guided stop.
+- Every answered question stays visible as a green tick trace above the current question, like the detection lines. One question at a time; subordinate choices open immediately under their answer, never as a new question; subordinate inputs one at a time.
+- Q1 Namespaces: "Namespaces primebrick-infra and primebrick-services do not exist. Create them?" Answers: (1) Yes, create them (default) — recorded, created at run time, first action, missing permissions = stop; (2) Reuse existing namespaces — subordinate list of existing namespaces, INFRA first then services, one at a time; (3) Different names — subordinate name inputs, INFRA first then services, one at a time, validated.
+- Q2 INFRA pieces ON/OFF, default all ON: PostgreSQL, NATS, Redis, SeaweedFS, Casdoor, ClamAV. ON = installer installs it, pinned prod version, persistent volume, healthcheck, generated credentials. OFF = BYO: subordinate inputs one at a time (PostgreSQL: host, port, database, user, password; per-piece fields for the others), connection verified immediately in survey, failure = stop or turn it ON; at run time the piece is not installed, real endpoint registered as config seed, credentials stored as cluster Secrets. ClamAV OFF = scan disabled (`scan_l3_clamav_enabled` off), no avscan/waker, no BYO host.
+- Q3 Storage: three answers, explained simply. (1) Use detected tiers (names in parentheses, e.g. primebrick-fast + local-path); (2) Use default storage (default StorageClass name in parentheses, e.g. local-path); (3) Show me the options — subordinate per piece, one piece at a time, only ON pieces, each piece has its own storage, no packages. No StorageClass and no cluster default = stop.
+- No separate credentials question: installed pieces get generated credentials stored as cluster Secrets, declared as a tick line; BYO credentials come from Q2 subordinates.
+- Auto path: user who knows nothing presses Enter through every default to confirm-and-save. Zero configuration.
+- Screenshots: one screen per choice, consequence of each answer shown, always provided without being asked.
+- Execution NOT started: implementation waits for Michael TOC word; run together step by step with screenshots.

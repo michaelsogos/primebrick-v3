@@ -1,5 +1,9 @@
 # FEATURE — Drive prodotto: file explorer, quote, cartelle simulate, share-by-link
 
+
+## NOTE — retention signaling (ratificato 2026-12-23, campagna compliance)
+
+File senza retention (retention infinita consapevole) DEVONO essere segnalati visivamente nell'explorer — modalita' da definire ("capiremo come"). Contesto: un file puo' legalmente non avere retention; l'utente deve poterlo distinguere a vista. Machinery correlato: `legal_hold` su avalon.objects.
 # ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
 
 Every turn, in this order, NO EXCEPTIONS:

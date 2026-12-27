@@ -229,6 +229,27 @@ const SERVICES = [
       cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/blaise --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
       publish: [3010, 3010],
     } },
+  // bedivere — security detection and anomaly custody, docker-dev ONLY
+  // (security lane, arch-security-detection-alerting-breach-response task 11).
+  // Same converged shape as the fleet: one bind mount of the whole tree.
+  // Dormant-capable per zero-instance vision — detectors publish to durable
+  // NATS queues; asleep bedivere loses nothing.
+  { name: 'bedivere', dir: resolve(ROOT, 'primebrick-us-v3/bedivere'),   port: 3011,
+    docker: {
+      image: 'primebrick-bedivere:dev',
+      container: 'primebrick-bedivere-dev',
+      network: 'primebrick-infra-net',
+      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
+      env: {
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        PRIMEBRICK_MIGRATION_TRUST: 'dev',
+        PRIMEBRICK_DEV_CONTAINER: '1',
+        PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3011',
+      },
+      workdir: `${VIRTIOFS_ROOT}/primebrick-us-v3/bedivere`,
+      cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/bedivere --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
+      publish: [3011, 3011],
+    } },
   // kms — memory-mesh key custody, FIRST TypeScript brick on the docker-dev
   // standard (feature-field-security-fle T1, user directive 2026-12-18: the
   // container is the ONLY way of working — host-process dev does not exist).
@@ -299,6 +320,33 @@ const SERVICES = [
       workdir: '/app',
       cmd: 'python /scripts/dev_watch.py -m boilerplate --watch src:db-meta',
       publish: [3020, 3020],
+    } },
+  // rs-boilerplate — the rust clone-source template turned permanent citizen
+  // (same fusion doctrine as the python citizen: what you clone IS what runs).
+  // The compiled-language dev loop: whole-workspace /ws mount (the brick's
+  // cargo path deps reach the sibling rs repos byte-identically to the host
+  // layout), the target dir overlaid as a named volume (cargo's small-file
+  // IO over a virtiofs bind mount would dominate the dev loop), the lane's
+  // shared cargo registry volumes, and the polling watcher (fs events do not
+  // propagate through Windows bind mounts — lane doctrine since W22).
+  { name: 'rs-boilerplate', dir: resolve(ROOT, 'primebrick-us-v3/rs-boilerplate'), port: 3021, optional: true,
+    docker: {
+      image: 'primebrick-rs-boilerplate:dev',
+      container: 'primebrick-rs-boilerplate',
+      network: 'primebrick-infra-net',
+      mounts: [
+        [ROOT, '/ws', 'rw'],
+        ['primebrick-rs-boilerplate-target', '/ws/primebrick-us-v3/rs-boilerplate/target', 'rw'],
+        ['primebrick-rs-cargo-registry', '/usr/local/cargo/registry', 'rw'],
+        ['primebrick-rs-cargo-git', '/usr/local/cargo/git', 'rw'],
+      ],
+      env: {
+        NODE_ENV: 'production',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
+      },
+      workdir: '/ws/primebrick-us-v3/rs-boilerplate',
+      cmd: 'bash scripts/dev-watch.sh',
+      publish: [3021, 3021],
     } },
   // website — the product site dev server, docker-dev ONLY (user decision
   // 2026-12-21: "sostituzione secca" — port 4321 belongs to the container,
@@ -861,119 +909,12 @@ function ensureTee() {
   process.exit(1);
 }
 
-// ── lane-instancing (R7.1f — ratifica utente D1/D2 2026-12-23) ─────────────
-// dev-stack is clone-aware by construction: ROOT moves with the copy. When
-// the copy lives inside `_lanes/<lane>/`, every docker service starts as a
-// LANE INSTANCE — never the shared fleet entry. The transform is total:
-//   container name  — `primebrick-<svc>-<lane>` — cannot clobber the shared
-//                     container by construction (enforcement over verification:
-//                     the lane copy physically cannot address the shared entry)
-//   service code    — `PRIMEBRICK_LANE=<lane>` env: the sdk composes the
-//                     suffixed serviceName, the gateway routes /svc/<svc>-<lane>
-//                     by exact code with zero gateway changes
-//   host port       — dynamic scan from 3090: the fixed fleet ports belong
-//                     to the shared entries, forever untouchable from a lane
-//   advertise url   — rewritten to the lane port, or the brick registers a
-//                     dead coordinate
-// The lane instance mounts ONLY the lane tree — junctions resolve
-// byte-identically inside (virtiofs translation), the machine tree is never
-// needed nor mounted. Jobs stay off in lane instances (NATS subjects are
-// hardcoded — a lane instance consuming them would steal queue-grouped work
-// non-deterministically; documented concession, D1).
-const LANE_MATCH = ROOT.replace(/\\/g, '/').match(/\/_lanes\/([^/]+)$/);
-const LANE = LANE_MATCH ? LANE_MATCH[1] : null;
-// batch-scoped allocation ledger: services laneified in the same dispatch
-// must never scan-assign the same host port — the docker probe only sees
-// ports already published, never the ones this very batch is about to take.
-const laneAssignedPorts = new Set();
-function laneify(svc) {
-  if (!LANE || !svc.docker) return svc;
-  const d = svc.docker;
-  // dynamic host port — first free from 3090 upward, never the fleet port
-  let hostPort = null;
-  for (let cand = 3090; cand < 3190; cand++) {
-    if (!laneAssignedPorts.has(cand) && !portOpenSync(cand)) { hostPort = cand; break; }
-  }
-  if (hostPort === null) throw new Error('dev-stack lane: no free host port in 3090-3189');
-  laneAssignedPorts.add(hostPort);
-  const env = { ...d.env, PRIMEBRICK_LANE: LANE };
-  if (env.PRIMEBRICK_ADVERTISE_URL) {
-    env.PRIMEBRICK_ADVERTISE_URL = env.PRIMEBRICK_ADVERTISE_URL.replace(/:\d+$/, `:${hostPort}`);
-  }
-  return {
-    ...svc,
-    port: hostPort,
-    docker: {
-      ...d,
-      container: `primebrick-${svc.name}-${LANE}`,
-      env,
-      publish: d.publish ? [hostPort, d.publish[1]] : undefined,
-    },
-  };
-}
-// synchronous sibling of portOpen (the laneify transform runs before the
-// async dispatch — the probe is a connect attempt with a short timeout)
-function portOpenSync(port) {
-  // best-effort sync probe: if anything LISTENS on the port the connect
-  // succeeds asynchronously — but laneify needs the answer now. The honest
-  // cheap proxy: docker containers and tracked state already own their
-  // ports; for the scan we treat a port as taken if a docker publish or a
-  // state file claims it, else free. Empirically sufficient: the fleet
-  // publishes are docker-owned, the host processes are state-tracked.
-  try {
-    const out = execFileSync('docker', ['ps', '--format', '{{.Ports}}'], { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], timeout: 8000, windowsHide: true });
-    if (out.includes(`:${port}->`)) return true;
-  } catch { /* docker probe failure never blocks the scan — the run itself fails loud */ }
-  return false;
-}
-
 const [cmd = 'status', ...rawArgs] = process.argv.slice(2);
 const flags = new Set(rawArgs.filter((a) => a.startsWith('--')));
 const args = rawArgs.filter((a) => !a.startsWith('--'));
 // bare commands skip `optional` entries (opt-in services like python dev
 // fixtures/bricks) — they run only when named explicitly.
-// fe lane wiring — vite is a host process, laneify cannot reach it: inject
-// the lane facts as env instead. Two channels, both empirical:
-//   API_ORIGIN — when a lane lancelot container runs, its published host
-//     port becomes the vite proxy target: browser traffic (/api + /svc)
-//     lands on the LANE gateway, which carries the rooted-identity gate
-//     and routes lane codes. Absent the lane gateway: machine 3001, the
-//     pre-lane behavior, byte-identical.
-//   PUBLIC_LANE_SERVICES — the service-code rewrite map the FE
-//     api client consumes, discovered from the lane containers actually
-//     running (`primebrick-<svc>-<lane>` up ⇒ `<svc>:<svc>_<lane>`). Never
-//     hand-maintained: start a lane instance, the map grows; stop it, the
-//     map shrinks — the FE always speaks the truth of the runtime.
-function laneFeEnv() {
-  if (!LANE) return {};
-  const env = {};
-  try {
-    const rows = execSync('docker ps --format "{{.Names}}|{{.Ports}}"', { stdio: ['ignore', 'pipe', 'ignore'] })
-      .toString().split('\n').filter((r) => r.includes(`-${LANE}|`));
-    const map = [];
-    for (const row of rows) {
-      const cname = row.split('|')[0];
-      const m = cname.match(new RegExp('^primebrick-(.+)-' + LANE + '$'));
-      if (!m) continue;
-      if (m[1] === 'lancelot') {
-        const pm = row.match(/:(\d+)->3001/);
-        if (pm) env.API_ORIGIN = `http://localhost:${pm[1]}`;
-      } else {
-        map.push(`${m[1]}:${m[1]}_${LANE}`);
-      }
-    }
-    if (map.length) env.PUBLIC_LANE_SERVICES = map.join(',');
-  } catch { /* docker unreachable — lane env absent, pre-lane behavior */ }
-  return env;
-}
-function laneFeify(svc) {
-  if (!LANE || svc.name !== 'fe') return svc;
-  const laneEnv = laneFeEnv();
-  if (!Object.keys(laneEnv).length) return svc;
-  return { ...svc, env: { ...(svc.env ?? {}), ...laneEnv } };
-}
-
-const names = (args.length ? SERVICES.filter((s) => args.includes(s.name)) : SERVICES.filter((s) => !s.optional)).map(laneify).map(laneFeify);
+const names = args.length ? SERVICES.filter((s) => args.includes(s.name)) : SERVICES.filter((s) => !s.optional);
 if (args.length && names.length !== args.length) {
   console.error(`unknown service(s): ${args.filter((a) => !SERVICES.some((s) => s.name === a)).join(', ')}`);
   console.error(`known: ${SERVICES.map((s) => s.name).join(', ')}`);

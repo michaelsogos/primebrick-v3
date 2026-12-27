@@ -1,0 +1,18 @@
+{
+  "repo_notes": "This workspace consists of 3 core interconnected modules: BE (Backend API), FE (Frontend Client), and US (Micro Services). FE sends HTTP requests to BE for business logic, and authentication, token validation, and session management for both FE and BE. US stand for microservices that run domain application logics.",
+   "directories": [
+    "./primebrick-be-v3",
+    "./primebrick-fe-v3",
+    "./primebrick-us-v3"
+  ],
+  "pages": [
+    {
+      "title": "Global Architecture Overview",
+      "purpose": "Map and document the interactions, data flows, and API contracts between FE and BE, and between BE and US."
+    },
+    {
+      "title": "Authentication and Session Flow",
+      "purpose": "Detail how BE authenticates users from FE and how BE validates sessions via auth middleware."
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "run": "2026-12-26T18-50-30",
+  "profile": "human",
+  "totals": {
+    "all_events": 3149,
+    "api_requests": 311,
+    "scenarios": {
+      "s0_boot_login": 195,
+      "s1_list_navigation": 116
+    }
+  },
+  "peak_windows": {
+    "10s": {
+      "count": 195,
+      "per_sec": 19.5
+    },
+    "60s": {
+      "count": 311,
+      "per_sec": 5.18
+    },
+    "300s": {
+      "count": 311,
+      "per_sec": 1.04
+    }
+  },
+  "top_paths": [
+    {
+      "path": "/api/v1/health",
+      "count": 67,
+      "peak_10s": 5.3
+    },
+    {
+      "path": "/api/v1/system/translations/galahad_drivex/it-IT",
+      "count": 64,
+      "peak_10s": 5.1
+    },
+    {
+      "path": "/api/v1/system/translations/crm_drivex/it-IT",
+      "count": 24,
+      "peak_10s": 1.2
+    },
+    {
+      "path": "/api/v1/system/translations/boilerplate/it-IT",
+      "count": 22,
+      "peak_10s": 1.1
+    },
+    {
+      "path": "/api/v1/system/translations/crm/it-IT",
+      "count": 19,
+      "peak_10s": 1
+    },
+    {
+      "path": "/api/v1/system/translations/chancellor/it-IT",
+      "count": 18,
+      "peak_10s": 1
+    },
+    {
+      "path": "/api/v1/system/translations/avalon_drivex/it-IT",
+      "count": 17,
+      "peak_10s": 0.9
+    },
+    {
+      "path": "/api/v1/system/translations/kay/it-IT",
+      "count": 14,
+      "peak_10s": 0.7
+    },
+    {
+      "path": "/api/v1/system/translations/avalon/it-IT",
+      "count": 12,
+      "peak_10s": 0.6
+    },
+    {
+      "path": "/api/v1/system/translations/herald/it-IT",
+      "count": 8,
+      "peak_10s": 0.5
+    },
+    {
+      "path": "/api/v1/system/translations/galahad/it-IT",
+      "count": 8,
+      "peak_10s": 0.5
+    },
+    {
+      "path": "/api/v1/system/translations/blaise/it-IT",
+      "count": 6,
+      "peak_10s": 0.4
+    },
+    {
+      "path": "/api/v1/system/translations/bedivere/it-IT",
+      "count": 5,
+      "peak_10s": 0.4
+    },
+    {
+      "path": "/api/v1/system/translations/nimue/it-IT",
+      "count": 3,
+      "peak_10s": 0.2
+    },
+    {
+      "path": "/api/v1/system/organizations/active",
+      "count": 2,
+      "peak_10s": 0.1
+    }
+  ],
+  "failures": [
+    {
+      "scenario": "s0_boot_login",
+      "error": "TimeoutError: waitFor: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('login-username-input') to be visible\u001b[22m\n\u001b[2m    - waiting for \"http://localhost:5173/system/settings/users"
+    }
+  ]
+}
