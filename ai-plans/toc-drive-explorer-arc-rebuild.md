@@ -694,3 +694,46 @@ Branch lane ricreato fresco off develop col nome canonico feature/drivex-lane (v
 - `primebrick-avalon-dev` (flotta macchina, territorio iam-lane) — NON toccato per dottrina
 
 ### Prossimo: FASE 3 — branch freschi off develop + chiusura TIC + ripartenza slice ARC misurate via pin
+
+---
+
+# §18 — BATCH 3 CHIUSO (2026-12-27 sera, post-migrazione) — censimento meccanico integrale con ricevute sul develop ATTUALE
+
+Censimento completo: sì. Fonti lette integralmente (ricevute inline per punto). NOTA STRUTTURALE: la gerarchia entity-list-table è cambiata rispetto ai pin batch-2 (sotto-componenti in components/) — i pin qui sotto sono sul develop corrente.
+
+## B3.1 — AND/OR composition truth — CHIUSO
+`useEntityList.svelte.ts:537-562`: fixedFilters + condizioni preset attive occupano `filters[0..n-1]`; ognuna emessa con `connector:'AND'` HARD-CODED (:554); i filtri utente si accodano via appendListFilterParams col connettore globale. Verdetto: il filtro cartella in fixedFilters è SEMPRE in AND con tutto — la semantica richiesta è quella nativa, zero estensioni.
+
+## B3.2 — ELT muted injection mechanics — CHIUSO
+- Perimetro negazione: grep row_class/rowClass/row-class su tutto l'albero entity-list-table — zero risultati: nessun hook esiste.
+- Punto di iniezione esatto: `entity-list-table/components/TableRow.svelte:106-116` — `<Table.Row class={cn('group/entity-row', rowSelected ? … : undefined)}>`; catena props EntityListTable → TableView/Content → TableBody → TableRow.
+- TableMeta è schema CHIUSO (`core/src/entity-meta.ts:1217-1252`: row_custom_actions/bulk/entity/filter_presets — nessun hook stile riga). Serve campo additivo nuovo — forma proposta `row_style_rules` (array dichiarativo when-clause su campi riga + classe), valutato per-riga client-side (i dati — scan_state — sono già nella riga), applicato come classe cascade sul `<tr>` con selettore discendente: stile SOLO testo (grigio/corsivo, sfondo normale — ratifica). Contract-first additivo: si estende prima il tipo in core.
+- La micro-estensione rowClass procedurale di D-B resta il meccanismo di trasporto interno; la superficie ARC è la regola dichiarativa in meta (ratifica utente: "dichiarata nei metadata dell'entità").
+
+## B3.3 — Explorer composition wiring — CHIUSO
+- `EntityTablePage.svelte:130-145`: useEntityList costruito in untrack — fixedFilters catturato per riferimento ma RILETTO ad ogni refresh (:540) — la meccanica tandem F3 è confermata compatibile.
+- `:278-354`: inventario integrale del binding EntityListTable da copiare (rows/total/meta*/page*/sort*/visibleKeys/filter*/deletion*/preset*/sparkline/handlers + cell snippet forward :76-77).
+- La composizione explorer copia questo set meno le parti page-level (createPath/editPath nav popup), più il cell snippet sicurezza salvato da ExplorerFileTable.
+
+## B3.4 — E3 chokepoint — TRASFORMATA E CHIUSA (fatti nuovi nel mondo convergente)
+- `service-registry.service.ts:192-197` findAll: ZERO dedupe per code — tutte le righe.
+- `module-discovery.service.ts:236-238`: consuma findAll filtrando solo is_enabled → itera PER RIGA → nel mondo multi-istanza ogni modulo è emesso una volta PER ISTANZA. Il difetto residuo nel mondo puro è DUPLICAZIONE del documento census, NON ambiguità di ownership.
+- Guard truth `fe-v3/src/lib/api.ts:95-103`: requireUnambiguous scatta solo se l'entità monta su codici servizio DIVERSI (_multiService). Multi-istanza pure-code (stesso codice, stesse entità) non lo scatta MAI. La condizione mortale E3 originale muore col meccanismo lane-suffix.
+- DEBITO OBSOLETO mio in develop: `api.ts:106-124` laneService rewrite + PUBLIC_LANE_SERVICES — meccanismo R7.1f dichiarato illegale, ancora in develop. Rimozione da coordinare per iscritto (consumatori possibili: compliance-lane finché non converge).
+- TERRITORIO: la dedupe per code in module-discovery è fabric/gateway — coordinamento scritto iam-lane, NON slice drivex.
+- AZIONE OPERATIVA ESEGUITA (igiene mia): 5 cadaveri registry del meccanismo illegale (`avalon_drivex`×3, `crm_drivex`, `galahad_drivex` — tutti offline/stale) soft-deleted reversibilmente in dev db (`deleted_by='drivex-lane-migration-cleanup'`). Verificato: 0 righe drivex vive. Watchdog verità (`stale-detection-job.ts:10-12,66-83`): marca stale>90s/offline>1h ma NON rimuove/disabilita mai — il filtro census è is_enabled, quindi senza cleanup i cadaveri avvelenavano il documento per sempre. Righe rs_boilerplate (pinprobe rs-lane) NON toccate — segnalate.
+- VERDETTO: E3 come slice drivex è MORTA per convergenza. Resta: (a) segnalazione dedupe a iam-lane per iscritto; (b) rimozione laneService quando i consumatori convergono.
+
+## B3.5 — E2 column ordering — CHIUSO
+- Pin esatto: `EntityListTable.svelte:248-250` — commento "pre-ordered via orderedColumns" + `const allColumns = $derived(columns)` — zero enforcement, contratto affidato al produttore.
+- Fix: applicare `orderedColumns` all'intake. Semantica verificata (`core/src/columns.ts:60-76`): sticky→normal→audited, ogni gruppo ordinato per `order` con fallback indice array, Number() bigint-safe. Idempotente per consumatori corretti — zero rottura. Una riga.
+- Compatibilità col re-grouping interno (:264-282): il gruppo sticky eredita l'ordine intra-gruppo dall'array di input — è esattamente il difetto misurato (Nome prima di uuid nei fissati); orderedColumns lo cura alla sorgente.
+
+## B3.6 — Tree SQL rewrite design — CHIUSO (slice differita, design pronto)
+- Stato attuale `avalon/src/services/files-browser.ts:147-184`: tree carica TUTTE le righe del namespace in memoria (ownedRows :136-145) e deriva segmenti JS-side; il ledger in-linea :132-135 già dichiara "at scale this becomes a SQL distinct-prefix query".
+- Design SQL: una query grouped sola — `key LIKE prefix%` nel namespace, estrazione segmento-next via split_part sul remainder, has_subfolders come aggregazione di esistenza segmenti depth-2 nello stesso passaggio; gestione marker-objects invariata; wire contract identico (D-A: resta RPC).
+- `listFolder` (:186+) MUORE in slice S — il percorso lista cartella è sostituito interamente dalla macchina entità; il tree sopravvive solo come navigazione.
+- Timing: slice differita — la v1 ARC eredita l'implementazione in-memory corretta a scala personale.
+
+## STATO TIC DOPO BATCH 3
+Tutti i punti meccanici sono chiusi con ricevute. Il documento è pronto per la composizione finale di ratifica: decisioni D-A…D-E (già raccomandate con analisi), batch 1-3 chiusi, sequenza slice aggiornata (E3 morta → ordine reale E2 → S → F → W → E5 + coordinamenti scritti iam/cross-lane).
