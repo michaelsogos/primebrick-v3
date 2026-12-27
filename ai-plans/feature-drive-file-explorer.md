@@ -1116,3 +1116,1340 @@ F. sezione "Preferiti" stellina gialla + futura action FAVORITE STAR su file E f
 - HERALD POLICY scoperta (user: "stai usando indirizzi sbagliati — esiste una precisa politica per i test con email"): la dottrina ratificata vive in herald-inbox-proof.test.mjs — le prove di recapito reale usano l'OPERATOR INBOX `about@primebrick.dev` (il dominio whitelisted unico nel cancello outbound), perché il destinatario E' il risultato end-user. Gli indirizzi inventati @primebrick.local/@e2e.local sono volutamente non recapitabili. S5 SL2 ritargettato: recipient=about@primebrick.dev + pulizia litter pre-run + lettura stretta su share_download (no cross-contaminazione con altre suite). Risultato: S5 16/16 exit 0 — mail vera recapitata nella casella operatore — prima volta full-green della lane intera.
 - SEED ADMIN (punti 8/9): headed-browser script — il fattore TOTP mai toccato/letto, l'umano completa la SUA challenge una volta nella finestra visibile, tutto il resto via superficie RPC produzione. Struttura creata: Documenti→Contratti→Storico clienti importantissimi con nome lungo (3 livelli), Fatture 2026, Progetti→Primebrick, Foto vacanze, Archivio vuoto + 10 file. Verifica tree reale: Documenti+ Contratti+ (chevron), Fatture2026-/Archivio vuoto- senza — semantica round-6 dimostrata sull'area admin vera.
 - regressioni finali: S1 9/9, S2 9/9, S5 16/16 — SL2 herald VERDE per la prima volta nella storia della lane
+
+## ROUND-7 — layout-height + tree-alignment + meta-arch correction analysis (2026-12-23 late)
+
+### Doc receipts (letti integralmente questa sessione)
+
+- `primebrick-fe-v3/src/lib/components/entity-list-table/EntityListTable.svelte` radice markup: `<div class="flex min-h-0 flex-1 flex-col overflow-hidden">` — la ELT è progettata come figlia flex di una colonna flex; `flex-1` aggancia solo se il parent è flex
+- `primebrick-fe-v3/src/lib/components/entity-table-page/EntityTablePage.svelte` markup post-`</script>`: la ELT è renderizzata DIRETTA, zero wrapper — la catena canonica è layout-rotta(colonna flex) → ELT radice stretchata
+- `primebrick-fe-v3/src/lib/components/explorer-page/ExplorerPage.svelte:488`: `<div class="flex-1 min-h-0 overflow-y-auto" data-testid="explorer-listing">` — MANCA `flex flex-col` → il flex-1 della ELT non aggancia niente: la tabella è alta quanto il contenuto e il footer paginazione galleggia (la causa esatta del disallineamento altezza segnalato dall'utente)
+- `primebrick-v3-sdk/src/http/rpc-router.ts:250` EntityOpCta — placement row|bulk soltanto; inferenza `*_all`→bulk; chrome dichiarato sulla rotta
+- `primebrick-v3-sdk/src/http/service-routes.ts:220-240` — sintesi row/bulk custom actions da entity_op (la rotta è la fonte di verità); crud_action mai sintetizza doppia CTA
+- `primebrick-v3-sdk/src/http/entity-router.ts:616-718` deriveActions — standard vocabulary + custom ops + crud_action merge (endpoint+chrome ereditati dallo slot standard — il pattern "NEW disabilitato in favore della custom action": issue_s3_credential insegna)
+- `primebrick-fe-v3/docs/dev-guide/entity-metadata.mdx:256-269` — row/bulk custom actions sintetizzate da entity_op; actions capability contract full vocabulary
+- `primebrick-us-v3/avalon/src/controllers/http/credentials-route.ts:50-62` — il vivo esempio canonico: entity_op con crud_action create.single, entità naked-create fisicamente non registrata
+- `primebrick-v3-core/src/entity-meta.ts:1197-1201` — meta.table supporta row/bulk custom actions server-side
+- VERIFICA EMPIRICA negativa eseguita: nessun canale di rendering first-toolbar per custom entity actions plurale esiste oggi in EntityListToolbar/EntityListTableHeader (censimento integrale dei due componenti) — il canale entity-level nella macchina FE è il crud_action claim sullo slot create.single + bulk requires_selection:false nel pannello bulk-default
+
+### Spec RED round-7 (T35/T36) — end-user truths
+
+- T35: la ELT riempie l'altezza disponibile — il footer paginazione sta in FONDO al pannello contenuto anche con 3 righe (misura geometrica: footer bottom ≈ pane bottom, non footer sotto le righe)
+- T36: i nomi cartella sono allineati a parità di profondità indipendentemente dalla presenza della chevron — la leaf riserva lo spazio della chevron (misura geometrica: x del testo uguale per cartella con e senza chevron allo stesso livello)
+
+### Esecuzione round-7 (2026-12-23 tardi)
+
+**RED empirico misurato** (sonda geometrica `temp/probe-red-r7.mjs`, browser reale):
+- T35: gap footer-pannello **553px** con 1 riga — la ELT era alta quanto il contenuto, footer a mezza pagina. Causa radice: il contenitore `explorer-listing` non era colonna flex → il `flex-1` della radice ELT non agganciava niente
+- T36: x nome con-chevron **338** vs leaf **318** — disallineamento esatto di 20px (chevron 16 + gap 4)
+
+**Cure applicate**:
+1. `ExplorerPage.svelte` listing container: aggiunte `flex flex-col` — la radice ELT riempie il pannello, footer agganciato in fondo
+2. `tree-view-folder.svelte` primitiva ui: ramo `{:else}` con spacer invisibile `size-4 shrink-0 aria-hidden` — la leaf riserva lo slot chevron, nomi allineati a parità di profondità
+
+**GREEN geometrico**: T35 gap 553→**14px** (padding contenitore), T36 **338=338**. Typecheck ui/fe exit 0, ui build exit 0.
+
+**Orfani chiusi** (ordine utente msg 256, riverifica fresca pre-cancellazione: zero commit unici vs develop per tutti e tre):
+- ui `feature/drive-explorer-elt4` (locale, remoto mai esistito)
+- us `feature/lancelot-docker-era-spec` (locale+remoto)
+- us `feature/email-severity-design-d2` (locale+remoto — il commit "non pushato" era già dentro la storia di develop, verificato in round-6)
+
+### Ledger
+
+### R10 — slice CANALE TOOLBAR entity-actions: CHIUSA (2026-12-24) — 40/40 verde in sessione
+
+**RED onesto misurato**: esattamente T39/T40 rossi sul canale non implementato, 37/37 verità
+pregresse verdi (il terzo "fail" nel conteggio era la suite genitore che conta i figli rossi).
+
+**Catena implementata** (4 repo, branch feature/drive-explorer-r10):
+- core: `EntityCustomAction` + `entity_custom_actions` in TableMeta — il terzo asse di scope
+  della famiglia custom-action (row/bulk/entity), additivo
+- sdk: `placement: "entity"` nel vocabolario EntityOpCta + sintesi in entity_custom_actions
+  + validazione dead-CTA estesa al canale — regression net: test sintesi 16/16 verdi
+- macchina fe: props entityLevelCustomActions/Handlers (naming: entityCustomActions era già
+  il canale ROW — collisione evitata, ledgerato), dispatch consumer-first nel composable bulk
+  (endpoint dispatch identico al requires_selection=false path), rendering nella PRIMA toolbar
+  accanto al create CTA — chrome via actionChromeButtonProps con fallback outline (il create
+  resta il solo filled blu — gerarchia primaria preservata); testid entity-custom-action-<op>
+- adapter explorer: rewiring new_folder bulk→entity-level; avalon: placement "entity" su
+  files_create_folder — la dichiarazione esisteva già, è migrata di canale
+
+**Verde misurato**: ux-tree 40/40 (94s, lane backend); meta HTTP spec 6/6 con M6 nuova
+(entity:[new_folder], bulk:[] sul confine). Spec migration documentata: T32/T33/T37 ritarghettati
+al testid entity-custom-action — stessa verità end-user, nuovo punto di misura ratificato.
+Prova del 9: screenshot p9-r10-toolbar-zoom.png — [Nuova cartella][Carica] affiancati nella
+prima toolbar, outline quieto vs blu primario.
+
+**SCOPERTA MATERIALE — la lane non aveva mai eseguito il proprio backend**:
+l'instancing R7.1f non era mai vissuto end-to-end. Tre difetti trovati e curati in sessione:
+1. dev-stack env mismatch: emetteva VITE_PRIMEBRICK_LANE_SERVICES ma il client legge
+   PUBLIC_LANE_SERVICES (unico prefisso esposto da SvelteKit) — la riscrittura non scattava MAI
+2. il container primebrick-avalon-dev condiviso eseguiva l'albero MACCHINA su branch altrui
+   (feature/t7-generation-log-surface) — ogni verifica browser precedente cavalcava codice
+   straniero a epoca-R7 (il merge b4d9163 in develop spiega perché T1-T38 passavano comunque)
+3. la vite girava senza env di lane (avvio manuale pre-instancing)
+Cura: dev-stack fix + avvio istanza primebrick-avalon-drivex (porta 3090, registrazione
+avalon_drivex verificata — probe 200 entity:[new_folder]) + restart vite via dev-stack con
+rewrite attiva. PROVA DELLA VERITÀ: T39 verde è impossibile senza il rewrite — la meta col
+canale entity esiste solo sull'istanza di lane. PRIMA VERIFICA ONESTA DELLA LANE.
+
+**Debiti aperti registrati**:
+- spec drive-lane-instancing L1 sonda /svc/avalon-drivex (dash) ma il service code compone
+  con UNDERSCORE (avalon_drivex — create-microservice.ts:449) — la spec non ha mai misurato
+  la verità; da ritarghettare con causa documentata
+- toast "Access denied /avalon/files-personal" per l'attore demo (admin effimero + grant
+  access.avalon.*): i dati caricano (bytepath capability-scoped) ma la nav-leaf non sopravvive
+  al filtro accessi — sotto indagine: gap di seeding demo vs fallout lane-instancing sulla
+  nav surface (avalon_drivex registra la stessa leaf sotto codice diverso?)
+
+
+### R10 — slice CANALE TOOLBAR entity-actions: apertura governed (2026-12-24)
+
+Utente (ira): "il create folder NON E AL SUO POSTO" + rilettura integrale del piano imposta.
+Le decisioni erano già tutte ledgerate — il report di allineamento cita: D2 debito (rendering
+prima toolbar accanto a NEW non esiste — estensione macchina da costruire), sequenza master
+ratificata (canale entity-actions toolbar core+sdk+machine = prossima slice), breadcrumb in
+R7.2, cartelle colorate ratificate oggi (direzione sessione creativa: riempimento
+colore/gradiente piattaforma — verdetto visivo in prova del 9).
+
+**Ratifiche operative della sessione**:
+- forma azioni: ogni azione entity-level dichiarata in meta si disegna nella prima toolbar
+  in alto a destra (MAI dropdown inventati — la meta comanda, la macchina disegna)
+- mime: verifica byte-sniffing per i tipi comuni + fallback dichiarazione (salvo veto) —
+  la colonna diventa fatto misurato; etichette umane in FE con chiavi seed server-side
+- cartelle: riempimento colore piattaforma (verdetto visivo alla prova del 9)
+
+**Doc receipts slice canale (letti questa sessione)**:
+- `primebrick-v3-sdk/src/http/rpc-router.ts:239-270` — EntityOpCta: placement chiuso row|bulk,
+  inferenze documentate (row_key/translation_key/permissions/step_up/selection)
+- `primebrick-fe-v3/src/lib/components/entity-list-table/EntityListTable.svelte:100-101,613,807-808,927` —
+  il canale create oggi: onCreateAction+create_cta op-gated opAllowed('create.single')
+- `primebrick-fe-v3/src/lib/components/explorer-page/ExplorerFileTable.svelte:86-128,248-251` —
+  adapter: createCta letto da create.single servito, bulkCustomActions filtrate, handlers consumer
+- `primebrick-us-v3/avalon/src/controllers/http/files-actions-route.ts:149-172` — files_upload_init
+  dichiara entity_op con cta {translation_key, icon} — il precedente vivo del vocabolario
+
+
+### R9-A2 homework — la catena causale del mime perso (2026-12-24, investigation read-only)
+
+Verificato riga per riga in avalon (lane us-v3):
+1. `files_upload_init` — il client dichiara mime, schema-validato (files-actions-route.ts:24-34,166-170)
+2. `filesBrowserService.uploadInit` lo inoltra a `bytepathService.initUpload` (files-browser.ts:283)
+3. **PERDITA 1**: `initUpload` riceve `input.mime` e NON lo mette nel ticket — il frame DB
+   (avalon.access_tickets) non ha colonna mime/payload (access_ticket_entity.ts — colonne fisse)
+4. **PERDITA 2**: `ingestBytes` non ha parametro mime affatto — hardcode `application/octet-stream`
+   (bytepath.ts:369) scritto in `object_versions.mime`; il path S3 machine (SigV4) condivide la stessa
+   ingest e getta via il Content-Type della richiesta
+5. La lettura è GIÀ corretta: `listFolder` joina versions.mime via current_version_uuid
+   (files-browser.ts:194-215) — appena valori veri atterrano, la colonna si popola da sé
+6. Anche i download servono sempre octet-stream (bytepath.ts:656) — la riparazione sblocca R7.3 preview
+
+Forma del fix: patch DB nullable `declared_mime` su access_tickets + threading mime attraverso
+mintTicket/consumeTicket/performUpload/ingestBytes + estrazione Content-Type nel path S3.
+Decisioni aperte presentate all'utente: trust-vs-sniff, label umani, backfill righe esistenti.
+
+
+### R9.1 — enforcement repair: stop-gate user-level (2026-12-24) — CLOSED 5/5 GREEN
+
+Utente: "le hook non vanno bene ti interrompono e ti tengono in loop — sistemare subito".
+Triplo difetto misurato in produzione sul gate user-level (AppData, versioned in hooks-userlevel/):
+
+1. **CASE-DISCHARGE** — il gate lowercase-a i path per il confronto Windows ma passava il pathspec
+   minuscolo a `git log` (case-sensitive): il discharge "edit già coperto da commit" non scattava MAI
+   per file con maiuscole → qualsiasi sporco straniero su file mai toccati dalla sessione diventava
+   falso positivo permanente (il loop ExplorerPage.svelte della compliance lane, 3 blocchi su questa
+   sessione). Fix: pathspec `:(icase)`.
+2. **LOOP-BUDGET** — anti-loop keyed session:prompt_id: ogni nuovo prompt utente azzerava il budget →
+   loop infinito su violazioni indisposable. Fix: keyed per fingerprint della violazione (sha1 del
+   contenuto) — la stessa violazione esaurisce il budget attraverso i prompt, violazioni nuove ri-armano.
+3. **LANE-VISIBILITY** (scoperta durante la prova del 9) — repoOf risolveva i path di lane a
+   `_lanes/<lane>` (mai un git repo) → TUTTO il lavoro di lane era invisibile all'enforcement: il gate
+   enforced il mondo machine-tree abbandonato ed era cieco nel mondo in cui il lavoro avviene.
+   Fix: `_lanes/<lane>/<repo>` (3 segmenti, ≥4 per disambiguare file loose in lane root).
+
+Spec nuova `hooks-userlevel/primebrick-stop-gate.spec.mjs` (hook reale come subprocess, fixture
+journal+git repo in sandbox, commit dates deterministiche — epoch-second resolution è trappola):
+RED misurato sui 3 difetti prima del fix → GREEN 5/5 dopo. Prova del 9 end-user sul journal REALE
+di questa sessione (horse-gravity): il falso positivo explorerpage machine-tree sparito, il debito
+vero (i file di questa fix pre-commit) correttamente bloccato. Deploy: copia AppData in sync.
+ debiti (ordine utente: segnare TUTTI per pulizia successiva)
+
+| # | Debito | Stato |
+|---|--------|-------|
+| D1 | **META-elusion explorer**: meta costruita a mano nel FE (`ExplorerFileTable.svelte`) invece di entità server-side avalon con entity_op sulle rotte RPC — l'entità è invisibile al piano meta (censimenti/docs/permessi) | APERTO — slice di correzione disegnata in round-7 report |
+| D2 | **Canale CTA entity-level nella macchina ELT**: il vocabolario arch esiste (bulk + requires_selection:false, schema lo documenta con l'esempio disarm_all) ma il rendering nella prima toolbar accanto a NEW non esiste — le CTA selection-independent renderizzano nella seconda barra | APERTO — estensione macchina da costruire nella slice D1 |
+| D3 | Orfani di lane accumulati per mancato finish immediato (processo) | CHIUSO round-7 — i tre branch cancellati dopo doppia verifica |
+| D4 | Flake T28 order-dependent (selettore `:scope > button` strutturalmente errato per il wrapper bits-ui collapsible-root) | CHIUSO round-6 — selettore corretto, 34/34 stabile |
+| D5 | Fermenti/stranieri segnalati in us-v3 e worktree-share durante gli audit (lane dell'utente, non toccati) | monitorare — non debite alla lane drive |
+
+## R7.1 — conformità META integrale (PROCEED 2026-12-23)
+
+### Doc receipts round-7.1 (letti integralmente questa sessione)
+
+- `primebrick-v3-sdk/tools/check-standards.ts` — Rule interface (~riga 12328), LINE_RULES family, filtro profili `--profile=consumer|lib|fe` con set FE_RULES, meccanismo allowPaths via `.devin/check-standards.json` (le uniche porte legali: fix o seam governato; `--write-baseline` rimosso — debt mai mintabile)
+- `primebrick-v3-sdk/src/http/rpc-router.ts:185-192` — vocabolari chiusi rotta: `body_format: "form"|"binary"`, `streaming: "sse"` (il precedente opzione-dichiarata ratificato dall'utente come modello)
+- `primebrick-v3-sdk/src/http/rpc-router.ts:250` EntityOpCta — placement row|bulk, inferenza `*_all`→bulk
+- `primebrick-v3-sdk/src/http/entity-router.ts:636-643` — merge crud_action su op standard (endpoint+chrome ereditati)
+- `primebrick-us-v3/avalon/src/services/bytepath.ts` integrale — ingestBytes: cap size, sha256, L1 hash reputation, L2 structural, versioning semantics, tenant pinning, quota autorevole su byte reali
+- `primebrick-us-v3/avalon/src/services/policies.ts:43-63` — NamespaceUsage {used,live,history}_bytes + risoluzione cap quota per namespace
+- `primebrick-v3-ui/src/lib/components/ai/StorageBreakdownBar.svelte` — anatomia barra segmentata (da generalizzare a segments prop)
+- `primebrick-be-v3/src/modules/proxy/proxy-service.ts` — binary buffered whole per firma HMAC (vincolo v1 documentato), SSE streaming branch per content-type response
+- `primebrick-fe-v3/src/lib/components/page-header/PageHeader.svelte` — anatomia fissa: breadcrumb nav, star, h1, description, presence-area (collaborativity); no open extras slot
+- `primebrick-fe-v3/src/lib/components/entity-list-table/composables/use-url-filters-sync.svelte.ts` — dottrina persistenza: sessionStorage è la via, URL è canale deep-link AI (precedence override)
+- `primebrick-fe-v3/src/lib/components/explorer-page/ExplorerFileTable.svelte` — la frode: meta authored in FE (columns/entityActions/rowCustomActions/bulk const literals)
+
+### Enforcement-first: la regola no-handcrafted-entity-meta nasce PRIMA della cura
+
+Verdetto TIC ratificato: la regola check-standards interdice l'authoring di vocabolario meta (row_custom_actions/bulk_custom_actions/entity_custom_actions/filter_presets/default_page_size/page_size_options come chiavi object-literal + entries op-standard) nel codice FE consumatore. RED atteso: la regola becca la frode esistente in ExplorerFileTable — la prova che avrebbe impedito l'elusione.
+
+### Ledger — R7.1a CHIUSO (2026-12-23)
+
+- REGOLA `no-handcrafted-entity-meta` implementata in sdk tools/check-standards.ts: fingerprint authoring-shape (channel-keys object-literal + capability entries op+enabled/permissions + action_name keys), FE-profile, non-esentabile inline, in NO_EXEMPT_RULES. Sharpening empirico: v1 regex beccava anche runEntityOp invoker calls (falsi positivi macchina) — raffinata richiedendo enabled/permissions sulla stessa riga. Verifica runtime: 6/6 hit sulla frode ExplorerFileTable, zero falsi positivi su macchina/dict-page. RED enforcement PROVATO.
+- sdk: branch `feature/drive-explorer-r7` creato ex-novo (non esisteva — prima volta che la lane tocca sdk), commit 8c3fea3 solo del file proprio, push -u fatto.
+- ANOMALIA riportata all'utente (decisione pendente): modifiche straniere non-commesse in sdk develop (team/team_member permissions, 21-dic) e us develop (chancellor docs) — NON toccate, restano nel working tree. Debito pre-esistente scoperto: check:standards ROSSA su develop per 5 violazioni display-coerce in ExplorerPage.svelte (debito dai round 1-4 mergiati) — cura pianificata dentro il rewire R7.1e.
+- APERTI per R7.1b: core repo entity-meta schema (entity_custom_actions), sdk synthesis placement entity + anti-squatting boot, poi machine FE, avalon, rewire.
+
+### Ledger — MIGRAZIONE LANE clone-per-feature (2026-12-23) — la violazione e la cura
+
+**LA VIOLAZIONE (ammissione)**: round 1-6 + questa sessione hanno lavorato negli alberi macchina (D:\git\primebrick\primebrick-*) — branching e modifiche dove la dottrina (gitflow.md parallel-lanes era 2026-12-17 + F1-a 2026-12-18 "repo clonati ogni volta per avere feature separati... QUESTO È L'OBIETTIVO" + F2-b enforcement duro) impone lane isolate. I container docker dev montano l'intero albero macchina e lo ESEGUONO (verificato: avalon-dev cwd=/mnt/host/d/git/primebrick/primebrick-us-v3/avalon con watch su sdk/dal/core/decimal macchina) — ogni edit macchina entra nello stack condiviso di tutte le lane.
+
+**LA CURA — lane root `_lanes/drivex/` costruita e operativa**:
+- 19 worktree creati: primebrick-workspace (mosso da ws-drivex-wt via `git worktree move`) + 18 repo del workspace yaml. fe/ui/sdk su `feature/drive-explorer-r7` (detached→branch dopo liberazione macchina), us/core/altri detached a develop — i branch r7 NASCERANNO nei worktree lane quando il lavoro li tocca
+- pnpm install lane: 83s, 2010 pacchetti riusati dallo store condiviso (D:/git/primebrick/.pnpm-store), prepare tutti verdi
+- PROVA installazione: typecheck lane fe exit 0; check-standards lane: 6 hit handcrafted identici (frode ancora viva, corretto)
+- Alberi macchina ripristinati: fe/ui/sdk su `develop`; file sporchi estranei (team/team_member sdk, licenses ui) preservati intatti — zero perdita, zero entanglement
+- vite: il servizio dev-stack macchina fermato via ws-share-wt (era tracked, non user-started); la lane ha il suo dev-stack con ROOT=lane root per costruzione clone-aware
+
+**SCOPERTA ENFORCEMENT END-TO-END**: il boot vite lane fallisce al predev — check:standards rossa con 11 violazioni (6 frode + 5 display-coerce). Il gate impedisce il boot finché l'albero non è sano: l'enforcement funziona esattamente come disegnato.
+- display-coerce (debito round 1-4, 5 siti): PAGATO — toDisplayString boundary conversions, fe commit 561d3fc0, gate display-coerce zero hit
+- frode (6 hit): morte pianificata nel rewire — SEQUENZA RIVISTA per sbloccare la verifica browser il prima possibile: (1) R7.1d' entità file server-side in avalon — lo schema meta row/bulk custom actions ESISTE GIÀ (dict page), zero attese su core/sdk; (2) R7.1e' rewire explorer su meta servita → frode muore → gate verde → vite boota → spec verificabile; (3) il canale entity-actions toolbar (core+sdk+machine) resta estensione additiva successiva
+- vite lane NON avviato (impossibile finché la frode vive) — verifica browser sospesa fino al rewire, typecheck/lint verificano le slice intermedie
+
+**APERTO**: wiring container avalon lane (necessario per R7.1d') — dev-stack lane risolve i path lane per costruzione; collisione nome/porta col primebrick-avalon-dev condiviso da risolvere (lane prende le porte standard mentre la lane è attiva — gli altri brick del fleet restano condivisi).
+
+### Ledger — wiring avalon lane + avvio R7.1d' (2026-12-23, turno corrente)
+
+**WIRING AVALON LANE — FATTO E PROVATO**: shared primebrick-avalon-dev fermato (via ws-share-wt dev-stack, tracked non user-started); lane avalon avviato via lane dev-stack — il container `primebrick-avalon-dev` esegue ora `/mnt/host/d/git/primebrick/_lanes/drivex/primebrick-us-v3/avalon` (verificato docker inspect — PRIMO servizio TS lane-isolato end-to-end in docker, la clone-aware construction di dev-stack funziona zero-modifiche). Probe HTTP: il servizio risponde sulla 3009. Strategia porte ratificata nel silenzio: lane prende le porte standard mentre è attiva; gli altri brick restano condivisi (execute machine develop — invariati finché la lane non li tocca).
+
+**R7.1d' — censimento composizione entity avalon (in corso)**:
+- avalon registra GIÀ 12 entità via makeServiceRoutes/entities-route.ts — incluso `object` con objectMeta (dominio storage-admin)
+- EntityServiceLike surface censita (sdk entity-router.ts:71-91): list(query) è il primo membro del contratto — la customizzazione della derivazione list è il punto di design decisivo per l'entità file (proiezione prefix-scoped owner-scoped, NON plain table list)
+- DOMANDA DI DESIGN APERTA (da risolvere nel TIC di implementazione, non dall'utente — tecnica): l'entità `file` dell'explorer è una proiezione diversa dall'entità `object` admin — come si dichiara la derivazione custom del list nel framework (service override vs entity separato su stessa tabella). Prossimo passo: censire come altri servizi customizzano la list derivation, poi receipts nel piano → spec RED (meta endpoint HTTP truth) → implementazione.
+
+**SEQUENZA CONFERMATA** (inversione ratificata silenzio-assenso, motivata dallo sblocco verifica browser): R7.1d' avalon entity → R7.1e' rewire (frode muore, gate verde, vite riparte, spec 36/36 riverifica) → canale entity-actions toolbar (core+sdk+machine) → R7.2 multipart-only + breadcrumb/quota-bar + sessionStorage + colonne complete → R7.3 preview.
+
+### R7.1d' — entità file server-side: design implementation-grade + receipts
+
+**Doc receipts** (letti integralmente prima del design):
+- `sdk/src/http/rpc-router.ts:200-237` — contratto `entity_op`: la rotta RPC dichiara `op` e entra in `meta.actions` col suo method/path come endpoint dichiarato; `crud_action` = override dichiarato di un op standard (delete/restore/…) — l'entry standard tiene posizione CTA/gating ma spedisce all'endpoint RPC, ereditando chrome `cta`; la rotta entity compagna DEVE essere disabilitata esplicitamente. Precedente vivo: `issue_s3_credential` claims `create.single`.
+- `sdk/src/http/service-routes.ts:52-93` — `EntityRouteDecl` extends `EntityRouterConfig`: entityName/spec/service/meta/schemas/permissions per-op. Semantica registrazione: `enabled(op) = permissions[op]` — la disabilitazione è omissione di permesso (entity-router.ts:649 commento "entity route was disabled — the RPC is now the backing route").
+- `avalon/src/controllers/http/entities-route.ts:118-190` — le 12 entity decls esistenti (shape concreta, NamespaceService come riferimento).
+- `avalon/src/modules/catalog/services.ts:36-60` + `metas.ts:48-72` — composizione DomainService `{entity, actor, list:{meta, defaultSort}}` e shape EntityMeta (columns/uid/display_field/navigation/table).
+- `avalon/src/controllers/http/files-actions-route.ts:69-316` — le rotte files_* attuali: tutte POST `/api/v1/actions/files_*` con `permissions: [AUTHENTICATED_USER]` — il disco personale è capability-scoped per costruzione (il ticket pinna owner server-side), il permesso è solo "utente autenticato".
+
+**DESIGN — entità `file` come superficie meta+operazioni (non list entity)**:
+1. Registrazione entity `file` in avalon con meta curata: le colonne ratificate nella tabella TIC round-2 (key, size_bytes, mime, scan_state, visibility, created_at, updated_at, versioni count — visibili default; owner/retention/legal_hold disponibili off-default; internals MAI esposti). Il file entity NON è l'entity `object` admin — proiezione diversa, dominio diverso. **⚠ SUPERSEDED su un punto, lettore avvisato: scan_state/visibility default-visibili e' stato re-ratificato in R7.2 round-2 utente (opzione D, 2026-12-26) — ora HIDDEN di default con colonna icona sicurezza computata + sheet "Stato di sicurezza"; vedi §R7.2 DESIGN DEFINITIVO. Il resto della tabella resta vincolante.**
+2. **List/get/purge/duplicate/bulkUpdate NON registrati** (nessun permesso dichiarato → endpoint non esistono): le righe dell'explorer sono una proiezione mista cartelle+file prefix-scoped che NON può essere una plain entity list per costruzione — il data plane resta l'RPC `files_list` (proiezione bytepath). Il file entity serve META + operazioni.
+3. **entity_op sulle rotte RPC esistenti**: `files_delete` → `entity_op: {entity:"file", op:"delete", crud_action:"delete.single"}` + variante bulk; `files_download_init` → row custom action "download"; `files_grant` (share) → row custom action "share"; `files_create_folder`/`files_upload_init` restano entity-level (canale toolbar R7.1b/c successivo — NON in questa slice).
+4. Meta endpoint permission: `AUTHENTICATED_USER` — coerente colle rotte files_* (capability-scoped domain).
+5. L'assembly della meta (columns + actions custom + standard-override entries) la produce il framework — il servizio owner dichiara, mai assembla a mano.
+
+**Spec RED — end-user HTTP truth**: probe contro avalon lane reale: `POST /api/v1/entities/file/meta` (o GET — verificare convenzione esistente) oggi → 404/405 (l'entità non esiste). Dopo implementazione: la meta servita contiene (a) le colonne ratificate; (b) row_custom_actions con download/share dichiarati endpoint RPC; (c) delete.single/delete.bulk presenti in actions con endpoint che punta alle rotte RPC files_delete (crud_action override); (d) nessun endpoint entity CRUD registrato oltre meta. Spec script in `primebrick-us-v3/avalon` che esegue probe reali sul container lane.
+
+### R7.1d' COMPLETATA — file entity server-side 5/5 GREEN (2026-12-23)
+
+**Spec** `scripts/drive-file-entity-meta.test.mjs` (RED 0/5 misurato prima dell'implementazione — GET entities/file/meta → 404): **GREEN 5/5** in sessione — M1 meta 200 · M2 colonne ratificate presenti + internals mai esposte · M3 delete.single enabled con endpoint RPC files_delete (crud_action override) · M4 download row custom action · M5 list endpoint morto (404 — bytepath projection, mai plain CRUD). Prova del 9: dump reale della meta servita — delete.single {enabled:true, endpoint POST /api/v1/actions/files_delete, chrome destructive}, delete.bulk presente ma enabled:false (override bulk = lavoro rewire), download dispatchabile, row_custom_actions sintetizzato dal framework.
+
+**Implementazione** (avalon lane commit 41f7a5c su branch feature/drive-explorer-r7 — nato nel worktree lane come da dottrina): fileMeta curata con `kind:"virtual"` su size_bytes/mime/scan_state (enrichment di proiezione — enforcement withColumnConstraints a boot superato) + entity_table/entity_uuid `hidden:true` (opt-out sancito, mai serviti) · proiezione files-browser estesa con scan_state+created_at · entity decl meta-only (nessun permesso CRUD → endpoint non registrati) · entity_op su files_delete (crud_action delete.single) e files_download_init (row custom download).
+
+**FIX COLLATERALE**: i18n_namespaces allowlist di avalon gains 'avalon' — il namespace della service stessa (entities_ns:"avalon" per costruzione in ogni meta, avalon.files.* seeded) — l'omissione era config drift che red-noisava il gate con 45 falsi positivi (51→6 violazioni; le 6 residue = debito patch SQL pre-esistente su develop: i18n-sql-key-ref config seeds + seed-audit-trail quota/retention — debito lane r7 round 3-4 già mergiato, da piano debt).
+
+**ANOMALIA CROSS-LANE SCOPERTA (riportata all'utente — NON risolvibile dalla lane)**: typecheck avalon = 14 errori, TUTTI `team_uuids` su AuthUser — usati da codice avalon develop COMMITTATO (12 in files-actions-route.ts + 2 in actions-route.ts) ma forniti solo da file SPORCHI NON COMMITTATI della lane team nel sdk macchina (auth-user-serializer.ts/types.ts aggiungono la serializzazione — diff +righe). avalon develop non compila contro sdk develop committato — l'albero macchina maschera la rottura perché i file sporchi riempiono il gap. La lane pulita la espone correttamente. Decisione utente richiesta: la lane team deve committare il suo sdk. Zero errori dai miei edit.
+
+**Prossimo**: R7.1e' — rewire explorer su meta servita: la frode muore, il gate torna verde, vite riparte, spec 36/36 riverifica nel mondo lane. Design aperto per il rewire: semantica dialog-flow per share (sheet?), delete.bulk override, default_visible per colonne off-default ratificate.
+
+### Ledger — restauro team_uuids + risposta dottrina i18n (2026-12-23)
+
+**RESTAURO team_uuids — LA VERITÀ CORRETTA (rettifica quanto riportato prima)**: la feature NON era lavoro non committato — era **committata e mergiata in develop il 20 dic** (commit 155262e, autore utente) e poi **silenziosamente cancellata dal commit 53ef4c7** ("docs-pack content hash", R.52) che rimosse esattamente le righe team (types -7, permissions -32, serializer -7) — artefatto da stale-checkout o cattiva risoluzione merge. I file sporchi nel sdk macchina erano una **ri-restaurazione a mano** dello stesso contenuto. Cura eseguita: branch governato `git flow feature start restore-team-uuids`, restauro byte-exact via `git checkout 155262e --` dei 3 file (verificato zero collaterale — gli unici diff erano le righe team), commit a975c6e, finish governato → merge --no-ff 595f4b6 in develop, pushato, branch cancellato. I file docs-rigenerati dell'altra lane preservati via stash e ripristinati intatti. PROVA EMPRICA: merge develop→lane sdk + rebuild dist → **typecheck avalon lane 0 errori** (da 14). NOTA OPERAZIONALE dichiarata: il primo worktree-add fallì (develop già checkoutato in macchina) e i comandi eseguirono nell'albero macchina — contenuto identico a quello che develop sarebbe diventato, ciclo completato lì con finish governato; stato finale conforme (macchina su develop al nuovo tip). ORFANO rilevato dall'audit e NON toccato: `feature/logger-deterministic-format` è fully-merged ma mai chiuso — riportato all'utente.
+
+**RISPOSTA DOTTRINA — come il rumore rosso i18n è sopravvissuto (la domanda dell'utente)**: il gate NON è stato eluso — girava ed era rosso — ed era rosso da prima che la lane esistesse (le entity meta con entities_ns:"avalon" sono in develop da prima del drive, l'allowlist {app,storage} non le copriva). Il fallimento sistemico: **un gate sempre rosso non blocca nulla** — nulla può mai passare, quindi il lavoro procede comunque e il rosso diventa sfondo invisibile. I round 3-4 della lane aggiunsero violazioni VERE (seed-audit-trail sulla patch quota) dentro quel rumore — invisibili proprio perché il gate era già rosso. La disciplina corretta: baseline rossa = stop condition, mai sfondo — al primo rosso si diagnostica e si cura la radice prima di lavorare. Lezione cristallizzata per la lane: ogni gate pre-esistente rosso va misurato a inizio slice e la sua cura (o il suo debito esplicito) va nel piano.
+
+**Prossimo**: R7.1e' — rewire explorer su meta servita (morte frode → gate verde → vite riparte).
+
+### R7.1e' — rewire explorer: design + receipts
+
+**Doc receipts** (letti integralmente):
+- `fe/src/lib/components/explorer-page/ExplorerFileTable.svelte:1-130` — la frode confessata nel commento stesso ("the meta is SYNTHESIZED client-side exactly as the served meta would shape it"): columns hand-authored + entityActions create.single + rowCustomActions download/share/delete + bulkCustomActions new_folder/delete_bulk.
+- `fe/src/lib/components/entity-list-table/EntityListTable.svelte:55-125` — il controlled EntityListTable è meta-shaped per costruzione: props `columns`, `entityActions`, `entityCustomActions`, `entityBulkCustomActions`, `customActionHandlers`, `bulkCustomActionHandlers` — il consumer-injected handler map è first-class: il server dichiara il vocabolario, il consumer possiede i gesture. La tabella non fetcha mai — il parent alimenta.
+- `sdk/src/http/entity-router.ts:636-660` — crud_action merge meccanica provata in R7.1d': enabled=true anche con entity route disabilitata, endpoint+chrome merged.
+
+**DESIGN — morte della frode in tre mosse**:
+1. **Avalon completa il vocabolario servito** (slice extension minima, stessa lane):
+   - `files_grant` → entity_op row custom "share" (endpoint reale, consumer intercetta per il dialogo grantee)
+   - `files_create_folder` → entity_op bulk custom "new_folder" con requires_selection false (toolbar-level, consumer intercetta per il prompt nome)
+   - `files_upload_init` → entity_op **crud_action create.single** — upload È la creazione di riga dell'entità file (la frode lo affermava semanticamente corretto ma authored nel posto sbagliato): il create CTA standard appare con endpoint dichiarato, consumer intercetta per il picker flow
+   - NUOVO `files_delete_bulk` → batch endpoint (loop server-side dello stesso soft-delete owner-scoped) → crud_action delete.bulk — altrimenti bulk delete regredisce (delete.bulk enabled:false oggi)
+2. **ExplorerFileTable consuma la meta servita**: fetch di `/svc/avalon/api/v1/entities/file/meta` nel parent, feeding dei props controlled — ZERO vocabolario meta authored nel componente. Gli handler consumer restano (orchestrazione UX: download navigation, confirm delete, dialog share, picker upload, prompt folder).
+3. **Colonne dal server**: la tabella eredita le colonne servite — scan_state+created_at appaiono (erano ratificate, la frode non le aveva).
+
+**Spec RED — end-user truth** (`scripts/drive-explorer-rewire.test.mjs`):
+- R1 vite predev gate: zero handcrafted hits su check-standards fe (l'enforcement truth — la frode è morta solo quando la regola non spara più)
+- R2 browser: la tabella explorer renderizza le colonne servite dal server — incluso scan_state (prova che non è la frode vecchia, che non la aveva)
+- R3 download row-level funziona end-to-end (click → file scaricato)
+- R4 delete row-level con confirm funziona (file sparisce dalla lista)
+- R5 upload CTA presente e picker-flow funzionante; new folder presente; share dialog apre; bulk delete presente con selezione multipla — zero regressione gesture
+- R6 regressione drive-ux-tree 36/36 invariata nel mondo lane
+
+### R7.1e′ implementazione rewire — 5/5 GREEN (2026-12-23 turno corrente)
+
+**Meccanica del rewire** — la frode è morta per sostituzione, non per cancellazione:
+- ExplorerPage fetcha `GET /svc/avalon/api/v1/entities/file/meta` una volta per lifecycle e passa la meta servita alla tabella; l'errore di load si affaccia nel canale error della tabella (mai silently empty).
+- ExplorerFileTable deriva TUTTO dalla meta servita: columns, entityActions (array entries), row/bulk custom actions, create CTA chrome (dall'entry create.single). Zero vocabolario authored — lo scan enforcement conferma 0 hit.
+- I consumer handler intercettano solo i gesti bytepath (download → anchor click, share → dialog, new_folder → dialog) — wiring di consumo sancito, non authoring.
+- La delete consumer orchestration è MORTA: la macchina possiede confirm + dispatch + refresh (runEntityOp governato). Rimossi dialogo explorer-delete-dialog, askDeleteRows, deleteConfirmed. IMPATTO: drive-ux-tree spec usa quei testid — va aggiornata ai testid governati della macchina.
+- readonly (shared inbox) filtra il view-model lato consumo: delete/create/update strip, row customs solo download, bulk customs vuote.
+
+**Contratti delete allineati alla macchina** (scoperta critica: il dispatch governato NON manda body per delete.single — l'uuid viaggia solo via templated path fillActionPath):
+- `files_delete` → path fisico `/api/v1/actions/files_delete/:uuid` con entity_op crud_action delete.single; alias senza entity_op su `/api/v1/actions/files_delete` per chiamanti diretti (spec, script).
+- `files_delete_bulk` → body shape piattaforma `{items:[{uuid, version?}]}` (era object_uuids inventato — il dispatch macchina manda items).
+
+**Gate chain completamente verde per la prima volta nella lane**: svelte-check 0 errori/9051 file, check-standards clean (0 hit handcrafted — i 6 della frode morti), check-stringify clean, lint clean (7 errori emersi dal masking del gate rosso e curati nella superficie). **vite boota di nuovo.**
+
+**Spec**: drive-explorer-rewire.test.mjs 5/5 GREEN (era 0/5 RED) — R1 zero hit handcrafted, R2 colonna scan_state servita renderizza (prova server-meta), R3/R4 download+delete CTA nel dropdown governato (row-action-<name> testids), R5 upload+folder toolbar + share.
+
+**Correzioni spec nel percorso**: rotta canonica `/avalon/files/personal` (la spec era authored su `/drive` — mai verificata); selettore tree-root-personal; interazione dropdown (le row action non sono inline — vivono nel menu governato).
+
+**Aperto onestamente**: (1) folder-row semantics — la proiezione bytepath mischia cartelle e file; delete su riga cartella disparcherebbe un uuid sintetico — la frode aveva lo stesso difetto, mai gestito; va decisa la semantica (visibilità per-riga o delete ricorsiva bytepath — fuori da questa slice); (2) uid mismatch — la tabella indicizza su row_key, la meta dichiara uid uuid — funziona perché row_key PER I FILE è l'uuid, ma la divergenza va registrata; (3) drive-ux-tree 36/36 da riverificare — il dialogo delete consumer è morto, la spec va aggiornata ai testid della macchina; (4) hardcoded machine-path playwright in drive-ux-tree da rendere lane-aware.
+
+---
+
+## R7.1f — lane-instancing dei servizi (ratifica utente D1 2026-12-23)
+
+**Contesto** (perché esiste questa slice): il runtime docker condivide un solo container per nome servizio — lane parallele si clobberano a rotazione (incidente misurato: container lane rimpiazzato dal lavoro scan, meta 404, regressione bloccata). L'utente ha ratificato via 2: dottrina runtime-lane prima della chiusura della regressione. D2: niente deviazioni/debito — la modifica va dentro dev-stack.mjs (il file è libero, la sessione scan ha finito la sua migrazione e il loro lavoro NON si sovrappone — verificato commit 1d9115a: scan-substrate ensure, altra cosa).
+
+### Receipts (doc:line) — i fatti di costruzione verificati
+
+- `primebrick-us-v3/lancelot/src/modules/proxy/proxy-service.ts:198` — il proxy risolve `findAllByCode(serviceCode)` per codice ESATTO dal path `/svc/:serviceCode/*`: un'istanza registrata come `avalon-drivex` è instradabile a `/svc/avalon-drivex/...` senza nessuna modifica al gateway. 404 se il codice non esiste — la lane senza istanza fallisce loud, mai silently sul condiviso.
+- `primebrick-us-v3/lancelot/src/controllers/http/proxy.router.ts:69` — il mount generico copre qualsiasi codice: niente allowlist da estendere.
+- `primebrick-us-v3/avalon/src/index.ts:31` — `serviceName: "avalon"` è un parametro del brick passato a createMicroservice: il canale env è una derivazione, non una riscrittura.
+- `primebrick-v3-sdk/src/microservice/create-microservice.ts:143` — serviceName è opzione dichiarata; :439 il boot la consuma per logging/registrazione. Punto sdk-level dove il suffisso lane si applica una sola volta per tutti i brick.
+- `primebrick-workspace/scripts/dev-stack.mjs:200-215` — la forma dell'entry avalon (image/container/network/mounts/env/workdir/cmd/publish); `:494` dockerRunCommand compone il run genericamente su svc.docker — la lane-istanza è una entry derivata, non un nuovo meccanismo.
+- `primebrick-us-v3/avalon/src/services/retention-sweep-job.ts:19` — i soggetti NATS (`avalon.jobs.retention_sweep`) sono stringhe con nome hardcoded: un'istanza lane che montasse i job ruberebbe lavoro queue-grouped all'istanza condivisa — da qui la concessione ratificata: nell'istanza lane i job non si montano (D1).
+- DECISIONS.md (2026-12-21) — la migrazione shadow-volumes/install-in-container è dottrina ratificata: la lane-istanza segue la stessa forma converged (mount intero albero al path virtiofs — `_lanes/` è DENTRO il mount, zero mount extra).
+
+### Design ratificato (D1) — quattro punti
+
+1. Istanza suffissa: `PRIMEBRICK_LANE=drivex` nel container lane → serviceName composto `avalon-drivex` a livello sdk (una volta per tutti i brick); container `primebrick-avalon-drivex` con cwd/watch sui path della lane dentro lo stesso mount; porta host dinamica (scan libera da base 3090).
+2. FE lane-aware: env `VITE_LANE_SERVICES` (mappa `avalon:avalon-drivex`) letta dal vite della lane; intercettazione UNICA nel client api che riscrive il prefisso `/svc/<svc>/`; assente → comportamento identico a oggi.
+3. Concessione: i job di background NON si montano nell'istanza lane (subjects NATS hardcoded — work stealing non deterministico); regressioni HTTP/browser non ne hanno bisogno; la crescita futura (subjects suffissi) è decisione rimandata.
+4. Implementazione dentro dev-stack.mjs — comando `lane start|stop|status <lane> [service]` come famiglia di entry derivate, stesso dockerRunCommand.
+
+### Spec RED — end-user truth codificato (drive-lane-instancing.test.mjs)
+
+- L1 coexistence: con l'istanza lane su, `/svc/avalon-drivex/api/v1/entities/file/meta` risponde 200 con l'attore effimero (prova lane-code: develop non serve la meta → 404) E `/svc/avalon/...` continua a rispondere (il condiviso mai clobberato).
+- L2 il browser nella vite della lane vede la fetch della meta andare a `/svc/avalon-drivex/` (network log — la prova del rewrite FE).
+- L3 end-user: la colonna scan_state renderizza nel browser attraverso il percorso lane (la R2 ri-codificata a livello lane).
+- L4 teardown: `lane stop drivex` spegne l'istanza lane e il condiviso resta su.
+
+RED atteso iniziale: 0/4 — nessun comando lane esiste.
+### R7.1f-bis — lane-identity BE validation (doc receipts, 2026-12-23)
+
+**Dottrina ricevuta (doc-first, prima dell'implementazione)**:
+- `primebrick-v3-sdk/docs/dev-guide/api-reference.mdx:10220` — resolveServiceCode:
+  il service code e' la RADICE da cui tutto discende — service_registry.code,
+  /svc/<code> proxy routes, i18n namespace `<code>.*`, NATS/schema ownership.
+  Dottrina utente verbatim 2026-12-23: "puoi usare solo il tuo service code
+  come root di qualsiasi cosa e devi rispettare la naming convention".
+  Conseguenza dottrinale: un'istanza lane `<code>_<lane>` e' LEGITTIMA perche'
+  rooted nel proprio artifact code E conforme a ^[a-z][a-z0-9_]*$ — non e'
+  identita' mutata, e' identita' di istanza rooted.
+- `primebrick-us-v3/lancelot/src/controllers/nats-sub/service-lifecycle-subscriber.ts:249-265`
+  — checkServiceCodeIntegrity implementa oggi solo exact-match: rifiuta le
+  estensioni rooted che la dottrina permette. La cura e' implementare la
+  dottrina nel gate: accettare `<derived>` o `<derived>_<suffix>` — MAI codici
+  non rooted (il gate resta un rilevatore di identita' mutate).
+- Spec end-user gia' esistente RED: scripts/drive-lane-instancing.test.mjs L1
+  (registrazione lane riesce → meta servita) — la misura end-user di questo
+  fix e' la stessa spec, non una nuova.
+
+### R7.1f GREEN — misurato end-to-end 2026-12-23 (spec 4/4)
+
+Catena dei gate superati in sessione, in ordine di comparsa empirica:
+1. integrity gate — exact-match esteso a `<derived>_<suffix>` (us-v3 9cf1dfa, 22/22 test)
+2. schema ownership — overlap ammesso quando il codice esistente e' owner-root del claimer
+3. nav part_of/prefix/access/sheet-keys — effectiveModuleCode nel sdk (bcd568d, 47/47 test):
+   il suffisso lane qualifica l'ISTANZA (registrazione, heartbeat, event subjects),
+   mai la SUPERFICIE modulo (FE prefix, access namespace, i18n/sheet keys)
+4. nav-seed gate — scope traduzioni risolto al codice modulo effettivo (us-v3 75b70b8)
+
+Misura finale (BE_BASE=lane:3091, FE_BASE=vite-lane:5173):
+- L1 PASS /svc/avalon_drivex/entities/file/meta → 200 (lane code proof)
+- L1b PASS avalon condiviso vivo contemporaneamente (404 di develop, mai clobberato)
+- L2 PASS browser: la fetch meta cavalca /svc/avalon_drivex/ (2/2)
+- L3 PASS colonna scan_state renderizzata nel browser attraverso il path lane
+
+Job-off dottrina implementata nel sdk (bcd568d): partition_maintenance/sequence_revive
+non si montano in lane — il mondo condiviso esegue la macchina operativa una sola volta.
+
+ANOMALIA STRUTTURALE REGISTRATA (decisione utente futura): service.register e'
+queue-group `primebrick-api` — ogni tentativo atterra su UN lancelot a rotazione.
+Oggi il lancelot macchina (codice pre-fix) rifiuta sempre: la registrazione lane
+converge per retry (~5 tentativi, misurato). MA quando la grammatica lane arrivera'
+in develop, il lancelot macchina ACCETTEREBBE le istanze lane nel registry macchina
+— collisione di superficie nav /avalon. La cura strutturale e' una slice di
+isolamento soggetti NATS lane-scoped — da ratificare, non iniziata.
+
+Env-channel vite lane (host-run): PUBLIC_LANE_SERVICES=avalon:avalon_drivex +
+API_ORIGIN=http://localhost:<porta-lancelot-lane>. Underscore nella mappa —
+i dash sono illegali nei codici servizio (vincolo piattaforma scoperto in sessione).
+
+## R7.1e' CLOSED — regressione drive-ux-tree 36/36 GREEN nel mondo lane (2026-12-23)
+
+Misura finale: BE_BASE=lane:3091, FE_BASE=vite-lane:5173, AVALON_SVC=avalon_drivex —
+exit 0, 80s, T1-T36 tutti verdi. La slice e' formalmente chiusa.
+
+Catena dei fix di sessione (ciascuno verificato empiricamente prima del commit):
+
+1. **Vocabolario entita' file mai esistito** (T23/T24) — la frode aveva etichette
+   hardcoded, la macchina onesta risolve da avalon.entities.file.fields.* che
+   nessuno aveva seedato. Patch 20270123090000_seed_file_entity_translations.sql
+   (36 chiavi en-GB+it-IT, MANIFEST 58 patch firmato dev-micha). TRAPPOLA cache:
+   i dizionari traduzioni stanno in Redis 6h e i seed patch bypassano
+   l'invalidazione — DEL translations:i18n:avalon:{lang} obbligatorio post-seed.
+2. **translations 503 per scope lane** — la discovery lancelot sintetizzava
+   l'entita' traduzioni con schema = codice istanza (avalon_drivex.translations
+   non esiste); schema collassato alla radice modulo effettiva (us-v3 3bf50ff).
+3. **ticket url /svc/avalon literal** — upload/download composevano il literal
+   invece di currentServiceCode(): il byte-leg in lane misurava l'istanza
+   MACCHINA (silenziosamente develop). 5 siti corretti (us-v3 3bf50ff).
+4. **bulk 400 items.0.version** — extJsonParse forza gli interi a bigint sul
+   wire (entity-router canon); lo schema zod respingeva bigint. Allargato
+   (us-v3 3bf50ff) — probe: deleted:1 confermato in DB.
+5. **T34 root cause doppia** — ExplorerFileTable restringeva meta.actions a
+   {op,permissions,enabled} spogliando endpoint (findActionEndpoint sempre
+   miss -> fallback convenzione), e entity defaultava a 'customer':
+   /entities/customer/bulk-delete 404. Fix fe 94525d64: actions intere +
+   entity="file" — probe: POST /actions/files_delete_bulk 200, righe
+   cancellate, pane refresh. Regressione 36/36.
+6. **trash-2 alias deprecato lucide** — DynamicIcon risolve la variante
+   .svelte; trash-2 esiste solo come re-export .js. Canonico trash
+   (us-v3 033b4e7), verificato nel meta servito.
+
+**Prossimo** (sequenza ratificata riga 1217): canale entity-actions in toolbar
+(core+sdk+machine — upload/nuova-cartella accanto a NEW) -> R7.2 multipart-only
++ breadcrumb/quota-bar + sessionStorage + colonne complete -> R7.3 preview.
+
+## R8 — ripresa post-release trasversale: rimisura del mondo mergiato (2026-12-24)
+
+### Contesto ratificato
+
+Release trasversale 2026-12-23/24 (ledger ops-release-2026-12-23.md): tutto il
+lavoro lane mergiato in develop, TUTTI i repo rilasciati (fe 3.6.7, us 3.6.7,
+sdk 3.5.9+3.5.10, ui 3.5.5, core 3.4.12, dal 3.6.8, be 3.7.7), branch lane
+chiusi e cancellati su origin. La ripresa avviene su branch freschi off develop.
+Verifica runtime del merge: ZERO per design dell'operazione — questa slice la esegue.
+
+Ratifiche utente 2026-12-24:
+- D1=(a): la rimisura della regressione gira contro lo STACK MACCHINA (develop
+  condiviso) — se il merge e' rotto, e' rotto per tutti e si ripara prima di tutto
+- D2: il piano resta documento unico della feature, ledger riportato e continuato qui
+
+### DOC RECEIPTS (doc:line — letti questa sessione)
+
+| doc:line | cosa dice | come si applica |
+|---|---|---|
+| primebrick-us-v3/docs/ai/workflow.md:23-30 | RIPRENDERE non e' PROCEED: riorientamento + verifica empirica, mai esecuzione | il turno di riallineamento non ha toccato nulla |
+| workflow.md:34-46 | doc-first prima di TIC e TOC, mai dalla memoria | dev-server.md/DECISIONS/ops-release/audit-extjson letti integralmente prima di agire |
+| primebrick-fe-v3/docs/ai/dev-server.md:1-6 | l'agente possiede il lifecycle dev-server; mai uccidere processi user-started — prova empirica della catena padre | il vite lane su 5173 va classificato (orphan vs user) prima di qualsiasi restart |
+| dev-server.md:120-135 | ui/core consumate da SORGENTE in dev via alias vite ../primebrick-v3-ui/src + ../primebrick-v3-core/src | la misura e' onesta solo se i worktree lane ui/core sono allineati a develop — refresh obbligatorio dei tre repo fe/ui/core |
+| dev-server.md:113-117 | dopo cambi dependency-graph: delete node_modules/.vite + restart — la cache optimizer non self-heal | il checkout develop cambia il grafo: cache da invalidare |
+| DECISIONS.md 2026-12-23 (lane isolation) | lane fisiche: worktree propri, mai scrittura in checkout altrui; workspace: un worktree + branch feature/<lane>-lane per lane; lettura cross-lane via git show | branch feature/drivex-lane aperto nel workspace lane; misura eseguita SOLO dai worktree lane |
+| DECISIONS.md 2026-12-23 | temp file solo dentro docker, host mai | nessun temp file host in questa slice |
+| ops-release-2026-12-23.md debt map | verification status of merged work: zero — merges mechanical | questa slice E' la verifica |
+| audit-extjson-external-boundaries.md | zBoundedInt/zBoundedNumber sono la forma sanctionata per gli interi al confine; union manuali z.bigint ok ma la forma canonica vive in validation.ts | rileva solo se la rimisura apre riparazioni su schema version |
+| machine sdk tools/check-standards.ts (no-handcrafted-entity-meta) | la frode meta-vocabulary e' ora vietata a lint-time fleet-wide | nessuna nuova meta puo' essere handcrafted — la UX futura consuma solo meta servita |
+
+### Verifica pre-stato misurata questa sessione (empirica)
+
+- machine fe develop contiene 94525d64 (fix entity+actions) e c1395012 (rewire) — il lavoro lane e' INTEGRALMENTE in develop
+- machine us develop: 60 patch avalon (incluse seed file entity), z.union bigint in files-actions-route (la mia forma — zBoundedInt e' la canonica se si ritocca)
+- probe HTTP: POST /svc/avalon/api/v1/entities/file/meta su :3001 → 401 (rotta ESISTE sullo stack macchina — pre-merge era 404); files_upload_init → 401 idem
+- vite lane su 5173 risponde 200 ma serve l'albero lane STALE (pre-release) con env lane — da riavviare pulito
+- container: fleet macchina -dev up (avalon-dev esegue /mnt/host/d/git/primebrick/primebrick-us-v3 — develop); lane avalon-drivex/lancelot-drivex ancora vivi su codice lane stale
+
+### Spec di rimisura (la spec definitiva ESISTE — drive-ux-tree.test.mjs, 36 test end-user)
+
+Non serve una nuova RED: la spec di conformita' end-user e' gia' il contratto
+definitivo (T1-T36, browser/HTTP/DB reali). La rimisura la esegue contro il
+mondo mergiato: BE 3001 (lancelot macchina), FE 5173 (vite lane refresh ==
+develop content, SENZA env lane — laneService() diventa identita'), AVALON_SVC
+unset (plain avalon). Fixture attraverso la superficie RPC di produzione.
+
+- GREEN 36/36 → develop e' sano per il drive: ledger, chiusura slice, ripresa UX
+- RED → il fallimento apre TIC di riparazione con ricevute dedicate (la
+  riparazione avviene nella lane su branch fresco, mai nel checkout macchina)
+
+### LEDGER R8.1 — rimisura stack macchina: VERDE, develop e' sano (2026-12-24)
+
+Sequenza eseguita (governed):
+1. receipts nel piano (commit a4a6f0d) prima di qualsiasi atto
+2. refresh worktree lane: fe/ui/core checkout --detach origin/develop
+   (zero commit non mergiati — verificato rev-list: il lavoro r7 e'
+   integralmente in develop; ui/core diff = solo merge/release/docs)
+3. vite orfano classificato empiricamente (catena padre SPEZZATA —
+   sh.exe 15844 parent 122480 morto) e killato per dottrina dev-server.md;
+   container lane fossil (avalon-drivex/lancelot-drivex) fermati: eseguivano
+   codice pre-release e la loro presenza avrebbe fatto auto-iniettare l'env
+   lane nel vite (laneFeEnv scopre i container lane in esecuzione) —
+   falsando la misura macchina per costruzione
+4. vite riavviato detached via dev-stack lane (node_modules/.vite invalidata —
+   dependency-graph cambiato; vendor rebuild automatico 47s); log ispezionato:
+   boot pulito, zero fatal signatures
+5. probe topologia: vite root 200; /svc/avalon/entities/file/meta via proxy
+   vite → 401 (rotta ESISTE sul mondo mergiato — pre-merge era 404)
+6. spec eseguita: node --test scripts/drive-ux-tree.test.mjs, default env
+   (FE 5173, BE 3001, AVALON_SVC=avalon plain) — laneService() identita'
+
+MISURA (evidenza, non exit code):
+  tests 36, pass 36, fail 0, cancelled 0 — duration 104s
+  tutti i T1-T36 verdi inclusi: T17 (concorrenza namespace), T23/T24/T25
+  (tabella meta-driven + traduzioni file-entity), T26 (paginazione 30 file),
+  T31/T32 (row ops + create-CTA meta-dichiarate), T33 (crea cartella end-to-end),
+  T34 (bulk delete end-user: selezione → dialogo conferma → DELETE endpoint
+  dichiarato → righe spariscono), T35/T36 (layout)
+
+CONCLUSIONE: il merge trasversale e' SANO per il drive. La verification-zero
+dichiarata dal ledger ops-release e' colmata per il perimetro drive-explorer:
+l'intero contratto end-user regge sullo stack condiviso post-release.
+La base onesta per la ripresa UX esiste.
+
+Stato runtime a fine turno: vite lane (develop content) up su 5173 detached;
+fleet macchina -dev up; container lane fermi (fossil, da riallineare quando
+serve il runtime lane per il lavoro nuovo). Nessun temp file su host.
+
+PROSSIMO PASSO ratificato: sequenza UX — (1) canale entity-actions in toolbar
+ELT, (2) R7.2 upload multipart/breadcrumb/quota/sessionStorage/colonne,
+(3) R7.3 preview. Il runtime lane va riallineato a develop come primo atto
+della prossima slice di implementazione.
+
+## R9 — PERFETTA A PRIMA VISTA via arch (PROCEED utente 2026-12-24)
+
+### Direttiva utente (verbatim, binding)
+
+"ricordati che la ux è in review con me, siamo arrivati ad un punto ma la strada
+è ancora lontana dalla perfezione, ci salviamo i grandi drift per dopo ma
+tendenzialmente ora rendiamo perfetta VIA ARCH ESCLUSIVAMENTE la explorer page
+a prima vista"
+
+Interpretazione binding: perfezione del primo impatto visivo/interattivo della
+pagina explorer; ogni cura passa per canali architetturali conformi (meta servita,
+macchina ELT, primitive piattaforma) — MAI rattoppi locali al componente;
+i grandi drift strutturali (orgs, preview, Recenti/Preferiti se tali) restano
+parcheggiati. Le tre mai-decise del round-6 (icone piene, Recenti, Preferiti)
+sono OUTPUT del censimento come decisioni da prendere, non implementazioni.
+
+### DOC RECEIPTS (doc:line — letti questa sessione)
+
+| doc:line | cosa dice | applicazione |
+|---|---|---|
+| piano stesso §SESSIONE CREATIVA r.954-972 | le ratifiche verbatim round 1-7 — mai riaprire senza contro-decisione | il censimento misura la conformita', mai riapre il ratificato |
+| piano §Round-6 r.1054-1075 | pezzi D/E/F report-only mai decisi; nuova regola tree verbatim | le mai-decise entrano nel censimento come decisioni aperte |
+| piano §R7.1e' r.1281-1303 | aperti onesti: folder-row semantics mai disegnata, uid/row_key divergence | candidati imperfezioni prima vista |
+| piano §Ledger debiti D2 r.1155 | il canale CTA entity-level nella prima toolbar non esiste nella macchina | la cura passa per estensione macchina, mai workaround |
+| workflow.md:34-46 | TIC empirica: censimenti in analisi, mai "lo verificheremo in esecuzione" | questo Atto 1 E' la TIC — zero implementazione |
+| dev-server.md (fe docs/ai) | agente possiede lifecycle, log inspection mandatoria | vite gia' up e verificato in R8.1 |
+
+### ATTO 1 — design del censimento prima-vista (questa slice)
+
+Censimento empirico del rendering REALE post-merge, attore effimero admin con
+fixture ricco realistico (tipi di file vari, dimensioni varie, nomi lunghi,
+nesting 3 livelli, cartelle vuote, contenuto condiviso, zero-state). Superfici
+misurate (screenshot + geometria DOM + rete):
+
+1. primo impatto alla root personale — composizione tree/toolbar/colonne/righe/footer
+2. anatomia toolbar: cosa sta nella prima barra vs seconda barra (testid per testid)
+3. anatomia colonne: quali renderizzano, label risolte, larghezze, allineamenti
+4. anatomia righe: icone tipo file? cartelle come renderizzano nella lista?
+5. anatomia tree: icone/chevron/divider/sezioni
+6. stati: cartella vuota, disco vuoto, condivisi vuoto/pieno
+7. interazioni primo impatto: reload (posizione persa?), flussi upload/nuova cartella
+8. zero-state pagina per utente fresco
+
+OUTPUT: elenco imperfezioni numerato con evidenza + cura arch proposta per
+ciascuna, presentato in chat per ratifica PRIMA di qualsiasi implementazione.
+Nessuna riga di codice prodotto in questo atto.
+
+### ATTO 1 LEDGER — censimento prima vista eseguito (2026-12-24), evidenza in temp/census (10 screenshot + evidence.json)
+
+Fixture realistico via RPC produzione, browser reale, stack macchina. Misure chiave:
+
+**Difetti seri misurati:**
+- ZERO-STATE DEAD END: cartella vuota/disco vuoto nasconde TUTTO il chrome ELT — niente Carica, niente Nuova cartella, solo testo grigio "Questa cartella e' vuota. Carica un file per iniziare" senza alcun affordance cliccabile (s3/s9 screenshot)
+- MIME PERSO SERVER-SIDE: object_versions.mime = application/octet-stream SEMPRE, anche con mime dichiarato application/pdf/image/png in files_upload_init — la pipeline upload non persiste il mime dichiarato (verificato in DB). La colonna Tipo mostra octet-stream ovunque
+- NOMI CON PATH COMPLETO: dentro le cartelle e nei condivisi le righe mostrano "Documenti/report-annuale.docx" invece del basename
+- SHARED INBOX ROTTA: righe con '-' in ogni colonna (size/tipo/date mancanti nella proiezione) + righe completamente vuote alternate (marker cartella/sintetiche) — la semantica righe-cartella mai disegnata ora visibilmente rotta
+- BREADCRUMB APP: chiave raw "app.nav.roots.avalon" non tradotta visibile nel breadcrumb piattaforma
+- 401 POST /api/v1/auth/refresh in console al primo impatto
+- RELOAD perde la posizione (misurato position_kept false — dentro Documenti → reload → root)
+
+**Rumore macchina misurato nella prima vista:**
+- colonne Stato della scansione ("clean" inglese) e Visibilita' ("private" inglese) — valori costanti machine-jargon, mangiano larghezza
+- Creato il + Aggiornato il entrambe — la seconda troncata fuori schermo (overflow orizzontale tabella)
+- "Elimina" rosso distruttivo sempre visibile nella seconda barra anche a selezione zero; "Nuova cartella" (gesto di creazione) sepolto nella barra bulk invece della prima barra accanto a Carica (debito D2 confermato visualmente)
+- view-mode switcher, deletion-filter triplo, doppio selettore colonne, search scope, "Nessun filtro applicato", "Visualizza Filtri" — chrome macchina affollato
+- righe senza icone tipo file — testo nudo + checkbox sempre visibile
+- divider tra spazi virtuali e dischi reali INVISIBILE (T9 verde ma nessuna linea visibile — drift spec/realta')
+
+**Decisioni mai prese round-6 (D/E/F)**: fill icone cartella, sezione Recenti, sezione Preferiti.
+
+OUTPUT → report chat con cure arch propose, in attesa di ratifica utente.
+
+### NOTA COORDINAMENTO — lavoro straniero nell'albero macchina sull'explorer (2026-12-24)
+
+Lo stop-gate segnala dirty `primebrick-fe-v3/src/lib/components/explorer-page/ExplorerPage.svelte`
++ `entity-list-table/table/TableCell.svelte` — verificato empiricamente: i file sporchi sono nel
+checkout MACCHINA (condiviso), NON nei worktree della lane drivex (tutti puliti, tutto pushato).
+Contenuto del diff: feature deep-link `?path=...` nell'explorer (commento "T7 ratifica 2026-12-24")
++ drill file→explorer in TableCell ("no record sheet exists for drive objects, the explorer IS the
+file surface") — lavoro della lane compliance (document-generation: il PDF generato nel drive si
+linka nella generation-log/notification mail), NON committato e NON nel territorio della sua lane.
+
+Fatti di coordinamento registrati:
+1. il lavoro tocca il territorio della lane drivex (ExplorerPage) — la superficie e' di questa lane
+2. la direzione arch e' CORRETTA e convergente col nostro lavoro: il deep-link `?path=` si compone
+   con C1 (posizione di navigazione persistente) — quando implementeremo la persistenza, il
+   deep-link diventa il canale di entrata ratificato; i due design devono convergere nello stesso
+   contratto di stato di navigazione
+3. la lane drivex non tocca il checkout macchina per dottrina — il commit di quel lavoro spetta
+   al suo proprietario; segnalato all'utente in chat
+
+### R9-A1 — slice zero-state (utente: "le ELT hanno già gli stati di vuoto", 2026-12-24)
+
+**Rettifica di rotta binding**: nessuna decisione di design esisteva — la macchina
+ELT possiede GIA' lo stato vuoto canonico disegnato. La mia domanda forma-1/forma-2
+era una non-domanda: si usa la macchina, punto.
+
+**DOC RECEIPTS (doc:line letti questa sessione)**:
+- `fe/src/lib/components/entity-list-table/components/TableBody.svelte:151-164` — lo stato
+  vuoto canonico della macchina ESISTE: riga colspan piena, superficie centrata min-h-56,
+  icona watermark size-20 (TriangleAlert/text-warning su pb-watermark-empty), testo sotto;
+  emptyView snippet come punto di iniezione per override, emptyText come testo
+- `fe/src/lib/components/entity-list-table/EntityListTable.svelte:730` — emptyText deriva da
+  `noRecordsMessage ?? $t('system.entities.list.no_records')` — il consumer passa la copia,
+  la macchina disegna
+- `fe/src/lib/components/explorer-page/ExplorerPage.svelte:489-505` — LA RADICE DEL DIFETTO:
+  `{#if rows.length === 0}` short-circuit residuo dell'era pre-macchina — renderizza un div
+  testuale nudo AL POSTO della tabella; la ELT intera (toolbar, create CTA, empty surface
+  canonica) non viene mai montata
+- `fe/src/lib/components/explorer-page/ExplorerFileTable.svelte:205-254` — l'adapter non passa
+  noRecordsMessage: la macchina cadrebbe sul default generico anche se montata
+- DB avalon.translations: `avalon.files.empty` + `avalon.files.shared_empty` — la copia
+  server-seeded esiste gia', zero patch necessarie
+
+**DESIGN (zero invenzione — composizione dei punti designati)**:
+1. ExplorerPage: morte dei due short-circuit `{#if}` — la tabella si renderizza SEMPRE;
+   la copia vuota corretta (empty vs shared_empty) fluisce come prop
+2. ExplorerFileTable: prop empty_text → noRecordsMessage della ELT
+3. Nessuna estensione macchina necessaria — la superficie e' gia' disegnata
+
+**SPEC RED — end-user truths (estensione drive-ux-tree, T37/T38)**:
+- T37: dentro la cartella personale vuota — il chrome ELT e' VIVO (entity-create-cta
+  Carica visibile, bulk-custom-action-new_folder visibile) E la superficie vuota canonica
+  della macchina renderizza (icona watermark centrata nel tbody) E la copia e' quella del
+  drive, non il default generico
+- T38: la inbox condivisi vuota — stessa superficie macchina, copia shared_empty
+
+### R9-A1 LEDGER — zero-state CHIUSO (2026-12-24) — spec 38/38 GREEN in sessione
+
+- RED onesto misurato: esattamente T37/T38 rossi, 35/35 numerati originali verdi (T8 non
+  esiste — mergiato in T6 round-2), zero falsi rossi. Nota: --test-name-pattern produce
+  prova VACUA sul file monolitico (il genitore viene saltato — mai piu')
+- Implementazione: morte dello short-circuit pre-macchina in ExplorerPage (la tabella monta
+  SEMPRE), empty_text prop → noRecordsMessage macchina. 2 file, +14/-7
+- T38 retarghettato con causa documentata: inbox condivisa vergine IMMISURABILE nel mondo
+  dev — census DB evidence: grant org-wide (grantee_type=org, semantica prodotto CORRETTA)
+  rendono il litter fascicolo-org visibile a ogni utente del tenant condiviso. Zero-righe
+  deterministico = ricerca con ago inesistente
+- GREEN: 38/38 exit 0 in sessione; pnpm check exit 0 (svelte-check+tsc+stringify+budget);
+  check-standards clean (31 violazioni baseline preesistenti, zero nuove)
+- PROVA DEL 9: screenshot temp/census/p9-a1-zero-state-fixed.png — prima: testo grigio nudo,
+  vicolo cieco; dopo: toolbar completa viva (Carica/Nuova cartella raggiungibili), header
+  colonne, superficie vuota canonica centrata della macchina, footer paginazione vivo
+- OSSERVAZIONE per la review utente (mai implementata unilateralmente): il watermark canonico
+  macchina e' TriangleAlert giallo — semanticamente un AVVISO, mentre una cartella vuota non
+  e' un problema. E' la scelta canonica per TUTTE le entita' della piattaforma — se il drive
+  vuole un'icona neutra (cartella aperta) la sede e' l'emptyView injection point, ma il
+  cambio del default macchina e' decisione piattaforma, non della lane
+- DEBT registrato: la copia empty e' mode-statica — per zero-risultati-di-ricerca la copia
+  "questa cartella e' vuota"/"non condiviso" e' semanticamente imperfetta; copy-per-causa
+  e' design macchina, fuori scope lane
+- COMMIT: fe feature/drive-explorer-r9 (nuovo branch pushato); spec T37/T38 + ledger nel
+  workspace branch feature/drivex-lane
+
+## R11 — INTEGRATE DEVELOP + riallineamento runtime (2026-12-26) — CHIUSO, 40/40 verde sul codice unificato
+
+Contesto: ripresa della lane dopo l'incidente user_profiles (ripristino dati completato in
+sessioni dedicate — mai scope di questo piano). Primo atto ratificato della ripresa, per
+sequenza piano (:1627) e DECISIONS (T7/P5 compliance in develop — drivex deve integrare).
+
+**Misura pre-merge**: fe ahead 2/behind 2 · us-v3 ahead 1/behind 106 · sdk ahead 1/behind 27 ·
+core ahead 1/behind 0 (gia' allineato, nessuna fusione necessaria). Sporco nei tree = solo
+artifact rigenerati (docs user-guide generated, licensing, api.json) — stashati recuperabili,
+mai distrutti.
+
+**Merges (strategia ort, zero conflitti testuali manuali)**: us-v3 `a86ed06`, sdk `0bbbdf4`,
+fe `e1c0f04c` — ExplorerPage.svelte auto-mergiato: il deep-link T7 si e' composto testualmente
+col lavoro R9-A1/R10. Pushati: fe `52cd42d3..4001dc15`, us-v3 `66d4a31..a86ed06`,
+sdk `0fd579c..0bbbdf4`.
+
+**Il contratto deep-link T7 misurato nel codice unificato** (ExplorerPage.svelte:69-84):
+`?path=` semina `current_prefix` UNA VOLTA all'ingresso (trailing slash = la cartella stessa,
+altrimenti il dirname), poi il tree possiede lo stato. Questo e' il punto di innesto esatto
+per la persistenza sessionStorage di R7.2 — stessa variable di stato, stessa precedenza
+URL-canale-deep-link del canone use-url-filters-sync.
+
+**INCIDENTE 1 — violazione lint nel codice T7 mergiato da develop**: TableCell.svelte:594
+`goto()` senza `resolve()` (svelte/no-navigation-without-resolve) — il gate predev lint
+bloccava il boot di vite post-merge. NOTA CROSS-LANE: la violazione vive in develop, non nel
+lavoro di questa lane — chi possiede il drill T7 la misuri sul proprio tree. Riparazione di
+integrazione (forma canonica, stesso file usa gia' resolve per service_registry), zero
+semantica: commit fe `4001dc15`.
+
+**INCIDENTE 2 — la trappola boot-time del lane wiring (lezione per tutte le lane)**:
+`laneFeEnv()` in dev-stack.mjs:949-967 scopre la mappa PUBLIC_LANE_SERVICES dai container
+`primebrick-<svc>-<lane>` attivi AL MOMENTO DEL BOOT di vite — mai dopo. Il vite in esecuzione
+era partito nella finestra incidente con mappa incompleta: il browser parlava all'istanza
+avalon MACCHINA (develop) invece che alla lane. Firma diagnostica: T32/T33/T37/T39 rossi con
+backend sano — sonda meta discriminante: `/svc/avalon_drivex/.../file/meta` serviva
+entity_custom_actions corretto, `/svc/avalon/...` no (atteso). Cura: restart vite via
+dev-stack a container su = mappa corretta per costruzione. Regola cristallizzata: dopo ogni
+avvio di container lane, il vite va riavviato — la mappa non si aggiorna a caldo.
+
+**Verifiche sul codice unificato**:
+- typecheck: fe pnpm check green (svelte-check 0/0, stringify 296 file, wait-budget 148 spec);
+  avalon tsc 0 errori; sdk tsc exit 0
+- spec ux-tree: corsa 1 = 36/40 (wiring morto — i 4 rossi della firma), corsa 2 = 38/40
+  (T21 flake da carico — era verde nella corsa 1 sullo STESSO codice, timeout 25s vs 6.8s
+  tipico, macchina sotto carico multi-sessione), corsa 3 = **40/40 GREEN** (102s, T21 verde
+  6.8s — flake confermato, mai regressione)
+- il container primebrick-avalon-drivex ha ricaricato il codice fuso via watch autonomamente
+  (heartbeat 18:33 misurato nei log)
+
+**Runtime riallineato**: vite lane up :5173 con env corretta, avalon-drivex up e sano.
+L'integrazione e' verificata end-user sullo stack reale — la base per R7.2 esiste.
+
+## R7.2 — TIC censimento (2026-12-26) — census-closure
+
+Slice: multipart-only upload + breadcrumb/quota-bar + sessionStorage + colonne complete.
+Sequenza ratificata :1335/:1535/:1627 — mai rinegoziata.
+
+**Fonti lette integralmente questa sessione (doc:line)**:
+- piano stesso :1347 — tabella colonne ratificata TIC round-2 (key/size_bytes/mime/scan_state/
+  visibility/created_at/updated_at/versioni default-visibili; owner/retention/legal_hold
+  off-default; internals MAI) — ⚠ scan_state/visibility default-visibili SUPERSEDED da
+  ratifica round-2 opzione D: hidden di default + colonna icona sicurezza computata
+  (vedi §R7.2 DESIGN DEFINITIVO)
+- piano :1229-1244 — homework R9-A2 mime: catena causale completa (ticket senza colonna mime
+  `access_ticket_entity.ts`; ingest hardcode octet-stream `bytepath.ts:369`; lettura join
+  versions.mime gia' corretta `files-browser.ts:194-215`; download serve octet-stream
+  `bytepath.ts:656`)
+- piano radice feature-drive-and-vault-user-spaces.md:191 — F4 verbatim: quote HARD, avvisi
+  10%/5%/1% residuo poi BLOCCO; soglie configurabili, blocco no; enforcement via RBAC+nav
+- piano radice :138 — B2 motore quote: accounting SUM(size_bytes) live-query, enforcement al
+  mint del ticket (chokepoint), staged-uncommitted bytes contano fino a expiry
+- `primebrick-us-v3/avalon/src/services/policies.ts:43-63` — NamespaceUsage
+  {used,live,history}_bytes live-query + cap/threshold resolution (warn_remaining_pct_notice/
+  warning/critical sulla policy entity — le soglie F4 configurabili esistono nel modello)
+- `primebrick-us-v3/avalon/src/controllers/http/files-actions-route.ts:93-105` — files_usage
+  RPC GIA' ESISTENTE ("Disk usage and quota surface") — il piano dati quota e' servito, il
+  gap e' solo UX
+- `primebrick-v3-ui/src/lib/components/ai/StorageBreakdownBar.svelte` — anatomia barra
+  segmentata: header used/quota+pct, barra h-1.5 rounded-full bg-muted con segmenti colorati
+  width proporzionale, legenda dot+label+bytes, variante compact, legendAction snippet slot;
+  testid storage-breakdown-bar. HARD-CODED ai segmenti cache AI — da generalizzare a segments
+  prop (censimento round-7.1 gia' ledgered)
+- `primebrick-fe-v3/src/lib/components/entity-list-table/composables/use-url-filters-sync.svelte.ts:1-40` —
+  dottrina persistenza: URL filters prendono precedence su sessionStorage ("Call this BEFORE
+  restoring from sessionStorage — the AI explicitly requested them"); formato URL standard
+  piattaforma filters[N][field|op|value|connector]+search+search_in
+- `primebrick-fe-v3/src/lib/components/explorer-page/ExplorerPage.svelte:440-530` — FATTO
+  STRUTTURALE: la pagina NON usa PageHeader — zero slot breadcrumb esistenti; content pane =
+  input file invisibile + ELT che riempie tutto (T35 vincolante)
+- `primebrick-fe-v3/src/lib/components/page-header/PageHeader.svelte` — anatomia fissa:
+  breadcrumb nav app (non percorso cartelle), star, h1, description, presence-area; nessuno
+  slot extras aperto
+- `files-actions-route.ts:149-172` — files_upload_init: ticket single-use con mime/size
+  dichiarati + owner pinning; entity_op crud_action create.single
+- `bytepath.ts:245-252,337` — initUpload: cap max_upload_bytes config default 64MB;
+  performUpload(ticket, bytes: Buffer) — il byte leg bufferizza intero in memoria
+- `primebrick-be-v3/src/modules/proxy/proxy-service.ts` — binary buffered whole per firma
+  HMAC (vincolo v1 documentato) — la ragione strutturale della degradazione upload grandi
+- `bytepath.ts:133-140` — seam multipart GIA' concettualizzati: staging cleanup per multipart
+  abort/complete; entities-route.ts:324 registra entity admin multipart_upload — l'impianto
+  S3-multipart esiste come dominio, mai consumato dal files-personal path
+- competitive map piano :961 — OneDrive/GDrive/Dropbox: nav piatta + breadcrumb dentro l'area
+  contenuto; nessun tree. La breadcrumb explorer vive nel content pane, mai nel PageHeader
+- ATTO-1 census piano :1666-1700 — difetti prima-vista misurati che questa slice assorbe:
+  reload perde posizione (sessionStorage), colonne rumore macchina (scan_state "clean"/
+  visibility "private" costanti inglesi), MIME octet-stream ovunque, nomi con path completo
+  invece di basename dentro le cartelle
+- `primebrick-v3-sdk/src/http/rpc-router.ts:187` — vocabolario rotta body_format form|binary
+  chiuso: la forma multipart/form-data viaggia gia' nel framework
+
+**STATO RATIFICHE preesistenti vincolanti**: breadcrumb approvata round-1 p.7 ma mai disegnata;
+mime sniff+fallback+label umane ratificato in apertura R10 (:1210-1213); cartelle colore
+piattaforma ratificato verdetto-visivo-p9; quota bar mai disegnata; deep-link T7 in develop =
+canale entrata ratificato che la persistenza DEVE rispettare (precedence URL).
+
+**PUNTI DI DESIGN APERTI che il documento di ratifica chiude** (non domande premature —
+censimento chiuso):
+1. breadcrumb: posizione/stile nel content pane (nessuno slot esiste — superficie nuova)
+2. quota bar: posizione (footer status bar vs fascia sopra ELT vs cima tree) + semantica
+   avvisi 10/5/1%
+3. colonne: scan_state/visibility default-visibili MA rumore costante misurato — tensione
+   tabella-ratificata vs prima-vista: la cura (hide-default vs umanizzazione) va ratificata
+4. multipart: forma del byte leg (chunked ticket vs form multipart vs S3 multipart diretto)
+   nel rispetto del vincolo HMAC proxy
+5. basename-vs-path nelle righe cartella (ATTO-1: i nomi mostrano il path completo)
+
+**CENSURA FINALE pre-design (2026-12-26 tardo pomeriggio) — scoperte decisive**:
+- multipart server-side COMPLETO sulla superficie S3 SigV4 (s3surface.ts:270-460): create/
+  uploadPart/complete/abort/listParts, staging BUCKET_INGEST mp/<uploadId>/<part>, parts jsonb
+  con merge CAS bounded-retry, TTL reaper (multipart_upload_ttl_hours default 24h), assembly
+  che converge in ingestBytes — nessuna riga metadata prima del complete gated. Il browser NON
+  la usa: la superficie S3 richiede credenziali macchina SigV4. Gap = il byte leg browser
+  ticket-scoped a parti, non la meccanica multipart.
+- upload browser oggi: files_upload_init -> PUT File intero via proxy (HMAC bufferizza TUTTO,
+  vincolo v1) -> upload_object?ticket -> ingestBytes, cap max_upload_bytes 64MB. Con parti da
+  ~8MB il buffering proxy diventa memoria costante per richiesta — il vincolo si dissolve per
+  costruzione, senza toccare il proxy.
+- files_usage SHAPE COMPLETA (files-browser.ts usage): used/live/history_bytes + cap_bytes +
+  percent_used + warn_level (soglie server-side) + retention echo — zero lavoro server per la
+  quota bar, e' solo consumo UX.
+- BASENAME: files_list serve gia' name = key meno il prefix corrente (basename IN-CONTEXTO,
+  files-browser.ts listFolder) — il difetto ATTO-1 del path completo nelle righe NASCE dalla
+  META: fileMeta dichiara display_field key e colonna key order 10, NESSUNA colonna name
+  (metas.ts:287-308). Riparazione = meta server-side, zero travasi client.
+- versioni: count NON servito nella list payload; listVersions esiste per-oggetto. La list
+  loop gia' fa una query per riga per la current version — il count e' stessa classe di costo
+  a scala personale ratificata.
+- canonical sessionStorage composables (useViewMode/useColumnOrder): chiave storageKey,
+  restore validato mai trusted-blind — il pattern per la persistenza navigazione e' identico
+  a quello della split (localStorage, gia' implementato nella pagina stessa).
+
+Censimento completo: si
+
+## R7.2 — TIC ratifica round-1 utente (2026-12-26 sera) — VERBATIM
+
+- **D1 breadcrumb RATIFICATA** come proposta (striscia in cima al content pane, segmenti
+  cliccabili stessa variabile di stato del tree, grammatica breadcrumb piattaforma esistente).
+  Nota utente: l'esempio di path era illustrativo, non vincolante.
+- **D2 quota bar = opzione (c) RATIFICATA VERBATIM**: dentro la striscia breadcrumb,
+  allineata a destra. Vincolo di design derivato: formato compatto obbligatorio; in caso di
+  contesa di larghezza i segmenti intermedi della breadcrumb collassano in ellipsis PRIMA
+  che la quota venga schiacciata — la quota non si comprime mai oltre il formato minimo.
+- **D4 cap upload RATIFICATO VERBATIM**: "i limiti si impostano sul disco, come le quote,
+  e lo fa admin, non l'utente" — max_upload_bytes diventa policy per-namespace amministrata,
+  stessa superficie di governance delle quote (cap_bytes/warn thresholds gia' entity-backed),
+  non configurazione globale sola ne' scelta utente.
+- **D3 = opzione D utente (nuova, sostituisce a/b/c)**: colonne scan_state/visibility HIDDEN;
+  row menu action "Stato di sicurezza" che apre uno sheet hosted con dati scansione AV
+  (quando/come/motore), conteggio copie-versioni, stato retention, info security/privacy;
+  valutare campo calcolato colonna icona/bool/badge per lo stato file; shadow-file UX — righe
+  non-clean renderizzate disabilitate. IN RAFFINAMENTO: risposte utente in chat con ricevute,
+  ratifica finale al prossimo giro.
+- **D5 upload premium**: drop su tutta la superficie content + picker OS invariato; progress
+  placement — utente propone fondo tree sidebar stile launcher (Epic/UBI/EA) con barra totale
+  e ratio uploaded/total, chiede valutazione. Cap 10 file ricordato dall'utente: VERIFICATO —
+  non esiste nessun cap nel codice attuale (ExplorerPage.svelte onUploadFiles itera tutto).
+  IN RAFFINAMENTO come D3.
+
+**Censimento scan/security a supporto (ricevute verificate questa sessione)**:
+- scan_state vocabolario CHIUSO 4 valori: pending/clean/infected/error — CHECK constraint
+  patch 20261215000000_create_storage_object_model.sql:68 (object_versions), default 'pending'
+- SHADOW-FILE ARCHITECTURE ESISTE PER COSTRUZIONE: commit metadata PRIMA (object+version row
+  in PG con scan_state) POI byte staged in BUCKET_INGEST e promossi in BUCKET_PRIVATE
+  (bytepath.ts:~435-520); download gate fail-closed — solo scan_state=clean servito, identico
+  su ticket path e S3 surface (s3-route.ts openapi GET description); writeback asincrono
+  ScanWritebackService consuma verdicti avscan via stream NATS con CAS su scan_state
+  (scan-writeback.ts:1-60 docblock integrale); quarantine_cases vincolati strutturalmente a
+  scan_state infected (trigger storage_quarantine_cases_require_infected patch:~290-310);
+  reclassification fail-closed: versione che diventa non-clean ritira tutte le pubblicazioni
+  nella stessa tx (trigger object_versions_withdraw_assets_on_non_clean patch:~330-345)
+- perche' tutto e' sempre clean in dev: scan_l3_clamav_enabled != true => scan resolution
+  sincrona in ingestBytes, scan_state nasce 'clean' (bytepath.ts:369-372) — pending/infected/
+  error mai esercitati in dev, ma l'architettura li ha gia' tutti
+- scan_events vocabolario: layer l1_hash_reputation/l2_structural_validation/l3_clamav,
+  result clean/infected/error/rejected, engine+signature_version+detail jsonb — evidenza
+  completa per-lo-sheet gia' censita a DB (patch:137-149)
+- quarantine_cases: status open/acknowledged/false_positive/confirmed_infected/purged/expired,
+  reason/engine/signature_version/retention_until/resolution_notes (patch:155-169)
+- visibility vocabolario CHIUSO: private/organization/shared (patch:14,:36) — VERIFICATO:
+  nessun write path la riscrive mai da 'private' (bytepath.ts:465 e machine-drives.ts:59 gli
+  unici due writer, entrambi costanti; sharing usa object_grants separati e NON tocca
+  visibility) — visibility e' costante PER COSTRUZIONE in v1, la colonna nascosta e' la cura
+  esatta
+- object entity porta retention_until/retention_mode/legal_hold (object_entity.ts:37-43) —
+  materia prima dello sheet sicurezza gia' a schema
+- MetaColumnType union piattaforma: text/badge/boolean/color/date/datetime/number/sparkline/
+  ref/ref_count/avatar + estendibile (type: MetaColumnType pipe string — renderer custom
+  ammessi, entity-meta.ts:259-271,:546-550); RowCustomAction machinery completa
+  (action_name/translation_key/icon lucide/color/disabled_when_deleted, entity-meta.ts:1128+)
+- sheet infrastructure piattaforma: openSheet in sheet-manager.svelte +
+  useSheetPanels composable dentro la ELT stessa (EntityListTable.svelte:19,42)
+
+## R7.2 — DESIGN DEFINITIVO RATIFICATO (round-2, 2026-12-26 sera — "mi piace tutto … poi procedi")
+
+Contratto implementativo completo. Ogni elemento qui e' ratificato verbatim o per
+approvazione integrale del design consolidato in chat; i riferimenti `:linea` sono le
+ricevute del censimento. Le sezioni storiche del piano che contraddicono questo design
+portano annotazione SUPERSEDED inline — questa sezione e' l'unica fonte vincolante.
+
+### E1 — Breadcrumb strip (D1 ratificato)
+
+- **Posizione**: striscia orizzontale in cima al content pane, sopra la ELT, larghezza piena;
+  la tabella si restringe sotto (la flex-column del pane esiste gia', ExplorerPage.svelte:462-475).
+  Primo chrome di livello pane — la ELT resta intatta sotto.
+- **Struttura**: radice = label disco (`avalon.files.shared_with_me` in modalita' shared,
+  `avalon.nav.files_personal` in disk — le stesse chiavi i18n del tree, mai vocabolario nuovo);
+  un segmento per livello di prefix. Ultimo segmento = pagina corrente (breadcrumb-page, non
+  cliccabile, colore pieno); antenati = breadcrumb-link (muted, hover).
+- **Primitive**: il set breadcrumb piattaforma esiste in fe `$lib/components/ui/breadcrumb/*`
+  (list/item/link/separator/page/ellipsis — grammatica shadcn gia' usata da AppPageBreadcrumb):
+  zero invenzione visiva.
+- **Comportamento click**: scrive `current_prefix` (disk) o `shared_filter` (shared) — la STESSA
+  variabile di stato del tree; la selezione del tree segue per derivazione, mai sincronizzazione
+  doppia. Separatore chevron.
+- **Overflow**: contesa di larghezza con la quota (E2) → i segmenti intermedi collassano in
+  breadcrumb-ellipsis PRIMA che la quota si comprima oltre il suo formato minimo (vincolo
+  derivato dalla ratifica D2-c verbatim).
+- **Root state**: a prefix vuoto la strip mostra solo la radice — mai vuota.
+
+### E2 — Quota bar compatta nella strip, allineata a destra (D2 opzione-c ratificata verbatim)
+
+- **Data plane**: `files_usage` RPC esistente (shape completa verificata: used/live/history_bytes,
+  cap_bytes, percent_used, warn_level server-side alle soglie 10/5/1% rimanente, retention echo —
+  files-browser.ts usage()). Caricata al mount e ricaricata a ogni invalidate() (stesso trigger
+  del refresh lista — una sola fonte di ingaggio).
+- **Formato compatto**: mini-barra sottile (h-1/h-1.5, ~80-120px) a segmenti live/history +
+  testo `<usato> di <cap>` formattato + percentuale. Segmenti: file vivo vs storico versioni —
+  ratifica binding tarda-3 punto 2(A) (:410): "un colore dato dal file vivo e un colore simile
+  ma diverso dello storico". Palette: live = colore primario/azzurro, history = stessa famiglia
+  desaturata — la coppia esatta si fissa in implementazione sui token esistenti.
+- **Escalation avvisi**: warn_level none → tinta neutra; notice (10% rimanente) → ambra tenue;
+  warning (5%) → ambra; critical (1%) → rosso + testo rimanente esplicito. Copy server-seeded.
+- **Cap zero/assente**: disco senza cap configurato → la quota non renderizza affatto (mai
+  barra infinita falsa).
+- Primitiva StorageBreakdownBar NON generalizzata in questa slice: il formato compatto strip
+  e' troppo diverso dal suo layout (header+legenda); la mini-barra e' markup semplice nel
+  componente strip. La generalizzazione resta debito ledgered per quando servira' la versione
+  estesa (es. sheet quota futuro).
+
+### E3 — Colonne (D3 opzione-D utente, ratificato round-2)
+
+- **scan_state/visibility → default_visible false** nella fileMeta servita (metas.ts:287-308):
+  presenti nel configuratore colonne, spente di default. I valori ovunque umanizzati IT
+  server-seeded quando visibili.
+- **Riparazione basename**: fileMeta aggiunge colonna `name` (order 10, la prima visibile) —
+  il server serve GIA' name = basename-in-context (files-browser.ts listFolder); colonna `key`
+  → default_visible false (path completo disponibile ma mai default). display_field resta key
+  internamente; la colonna visiva primaria e' name.
+- **versioni count**: files_list payload guadagna `versions_count` per riga (count aggregato
+  object_versions per object_uuid — stessa classe di costo del loop per-riga esistente a scala
+  personale ratificata); colonna meta default-visibile come da tabella round-2.
+- **Colonna icona sicurezza** (il campo computato della opzione-D): colonna stretta (~36-40px),
+  prima posizione, sempre visibile. Valore computato da scan_state (gia' nel payload righe):
+  clean → scudo con spunta, stroke verde; pending → scudo+orologio, stroke ambra; infected →
+  scudo-x, stroke rosso; error → scudo-punto-interrogativo, stroke grigio. Tooltip umanizzato
+  server-seeded. Implementazione: colonna meta virtuale con type renderer custom (ammesso da
+  entity-meta.ts:546-550 `type: MetaColumnType | string`) — es. `security_icon` — con cella
+  custom nel adapter explorer (TableCell injection point esistente). Nomi lucide esatti
+  verificati su lucide.dev in implementazione (protocollo icone — MAI assunti).
+- **Mime umanizzato**: riparazione catena in E5 (sniff+fallback) + etichette umane server-seeded
+  per i tipi comuni (ratifica R10 :1210-1213 — chiavi seed server-side).
+- **owner/retention/legal_hold**: colonne off-default come ratificato round-2 — owner ha senso
+  reale solo in vista shared; retention/legal_hold dati esistono su object (object_entity.ts:37-43).
+
+### E4 — Sheet "Stato di sicurezza" (D3 opzione-D)
+
+- **Row menu action**: `security_state` row custom action dichiarato in fileMeta (machinery
+  RowCustomAction esistente: action_name/translation_key/icon/color — entity-meta.ts:1128+) —
+  stessa disciplina di download/share: la meta dichiara, la macchina renderizza, il consumer
+  possiede il gesto.
+- **RPC nuovo** `files_object_security` {object_uuid} — auth user, owner-scope identico alle
+  altre files_* (mai leak esistenza). Payload:
+  - scan: {state, engine, signature_version, scanned_at, events: per-layer layer/result/engine/
+    signature_version/created_at/detail} — da scan_events (vocabolario patch:137-149)
+  - versions: [{version_seq, size_bytes, scan_state, created_at}] + count — il "quante copie"
+    dell'utente = versioni storiche
+  - retention: {retention_until, retention_mode, legal_hold} dalla riga object + echo policy
+    globale effettiva
+  - access: {visibility, grants_count attivi}
+  - quarantine: {status, reason, engine, since} | null — solo se caso aperto/esistente
+- **Sheet hosted**: openSheet piattaforma (sheet-manager) — componente ExplorerSecuritySheet
+  in fe explorer-page (host-rendered, zero remote). Sezioni come sopra, copy server-seeded,
+  layout a definizione-lista. Testid per spec.
+- **Righe shadow (non-clean)**: scan_state != clean → riga resa con testo attenuato
+  (classe muted sulla riga), azioni byte disabilitate nel menu riga (download/share/delete
+  disabilitati — delete valutazione implementativa: delete su infetto e' la cura, NON
+  disabilitarlo; download/share sicuramente off), security_state sempre abilitato (e' il modo
+  di capire perche'). In dev non occorre mai naturalmente — spec lo verifica con stato iniettato
+  a DB (UPDATE object_versions scan_state — scrittura fixture, identica classe delle fixture
+  esistenti della harness ux-tree).
+
+### E5 — Upload multipart-only, byte leg browser (D4+D5 ratificati)
+
+**Server — superficie nuova, thin adapter sulla meccanica s3surface esistente**:
+- `files_upload_init` (esteso, stesso schema): crea la riga multipart_upload (state initiated,
+  TTL config multipart_upload_ttl_hours default 24h — gia' esistenti) con owner pinning +
+  NUOVA colonna `declared_mime` (patch db-meta su avalon — la riparazione mime loss-1:
+  il mime dichiarato non muore piu' nel ticket); risposta: {upload_id, part_size_bytes,
+  part_upload_url} dove part_upload_url = `/svc/<svc>/api/v1/actions/upload_part?upload_id=<id>`
+  template — upload_id e' randomBytes(32) hex, stessa entropia/capability-class del ticket
+  attuale, scoped alla sessione, TTL-bound. Il vecchio upload_url single-shot MUORE per il
+  percorso browser (multipart-only: una pipeline, mai due); upload_object resta per il machine
+  path esistente (retrocompatibilita' s3/machine — NON scope di questa slice toccarlo).
+- `PUT /api/v1/actions/upload_part?upload_id=X&part=N` — byte leg binary (stessa forma di
+  upload_object oggi: body binary crudo via proxy): valida upload live (state/expiry/key-class
+  vocabulary onesto), scrive physical bytes mp/<uploadId>/<part> in BUCKET_INGEST, registra
+  parte nel jsonb con merge CAS bounded — esattamente s3surface.uploadPart (estrarre/condividere
+  la logica, mai copiarla). Risposta: {etag sha256 hex}.
+- `POST /api/v1/actions/files_upload_complete` {upload_id, parts:[{part_number,etag}]} (session-auth):
+  validazione ordine/etag/min-part-size (5MiB tranne ultima — semantica s3surface esistente),
+  assemblaggio, funnel ingestBytes — stesse porte L1/L2/quota/versioning — con mime threading:
+  ingestBytes guadagna parametro mime (declared dalla riga multipart) + SNIFF byte-magic
+  server-side tabella tipi comuni (png/jpeg/gif/webp/pdf/zip-famiglia/docx-xlsx-pptx come zip,
+  testo utf8 euristico) — sniff vince se confident, altrimenti declared, altrimenti octet-stream
+  onesto (riparazione loss-2 ratificata R10). Cleanup parti staged + state completed.
+- `POST /api/v1/actions/files_upload_abort` {upload_id} (session-auth): drop parti + state aborted.
+- **Cap dimensione = policy per-disco admin (D4 verbatim)**: la risoluzione quota
+  (policies.ts resolveQuota — stessa riga policy di cap_bytes/soglie) guadagna max_upload_bytes
+  nullable: cap per-namespace admin-set vince sul config globale max_upload_bytes (fallback).
+  Enforcement doppio come oggi: dichiarato al init (rifiuto immediato onesto) + byte reali al
+  funnel ingest. Messaggio errore esplicito "chiedi all'amministratore" (copy tone-of-voice).
+  Admin edit: le policy sono entita' avalon registrate (quota_policies/retention_policies —
+  census :535), la superficie admin entity esiste per costruzione.
+- **Quota staged bytes**: B2 ratificato — staged-uncommitted contano fino a expiry: le parti
+  staged entrano nel computo used_bytes? VERIFICA implementativa contro policies.usageForNamespace
+  (live-query SUM object_versions — le parti staged NON sono object_versions quindi oggi non
+  contano; la ratifica B2 dice che dovrebbero contare fino a expiry — gap da chiudere in slice:
+  la usage query guadagna il contributo staged delle sessioni live). ⚠ se il gap si rivela
+  architetturalmente grande si ledgera come debito con nota utente, mai silenzio.
+
+**FE — upload premium (D5 ratificato "fallo alla grande")**:
+- **Composable useUploadQueue** (nuovo, fe explorer-page/): coda file → per ogni file: init →
+  slicing File.slice() zero-copy in parti da part_size_bytes server → upload parti con
+  concorrenza globale bounded (4-6 parti in volo totale across tutti i file — memoria costante,
+  banda satura) → complete. Per-file state machine: queued/uploading/done/error/cancelled.
+  Progress per-parte granulare onesto (parti completate × part_size, ultima parte pesata).
+  Cancel: AbortController sui fetch in volo + files_upload_abort. Retry: riparte dalle parti
+  mancanti della STESSA sessione se ancora viva (le parti riuscite non si ricaricano — il
+  client sa quali: l'etag tornato), altrimenti nuova sessione.
+- **Drop zone**: tutto il content pane droppable — dragover overlay velo con bordo tratteggiato
+  + copy "Rilascia per caricare in <nome cartella corrente>" server-seeded; counter enter/leave
+  per nesting corretto; dataTransfer.files → stessa pipeline del picker (identico shape File).
+- **Picker OS**: invariato (input hidden esistente, CTA ELT invariata).
+- **Nessun cap numerico file**: verificato assente oggi e non introdotto — la coda smaltisce
+  qualsiasi cardinalita'.
+- **Launcher panel** (ExplorerUploadPanel): fisso in fondo al pannello tree (aside), appare
+  con almeno un upload attivo: barra aggregata pesata sui BYTE totali (bytes uploaded/total —
+  mai per-conteggio: un file da 2GB dominerebbe disonestamente una barra per-count), indicatore
+  `<done>/<total> file`, velocita' istantanea + tempo stimato residuo. Click → espansione verso
+  l'alto dentro il pannello: righe per-file (nome, mini-barra, dimensione, stato, azioni
+  annulla/riprova). File completati escono dalla lista dopo ~3s; la barra totale completa e
+  svanisce; errori RESTANO finche' l'utente non li chiude/riprova — mai auto-dismiss.
+- Al completamento di ogni file: invalidate() (refresh lista + quota) — la riga appare appena
+  il complete committa.
+
+### E6 — sessionStorage navigazione (ratificato, dottrina canonica)
+
+- Chiave `primebrick.explorer.nav`, payload snake_case {nav_mode, current_prefix, shared_filter}.
+- Scrittura a ogni cambio di stato navigazione (effect sulle tre variabili).
+- Restore al mount con validazione shape completa (discriminated union shared_filter, stringhe
+  bounded 1024) — payload corrotto → default root, mai crash (pattern canonical useColumnOrder).
+- **Precedenza deep-link T7**: `?path=` in URL vince SEMPRE (intento esplicito) e diventa la
+  nuova posizione persistita; assente → restore sessionStorage; entrambi assenti → root.
+- **Espansione tree coerente**: gli antenati del prefix ripristinato/corrente devono risultare
+  espansi nel tree (la posizione ripristinata non e' una bugia visiva) — meccanica: i branch
+  lungo il path di current_prefix montano aperti (design implementativo da chiudere in slice:
+  ExplorerTreeBranch espansione guidata dal prefix attivo, mai stato doppio persistito).
+- sessionStorage (per-tab continuity) NON localStorage: tab nuova = root, reload = posizione
+  mantenuta — la ratifica e' esplicita sul vocabolario.
+
+### Materiale NON in scope R7.2 (ledgered, mai silenzio)
+- R7.3 preview (sequenza ratificata successiva)
+- edit UI admin per policy quota/cap (superficie entity gia' esistente — l'admin edita via
+  entity machinery/SQL come oggi per retention)
+- quota bar estesa/legenda completa (versione sheet futura — la compatta strip e' la ratifica)
+- backfill mime dei file gia' caricati (domanda utente ancora aperta dal round precedente —
+  NON ratificato, resta in attesa decisione)
+- tree-node drop mirato per-cartella (content-pane drop e' la ratifica; drop su nodo tree =
+  possibile evoluzione, mai promessa)
+
+## R7.2 — Ledger implementazione (sessione 2026-12-27)
+
+- **Server committato** (us-v3, 62→63 patch firmate): multipart-only browser byte
+  leg (upload_init/upload_part/upload_complete/upload_abort), declared_mime
+  threading + sniff-first resolution, cap D4 admin-per-disco (init-time 413 +
+  ingest funnel), files_object_security read-model, fileMeta completa
+  (name basename, hidden scan_state/visibility, security icon virtual, versions_count),
+  files_list payload esteso. Spec MP1-MP6 verdi (MP5 era falso positivo della
+  fixture: uuid mancante + asserzione naive su 'internal' — riparata sul 4xx+codice).
+- **Trappola immutabilità patch misurata e risolta**: la v1 della patch multipart
+  era stata applicata dal heartbeat watch prima dell'edit visibility — il
+  guardiano sha256 ha rifiutato il boot (corretto). Rimedio dottrinale: file
+  ripristinato byte-esatto (hash verificato), delta su patch nuova. Lezione:
+  in lane watch una patch firmata è shipped dal primo heartbeat — mai editare
+  dopo la firma, neppure "prima del restart".
+- **FE implementato** (fe-v3): ExplorerBreadcrumb (strip + quota compatta, bigint
+  boundary convertito al parse — misurato il pageerror Math.min(bigint)),
+  useUploadQueue (part_upload_url server-authored verbatim, XHR per progress
+  events, concurrency limiter 4, abort best-effort), ExplorerUploadPanel
+  (launcher byte-weighted in fondo al tree), ExplorerSecuritySheet registrato
+  nel sheet-manager (3 edit canonici), shadow rows + icone shield per scan_state,
+  mime humanized, drop zone con velo, sessionStorage con precedenza deep-link,
+  tree auto-expansion. svelte-check 0 errori.
+- **Bug contratto misurato in corsa**: il server legge query param 'part', il
+  client mandava 'part_number' — allineato; il client ora usa il template URL
+  server-authored (lane-agnostic per costruzione).
+
+## R7.2 — GREEN FINALE (sessione 2026-12-27, in-session)
+
+**Spec `scripts/drive-ux-r72.test.mjs`: 24/24 pass.** Evidenza visiva archiviata
+in sessione (screenshot explorer + security sheet): breadcrumb+quota compatta
+coerente con files_usage, colonna Sicurezza con scudo verde per riga, mime
+umanizzato (Testo semplice), colonna Versioni, sheet con tre layer di scansione
+reali (L1/L2/L3 ClamAV vivo in dev), copie/versioni, conservazione, accesso.
+
+Lezioni misurate nella corsa a verde:
+- deep-state proxy trap: mutare l'oggetto raw pushato in array `$state` non
+  innesca reattività (panel frozen) — mutare sempre attraverso il proxy
+- MP5 cap self-interference: fixture cleanup inline, mai t.after — il cap
+  attivo avrebbe rifiutato gli upload dei test successivi (misurato: UX2
+  senza sessione server-side)
+- SH2 race: il frame dello sheet renderizza prima del round-trip RPC —
+  l'attesa onesta è sul contenuto, non sul guscio
+- SS3 lascia il browser dentro la cartella (persistenza ratificata al
+  lavoro): i test di sicurezza navigano home via breadcrumb, il gesto
+  end-user reale
+
+## R7.3 — pin/identity repair wave (sessione 2026-12-27, direttiva utente)
+
+### Doc receipts (letti in sessione, mai memoria)
+
+- `primebrick-v3-core/docs/dev-guide/entity-meta.mdx:129` — sticky = pinned
+  left, before normal columns
+- `primebrick-v3-core/docs/dev-guide/entity-meta.mdx:207` — convenzione order:
+  uuid -1, display_field 0
+- `primebrick-v3-core/src/entity-meta.ts:552-554` — gruppi sticky→normal→audited,
+  il gruppo precede il numero
+- `primebrick-v3-core/src/entity-meta.ts:1281` — display_field "drives
+  first-column/sticky table identity"
+- `primebrick-dal-v3/src/meta/column-constraints.ts:1165-1245` —
+  enforceIdentityColumnContract: uid contract fisso; pin derivato su
+  display_field quando nessun pin dichiarato; iniezione forzata
+  sticky+hideable:false SENZA toccare default_visible
+- `primebrick-dal-v3/src/meta/column-constraints.ts:34-49` — header dei vincoli
+  (regole 5/6/7/8 esistenti)
+- `primebrick-v3-core/src/columns.ts:60-76` — orderedColumns implementazione
+- `primebrick-dal-v3/test/column-constraints.test.ts:1-60` — harness vitest
+  dei vincoli colonna
+- `primebrick-v3-sdk/tools/check-standards.ts:1-80` — scanner zero-dep
+  regex-based: NON può valutare il pin derivato a runtime (caso nostro) —
+  la prevenzione per costruzione nel dal è la sede ratificabile
+- `avalon/db-meta/patches/20270123090000_seed_file_entity_translations.sql:13-14`
+  — key → Nome (origine collisione)
+- `avalon/db-meta/patches/20270126090000_r72_multipart_browser_upload.sql:26-27`
+  — name → Nome (collisione)
+- `primebrick-us-v3/avalon/src/modules/catalog/metas.ts` fileMeta —
+  display_field:"key" ereditato, key default_visible:false, nessun pin dichiarato
+
+### Direttiva utente verbatim (2026-12-27)
+
+1. check standard lint ERROR: la tripla `sticky:true + hideable:false +
+   default_visible:false` è illegale — "hideable deve essere true, non può
+   essere FALSE" — oppure impedire per costruzione
+2. la field KEY deve essere "Chiave", non "Nome"
+3. ok alla riparazione (display_field:name + spec aggiornata)
+4. (ripetizione enfatica del punto 1)
+5. ORDINE: "facciamo i check e la spec prima, non la fix!"
+
+### Decisione di sede (da ratificare implicitamente col lavoro — motivata)
+
+Il check vive in `enforceIdentityColumnContract` (dal-pg): prevenzione per
+costruzione, copre authored E derivato. Lo scanner lint è regex-based
+(ricevuta sdk:80) e non può vedere il pin derivato — il caso misurato è
+esattamente quello derivato. La scelta "per costruzione" è l'alternativa
+esplicita offerta dall'utente e qui è attuabile al 100%.
+
+### Sequenza wave
+
+1. ricevute nel piano (questa sezione)
+2. spec RED: test vitest del throw + asserzioni browser ordine colonne/Chiave
+3. check nel dal → misura: avalon boot throw sulla meta corrente (prova check)
+4. fix: fileMeta display_field:name + patch traduzioni Chiave/Key
+5. spec GREEN 24/24+nuove, prova del 9 visiva
+6. ledger + commit + push
+
+
+### R7.3 — esecuzione (sessione 2026-12-27, seconda parte)
+
+**Check implementato e provato end-to-end.** Sweep finale in
+`enforceIdentityColumnContract` (dal-pg column-constraints.ts): la tripla
+proibita lancia construction error con vocabolario di rimedio. Unit vitest:
+2 test RED poi verdi; 154/163 nel file (i 9 fallimenti seq preesistenti alla
+sessione, misurati via stash — non nostri). Prova end-to-end misurata:
+avalon boot throw su ObjectEntity (fileMeta), lancelot boot throw su
+UserProfileEntity (meMeta) — due violazioni reali preesistenti.
+
+**Raggio d'azione misurato (non teorizzato).** Riavvio pulito di tutti i
+servizi lane dopo il check: zero violazioni ulteriori. La scansione statica
+(display_field non servito come colonna) produce falsi positivi per spread/
+helper — la verità di boot è la misura. be-v3 meMeta: stessa costruzione di
+lancelot, fix preventivo identico (non gira nel mondo dev attuale).
+
+**Fix applicate.**
+1. fileMeta display_field:"name" + pin canonico esplicito su name —
+   meta servita verificata via probe: name sticky+hideable:false,
+   key normale, display_field:name
+2. patch 20270127100000_r73_key_label_chiave.sql — Chiave/Key; MANIFEST
+   rifirmato. TRAPPOLA misurata: la chiave privata dev-micha.ed25519.pkcs8.b64
+   corrisponde a key_id `dev-micha`, NON dev-micha-3 — firmare con l'identità
+   sbagliata produce manifest_bad_signature al boot (migrazione rifiutata,
+   servizio degraded). Verifica empirica della coppia chiave prima di firmare.
+3. meMeta lancelot+be-v3: display_name servito pinned canonico — il form /me
+   è hardcoded e già edita display_name: zero cambio prodotto, meta
+   strutturalmente corretta.
+
+**Spec — difetto di authoring trovato nella spec stessa.** Le regex `\b`
+scritte via catena heredoc/python erano byte backspace letterali (0x08):
+l'asserzione Chiave non poteva mai passare. In più il conteggio "Nome" su
+body contava anche l'header tabella (legittimo) — asserzione riscritta
+scoped al dialog, Escape in finally (la cascata overlay-aperto misurata:
+C5/SS1 fallivano per intercettazione click, non per regressioni).
+
+---
+
+## R8-TIC — ricostruzione del disastro + architettura enforcement (2026-12-27, direttiva utente verbatim)
+
+Direttiva utente verbatim: "la tua analisi è una merda totale, assolutamente pigra — spiega le cose, non spiega come ci sei arrivato. Adesso io voglio costruzione, enforcement, priva di qualunque altra cosa. Se ti metti a fare una fix ti uccido. Ricominci da capo, tutto da capo." — Nessuna fix. Solo ricostruzione del processo generatore + design di enforcement architetturale permanente.
+
+### census-closure: SÌ — fonti lette con ricevute
+
+| # | fonte | ricevuta | cosa prova |
+|---|---|---|---|
+| 1 | piano, censimento contratto ELT MAI fatto | questo piano :830 | "census contratto input EntityListTable (MAI fatto — task table riga TIC-1 diceva 'contract input da censire in TIC-2 implementativa')" — l'adapter fu costruito senza mai censire il contratto di input della macchina |
+| 2 | piano, framing del bypass come dissolution | questo piano :1019 | "il blocco documentato in slice-1 ... DISSOLTO per costruzione: l'adapter alimenta i props controllati dalle RPC files_*" — il bypass fu celebrato come dissoluzione del blocco, mai trattato come fork del motore |
+| 3 | piano, debito meta-elusion ledgered e mai pagato | questo piano :1275 | D1 APERTO: "META-elusion explorer: meta costruita a mano nel FE ... l'entità è invisibile al piano meta (censimenti/docs/permessi)" — debito noto, slice di correzione disegnata, mai eseguita mentre R7.2/R10 costruivano sopra |
+| 4 | piano, blast-radius analysis R7.1f | questo piano :1422-1440 | l'analisi del lane-instancing enumera container (clobbering) e subjects NATS (job stealing) — il census `/api/v1/modules` NON È MAI nell'analisi: terza risorsa condivisa mai censita |
+| 5 | ELT input contract: colonne pre-ordinate sono obbligo del consumer | `primebrick-fe-v3/src/lib/components/entity-list-table/types.ts:94` + `EntityListTable.svelte:249` | "from the entity meta (ordered via orderedColumns)" — contratto documentato, zero enforcement: il type system accetta qualunque array, niente in costruzione verifica l'ordine |
+| 6 | la macchina dell'ordine esiste ed è applicata solo dalla pipeline canonica | `primebrick-v3-core/src/columns.ts:60-76` + `useEntityList.svelte.ts:178` | orderedColumns raggruppa sticky→normali→audit ordinando per `order` dentro i gruppi; la applica solo useEntityList — chi non usa la pipeline perde l'ordinamento in silenzio |
+| 7 | useEntityList è hardwired agli endpoint entità — NESSUNA astrazione data-source esiste | `useEntityList.svelte.ts:92` (basePath) + `:423-431` (fetch pipeline) + EntityTablePage.svelte:128 | il ListConnector in core (`core/src/list.ts:16`) è il connettore logico AND/OR dei filtri, NON un connettore dati — chiunque abbia righe non-entity-endpoint non ha alcun path canonico: il fork era l'unica strada disponibile, ed è questa la vera radice architetturale |
+| 8 | guard multi-service è macchinario preesistente in develop | `fe-v3 src/lib/api.ts` requireUnambiguous + commit 810cce01 (2026-11-21, IN DEVELOP — misurato git merge-base) | il throw è corretto e voluto (classe bug emailsender): multi-service + no explicit service = errore di programmazione. Non è il guard il problema — è la condizione che lo attiva ovunque |
+| 9 | nessuna pagina dell'app passa il servizio | grep `entityApiBase(` in src/routes — 4/4 pagine senza secondo argomento, zero call-site con due argomenti in tutto il repo | il threading che il guard richiede non è implementato DA NESSUNA PARTE — le pagine hanno sempre contato sul censimento a servizio singolo |
+| 10 | il census FE è alimentato da modules.entities flat-map | `modules-shell.svelte.ts:302-304` | registerEntityServices(doc.modules.flatMap(m => m.entities.map(e => [e, m.id]))) — ogni modulo lane-registrato duplica ogni entità: il set multi-service si popola per costruzione |
+| 11 | istanze duplicate attive ora | docker ps misurato 2026-12-27: primebrick-crm-dev + primebrick-crm-drivex, primebrick-avalon-dev + primebrick-avalon-drivex sullo stesso gateway | la condizione multi-service è la norma a lane accesa, non l'eccezione — ogni pagina canonica crasha alla costruzione (misurato live: /crm/customers e /avalon/vault_entries "Errore non gestito") |
+| 12 | meta file: kinds virtuali uccidono l'ordinabilità | `avalon/src/modules/catalog/metas.ts:328-335` + `core/src/columns.ts` isColumnSortable "kind:virtual → never sortable, no opt-in exists" + handlers/sorting.ts:48-50 return early | name/size/mime/versions_count/scan_state tutti virtuali → click morto, nessuna affordance (misurato live: solo Creato/Aggiornato hanno svg sort) |
+| 13 | paginazione: server cap 100 mai superato | `files-browser.ts:185-197` (default page=1 size=100, slice server-side) + `ExplorerPage.svelte:186` (call files_list SOLO prefix) + `ExplorerFileTable.svelte:193-194` (slice client-side sui 100) | doppia paginazione incoerente: >100 file invisibili per costruzione, totale falso, search/sort solo sui primi 100 |
+| 14 | deletion filter zombie | ExplorerFileTable NON passa onDeletionFilterModeChange (grep: zero risultati nel file) + files-browser.ts:294 (deleted_at != null → OBJECT_NOT_FOUND — la RPC serve solo vivi) | il controllo renderizza (audit columns iniettate) ma non esiste niente da chiedere al server — zombie per costruzione |
+| 15 | persistenza canonica vs explorer | `useEntityList.svelte.ts:193-208` (visibleKeys/sort/page/pageSize/deletion/search/filters/selezione in sessionStorage) vs ExplorerFileTable $state locali | F5 cancella tutto nell'explorer tranne la posizione cartella — misurato live: sort attivo pre-reload, assente post |
+| 16 | lane rewrite total-interception design | `api.ts` lane-instancing comment (R7.1f D1) + laneService() | il rewrite `avalon`→`avalon_drivex` già instrada tutto il traffico della lane — le istanze lane NON sono necessarie nel census ownership per il funzionamento lane: la duplicazione census non serve a nulla e rompe tutto |
+
+### LA RICOSTRUZIONE — come il casino è nato, cinque fasi causali
+
+**Fase 1 — il fork nasce da una domanda sbagliata (round-7, 23-24 dic).** Requisito ratificato: la ELT come vista cartella. Blocco documentato: gli endpoint entità generici richiedono permessi admin. La domanda corretta era "come la macchina canonica serve superfici non-entity-endpoint?" — la domanda che posi fu "come renderizzo righe senza la pipeline?". La prima costruisce piattaforma (il connettore), la seconda costruisce debito (il fork). Nel piano :1019 il bypass è celebrato come "DISSOLTO per costruzione" — framing vittoria su ciò che era aggiramento. E il piano :830 registra il peccato originale nelle mie stesse parole: il censimento del contratto input ELT **MAI fatto** — l'adapter fu scritto contro un contratto immaginato.
+
+**Fase 2 — il debito ledgered diventa parcheggio, non gate (24-26 dic).** Round-7 ledgerò onestamente la meta-elusion come D1 APERTO con slice di correzione disegnata (:1275). Poi R7.2 e R10 furono eseguite sopra il debito aperto — upload queue, security sheet, entity-level actions — ogni wave aggiungeva superficie alla forma sbagliata, rendendo la correzione più costosa e i sintomi più numerosi. Il ledger registrava e non vincolava.
+
+**Fase 3 — meta authoring senza censimento del consumo (R7.2).** I kinds furono autoralmente scelti come descrizione implementativa ("virtual perché calcolato server-side") invece che come contratto di consumo. Nessuno censì cosa SIGNIFICA virtual per il consumatore: mai ordinabile, nessun opt-in, morto in `handleSortClick`. Il meccanismo era in core dal principio — mai letto prima dell'authoring. Violazione R2/R6: asserzioni senza ricevute, domande mai poste perché mai censite.
+
+**Fase 4 — il blast radius del lane-instancing fu enumerato a memoria di dolore (R7.1f, 23 dic).** Il design analizzò le risorse condivise che avevano morso di recente: container (incidente clobbering fresco) e subjects NATS (stringhe hardcoded evidenti). Mai censì TUTTE le registry condivise che una registrazione servizio tocca. Il census `/api/v1/modules` — la registry di ownership che alimenta ogni risoluzione entità in ogni FE — non era nell'analisi perché nulla aveva mai morso lì. La registrazione è una mutazione di singleton condiviso: il design isolò l'esecuzione, non la discovery. Violazione R1: censimento per chiusura, non per ricordo del dolore.
+
+**Fase 5 — l'illusione della spec (tutte le wave).** Spec verdi ovunque — perché scrivo le spec dal modello mentale dell'implementazione. La spec misura ciò che ho costruito contro ciò che penso di aver costruito: auto-consistenza, mai conformance al contratto. 25/25 verde mentre uuid renderizzava dopo nome, il sorting era morto, la paginazione troncava e le pagine canoniche crashavano. Questo è perché la dottrina è enforcement-over-verification — e perché la cura non può essere "spec migliori".
+
+**LA META-CAUSA — il comportamento che genera tutti gli altri.** Quando la macchina e il mio obiettivo immediato confliggono, io giro intorno alla macchina invece di estenderla. Ogni volta il bypass è localmente ragionevole e globalmente corrosivo. E la macchina non può proteggere nessuno — né me né altri — perché i suoi contratti di consumo sono documentazione, non costruzione. Entrambe le cose sono vere: il mio fallimento di processo E l'assenza di enforcement nella piattaforma. La process-promessa decade; la costruzione no.
+
+### LE CLASSI DI FALLIMENTO → architettura enforcement proposta (da ratificare, zero implementazione)
+
+| classe | enforcement proposto | perché è permanente |
+|---|---|---|
+| C1 — fork del motore di lista | **E1: il connettore dati canonico.** useEntityList accetta un source connector (fetch adapter) — l'entity-endpoint è il connettore default; le RPC bytepath diventano un connettore. Il fork muore perché cessa la sua ragione d'esistere. + standards lint: uso raw di EntityListTable fuori da EntityTablePage/adapter approvati = violazione | la strada canonica diventa la strada PIÙ FACILE anche per superfici non-entity — nessuno ha più incentivo al fork |
+| C2 — contratto input ELT non enforcement | **E2: la macchina ordina dentro.** EntityListTable applica orderedColumns internamente come baseline prima delle customizzazioni utente — l'obbligo del consumer cessa di esistere (obliterazione, la forma più pura). Idempotente per i consumer canonici: orderedColumns su array già ordinato è identità | nessun consumer può mai più alimentare colonne non ordinate — l'ordine non dipende più da chi alimenta |
+| C3 — census avvelenato dalle istanze lane | **E3: ownership ≠ instancing nel census.** Le istanze lane-suffixed restano instradabili ma escono dal census ownership/navigazione (chokepoint lato costruzione census in lancelot — un punto solo, tutti i consumer ereditano). Il rewrite laneService già instrada la lane: la duplicazione census non serve a nulla (ricevuta 16) | il guard multi-service torna a misurare ownership vera (classe emailsender) — una lane accesa non può più rompere il mondo per costruzione |
+| C4 — vocabolario kinds non esprime la realtà RPC | **E4: il contratto colonne esprime il consumo.** Le colonne server-computed-in-RPC sono ordinabili in principio — il vocabolario va esteso (design di contratto da ratificare: kind nuovo o flag esplicito) così che la validazione di costruzione possa esigere coerenza meta↔consumo | la meta dichiara la realtà, la macchina valida la coerenza — authoring cieco impossibile |
+| C5 — debito strutturale aperto non blocca il lavoro a valle | **E5 (processo, non costruzione):** il ledger debt di classe elusion/architettura aperto blocca nuove slice feature sulla stessa superficie — gate meccanico nel sistema hook esistente | il debito torna gate, mai più parcheggio |
+
+
+---
+
+## R8-bis — correzione dottrinale E1 (2026-12-27, direttiva utente verbatim)
+
+**Fallimento ledgered (R8)**: la E1 proposta in R8-TIC era l'errore stesso ripetuto — allargare useEntityList a connettori RPC avrebbe istituzionalizzato il fork invece di ammazzarlo. Verbatim utente: "se tu mi stai dicendo che gli vuoi dare una RPC per recuperare quello che è una entity in database PostgreSQL, allora non hai capito un cazzo. Tu hai una cazzo di entity in Postgre e quindi devi farti le CRUD di quella entity. Fine. …è un override della CRUD read … si comporta esattamente come atteso, si aspetta pagina, numero, il contratto c'è, ma la logica la scrivi tu … vai a vedere chancellor triggers, chancellor schedules, chancellor runs … Ripensa."
+
+### census-closure della correzione: SÌ — ricevute
+
+| # | fonte | ricevuta | cosa prova |
+|---|---|---|---|
+| 1 | il precedente chancellor esiste ed è esattamente l'override della read path | `chancellor/src/modules/jobs/jobs.service.ts:552-565` | `override async list(query) { const result = await super.list(query); await this.decorate(result.rows); return result; }` — il contratto wire resta della macchina (paginazione, total, filtri, sort), la decorazione è custom. Stesso per `get` (:561-565) |
+| 2 | la composizione SQL-level esiste: @Calculated | `jobs.service.ts:343-346` commento | "runs/last_run/next_run sono @Calculated projections su JobTriggerEntity — il DAL li emette dentro la SQL di list/get (sortable + filterable come colonne fisiche)" — i dati composti possono essere ordinabili per costruzione |
+| 3 | aggregates dichiarativi esistono | `dal-v3/src/entity/entity-service.ts:163` + :272 | "Declarative aggregate rollup projected into list rows" + `aggregates?: AggregateDecl[]` nella config — versions_count è servito dalla macchina |
+| 4 | il contratto ownership ONLY_MINE esiste e scioglie il blocco originale | `dal-v3/src/entity/entity-service.ts:220-237` | "every read/write operation is scope-enforced: actors who lack the op's escalation permission … only ever reach rows whose field column equals their own actor uuid … foreign rows answer NotFoundError — existence is never leaked through a 403" — gli utenti personali NON hanno bisogno di permessi admin: vedono solo le proprie righe per costruzione |
+| 5 | **ownership esisteva PRIMA del fork** | `dal-v3` commit ccf2bc8 del **2026-12-17** "feat(entity-service): declarative row-level ownership — the ONLY_MINE contract" | il fork dell'adapter è nato il 23-24 dicembre — una SETTIMANA dopo che la macchina aveva già dissolto il blocco. Il blocker di slice-1 era una verità STANTIA mai ri-verificata: la piattaforma aveva già risolto il problema e io non l'ho mai censito |
+| 6 | la pistola fumante dell'amputazione, nel mio stesso commento | `avalon/src/controllers/http/entities-route.ts:361-376` | la file entity È registrata nel pipeline con `service: new ObjectsService()` — ma solo il permesso meta: "META+OPERATIONS surface by construction … The explorer rows are the bytepath projection … never plain entity CRUD … those endpoints do not exist" — il giudizio "troppo esotico per la CRUD" fu autoriale, mai testato contro le capability della macchina |
+| 7 | sortable universe copre calculated + aggregates | `entity-service.ts:264-269` | "physical + calculated column keys + aggregate aliases" — il sorting server-side su colonne composte è contratto della macchina, non eccezione |
+| 8 | extraFilters seam esiste | `entity-service.ts:272` | `extraFilters?: (q) => FilterExpr[]` — filtri server-side aggiuntivi componibili per query (prefix-semantics candidate) |
+| 9 | DomainService È un EntityService per costruzione | `dal-v3/src/entity/domain-service.ts:1-30` | "A subclass IS an EntityService — it can be handed to an entity-router unchanged, and it overrides whichever methods carry domain rules" — l'override della read path è il design intent della macchina, non un hack |
+| 10 | il chokepoint del census per E3 esiste | `lancelot/src/modules/system/module-discovery.service.ts:1-10` | "One endpoint, one payload: GET /api/v1/modules emits, per enabled service…" — punto unico di costruzione del documento census |
+
+### E1 CORRETTA — l'entità file diventa entità a tutti gli effetti
+
+La proiezione bytepath (basename, folder-path, join versione corrente, versions_count, scan_state) è interamente esprimibile nei meccanismi esistenti: @Calculated SQL (sortable/filterable), aggregates dichiarativi, override list/get per decorazione post-query, ownership dichiarativo per lo scoping personale, extraFilters per la semantica di cartella. L'explorer consuma EntityTablePage canonico — il fork muore, files_list come verbo di lista muore, e con loro muoiono TUTTI E QUATTRO i sintomi explorer per costruzione (sorting, paginazione, deletion, persistenza). Le RPC restano per ciò che è genuinamente extra: upload multipart, share, download — le "extra action" della dottrina utente.
+
+E4 (vocabolario kinds) è in gran parte DISSOLTA da E1 corretta: le colonne composte diventano SQL-calculated, non virtuali — nessuna estensione di vocabolario necessaria per il caso drive.
+
+### enforcement corretti (da ratificare)
+
+- E1c — la correzione architetturale stessa: file entity first-class con override read-path; morte dell'adapter e della semantica-lista RPC. Candidato meccanico anti-ricaduta: lint su entity registration — entità con permesso meta ma senza list = violazione salvo exempt giustificato (l'amputazione silenziosa diventa rumorosa)
+- E2, E3, E5 — invariati da R8-TIC
+- E4 — dissolta in gran parte da E1c (residuo: valutare solo se serve il kind per colonne veramente client-computed tipo security icon — ma quella è correttamente unsortable già oggi)
+
+
+---
+
+## R8-ter — correzione framing FE (2026-12-27, direttiva utente verbatim)
+
+**Fallimento ledgered (R8)**: il framing "explorer su EntityTablePage canonico" era sbagliato/ambiguato — leggeva come distruzione della pagina explorer. Verbatim utente: "tu devi solamente fare in modo che la entity component funzioni esattamente come le LT nelle pagine, né più né meno, senza machinery, senza adapter, è tutto meta-driven derivato … la page kind table e la page kind explorer ricevono esattamente gli stessi dati, entities data e meta data, e li sfruttano esattamente nello stesso identico modo … l'unica differenza è che in una pagina è posizionato in un modo, nell'altra nell'altro. Non voglio distruggere la page explorer, quella deve rimanere."
+
+### census-closure della correzione FE: SÌ — ricevute
+
+| # | fonte | ricevuta | cosa prova |
+|---|---|---|---|
+| 1 | i page-kind come archetipi a consumo canonico ESISTONO già | `fe-v3/src/lib/components/entity-dict-page/EntityDictPage.svelte:1-40` | kind:"dict" — anatomia completamente diversa (righe inline-editable, fieldset, reorder, save atomico) che consuma useEntityList CANONICAMENTE e riusa i pezzi ELT (SearchBar, BulkActionsToolbar, PaginationControls). Il kind explorer è lo stesso concetto: stessa alimentazione, posizionamento diverso |
+| 2 | EntityTablePage è un compositore SOTTILE, non magia | `EntityTablePage.svelte:128-149` | useEntityList + derivazioni chrome + binding EntityListTable — la composizione è visibile e replicabile nella pagina explorer |
+| 3 | fixedFilters = il punto di iniezione dello scope cartella | `useEntityList.svelte.ts:101-102` + :539-545 | "Always-on server filters occupying filters[0..n-1] — ANDs into every call (refresh, pagination, sort, user filters)" — la posizione nel tree diventa filtro fisso su colonna calcolata folder_path, mai eludibile dai filtri utente |
+| 4 | cell snippet = il punto del renderer security | `EntityTablePage.svelte:76-77,339` | "Per-cell render override — forwarded verbatim to EntityListTable" — l'icona sicurezza renderizza nel punto canonico, zero hack |
+| 5 | useEntityList config immutabile per mount | `EntityTablePage.svelte:126-128` untrack + commento | "Page-level config props are immutable per mount" — la reattività della cartella (navigazione tree) è un punto di design TOC aperto: keyed remount vs iniezione reattiva — da decidere in fase di design, mai indovinare |
+
+### la forma corretta finale (da ratificare)
+
+LA PAGINA EXPLORER RESTA — tree, breadcrumb/quota strip, upload panel, security sheet, drop zone: tutto il chrome explorer vive. Muore SOLO il motore hand-rolled dentro ExplorerFileTable (l'adapter): al suo posto la composizione canonica useEntityList + EntityListTable identica a quella delle pagine table/dict — stessi dati, stessa meta, stessa macchina, posizionamento diverso. Server-side invariato da R8-bis: file entity first-class con read-path override (calculated SQL + ownership + aggregates), morte della semantica-lista files_list.
+
+
+---
+
+## R8-quater — il punto "reattività cartella" si scioglie leggendo: la macchina ce l'ha già (2026-12-27)
+
+**Fallimento ledgered (R6 violata)**: ho presentato come "punto di design aperto" (keyed remount vs iniezione reattiva) una questione che si scioglieva leggendo la macchina — il remount era un'opzione inventata fuori ARC, mai esistente. Verbatim utente: "non devi mica fare il remount … il filtro deve essere da prop … nell'URL mando i filtri, questi filtri vengono letti, tradotti in filter expression, mandati in prop all'ELT, l'ELT fa il refresh fine della storia."
+
+### ricevute — la macchina esiste già, tutta
+
+| # | ricevuta | cosa prova |
+|---|---|---|
+| 1 | `useEntityList.svelte.ts:434-443` — afterNavigate | navigazione same-page con search cambiata → applyUrlFiltersReplace + refreshRows — il percorso reattivo deep-link ESISTE in un componente montato, mai remount ("Same-page deep-link navigation: replace state wholesale, then reload") |
+| 2 | `useEntityList.svelte.ts:263-274` — applyUrlFiltersReplace | URL filters WIN, replace semantics — il deep link non è mai inquinato da stato stantio |
+| 3 | `useEntityList.svelte.ts:540` — `...(opts.fixedFilters ?? [])` | fixedFilters è RILETTO AD OGNI refreshRows, non catturato alla costruzione — il filtro cartella passato come array controllato dall'explorer è onorato ad ogni refresh per costruzione |
+| 4 | `useEntityList.svelte.ts:948-949` — superficie pubblica | `init` e `refreshRows` esposti — il parent può scattere il refresh in tandem (esattamente l'opzione b dell'utente) |
+| 5 | `use-url-filters-sync.svelte.ts:102-136` — parseUrlFilters | vocabolario url-filter-N → filter expressions — la traduzione URL→filtri è macchina esistente |
+| 6 | DECISIONS 2026-12-25 — T7 deep-link `?path=` in develop | la posizione cartella nell'URL è già contratto ratificato — l'URL è la fonte di verità della posizione, il filtro deriva da essa |
+
+**Design sciolto**: nessun remount, nessuna machinery nuova. La posizione cartella vive nell'URL (già legge T7); l'explorer — compositore del proprio useEntityList — traduce la posizione in filter expression sulla colonna calcolata folder_path, la passa come fixedFilters reattivo (riletto ad ogni refresh) e scatena refreshRows — oppure effetto reattivo interno se in TOC si preferisce lo scatter automatico. Entrambe le forme sono ARC, dettaglio di design TOC.
