@@ -337,3 +337,49 @@ MAI implementare senza proposta ratificata.
   per design finche' il checkout non e' sgombro: e' la precondizione, non un bug
 - Rischio 7: node_modules windows-shaped nelle lane — serve shadow linux volume come da
   dottrina os-dependent gia' ratificata (docker-images.mdx)
+
+## RETRAzione MAPPA RISCHI (2026-12-27) — R1/R5 violata, verifica contro i piani eseguita
+
+L'utente ha cestinato la mappa rischi: 4 punti su 7 erano problemi GIA' RISOLTI nei piani
+che non avevo letto. Verdetto corretto con ricevute — il ledger registra il fallimento (R8):
+
+**PUNTO 1 (db condiviso) — RITIRATO.** Utente: le patch sono verticali per-brick, empiriche,
+additive; conflitto impossibile per costruzione. Non e' un tema.
+
+**PUNTO 2 (routing lane) — RITIRATO, risolto dal 2026-12-19 e PROVATO:**
+- instance-pin design ratificato OPZ 2+3 fuse (arch-dynamic-port-fabric.md:449-504)
+- NATS: SDK auto-monta shadow-subscription pin.<instance>.<subject> per OGNI handler (:476-480)
+- HTTP: proxy onora x-pb-instance-pin, match esatto su instance_id, 502 PIN_INSTANCE_UNAVAILABLE
+  esplicito mai fallback silenzioso (be-v3 proxy-service.ts:249-268, commit 0265943)
+- envelope job: campo pin nella JobForwardEnvelope, S2 VERDE (:974)
+- PROVA END-USER: spec e2e pin-via-proxy GREEN 2/2 run indipendenti — login reale,
+  cammino browser→vite→BE→istanza, unpinned∈herd, pin-lane==lane ESATTO (:63)
+- S1 pin COMPLETO sui tre piani: NATS ✓ direct-HTTP ✓ proxy-utente ✓
+
+**PUNTO 3 (dedup registry) — RITIRATO:** unique (code,base_url) + colonna instance_id
+(registry entity be-v3, :529) — ri-registrazione identica = stessa riga; porte diverse =
+righe diverse VOLUTE per load balancing herd. Il disegno e' corretto per costruzione.
+
+**PUNTO 4 (build lenta) — RITIRATO, misurato e il risultato e' INVERSO:**
+- recreate-to-serving DEV shape (ephemeral --rm + dev-watch + virtiofs): 34-47s
+  (compliance plan :211 — chancellor 36,7s / herald 47,3s / kay 34,1s)
+- stop/start PERSISTENTE: ~1,5s totale; production-shape boot ~1,2-1,3s stop-to-serving
+  (compliance :213, :506 — target 5s coperto con margine 4x)
+- LEZIONE CHIAVE ledgered: "il costo e' nel MODELLO recreate+dev-watch+virtiofs, non nella
+  dormienza" — la forma production (immagini pinnate) e' piu' VELOCE della dev shape attuale.
+  La direzione UAT production-shape ratificata e' anche la vittoria di performance.
+
+**PUNTO 5 (waker) — CORRETTO:** il design esiste ed e' ratificato in arch-service-tiering
+Parte G: waker infra transversale ~15MiB, UNICO holder docker.sock, ACL enforcement lui
+stesso, adapter cloudrun/containerapps/k8s/noop, target per container hardcoded/LABELED
+(feature-field-security-fle.md:1780). KMS scale-to-zero = ADOZIONE MAI IMPLEMENTATA
+(fle:213 — manca self-shutdown idle in kms/src + entry allowlist + wake trigger). Debito
+noto e documentato, non scoperta mia.
+
+**PUNTI 6-7 — NON ERANO RISCHI:** il rifiuto forte del checkout sporco e' la feature
+disegnata, non un incidente; lo shadow linux-native node_modules e' dottrina ratificata
+2026-12-21 (docker-images.mdx) — applicazione a lane e' compito del design, non rischio.
+
+**DOMANDA APERTA UTENTE (da rispondere in chat):** il lifecycle delle immagini UAT —
+l'immagine si builda una volta sola? cosa e' cache, cosa e' clone, quando si rebuilda?
+pnpm deploy e' la via giusta o la via di fuga? Verifica nel design TOC.
