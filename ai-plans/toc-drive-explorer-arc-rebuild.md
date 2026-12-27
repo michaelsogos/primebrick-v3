@@ -1,0 +1,636 @@
+# RICOSTRUZIONE ARC EXPLORER — inventario pre-TOC vincolante (non un piano: la lista precisa delle modifiche)
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole document — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, not "still running".
+6. TIC verifies everything verifiable BEFORE execution. Writing "verify in
+   TOC" is a protocol violation — EXCEPTION marcata: dove questo documento
+   dichiara esplicitamente "pin di linea esatto in apertura di slice", quel
+   pin è la prima azione della slice, con ricevuta scritta qui prima dell'edit.
+7. Before closing: write verdict + ledger + next step into the document.
+8. Prova del 9: every state claim carries file:line.
+9. Non-vacuity: every prova del 9 carries evidence the problem existed BEFORE.
+10. Stop-gate mechanical: implementation edit without pre-existing RED spec /
+    spec never executed GREEN in-session / missing commit / document not
+    updated — each BLOCKS the turn's closure.
+11. **DOTTRINA AGGIUNTA RATIFICATA DALL'UTENTE 2026-12-27 (verbatim: "Coinvolgimi
+    sempre. Ogni qualsiasi anomalia, drift o decisione devi coinvolgere me")**:
+    qualunque deriva da questo inventario — una riga che non sta dove il
+    documento dice, una scelta non prevista, un meccanismo che non si comporta
+    come censito, una decisione microscopica non già scritta qui — STOP
+    immediato e coinvolgimento utente IN CHAT prima di qualunque edit.
+    Mai "aggiustare in autonomia perché piccolo". Il documento si emenda
+    per iscritto, poi si esegue.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| <fill in> | | |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| | | | | |
+
+> Documento pre-TOC generato su ordine utente 2026-12-27 dopo il fallimento
+> della sessione R7-R8 (ledger completo in feature-drive-file-explorer.md
+> R8-TIC/R8-bis/R8-ter/R8-quater). NON è un piano di esplorazione: è la lista
+> discreta e dettagliata delle parti di codice da toccare, con giustificazione
+> per ciascuna. L'esecuzione NON inizia finché l'utente non ratifica il
+> contenuto in chat.
+
+## Status: ⚪ TODO — in attesa di ratifica utente — Plan date: 2026-12-27
+
+| # | Task | Status | When | Notes |
+|---|------|--------|------|-------|
+| 0 | Ratifica utente del documento (in chat, sezione per sezione) | ⏳ not done | — | gate di ingresso |
+| 1 | Slice E3 — separazione census ownership/instancing (il mondo dev è rotto ORA) | ⏳ not done | — | §5.E3 |
+| 2 | Slice E2 — orderedColumns dentro la macchina | ⏳ not done | — | §5.E2 |
+| 3 | Slice S — server read-path file entity first-class | ⏳ not done | — | §2 |
+| 4 | Slice F — composizione canonica FE explorer | ⏳ not done | — | §3 |
+| 5 | Slice W — write path (decisioni D-C) + morte RPC lista/delete | ⏳ not done | — | §4 |
+| 6 | Slice E5 — gate debito strutturale | ⏳ not done | — | §5.E5 |
+
+---
+
+# §0 — Perché questo documento esiste, in tre righe
+
+Il fork explorer è nato perché ho scritto un motore di lista parallelo invece di
+servire l'entità file attraverso il contratto CRUD canonico con override della
+read path — e la macchina aveva già TUTTO ciò che serviva (ownership dal
+2026-12-17, @Calculated, aggregates, il precedente chancellor), mai censito.
+Ogni sintomo misurato dall'utente (uuid dopo nome, sorting morto, paginazione
+finta, filtro eliminati zombie, F5 che perde tutto, pagine canoniche morte a
+lane accesa) è un pezzo del contratto canonico che il fork non implementa.
+Questo documento è la demolizione controllata del fork e la ricostruzione
+dentro la macchina — riga per riga, prima di toccare qualsiasi cosa.
+
+---
+
+# §1 — LA FORMA TARGET IN SINTESI (riferimento per tutte le sezioni)
+
+- L'entità `file` in avalon diventa un'entità a tutti gli effetti: endpoint
+  list/get/delete/restore/update registrati, contratto wire canonico (page,
+  page_size, total, sort, filtri, deleted_records), logica read customizzata
+  nell'override — il precedente chancellor (jobs.service.ts:552-565).
+- La proiezione bytepath diventa SQL: colonne @Calculated su ObjectEntity
+  (precedente job_schedule_entity.ts:75-80) — ordinabili e filtrabili per
+  contratto macchina (entity-service.ts:264-269).
+- La pagina explorer RESTA com'è (tree, breadcrumb, upload panel, sheet) —
+  dentro, la composizione canonica useEntityList + EntityListTable identica
+  alle pagine table/dict (precedente EntityDictPage.svelte:1-40).
+- Muoiono: ExplorerFileTable (il motore hand-rolled), la semantica-lista di
+  files_list, i delete RPC entity_op. Restano RPC le vere extra action:
+  upload multipart, download, share, mkdir, tree, quota.
+
+---
+
+# §2 — INVENTARIO SERVER (avalon — nel dal non si tocca nulla: la macchina esiste già)
+
+## S1 — ObjectEntity: sei colonne @Calculated nuove
+
+**File**: `primebrick-us-v3/avalon/src/domain/entities/object_entity.ts` — in coda alla classe, dopo `metadata` (oggi l'ultima colonna, ~linea 55).
+
+**Cosa si aggiunge** — sintassi misurata sul precedente `chancellor/src/domain/entities/job_schedule_entity.ts:75-80` (SQL con placeholder `{self}` per l'alias tabella) e :113-122 (subquery correlata su altra tabella):
+
+```typescript
+@Calculated(
+  `substring({self}.key from '[^/]+$')`,
+  { pgType: "text", nullable: true },
+)
+name?: string;
+
+@Calculated(
+  `COALESCE(substring({self}.key from '^.*/'), '')`,
+  { pgType: "text", nullable: false },
+)
+folder_path?: string;
+
+@Calculated(
+  `(SELECT v.size_bytes FROM avalon.object_versions v WHERE v.uuid = {self}.current_version_uuid)`,
+  { pgType: "bigint", nullable: true },
+)
+size_bytes?: bigint;
+
+@Calculated(
+  `(SELECT v.mime FROM avalon.object_versions v WHERE v.uuid = {self}.current_version_uuid)`,
+  { pgType: "text", nullable: true },
+)
+mime?: string;
+
+@Calculated(
+  `(SELECT v.scan_state FROM avalon.object_versions v WHERE v.uuid = {self}.current_version_uuid)`,
+  { pgType: "text", nullable: true },
+)
+scan_state?: string;
+
+@Calculated(
+  `(SELECT count(*)::int FROM avalon.object_versions v WHERE v.object_uuid = {self}.uuid AND v.deleted_at IS NULL)`,
+  { pgType: "int", nullable: false },
+)
+versions_count?: number;
+```
+
+**Perché**: oggi quei valori sono composti in JS da `listFolder` (files-browser.ts:172-240) con carico intero del namespace in memoria più una query per riga — il codice stesso lo ammette: "Ledgered: at scale this becomes a SQL distinct-prefix query" (files-browser.ts:136-140). Come colonne @Calculated il DAL le emette dentro la SQL di list/get e sono **ordinabili e filtrabili come colonne fisiche** — contratto macchina testuale in entity-service.ts:264-269 ("physical + calculated column keys + aggregate aliases"). È la risposta ARC alla domanda "l'entità non ha tutto in una tabella": non un connettore, non una RPC — la composizione dentro la read path SQL.
+
+**Quale errore chiude**: il sorting morto su Nome/Dimensione/Tipo/Versioni (dichiarate kind:virtual → mai ordinabili → click morto in handlers/sorting.ts:48-50) e la paginazione finta (slice JS su payload unico) — entrambi muoiono per costruzione perché ordinamento e pagina avvengono in SQL.
+
+**Nota di coerenza**: le colonne calcolate esistono sull'entità fisica ObjectEntity — anche l'entità admin `object` le eredita nello shape, ma objectMeta non le dichiara → non appaiono nella superficie admin. Additivo, zero rottura. Le SQL exact (regex POSIX `substring … from`) sono la prima verifica di slice contro PG reale — il dialetto si conferma con una query viva prima dell'edit, mai a memoria.
+
+**Pin di linea esatto in apertura slice** (la classe è corta, ma il punto di inserimento va confermato a file aperto prima dell'edit — dottrina §0.6).
+
+## S2 — fileMeta: l'authoring corretto
+
+**File**: `primebrick-us-v3/avalon/src/modules/catalog/metas.ts:308-358` (blocco `fileMeta`).
+
+**Cosa cambia, colonna per colonna**:
+- `name` (:335): rimosso `kind:"virtual"` — diventa colonna reale (calculated). sticky/hideable:false/order 10 invariati — l'identità pinned ratificata R7.3 resta.
+- `size_bytes` (:336), `mime` (:337), `versions_count` (:338), `scan_state` (:344): rimosso `kind:"virtual"` — reali (calculated).
+- `security` (:334): INVARIATA — resta `kind:"virtual", sortable:false`: è l'UNICA colonna genuinamente calcolata client-side (deriva da scan_state) e il virtual qui è semantica corretta, non errore.
+- AGGIUNTA: `folder_path` — `type:"text", hidden:true` — non è una colonna per l'utente, è il bersaglio del filtro cartella (deve esistere nella meta perché la filter allowlist deriva dalle colonne — entity-service.ts:252-257).
+- `key`, `visibility`, audit, owner/retention/legal_hold: invariate.
+
+**Perché**: la meta dichiara la realtà del consumo, non dell'implementazione. Il kind virtual era la descrizione di come componevo i valori (in JS) — non di cosa le colonne sono per il consumatore. Con la composizione in SQL le colonne sono fisico-equivalenti e la meta lo dice.
+
+## S3 — FilesService: la read/write path override
+
+**File nuovo**: `primebrick-us-v3/avalon/src/modules/catalog/files.service.ts` (o evoluzione di ObjectsService — naming secondario, la forma è quella che conta). Precedenti di forma: `chancellor/src/modules/jobs/jobs.service.ts:552-565` (override list/get con decorate) e `primebrick-dal-v3/src/entity/domain-service.ts:1-30` — testuale: "A subclass IS an EntityService — it can be handed to an entity-router unchanged, and it overrides whichever methods carry domain rules".
+
+**Cosa contiene** (scheletro — la struttura esatta del merge filtri si pinna leggendo il tipo EntityListQuery in apertura slice, mai indovinata):
+
+```typescript
+export class FilesService extends DomainService<ObjectEntity & Record<string, unknown>> {
+  constructor() {
+    super({
+      entity: ObjectEntity,
+      actor: entityActor,
+      list: { meta: fileMeta, defaultSort: { key: "updated_at", dir: "desc" } },
+    });
+  }
+
+  /** Lo scope del caller: il SUO namespace personale, JIT-provisioned.
+   *  Logica di files-browser.ts:91-126 (ensurePersonalNamespace) estratta
+   *  in modulo condiviso — mai duplicata. */
+  private async scopedNamespaceUuid(): Promise<string> { /* … */ }
+
+  /** La composizione dello scope: namespace + esclusione marker cartella.
+   *  I marker (`<cartella>/.folder`, files-browser.ts:249-265) non sono
+   *  file — non devono mai apparire in nessuna lista/get per costruzione. */
+  private scopeFilters(nsUuid: string): FilterExpr[] {
+    return [
+      Filter.fieldValue(field(ObjectEntity, "namespace_uuid"), "=", nsUuid),
+      Filter.fieldValue(field(ObjectEntity, "key"), "NOT LIKE", "%/.folder"),
+    ];
+  }
+
+  override async list(query) {
+    const ns = await this.scopedNamespaceUuid();
+    return super.list(/* query + scopeFilters(ns) composti AND fuori dal bundle client */);
+  }
+  // override analoghi: get, e — nella misura ratificata dalla decisione
+  // D-C (§4) — delete/restore/update, stessa iniezione di scope.
+}
+```
+
+**Perché questa forma e non il declarative ownership**: il contratto ownership del DAL (entity-service.ts:220-237) vincola `colonna owner = actor uuid`. La semantica del drive personale è diversa — censita in files-browser.ts:136-141: "Namespace-scoped, never owner-scoped (S-GRANTS): the namespace owner carries implicit full rights over the whole disk, so rows written here by grantees are equally part of the owner's tree". Lo scope corretto è `namespace_uuid = (il namespace personale del chiamante)` — valore risolto a runtime per-attore, con JIT-provisioning: non esprimibile in una config dichiarativa statica, esprimibile esattamente nell'override — che è ciò che l'utente ha ratificato: "la logica la scrivi tu".
+
+**Conseguenza permessi**: l'endpoint registra `AUTHENTICATED_USER` — ogni utente autenticato ha un disco personale, il vincolo dati vive nel servizio, mai nel permesso — la stessa forma già scritta nella registrazione attuale per meta (entities-route.ts:374) e nella dottrina della superficie RPC (files-actions-route.ts:3-9: "every authenticated person owns a personal space, the owner-scoping enforcement lives inside the service — never trust a caller-supplied identity, never leak existence").
+
+**Punto di verifica obbligato in slice**: come l'actor uuid arriva al servizio nel contesto endpoint — la catena ALS/sessione (il config `actor`/`permissions` supplier, entity-service.ts:210-219) va letta e citata prima dell'edit. Mai indovinata.
+
+## S4 — entities-route.ts: la registrazione corretta
+
+**File**: `primebrick-us-v3/avalon/src/controllers/http/entities-route.ts:362-376` (blocco `file`).
+
+**Stato attuale** (testuale :368-373): "META+OPERATIONS surface by construction: only the meta endpoint registers … those endpoints do not exist" — l'amputazione autoriale, nata dal giudizio mai verificato "never plain entity CRUD".
+
+**Stato target**:
+
+```typescript
+{
+  entityName: "file",
+  spec: { tag: "files", label: "file" },
+  service: new FilesService() as unknown as EntityServiceLike,
+  meta: fileMeta,
+  schemas: { createBody: entityBody, updateBody: entityBody },
+  permissions: {
+    meta: [Permission.AUTHENTICATED_USER],
+    list: [Permission.AUTHENTICATED_USER],
+    get: [Permission.AUTHENTICATED_USER],
+    delete: [Permission.AUTHENTICATED_USER],
+    restore: [Permission.AUTHENTICATED_USER],
+    update: [Permission.AUTHENTICATED_USER],
+    bulkDelete: [Permission.AUTHENTICATED_USER],
+    bulkRestore: [Permission.AUTHENTICATED_USER],
+    // NO create — la nascita di un file è l'upload multipart (extra action);
+    // un oggetto creato nudo sarebbe un file fantasma senza byte.
+    // Forma update/delete definitiva vincolata alla decisione D-C (§4).
+  },
+},
+```
+
+**Perché**: la forma a permessi completi è quella di ogni entità admin (precedente testuale nella stessa pagina di registrazione, object :147-158). La differenza è la CLASSE di permesso: AUTHENTICATED_USER invece di AVALON_OBJECT_* — il file è l'entità dell'utente finale, lo scope dati è nel servizio.
+
+## S5 — files-browser.ts: cosa muore, cosa resta, cosa si sposta
+
+**Muore**:
+- `listFolder` (:172-240) — interamente. La sua semantica (livello esatto, join versione, conteggio versioni) è sostituita dalle colonne calcolate + filtro folder_path — meglio: in SQL, paginata, ordinabile.
+- la route `files_list` (files-actions-route.ts:123-140) — unico consumer misurato: ExplorerPage.svelte:186 (perimetro: grep `files_list` su tutto fe-v3/src — un solo file).
+
+**Resta** (RPC legittime — extra action, mai liste):
+- `files_tree` (:88) — decisione D-A §4 con analisi.
+- `files_upload_init/complete/abort` (:164-206) — nascita file: extra action per definizione (multipart, scan gates, ticket).
+- `files_download_init`, `files_versions`, `files_download_version`, `files_object_security` — extra action su byte e stato.
+- `files_create_folder` (:141) — mkdir crea il marker: extra action (creare una cartella non è creare un file).
+- `files_grant/revoke/grants/shared_with_me/share_link_create` — il dominio condivisione: extra action genuine.
+- `files_usage` (:106) — quota: aggregazione super-partes, RPC legittima.
+
+**Si sposta**: `ensurePersonalNamespace` (:91-126) → modulo condiviso consumato sia da files-browser sia da FilesService.
+
+**Si riscrive dentro** (slice separata e differibile, NON nel cammino critico): `tree` (:142-170) — stessa route, implementazione da load-all-in-memory a query SQL distinte — il commento :136-140 lo ledgered già come debito. La correttezza attuale a scala personale è ratificata, quindi la riscrittura non blocca niente.
+
+## S6 — morte dei delete RPC entity_op
+
+**File**: `primebrick-us-v3/avalon/src/controllers/http/files-actions-route.ts:269-345` — `files_delete/:uuid`, `files_delete` (alias compat), `files_delete_bulk`. Con il delete CRUD esposto, la macchina dispatcha delete.single/delete.bulk attraverso l'endpoint entità — i tre route RPC muoiono, la logica di scope si sposta nell'override delete di FilesService (S3). La toolbar ELT riceve i bulk-delete standard dalla macchina, gratis.
+
+---
+
+# §3 — INVENTARIO FRONTEND (fe-v3)
+
+## F1 — ExplorerPage.svelte: la composizione canonica
+
+**File**: `primebrick-fe-v3/src/lib/components/explorer-page/ExplorerPage.svelte` (699 linee oggi).
+
+**Cosa muore dentro**:
+- il fetch files_list (:186) e tutto lo stato hand-rolled che lo serve (rows, sorting client, paginazione client);
+- il tipo Row hand-rolled (:44-60).
+
+**Cosa si costruisce** — la stessa composizione di EntityTablePage (:128-149), misurata:
+
+```typescript
+const list = useEntityList<FileRow>({
+  basePath: entityApiBase('file', service),   // la porta entità lane-aware
+  storageKeyPrefix: 'explorer-file',
+  fixedFilters: folderFilters,                 // array reattivo — vedi F3
+  t: $t,
+});
+onMount(() => { void list.init(); });
+```
+
+e nel markup `<EntityListTable>` legato esattamente come EntityTablePage lo lega (rows/meta/total/page/pageSize/sortKey/sortDir + handler onSortChange/onPageChange/… — il binding completo si copia dalla composizione canonica, pin di linea in apertura slice).
+
+**Cosa NON si tocca**: tree, breadcrumb, quota strip, upload panel, drop zone, sheet sicurezza, ShareDialog, il deep-link `?path=` (:73-82 — ratificato T7, resta la fonte di verità della posizione).
+
+## F2 — ExplorerFileTable.svelte: morte del file
+
+**File**: `primebrick-fe-v3/src/lib/components/explorer-page/ExplorerFileTable.svelte` — 333 linee, cancellato interamente. Inventario del contenuto e destino di ogni parte:
+- header doctrine (:3-11) — il documento del fallimento, muore col file;
+- pass-through colonne crude (:97) — la causa dell'ordine uuid sbagliato — muore: la macchina ordina dentro (E2) e il pipeline canonico applica orderedColumns (useEntityList.svelte.ts:178);
+- search/sort/paginazione client (:174-201) — muore: server-side per costruzione;
+- hack index-zip shadow rows (:219-228) — muore; sostituito dalla decisione D-B (§4);
+- snippet cell sicurezza/mime (:292-330) — **salvato**: si sposta tale quale nella composizione di ExplorerPage — il meccanismo (prop cell, EntityTablePage.svelte:76-77+339) è già canonico e il contenuto del renderer era già giusto.
+
+## F3 — il filtro cartella reattivo (nessun remount, macchina esistente)
+
+**Meccanica ratificata in chat 2026-12-27 con ricevute**:
+- `fixedFilters` è riletto ad ogni `refreshRows` (useEntityList.svelte.ts:540 — spread dentro la composizione scope, mai catturato al mount);
+- `refreshRows` è superficie pubblica del composable (:948-949);
+- la navigazione same-page con search cambiata applica i filtri URL e ricarica (:434-443).
+
+**Forma di implementazione** (pin di dettaglio in apertura slice): l'explorer possiede un array `folderFilters` reattivo contenente il filtro `{field:"folder_path", op:"=", value: currentPrefix}`; lo passa come fixedFilters; al cambio cartella (tree click, breadcrumb, deep-link): aggiorna il contenuto dell'array e chiama `list.refreshRows()` in tandem — il reset a pagina 1 si pinna contro la superficie esposta (onPageChange o clampPage). NESSUN remount del componente, nessuna modifica di macchina necessaria per la v1; se la forma tandem risultasse sporca in implementazione, la variante effetto-reattivo dentro la composizione è una micro-estensione del composable — decisione da portare all'utente se emerge, mai scelta in autonomia (dottrina §0.11).
+
+## F4 — deep-link e posizione: il contratto spiegato
+
+La posizione cartella vive nell'URL (`?path=`) per il contratto T7 ratificato 2026-12-24 (DECISIONS 2026-12-25: "il contratto deep-link explorer ?path= + drill file-ref ELT è in develop"): un link esterno — il drill-down dal generation-log di compliance o qualunque pagina madre — può atterrare nell'explorer esattamente su un file/cartella. Il tree scrive, la pagina legge, il filtro deriva. Una sola fonte di verità, zero stato parallelo — e i deep-link continuano a funzionare identici dopo la ricostruzione perché il meccanismo non cambia.
+
+## F5 — il renderer sicurezza (cell snippet)
+
+Il contenuto di ExplorerFileTable:292-320 (shield colorato per scan_state + mime umanizzato) si sposta nella snippet `cell` della composizione. La colonna `security` resta virtual+unsortable — correttamente, perché è l'unica genuinamente client-side. scan_state diventa colonna SQL reale: la sintesi visiva deriva da un dato vero, filtrabile e ordinabile.
+
+## F6 — azioni custom riga ed entità
+
+- Row custom actions (download/share/security_state/versions) → `customActionHandlers` — prop canonica (EntityTablePage.svelte:103-117 la dichiara; il wiring si copia dalla composizione canonica).
+- Entity-level (upload/nuova cartella) → il canale entity-level custom actions costruito in R10 resta — era già macchina condivisa.
+- Bulk delete/restore → macchina canonica gratis, appena le permission esistono (S4).
+
+---
+
+# §4 — PUNTI DECISIONE PER L'UTENTE (analisi + raccomandazione, mai indovinati)
+
+## D-A — files_tree resta RPC o no?
+
+**Analisi**: il tree non è una lista di entità — è metadato di navigazione derivato (segmenti distinti + has_subfolders). La dottrina utente: "le RPC sono extra action o cose molto particolari super-partes" — il tree è esattamente particolare e super-partes. Inoltre il tree attraversa LIVELLI multipli (servono i prefissi distinti del sottoalbero), semantica che il contratto list entità non ha.
+**Raccomandazione**: RESTA RPC. La sua implementazione interna passa a SQL in slice differita.
+**Se no**: modellare i prefissi come colonna aggregata — forzatura senza consumatore.
+
+## D-B — righe shadow (file non-clean semi-trasparenti)
+
+**Censito**: EntityListTable NON ha alcun punto di iniezione row-class (perimetro: grep row_class/rowClass/row-class su tutto entity-list-table/ — zero risultati). L'hack index-zip (:219-228) muore col file.
+**Opzioni**: (i) micro-estensione canonica di macchina — prop `rowClass?: (row) => string` applicata sul `<tr>`, utile a OGNI consumer futuro (righe disabilitate, righe in errore, righe evidenziate — classe generale); (ii) si butta il trattamento shadow.
+**Raccomandazione**: (i) — estensione piccola nel punto giusto, chiude una classe e non un caso.
+
+## D-C — la forma del write path
+
+**Analisi**:
+- delete/restore: la semantica bytepath attuale è soft-delete dell'oggetto (files-actions-route.ts:324 — "Owner-scoped soft delete applied per object") — IDENTICA alla semantica CRUD della macchina. Esporli via CRUD è la forma ARC; l'override inietta solo lo scope.
+- update (rinomina/sposta = mutazione di key): CRUD update con hook beforeUpdate che valida le regole bytepath (assertValidSegment/assertValidPrefix, files-browser.ts:37-51). Alternativa: RPC rename/move custom. La forma CRUD+hook è più ARC (l'entità resta cruda); la validazione vive nel punto canonico (hooks in EntityServiceConfig, entity-service.ts:278-289).
+- create: MAI esposto — un file senza byte è un fantasma. La nascita è upload multipart (extra action). Precedente di forma: vault_entry (entities-route.ts:352-357) non espone create/update/delete perché la nascita è governata dall'azione — la piattaforma conosce già entità con write path parziale.
+- delete cartella (ricorsivo) e rinomina cartella (riscrittura prefissi in bulk): NON operazioni su singola riga — restano/diventano extra action RPC legittime (particolari, super-partes).
+**Raccomandazione**: delete/restore/update CRUD con scope+hook, create mai esposto, operazioni-cartella RPC.
+
+## D-D — versions_count: @Calculated o AggregateDecl?
+
+**Analisi**: la macchina offre entrambe (aggregates: entity-service.ts:163-179 — join+GROUP BY; @Calculated: subquery correlata — precedente chancellor job_schedule_entity.ts:113-122). L'aggregate complica la query base per TUTTE le liste; la subquery correlata è puntuale, è il precedente in produzione, e conta solo versioni non eliminate in una riga di SQL.
+**Raccomandazione**: @Calculated (come scritto in S1).
+
+## D-E — l'entità admin `object`
+
+Nessun cambiamento di superficie: resta la vista storage-admin con objectMeta e permessi AVALON_OBJECT_* (entities-route.ts:141-159). Le colonne calcolate nuove esistono nello shape fisico ma objectMeta non le dichiara — invisibili lì. Zero impatto.
+
+---
+
+# §5 — ENFORCEMENT (inventario separato dalle slice explorer)
+
+## E3 — separazione census ownership/instancing — URGENTE (il mondo dev è rotto ORA)
+
+**Il difetto misurato**: istanze lane (crm-drivex, avalon-drivex…) registrate sullo stesso gateway → ogni entità duplicata in /api/v1/modules → il guard requireUnambiguous (api.ts, in develop dal 2026-11-21, NON mio) lancia → TUTTE le pagine entità canoniche morte a lane accesa. Misurato live: /crm/customers e /avalon/vault_entries crashano in costruzione.
+**Chokepoint**: `primebrick-us-v3/lancelot/src/modules/system/module-discovery.service.ts` — punto unico di costruzione del documento census.
+**Fatto chiave che rende la cura sicura**: il traffico lane è già instradato dal rewrite laneService in api.ts — la duplicazione nel census non serve a nulla, nemmeno alla lane stessa.
+**Nodo di design da chiudere in apertura slice con coinvolgimento utente**: come un'istanza lane si distingue — serve un marker nel payload di registrazione servizio (lane flag dichiarato dal registrante) oppure la convenzione di nome. Il marker esplicito è la forma ARC; la convenzione di nome è fragile. TIC di slice con ricevute su service.register prima di qualunque edit.
+**Spec RED end-user**: a lane accesa, /crm/customers e /avalon/vault_entries renderizzano la tabella (oggi: crash di costruzione misurato); il guard multi-service continua a lanciare per ownership vera duplicata (la classe emailsender per cui fu scritto).
+
+## E2 — orderedColumns dentro la macchina
+
+**Il difetto**: il contratto "colonne pre-ordinate" è un commento (entity-list-table/types.ts:94) con zero enforcement; chi alimenta crudo produce ordine sbagliato — misurato in sessione pulita: CAMPI FISSATI mostra Nome prima di UUID.
+**La modifica**: EntityListTable applica `orderedColumns` (primebrick-v3-core/src/columns.ts:60) come baseline all'intake delle colonne, prima delle personalizzazioni utente. Idempotente per chi già ordina — zero rottura sulle pagine esistenti.
+**Pin di linea**: l'intake delle colonne in EntityListTable.svelte — pin esatto in apertura slice con ricevuta.
+**Spec RED**: uuid è la prima colonna fissata in qualunque tabella — misurato sul DOM del picker, non sulla meta.
+
+## E5 — debito strutturale come gate
+
+Hook machinery: debito di classe elusion/architettura ledgered aperto su una superficie blocca nuove slice feature su quella superficie. Il D1 meta-elusion di round-7 avrebbe impedito R7.2 a monte. Design in slice dedicata — macchinario hooks condiviso in devin-workspace (develop), coordinamento per iscritto con le altre lane perché è territorio trasversale.
+
+---
+
+# §6 — SEQUENZA PROPOSTA E SPEC RED PER SLICE (end-user, mai meccanismo)
+
+Ordine: **E3 → E2 → S(server) → F(frontend) → W(write path) → E5**. Razionale: E3 risana il mondo subito; E2 è una riga con effetto enorme; S+F sono il cuore e vanno verificati insieme end-to-end; W chiude il write path; E5 è processo.
+
+Spec RED per la slice centrale (S+F), definitiva, end-user — GREEN quando TUTTI osservati in sessione sullo stack reale:
+1. la tabella explorer ordina per Nome e Dimensione con affordance visibile e righe effettivamente riordinate (server-side: cambiare pagina conserva l'ordinamento globale, mai locale);
+2. una cartella con più di 100 file (fixture) mostra total reale e pagina 5 raggiungibile — il file 101+ ESISTE per il client;
+3. il filtro record eliminati mostra i file soft-deleted e il restore li riporta;
+4. F5 conserva sorting, pagina, colonne visibili, posizione cartella;
+5. uuid è la prima colonna nel gruppo fissato del picker, Nome la seconda;
+6. navigare il tree filtra la lista senza remount (le colonne scelte e il sorting non si resettano) e l'URL porta ?path=;
+7. un secondo utente efimero non vede MAI i file del primo (righe altrui = inesistenti, mai 403);
+8. le pagine canoniche /crm/customers e /avalon/vault_entries renderizzano a lane accesa (spec E3 inclusa qui come regression).
+
+---
+
+# §7 — COSA NON SI TOCCA (invarianti)
+
+- Il layout della pagina explorer (tree, pannelli, posizionamenti) — zero modifiche estetiche.
+- Upload multipart, download ticket, share — le RPC extra action restano identiche.
+- L'entità object admin e la superficie storage-admin.
+- Il contratto deep-link T7 — si conserva, non si reimplementa.
+- La meta law R7.3 (name pinned identità) — già corretta, resta.
+- La sessione spec drive-ux-r72 (25/25 verde) — va aggiornata dove misurava il comportamento del fork, mai cancellata: le asserzioni UX vere restano, quelle che misuravano il meccanismo hand-rolled vengono riscritte contro la macchina canonica.
+
+
+---
+
+# §8 — EMENDAMENTI 2026-12-27 (risposte utente D-A/D-B/D-C + censimenti di verifica)
+
+## D-B CORRETTO — il sistema di stati riga ESISTE, il mio censimento era sbagliato (fallimento ledgered, R1/R4 violate)
+
+Censimento corretto con ricevute — la macchina degli stati riga:
+- `isRowDeleted` è già una funzione per-riga iniettata nella catena: EntityListTable.svelte:387 la definisce (utility su deleted_at), :870 la passa; TableBody.svelte:192 la valuta per riga; TableRow.svelte:40-42 riceve rowSelected/rowDeleted/rowFocused come booleani di stato.
+- Gli stati diventano attributi e famiglie di classi: `data-state="selected"` (TableRow.svelte:111), `data-focused-row-index` (:110), e per le righe eliminate le famiglie rose/destructive di `utils/cell-styling.ts`: entityListDestructiveChromeCellClass (:69), entityListDestructiveBandStickyInteractionClass, entityListDestructiveScrollInteractionClass — ognuna con rampa completa base/hover/selected/selected+hover in light+dark, per zona (chrome/sticky/scroll). Le famiglie normali: entityListGray* e entityListDefaultScrollInteractionClass.
+- Quindi la presentazione di stato è SEMPRE background-channel (deleted/selected/hover) — esattamente come ha detto l'utente.
+
+**La forma corretta dell'estensione (direttiva utente verbatim)**: lo stato muted/disabled è ORTOGONALE — non gioca sullo sfondo (canale degli stati esistenti) ma sul testo/font: corsivo, grigiatura, colore testo attenuato. Si compone con tutti gli altri stati senza interferire. Forma candidata da pinnare in slice: predicato per-riga iniettato (parallello a isRowDeleted — es. prop `isRowMuted` o meta-dichiarato) + applicazione text-level nelle celle (o classe sul tr che ereditano le td). Il trattamento shadow dell'explorer diventa: scan_state != 'clean' → muted. La grafica esatta si studia insieme all'utente (sua offerta verbatim).
+
+## D-C — machinery bulk custom VERIFICATO esistente (ricevute)
+
+- `meta.table.bulk_custom_actions` — dichiarazione in meta (core entity-meta.ts:1230);
+- dispatch endpoint via `meta.actions` entity_op-declared (types.ts:140-142);
+- `bulkCustomActionHandlers` — handler consumer-first consultati PRIMA del dispatch endpoint (types.ts:155-159 — testuale: "consumers whose operations are not entity CRUD declare the action in meta and own the gesture");
+- specchio entity-level: `entityLevelCustomActionHandlers` (types.ts:163-167).
+
+**Leaning utente ratificato-da-confirmare**: le azioni cartella (rinomina/cancella ricorsive) NON sono bulk action da ELT — agiscono su cartelle, non su file selezionati → stanno nel TREE come azioni di contesto sul nodo cartella → endpoint RPC dedicati. La semantica interna resta "bulk update/delete precostituito" (riscrittura prefissi position-exact — attenzione al boundary esatto della cartella, verbatim utente: mai matchare una cartella omonima a livello diverso) ma il canale è RPC perché il gesto non nasce dalla selezione ELT.
+
+## D-A — tree: analisi di fattibilità entity-list (richiesta utente "verifichiamolo bene")
+
+Vincoli meccanici censiti:
+1. Le cartelle NON sono righe oggi — solo le cartelle vuote hanno marker (`<prefix>/.folder`, files-browser.ts:249-265); quelle piene esistono solo come segmenti di prefisso nelle key dei file (P2.3 ratificato: "Folder model = virtual prefixes in the object key").
+2. La list entità elenca RIGHE — senza materializzazione non esiste nulla da filtrare "solo cartelle".
+3. Il tree è lazy per livello (files_tree(prefix) → un livello + has_subfolders) — la paginazione non è il collo che sembra: un livello raramente supera poche centinaia di cartelle; page_size cap della macchina va verificato in slice (PAGE_SIZE_MAX in useEntityList).
+
+Conseguenza: il tree può viaggiare sulla list entità SOLO se le cartelle diventano righe materializzate sempre (write-path: upload/mkdir assicura la catena di marker degli antenati; backfill una tantum dei prefissi esistenti). Verdetto tecnico: fattibile — colonne calcolate coprono parent_path/is_folder/folder_name/has_subfolders; il filtro livello è equality su calcolata, identico in forma al filtro file. MA emenda la semantica P2.3 (cartella persiste anche svuotata — cambio di modello mentale, serve ratifica esplicita utente) e aggiunge complessità write-path. Alternativa legittima per verbatim utente: il tree come "list di dominio logico/business" → RPC — in quel caso la sua implementazione va comunque riscritta SQL (il load-all-in-memory resta un crimine a prescindere). DECISIONE APERTA all'utente con analisi completa in chat.
+
+
+---
+
+# §9 — EMENDAMENTI 2026-12-27 bis (D-C meta machinery censita, D-A correzione ACL/folder rows)
+
+## D-C — il machinery page-meta ESISTE: il modello utente è la forma natura della piattaforma
+
+Censimento chiuso con ricevute:
+1. **Le action sono entity-level** — confermato: `meta.table.row_custom_actions` / `bulk_custom_actions` / `entity_custom_actions` sono authored server-side nella entity meta (es. avalon metas.ts) e consumate dalla ELT (types.ts:135-167). L'entità possiede il comportamento — esattamente il frame utente.
+2. **La meta pagina ESISTE** — `PageRouteProps` (core page-route.ts:169-178): "Archetype-agnostic page props — the metadata a route needs beyond the shared fields", con assi tipizzati per kind: `form` (FormPageDecl — placement+policy per create/detail) ed `explorer` ({scope:"personal"}). **Nessun asse `list` esiste oggi** — le table page non hanno schema di estensione per-kind (fatto di censimento: l'ipotesi utente "potrebbe non esserci perché la list è il default" è confermata).
+3. **La dottrina di separazione esiste verbatim nei tipi**: FormFieldPlacement (page-route.ts:120-124) — "PAGE-domain metadata: it positions a field the ENTITY owns; it never redefines the field's type or validation (those come from meta.columns)". Esattamente la separazione comportamento-entità/assegnazione-pagina che l'utente descrive.
+4. **Precedente di consumo**: EntityFormPage.svelte:46 — `decl.page_props?.form` — l'archetipo legge il proprio asse dalla dichiarazione di route e lo applica.
+
+**Forma candidata per D-C (da pinnare in TOC)**: estendere l'asse `explorer` di PageRouteProps (o rendersi conto che l'assegnazione è concetto trasversale e merita asse proprio) con una dichiarazione di assegnazione action→superficie: le action restano dichiarate entity-level nella meta; la pagina explorer riassegna le operazioni cartella alla superficie tree; la ELT — defaulter per costruzione — non le renderizza più nei suoi canali (row menu, bulk toolbar, first toolbar) perché la composizione gliele filtra; il tree le disegna come kebab menu per-nodo cartella, specchio del row menu. Dettagli aperti TOC: vocabolario esatto della dichiarazione, punto di filtro (composizione vs dentro ELT), interazione col dispatch endpoint/handler consumer-first.
+
+## D-A — CORREZIONE con ricevute: le righe folder NON esistono e l'ACL non le ha mai richieste — la memoria utente è invertita
+
+Ricevute:
+1. Ratifica verbatim 2026-12-20 (feature-drive-file-explorer.md:505): "implementazione obbligata PER-PREFIX (le cartelle sono virtuali, key-prefix simulate ratificate P2: **non esiste entita' cartella a cui attaccare ACL**). Grant percio' agganciabili a object_uuid oppure a (namespace_uuid, prefix) — risoluzione enforcement: unione additiva grants oggetto + grants dei prefix antenati (enumerazione antenati = string-split della key). NULL e' assenza, mai deny".
+2. Implementazione conforme: object_grant_entity.ts — target algebra XOR object_uuid vs (namespace_uuid, prefix) con constraint object_grants_target_xor_chk. La cartella nel sistema ACL è una COPPIA DI STRINGHE, non una riga.
+3. Nessuna entità folder in avalon (20 entità censite in domain/entities — nessuna folder); object_entity.ts non ha colonna type/kind/is_folder.
+4. Come funzionano i file oggi: stato base owner-ALL/tutto-il-resto-NULL (assenza, mai deny); condivisione = grant espliciti additivi; ereditarietà = unione grants oggetto + grants prefix antenati. I file oggi nella stragrande maggioranza non hanno NESSUNA riga grant — sono semplicemente solo-del-proprietario.
+
+**Conseguenza sulla decisione materializzazione**: l'ACL è NEUTRO rispetto alla scelta — non richiede righe folder (mai richieste) e continuerebbe a funzionare invariato anche se le cartelle diventassero righe (il prefix resta una stringa). La decisione materializzazione resta aperta sui propri meriti (tree dentro la macchina entity vs tree RPC) — non è né obbligata né vietata dall'ACL. Nota a margine: se le cartelle diventassero righe, in futuro si potrebbe valutare di agganciare i grant alla riga — ma è redesign di una ratifica, fuori scope.
+
+
+---
+
+# §10 — ANOMALIA R9 + correzione dottrina TIC (2026-12-27, pushback utente)
+
+## Correzione dottrinale BINDING — TIC chiude TUTTO, TOC non sceglie mai
+
+Verbatim utente: "la dottrina dice: tutto in fase tic, toc non fa scelte, toc è ignorante, toc è esecutore, toc è un manovale. La tic serve ad analizzare tutto fino al dettaglio dell'unghia". La frase "i dettagli aperti li pinna il TOC" è VIETATA — ogni dettaglio di design (vocabolari, punti di filtro, punti di inserimento, dialetti SQL) si chiude in TIC, qui, con l'utente o con censimento completo. Questo documento viene ristrutturato di conseguenza: le voci "pin in apertura slice" sono debito TIC da chiudere, non rinvii legittimi.
+
+## ANOMALIA D-A — la "rettifica folder rows" NON ESISTE in nessun artefatto censito (perimetro dichiarato per R4)
+
+L'utente ricorda una rettifica recente: righe folder tipate in PostgreSQL nella stessa tabella dei file, necessarie per portare le ACL di cartella, con ereditarietà automatica ai file dello stesso path. Censimento eseguito:
+
+- feature-drive-file-explorer.md copia lane (2451 linee, tutte le sezioni) E versione origin/develop (1114 linee) — nessuna rettifica folder-rows: la sola dottrina ACL è quella 2026-12-20 per-prefix (:505)
+- arch-object-storage.md su TUTTI i branch remoti del workspace (develop, compliance, cs, drivex, iam, py, rs, security…) — stessa dottrina, nessuna rettifica
+- feature-drive-and-vault-user-spaces.md — F5 ratificato: "cartelle SIMULATE = prefissi nella key, nessuna entità folder" (:141)
+- codice avalon lane + develop: object_entity senza colonna type; object_grant_entity XOR object_uuid/(namespace_uuid,prefix); object-acl.ts risoluzione per-prefix a access-time ("resolved AT ACCESS TIME against the live key (never copied)"); 20 entità censite, nessuna folder
+
+**Cosa ESISTE che corrisponde parzialmente alla descrizione utente**: i marker `.folder` — righe nella tabella objects (PostgreSQL, stessa tabella dei file) che salvano il path della cartella senza file reale, dichiarate folder via `metadata.folder_marker=true` (files-browser.ts:249-265, shape verificata 50/50 righe in dev, leak fix ledgered drive-plan :923). MA: esistono SOLO per cartelle vuote create via mkdir, e NON portano ACL — i grant si agganciano alla stringa (namespace, prefix), mai alla riga marker.
+
+**Fatto che resta (R9)**: l'ereditarietà ACL che l'utente descrive — i file ereditano i diritti della cartella padre — è GIÀ il comportamento implementato, ma per matematica di stringhe sui prefix (object-acl.ts ancestorPrefixes: 'a/b/c.pdf' → ['', 'a/', 'a/b/']), non per righe. Il comportamento funzionale è identico a quello che ricorda; la meccanica no.
+
+**Ipotesi onesta**: o la rettifica fu discussa verbalmente in una sessione e mai ledgerata (violazione di quella sessione), o la memoria fonde il meccanismo marker + il design ACL. In entrambi i casi la decisione D-A sul tavolo è INVARIATA ma rafforzata in un senso: il design che l'utente ricorda è sostanzialmente identico all'opzione materializzazione proposta per il tree-in-machine — se la ratifica, quella memoria diventa verità.
+
+
+---
+
+# §11 — DECISIONE D-A RATIFICATA (2026-12-27, verbatim utente)
+
+**Cartelle VIRTUALI — niente materializzazione.** Verbatim: "lasciamole così come sono, tutto virtuale, ok? Lasciamolo così per adesso." Motivazione utente: non cambiare le carte in tavola, non distruggere, non creare debito tecnico nuovo; la riga folder materiale andrebbe tenuta sincronizzata/viva (orphan di concetto); nel mondo cloud gli storage non hanno mai cartelle vuote — la cartella vuota come placeholder marker è accettabile così com'è.
+
+**Conseguenze binding**:
+1. Il tree NON può viaggiare sulla entity list (non esistono righe cartella da elencare) → il tree resta una lista di business domain servita via RPC — legittima per dottrina utente ("non è più una list entity, è una list di dominio logico, di business domain") — e la sua implementazione interna va comunque riscritta SQL-side (il load-all-in-memory muore a prescindere).
+2. Le azioni cartella (rinomina/cancella ricorsive, edit ACL futuro) sono azioni di contesto sul tree → endpoint RPC — forma già chiusa in D-C.
+3. L'ACL resta per-prefix invariata — zero redesign, zero migrazione.
+4. La semantica cartella-vuota-via-marker resta quella attuale.
+
+**Correzione al modello mentale utente sull'edit ACL (chat, con ricevuta)**: l'utente immagina che l'edit ACL di cartella richieda "una bulk action che aggiorna tutti i file presenti in quella cartella" — FALSO per costruzione, e in meglio: object-acl.ts header testuale — inheritance "resolved AT ACCESS TIME against the live key (never copied)". I diritti NON sono mai copiati sui file: l'edit dei grant di una cartella scrive solo le righe grant di quel prefix, e ogni file eredita istantaneamente perché la risoluzione è viva a ogni accesso. Nessuna bulk action necessaria, mai. Upload nuovo file: eredita automaticamente per la stessa matematica — niente da copiare nemmeno lì.
+
+**Verifica inheritance**: l'utente ha espresso diffidenza sulla correttezza effettiva ("che non sia una boiata fatta male"). La spec della slice centrale includerà misure end-user di ereditarietà ACL effettiva sullo stack reale (file in cartella con grant → accesso negato/consentito secondo diritti — prova del 9, mai assunzioni).
+
+
+---
+
+# §12 — Chiusure 2026-12-27 (sera) — regole operative e design
+
+## Operational — container lane: REGOLA utente binding
+
+Verbatim utente: "Se sono tuoi, spegnili. Se sono di qualcun altro, non spegnerli." — la proprietà decide, mai chiedere all'utente questioni operative risolvibili per ownership. ESEGUITO: spenti 7 container drivex non necessari al lavoro corrente (galahad/blaise/crm/chancellor/kay/nimue/herald) — restano attivi solo primebrick-avalon-drivex e primebrick-lancelot-drivex. Riaccensione on-demand in un minuto quando serviranno. Misurato con docker ps prima e dopo.
+
+## D-B CHIUSA — stato muted: data-driven, dichiarato nel meta entità (risposta dottrinale utente)
+
+Verbatim utente: "È tutto ARC, è tutto data-driven." — la forma è la A: la condizione di muted è dichiarata nella meta dell'entità (server-authored truth), mai codice pagina-per-pagina. Ogni superficie che renderizza righe di quell'entità eredita il comportamento automaticamente. Il canale visivo è quello disegnato dall'utente: ortogonale al background, testo grigiato/corsivo.
+
+## D-C CHIUSA per tecnicismo — il vocabolario di assegnazione NON è materia utente
+
+Verbatim utente: "è un tecnicismo" — il vocabolario esatto della dichiarazione di assegnazione action→superficie si chiude per convenzione di piattaforma, mai disturbando l'utente. La FORMA concettuale ratificata resta: azioni entity-level nel meta; la meta pagina riassegna; la ELT defaulter; il tree renderizza nel kebab del nodo. Il dettaglio lessicale viene chiuso in TIC dal censimento delle convenzioni esistenti (page_props axes, naming snake_case, closed vocabularies) e presentato come fatto chiuso, non come domanda.
+
+## REGOLA DOMANDE binding (verbatim utente)
+
+Le uniche domande lecite all'utente portano le tre W — perché/cosa/come in pratica, a livello prodotto-architettura. Mai questioni operative risolvibili per ownership, mai domande la cui risposta è ovvia per dottrina piattaforma (data-driven), mai tecnicismi lessicali. Violazione = cestino a vista.
+
+
+---
+
+# §13 — TIC closure meccanica batch 1 (2026-12-27) — fatti chiusi, ricevute, zero decisioni utente richieste
+
+## M1 CHIUSO — dialetto regex PostgreSQL verificato live (primebrick-postgres-18, query reale)
+
+Misurato sul database dev reale:
+- basename: `substring(key from '([^/]*)$')` — 'a/b/c.pdf'→'c.pdf', 'plain.pdf'→'plain.pdf' ✓
+- folder_path: `COALESCE(substring(key from '^.*/'), '')` — 'a/b/c.pdf'→'a/b/', 'plain.pdf'→'' (root), 'a/b/'→'a/b/' ✓
+Dialetto POSIX embedded di Postgres, nessuna dipendenza esterna.
+
+## M2 CHIUSO — EntityListQuery wire shape (dal entity-service.ts:116-127)
+
+Shape semplice: search/sort_key/sort_dir/page/page_size/filters[]/connector/deleted_records. L'override FilesService compone l'array `filters` con le condizioni di scope (namespace personale + esclusione marker) prima di `super.list(query)` — merge banale, nessuna struttura nascosta. Sort gate fail-closed (entity-service.ts:1128-1150): sort_key deve risolvere a proiezione reale — fisica, @Calculated o aggregate — altrimenti 400: le colonne calcolate sono ordinabili PER COSTRUZIONE.
+
+## M3 CHIUSO — sintassi @Calculated esatta + precedente produzione
+
+Definizione (dal meta/entity-decorators.ts:700-717): `@Calculated(expr, { pgType, nullable })` — token `{self}` per la base table (renderizzato "schema"."table"), subquery correlate devono essere scalari. Il DAL inietta come Project.expr su ogni list/get e sostituisce in WHERE/ORDER BY (entity-service.ts:1154-1176 — "the single place a calculated field becomes a SELECT column"). Precedente produzione chancellor job_schedule_entity.ts:75-122: subquery correlata scalare (max created_at), CASE con gate di status, COALESCE con join FK — esattamente la classe di espressioni necessarie per size_bytes/mime/scan_state/versions_count del file.
+
+## M4 CHIUSO — punto di estensione per lo stato muted data-driven
+
+TableMeta (core entity-meta.ts:1217-1239) è CLOSED schema — testuale: "undeclared properties are compile errors, so new meta props require extending this type first". Campi oggi: default_view/sort/page_size, row/bulk/entity custom actions, filter_presets. Nessuna dichiarazione row-state esiste (perimetro: tutto il file). L'estensione muted va quindi: (1) nuovo campo tipizzato in TableMeta in core; (2) supporto rendering in ELT (applicazione text-level ortogonale, direttiva utente); (3) dichiarazione nella meta file in avalon. Ordine obbligato per la closed schema.
+
+## M5 CHIUSO — il tree non ha supporto azioni per-nodo, punto di estensione identificato
+
+tree-view-folder.svelte (ui, vendored shadcn-extras con ownership primebrick copy-in esplicita — adattamenti già presenti: chevron Windows-chrome, round-6 semantics, no guide lines): la riga è un bottone select/expand puro, NESSUN supporto per azioni/menu per-nodo (perimetro: tutto il componente). L'estensione è lecita per la ownership copy-in: slot/prop opzionale per il kebab a rightmost, inerte per ogni altro consumatore.
+
+
+---
+
+# §14 — Container sweep 2026-12-27 (direttiva utente: verifica e pulizia)
+
+Misura docker ps -a + inspect mounts + grep ownership + git status lane. Esito:
+
+- **primebrick-galahad-drivex RIMOSSO** — exited 44min, solo bind mount sul workspace lane (zero volumi named: rimozione senza perdita per costruzione), assente da dev-stack.mjs SERVICES. Prassi cross-lane ratificata (compliance-lane ledger 2026-12-27): rimozione, mai solo stop — quando serve si ricrea fresco. Gli altri 6 container lane spenti in sessione precedente (blaise/crm/chancellor/kay/nimue/herald-drivex) NON ESISTONO PIU': erano effimeri --rm, spariti allo stop — solo galahad-drivex non lo era.
+- **lancelot-drivex + avalon-drivex RUNNING, legittimi** — sono lo stack di lavoro della lane per le slice imminenti, NON detriti.
+- **primebrick-avalon-dev = istanza canonica del mondo dev condiviso** (non lane) — deve restare. Il nome letto dall'utente come "avalon-bev" non esiste: perimetro docker ps -a integrale, nessun container con quel nome.
+- **primebrick-py-boilerplate RUNNING healthy** — della py-lane (monta i checkout principali py-boilerplate/core-py/dal-py/sdk-py), non territorio drivex: non toccato per dottrina ("se sono di qualcun altro, non spegnerli").
+- **bedivere-security UP 3 minuti** — in uso attivo da una sessione security-lane in questo momento: non toccato.
+- **nats-lifecycle-spec = detrito orfano** — creato 2026-12-13, pubblica porta host 4229, zero riferimenti in tutto il codice (perimetro: _lanes/drivex integrale + us-v3 + sdk main checkout, grep name), zero volumi, restart-policy no ma started manualmente ~24h fa. NON rimosso: non è lane-suffixed, non è territorio drivex — riportato all'utente per decisione.
+- **Lavoro a rischio: ZERO per costruzione** — i container sono stateless, il lavoro vive nei repo git host. Sporcizia presente nella lane: us-v3 24 file docs/generated rigenerati (openapi.json + generated/*.mdx — output hot-reload dei brick lane, stesso fenomeno ledgered dalla compliance-lane: rigenerabili dalla sorgente, mai handmade); fe-v3 +2 righe i18n fallback security_detection (artefatto di rigenerazione/merge — verifica pendente se gia' in develop). Classificazione: rumore rigenerabile, non lavoro a rischio — igiene lane da chiudere prima delle slice.
+
+
+---
+
+# §15 — Lane hygiene chiusa (2026-12-27, critica utente: "ti contraddici — non sei pulito")
+
+Critica corretta, ledgered per R8. Anatomia completa della sporcizia e risoluzione:
+
+**us-v3 — 55 file, TUTTI artefatti generati** (zero sorgenti, verificato path-per-path): docs/user-guide/generated/*.mdx + openapi.json + _order.json di chancellor/crm/herald/nimue. 24 con diff reale, 31 phantom (rumore stat-cache/line-ending, diff vuoto). Origine: hot-reload dei brick lane nelle ultime ~20h che rigenerano artefatti nel tree host — stesso fenomeno ledgered dalla compliance-lane nel checkout macchina. Misura chiave: la rigenerazione NON combacia ne' con develop ne' con HEAD lane (es. herald providers.mdx: sorgente lane dice label "email provider" in entities-route.ts:52, develop committed dice "email providers", rigenerazione scrive "providers") — il generatore sdk/src/docs-gen/render.ts:440,490 risolve il plural via i18n pick-chain e il template "List, search and manage all {plural}": l'output e' il prodotto deterministico del machinery corrente, non della sorgente committata. Possibile regressione copy (email provider → provider) — questione di contenuto per la lane owner di herald (compliance), NON introdotta da questa lane: segnalata qui per iscritto.
+
+**Decisione us-v3: DISCARD (git checkout)** — motivazione: i brick che hanno prodotto il rumore (chancellor/crm/herald/nimue-drivex) sono fermi e i container non esistono piu'; NON servono al lavoro explorer (solo avalon+lancelot); la lane non modifica quei servizi; il contenuto e' rigenerabile in qualsiasi momento rilanciando i brick; lo stato committato canonico resta quello di HEAD/develop. Scartare rumore rigenerabile != distruggere lavoro. Verificato: 0 file sporchi post-checkout. Effetto collaterale positivo: niente re-dirty perche' quei brick non ripartono.
+
+**fe-v3 — 1 file: en-GB-fallback.json +2 righe security_detection**. Misura chiave: scripts/i18n-fallback.mjs e' designed-to-mirror — fetcha /api/v1/system/translations/public/en-GB dal BE LIVE ad ogni predev/prebuild ("generated artifact, never hand-edited"). Le chiavi security_detection NON sono nella sorgente lane NE' in develop (grep count 0) — vengono dal BE dev condiviso che le serve perche' la security-lane le ha seminate nel census condiviso. **Decisione fe-v3: COMMIT (e16198e4)** — e' il ciclo di vita designed dell'artefatto, precedente identico in history (4a163918 "chore(i18n): regenerated en-GB fallback artifact").
+
+**Questione sistemica aperta (non mia da chiudere unilateralmente)**: gli artefatti generati vengono riscritti dai brick in runtime dentro tree tracciati git — dirt ricorrente strutturale in ogni lane/checkout dove i brick girano. La compliance-lane ha scelto "non committare, terra del dev-stack owner"; questa lane ha risolto localmente. La forma canonica (artefatti gitignored? rigenerati+committati centralmente? emit fuori dal tree?) merita disegno cross-lane per iscritto.
+
+**Sweep finale verificato: TUTTI gli 8 repo della lane drivex 0 file sporchi.**
+
+
+---
+
+# §16 — TIC closure batch 2 (2026-12-27, in corso) — server slice: insertion points + machinery CHIUSI
+
+## C1 CHIUSO — la entita' "file" ESISTE GIA' come dichiarazione meta-only (punto di inserimento esatto)
+
+entities-route.ts:344-375 (ultima decl di avalonEntityDecls): entityName "file", service ObjectsService riusato, meta fileMeta, permesso SOLO meta — commento verbatim: "only the meta endpoint registers. The explorer rows are the bytepath projection ... never plain entity CRUD". La ricostruzione ARC sostituisce esattamente questa decl: servizio dedicato FilesService + permessi list/get reali. Nessuna invenzione di spazio — il punto di innesto e' gia' predisposto.
+
+## C2 CHIUSO — fileMeta dichiara GIA' tutte le colonne virtuali necessarie (metas.ts:308-353)
+
+name (basename, virtual, sticky, hideable:false, display_field), size_bytes/mime/versions_count/scan_state tutte kind:"virtual", security (security_icon custom renderer). La ricostruzione non cambia il contratto meta — cambia CHI serve quei valori: da proiezione bytepath hand-rolled a proiezione SQL canonica.
+
+## C3 CHIUSO — meccanica @Calculated per i quattro virtuali: subquery correlate scalari, precedente esatto in produzione
+
+size_bytes/mime/scan_state = subquery scalare su object_versions via current_version_uuid (pattern IDENTICO a chancellor job_schedule_entity.ts:75-78 fired_at); versions_count = count(*)::int correlata su object_uuid; name = substring regex su key (base-table, verificata live §13-M1). Tutti sortable/filterable per costruzione (sostituzione WHERE/ORDER BY, §13-M3). NESSUN join/groupBy necessario — la macchina aggregates NON serve per questo design.
+
+## C4 CHIUSO — due classi una tabella: il path sicuro
+
+registry.ts:24-47 — ENTITY_REGISTRY e' la scansione per patch tooling (db:meta:compare/db:check). FileEntity NON va registrata li' → DDL mai duplicato. @Calculated rimuove le prop dalle colonne DDL per costruzione (entity-decorators.ts:707-709 notColumnKeys). Nessun vincolo di unicita' tabella trovato nel repository layer (perimetro: entity-decorators.ts + repository.ts grep vincoli — affermazione parziale, la prova finale e' il boot del servizio nella slice).
+
+## C5 CHIUSO — extraFilters config-level esiste (entity-service.ts:262, 1379-1380)
+
+list.extraFilters?: (q) => FilterExpr[] — iniezione dichiarativa di filtri fissi per-servizio, valutata per-query (puo' chiudere sulla sessione ALS per lo scope attore). Composizione punto esatto: pushed nel bundle filtri prima della composizione search. La verifica AND-vs-OR rispetto al connector client resta da leggere (prossimo batch) — insieme alla ownership contract (entity-service.ts:225-240 ONLY_MINE dichiarativo, compone AND-wise FUORI dal bundle client, mai allargabile nemmeno con OR crafted — candidato per lo scope personale, ma insufficiente da solo per ACL-granted visibility).
+
+## C6 CHIUSO — precedente override list chancellor (jobs.service.ts:552-556)
+
+override async list(query) { super.list → decorate(rows) → return } — decorazione post-hoc per live/drift. Per file serve PIU' della decorazione: i virtuali devono vivere nella proiezione SQL (sort/filter), non post-hoc — quindi @Calculated (C3), mentre l'override list resta per lo scope enforcement se extraFilters/ownership non bastano.
+
+## APERTO (batch 3): connettore AND/OR composition truth; ELT muted injection mechanics; explorer composition wiring; E3 chokepoint design (module-discovery); E2 column ordering; tree SQL rewrite design.
+
+
+---
+
+# §17 — ALLINEAMENTO NUOVO DEV STACK (2026-12-27 sera) — lettura TIC arch-devstack-uat-naming.md, E3 SUPERATA
+
+Fonte integrale letta: _lanes/iam/primebrick-workspace/ai-plans/arch-devstack-uat-naming.md (681 linee, owner iam-lane per direttiva utente). Ricevute per riga citate sotto.
+
+## Il mondo nuovo — ratifiche utente vincolanti che cambiano la mia lane
+
+1. **Service code MAI suffissato** (arch-devstack-uat-naming.md:28-40, ratifica verbatim "ovvio che e' A"): il meccanismo R7.1f della mia lane (PRIMEBRICK_LANE → avalon_drivex) e' ILLEGALE e fuori ARC. Il brick di lane si registra col codice PURO (avalon) accanto alla UAT; il registry multi-istanza per codice e' la forma vera (round-robin produzione); la porta di lane/test e' il pin x-pb-instance-pin (proxy-service.ts — match esatto su instance_id, 502 PIN_INSTANCE_UNAVAILABLE, infrastruttura gia' provata verde, :381). Kill switch su PRIMEBRICK_LANE-service-code in sdk create-microservice — e testuale: "le lane esistenti (drivex) convergono" (:38).
+2. **Naming container** (E2 errata v1.1, :530-545): UAT = nome brick NUDO (lancelot, avalon — privilegio macchina, gruppo prime-bricks); dev lane = <brick>-<slug> (avalon-drivex — MAI prefisso primebrick-, MAI suffisso -dev generico, gruppo prime-bricks-dev unico per tutti). I miei container attuali primebrick-avalon-drivex/primebrick-lancelot-drivex sono NON CONFORMI su entrambi gli assi (prefisso sbagliato + service code suffissato illegale).
+3. **Porte** (D.2.5/D.3, :478-486): lane dev ZERO publish host di default — i test end-user passano dal proxy (localhost:3001) col pin di istanza; --expose opzionale alloca effimero. I miei container attuali pubblicano porte host (blocco 3090-3099) — non conforme anche questo.
+4. **UAT pipeline** (D.2, :471-481): production-shape, ZERO mount host, content-hash build-needed, auto-allineamento fetch+ff-only del checkout macchina come precondizione (R-N2), restart come dottrina di aggiornamento (R-N3 — ogni restart esercita boot+registrazione+migrazioni = battle-test gratuito).
+5. **Comando unico** (D.1+E1): dev-stack lane <brick> <slug> per le istanze di lane; dev-stack start --uat esplicito per la macchina; comando nudo stampa solo guida. Implementazione IN CORSO dalla iam-lane (spec RED catturata 1/20 sullo stato reale — la UAT oggi NON ESISTE, migrazione in volo; compliance-lane gia' bloccata su un bug del tool in costruzione, ledgered nel loro piano).
+
+## Conseguenza per questo piano: E3 riscritta, NON cancellata
+
+La E3 originale (separazione census moduli in lancelot module-discovery) e' SUPERATA nei meccanismi: la cura non e' separare il census, e' la CONVERGENZA della lane al mondo nuovo — service code puro + multi-istanza + pin. La scrittura di E3 nel documento finale terra' conto di: (a) il kill switch sdk NON e' territorio drivex (lo costruisce chi possiede create-microservice — coordinamento scritto); (b) la convergenza operativa dei container lane avviene quando il comando dev-stack lane v1.1 esiste (tool in costruzione iam-lane — non prima); (c) il disegno explorer NON dipende dal meccanismo di instancing — l'unico accoppiamento e' il metodo di misura end-user (proxy+pin invece di porta host diretta); (d) la urgenza E3 decade perche' la UAT stessa e' in migrazione — il mondo dev admin sara' ricostruito dalla iam-lane su binari nuovi.
+
+## Vincolo utente attivo (2026-12-27 sera, verbatim chat)
+
+Zero codice, zero spec, zero docker start finche' l'utente non allinea e approva — solo TIC/analisi. I finish dei branch lane verso develop aspettano la sua sequenza (stato misurato e riportato: us-v3 +5, fe-v3 +7, sdk +2, core/dal/be +1, workspace +43).
