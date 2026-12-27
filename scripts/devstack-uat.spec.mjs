@@ -208,13 +208,25 @@ check('D1: online UAT registry rows advertise fabric truth http://<bare-brick>:<
   } catch (e) {
     return `registry unreadable: ${e.message}`;
   }
+  // Ratifica 2026-12-27 sera: multi-istanza per codice e' la forma VERA — lane
+  // rows col medesimo service code della UAT sono legittime (advertise = nome
+  // container fabric-DNS, es. http://bedivere-security:3011). Il vietato e'
+  // l'advertise NON-fabric: host.docker.internal/localhost/127.0.0.1 — irraggiungibile
+  // intra-fabric. Ancora positivo anti-vacuita': se il container UAT nudo gira,
+  // DEVE esistere la sua riga http://<nudo>:<porta>.
   const bad = [];
   for (const b of CORE_BRICKS) {
     for (const [code, url] of rows.filter(([c]) => c === b)) {
-      if (!url.startsWith(`http://${b}:`)) bad.push(`${code} -> ${url}`);
+      if (/host\.docker\.internal|localhost|127\.0\.0\.1/.test(url)) bad.push(`${code} -> ${url}`);
     }
   }
   if (bad.length) return `non-fabric advertisements: ${bad.join(' | ')}`;
+  const running = CORE_BRICKS.filter((b) => {
+    const ins = inspect(b);
+    return ins && ins.State?.Running;
+  });
+  const missingAnchor = running.filter((b) => !rows.some(([c, url]) => c === b && url.startsWith(`http://${b}:`)));
+  if (missingAnchor.length) return `UAT in esecuzione senza riga fabric nuda: ${missingAnchor.join(', ')}`;
   return true;
 });
 

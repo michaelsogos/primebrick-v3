@@ -357,13 +357,17 @@ export async function cmdLane(brickName, slug) {
     '-e', `DATABASE_URL=${DB_URL}`,
     '-e', 'PRIMEBRICK_MIGRATION_TRUST=dev',
     '-e', 'PRIMEBRICK_DEV_CONTAINER=1',
-    '-e', `PRIMEBRICK_LANE=${slug}`,
+    // NESSUN PRIMEBRICK_LANE — ratifica utente 2026-12-27 sera ("service code MAI
+    // suffissato"): il brick di lane si registra col codice puro accanto alla UAT;
+    // multi-istanza per codice e' la forma vera (round-robin produzione), il pin
+    // x-pb-instance-pin e' la porta di lane/test. Lo slug serve solo al nome
+    // container per il DNS fabric.
     '-e', `PRIMEBRICK_ADVERTISE_URL=http://${container}:${brick.port}`,
     '-e', `WORKSPACE_ROOT_IN_CONTAINER=${vroot}`,
     '-e', 'FORCE_COLOR=1',
     '-w', `${usv3}/${brickName}`,
     image, 'sh', '-c', cmd,
   ]);
-  console.log(`${container} creato nel gruppo ${GROUP_DEV} — service code ${brickName}_${slug}, advertise http://${container}:${brick.port}`);
+  console.log(`${container} creato nel gruppo ${GROUP_DEV} — service code ${brickName} puro (multi-istanza), advertise http://${container}:${brick.port}`);
   console.log(`log: dev-stack logs ${container} --follow`);
 }

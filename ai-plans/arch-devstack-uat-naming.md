@@ -650,3 +650,32 @@ prime-bricks-dev — la classe non-brick e' prima classe nel modello (la cs-lane
 non-brick: pipeline batch di conversione, i suoi container sono esecutori che muoiono col comando).
 Meccanica misurata senza compose: la label `com.docker.compose.project=<gruppo>` sul docker run
 inserisce il container nel gruppo in Docker Desktop — la cs-lane la applica da subito manualmente.
+
+
+## ERRATA I1 — INVERSIONE DOTTRINALE (2026-12-27 notte) — il mio verdetto era SBAGLIATO, correzione R8
+
+La ratifica utente del 2026-12-27 sera (commit 8f36703, verbatim ovvio che e A) inverte cio' che
+avevo scritto in I1: il service code NON va MAI suffissato. bedivere-security registrato come
+bedivere PURO non era la violazione — era il PILOTA CORRETTO. Il violato e' il precedente drivex
+(avalon_drivex), che converge. La forma vera: multi-istanza per codice (round-robin produzione),
+slug solo nel nome container per DNS fabric, pin x-pb-instance-pin come porta di lane/test.
+La security-lane ha provato il gate enrollment: forma pura accettata al primo tentativo, forma
+suffissata RIFIUTATA dal gate per contraddizione nav interna — evidenza che io non avevo.
+Il mio errore: ho trattato il precedente drivex come modello senza verificarlo contro il gate —
+R3 violato (il precedente mostra cosa ESISTE, mai cosa e' GIUSTO). Ledgered con la stessa
+prominenza del successo, come da regola.
+
+CORREZIONI APPLICATE in questa sessione:
+1. dev-stack-uat.mjs cmdLane: rimossa l injezione PRIMEBRICK_LANE — il lane container si registra
+   col codice puro. Verificato prima in sdk create-microservice.ts:448-449 che l env non governa
+   nient altro di lane-critico (pin/instance-identity sono macchina separata). Resta il kill
+   switch sdk come debito cross-lane ledgered nella ratifica stessa.
+2. spec devstack-uat D1 ricalibrata: il vietato e' l advertise NON-fabric (host.docker.internal/
+   localhost), non il multi-istanza. Ancora positivo: container nudo running DEVE avere la riga
+   http://<nudo>:<porta>. Re-eseguita: D1 ora cattura solo la violazione vera (avalon legacy
+   machine-dev ancora vivo), bedivere-security non e' piu flaggato — corretto.
+3. Merge branch condiviso: scoperto che rebase su branch multi-sessione riapplica la storia
+   delle altre lane — LEZIONE: su feature/iam-lane si integra SOLO per merge, mai rebase.
+
+Stato spec: 3/20 (A1, C1, C2 verdi). I rossi restanti attendono la pipeline end-to-end,
+bloccata dalla sporcizia checkout macchina (feature, non bug).
