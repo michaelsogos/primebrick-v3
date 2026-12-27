@@ -10987,3 +10987,42 @@ pre-build + fix seam) è già conforme alla dottrina e costa poco. Campagna in d
 - il brick python DEVE implementare la stessa doppia subscription shadow pin nelle sue route
   NATS e l'instance_id in registration/health — requisito di cittadinanza fabric, da spec-are
   nella wave (verifica: sdk-py ha già instance identity? — da censire in TOC).
+
+## W-CONV — convergenza dev-stack python: design vincolato (2026-12-27 sera)
+
+### Censimento pin sdk-py (pre-spec, chiuso)
+
+| fatto | ricevuta |
+|---|---|
+| instance_identity.py COMPLETO: get_instance_id, pin_subject_for, INSTANCE_PIN_HEADER | sdk-py/src/primebrick_sdk/instance_identity.py:49-75 |
+| registrar python manda instance_id nel payload | service_registrar.py:182 |
+| health python riporta instance_id | http_server.py:213,223 |
+| shadow NATS: NESSUNA superficie governed esiste ancora in python (come rust RS-W44) — implementarla ora = machinery morta non provabile. DEFERRED con vincolo: nessuna route governed python nasce senza shadow | grep boilerplate subscribe: solo hint platform |
+| **pin HTTP python = cittadinanza già completa per costruzione** (proxy language-neutral + instance_id già registrato) — va PROVATA, non implementata | sintesi |
+
+### Fatto di coordinamento misurato che ridisegna l'esecuzione
+
+dev-stack v1.1 (lane command, UAT pipeline, dispatch) esiste SOLO su feature/iam-lane — 46 commit
+non atterrati, utente attivamente al lavoro su quei file (misura diretta 2026-12-27 sera).
+In develop esiste solo il dev-stack legacy (937 righe) — che è il sistema operativo di oggi.
+**Precedente rs-lane ratificato nei fatti**: "dev-stack entry rs-boilerplate riapplicata sul
+dev-stack corrente di develop" (RS-W44 ledger) — le lane aggiungono le entry dei propri brick
+sul dev-stack di develop, la migrazione v1.1 è problema di quando atterra, non di chi lavora oggi.
+
+### Design W-CONV.1 (derivato dal censimento, mai inventato)
+
+1. **Il brick adotta la geometria IDENTICA ai brick TS**: un mount ROOT→virtiofs rw, workdir al
+   path specchiato, niente /libs, niente /app bespoke, niente PYTHONPATH libs. La convergenza non
+   è una geometria python migliore — è la STESSA geometria di tutti, zero casi speciali.
+2. **Fix brick-side**: parents[3]→parents[4] in __main__.py (bug misurato — mai risolto in
+   nessun layout) + il clone-source torna onesto. python -m con cwd=src risolve il package;
+   i libs si risolvono sibling dal bootstrap riparato.
+3. **Entry dev-stack develop riscritta**: la voce boilerplate passa da 5 mount bespoke alla
+   forma specchio unica — stessa struttura delle entry TS vicine.
+4. **Spec end-user**: boot via dev-stack governato → container conforme (1 mount, zero PYTHONPATH
+   libs) → registrazione codice puro+instance_id → health via proxy lancelot CON PIN end-to-end →
+   hot reload. Più la prova multi-replica: due istanze stesso codice, pin esatto a ciascuna,
+   bogus→502.
+5. **Coordinamento scritto iam-lane**: quando v1.1 atterra, la shape python per il lane command
+   è già provata — il descriptor migration è una nota nel piano condiviso, mai interferenza sui
+   loro file in volo.
