@@ -520,3 +520,31 @@ Verbatim utente: "è un tecnicismo" — il vocabolario esatto della dichiarazion
 ## REGOLA DOMANDE binding (verbatim utente)
 
 Le uniche domande lecite all'utente portano le tre W — perché/cosa/come in pratica, a livello prodotto-architettura. Mai questioni operative risolvibili per ownership, mai domande la cui risposta è ovvia per dottrina piattaforma (data-driven), mai tecnicismi lessicali. Violazione = cestino a vista.
+
+
+---
+
+# §13 — TIC closure meccanica batch 1 (2026-12-27) — fatti chiusi, ricevute, zero decisioni utente richieste
+
+## M1 CHIUSO — dialetto regex PostgreSQL verificato live (primebrick-postgres-18, query reale)
+
+Misurato sul database dev reale:
+- basename: `substring(key from '([^/]*)$')` — 'a/b/c.pdf'→'c.pdf', 'plain.pdf'→'plain.pdf' ✓
+- folder_path: `COALESCE(substring(key from '^.*/'), '')` — 'a/b/c.pdf'→'a/b/', 'plain.pdf'→'' (root), 'a/b/'→'a/b/' ✓
+Dialetto POSIX embedded di Postgres, nessuna dipendenza esterna.
+
+## M2 CHIUSO — EntityListQuery wire shape (dal entity-service.ts:116-127)
+
+Shape semplice: search/sort_key/sort_dir/page/page_size/filters[]/connector/deleted_records. L'override FilesService compone l'array `filters` con le condizioni di scope (namespace personale + esclusione marker) prima di `super.list(query)` — merge banale, nessuna struttura nascosta. Sort gate fail-closed (entity-service.ts:1128-1150): sort_key deve risolvere a proiezione reale — fisica, @Calculated o aggregate — altrimenti 400: le colonne calcolate sono ordinabili PER COSTRUZIONE.
+
+## M3 CHIUSO — sintassi @Calculated esatta + precedente produzione
+
+Definizione (dal meta/entity-decorators.ts:700-717): `@Calculated(expr, { pgType, nullable })` — token `{self}` per la base table (renderizzato "schema"."table"), subquery correlate devono essere scalari. Il DAL inietta come Project.expr su ogni list/get e sostituisce in WHERE/ORDER BY (entity-service.ts:1154-1176 — "the single place a calculated field becomes a SELECT column"). Precedente produzione chancellor job_schedule_entity.ts:75-122: subquery correlata scalare (max created_at), CASE con gate di status, COALESCE con join FK — esattamente la classe di espressioni necessarie per size_bytes/mime/scan_state/versions_count del file.
+
+## M4 CHIUSO — punto di estensione per lo stato muted data-driven
+
+TableMeta (core entity-meta.ts:1217-1239) è CLOSED schema — testuale: "undeclared properties are compile errors, so new meta props require extending this type first". Campi oggi: default_view/sort/page_size, row/bulk/entity custom actions, filter_presets. Nessuna dichiarazione row-state esiste (perimetro: tutto il file). L'estensione muted va quindi: (1) nuovo campo tipizzato in TableMeta in core; (2) supporto rendering in ELT (applicazione text-level ortogonale, direttiva utente); (3) dichiarazione nella meta file in avalon. Ordine obbligato per la closed schema.
+
+## M5 CHIUSO — il tree non ha supporto azioni per-nodo, punto di estensione identificato
+
+tree-view-folder.svelte (ui, vendored shadcn-extras con ownership primebrick copy-in esplicita — adattamenti già presenti: chevron Windows-chrome, round-6 semantics, no guide lines): la riga è un bottone select/expand puro, NESSUN supporto per azioni/menu per-nodo (perimetro: tutto il componente). L'estensione è lecita per la ownership copy-in: slot/prop opzionale per il kebab a rightmost, inerte per ogni altro consumatore.
