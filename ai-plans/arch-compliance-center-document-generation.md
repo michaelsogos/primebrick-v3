@@ -2374,3 +2374,9 @@ Dopo il restore del checkout macchina (perdita zero dimostrata, licensing salvat
 COORDINAMENTO SCRITTO cross-lane (security): il detector mass-export oggi avvolge solo il chokepoint export UTENTE (entity-router.ts:871) — la porta interna machine-to-machine /internal/stream (:904) e un vettore di export di massa identico ma non osservato. Territorio detection = security-lane: valutino se avvolgere anche la pull-door. Non implemento io.
 Residuo tool noto: deletion locale fallita per occupazione worktree — parcheggiato detached e rif eliminato a mano, come us-v3.
 Resta aperto UNO: finish workspace lane branch (ws-share-wt sporco — igiene altrui). Poi W3 su branch freschi.
+
+### W3 bootstrap (2026-12-27 sera) — branch creati, container bloccati da bug tool in costruzione
+
+Fatto: branch freschi feature/p8-export-document-channel-w3 off origin/develop in sdk + us-v3, pushati. Dottrina pin allineata: service code PURO multi-istanza, header x-pb-instance-pin, mai suffissi (ratifica utente verbatim, dev-stack-uat.mjs:360-364).
+BLOCCO misurato: dev-stack lane crm compliance fallisce con unknown service compliance — la validazione legacy args (dev-stack.mjs:~918) intercetta PRIMA del dispatch v1.1 lane (riga 928): compliance non e in SERVICES e il processo esce. Bug del tool in costruzione iam-lane (utente lo sta editando live). Zero container creati, niente a meta. Inoltre ledgered: header commento dev-stack-uat.mjs:16-18 porta ancora la dottrina morta PRIMEBRICK_LANE — causa esatta del mio misunderstanding iniziale.
+Prossimo passo: tool corretto dalla iam-lane, poi 2 container dev crm-compliance + blaise-compliance e implementazione W3.
