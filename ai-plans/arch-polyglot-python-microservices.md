@@ -10880,3 +10880,53 @@ Direttiva verbatim: il mondo è cambiato sotto (nuovo dev stack, nuove regole) �
 **Segnalazioni foreign (mai toccate, per iscritto)**: zombie delta-zero platfix (`feature/platfix-audit-actor-subquery` in dal-py, `feature/platfix-service-actor-spec` in fabric-spec — la lane piattaforma li cancelli con un comando, sono shell vuote); `feature/t7-generation-log-surface` in us-v3 lane worktree diverso massicciamente da develop (compliance lane valuti); checkout macchina us-v3 occupato in violazione alla dottrina EH (mai più lavoro di lane dentro il checkout macchina) — chi ci lavora deve migrare al proprio worktree.
 
 **Metodo nuovo misurato — il clone scratch neutrale**: quando il checkout macchina è occupato e il finish è dovuto, il clone temporaneo del repo (oggetti locali, zero network clone) è territorio neutro legittimo per il finish governato — disturba zero lavoro foreign e soddisfa il vincolo fisico del checkout pulito. Da valutare come aggiunta alla procedura del caso studio gitflow.
+
+---
+
+## TIC — DEBITO CONVERGENZA py-boilerplate "terza classe" (2026-12-27 sera, direttiva utente verbatim)
+
+Direttiva: il debito di convergenza NON è non-urgente — verificarlo e approfondirlo ORA;
+l'utente deve capire entità, meccanismo, genesi e soluzione prima di qualsiasi esecuzione.
+
+### CENSUS-CLOSURE — fonti lette con ricevute, censimento completo: SÌ
+
+| fonte | ricevuta | fatto |
+|---|---|---|
+| arch-devstack-uat-naming.md:255 (iam-lane) | git show origin/feature/iam-lane | il verdetto "terza classe": "layout /app+/libs diverso da tutti" |
+| docker inspect primebrick-py-boilerplate (live 2026-12-27) | 5 mount misurati | `/app` rw brick + `/scripts` ro + `/libs/{core,dal,sdk}/src` ro — tutti da CHECKOUT MACCHINA |
+| docker inspect bedivere-security (live) | 1 mount misurato | il pioniere conforme: `_lanes/security` intero al path virtiofs byte-identico |
+| py-boilerplate/src/boilerplate/__main__.py:15-23 | letto | bootstrap sibling-resolution: `parents[3]` + probe guarded — MISURATO MORTO: parents[3] = repo root in ogni layout, serve parents[4] (verifica python diretta, tre layout simulati) |
+| py-boilerplate/Dockerfile:49,55-63 | letto | PYTHONPATH `/app/src:/libs/sdk/src:/libs/dal/src:/libs/core/src` = unica fonte di verità funzionante; seam prod `COPY libs ./libs` — MISURA: libs vendored finirebbero in `/app/libs` mentre PYTHONPATH cerca `/libs` — la seam è rotta ANCHE SULLA CARTA |
+| py-boilerplate/libs/README.md | letto | vendoring prod designato ("a deploy step vendors") — NESSUNO script lo implementa (grep scripts/ vuoto) |
+| scripts/deploy-service.mjs | grep python/py = vuoto | la macchina vendoring production-shape è TS-only — python mai coperto |
+| sdk-py/pyproject.toml:11 + git tag | version 0.1.0, zero tag | le lib python non hanno versioning né release — la ratifica "libs consumate come versioni PINNATE vere" (devstack plan:337) è inapplicabile per costruzione |
+| dev-stack.mjs:267-281 (develop) | letto | entry boilerplate canonica: 5 mount da ROOT macchina, publish 3020:3020 host, cmd dev_watch — la geometria divergente è CANONIZZATA nel launcher |
+| dev-stack.mjs py-dev-demo entry + commento | letto | il demo python usa geometria `/ws/<repo>` sibling — "parents[N] math resolves unchanged inside" — DUE GEOMETRIE PYTHON CONCORRENTI nella stessa flotta |
+| harness/run.ts:240-266 dockerTesteeCommand | letto | il tribunale conformance monta `/ws/<repo>` sibling lane-aware per py (come cs/rs) — la geometria convergente ESISTE GIÀ e funziona nella stessa codebase |
+| lane plan :3358 | genesi W6 | la geometria /app+/libs nacque come path minimo pragmatico: python non ha pnpm workspace, PYTHONPATH è il modo pythonic — mai più rivisitata perché "funzionava" e il brick non ha consumatori terzi |
+| TS boilerplate/Dockerfile + package.json:32-33 | letto | riferimento: `workspace:*` junctions, prod = `COPY node_modules` auto-contenuto via pnpm deploy — UNA directory dentro il brick, zero mount speciali |
+| lane plan :8689 | letto | il ledger claima "entry dev-stack ripuntata ai mount lane" — CONTRADDETTO dal dev-stack.mjs in develop che monta ROOT macchina: drift ledger/realtà da sanare |
+
+### ANATOMIA DEL DEBITO — quattro strati misurati
+
+1. **Geometria dev divergente**: 5 mount bespoke vs 1 mount byte-identico del mondo nuovo —
+   e la geometria convergente è GIÀ provata nella stessa flotta (harness + dev-demo usano /ws sibling).
+2. **Seam produzione inesistente**: vendoring designato mai implementato + bug di path nella
+   seam stessa (/app/libs vs /libs) + libs mai versionate/rilasciate — la UAT production-shape
+   ratificata è COSTRUIBILE ZERO per python oggi.
+3. **Codice morto nel clone-source**: il bootstrap parents[3] non risolve mai — ogni clone
+   eredita un meccanismo rotto silenzioso (viola la dottrina clone-source: what you clone IS what runs).
+4. **Drift documentale**: ledger lane vs dev-stack.mjs reale su chi monta cosa.
+
+### DIREZIONE DI SOLUZIONE (analisi, mai implementazione — attesa decisione utente)
+
+Due assi separabili:
+- **A — convergenza dev** (wave piccola, territorio interamente nostro): il brick adotta la
+  geometria mirror byte-identica — fix parents[3]→[4], mount lane/constellation root a path
+  identico, morte di /libs+PYTHONPATH. Il tribunale conformance prova che la matematica sibling
+  funziona. Costo: una wave. Sblocca: il dev-stack CLI iam-lane non deve special-casare python.
+- **B — forma produzione** (programma più grande, allineato alla ratifica "versioni pinnate vere"):
+  versioning+release delle lib python (tag, build artifact wheel/sdist) + immagine brick che
+  consuma artefatti pinnati — l'equivalente python di pnpm deploy+npm publish. Costo: wave
+  multipla che tocca release-chain. È la direzione ARC corretta ma richiede design dedicato.
+
