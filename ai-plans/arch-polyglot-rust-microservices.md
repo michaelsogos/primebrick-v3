@@ -3007,3 +3007,47 @@ estensione che di fatto non sopravvive nel file: ledgered onestamente qui).
 - il canone spec è ora doppio-cittadino: la madre herald TS e la gemella rust
   convivono in scripts/ — quando P4 porta le route NATS, questa spec guadagna i
   casi 3/4/5/6/10 della madre adattati.
+
+## RS-W45/P2 TIC — entity CRUD test_item: censimento CHIUSO + spec RED definitiva (2026-12-27 notte)
+
+### census-closure — fonti lette con ricevute
+
+| fonte | ricevuta | fatto usato |
+|---|---|---|
+| piano lane P2 exit | arch-polyglot-rust-microservices.md:2815 | "pagina FE auto-derivata con righe vere; create/edit via browser; PG mostra le righe" |
+| reference TS entity | us-v3 `boilerplate/src/domain/entities/test_item_entity.ts` | EntityBase(uuid v7+id identity)+Auditable+Deletable; Key uuid; name unique(120) non-null; note nullable; enabled bool non-null |
+| mirror python entity | py-boilerplate `src/boilerplate/entities.py` | stessa shape + extra py-only (FLE/cache/reasons = wave successive, FUORI P2 rust) |
+| patch canonica py | py-boilerplate `db-meta/patches/20261215000001_*.sql` | shape fisica: schema boilerplate, audit group(created/updated/by+version int4) → deletable(deleted_at/by) → uuid uuidv7() PK → colonne dominio |
+| py boot wiring | py-boilerplate `__main__.py` | nav=BOILERPLATE_NAV in create_microservice; fe_build opzionale (mattoni senza custom pages rispondono 404 assets — veritiero); sequence/FLE fuori scope P2 |
+| py service_routes | py-boilerplate `service_routes.py` | EntityRouteDecl(entity_name,spec,service,meta,schemas,perms); READ_PERMS=_authenticated_user WRITE_PERMS=_authenticated_admin; entity_body envelope strict {entity:{}} no translations |
+| py meta | py-boilerplate `test_item_meta.py` | merge authored-fragment + class-facts via with_column_constraints; default sort da qui mai hardcoded FE; uid=uuid display_field=name |
+| py service factory | py-boilerplate `services/test_items.py` | make_entity_service 15 righe dichiarative; attore pilot `system:<code>`; tutto il resto machinery di libreria |
+| rust sdk decl shape | sdk-rs `service_routes.rs:43-51` | EntityRouteDecl{entity_name,service:EntityService,permissions Vec<(String,Option<Vec>)>,duplicate_disabled,meta:Option<Value>,spec} — stessa forma del py |
+| rust dal service | dal-rs `entity_service.rs:1282` | make_entity_service(client,&'static EntityMeta,meta Value,actor_token,display) — client prestato, NON lazy: seam di timing composizione da risolvere in implementazione |
+| nav doctrine py | py-boilerplate `nav_declaration.py` | part_of=system ⇒ prefix due segmenti /system/<code> + access namespace access.system.<code>; entity nav DERIVATA totale, authored solo cosmetici+default leaf |
+| live registry | service_registry query 2026-12-27 | boilerplate(py) endpoints.nav presente (t) — precedente live compliant; rs_boilerplate assente (f) — atteso |
+| machinery waves verdi | piano :1771 | nav-derivation 19/19, meta-merge 10/10, crud-core 14/14, list-composition 42/42, extended-ops 21/21 — la composizione brick non è mai stata fatta: integration risk è il contenuto vero di P2 |
+
+**censimento completo: sì** — perimetro: reference TS+py, machinery rust dal/sdk, catena live registry/FE, dottrina nav. Risolti-in-implementazione (onesti): seam timing client (OnceLock vs borrow), attore machine-probe per CRUD live, risoluzione label/translations nella pagina.
+
+### Spec definitiva RED — risultato END-USER (scripts/entity-crud.test.mjs — stessa casa/forma della pin spec)
+
+Il risultato utente: il brick rust dichiara test_item e diventa un cittadino CRUD — la tabella esiste in PG, le rotte servono, la meta è servita merged, il nav compare nel registry, il browser deriva la pagina. Probe machine-visible sul tessuto reale contro il dev instance rs-boilerplate-rs:
+
+1. **pg-table-exists**: information_schema mostra `rs_boilerplate.test_items` con colonne canoniche (uuid PK, audit group, deleted_at/by, name, note, enabled) — la migrazione ha materializzato verità fisica.
+2. **migration-ledger-clean**: la riga migration per la patch è applied nel ledger schema.
+3. **openapi-carries-entity**: /api/v1/openapi.json servito dal brick contiene i path /entities/test_item (list+create+read+update+delete) — anti-drift by construction.
+4. **meta-served-merged**: GET /api/v1/entities/test_item/meta → 200 con columns derivate (audit group presente nel merge, mai hand-written) + display_field=name + uid=uuid.
+5. **crud-roundtrip**: create → list-contiene → read → update → delete (soft) → read assente/list filtrata — verità end-to-end sulla rotta pubblica del brick (attore machine risolto in implementazione, documentato nella spec).
+6. **write-truth-in-pg**: la riga creata al passo 5 è leggibile in PG reale con audit columns stampate (created_by/updated_by/version) e deleted_at popolato dopo la delete.
+7. **nav-in-registry**: service_registry.endpoints.nav per rs_boilerplate porta le foglie derivate test_items (list+create) sotto prefix /system/rs_boilerplate.
+8. **seed-visible**: almeno una riga seed/demo è visibile in list dopo il boot (la pagina browser non nasce vuota — coerente col boilerplate di riferimento se seeda; altrimenti caso assorbito nel roundtrip).
+
+Ingresso: probe diretti intra-fabric via bin fabric-http dentro il dev instance (stesso veicolo della pin spec) + psql via docker exec postgres. Mai container random, teardown delle sole righe create dal test (soft-delete cleanup onesto).
+
+### Vincoli di slice (scritti prima dell'implementazione)
+
+- ZERO FLE/cache/reasons/sequence — wave successive python, non scope P2.
+- entity macro-authored mai hand-written inventory; migration patch SQL authored in db-meta/patches (specchio shape canonica py).
+- attore pilot `system:rs_boilerplate` per write stamping (onestà py-mirror); permessi read=_authenticated_user write=_authenticated_admin.
+- niente custom fe assets — pagina standard auto-derivata; module-assets 404 veritiero accettato.
