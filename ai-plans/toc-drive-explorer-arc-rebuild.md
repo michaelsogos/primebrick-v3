@@ -482,3 +482,20 @@ L'utente ricorda una rettifica recente: righe folder tipate in PostgreSQL nella 
 **Fatto che resta (R9)**: l'ereditarietà ACL che l'utente descrive — i file ereditano i diritti della cartella padre — è GIÀ il comportamento implementato, ma per matematica di stringhe sui prefix (object-acl.ts ancestorPrefixes: 'a/b/c.pdf' → ['', 'a/', 'a/b/']), non per righe. Il comportamento funzionale è identico a quello che ricorda; la meccanica no.
 
 **Ipotesi onesta**: o la rettifica fu discussa verbalmente in una sessione e mai ledgerata (violazione di quella sessione), o la memoria fonde il meccanismo marker + il design ACL. In entrambi i casi la decisione D-A sul tavolo è INVARIATA ma rafforzata in un senso: il design che l'utente ricorda è sostanzialmente identico all'opzione materializzazione proposta per il tree-in-machine — se la ratifica, quella memoria diventa verità.
+
+
+---
+
+# §11 — DECISIONE D-A RATIFICATA (2026-12-27, verbatim utente)
+
+**Cartelle VIRTUALI — niente materializzazione.** Verbatim: "lasciamole così come sono, tutto virtuale, ok? Lasciamolo così per adesso." Motivazione utente: non cambiare le carte in tavola, non distruggere, non creare debito tecnico nuovo; la riga folder materiale andrebbe tenuta sincronizzata/viva (orphan di concetto); nel mondo cloud gli storage non hanno mai cartelle vuote — la cartella vuota come placeholder marker è accettabile così com'è.
+
+**Conseguenze binding**:
+1. Il tree NON può viaggiare sulla entity list (non esistono righe cartella da elencare) → il tree resta una lista di business domain servita via RPC — legittima per dottrina utente ("non è più una list entity, è una list di dominio logico, di business domain") — e la sua implementazione interna va comunque riscritta SQL-side (il load-all-in-memory muore a prescindere).
+2. Le azioni cartella (rinomina/cancella ricorsive, edit ACL futuro) sono azioni di contesto sul tree → endpoint RPC — forma già chiusa in D-C.
+3. L'ACL resta per-prefix invariata — zero redesign, zero migrazione.
+4. La semantica cartella-vuota-via-marker resta quella attuale.
+
+**Correzione al modello mentale utente sull'edit ACL (chat, con ricevuta)**: l'utente immagina che l'edit ACL di cartella richieda "una bulk action che aggiorna tutti i file presenti in quella cartella" — FALSO per costruzione, e in meglio: object-acl.ts header testuale — inheritance "resolved AT ACCESS TIME against the live key (never copied)". I diritti NON sono mai copiati sui file: l'edit dei grant di una cartella scrive solo le righe grant di quel prefix, e ogni file eredita istantaneamente perché la risoluzione è viva a ogni accesso. Nessuna bulk action necessaria, mai. Upload nuovo file: eredita automaticamente per la stessa matematica — niente da copiare nemmeno lì.
+
+**Verifica inheritance**: l'utente ha espresso diffidenza sulla correttezza effettiva ("che non sia una boiata fatta male"). La spec della slice centrale includerà misure end-user di ereditarietà ACL effettiva sullo stack reale (file in cartella con grant → accesso negato/consentito secondo diritti — prova del 9, mai assunzioni).
