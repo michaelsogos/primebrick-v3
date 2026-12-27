@@ -10930,3 +10930,37 @@ Due assi separabili:
   consuma artefatti pinnati — l'equivalente python di pnpm deploy+npm publish. Costo: wave
   multipla che tocca release-chain. È la direzione ARC corretta ma richiede design dedicato.
 
+
+### CENSUS-CLOSURE 2 — dev-stack CLI v1.1 letto integrale (direttiva utente: "prima capisci, alcune cose giuste alcune pigre"), censimento completo: SÌ
+
+| fonte | ricevuta | fatto misurato |
+|---|---|---|
+| scripts/dev-stack.mjs iam-lane:920-966 | git show integrale | dispatch v1.1: bare start=stampa guida; `--uat` delega a dev-stack-uat.mjs; `lane` delega; la forma machine-dev RIFIUTATA forte con rimedio esatto |
+| scripts/dev-stack-uat.mjs:53-62 | integrale | BRICKS table = 10 brick TS hardcoded name+port+edge — ZERO dimensione linguaggio, zero python |
+| dev-stack-uat.mjs:41-49 | integrale | UAT_REPOS = le 5 lib TS — python libs assenti dalla costellazione UAT |
+| dev-stack-uat.mjs:172-196 buildBrick | integrale | produzione = `deploy-service.mjs` (pnpm deploy artifact) + docker build — macchina TS-only, nessuna astrazione per linguaggio |
+| dev-stack-uat.mjs:206-227 shapeConforming/reconcile | integrale | conformità misurata: immagine tag content-hash, gruppo, ZERO bind mount, restart unless-stopped, porte (solo lancelot edge 3001) — macchina language-agnostic nel design |
+| dev-stack-uat.mjs:322-372 cmdLane | integrale | lane: un mount `_lanes/<slug>` a path virtiofs byte-identico, hot reload `dev-watch.mjs`+bun, watch roots LIB TS HARDCODED, service code puro (no PRIMEBRICK_LANE, commit 0ce79ca), advertise container-DNS, gruppo prime-bricks-dev |
+| devstack-uat-pilot.md (security-lane) | integrale | bootstrap lane TS manuale misurato: 7 worktree + `pnpm install` lane 50.9s; pnpm-lock riscoped = build-artifact mai committare; boot bedivere-security verificato registry+pin+hot-reload |
+| verifica strutturale lane py | `_lanes/py/` layout | la lane py HA già la costellazione sibling completa (us-v3+core/dal/sdk-py) — la mirror geometry risolve per costruzione una volta fixato parents[4] |
+| dev-stack-uat.mjs docstring :14-18 vs cmdLane | confronto | docstring STANTIA (ancora cita PRIMEBRICK_LANE) — il comportamento è corretto, drift cosmetico ledgered qui |
+
+**Giuste da adottare** (R3 verdict: compliant sì): mirror-mount lane byte-identico (python non
+ha nemmeno bisogno di install — le lib sono alberi sorgente, più semplice del TS che richiede
+pnpm install 51s); reconcile/conformity language-agnostic; service code puro multi-istanza+pin;
+content-hash keyed builds; vendoring-at-constellation-SHA = la forma TS stessa (le lib primebrick
+NON sono consumate come versioni pubblicate nemmeno nel TS UAT — la ratifica "versioni pinnate"
+copre le dipendenze TERZE, che nel Dockerfile python sono già exact-pin).
+
+**Pigre/mancanti** (il debito vero): BRICKS senza dimensione linguaggio; buildBrick solo-pnpm;
+cmdLane con watch-command e lib-names TS hardcoded come se fossero universali; python zero
+citizenship nel tool; seam vendoring python inesistente + bug path (/app/libs vs /libs);
+gruppi specs/temp ratificati ma assenti dalla CLI.
+
+**RIDIMENSIONAMENTO DEL DEBITO (misura nuova)**: la chiusura completa NON richiede il programma
+gigante versioning+publish python — la forma vendoring-at-constellation (copia src trees in libs/
+pre-build + fix seam) è già conforme alla dottrina e costa poco. Campagna in due wave:
+- W1 convergenza dev: brick risolvibile in mirror geometry (fix parents[3]→[4]+bootstrap src),
+  python knowledge nel lane command, clone-source risanato
+- W2 forma produzione: vendoring machine python (l'equivalente di deploy-service) + integrazione
+  UAT pipeline — il brick python entra nella BRICKS table con la sua shape descriptor
