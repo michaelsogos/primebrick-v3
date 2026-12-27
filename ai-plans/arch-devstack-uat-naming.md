@@ -173,3 +173,61 @@ e' pienamente rispettato; la superficie di contatto sono solo i puntatori dei br
 Conseguenza di design per R-N2: il checkout macchina decade per costruzione a ogni finish,
 E inoltre puo' risultare OCCUPATO da una lane (rs-lane ora, come il workspace repo prima) —
 l'auto-allineamento dev-stack deve gestire anche il caso "checkout su branch non-develop".
+
+## CENSUS-CLOSURE (T2) 2026-12-27 — censimento completo: sì
+
+Fonti lette con ricevute — i quattro assi:
+
+**C1 porte host** — `dev-stack.mjs` develop (809 righe, letto integrale a sezioni):
+- ROOT = parent del workspace repo (:37) — opera per costruzione sui path macchina.
+- SERVICES table (:60-260): ogni brick `publish: [canonica, canonica]` 1:1 (lancelot :82,
+  herald, nimue, kay, chancellor, crm, avalon, galahad :259). Due istanze dello stesso
+  brick NON possono bindare la stessa porta — collisione strutturale confermata.
+- Precedenti allocazione live (docker ps): drivex blocco sequenziale 3090-3099
+  (lancelot-drivex 3090→3001 … avalon-drivex 3099→3009); compliance bedivere 3012→3011;
+  py-boilerplate 3020; nats-lifecycle-spec 4229. Ogni lane ha inventato il suo schema.
+- Consumatori host-port canonici: vite proxy FE → localhost:3001 (commento :66-67),
+  brick → host.docker.internal:<canonica> via PRIMEBRICK_ADVERTISE_URL.
+
+**C2 service registry duplicati** — misura live PG + schema:
+- Schema: `init_database.sql:454` — UNICO vincolo unique e' su uuid; `code` varchar(100)
+  NON NULL ma SENZA unique index. Duplicati strutturalmente ammessi.
+- Live query 2026-12-27: duplicati presenti ORA — bedivere×2, herald×3 (di cui due righe
+  con porte effimere 64850/64846, spazzatura di generazioni passate), avalon_drivex×3
+  (base_url 3090/3096/3099 — tre generazioni mai pulite). I consumer che risolvono
+  per code ricevono righe multiple = routing nondeterministico, misurato non teorico.
+- Il lane-instancing drivex e' GIA' live: `avalon_drivex`, `crm_drivex`, `galahad_drivex`
+  registrati con suffisso snake_case — il loro R8 e' in produzione, coordinamento
+  obbligato confermato. `rs_boilerplate` gia' registrato (:3021) — rs-lane attiva.
+- Anomalia minore ledgered: galahad registra `localhost:3100` violando la dottrina
+  advertise (host.docker.internal) — da verificare in TOC se intenzionale.
+
+**C3 waker** — `primebrick-us-v3/waker/src/index.ts`:
+- WAKE_ALLOWLIST hardcoded (:27-31): UN SOLO token `avscan` → `primebrick-avscan`.
+  Sveglia per NOME CONTAINER ESATTO via docker socket (:71-73). Rinomina di un brick
+  dormiente romperebbe la mappa — oggi il perimetro e' 1 container, rischio nullo,
+  ma il design deve prevedere il wiring per i futuri zero-instance.
+- galahad e' il candidato zero-instance: `persist: true` in dev-stack (:222) —
+  "scale-to-zero needs a stopped container the waker can start".
+
+**C4 geometrie di mount live** (docker inspect, non memoria):
+- Brick macchina (dev-stack): mount UNICO dell'intero ROOT rw
+  (`[ROOT, VIRTIOFS_ROOT, 'rw']` :72 e passim) — il container vede TUTTO il tree,
+  lane incluse, in scrittura. I docs rigenerati a boot scrivono nel checkout macchina:
+  confermata la tensione mount-rw ledgered in apertura.
+- compliance bedivere: ROOT macchina + OVERLAY lane su src/db-meta/fe della propria
+  lane — il container esegue codice macchina patchato con file di lane. Trucco
+  potente e pericoloso: eredita drift macchina silenziosamente.
+- **primebrick-lancelot-dev (quello che serve il browser dell'utente, :3001):
+  monta ROOT macchina + overlay `_lanes/security/primebrick-us-v3/lancelot` —
+  PROVA LIVE che la UAT corrente esegue codice security-lane**, come previsto
+  dalla tensione D4 del TIC. La "UAT" oggi non e' UAT: e' una lane travestita.
+- drivex: mount lane-root pulito `_lanes/drivex` — la geometria piu' sana misurata.
+- py-boilerplate: layout /app+/libs diverso da tutti — terza classe confermata.
+- Gruppo compose: hardcoded `prime-bricks` per OGNI brick container in
+  dockerRunCommand (:459) — nessuna distinzione UAT/dev per costruzione.
+  Container `--rm` effimeri tranne persist. galahad gia' nudo `primebrick-galahad`
+  (:228) — unico gia' conforme alla dottrina R-N1 per caso.
+
+Censimento completo: sì. Input di design chiusi. Restano decisioni TOC (porte dev
+schema, gruppo naming, terza classe, mount readonly) — mai inventate, le porto al design.
