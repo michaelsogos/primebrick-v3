@@ -737,3 +737,22 @@ Censimento completo: sì. Fonti lette integralmente (ricevute inline per punto).
 
 ## STATO TIC DOPO BATCH 3
 Tutti i punti meccanici sono chiusi con ricevute. Il documento è pronto per la composizione finale di ratifica: decisioni D-A…D-E (già raccomandate con analisi), batch 1-3 chiusi, sequenza slice aggiornata (E3 morta → ordine reale E2 → S → F → W → E5 + coordinamenti scritti iam/cross-lane).
+
+---
+
+# §19 — CORREZIONE D-A (2026-12-27 notte, verdetto utente: "domanda mal posta, stai facendo casino")
+
+## Il fallimento
+D-A è stata posta come se il wiring tree→filtro fosse una questione aperta. NON LO ERA MAI: la dottrina era già ratificata e già in produzione nella pagina hand-rolled. Il piano registra il fallimento di framing (R8) — la vera questione backend (files_tree resta RPC custom o no) è banale e chiusa sotto.
+
+## La dottrina del wiring, verificata sul codice in produzione (ricevute)
+1. **Navigazione interna = solo props/state, mai URL, mai remount**: `ExplorerPage.svelte:100` — `current_prefix` è `$state` del componente; il click dell'albero lo scrive direttamente; un effect `:394-397` osserva il cambio e ricarica la lista; **nessun `goto` esiste nella pagina** (grep goto = zero hit) — la navigazione interna non tocca MAI l'URL. È la dottrina utente verbatim 2026-12-27: "tu devi passare tutto da una prop, come sempre è stato".
+2. **`?path=` è entry-only per chiamanti esterni** (`:73-82`): lettura una tantum al mount — ci atterra chi arriva da fuori (drill generation-log, mail) o chi non è già sulla pagina. Poi l'albero possiede la posizione. Ratifica T7 2026-12-24, confermata.
+3. **Caso residuo coperto dalla macchina gratis**: deep-link esterno che arriva mentre l'utente è GIÀ sulla pagina — `useEntityList.svelte.ts:436-447` afterNavigate intercetta la navigazione same-page, applica i filtri URL in replace wholesale e refresha — nessun remount nemmeno lì.
+4. **La ricostruzione CONSERVA questa forma identica** (era già il design F3 — riletto e confermato allineato): `folderFilters` array reattivo passato come PROP `fixedFilters` alla macchina; il contenuto è riletto fresco ad ogni chiamata (`useEntityList.svelte.ts:540` — spread per-call, mai catturato); tree click/breadcrumb → mutazione del contenuto + `list.refreshRows()` in tandem. ZERO remount, ZERO round-trip URL, ZERO rendering parassiti — cambia il filtro e si ri-fetcha la lista, il resto della pagina non si muove.
+
+## La questione backend (l'unica vera) — chiusa banalmente
+`files_tree` resta RPC custom: non è una lista di entità, è metadato di navigazione derivato (segmenti distinti + has_subfolders, semantica multi-livello che il contratto list non ha — files-browser.ts:147-150). D-A come "decisione" è ritirata: non c'era nulla da decidere. L'implementazione interna passa a SQL in slice differita (design B3.6 pronto).
+
+## Conseguenza sul piano
+La sezione §4 D-A è sostituita da questa. Le decisioni residue per la ratifica sono D-B, D-C, D-D, D-E.
