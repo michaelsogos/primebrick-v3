@@ -611,3 +611,26 @@ list.extraFilters?: (q) => FilterExpr[] — iniezione dichiarativa di filtri fis
 override async list(query) { super.list → decorate(rows) → return } — decorazione post-hoc per live/drift. Per file serve PIU' della decorazione: i virtuali devono vivere nella proiezione SQL (sort/filter), non post-hoc — quindi @Calculated (C3), mentre l'override list resta per lo scope enforcement se extraFilters/ownership non bastano.
 
 ## APERTO (batch 3): connettore AND/OR composition truth; ELT muted injection mechanics; explorer composition wiring; E3 chokepoint design (module-discovery); E2 column ordering; tree SQL rewrite design.
+
+
+---
+
+# §17 — ALLINEAMENTO NUOVO DEV STACK (2026-12-27 sera) — lettura TIC arch-devstack-uat-naming.md, E3 SUPERATA
+
+Fonte integrale letta: _lanes/iam/primebrick-workspace/ai-plans/arch-devstack-uat-naming.md (681 linee, owner iam-lane per direttiva utente). Ricevute per riga citate sotto.
+
+## Il mondo nuovo — ratifiche utente vincolanti che cambiano la mia lane
+
+1. **Service code MAI suffissato** (arch-devstack-uat-naming.md:28-40, ratifica verbatim "ovvio che e' A"): il meccanismo R7.1f della mia lane (PRIMEBRICK_LANE → avalon_drivex) e' ILLEGALE e fuori ARC. Il brick di lane si registra col codice PURO (avalon) accanto alla UAT; il registry multi-istanza per codice e' la forma vera (round-robin produzione); la porta di lane/test e' il pin x-pb-instance-pin (proxy-service.ts — match esatto su instance_id, 502 PIN_INSTANCE_UNAVAILABLE, infrastruttura gia' provata verde, :381). Kill switch su PRIMEBRICK_LANE-service-code in sdk create-microservice — e testuale: "le lane esistenti (drivex) convergono" (:38).
+2. **Naming container** (E2 errata v1.1, :530-545): UAT = nome brick NUDO (lancelot, avalon — privilegio macchina, gruppo prime-bricks); dev lane = <brick>-<slug> (avalon-drivex — MAI prefisso primebrick-, MAI suffisso -dev generico, gruppo prime-bricks-dev unico per tutti). I miei container attuali primebrick-avalon-drivex/primebrick-lancelot-drivex sono NON CONFORMI su entrambi gli assi (prefisso sbagliato + service code suffissato illegale).
+3. **Porte** (D.2.5/D.3, :478-486): lane dev ZERO publish host di default — i test end-user passano dal proxy (localhost:3001) col pin di istanza; --expose opzionale alloca effimero. I miei container attuali pubblicano porte host (blocco 3090-3099) — non conforme anche questo.
+4. **UAT pipeline** (D.2, :471-481): production-shape, ZERO mount host, content-hash build-needed, auto-allineamento fetch+ff-only del checkout macchina come precondizione (R-N2), restart come dottrina di aggiornamento (R-N3 — ogni restart esercita boot+registrazione+migrazioni = battle-test gratuito).
+5. **Comando unico** (D.1+E1): dev-stack lane <brick> <slug> per le istanze di lane; dev-stack start --uat esplicito per la macchina; comando nudo stampa solo guida. Implementazione IN CORSO dalla iam-lane (spec RED catturata 1/20 sullo stato reale — la UAT oggi NON ESISTE, migrazione in volo; compliance-lane gia' bloccata su un bug del tool in costruzione, ledgered nel loro piano).
+
+## Conseguenza per questo piano: E3 riscritta, NON cancellata
+
+La E3 originale (separazione census moduli in lancelot module-discovery) e' SUPERATA nei meccanismi: la cura non e' separare il census, e' la CONVERGENZA della lane al mondo nuovo — service code puro + multi-istanza + pin. La scrittura di E3 nel documento finale terra' conto di: (a) il kill switch sdk NON e' territorio drivex (lo costruisce chi possiede create-microservice — coordinamento scritto); (b) la convergenza operativa dei container lane avviene quando il comando dev-stack lane v1.1 esiste (tool in costruzione iam-lane — non prima); (c) il disegno explorer NON dipende dal meccanismo di instancing — l'unico accoppiamento e' il metodo di misura end-user (proxy+pin invece di porta host diretta); (d) la urgenza E3 decade perche' la UAT stessa e' in migrazione — il mondo dev admin sara' ricostruito dalla iam-lane su binari nuovi.
+
+## Vincolo utente attivo (2026-12-27 sera, verbatim chat)
+
+Zero codice, zero spec, zero docker start finche' l'utente non allinea e approva — solo TIC/analisi. I finish dei branch lane verso develop aspettano la sua sequenza (stato misurato e riportato: us-v3 +5, fe-v3 +7, sdk +2, core/dal/be +1, workspace +43).
