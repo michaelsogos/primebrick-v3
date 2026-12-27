@@ -925,6 +925,35 @@ if (args.length && names.length !== args.length) {
   process.exit(1);
 }
 
+// ── v1.1 dispatch (arch-devstack-uat-naming DESIGN v1.1) — intercepts before
+// the legacy machinery. Doctrine: bare `start` acts on NOTHING — it teaches.
+// The UAT pipeline is explicit-only (`--uat`); lane instances are a dedicated
+// command; machine-dev brick shape is dead (machine checkouts are the develop
+// photocopy serving UAT only — development lives in lanes).
+if (cmd === 'lane') {
+  const { cmdLane } = await import('./dev-stack-uat.mjs');
+  await cmdLane(args[0], args[1]);
+  process.exit(0);
+}
+if (flags.has('--uat')) {
+  const { cmdUatStart, cmdUatStop } = await import('./dev-stack-uat.mjs');
+  if (cmd === 'stop') await cmdUatStop(args);
+  else if (cmd === 'start' || cmd === 'restart') await cmdUatStart(args);
+  else { console.error(`--uat non si applica a '${cmd}' — vale per start/stop/restart`); process.exit(1); }
+  process.exit(0);
+}
+if ((cmd === 'start' || cmd === 'restart') && args.length === 0) {
+  const { printGuidance } = await import('./dev-stack-uat.mjs');
+  printGuidance();
+  process.exit(0);
+}
+if ((cmd === 'start' || cmd === 'restart') && args.some((a) => SERVICES.find((s) => s.name === a)?.docker)) {
+  const dead = args.filter((a) => SERVICES.find((s) => s.name === a)?.docker);
+  console.error(`RIFIUTO — la forma machine-dev dei brick e' morta (arch-devstack-uat-naming v1.1): ${dead.join(', ')}`);
+  console.error('i checkout macchina servono solo la UAT. Per la UAT: dev-stack start --uat — per lo sviluppo: dev-stack lane <brick> <slug>');
+  process.exit(2);
+}
+
 if (cmd === 'status') { await cmdStatus(); process.exit(0); }
 if (cmd === 'logs') { await cmdLogs(names, flags.has('--follow')); process.exit(0); }
 if (cmd === 'reap') { await cmdReap(flags.has('--dry')); process.exit(0); }
