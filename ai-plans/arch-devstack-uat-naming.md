@@ -309,3 +309,31 @@ all'avvio, install (una volta o sempre, indifferente), libs consumate come versi
 ("vere conversioni pinnate, altrimenti la cosa non sta in piedi"). Dev: clone/install libero.
 Il mount-whole-root nasce dal problema workspace:* cross-repo — trovare soluzione intelligente,
 MAI implementare senza proposta ratificata.
+
+## RATIFICHE UTENTE 2026-12-27 (verbatim parziale, binding)
+
+1. **UAT = production shape RATIFICATO** — "ti diro' di si, va bene, OT production shape":
+   i brick UAT sono immagini buildate da artefatto pnpm deploy (stessa forma CI), zero mount host.
+2. **NOMI GRUPPI RATIFICATI** — `prime-bricks` = gruppo UAT (solo lei); `prime-bricks-dev` =
+   gruppo dev (le istanze di lane). Migrazione manuale in corso DIRETTA DALL'UTENTE in parallelo:
+   le lane chiudono le feature in develop, spengono i loro container, e riavviano manualmente
+   nel gruppo prime-bricks-dev coi nuovi nomi. La root container si svuota: niente senza gruppo.
+3. **NAMING CONTAINER RATIFICATO** — dev: prima il nome del brick, poi uno slug
+   (primebrick-<brick>-<slug>); UAT: bare primebrick-<brick>. Slug per ora inventato dalle lane
+   a mano; poi tutto passa dalla CLI dev-stack che questa lane disegna.
+4. **CONTESTO OPERATIVO** — l'utente sta fermando le lane una alla volta: finish/push in develop,
+   chiusura container. Finestra di transizione = stato misto atteso e voluto. Io osservo
+   l'adozione misurando docker ps, mai operando sui container altrui.
+
+## MAPPA RISCHI della transizione (analisi richiesta dall'utente, consegnata in chat)
+
+(redatto in chat — la mappa incidenti vive nella risposta al utente; qui i punti ledgered:)
+- Rischio 1: due generazioni di registry rows durante la transizione (vecchi nomi + nuovi)
+- Rischio 2: migrazioni DB su schema condiviso — lane ahead/behind develop mutano il DB comune
+- Rischio 3: routing pin-aware incompleto — il browser puo' colpire UAT invece della lane
+- Rischio 4: costo build cold-cache al primo giro — misura onesta dovuta in TOC
+- Rischio 5: waker allowlist punta a nomi container che potrebbero non esistere piu'
+- Rischio 6: macchina us-v3 su branch rs-lane — l'auto-allineamento UAT rifiutera' forte
+  per design finche' il checkout non e' sgombro: e' la precondizione, non un bug
+- Rischio 7: node_modules windows-shaped nelle lane — serve shadow linux volume come da
+  dottrina os-dependent gia' ratificata (docker-images.mdx)
