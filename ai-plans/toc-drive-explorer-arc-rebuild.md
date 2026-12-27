@@ -580,3 +580,34 @@ Critica corretta, ledgered per R8. Anatomia completa della sporcizia e risoluzio
 **Questione sistemica aperta (non mia da chiudere unilateralmente)**: gli artefatti generati vengono riscritti dai brick in runtime dentro tree tracciati git — dirt ricorrente strutturale in ogni lane/checkout dove i brick girano. La compliance-lane ha scelto "non committare, terra del dev-stack owner"; questa lane ha risolto localmente. La forma canonica (artefatti gitignored? rigenerati+committati centralmente? emit fuori dal tree?) merita disegno cross-lane per iscritto.
 
 **Sweep finale verificato: TUTTI gli 8 repo della lane drivex 0 file sporchi.**
+
+
+---
+
+# §16 — TIC closure batch 2 (2026-12-27, in corso) — server slice: insertion points + machinery CHIUSI
+
+## C1 CHIUSO — la entita' "file" ESISTE GIA' come dichiarazione meta-only (punto di inserimento esatto)
+
+entities-route.ts:344-375 (ultima decl di avalonEntityDecls): entityName "file", service ObjectsService riusato, meta fileMeta, permesso SOLO meta — commento verbatim: "only the meta endpoint registers. The explorer rows are the bytepath projection ... never plain entity CRUD". La ricostruzione ARC sostituisce esattamente questa decl: servizio dedicato FilesService + permessi list/get reali. Nessuna invenzione di spazio — il punto di innesto e' gia' predisposto.
+
+## C2 CHIUSO — fileMeta dichiara GIA' tutte le colonne virtuali necessarie (metas.ts:308-353)
+
+name (basename, virtual, sticky, hideable:false, display_field), size_bytes/mime/versions_count/scan_state tutte kind:"virtual", security (security_icon custom renderer). La ricostruzione non cambia il contratto meta — cambia CHI serve quei valori: da proiezione bytepath hand-rolled a proiezione SQL canonica.
+
+## C3 CHIUSO — meccanica @Calculated per i quattro virtuali: subquery correlate scalari, precedente esatto in produzione
+
+size_bytes/mime/scan_state = subquery scalare su object_versions via current_version_uuid (pattern IDENTICO a chancellor job_schedule_entity.ts:75-78 fired_at); versions_count = count(*)::int correlata su object_uuid; name = substring regex su key (base-table, verificata live §13-M1). Tutti sortable/filterable per costruzione (sostituzione WHERE/ORDER BY, §13-M3). NESSUN join/groupBy necessario — la macchina aggregates NON serve per questo design.
+
+## C4 CHIUSO — due classi una tabella: il path sicuro
+
+registry.ts:24-47 — ENTITY_REGISTRY e' la scansione per patch tooling (db:meta:compare/db:check). FileEntity NON va registrata li' → DDL mai duplicato. @Calculated rimuove le prop dalle colonne DDL per costruzione (entity-decorators.ts:707-709 notColumnKeys). Nessun vincolo di unicita' tabella trovato nel repository layer (perimetro: entity-decorators.ts + repository.ts grep vincoli — affermazione parziale, la prova finale e' il boot del servizio nella slice).
+
+## C5 CHIUSO — extraFilters config-level esiste (entity-service.ts:262, 1379-1380)
+
+list.extraFilters?: (q) => FilterExpr[] — iniezione dichiarativa di filtri fissi per-servizio, valutata per-query (puo' chiudere sulla sessione ALS per lo scope attore). Composizione punto esatto: pushed nel bundle filtri prima della composizione search. La verifica AND-vs-OR rispetto al connector client resta da leggere (prossimo batch) — insieme alla ownership contract (entity-service.ts:225-240 ONLY_MINE dichiarativo, compone AND-wise FUORI dal bundle client, mai allargabile nemmeno con OR crafted — candidato per lo scope personale, ma insufficiente da solo per ACL-granted visibility).
+
+## C6 CHIUSO — precedente override list chancellor (jobs.service.ts:552-556)
+
+override async list(query) { super.list → decorate(rows) → return } — decorazione post-hoc per live/drift. Per file serve PIU' della decorazione: i virtuali devono vivere nella proiezione SQL (sort/filter), non post-hoc — quindi @Calculated (C3), mentre l'override list resta per lo scope enforcement se extraFilters/ownership non bastano.
+
+## APERTO (batch 3): connettore AND/OR composition truth; ELT muted injection mechanics; explorer composition wiring; E3 chokepoint design (module-discovery); E2 column ordering; tree SQL rewrite design.
