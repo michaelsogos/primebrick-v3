@@ -854,3 +854,9 @@ Fonti lette con ricevute: arch-devstack-uat-naming.md INTEGRALE da origin/develo
 - mie istanze pure online heartbeat fresco; repos lane ai tip develop con le riparazioni del gauntlet incluse.
 
 ## COSA RESTA prima delle slice: nulla di bloccante. La fetta E2 può partire con il rituale completo (spec RED end-user → implementazione → GREEN → prova del 9 browser).
+
+## §22bis — controprova doctor richiesta dall'utente (2026-12-28): verdetto confermato da TRE angoli indipendenti
+1. grep esaustivo origin/develop intero repo: `doctor` esiste SOLO nel testo guida dev-stack-uat.mjs:116 — zero implementazione.
+2. dispatch dev-stack.mjs develop: nessun caso doctor — prova eseguibile `unknown command` riprodotta ora.
+3. CONFERMA INCROCIATA: anche la security-lane ha misurato lo stesso gap indipendentemente — devstack-uat-pilot.md:144 "GAP misurato: comando doctor promesso nella guida ma non implementato in nessun dispatcher" (branch feature/security-lane).
+L'utente NON si è sbagliato: doctor DEVE esistere per design D.1/S-D — semplicemente la slice non è mai atterrata. Debito iam-lane, già ledgered per coordinamento.
