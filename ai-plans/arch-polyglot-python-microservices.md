@@ -10643,3 +10643,29 @@ fisicamente bloccata: misura in corso.
   integrate→finish→notifica. L'attesa è debito, non cortesia.
 - L'occupazione fisica di un working tree si risolve con worktree + backup
   reversibile, non con attesa né con distruzione.
+
+
+### Rigenerazione matrice post-merge (2026-12-27 ~14:45) — misura e blocco
+
+Rigenerazione governed completa eseguita (`bun run compliance:update`,
+stato post-merge develop c5ffba6). Esito misurato:
+
+- **py: 45/45 superfici verdi** — incluso `schema-ddl-generation [py]:
+  PASS 8 FAIL 0` — la cella è verde nella misura governed post-merge.
+- ts e rs tutti verdi.
+- **cs: PASS 0 su ogni superficie — NON regressione ma occupazione**:
+  il testee cs compila i sorgenti dal checkout macchina di
+  primebrick-v3-dal-cs, che porta lavoro non committato del 23/12
+  (7 file, tutti in `Generated/` — output derivato): il sorgente non
+  compila (errori CS1503/CS1061/CS0252 ecc. in QueryBuilder.cs,
+  ColumnPgIo.cs, DalUuid.cs untracked). La misura cs è corrotta da stato
+  workspace altrui — la classe esatta di "lie" che
+  conformance-environment.md vieta di registrare.
+
+Decisione: la matrice rigenerata NON è committabile (registrerebbe rossi
+cs corrotti). Evidenza preservata: transcript run in ledger,
+`%TEMP%/fspec-dirty-backup-20261227/regen-postmerge-matrix.json-copy`,
+harness/out preesistente. Albero fabric-spec ripristinato pulito.
+Registrazione matrice BLOCCATA in attesa di decisione utente sul
+checkout cs (territorio lane cs — caso inverso della dottrina: serve
+coordinamento utente).
