@@ -10829,3 +10829,35 @@ jobTriggerShapeIssues + sequenceReviveShapeIssues + consumatori.
   resta dormiente ma ported, esattamente come il riferimento su colonne
   non-immutable); write_once ported con parametro existing — primo
   consumatore futuro, come ledgered in W-IANA.
+
+---
+
+## W-VALID — value-level wire validation machine (2026-12-27, sessione continuazione)
+
+**Formato grande eseguito in una wave sola** (ordine utente "wave più ampie"): contratto → RED → port completo → GREEN → prova del 9 → consegna → tribunale, tutto nella stessa sessione.
+
+**Contratto (sessione precedente)**: superficie `field-value-validation` — estrattore + 119 vettori golden + testee ts/py + wiring harness; oracle TS 119/119; python designed-red onesto 54/65 misurato al baseline.
+
+**Port completato** (core-py `12a0cf2` → cherry-pick `269e3ce` → merge develop **`f8d64c9`**):
+macchina completa 910 righe — numeric_kind (decimal esatto via stdlib Decimal), json_schema_check (subset portabile, UTF-16 length parity, format-before-pattern dedupe), check_field_value (sequence directive first, strict boolean, numeric/decimal exactness, format vocabulary completo, badge scalar+set), parse_sequence_directive (bigint-only step/start), check_entity_fields completion (immutable/write_once/pair-atomicity). **Dev loop byte-exact 119/119** al secondo giro (unico fix: materializzazione float dei number-tagged — il mirror del typeof JS).
+
+**Trappole byte-parity documentate nel docstring del modulo** (mai silenti): UTF-16 code units per le length JS, bool escluso dai gate int (python bool subclassa int), ISO-only datetime parsing (lenient month-name forms implementation-defined perfino tra runtime JS — divergenza ledgerata, mai contratto), URL acceptance emulation fringe.
+
+**End-user spec 35/35 GREEN** (`py-boilerplate/tests/test_field_value_dx.py` — authored RED pre-port): catena completa classi python → meta derivata/servita → validazione wire. Scoperta istruttiva: il display_field serve `min_length 5` di default (mirror fedele del riferimento column-constraints.ts:1276) — comportamento reale, non bug.
+
+**Regressioni**: core-py 67/67 OK + governance green; dal-py 139/139 OK + governance green; brick boilerplate **239/239 OK**.
+
+**PROVA DEL 9** (visibile, TCP reale): container scratch con sorgenti lane, POST `/api/v1/entities/test_item` —
+- `enabled:"yes"` → **HTTP 400 VALIDATION_ERROR** `extra.issues:[{path:enabled, code:invalid_type, message:app.common.validation.expected_type.boolean}]`
+- multi-issue `name` 130chars + `enabled:5` → entrambe le issue in ordine colonna dichiarazione (name prima di enabled), parametri exact
+- `enabled:true` → **HTTP 201** contrasto pulito; righe prova eliminate fisicamente (2).
+
+**Consegna lane→machine**: core-py finish governato nel checkout macchina (merge `f8d64c9` pushato, branch feature cancellati local+remote — incluso zombie iana-pair-validation, contenuto preservato byte-identico via cherry-pick twin, verificato diff vuoto). Scoperta topologica: lane e machine sono WORKTREE LINKED dello stesso repo — il finish esegue solo dove develop è checkout pulito.
+
+**DEBITO APERTO 1 — spec us-v3 non consegnata**: il checkout macchina us-v3 è occupato da 128 file di rigenerazione documentazione P6 (lavoro foreign in volo) — il finish governed della spec DX `feature/field-validation-spec` (pushata su origin, commit cherry-picked) attende che la lane docs liberi il checkout. La spec è evidence lane, mai input di conformance — zero blocco sul contratto.
+
+**DEBITO APERTO 2 — zombie cache-runtime-spec in us-v3**: il branch porta `7904d65` (W-CACHE.2) MAI consegnato in develop — lavoro della lane stessa di wave precedente, fuori mandato di questa wave. DA VALUTARE: o la wave cache non fu mai finita, o il finish fu dimenticato. Non toccato — segnalato.
+
+**DEBITO APERTO 3 — seq derivation gap**: `write_once` deriva correttamente nella meta servita, `seq` NO (probe misurato) — l'end-user chain non può esercitare sequence directives finché meta-derivation non emette il fatto `seq`. Wave follow-up candidata.
+
+**Tribunale**: compliance:update full governed in corso — rs lane finita w43 (dal-rs su develop), contaminazione risolta. Atteso: cella py field-value-validation verde 119/119.
