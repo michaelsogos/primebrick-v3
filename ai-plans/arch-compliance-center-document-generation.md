@@ -480,7 +480,7 @@ ledger+commit. Mai due pezzi insieme, mai anticipare analisi di pezzi futuri.
 | P4 | **Consegna sicura** — scrittura file nel disco personale utente (cross-service Blaise→avalon: pattern esistente da censire), link autenticato (explorer deep-path vs file-preview), mail via herald, config di postura (3 livelli R.1) | P3 | ⏳ |
 | P5 | **Primo documento: registro GDPR per l'autorità (PoC del machinery, R.9)** — contenuto assemblato federato (fatti da entity meta cross-servizio), pubblico operatore/admin | P3, P4 | ✅ done 2026-12-26 — spec 4/4 + prova del 9 ispezione visiva, blaise edfbc7e |
 | P6 | **Compliance center page** — KPI/grafici/checklist/ratings + download artefatti; distinzione pubblico admin-vs-self-service da disegnare | P5 | ✅ done 2026-12-26 — spec 7/7 + prova browser pinnata + finish in develop (us-v3 c58c85e, sdk) |
-| P7 | **VPAT posizionato** (R.9: artefatto già esistente, NON auto-generato — solo download/placement, alla fine di tutto) | P5,P6 | ⏳ |
+| P7 | **VPAT pipeline viva** (RIDISEGNATO da ratifica 2026-12-26: mai posizionamento dello stantio — scan→deposit→render→custodia; scanner = test code, census coverage veritiero) | P5,P6 | ✅ done 2026-12-27 — spec 5/5 GREEN in-sessione + prova del 9 browser (sha256 UI-download == custodia) + finish in develop (sdk b20e0ad, us-v3 2455e0d, fe-v3 97e5079c) |
 | P8 | **Conversione ELT export in arch** — il percorso sincrono diretto muore, tutto passa per Blaise+postura R.1 | P4 | ⏳ |
 | P9 | **Docs dev+user entrambe le famiglie + astro website** — artefatti scaricabili referenziati dove serve | P5+ | ⏳ |
 
@@ -1899,3 +1899,17 @@ End-user path reale in browser (playwright MCP, attore efimero admin minted ad h
 5. sha256 del file scaricato via UI: 028c9caa318378b74fdf270e565a6efc61ba42db05baff971d33fd1cea304f79 — IDENTICO allo sha256 della riga di custodia. Byte-exact attraverso il percorso end-user completo.
 
 Bug di sessione trovato nel cleanup: destroyEphemeralActor accetta la USERNAME STRING — passando un oggetto la DELETE matchava '[object Object]' e mentiva ("distrutto" vacuo). Lezione: mai fidarsi del report, verificare sempre empirical — count righe dopo il destroy. 11 orfani e2e-p7% (run interrotti + ispezione + browser) distrutti correttamente.
+
+### P7 — INTEGRATE/FINISH completato (2026-12-27, direttiva "procedi")
+
+Procedura dottrinale corretta applicata integralmente in `_lanes/compliance/*` — zero operazioni nei checkout macchina:
+
+1. **sdk** — integrate no-op genuino (branch fresco di ore), finish governato: merge `b20e0ad` in develop, push, delete local+remote. Audit pulito — residui solo branch di altre lane (drivex/security, parallel-legale).
+2. **us-v3** — integrate no-op, finish: merge `2455e0d`, push, delete local+remote. Audit segnala ORPHAN di ALTRE lane (feature/iana-demonstration, feature/iana-spec, feature/refjoin-demo fully-merged mai chiusi — territorio iam/rsi-lane, registrato qui per visibilità cross-lane, mai toccato: non è il mio branch).
+3. **fe-v3** — integrate no-op VERIFICATO manualmente (scetticismo corretto: la drivex lane lavora su fe-v3 stanotte — misura: origin/develop tip ancora e730c89d, il loro lavoro R7.2/R7.3 vive nel loro branch, mai in develop). Finish: merge `97e5079c`, delete local+remote. Audit completamente pulito.
+
+Post-finish verificato live: intake route 401 unauth (viva), container bedivere-compliance/blaise Up, scanner syntax OK, junction node_modules integra, vpat.typ presente — la flotta dev non ha sentito nulla (contenuto post-merge identico per costruzione).
+
+**In develop ora**: scan suite + wcag census corretto (fe-v3), intake action + vpat template + template-sync widening (us-v3), deposit_scan permission (sdk). Le altre lane ereditano integrando develop nelle loro feature — la nota spec-run-class escalation horse-gravity (2026-12-27T00:03) è apparsa durante la notte, non è della mia lane.
+
+**Stato campagna dopo P7**: restano P8 (conversione export ELT nel canale asincrono Blaise) e P9 (docs dev+user+astro). P8 è la prossima slice naturale — il machinery documentale è tutto in piedi, la conversione è una rewiring del percorso export esistente.
