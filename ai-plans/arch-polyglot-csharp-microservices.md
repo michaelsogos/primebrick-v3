@@ -1166,3 +1166,44 @@ by the push failure — never pipe-truncate git output. NOT mine: `fervent_wing`
 (buildbox, deploy-service.mjs lancelot) — the dev-stack construction session
 spawns it; the naming requirement note is already in their plan (iam-lane
 04ff5df).
+
+
+### 2026-12-27 — round-15 wave-G increment-1: three compile-error families dead, the endgame census measured
+
+**Increment state** (spec `test/compile-closure-waveg.test.ts` — the persistent
+wave contract, RED-measured before implementation): compile-probe census
+**8 RAW/4 UNIQ → 4 RAW/2 UNIQ**. Dead families:
+
+- CS0117 x2 Vector.from — root measured: `pgValueToJsValue` is a T3 ledgered
+  FRAGMENT (fragments/column-pg-io.pgValueToJsValue.csfragment — LLM-synthesized
+  hand-authored body, never converter output — two debug-instrumentation probes
+  proved the call never reaches convertExpr at all). Fix shape: shell TypeMap.cs
+  gained the reference-exact union factory `Vector.From`/`FromNumbers` plus the
+  `ToString()` override (reference toString IS the literal — the instance-call
+  emission at :226 is exact-by-construction now, closing a latent semantic bug
+  the compile census could not see); fragment casing corrected to the PascalCase
+  seam. Blast radius proof: 1 line in ColumnPgIo.cs.
+- CS0837 x2 poolBound — typeof-function duck-type discrimination (repository.ts
+  :1693) converts to the interface type test `!(this.db is PoolClient)`: the
+  cast the author wrote IS the discriminated type. Bounded strict to the
+  cast-member shape (paren-unwrapped — the measured AST carries the cast
+  parenthesized); constructor-value typeof-function sites keep System.Type
+  (correct for class-valued refs — column-pg-io.ts:211/entity-decorators:1325
+  census).
+- static field initializers convert for real (SEQ_SPEC_COLS `object? = default!`
+  → `string` + the exact column-list literal) — the convert-class default! seam
+  dies; conversion failure records honest unresolved, never a silent wrong value.
+
+**The endgame census — measured, never estimated**: Repository carries **50
+unresolved members** (generate-core detail string). The families, by first
+blocker: pg-driver seam calls (query/connect/release — FIXED this increment:
+the verbatim-lowercase seam exception type-directed on the closed driver-type
+set, exactly the NODE_CRYPTO pattern), Date.now, .catch promise chains, bare
+module-function calls out of scope, readonly string[] annotations. Method-body
+conversion is all-or-nothing per method — the seam fix alone does not unlock
+bodies hitting further families. The surviving probe errors CS0649/CS0414
+(eventBuffer never assigned, SEQ_SPEC_COLS never read) are symptoms of the
+stubbed consumers (withSeqTx/querySequence) — they die only inside the
+method-body endgame campaign, never in isolation. This is the final campaign
+of the conversion arc: family-by-family construct elimination against the
+persistent wave-G contract.
