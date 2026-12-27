@@ -721,3 +721,50 @@ finale resta: i container UAT non montano niente; il build e' l unico scrivente 
 pipeline ne assorbe il costo ripristinando.
 
 Stato: quarta corsa in corso con catena calda, attesa GREEN dei build brick.
+
+
+## GAUNTLET DELLE FRATTURE (2026-12-27 notte, corse 4-11) — la pipeline come macchina di verita' su develop
+
+Cosa e' successo in sintesi onesta: la pipeline ha attraversato develop come un setaccio e
+ogni maglia ha catturato una frattura reale pre-esistente o una lacuna del machinery.
+Niente era colpa del design UAT: e' esattamente il lavoro per cui la pipeline esiste.
+
+RIPARAZIONI LANDED IN DEVELOP (gitflow completo, una per branch):
+1. sdk bb6b9a7 — suppression senza motivazione in shared-config-fetch.test.ts (commit 3e016fa)
+2. us-v3 d86448a — ext-json wire-trap spec esentato via allowPaths (governance rule, unica via legale)
+3. sdk timeout typedoc 120s→600s — ETIMEDOUT riproducibile su virtiofs per tree grandi
+4. us-v3 0aa278e — snapshot db-meta rigenerato: auth_events_ip_address_event_at_idx assente
+   (la security-lane ha committato entity+patch ma non l artefatto derivato; il compare live
+   misurava no-drift perche il db vero la patch ce l aveva gia')
+5. dal 5074404 — esenzione column-flag-defaults per la validazione pinned-identity R7.3:
+   le letture indipendenti dei tre flag sono la forma corretta nel constraint enforcement,
+   gli accessor compositi non si decompongono (argomento decisivo: isColumnVisible su colonna
+   non-hideable e sempre true, la tripla proibita diventerebbe invisibile al check)
+6. us-v3 1fa004b — stage production AS runtime nominato in tutta la flotta + composto per
+   lancelot (mirror herald) + scoperta critica: il default build docker e lo stage FINALE
+   cioe dev — la CI builda senza --target, quindi cosa produca davvero e' domanda aperta
+   ledgered; la pipeline UAT usa --target runtime esplicito
+7. us-v3 d5ff9ab — templates opzionale in assertDeployContext (censimento: solo blaise lo ha)
+
+LEZIONE DI PROCESSO R8: il fix 7 al primo giro non e' mai entrato nel commit nonostante
+l edit avesse stampato successo — causa non accertata fino in fondo (ipotesi quoting python
+nel heredoc), la contromisura e' strutturale: verificare il contenuto NEL BLOB DEL COMMIT
+prima di pushare, non nel working file. Applicata al secondo giro: verde a ogni stadio.
+
+RIPARAZIONI NELLA PIPELINE STESSA:
+- chain-build librerie con cache stamp per-commit (temp/uat-chain-*.sha) — il brick compila
+  contro dist e qualcuno deve garantirne la freschezza: ora e' costruzione, non fortuna
+- self-restore del rumore di build in finally (generate:docs riscrive nel tree macchina)
+- preflight misura la sporcizia VERA (git diff) non lo stat jitter: i container legacy
+  machine-mounted (primebrick-avalon-dev vivo da 28h con root rw) toccano i file
+  rigenerandoli identici — phantom dirt auto-guarita con checkout pathspec-limited,
+  sicura per costruzione perche il contenuto e' byte-identico misurato
+- deploy in tmpfs shadow + copy-back: EACCES rename su virtiofs (misurato su exceljs)
+  sconfitto con la dottrina cs-lane — l artefatto nasce in filesystem nativo container
+  e torna come copia sequenziale di file completi. Test di fattibilita' eseguito prima
+  (tmpfs nested-in-bind funziona su questo engine)
+
+ERRATA CENSIMENTO TOC (R8): avevo ledgered tutti i 12 brick hanno Dockerfile
+production-shape — FALSO per lancelot (dev-only deliberato, debito arc-lane) e
+semivero altrove (lo stage c era ma innominato e irraggiungibile come target).
+Il censimento corretto e' ora nel punto 6 sopra.

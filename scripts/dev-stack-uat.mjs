@@ -23,7 +23,7 @@
  */
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
@@ -132,16 +132,52 @@ function preflight(root) {
       });
       continue;
     }
-    const dirty = git(repoPath, ['status', '--porcelain']);
-    if (dirty) {
-      const files = dirty.split('\n').slice(0, 5).map((l) => l.slice(3)).join(', ');
+    const dirt = measureRealDirt(repoPath);
+    if (dirt.phantom.length > 0) {
+      // Sporcizia fantasma: i container legacy machine-mounted (es. primebrick-avalon-dev)
+      // toccano i file attraverso il mount — stat/mtime jitter, contenuto byte-identico
+      // (misurato: git diff vuoto). Guarigione sicura per costruzione: il checkout
+      // pathspec-limited tocca SOLO file il cui contenuto e' gia' identico all'indice.
+      healPhantom(repoPath, dirt.phantom);
+    }
+    if (dirt.real.length > 0 || dirt.untracked.length > 0) {
+      const all = [...dirt.real, ...dirt.untracked];
+      const files = all.slice(0, 5).join(', ');
       violations.push({
-        repo, problem: `checkout sporco (${dirty.split('\n').length} file: ${files})`,
+        repo, problem: `checkout sporco (${all.length} file con contenuto diverso: ${files})`,
         remedy: 'ispeziona: lavoro di una lane mai committato (non distruggerlo — la lane lo chiude) oppure sporcizia docs-rigenerati da ripristinare',
       });
     }
   }
   return violations;
+}
+
+// La sporcizia VERA e' contenuto diverso (git diff), mai stat jitter (git status).
+// I container legacy con la root macchina montata rw toccano i file rigenerandoli
+// identici: porcelain li accusa ma diff tace. Separare le due classi e' la differenza
+// tra un guardiano utile e uno che grida al lupo ogni dieci minuti.
+function measureRealDirt(repoPath) {
+  const porcelain = git(repoPath, ['status', '--porcelain']);
+  if (!porcelain) return { real: [], untracked: [], phantom: [] };
+  const lines = porcelain.split('\n').filter(Boolean);
+  const untracked = lines.filter((l) => l.startsWith('??')).map((l) => l.slice(3).trim());
+  const changed = new Set([
+    ...git(repoPath, ['diff', '--name-only']).split('\n').filter(Boolean),
+    ...git(repoPath, ['diff', '--cached', '--name-only']).split('\n').filter(Boolean),
+  ]);
+  const tracked = lines.filter((l) => !l.startsWith('??')).map((l) => l.slice(3).trim());
+  const real = [];
+  const phantom = [];
+  for (const path of tracked) {
+    (changed.has(path) ? real : phantom).push(path);
+  }
+  return { real, untracked, phantom };
+}
+
+function healPhantom(repoPath, phantom) {
+  for (const path of phantom) {
+    try { git(repoPath, ['checkout', '--', path]); } catch { /* lo stat jitter si ripresenta — non e' mai un errore bloccante */ }
+  }
 }
 
 // ─── align ──────────────────────────────────────────────────────────────────
@@ -180,9 +216,28 @@ function brickNeedsBuild(brick, key) {
   return docker(['image', 'inspect', imageTag(brick, key)], { allowFail: true }) === null;
 }
 
+// Cache per-commit del chain-build: lo stamp vive fuori dai repo (temp/ alla root),
+// si scrive SOLO a build riuscito e vale solo se il dist esiste fisicamente. Un build
+// fallito a meta' non lascia stamp — la corsa successiva ritenta, come deve essere.
+function chainStampPath(root, repo) {
+  return join(root, 'temp', `uat-chain-${repo}.sha`);
+}
+
+function chainCurrent(root, repo) {
+  const stamp = chainStampPath(root, repo);
+  if (!existsSync(stamp)) return false;
+  if (!existsSync(join(root, repo, 'dist', 'index.js'))) return false;
+  const sha = git(join(root, repo), ['rev-parse', 'HEAD']);
+  return readFileSync(stamp, 'utf8').trim() === sha;
+}
+
 function ensureLibraryChain(root, log) {
   const vroot = virtiofsRoot(root);
   for (const repo of LIB_CHAIN) {
+    if (chainCurrent(root, repo)) {
+      log(`  chain ${repo.padEnd(22)} dist gia' allineato al commit — build saltato`);
+      continue;
+    }
     log(`  chain ${repo.padEnd(22)} build libreria…`);
     const r = spawnSync('docker', [
       'run', '--rm',
@@ -196,6 +251,8 @@ function ensureLibraryChain(root, log) {
     if (r.status !== 0) {
       throw new Error(`chain ${repo}: build libreria fallito (rc ${r.status}) — develop non compila i suoi mattoni base, la UAT non puo' partire. E' esattamente il problema che questa pipeline esiste per impedire: develop va riparato prima.`);
     }
+    const sha = git(join(root, repo), ['rev-parse', 'HEAD']);
+    writeFileSync(chainStampPath(root, repo), sha);
   }
 }
 
@@ -206,16 +263,33 @@ function buildBrick(root, brick, key, log) {
     return { brick, tag, built: false };
   }
   log(`  ${brick.padEnd(12)} build artefatto pnpm deploy…`);
-  const dep = spawnSync('node', [join(root, 'primebrick-us-v3/scripts/deploy-service.mjs'), brick], {
-    stdio: 'inherit', windowsHide: true,
-  });
+  // Il deploy scrive centinaia di pacchetti con rename tmp→finale per ciascuno:
+  // attraverso virtiofs quella danza perde contro il locking Windows (EACCES
+  // misurato su exceljs, cs-lane Parte tmpfs come precedente ratificato).
+  // L'artefatto nasce in tmpfs — filesystem nativo del container, zero gare —
+  // e torna sull'host come copia sequenziale di file completi, mai rename.
+  const vroot = virtiofsRoot(root);
+  const hostOut = join(root, 'temp', 'deploy-out', brick);
+  spawnSync('node', ['-e', `require('node:fs').rmSync(${JSON.stringify(hostOut)}, { recursive: true, force: true })`], { windowsHide: true });
+  const dep = spawnSync('docker', [
+    'run', '--rm',
+    '--network', 'primebrick-infra-net',
+    '-v', `${root}:${vroot}:rw`,
+    '--tmpfs', `${vroot}/temp/deploy-out:rw,exec,size=2g`,
+    '-v', `${join(root, 'temp', 'deploy-out')}:/mnt/deploy-out-host:rw`,
+    '-w', `${vroot}/primebrick-us-v3`,
+    '-e', `npm_config_store_dir=${vroot}/.pnpm-store`,
+    '-e', 'DATABASE_URL=postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+    'primebrick-buildbox:dev',
+    'sh', '-c', `node scripts/deploy-service.mjs ${brick} && mkdir -p /mnt/deploy-out-host/${brick} && cp -a ${vroot}/temp/deploy-out/${brick}/. /mnt/deploy-out-host/${brick}/`,
+  ], { stdio: 'inherit', windowsHide: true });
   if (dep.status !== 0) throw new Error(`${brick}: deploy-service.mjs fallito (rc ${dep.status}) — output sopra`);
   const artifact = join(root, 'temp', 'deploy-out', brick);
   if (!existsSync(join(artifact, 'package.json'))) {
     throw new Error(`${brick}: artefatto atteso in ${artifact} non trovato dopo deploy-service`);
   }
   log(`  ${brick.padEnd(12)} docker build ${tag}…`);
-  const b = spawnSync('docker', ['build', '-f', join(root, 'primebrick-us-v3', brick, 'Dockerfile'), '-t', tag, artifact], {
+  const b = spawnSync('docker', ['build', '--target', 'runtime', '-f', join(root, 'primebrick-us-v3', brick, 'Dockerfile'), '-t', tag, artifact], {
     stdio: 'inherit', windowsHide: true,
   });
   if (b.status !== 0) throw new Error(`${brick}: docker build fallito (rc ${b.status})`);
