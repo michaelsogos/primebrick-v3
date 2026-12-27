@@ -11187,3 +11187,12 @@ Post-integrate: mirror spec GREEN 16/16, byte-onestà vendoring diff-verificata,
 **Stato debito di convergenza: CHIUSO in entrambi gli assi eseguibili da questa lane.**
 Resta solo l'integrazione dev-stack-uat.mjs (coordinamento iam scritto sopra) — la capacità
 produzione python è provata end-to-end e vive in develop.
+
+### Analisi dev-stack v1.1 merged in develop (2026-12-28, lettura integrale + misure live)
+
+Integrate eseguito pulito nella lane. Letture: dev-stack-uat.mjs 568 righe integrali,
+dispatch dev-stack.mjs:855-970, devstack-uat.spec.mjs 272 righe. Misure live fatte:
+`dev-stack lane herald drivex` → "unknown service(s): drivex" exit 1 (il parsing valida
+gli argomenti contro SERVICES PRIMA dell'intercept lane — dev-stack.mjs:918-926 vs :933-936);
+`dev-stack start boilerplate` → RIFIUTO v1.1; grep doctor → zero implementazione;
+spec devstack-uat 0 invocazioni del comando lane (misura le forme, mai la raggiungibilità).
