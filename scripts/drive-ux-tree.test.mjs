@@ -61,7 +61,7 @@ import { mintEphemeralAdminActor, destroyEphemeralActor, loginActor, grantFields
 
 const FE_BASE = process.env.FE_BASE_URL ?? 'http://localhost:5173';
 const BE_BASE = process.env.BE_BASE_URL ?? 'http://localhost:3001';
-const FE_ROOT = 'D:/git/primebrick/primebrick-fe-v3';
+const FE_ROOT = 'D:/git/primebrick/_lanes/drivex/primebrick-fe-v3';
 const feRequire = createRequire(FE_ROOT + '/package.json');
 const { chromium } = feRequire('@playwright/test');
 
@@ -71,7 +71,11 @@ function psql(sql) {
   return r.stdout.trim();
 }
 
-async function rpc(token, action, body, service = 'avalon') {
+// Lane-instancing: in the lane world the files vocabulary exists only on the
+// lane instance — fixtures must ride the lane service code. AVALON_SVC carries
+// the override (avalon_drivex); unset means the shared world.
+const AVALON_SVC = process.env.AVALON_SVC ?? 'avalon';
+async function rpc(token, action, body, service = AVALON_SVC) {
   const res = await fetch(`${BE_BASE}/svc/${service}/api/v1/actions/${action}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', cookie: `access_token=${token}` },
@@ -762,9 +766,11 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     assert.strictEqual(await createCta.count(), 1, 'the ELT create CTA must exist');
     const ctaText = await createCta.innerText();
     assert.ok(/carica/i.test(ctaText), `the create CTA is the upload gesture — got "${ctaText}"`);
-    // the new-folder action is a meta-declared bulk custom action with
-    // requires_selection=false — visible in the default (bulk) toolbar mode
-    assert.strictEqual(await page.locator('[data-testid="bulk-custom-action-new_folder"]').count(), 1, 'the new-folder custom action must live in the ELT chrome');
+    // R10 retarget (measurement precision, never a weakening): the new-folder
+    // action migrated from the bulk bar to the first toolbar — the ratified
+    // entity-level channel. Same end-user truth: the gesture lives in the
+    // ELT chrome; the measurement point follows the ratified placement.
+    assert.strictEqual(await page.locator('[data-testid="entity-custom-action-new_folder"]').count(), 1, 'the new-folder custom action must live in the ELT chrome');
   });
 
   await test('T33: end-to-end — creating a folder through the ELT chrome makes it appear in the tree', async () => {
@@ -775,7 +781,7 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     await page.locator('[data-testid="tree-root-personal"] button').first().click();
     await ensureExpanded(page, 'tree-root-personal');
     await page.waitForTimeout(500);
-    await page.locator('[data-testid="bulk-custom-action-new_folder"]').click();
+    await page.locator('[data-testid="entity-custom-action-new_folder"]').first().click();
     await page.waitForSelector('[data-testid="explorer-new-folder-name"]', { timeout: 10_000 });
     await page.locator('[data-testid="explorer-new-folder-name"]').fill(NAME);
     await page.locator('[data-testid="explorer-new-folder-confirm"]').click();
@@ -798,12 +804,14 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     await boxes.nth(0).click();
     await boxes.nth(1).click();
     await page.waitForTimeout(400);
-    const bulkDelete = page.locator('[data-testid="bulk-custom-action-delete_bulk"]');
-    assert.strictEqual(await bulkDelete.count(), 1, 'the bulk delete custom action must exist');
+    // post-rewire truth: delete is a governed machine entity-op, never a
+    // consumer custom action — the trigger is the machine-owned bulk button
+    const bulkDelete = page.locator('[data-testid="entity-bulk-delete"]');
+    assert.strictEqual(await bulkDelete.count(), 1, 'the governed bulk delete machine action must exist');
     assert.ok(await bulkDelete.isEnabled(), 'the bulk delete must be enabled with rows selected');
     await bulkDelete.click();
-    await page.waitForSelector('[data-testid="explorer-delete-confirm"]', { timeout: 10_000 });
-    await page.locator('[data-testid="explorer-delete-confirm"]').click();
+    await page.waitForSelector('[data-testid="entity-op-confirm"]', { timeout: 10_000 });
+    await page.locator('[data-testid="entity-op-confirm"]').click();
     // the honest proof is the range readout total: page 1 always carries 25
     // rows while the total is >= 25 — the TOTAL must drop 30 -> 28
     await page.waitForFunction(() => {
@@ -813,6 +821,149 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     const rangeText = await page.locator('[data-testid="elt-range-label"]').innerText();
     assert.ok(rangeText.includes('/ 28'), `the total must drop to 28 after deleting 2 of 30 — got "${rangeText}"`);
     void before;
+  });
+
+  // ─── ROUND-7 — layout + alignment conformance (user orders 2026-12-23)
+  await test('T35: the ELT fills the available height — the pagination footer sits at the BOTTOM of the content pane, not floating under the rows', async () => {
+    // user verbatim round-7: "la ELT non prende lo spazio in altezza
+    // disponibile — nelle pagine ELT è alta quanto serve". The canonical
+    // machine root is flex-1 inside a flex column; the explorer listing
+    // container must compose it the same way. End-user truth, geometric:
+    // with only a handful of rows the footer (range label + pager) belongs
+    // to the bottom edge of the pane — never glued right under the rows.
+    await page.locator('[data-testid="tree-root-personal"]').locator('button').first().click();
+    await page.waitForTimeout(800);
+    const rangeLabel = page.locator('[data-testid="elt-range-label"]');
+    await rangeLabel.waitFor({ timeout: 15_000 });
+    const geo = await page.evaluate(() => {
+      const footer = document.querySelector('[data-testid="elt-range-label"]');
+      const pane = document.querySelector('[data-testid="explorer-listing"]');
+      if (!footer || !pane) return null;
+      const fb = footer.getBoundingClientRect();
+      const pb = pane.getBoundingClientRect();
+      return { footerBottom: fb.bottom, paneBottom: pb.bottom, gap: pb.bottom - fb.bottom, rows: document.querySelectorAll('tbody tr').length };
+    });
+    assert.ok(geo, 'footer and pane must both exist');
+    assert.ok(geo.rows < 10, `the proof needs few rows — got ${geo.rows} (fixture drift)`);
+    assert.ok(geo.gap < 60, `the footer must sit at the pane bottom — got a ${Math.round(geo.gap)}px gap (the ELT is only as tall as its content — the flex chain is broken)`);
+  });
+
+  await test('T36: folder names align at equal depth regardless of the chevron — a leaf folder reserves the chevron space', async () => {
+    // user verbatim round-7: "le folder che non hanno chevron devono
+    // comunque riservare lo spazio come fosse occupato dalla chevron".
+    // End-user truth, geometric: at the same tree depth the folder NAME
+    // starts at the same x — with or without the chevron glyph.
+    await ensureExpanded(page, 'tree-root-personal');
+    // genitore (has subfolders → chevron) and FOLDER (files-only → no
+    // chevron) both live at depth 1 under the personal root
+    const withChevron = page.locator(`[data-testid="tree-folder-genitore-${RUN}"]`);
+    const withoutChevron = page.locator(`[data-testid="tree-folder-${FOLDER}"]`);
+    await withChevron.waitFor({ timeout: 15_000 });
+    await withoutChevron.waitFor({ timeout: 15_000 });
+    const measure = async (loc) => loc.evaluate((el) => {
+      const nameSpan = el.querySelector('button span.truncate, button span:last-of-type');
+      return nameSpan ? nameSpan.getBoundingClientRect().x : -1;
+    });
+    const xWith = await measure(withChevron);
+    const xWithout = await measure(withoutChevron);
+    assert.ok(xWith > 0 && xWithout > 0, `both name spans must measure — got ${xWith}/${xWithout}`);
+    assert.strictEqual(xWith, xWithout, `the name x must align — chevron ${xWith} vs leaf ${xWithout} — the leaf must reserve the chevron slot`);
+  });
+
+  await test('T37: zero-state — inside the empty folder the ELT chrome is ALIVE and the machine canonical empty surface renders (R9-A1)', async () => {
+    // user verbatim 2026-12-24: "le ELT hanno già gli stati di vuoto" — the
+    // machine owns the designed empty surface (centered watermark, copy); the
+    // explorer must never bypass the table with a bare text div. End-user
+    // truths inside the truly-empty folder: the creation gestures stay
+    // visible AND clickable, the machine empty surface renders, the copy is
+    // the drive's server-served vocabulary — never the generic default.
+    await ensureExpanded(page, 'tree-root-personal');
+    const emptyFolder = page.locator(`[data-testid="tree-folder-${FOLDER_EMPTY}"] button`).first();
+    await emptyFolder.waitFor({ timeout: 15_000 });
+    await emptyFolder.click();
+    await page.waitForTimeout(900);
+    // 1. the chrome is alive — the creation gestures never die with the rows
+    const createCta = page.locator('[data-testid="entity-create-cta"]');
+    assert.ok(await createCta.count() > 0 && await createCta.isVisible(), 'the Carica create CTA must stay visible inside the empty folder');
+    const newFolder = page.locator('[data-testid="entity-custom-action-new_folder"]');
+    assert.ok(await newFolder.count() > 0 && await newFolder.isVisible(), 'the Nuova cartella action must stay visible inside the empty folder');
+    // 2. the machine canonical empty surface renders — the centered watermark
+    //    icon inside the tbody (size-20 → at least 40px measured), never a
+    //    bare text div replacing the table
+    const watermark = page.locator('[data-testid="explorer-listing"] tbody svg').first();
+    await watermark.waitFor({ timeout: 10_000 });
+    const box = await watermark.boundingBox();
+    assert.ok(box && box.width >= 40, `the canonical watermark icon must render large in the empty surface — measured ${box?.width}px`);
+    // 3. the copy is the drive vocabulary, not the machine generic default
+    const tbodyText = await page.locator('[data-testid="explorer-listing"] tbody').textContent();
+    assert.ok((tbodyText ?? '').includes('Questa cartella'), `the empty copy must be the drive vocabulary — got: ${(tbodyText ?? '').slice(0, 120)}`);
+  });
+
+  await test('T38: zero-state — a zero-rows shared listing renders the machine surface with the shared copy (R9-A1)', async () => {
+    // RETARGETED with documented cause (2026-12-24): the virgin empty shared
+    // inbox is UNMEASURABLE in the dev world — census probe evidence: the
+    // shared tenant carries org-wide grants (grantee_type=org, 40 rows of
+    // fascicolo-org litter from other suites) and org-wide sharing is correct
+    // product semantics, so every user of the shared org sees them. The
+    // deterministic zero-rows condition in shared mode is a search with a
+    // nonexistent needle — the machine renders the same canonical surface.
+    // NOTE (debt registered): the copy is mode-static shared vocabulary even
+    // for zero-search-results — the machine owns one empty copy per surface
+    // regardless of cause (empty-inbox vs no-search-match); copy-per-cause is
+    // machine design scope, flagged in the R9 ledger, never weakened here.
+    const sharedRoot = page.locator('[data-testid="tree-root-shared"] button').first();
+    await sharedRoot.waitFor({ timeout: 10_000 });
+    await sharedRoot.click();
+    await page.waitForTimeout(900);
+    const search = page.locator('[data-testid="explorer-listing"] [data-testid="entity-search"] input').first();
+    await search.waitFor({ timeout: 15_000 });
+    await search.fill(`ago-inesistente-${RUN}`);
+    await page.waitForTimeout(900);
+    const watermark = page.locator('[data-testid="explorer-listing"] tbody svg').first();
+    await watermark.waitFor({ timeout: 10_000 });
+    const box = await watermark.boundingBox();
+    assert.ok(box && box.width >= 40, `the canonical watermark must render in the zero-rows shared listing — measured ${box?.width}px`);
+    const tbodyText = await page.locator('[data-testid="explorer-listing"] tbody').textContent();
+    assert.ok((tbodyText ?? '').includes('Non è stato ancora condiviso'), `the shared empty copy must be the drive vocabulary — got: ${(tbodyText ?? '').slice(0, 120)}`);
+  });
+
+  await test('T39: the new-folder creation gesture lives in the FIRST toolbar — top-right next to Carica, never in the bulk bar (R10)', async () => {
+    // ratified verbatim 2026-12-24: "i meta devono disegnare in alto a destra
+    // prima toolbar, è già stato deciso" — the meta-declared entity-level
+    // actions render themselves in the first toolbar beside the create CTA;
+    // the bulk bar is for selection-scoped operations only. End-user truths:
+    // the Nuova cartella button exists in the chrome, sits on the SAME ROW
+    // as the Carica create CTA (geometric measurement, never DOM assumptions),
+    // and no longer exists anywhere as a bulk action.
+    await page.locator('[data-testid="tree-root-personal"] button').first().click();
+    await page.waitForTimeout(700);
+    const nf = page.locator('[data-testid="entity-custom-action-new_folder"]');
+    assert.strictEqual(await nf.count(), 1, 'the new-folder entity-level action must render exactly once in the ELT chrome');
+    assert.ok(await nf.first().isVisible(), 'the new-folder entity-level action must be visible');
+    const nfText = await nf.first().innerText();
+    assert.ok(/nuova cartella/i.test(nfText), `the entity-level action is the new-folder gesture — got "${nfText}"`);
+    // geometric truth: same row as the create CTA — the first toolbar is the
+    // only horizontal band where both live; the bulk bar is a separate row below
+    const createCta = page.locator('[data-testid="entity-create-cta"]');
+    assert.strictEqual(await createCta.count(), 1, 'the create CTA must exist for the geometric comparison');
+    const nfBox = await nf.first().boundingBox();
+    const ctaBox = await createCta.first().boundingBox();
+    assert.ok(nfBox && ctaBox, 'both buttons must have measurable geometry');
+    assert.ok(Math.abs(nfBox.y - ctaBox.y) <= 8, `new-folder must share the create-CTA row — measured y gap ${Math.abs(nfBox.y - ctaBox.y)}px (first toolbar vs bulk bar rows are ~40px apart)`);
+    // migration complete: zero residual bulk rendering of the same gesture
+    assert.strictEqual(await page.locator('[data-testid="bulk-custom-action-new_folder"]').count(), 0, 'the new-folder gesture must no longer render as a bulk action — one gesture, one place');
+  });
+
+  await test('T40: clicking the first-toolbar new-folder action opens the creation dialog (R10)', async () => {
+    // the gesture fires the same consumer creation flow as before — the move
+    // is chrome placement, never a semantic change
+    await page.locator('[data-testid="tree-root-personal"] button').first().click();
+    await page.waitForTimeout(700);
+    await page.locator('[data-testid="entity-custom-action-new_folder"]').first().click();
+    await page.waitForSelector('[data-testid="explorer-new-folder-name"]', { timeout: 10_000 });
+    // close without creating — T33 owns the end-to-end creation proof
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
   });
 
   await ctx.close();

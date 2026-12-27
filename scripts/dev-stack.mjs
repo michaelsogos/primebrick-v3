@@ -213,6 +213,43 @@ const SERVICES = [
       cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/avalon --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
       publish: [3009, 3009],
     } },
+  { name: 'blaise',   dir: resolve(ROOT, 'primebrick-us-v3/blaise'),      port: 3010,
+    docker: {
+      image: 'primebrick-blaise:dev',
+      container: 'primebrick-blaise-dev',
+      network: 'primebrick-infra-net',
+      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
+      env: {
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        PRIMEBRICK_MIGRATION_TRUST: 'dev',
+        PRIMEBRICK_DEV_CONTAINER: '1',
+        PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3010',
+      },
+      workdir: `${VIRTIOFS_ROOT}/primebrick-us-v3/blaise`,
+      cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/blaise --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
+      publish: [3010, 3010],
+    } },
+  // bedivere — security detection and anomaly custody, docker-dev ONLY
+  // (security lane, arch-security-detection-alerting-breach-response task 11).
+  // Same converged shape as the fleet: one bind mount of the whole tree.
+  // Dormant-capable per zero-instance vision — detectors publish to durable
+  // NATS queues; asleep bedivere loses nothing.
+  { name: 'bedivere', dir: resolve(ROOT, 'primebrick-us-v3/bedivere'),   port: 3011,
+    docker: {
+      image: 'primebrick-bedivere:dev',
+      container: 'primebrick-bedivere-dev',
+      network: 'primebrick-infra-net',
+      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
+      env: {
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        PRIMEBRICK_MIGRATION_TRUST: 'dev',
+        PRIMEBRICK_DEV_CONTAINER: '1',
+        PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3011',
+      },
+      workdir: `${VIRTIOFS_ROOT}/primebrick-us-v3/bedivere`,
+      cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/bedivere --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
+      publish: [3011, 3011],
+    } },
   // kms — memory-mesh key custody, FIRST TypeScript brick on the docker-dev
   // standard (feature-field-security-fle T1, user directive 2026-12-18: the
   // container is the ONLY way of working — host-process dev does not exist).
@@ -262,27 +299,89 @@ const SERVICES = [
     } },
   // boilerplate — the python clone-source template turned permanent citizen
   // (option B, user decision 2026-12-18, arch-polyglot-python-microservices
-  // §13.67): what you clone IS what runs. The canonical python-citizen
-  // container shape: the brick mounts over /app rw, libraries read-only at /libs.
+  // §13.67): what you clone IS what runs. W-CONV.1 converged geometry (2026-12-27):
+  // the SAME shape as every sibling brick — ONE whole-constellation mount at /ws,
+  // zero bespoke /app+/libs layout, zero PYTHONPATH library injection: the brick's
+  // own bootstrap resolves the sibling product libraries relatively (parents[4],
+  // layout-independent). Internal brick: NO host port publish — traffic enters
+  // through the gateway proxy with instance-pin selection (R4 doctrine); the
+  // advertise is the intra-fabric container-DNS truth. Group prime-bricks-dev:
+  // a lane development instance, never UAT.
   { name: 'boilerplate', dir: resolve(ROOT, 'primebrick-us-v3/py-boilerplate'), port: 3020, optional: true,
     docker: {
       image: 'primebrick-py-boilerplate:dev',
-      container: 'primebrick-py-boilerplate',
+      container: 'boilerplate-py',
       network: 'primebrick-infra-net',
+      group: 'prime-bricks-dev',
       mounts: [
-        [resolve(ROOT, 'primebrick-us-v3/py-boilerplate'), '/app', 'rw'],
-        [resolve(ROOT, 'primebrick-us-v3/scripts'), '/scripts', 'ro'],
-        [resolve(ROOT, 'primebrick-v3-sdk-py', 'src'), '/libs/sdk/src', 'ro'],
-        [resolve(ROOT, 'primebrick-v3-dal-py', 'src'), '/libs/dal/src', 'ro'],
-        [resolve(ROOT, 'primebrick-v3-core-py', 'src'), '/libs/core/src', 'ro'],
+        [ROOT, '/ws', 'rw'],
       ],
       env: {
         DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
-        PYTHONUNBUFFERED: '1', FORCE_COLOR: '1',
+        PRIMEBRICK_ADVERTISE_URL: 'http://boilerplate-py:3020',
+        PYTHONPATH: '/ws/primebrick-us-v3/py-boilerplate/src',
+        PYTHONUNBUFFERED: '1', PYTHONDONTWRITEBYTECODE: '1',
       },
-      workdir: '/app',
-      cmd: 'python /scripts/dev_watch.py -m boilerplate --watch src:db-meta',
-      publish: [3020, 3020],
+      workdir: '/ws/primebrick-us-v3/py-boilerplate',
+      cmd: 'python dev_watch.py -m boilerplate --watch src:db-meta',
+    } },
+  // rs-boilerplate — the rust clone-source template turned permanent citizen
+  // (same fusion doctrine as the python citizen: what you clone IS what runs).
+  // The compiled-language dev loop: whole-workspace /ws mount (the brick's
+  // cargo path deps reach the sibling rs repos byte-identically to the host
+  // layout), the target dir overlaid as a named volume (cargo's small-file
+  // IO over a virtiofs bind mount would dominate the dev loop), the lane's
+  // shared cargo registry volumes, and the polling watcher (fs events do not
+  // propagate through Windows bind mounts — lane doctrine since W22).
+  { name: 'rs-boilerplate', dir: resolve(ROOT, 'primebrick-us-v3/rs-boilerplate'), port: 3021, optional: true,
+    docker: {
+      image: 'primebrick-rs-boilerplate:dev',
+      container: 'primebrick-rs-boilerplate',
+      network: 'primebrick-infra-net',
+      mounts: [
+        [ROOT, '/ws', 'rw'],
+        ['primebrick-rs-boilerplate-target', '/ws/primebrick-us-v3/rs-boilerplate/target', 'rw'],
+        ['primebrick-rs-cargo-registry', '/usr/local/cargo/registry', 'rw'],
+        ['primebrick-rs-cargo-git', '/usr/local/cargo/git', 'rw'],
+      ],
+      env: {
+        NODE_ENV: 'production',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
+      },
+      workdir: '/ws/primebrick-us-v3/rs-boilerplate',
+      cmd: 'bash scripts/dev-watch.sh',
+      publish: [3021, 3021],
+    } },
+  // website — the product site dev server, docker-dev ONLY (user decision
+  // 2026-12-21: "sostituzione secca" — port 4321 belongs to the container,
+  // the host dev path is dead). The zombie corruption (vite cache rewrite ×
+  // Windows file-locking, vitejs/vite#22432) has no physical way to exist:
+  // node_modules is a Linux-native named-volume shadow, never the NTFS tree.
+  // The three shadow volumes are structural, never optional (probe ledger
+  // infra-website-docker-dev P3/P8/P10, measured 2026-12-20):
+  //   node_modules — in-container pnpm install lands Linux binaries here;
+  //                  the host tree stays pure-Windows, never consumed
+  //   .wrangler    — workerd SQLite dies on virtiofs (SQLITE_IOERR_SHMOPEN)
+  //   .astro       — the dev.json instance lock + content caches are
+  //                  per-container: the lock records a namespaced pid
+  // No cmd: the image CMD owns the boot chain (install → lock-clean → exec
+  // astro dev), exactly like the chancellor doctrine — dev-stack injects
+  // the clone-aware root through the env contract.
+  { name: 'website',     dir: resolve(ROOT, 'primebrick-v3-website'),        port: 4321,
+    docker: {
+      image: 'primebrick-website:dev',
+      container: 'primebrick-website-dev',
+      mounts: [
+        [ROOT, VIRTIOFS_ROOT, 'rw'],
+        ['primebrick-website-nm', `${VIRTIOFS_ROOT}/primebrick-v3-website/node_modules`, 'rw'],
+        ['primebrick-website-wrangler', `${VIRTIOFS_ROOT}/primebrick-v3-website/.wrangler`, 'rw'],
+        ['primebrick-website-astro', `${VIRTIOFS_ROOT}/primebrick-v3-website/.astro`, 'rw'],
+        ['primebrick-pnpm-store', '/root/.local/share/pnpm/store', 'rw'],
+      ],
+      env: {
+        WORKSPACE_ROOT_IN_CONTAINER: VIRTIOFS_ROOT,
+      },
+      publish: [4321, 4321],
     } },
 ];
 
@@ -456,10 +555,15 @@ function dockerRunCommand(svc) {
   // the compose-project label 'prime-bricks' so the dashboard groups the fleet —
   // infra services live in the sibling group 'prime-infra' (be-v3 infra compose).
   // The label is grouping metadata only — no compose manages these containers.
-  parts.push('--label', 'com.docker.compose.project=prime-bricks');
+  parts.push('--label', `com.docker.compose.project=${d.group ?? 'prime-bricks'}`);
   if (d.network) parts.push('--network', d.network);
   if (d.publish) parts.push('-p', `${d.publish[0]}:${d.publish[1]}`);
   for (const [host, cont, mode] of d.mounts ?? []) parts.push('-v', `${toPosix(host)}:${cont}:${mode ?? 'ro'}`);
+  // FORCE_COLOR always inside the container (user directive 2026-12-21): stdout
+  // is a pipe through docker attach — without the explicit hint bun/chalk
+  // disables colors. NOT ssh: the output path never crosses ssh; the measured
+  // truth was the missing -e forwarding (host env never enters containers).
+  parts.push('-e', 'FORCE_COLOR=1');
   for (const [k, v] of Object.entries(d.env ?? {})) parts.push('-e', `${k}=${v}`);
   if (d.workdir) parts.push('-w', d.workdir);
   parts.push(d.image);
@@ -563,8 +667,10 @@ async function startOne(svc, procs) {
     // KMS_FIXTURE belong to the dev harness, never to the service .env.
     Object.entries(svc.env ?? {}).map(([k, v]) => `$env:${k}='${String(v).replace(/'/g, "''")}'\r\n`).join('') +
     `[Console]::OutputEncoding = [Text.Encoding]::UTF8\r\n` +
-    `cmd /c "chcp 65001 >nul & ${runCmd} 2>&1 | tee.exe ${log}"\r\n` +
-    `Write-Host ''; Read-Host 'service exited — premi invio per chiudere'\r\n`);
+    `cmd /c "chcp 65001 >nul & ${runCmd} 2>&1 | tee.exe ${log}"\r\n`);
+  // auto-close per user directive 2026-12-21: no Read-Host — the window dies
+  // with the process; error evidence lives in the log file (temp/logs),
+  // never on the user's desktop.
   let child;
   if (isWin) {
     // `start` returns immediately — the real service root is the powershell
@@ -765,6 +871,32 @@ async function cmdReap(dry) {
 // PATH but Git's well-known install exists, prepend it to our own PATH —
 // every spawned window inherits it. If neither resolves, fail fast before
 // opening doomed windows (docs/ai/dev-server.md — "Launch context").
+/** Scan substrate ensure (user directive 2026-12-23: "WARMUP AUTOMATICO
+ *  SEMPRE, MAI DISATTIVARLO IN DEV"): the L3 ClamAV pipeline must exist in
+ *  dev without provisioning ceremonies — waker running, avscan container
+ *  present (running or stopped, both legal), both images built. When every
+ *  piece is in place the cost is four fast docker probes and we skip;
+ *  anything missing invokes provision-avscan.mjs (idempotent,
+ *  compose-reconciling — it owns image builds and the prime-infra group).
+ *  Failure is loud, never silent: with L3 enabled an unprovisioned
+ *  substrate strands every upload in scan-pending forever. */
+function ensureScanSubstrate() {
+  const probe = (a) => {
+    try { return execFileSync('docker', a, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], timeout: 15000, windowsHide: true }).trim(); }
+    catch { return null; }
+  };
+  const wakerRunning = probe(['inspect', '-f', '{{.State.Running}}', 'primebrick-waker']) === 'true';
+  const avscanExists = probe(['inspect', '-f', '{{.State.Status}}', 'primebrick-avscan']) !== null;
+  const imagesPresent = probe(['image', 'inspect', 'primebrick-waker:dev']) !== null && probe(['image', 'inspect', 'primebrick-avscan:dev']) !== null;
+  if (wakerRunning && avscanExists && imagesPresent) return;
+  console.log('  scan-substrate: pieces missing — invoking provision-avscan.mjs (idempotent self-heal)');
+  try {
+    execFileSync('node', [resolve(ROOT, 'primebrick-us-v3/scripts/provision-avscan.mjs')], { stdio: 'inherit', windowsHide: true });
+  } catch (err) {
+    console.error(`  scan-substrate provisioning FAILED — uploads will strand in scan-pending: ${err.message}`);
+  }
+}
+
 function ensureTee() {
   if (!isWin) return;
   try {
@@ -797,7 +929,7 @@ if (cmd === 'status') { await cmdStatus(); process.exit(0); }
 if (cmd === 'logs') { await cmdLogs(names, flags.has('--follow')); process.exit(0); }
 if (cmd === 'reap') { await cmdReap(flags.has('--dry')); process.exit(0); }
 if (cmd === 'stop' || cmd === 'start' || cmd === 'restart') {
-  if (cmd !== 'stop') ensureTee();
+  if (cmd !== 'stop') { ensureTee(); ensureScanSubstrate(); }
   await withLock(async () => {
     const procs = processTable();
     if (cmd !== 'start') for (const s of names) console.log(await stopOne(s));

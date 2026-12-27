@@ -1,0 +1,104 @@
+{
+  "run": "2026-12-26T18-48-38",
+  "profile": "human",
+  "totals": {
+    "all_events": 3166,
+    "api_requests": 301,
+    "scenarios": {
+      "s0_boot_login": 103,
+      "s1_list_navigation": 198
+    }
+  },
+  "peak_windows": {
+    "10s": {
+      "count": 297,
+      "per_sec": 29.7
+    },
+    "60s": {
+      "count": 301,
+      "per_sec": 5.02
+    },
+    "300s": {
+      "count": 301,
+      "per_sec": 1
+    }
+  },
+  "top_paths": [
+    {
+      "path": "/api/v1/health",
+      "count": 65,
+      "peak_10s": 6.4
+    },
+    {
+      "path": "/api/v1/system/translations/galahad_drivex/it-IT",
+      "count": 63,
+      "peak_10s": 6.3
+    },
+    {
+      "path": "/api/v1/system/translations/crm_drivex/it-IT",
+      "count": 22,
+      "peak_10s": 2.2
+    },
+    {
+      "path": "/api/v1/system/translations/boilerplate/it-IT",
+      "count": 22,
+      "peak_10s": 2.2
+    },
+    {
+      "path": "/api/v1/system/translations/crm/it-IT",
+      "count": 18,
+      "peak_10s": 1.8
+    },
+    {
+      "path": "/api/v1/system/translations/chancellor/it-IT",
+      "count": 17,
+      "peak_10s": 1.7
+    },
+    {
+      "path": "/api/v1/system/translations/kay/it-IT",
+      "count": 16,
+      "peak_10s": 1.6
+    },
+    {
+      "path": "/api/v1/system/translations/avalon/it-IT",
+      "count": 13,
+      "peak_10s": 1.3
+    },
+    {
+      "path": "/api/v1/system/translations/galahad/it-IT",
+      "count": 8,
+      "peak_10s": 0.8
+    },
+    {
+      "path": "/api/v1/system/translations/avalon_drivex/it-IT",
+      "count": 7,
+      "peak_10s": 0.7
+    },
+    {
+      "path": "/api/v1/system/translations/herald/it-IT",
+      "count": 7,
+      "peak_10s": 0.7
+    },
+    {
+      "path": "/api/v1/system/translations/bedivere/it-IT",
+      "count": 7,
+      "peak_10s": 0.7
+    },
+    {
+      "path": "/api/v1/system/translations/nimue/it-IT",
+      "count": 5,
+      "peak_10s": 0.5
+    },
+    {
+      "path": "/api/v1/modules",
+      "count": 3,
+      "peak_10s": 0.3
+    },
+    {
+      "path": "/api/v1/system/translations/blaise/it-IT",
+      "count": 3,
+      "peak_10s": 0.3
+    }
+  ],
+  "failures": []
+}
