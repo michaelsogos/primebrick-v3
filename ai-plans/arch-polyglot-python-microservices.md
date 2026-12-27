@@ -11124,3 +11124,47 @@ scriverci dentro è interferenza. La wave si spezza per costruzione in:
   per auto-rilevamento — `existsSync(<usv3>/<brick>/pyproject.toml)` → deploy-python-service.mjs,
   zero dimensione linguaggio nella tabella. boilerplate-py NON entra in BRICKS (mirror del TS:
   il clone-source non è un citizen UAT) — la prova di produzione è la spec effimera.
+
+### W-CONV.2 — implementazione + spec GREEN 12/12 (2026-12-27 sera)
+
+Implementato (branch feature/wconv2-prod-form, us-v3):
+- `scripts/deploy-python-service.mjs` — il vendoring python: copia payload brick +
+  vendor fisico dei tre alberi lib in libs/{sdk,dal,core}/src, costellazione-relativo
+  (macchina in UAT, lane in verifica — stessa relatività del bootstrap runtime).
+  Fail-closed su input mancanti, esclusi derivati (__pycache__, fe/dist).
+- Dockerfile seam risanata: PYTHONPATH=/app/src:/app/libs/... (era /libs — incoerente
+  col COPY), COPY fe ./fe (le pagine custom entrano in produzione), gate compileall
+  a build-time (un syntax error non produce immagine mai).
+- `__main__.py` depth-guard: in produzione il file ha solo 4 parents — parents[4]
+  avrebbe alzato IndexError uccidendo il boot invece di no-oppare. Bug trovato
+  rileggendo la matematica del path PRIMA che la spec lo misurasse; la guardia
+  rende il no-op documentato reale.
+
+Spec `py-boilerplate-prod-shape.spec.mjs` GREEN 12/12 alla prima esecuzione:
+vendoring auto-contenuto → build dal solo contesto → boot zero-mount/zero-porte
+(gruppo prime-bricks-specs, effimero, distrutto dalla spec stessa — lezione
+probe-dead onorata per costruzione) → registrazione codice puro + advertise
+override onorato in produzione → pin end-to-end esatto x2 + bogus 502 →
+module-assets servito attraverso il pin (fe nel build prod, boot-build in slim).
+Regressione brick 239/239 col bootstrap guarded; build target dev verde.
+
+### COORDINAMENTO IAM-LANE — integrazione UAT python (per iscritto, mai sul loro branch)
+
+dev-stack-uat.mjs è cantiere attivo iam (non ancora in develop). Quando atterra,
+l'integrazione python è piccola e questa lane la propone già disegnata:
+
+1. UAT_REPOS += primebrick-v3-sdk-py / dal-py / core-py (entrano nella chiave
+   costellazione e nel preflight — il loro codice entra nelle immagini python).
+2. buildBrick dispatch per auto-rilevamento, zero dimensione linguaggio nella
+   tabella: `existsSync(<usv3>/<brick>/pyproject.toml)` →
+   `node scripts/deploy-python-service.mjs <brick>` invece di deploy-service.mjs.
+   Il contesto python non ha symlink (misurato): il tar-in-container non serve,
+   docker build può leggere la directory — ma riusare il path tar per uniformità
+   è altrettanto lecito, costo zero.
+3. I brick python di flotta (quando esisteranno) entrano in BRICKS come gli altri;
+   boilerplate-py NO — mirror del boilerplate TS: il clone-source non è citizen UAT,
+   la capacità produzione è provata dalla spec effimera.
+4. La pipeline python non ha bisogno della rete infra né del db al build time
+   (nessun db:check — python non compila contro il database): il vendoring può
+   girare ovunque, anche host. La chain-build librerie TS non riguarda python
+   (pure fonti, nessun dist).
