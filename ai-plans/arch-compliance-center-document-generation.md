@@ -1,0 +1,724 @@
+# Arch — Compliance Center + generazione documentale asincrona (brick Blaise) + postura di consegna sicura dei file
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, not "still running".
+6. TIC verifies everything verifiable BEFORE execution — probes, tests,
+   web research, simulations, live-stack queries are MANDATORY in TIC
+   whenever a question is open. Writing "verify in TOC" is a protocol
+   violation. TOC transcribes the plan: zero analysis — an open question
+   in TOC means the plan is defective, stop and return to TIC. Every TOC
+   ends with the definitive E2E test on the real stack.
+7. Before closing: write verdict + ledger + next step into the plan.
+8. Prova del 9: every state claim carries `file:line` — if you cannot
+   cite it, you did not verify it, it is an assumption.
+9. Non-vacuity: every prova del 9 carries evidence the problem existed
+   BEFORE the fix — a proof that could never fail proves nothing.
+10. Stop-gate mechanical: implementation edit without pre-existing RED
+    spec / spec never executed GREEN in-session / missing commit / plan
+    not updated — each BLOCKS the turn's closure.
+
+## ⚠️ DOTTRINA GIRO COMPLETO — verbatim utente 2026-12-23 (BINDING, mai violare)
+
+> "IO TI ORDINO DI LEGGERE LA DOC SEMPRE E POI IL CODICE SEMPRE E POI IL
+> PIANO SEMPRE, non quando vuoi tu, o quando 'pensi' di avere memoria, devi
+> rifare lo stesso giro SEMPRE"
+
+Ordine mandatorio per OGNI affermazione sullo stato del mondo:
+**DOC → CODICE → PIANO**, in quest'ordine, ogni volta, mai dalla memoria.
+
+## ⚠️ RATIFICHE UTENTE BINDING — verbatim 2026-12-23 (mai riaprire)
+
+### R.1 Postura di consegna file — la forma esatta ratificata
+
+> "per default tutti i download, passando per arch e quindi non più eludibili,
+> saranno INVIATI VIA MAIL SEMPRE (MAI DOWNLOAD VERO) E LA MAIL CONTIENE LINK
+> PER ACCEDERE ALLA PAGINA DOVE VEDRÀ IL FILE! IL LINK NON FA DOWNLOAD!!!!
+> Ma un admin attraverso le config può: decidere che il file sia già presente
+> nella mail insieme al link, oppure consentire il download immediato dal
+> front-end, che è quello che fa ora ELT se ricordo bene. Quindi andiamo dal
+> più sicuro al meno sicuro!"
+
+Semantica esatta (disambiguata a correzione di una inversione dell'agente):
+- il download dal client **ESISTE e resta** — avviene dalla pagina autenticata
+  dove il file è visibile. Ciò che è vietato per costruzione è il **link
+  bearer anonimo che scarica**: il link nella mail apre una pagina dietro
+  login (explorer al path corretto, o file-preview), mai i bytes diretti.
+- la mail ha doppia funzione: consegna la notizia al vero owner E lo allerta
+  se qualcun altro ha richiesto un export dalla sua sessione.
+- scala di postura configurabile dall'admin (dalla più sicura alla meno):
+  1. default: mail con link alla pagina autenticata (mai download diretto dal link)
+  2. config: file allegato alla mail insieme al link
+  3. config: download immediato dal frontend (postura ELT attuale)
+
+### R.2 Perimetro di sicurezza — conclusione ratificata
+
+> "l'accesso alla macchina è violato fisicamente e non è solo accesso perché
+> avrebbe cmq accesso alle mail, ma il nostro compito è dare una soluzione
+> perfetta e non fare endpoint security"
+
+La compromissione fisica dell'endpoint è FUORI PERIMETRO per definizione —
+la postura R.1 è perfetta entro il perimetro della piattaforma.
+
+### R.3 Ownership di dominio — correzione binding
+
+> "LE ENTITÀ SONO DI DOMINIO — NON PASSERÒ DAL TRIGGER PER FAR FARE A
+> QUALCUNO IL SAVE DEL LOG DI UN LOG NON SUO"
+
+L'entity log delle generazioni appartiene al dominio che genera (Blaise).
+Mai scritture cross-servizio di log altrui. Ogni brick possiede le sue entità.
+
+### R.4 Verità sempre runtime — federazione
+
+> "In generale penso debba essere ON-THE-FLY, sempre vera a runtime, e quindi
+> sfruttare la federazione, il punto è che qualcuno o qualcosa deve fare il
+> mesh e mandare il tutto a Blaise per la generazione del file nello stesso
+> modo in cui lo facciamo per herald con il send mail passando per trigger."
+
+Il contenuto fattuale dei documenti di conformità si assembla federato a
+runtime (mai snapshot materializzati che divergono): chi richiede fa il mesh,
+il trigger instrada, Blaise renderizza.
+
+### R.5 Il flusso ratificato
+
+1. Utente richiede export (primo caso: GDPR; poi VPAT; poi ELT exports in arch)
+2. RPC emette evento catturato dal trigger listener (subject NATS — preferire
+   uno per tutti, da decidere in TIC)
+3. Il trigger costruisce e popola il mapping payload + template subordinato
+   (stesso pattern herald send-mail) e invia a Blaise
+4. Blaise processa, genera il file, lo persiste nel disco personale dell'utente
+5. A fine generazione Blaise emette evento verso un altro trigger → mail con
+   link di accesso (o allegato, per config)
+
+### R.6 Il log di generazione — semantica ratificata
+
+> "una entità di LOG di generazione dei file e degli export con relativo
+> status — non la progressione in bytes ma lo stato a stadi (esempio:
+> TODO, QUEUED, WIP, FAILED con errori, DONE). Qualsiasi utente deve poter
+> vedere i log delle generazioni da lui richiesti per due motivi:
+> 1. riscaricare i file generati; 2. vedere lo stato di elaborazione."
+
+### R.7 Blaise — forma del brick
+
+- zero-instance-by-default, svegliato dal docker waker alla bisogna
+- gestisce i TEMPLATE DOCUMENTALI come herald fa per i transazionali email
+- motore templating: handlebar-based come base esistente; utente aperto a
+  valutazione tecnologie recenti (BUN - TEMPLATING - HTML - PDF) — punto TIC
+- nome: Blaise proposto dall'utente ("o hai un nome migliore?") — Blaise è
+  lo scriba/maestro di Merlino nel ciclo arturiano, il redattore delle
+  cronache: coerente col naming. Da confermare in TIC.
+
+### R.10 VISIONE PIATTAFORMA DORMIENTE — verbatim utente 2026-12-23 (BINDING, la più grande)
+
+> "il punto non devo avere bisogno di un sistema o admin per avviare il brick!
+> questo ci abilita a diversi livelli di sopportazione dei moduli che possono
+> rimanere spenti senza inficiare il sistema. Chancellor è perfettamente
+> elegibile a essere down tutto il tempo finché non riceviamo un evento che
+> deve essere gestito, rimanere vivo per 30min per non avere troppi cold time,
+> e poi tornare a dormire. il patto è: se il warmup medio di un brick già
+> dockerizzato, solo spento, è di 2-3 secondi, allora qualsiasi cosa (tranne
+> lancelot) potrebbe realmente avere i warmup automatici, perché se il delay
+> è accettabile intra-sistema, e lo è anche come UX in FE, allora i nostri
+> clienti RISPARMIERANNO UN SACCO DI SOLDI avendo le macchine/docker/pod
+> accesi solo quando serve!"
+
+Conseguenze di design binding:
+
+1. **Mai intervento admin/sistema per avviare un brick** — il consumo stesso
+   è la sveglia: la richiesta della pagina o l'arrivo dell'evento.
+2. **Wake-on-page-request**: oggi una pagina di modulo down va in timeout ed
+   errore "modulo non disponibile". Il wiring futuro: la richiesta sveglia il
+   brick, si attende X di timeout (**target utente: 5 secondi**, oltre si
+   capisce) per il warmup; se appare nei tempi bene, altrimenti pagina errore
+   con refresh button (come adesso — magari nel frattempo si è caricato) O
+   stato ACKNOWLEDGE di reale STARTING con pagina "brick is still loading..."
+   e auto-refresh quando pronta. **Decisione rimandata**: "lo capiamo quando
+   ci arriviamo" — NON decidere ora.
+3. **TTFT si misura solo con pagina vera e funzionante, mai prima** — la
+   misura finale dell'utente avviene a valle del wiring, sulla pagina reale
+   dei log. Ora si misura solo il **warmup time** dei brick da dentro docker.
+4. **Idle keepalive pattern**: vivo 30min post-lavoro per evitare cold time,
+   poi a dormire (già il pattern avscan: IDLE_TIMEOUT 1800s).
+5. **Lancelot è l'eccezione ratificata** — sempre acceso (è il gateway).
+6. Questa visione SUPERa il perimetro Blaise: è architettura di dormienza
+   piattaforma-wide. La campagna la costruisce piece by piece; il piano
+   arch-service-tiering resta il riferimento madre del lifecycle.
+
+### R.9 Ordine documenti + pubblico — ratifica 2026-12-23 (verbatim)
+
+> "tutto il machinery verrà testato con il registro GDPR per l'authority,
+> l'altro documento, il VPAT già esiste, dobbiamo solo 'posizionarlo' ma va
+> alla fine di tutto, dopo il machinery con il GDPR registry come PoC"
+
+- Il PRIMO documento è il **registro GDPR per l'autorità** (pubblico:
+  operatore/admin) — è la PoC di tutto il machinery.
+- Il VPAT **già esiste** (artefatto statico) — va solo "posizionato", alla
+  FINE, dopo il machinery provato.
+- L'export self-service del cittadino (Art. 15 — diritto dell'interessato)
+  NON è in scope qui: è territorio B5 DSR di feature-privacy-hyper-compliance,
+  consumerà il machinery a suo tempo. Chiarimento ledgered in chat: non è
+  invenzione dell'agente — è il diritto di accesso dell'interessato previsto
+  dal GDPR (30gg di risposta obbligatoria), ma appartiene a un altro blocco.
+
+### R.8 Ratifiche 2026-12-23 turno organizzativo (verbatim)
+
+- D1: "la misurazione finale spetta me" — la wake latency la misura l'UTENTE
+  di persona (l'agente prepara il banco e numeri tecnici, la misura di
+  verdict è sua con i suoi occhi).
+- D2: nome brick **Blaise — CONFERMATO**, mai riaprire.
+- Lavoro organizzato a PEZZI sequenziali, risposta certosina per pezzo;
+  piano aggiornato + commit AD OGNI TURNO (binding).
+
+## 🧭 COLD START — sessione vergine: leggi QUESTO per primo
+
+Questo piano nasce il 2026-12-23 dalla sessione compliance (lane
+hyper-compliance) come campagna architetturale madre. Assorbe e supera il
+perimetro di B3 (data inventory) di `feature-privacy-hyper-compliance.md`:
+l'inventario dati diventa il PRIMO contenuto documentale generato attraverso
+la nuova architettura, non un macchinario a sé.
+
+### Reading order obbligatorio
+
+1. Questo file, tutto.
+2. `primebrick-dal-v3/docs/dev-guide/field-security.mdx` — il doppio asse
+   cifratura/cancellazione (personal_data = gancio erasure, ortogonale alla
+   cifratura; prova: consent ip/ua cifrati SENZA marker perché prova legale).
+3. `primebrick-v3-sdk/docs/dev-guide/entity-router.mdx` — export first-class
+   `csv|xlsx|pdf|html` ESISTENTE (doc:75) — il PDF esiste già, contrariamente
+   a un censimento errato dell'agente corretto dall'utente.
+4. `ai-plans/arch-service-tiering.md` Parte G — waker infra-transversale
+   ratificato, avscan primo consumatore del pattern zero-instance.
+5. `ai-plans/feature-privacy-hyper-compliance.md` — il programma privacy madre
+   (B4/B5 consumatori dei documenti; questo piano è il veicolo documentale).
+6. `ai-plans/feature-accessibility-conformance.md` — il seme VPAT.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| `primebrick-v3-sdk/docs/dev-guide/entity-router.mdx:75` | `GET /export?file_type=csv|xlsx|pdf|html` — export first-class, templates `templates/<entity>_export_template.{xlsx,html}`, streamEntityExport meta-derived | il PDF esiste: la campagna porta in arch asincrono un macchinario che oggi è sincrono diretto |
+| `primebrick-dal-v3/docs/dev-guide/field-security.mdx:24-25` | personal_data drags the row into the erasure chain — ortogonale alla cifratura | il contenuto documentale GDPR legge questi fatti federati |
+| `arch-service-tiering.md:45` | waker ratificato, avscan primo consumatore | Blaise riusa il pattern zero-instance + wake-on-publish |
+| utente verbatim 2026-12-23 (R.1–R.7) | postura consegna, ownership dominio, federazione, flusso, log, forma brick | le decisioni binding di questa campagna |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-23 | R.10 warmup measurement ESEGUITA + scomposizione | ✅ done | **recreate-to-serving dev: chancellor 36,7s / herald 47,3s / kay 34,1s** — lontano dal target 2-3s. SCOMPOSIZIONE chancellor: provisioning docker Windows/virtiofs 10,8s + boot in-container dev-watch/bun-dev ~23s. CONTRASTO DECISIVO già misurato: avscan start-stopped 0,46s + boot app 0,94s. Lezione: i dev container sono `--rm` effimeri (stop=destroy — incidente chancellor riparato in sessione via dev-stack, ripristinato e verificato online). Il costo è nel MODELLO recreate+dev-watch+virtiofs, non nella dormienza: stop/start persistente provato ~1,5s totale | design dormienza: stop/start persistente vs recreate — produzione vs dev |
+| 2026-12-23 | R.10 visione piattaforma dormiente ratificata | ✅ done | verbatim in piano — wake-on-consumption mai admin, target timeout 5s, TTFT solo a pagina reale, lancelot eccezione, idle 30min pattern | misura warmup per-brick |
+| 2026-12-23 | P1 wake probe ESEGUITO (numeri tecnici agente — misura finale utente in attesa) | ✅ done | avscan Exited-da-3-giorni → publish `system.wake.avscan` reale: **T0→container Running 0,46s**; app boot (crypto+nats) completato a **+0,94s**; ready-to-work "draining scan queue" a **+31,07s** — scomposizione decisiva: **~29s sono caricamento firme ClamAV, costo specifico antivirus che Blaise NON ha**. Proiezione empirica Blaise: wake-to-ready ~1-2s. Probe: `workspace/temp/wake-probe.mjs` | utente ripete la misura coi suoi occhi → verdict |
+| 2026-12-23 | R.9 ordine documenti ratificato | ✅ done | GDPR registry PoC primo, VPAT posizionato alla fine, export cittadino = B5 altrove | P1 wake measurement |
+| 2026-12-23 | R.8 ratifiche + organizzazione a pezzi + precedente herald template censito | ✅ done | D1 misura finale utente, D2 Blaise confermato, pezzi P1-P9 in piano, template=entity precedente `herald/src/domain/entities/email_template_entity.ts` | P1 wake measurement |
+| 2026-12-23 | censimento macchinari esistenti (doc-first dopo correzione utente) | ✅ done | PDF export ESISTE `entity-router.mdx:75` + `sdk/src/http/entity-export.ts` (sincrono diretto — la postura R.1 lo converte); handlebars in herald (email, `render-pipeline.ts`); waker+avscan reali (avscan `Exited 2 days`, pattern in vita); entity log generazione inesistente (da costruire — mai rivendicata esistente dall'utente); wake-time mai misurato (task TIC ratificato in tiering, scoperto) | TIC-1: misura wake empirica davanti all'utente |
+
+### T2 — CENSUS-CLOSURE write-surface avalon per brick (regime R1) — censimento completo: SI' (2026-12-23)
+
+**Macchinario provenance — ESISTE COMPLETO, mai inventare niente**:
+- `sdk/src/auth/http-signing.ts` — `signInternalRequest` + `verifyInternalRequest`: HMAC proof-of-possession, chiavi per-servizio derivate da message-key vault-backed (`HMAC(message_key(gen), "http-sign:"+service+":"+gen)`), header wire `x-pb-service/keygen/timestamp/nonce/signature/sealed`, skew ±30s, sensitive headers (x-user-*) AES-GCM-sealed mai cleartext. `x-pb-service` dichiara CHI firma — granularita' provenance by construction.
+- `sdk/src/http/internal-client.ts:52` — `internalFetch`: client outbound UNICO, firma AUTOMATICA con `currentServiceCode()`, fail-closed (no key material → throw prima del wire). `createMicroservice` auto-configura il client al boot (`create-microservice.ts:754`) — OGNI brick puo' gia' chiamare un altro brick con identita' macchina piena, zero costruzione client-side.
+- `sdk/src/http/http-server.ts:152-174` — gate provenance al TRANSPORT EDGE: modo `enforce` (default brick) rifiuta tutto il traffico non firmato prima del routing; cleartext x-user-* strippato come injection; identita' sealed riaperta e rimergiata. Quindi una route `auth:"public"` su un brick interno NON e' aperta al mondo — richiede comunque firma interna valida.
+- Precedente addressing mesh: `avalon_base_url` peer-endpoint config in herald (`email-service.ts:498-517`, ratificato 2026-12-19 pattern `be_base_url`) — i brick si indirizzano via config_entries peer-endpoint, non via gateway.
+
+**Bytepath — ESISTE quasi completo**:
+- `avalon/src/controllers/http/actions-route.ts` — `create_presigned_upload_url` (permesso AVALON_UPLOAD) + `upload_object` (`auth:"public"`, il ticket E' la capability, L1/L2 sync) + coppia download identica. Handler upload-init GIA' distingue attore macchina: "Machine/system callers pin NULL — a machine upload has no human owner".
+- `bytepath.ts:245` — `initUpload(input, actor, actorOrgUuid, ownerUserUuid=null, actorTeamUuids=[])`: owner distinto da attore gia' in firma; ACL write-gate solo `if (userUuid)` — attori macchina skippano ACL utente by design ("orthogonal machine path ratifica T3").
+- Serving gate fail-closed (`bytepath.ts:619`): scan_state=clean o niente serving.
+- `files-browser.ts:75-113` — pattern JIT namespace: find-by-owner → create race-safe → winner-fallback. Lo stampo per `protected-<brick>` e' identico con `owning_module` al posto di owner_user_uuid.
+
+**I muri — cosa blocca la scrittura macchina OGGI**:
+- `sdk/src/auth/verify.ts:67-69` — `verifyAuthGatewayResolved` 401 HARD su identita' assente: "the empty user must never flow downstream as a confused deputy" — route `auth:"user"` irraggiungibili per chiamante macchina puro. Fail-closed deliberato, non incidente.
+- `enforceHttpRbac(user!, ...)` — permessi risolvono solo su utente; macchina non ne ha.
+- `protected-<brick>` namespace inesistenti (colonna `owning_module` progettata, mai usata).
+- Contratto upload esige `namespace_uuid` in input — il brick non puo' conoscerlo in anticipo → serve resolve-or-create lato avalon derivato dal FIRMATARIO, mai dall'input.
+- `upload_url` tornata gateway-relative (`/svc/avalon/...`) — sbagliata per chiamanti mesh-direct.
+
+**CORREZIONE CENSUS P3-round-2 (linea "lancelot proxy unico: FE e brick entrano per la stessa porta") — SUPERFICIALE, corretta dal censimento profondo**:
+- `lancelot/src/modules/proxy/proxy-service.ts:45-70` — proxy FE→US ad ALLOWLIST CHIUSA: gli header `x-pb-*` NON sono nella forward-list → il traffico macchina attraverso lancelot PERDEREBBE la firma originale; il gateway re-emite provenance propria ("gateway auth headers spread on top") → avalon vedrebbe il chiamante come "lancelot", mai "blaise". L'identita' macchina granulara (chi ha depositato cosa) sparisce.
+- La ratifica #5 utente ("stessa meccanica multipart, ENTRY POINT DIVERSI") e' coerente col mesh-direct: browser → lancelot (edge utenti), brick → mesh diretto firmato (edge macchina). Entry point diversi appunto.
+- Through-lancelot per macchine non e' una scelta di gusto: fisicamente distrugge la provenance. Mesh-direct e' l'unico path che la preserva, ed e' fabric-native (registry base_urls + peer-endpoint config).
+
+**Design cristallizzato dal censimento (tutto dentro dottrina ratificata)**:
+1. Entry point brick = MESH-DIRECT: blaise chiama `http://primebrick-avalon-dev:PORT/api/v1/actions/machine_upload_init` via `internalFetch` (firma automatica come "blaise"); avalon verifica al transport edge (gia' enforce oggi).
+2. Nuova surface `machine_*` (ratifica #5 "entry point diversi"): `machine_upload_init` + `machine_download_init` — `auth:"public"` (il gate vero e' la firma al transport edge), handler RIFIUTA chiamate con x-user-* presente (un utente usa la surface utente) e deriva TUTTO dal firmatario verificato `x-pb-service`.
+3. Enforcement by construction: il namespace e' SEMPRE `protected-<x-pb-service>` derivato dal firmatario — il chiamante non puo' nemmeno NOMINARE un namespace altrui. Ratifica #3 "ACL limitato al proprio spazio autogestito" resa fisica.
+4. Namespace JIT race-safe mirror di files-browser: find-by-owning_module → create(owning_module=service, owner null, visibility private) → winner-fallback.
+5. Byte-transport CONDIVISO: il ticket mintato da machine_upload_init funziona sullo STESSO `upload_object`/`download_object` esistente — stessa meccanica multipart/ticket/scan appunto. Zero duplicazione pipeline.
+6. Upload/download bytepath invariati: initUpload/performUpload/initDownload/performDownload esistenti — owner null, actor `service:<code>`.
+7. User-context write (PDF nel drive personale utente, T4) NON in scope T2 — ledgered: initUpload gia' accetta ownerUserUuid, servira' il canale identita' utente nel flusso generazione.
+
+**Scope T2**: brick-owned deposit+read nel proprio `protected-<brick>`; utente mai tocca. Spec end-user: deposito reale via identita' blaise vera + rilettura byte-exact attraverso scan pipeline accesa; sonda utente su namespace brick → existence-hiding denial.
+
+## Status: 🟠 TIC — piano campagna scritto, zero implementazione — Plan date: 2026-12-23
+
+| # | Task | Status | When | Notes |
+|---|------|--------|------|-------|
+| 1 | TIC-1 misura wake latency empirica su avscan (spento ora) — decide zero-instance vs alternative per l'accesso al log | ⏳ not done | — | davanti all'utente, sua richiesta esplicita — task già ratificato in tiering mai eseguito |
+| 2 | TIC-2 censimento completo export engine esistente (entity-export.ts internals: come renderizza PDF oggi, quale lib, template resolution) | ⏳ not done | — | doc letta, internals da censire |
+| 3 | TIC-3 valutazione stack templating/PDF moderno per Bun (handlebars esistente vs alternative 2025-2026) | ⏳ not done | — | utente aperto a tech recenti |
+| 4 | TIC-4 design: subject NATS eventi generazione (uno per tutti preferito), mapping trigger→Blaise, ownership log entity, pagina log (dove vive: Blaise-domain con wake-on-access misurato, o superficie composita) | ⏳ not done | — | dopo misura T1 |
+| 5 | TIC-5 design contenuto documento GDPR (registro/export): cosa si assembla federato, da quali fonti, formato VPAT-quality | ⏳ not done | — | assorbe B3 inventory come primo contenuto |
+| 6 | spec RED end-user prima fetta | ⏳ not done | — | risultato utente, mai meccanismo |
+| 7 | implementazione a fette + GREEN + prova del 9 + ledger per ogni fetta | ⏳ not done | — | wrapper per fetta |
+| 8 | documentazione dev + user (qualità VPAT — entrambe le famiglie) | ⏳ not done | — | binding utente |
+| 9 | astro website: download artefatti + riferimenti nelle pagine compliance dove serve | ⏳ not done | — | dopo i primi artefatti reali |
+| 10 | conversione export ELT nella postura arch (async, logged, consegna R.1) | ⏳ not done | — | dopo la prima fetta verticale |
+| 11 | VPAT auto-generato (secondo artefatto documentale) | ⏳ not done | — | consuma feature-accessibility-conformance |
+| 12 | file-preview page (non esiste — superficie di atterraggio del link mail) | ⏳ not done | — | candidato agente; explorer-deep-link alternativa esistente |
+
+---
+
+## Parte A — La visione (cosa stiamo costruendo e perché)
+
+La pagina delle conformità del prodotto: KPI, grafici, checklist, ratings —
+e soprattutto **il download delle auto-certificazioni generate dal sistema
+stesso**: il registro/export GDPR (substrato fattuale Art. 30 — il documento
+scritto che l'autorità chiede, fonte: EUR-Lex Art. 30.3-30.4 "in writing,
+including electronic form" / "make the record available to the supervisory
+authority on request"), il VPAT di accessibilità, e in futuro gli altri
+artefatti. Veri a runtime per federazione (R.4), mai snapshot che divergono.
+
+Ogni file generato entra nella postura di consegna R.1: asincrono, loggato,
+consegnato via mail con link autenticato — mai bytes su link bearer.
+
+## Parte B — Cosa esiste già (misurato 2026-12-23, mai re-inventare)
+
+| macchinario | stato | evidenza |
+|---|---|---|
+| export PDF entity | ESISTE sincrono diretto | `entity-router.mdx:75`, `sdk/src/http/entity-export.ts` |
+| templating handlebars | ESISTE in herald (email: handlebars→mjml) | `herald/src/modules/templates/render-pipeline.ts` |
+| waker + zero-instance | ESISTE ratificato, avscan primo consumatore | `arch-service-tiering.md` Parte G, `us-v3/waker/src/index.ts` |
+| log generazione | NON ESISTE — da costruire (dominio Blaise, R.3) | — |
+| wake-time | MAI MISURATO — TIC-1 | tiering task 2 scoperto |
+| file preview | NON ESISTE | task 12 |
+| compliance center page | NON ESISTE (website la narra come roadmap per dottrina) | `feature-website-compliance-pages.md` |
+
+
+## Parte B2 — I PEZZI della campagna (organizzazione ratificata 2026-12-23)
+
+Ogni pezzo: TIC empirico completo (doc→code→piano ogni volta) → domande
+utente se aperte → spec RED → implementazione → GREEN → prova del 9 →
+ledger+commit. Mai due pezzi insieme, mai anticipare analisi di pezzi futuri.
+
+| Pezzo | Contenuto | Dipende da | Stato |
+|---|---|---|---|
+| P1 | **Wake latency measurement** — banco empirico su avscan (spento), numeri tecnici agente + misura finale UTENTE. Decide la superficie del log e la forma zero-instance | niente | ⏳ numeri tecnici presi (0,46s start / +0,94s app boot / +31s con clamd — 29s è ClamAV, non il pattern) — manca la misura finale utente |
+| P2 | **Engine census** — internals entity-export.ts (come renderizza PDF oggi, lib usata, template resolution, streaming) + valutazione stack moderno Bun (templating/PDF 2025-2026) con fonti | niente | ⏳ |
+| P3 | **Blaise brick shape** — schema ownership, entità dominio (document_template + generation_log), NATS subject eventi (uno-per-tutti vs tipizzati), wiring trigger→Blaise, mirror del precedente herald (template = entity CRUD gestibili backoffice per costruzione — censito: `herald/.../email_template_entity.ts`) | P1, P2 | ⏳ |
+| P4 | **Consegna sicura** — scrittura file nel disco personale utente (cross-service Blaise→avalon: pattern esistente da censire), link autenticato (explorer deep-path vs file-preview), mail via herald, config di postura (3 livelli R.1) | P3 | ⏳ |
+| P5 | **Primo documento: registro GDPR per l'autorità (PoC del machinery, R.9)** — contenuto assemblato federato (fatti da entity meta cross-servizio), pubblico operatore/admin | P3, P4 | ⏳ |
+| P6 | **Compliance center page** — KPI/grafici/checklist/ratings + download artefatti; distinzione pubblico admin-vs-self-service da disegnare | P5 | ⏳ |
+| P7 | **VPAT posizionato** (R.9: artefatto già esistente, NON auto-generato — solo download/placement, alla fine di tutto) | P5,P6 | ⏳ |
+| P8 | **Conversione ELT export in arch** — il percorso sincrono diretto muore, tutto passa per Blaise+postura R.1 | P4 | ⏳ |
+| P9 | **Docs dev+user entrambe le famiglie + astro website** — artefatti scaricabili referenziati dove serve | P5+ | ⏳ |
+
+Nota precedente censita (mai domanda all'utente): i template herald sono
+ENTITY di dominio (`email_template_entity.ts`,
+`email_template_section_entity.ts`, `notification_rule_entity.ts`) — quindi
+gestibili in backoffice per costruzione via entity pipeline. Blaise fa lo
+stesso: document_template entity di dominio.
+
+### P1 MISURA DEFINITIVA — brick production-shaped, DOWN→UP, istanze proprie (2026-12-22 sera)
+
+Verdetto empirico sul protocollo corretto (user-ratified: "DA DOWN A UP! PUNTO!! NON DA NOT EXISTS A UP!" — container già installato, solo spento; istanze proprie, mai lo stack condiviso; mattoni veri, non avscan).
+
+**Setup**: immagine production-shape di chancellor (dist precompilato via tsc, node_modules vendored da pnpm deploy, base oven/bun:1.5.0-alpine — il Dockerfile canonico di produzione) costruita su istanza propria `probe-wake-chancellor` — container persistente creato una volta, fermato, poi misurato `docker start` → `/health` 200 su HTTP reale, dipendenze reali (PG/NATS condivise). Tre cicli stop/start.
+
+**Risultato — chancellor, DOWN→UP**:
+| ciclo | docker start ritorna | /health 200 (serving) |
+|---|---|---|
+| 1 | 481ms | **1332ms** |
+| 2 | 368ms | **1201ms** |
+| 3 | 438ms | **1303ms** |
+
+**~1,2-1,3 secondi da spento a serving** — il target utente di 5 secondi è coperto con margine 4×. La visione zero-instance (R.10) regge empiricamente sulla forma di produzione. Nota metodologica: misura su Docker Desktop Windows ma in forma production (il boot cost è dominato da crypto/config-load/NATS/migrations — piattaforma-indipendente; node_modules su volume nativo linux, non virtiofs). La misura finale TTFT resta all'utente (R.8) su pagina reale una volta che il wiring esiste.
+
+**Issue strutturale trovata (da riportare)**: `scripts/deploy-service.mjs` canonico è ROTTO per tutti in presenza di lane worktree — il discovery dello workspace root fallisce con "ambiguous workspace roots" perché ws-share-wt/ws-drivex-wt portano il loro pnpm-workspace.yaml. La copia di lane usata per la misura (temp/deploy-service-lane.mjs) pinnando il workspace canonico funziona — il fix andrebbe portato a monte (decisione utente).
+
+### P1-seguito — deploy-service.mjs fixato a monte + issue lane-topology trovato (2026-12-23)
+
+**FIX MERGED**: `dcadff3` su primebrick-us-v3 develop (feature/deploy-workspace-discovery, ff-merge). Il discovery dello workspace ora discrimina deterministicamente: main git checkout (`.git` directory) vs lane worktree (`.git` pointer file). Verificato empiricamente: il script canonico supera la discovery e percorre la catena (version-sync, standards, vendor-drift, db:check con boot reale del brick, generate:docs — tutti clean).
+
+**CORREZIONE DOTTRINALE (2026-12-23, user-ratified)**: la decisione esiste gia ed e implementata — docker-dev simula la produzione perche le lib sono os-dependent (docker-images.mdx: "the only correct place for prod builds and test runs is inside the infra network"; runtime fleet oven/bun:1.5.0-alpine digest-pinnato, buildbox node:24-bookworm-slim Debian 12; dev-stack.mjs:291-299 — node_modules nei dev container e shadow linux-native named-volume, "in-container pnpm install lands Linux binaries here; the host tree stays pure-Windows, never consumed"). Il fallimento fe:build osservato e sintomo di stato avvelenato da install fuori dottrina, non lacuna architetturale. Opzioni a/b/c RITIRATE come riapertura di gia-deciso — nessuna decisione utente necessaria.
+
+**Issue strutturale trovato e NON fixato (decisione utente)**: `fe:build` (vite/rolldown) muore dentro il container per due cause intrecciate di lane-topology: (1) i symlink di `chancellor/node_modules` puntano dentro lo store di **ws-share-wt** — chiunque lanci `pnpm install` da una lane riconfigura i link dei servizi fisicamente condivisi verso il PROPIO store (evidenza: readlink vite → `/mnt/host/d/git/primebrick/ws-share-wt/node_modules/.pnpm/...`); (2) gli install lanciati su host Windows non portano i binding nativi linux (rolldown optional deps) — dentro il container linux mancano i binari piattaforma. Nota: l'artifact deploy NON include fe — la misura P1 ha prodotto un'immagine avviabile senza quel step; il blocco è sulla validazione canonica completa.
+
+**Risposta Q3 (boilerplate)**: `primebrick-us-v3/boilerplate/` è la clone-source ufficiale (README verbatim: "Clone source for new primebrick-us-v3 microservices") — procedura documentata `cp -r` + rename + guard-block removal, checklist `docs/dev-guide/adding-a-service.mdx`. Blaise nascerà copiandola — mai da zero.
+
+## Parte C0 — Evidenza madre della dormienza (misurata 2026-12-23, binding per il design)
+### TASK T1-scaffold-blaise — COMPLETATO GREEN 7/7 + prova del 9 (2026-12-23)
+
+**RED misurato**: 0/7 — "No microservice registered with code 'blaise'" su tutte le asserzioni HTTP, transport gateway corretto (RFC7807 service-not-found).
+
+**Implementazione** (clone boilerplate→blaise, clean-birth db-meta):
+- clone selettivo (no node_modules/dist/temp), rename integrale 38 file + Dockerfile (sfuggito al primo sweep perche' senza estensione — residuo catturato alla build)
+- 3 entity domain con @AuditTrail+Deletable secondo design ratificato righe 431-433; test_item eliminato; metas+services+routes+vitest wiring riscritti
+- db-meta clean-birth (storia evolutiva boilerplate NON ereditata): infra+create(da db:meta:compare)+seed config container-shaped+seed translations 40 chiavi; porta 3010 (unica libera della flotta)
+- nav-seed minimo + leaf cosmetico default — derivazione entity-nav automatica
+
+**Errori intercettati e corretti in sessione (ledgered onesti R8)**:
+1. first-boot rifiutato dal migration engine (schema bifurcation protection by-design): rito canonico `database-patch-apply.ts --first-boot` una tantum, poi boot normale per sempre
+2. ON CONFLICT sul seed config fallito — partial unique index, stessa lezione scan_l3: riscritto constraint-agnostic pre-ship
+3. allowedTrust boilerplate STALE: ignora PRIMEBRICK_MIGRATION_TRUST — brick production-shaped bootava degraded; copiato pattern chancellor (env boot-construction)
+4. deriveEntityNav richiede il nav-SEED (`if (!nav) return nav`) — brick senza nav option = invisibile; e il BE enrollment richiede exactly-one default leaf: authored cosmetico per href
+5. **GAP DAL-PG GENERATOR (importante, cross-lane)**: lo schema-diff NON emette `changed_by_name` nelle audit tables pur essendo nella AuditLogEntity canonica e scritta incondizionata della write-path (entity-service.ts:647) — ogni brick futuro nato da compare avrebbe audit insert rotti. Fix blaise: patch forward-only 20261223150000_audit_snapshot.sql. **Il fix del generatore spetta a una lane dal-pg — da non perdere**
+6. Mia spec C2 interrogava colonna `uuid` invece di `entity_uuid` — l'audit funzionava gia', errore di misura non di macchinario
+
+**GREEN 7/7 in sessione** (`node scripts/blaise-t1-scaffold.test.mjs`): container running, dev-stack entry, openapi 44 path via gateway, registry online part_of system nav presente, CRUD roundtrip document_template con attore reale Casdoor via gateway (create→list→get→update versioned→delete, audit columns stamped), 3 righe audit INSERT+UPDATE+SOFT_DELETE, meta generation_request/generation_log 200.
+
+**Prova del 9 end-user**: endpoints.nav nel registry porta l'albero launcher reale — leaf list per le tre entita' + create sidebar:false + default su document_templates: il modulo Documenti appare nel launcher con pagine lista host-rendered funzionanti. vitest wiring 4/4, tsc pulito.
+
+**Nota operativa**: il brick boota degraded finche' il rito first-boot non e' corso — documentato nel log come by-design; heartbeat auto-recovery porta online dopo remediation.
+
+### TASK T1-scaffold-blaise — census-closure (2026-12-23, R1)
+
+**Censimento completo: si.** Fonti lette con ricevute:
+
+- `primebrick-us-v3/boilerplate/README.md` — clone source, guard block da cancellare, rename ovunque
+- `primebrick-us-v3/docs/dev-guide/adding-a-service.mdx` (integrale) — checklist canonica: package/boot/db-meta/makeServiceRoutes/docs-pack/registration automatica; nav derivata, kind:list host-rendered gratis; partOf vincola route namespace; labelKey i18n nel proprio schema translations
+- `boilerplate/src/index.ts:25-115` — guard block righe 26-48 da cancellare; createMicroservice anatomy completa (schemas, partOf, events, dbPatches con ENTITY_REGISTRY, partitionMaintenance automatico su superfici @AuditTrail)
+- `boilerplate/src/db/dal.ts:18` — OWNED_SCHEMAS single-source, wireEntityEventEmission
+- `boilerplate/src/domain/entities/test_item_entity.ts` — shape canonica: EntityBase(uuid v7+id) + Auditable + Deletable; @AuditTrail opt-in esplicito doctrine-mandatory per Blaise
+- `boilerplate/src/controllers/http/entities-route.ts` — EntityRouteDecl: permissions AUTHENTICATED_USER read / AUTHENTICATED_ADMIN write, entityBody strict envelope (no translations sibling)
+- `boilerplate/src/modules/test/test-item.meta.ts` — EntityMeta: entities_ns proprio, label keys nel namespace modulo, withColumnConstraints(entity)
+- `boilerplate/db-meta/patches/20261116000000_boilerplate_infra.sql` — CREATE SCHEMA + translations table hand-written infra (mai entity-managed)
+- `boilerplate/db-meta/patches/20261116900000_seed_boilerplate_config.sql` — seed config: nats_url/service_code/http_port/service_base_url/be_base_url + chiavi shield
+- `primebrick-workspace/pnpm-workspace.yaml` — servizi elencati ESPLICITAMENTE: va aggiunto ../primebrick-us-v3/blaise
+- `primebrick-workspace/scripts/dev-stack.mjs:60-110` — SERVICES array, shape docker converged (chancellor reference): image/container primebrick-blaise-dev, network primebrick-infra-net, mounts ROOT rw, env DATABASE_URL+PRIMEBRICK_MIGRATION_TRUST dev+PRIMEBRICK_DEV_CONTAINER+PRIMEBRICK_ADVERTISE_URL host.docker.internal:PORTA, dev-watch cmd
+- service_registry live (public.service_registry): porte allocate 3001 lancelot, 3004 ai, 3005 webhook, 3006 chancellor, 3007 crm, 3008 herald, 3009 avalon, 3020 boilerplate-dev — **3010 libera: assegnata a blaise**
+- `primebrick-workspace/scripts/brick-citizenship.test.mjs` — harness citizenship parametrico esistente (C1-C8) ma payload C5 hardcoded test_item-shaped: la spec T1 sara' blaise-specifica (campi document_template) ispirata a quel harness, attori reali via test-auth-actor.mjs (mintEphemeralAdminActor+loginActor — mai header forgiati, enforce-mode li tratta da injection)
+- `herald/src/index.ts:25-39` — riferimento compliant: partOf system, labelKey `herald.module.name`, nav HERALD_NAV (Blaise T1: nav auto-derivata dalle entity, niente nav-declaration — boilerplate non ce l'ha)
+- piano righe 431-433 — design entita' ratificato: document_template/generation_request/generation_log con campi completi
+
+**Design T1 vincolato dal censimento** (niente liberta' residue):
+- clone boilerplate→blaise senza node_modules/dist/temp/licenses; rename integrale boilerplate→blaise (case-sensitive variants); guard cancellato
+- 3 entity domain: document_templates/generation_requests/generation_logs, tutte @AuditTrail+Deletable, shape ratificata righe 431-433; test_item eliminato
+- db-meta fresco: infra patch (schema+translations) + entity patch via db:meta:compare + seed config (porta 3010) + seed translations (module label + entity labels en/it); MANIFEST firmato dev-micha-3
+- dev-stack entry docker porta 3010; pnpm-workspace.yaml +1 riga; pnpm install workspace
+- partOf: "system" (come herald) → namespace route /system/blaise
+
+**INCIDENTE git multi-lane (2026-12-23, ledgered onesto R8)**: il primo tentativo di commit della patch e' SPARITO — reflog senza traccia, branch mai creato davvero, nonostante output push apparentemente positivo troncato da `| tail` (violazione R8 proprio sull'evidenza del commit — la pipe ha nascosto l'errore del checkout -b, probabilmente lock contention con la lane W-EV che operava git surgery concorrente sullo stesso repo: checkout/reset/branch-hopping alle 12:47-12:48). Il nome branch feature/scan-l3-always-on e' inoltre POLLUITO da commit estranei W-EV (3919267 remoto) — non riusabile. Recovery: branch fresco feature/scan-l3-always-on-dev, commit path-scoped verificato con git log post-push (2a3a584 — VERIFIED EXISTS). Regola operativa conseguente: MAI troncare l'output delle operazioni git, SEMPRE verificare l'esistenza del commit con git log dopo il push in repo condivise multi-lane.
+
+### TASK scan-l3-always-on-dev — COMPLETATO GREEN 7/7 + prova del 9 (2026-12-23)
+
+**RED misurato** (pre-implementazione): A1 chiave assente, D1 hook assente, B1 upload non restava pending. Spec bug mio intercettato durante RED: metodo upload e' PUT non POST (contratto actions-route.ts:54) — corretto prima del RED definitivo.
+
+**Implementazione**:
+1. Patch forward-only `avalon/db-meta/patches/20261223120000_scan_l3_always_on.sql` — upsert guarded (INSERT WHERE NOT EXISTS + UPDATE value<>true). Primo tentativo fallito live: ON CONFLICT non inferisce la partial unique index (`WHERE deleted_at IS NULL`) — riscritto constraint-agnostic, errore misurato e corretto pre-ship. MANIFEST ri-firmato dev-micha-3 (58 patch).
+2. Hook dev-stack.mjs `ensureScanSubstrate()` — skip veloce 4 probe docker quando tutto presente, altrimenti invoca provision-avscan.mjs idempotente; failure loud mai silenziosa. Wired nel path start/restart.
+
+**GREEN 7/7 in sessione** (`node --test scripts/scan-l3-always-on-dev.test.mjs`):
+- A1 config true nel DB vivo; D1 hook presente; B1 upload resta PENDING subito (L3 ingaggiato — la prova di sicurezza centrale); B2 waker accende avscan in 214ms (warmup automatico); B3 scan completa clean + download byte-exact; C1 EICAR infected + download negato per sempre.
+
+**Prova del 9 end-user** (DB reale): la catena eventi del file EICAR mostra `l1 clean → l2 clean → l3_clamav INFECTED` — il virus ha superato i primi due gate e e' stato catturato ESATTAMENTE dal layer che era spento. scan_engine=`ClamAV 1.4.3/28219` (engine reale, firme del 22/12). avscan running post-scan, idle self-shutdown a 30min come da design effimero.
+
+**Nota onesta**: la sparizione originale della chiave dal dev vivo resta non censita (storia di chirurgia dev) — irrilevante perche' la patch converge entrambi i mondi (missing/false) a true. Spec s4-5 stale pre-rename ledgered come repair separata, fuori scope.
+
+### TASK GOVERNED scan-l3-always-on-dev — receipts + spec (2026-12-23)
+
+**Doc receipts (censimento chiuso, completo: si')**:
+- `avalon/src/services/bytepath.ts:367-368` — l3Enabled = configValue(scan_l3_clamav_enabled)==='true'; pending vs clean al commit
+- `avalon/src/services/bytepath.ts:619-620,646-647` — serving gate fail-closed: scan_state!=clean => 403 SCAN_GATE_DENIED su entrambe le porte download
+- `avalon/db-meta/patches/20261116900000_seed_storage_config.sql:36` — seed originale L3 true
+- `avalon/db-meta/patches/20261216200000_s43_threat_intel_and_scan_dev_config.sql:25` — UPDATE incondizionato a false, motivazione temporanea pre-S4.5
+- `avalon/db-meta/patches/20261219180000_move_schema_to_avalon.sql` — rename storage→avalon con move objects
+- `primebrick-us-v3/scripts/provision-avscan.mjs` — provisioning idempotente: bundle host-built, immagini, compose reconcile waker+avscan (prime-infra)
+- `primebrick-be-v3/infra/docker-compose.postgres.yml:199-233` — waker (restart unless-stopped, docker.sock) + avscan (restart no, effimero) prime-infra
+- `avscan/Dockerfile` — clamd dentro il container, firme su volume primebrick-clamav-db, StreamMaxLength 10M dev knob
+- `avscan/src/index.ts` — worker: drain AVSCAN stream, verdict facts on wire, idle self-shutdown (default 1800s), PG-free eccetto vault crypto seam
+- `primebrick-us-v3/scripts/prime-infra-scan.test.mjs` — spec substrate grouping esistente (compose static truth + live labels)
+- `primebrick-workspace/scripts/object-storage-s4-5.test.mjs` — imbragatura end-to-end scan ESISTENTE ma STALE pre-rename (usa /svc/storage e schema storage.) — repair ledgered come lavoro separato, NON scope di questo task
+- `avalon/src/controllers/http/actions-route.ts:55-105` — upload_object: public+ticket query, binary raw body, ritorna scan_state; create_presigned_download_url: Permission.AVALON_DOWNLOAD, minta ticket solo se clean
+- `primebrick-workspace/scripts/dev-stack.mjs` — canonical dev entry, NON gestisce prime-infra oggi (perimetro: nessuna occorrenza compose/avscan/waker)
+- Stato empirico macchina 2026-12-23: immagini waker+avscan presenti, waker running 3gg, avscan stopped-and-existing; chiave scan_l3 ASSENTE in avalon.config_entries (18 chiavi, ci sono l1/l2 non l3); patches seed+s43 entrambe applicate (avalon.primebrick_database_patches, 57 totali); meccanismo esatto della sparizione: non censito, irrilevante al fix
+- service_code vivo: avalon (config_entries); routing /svc/avalon risponde 401-auth-required
+
+**SPEC RED** — `primebrick-workspace/scripts/scan-l3-always-on-dev.test.mjs` — risultato END-USER:
+- A1 config truth: scan_l3_clamav_enabled esiste=true in avalon.config_entries vivo
+- B1 upload file pulito via bytepath reale => scan_state pending IMMEDIATO (prova che L3 e' ingaggiato, mai auto-clean)
+- B2 waker accende avscan da solo entro budget (warmup automatico)
+- B3 scan completa => scan_state clean + download byte-exact riuscito
+- C1 upload EICAR => scan_state infected + download negato per sempre (403 SCAN_GATE_DENIED)
+- D1 dev-stack.mjs porta la ensure scan-substrate nel flusso start (static truth)
+RED atteso: A1 fallisce (chiave assente), B1 fallisce (scan_state sarebbe clean subito), D1 fallisce (hook assente).
+
+**Implementazione** (dopo RED): patch forward-only upsert scan_l3=true + re-sign MANIFEST + hook dev-stack -> provision-avscan idempotente.
+
+### FALLIMENTO + VERIFICA scan pipeline (2026-12-23) — R8 ledger onesto
+
+**Il mio fallimento**: ho scritto in chat "il file caricato e' servibile essenzialmente subito" citando il commento `bytepath.ts:17-18` ("dev runs with L3 disabled") come verita' — senza verificare se era ancora corrente e senza pesare la implicazione di sicurezza. L'utente e' esploso: warmup automatico SEMPRE, mai disattivare AV in dev.
+
+**La verita' verificata (perimetro: avalon patches + bytepath + scan-writeback + provision-avscan)**:
+1. Serving gate fail-closed VERO: `bytepath.ts:619-620,646` — scan_state != clean => 403 SCAN_GATE_DENIED. Nulla serve prima del completamento scan. MAI.
+2. Seed config originale: `scan_l3_clamav_enabled = 'true'` (`20261116900000_seed_storage_config.sql:36`) — il design vuole L3 SEMPRE attivo.
+3. Patch `20261216200000` (era S4.3, 2026-12-16) forza `'false'` con motivazione ESPLICITAMENTE TEMPORANEA: "no clamd engine exists in the dev stack **until S4.5 ships avscan**" — misura provvisoria in attesa di avscan.
+4. S4.5 E' ARRIVATO: `scripts/provision-avscan.mjs` esiste — waker + avscan container stopped + start-on-work + idle self-shutdown: esattamente la dottrina zero-instance/warmup-automatico.
+5. MAI nessuna patch successiva ha ri-abilitato L3 (perimetro grep: solo 2 occorrenze della chiave in tutte le patches). E la patch S4.3 e' UPDATE incondizionato: ogni fresh install forza false.
+6. dev-stack.mjs NON provisiona avscan nel flusso normale (zero hit) — provision-avscan e' invocato solo dalla spec s4-5.
+
+**Conclusione**: dev oggi gira con AV disabilitato per un residuo provvisorio mai ritirato, mentre il macchinario per averlo sempre-caldo-a-costo-zero esiste gia'. ANOMALIA di piattaforma riportata all'utente con proposta fix (patch forward-only re-enable + provisioning avscan nel dev flow normale).
+
+### P3 CHIUSO — ratifiche finali + census bytepath internals (2026-12-23)
+
+**Correzione dottrinale (errore mio di granularita')**: UN SOLO DISCO per brick — `protected-herald`/`protected-blaise` ratificato verbatim. `templates` e' una FOLDER dentro il disco, mai un namespace per scopo. Corretto in DECISIONS.
+
+**Rebate sync/async ratificato** ("MI SEMBRA CORRETTO"): sync boot-registration/edit-save, async deposito PDF. In DECISIONS.
+
+**Census bytepath internals** (preparazione costruzione write-surface brick):
+- `avalon/src/services/bytepath.ts:14-18` — L1 hash-reputation + L2 structural sono gate SINCRONI pre-commit; solo L3 ClamAV e' async post-commit e in dev e' disabilitato → il file diventa servibile essenzialmente SUBITO in dev; in prod la finestra async e' solo L3. Rafforza il caso sync.
+- `bytepath.ts:245` — `initUpload(input, actor, actorOrgUuid, ownerUserUuid, actorTeamUuids)`: il service layer accetta GIA' owner come parametro distinto dall'attore — la macchina interna e' quasi pronta per scritture mediate da servizio; l'enforcement user-only vive solo al layer HTTP (files-actions), non nel service.
+- `bytepath.ts:297` — quota enforcement via policiesService nel mint path.
+- Costruzione necessaria quindi PICCOLA: una surface HTTP (o nats) service-authenticated che risolve il namespace `protected-<brick>` JIT e chiama initUpload con owner null/module — NON nuova meccanica bytepath.
+
+**P3 formalmente chiuso. Prossimo task governed**: T1-scaffold Blaise dalla boilerplate + T2 write-surface avalon per brick — spec RED end-user prima di ogni edit.
+
+### P3 — CENSUS ROUND 2 drive/registration/multipart — chiuso, completo: SI' (2026-12-23)
+
+**Fonti**:
+- `avalon/src/domain/entities/namespace_entity.ts:29` — colonna `owning_module` GIA' PROGETTATA: il drive del modulo era atteso dallo schema. Visibility default private, org_uuid/owner_user_uuid nullable — il modulo e' il terzo tipo di ownership.
+- `avalon/src/services/files-browser.ts:75-113` — convenzione namespace personal: code `personal-<uuid>`, JIT-provisioned first access, race-safe (create + winner fallback), ownership colonna reale queryable. Il drive-modulo segue lo stesso stampo.
+- `avalon/src/controllers/http/files-actions-route.ts:61-63` — `callerUuid` RIFIUTA attori system: "the personal files space belongs to people" — la barriera esiste in codice.
+- `avalon/src/adapters/auth-ports-adapter.ts:43` — header `x-user-is-system` — il fabric auth ha GIA' il concetto di attore system propagato dal gateway.
+- `primebrick-v3-sdk/src/microservice/create-microservice.ts:273-300` — service.register payload: endpoints (entities/callables/fieldsecurity derivati dalla dichiarazione routes), nav self-declaration, events census (subjects NATS emessi), partOf/labelKey. E' il canale self-declaration del boot — la registration dei template si aggancia qui come flusso, coi bytes che viaggiano nel bytepath separatamente.
+- `arch-object-storage.md` (storage-contract.json multipart_semantics ratificato): multipart = Create sessione → UploadPart streama nello STESSO ingest staging con sha256 per-parte → Complete concatena server-side + gate L1/L2 sui bytes assemblati + UNA object_version. Scan gate strutturalmente non bypassabile: nessuna riga metadata prima del Complete gated.
+- `primebrick-us-v3/lancelot/src/controllers/http/proxy.router.ts` — lancelot e' il proxy unico: FE e brick entrano per la stessa porta.
+- Consumers bytepath oggi: solo FE explorer (`ExplorerPage.svelte`) — nessun brick scrive cross-service ancora: il write-path brick e' costruzione nuova confermata.
+
+**Ratifiche utente 2026-12-23 (esplosione dottrinale — confini fissati)**:
+1. Template = DEL MODULO/BRICK — ne' pubblico ne' privato. Page del brick per editing, entity del brick + avalon per bytes. Drive autogestito dal brick solo.
+2. PDF interpolati → drive personale utente, cartella Downloads in "I Miei File". RBAC modulo endpoint (barriera 1) + ACL (barriera 2) — logica universale.
+3. Brick self-registration: RBAC isSystem + ACL limitato al proprio spazio autogestito.
+4. Downloads default oggi; download-dialog nice-to-have ledgered in fondo.
+5. Stessa meccanica multipart per FE e brick — entry point diversi.
+
+**Domanda utente da rispondere con analisi**: REBATE SYNC vs ASYNC per (a) template registration boot, (b) edit-save template, (c) deposito PDF generati.
+
+### P3 — CENSUS-CLOSURE (regime R1) + design entita' + domande sopravvissute (2026-12-23)
+
+**Census-closure — fonti lette integralmente, censimento completo: SI'**:
+- `avalon/docs/dev-guide/index.mdx` (integrale — testo con residui rename storage→avalon, commit rinomina `f98dab9`; byte-custody brick unico: objects+vault)
+- `avalon/src/controllers/http/actions-route.ts` (ticket pipeline: create_presigned_upload_url/upload_object/create_presigned_download_url/download_object/share_download)
+- `avalon/src/controllers/http/files-actions-route.ts` (personal disk: files_upload_init auth:"user" AUTHENTICATED_USER pins owner sul ticket; files_download_init owner-verified 404-anti-leak; tree/usage/list/folder/versions)
+- `avalon/src/controllers/nats-sub/index.ts` — "The avalon ships none": NESSUN subscriber NATS in avalon
+- `avalon/src/domain/entities/object_entity.ts` (objects row: key/owner_user_uuid/org/entity_table+entity_uuid backreference/current_version_uuid/retention_until+mode/legal_hold/@AuditTrail — bytes mai qui)
+- `avalon/src/controllers/http/vault-write-route.ts` (precedente write-governed: azione unica, entity create nuda fisicamente unregistered)
+- `avalon/src/services/` inventory (bytepath, seaweed-client — backend fisico SeaweedFS — s3surface, sigv4-verify, files-browser, retention-sweep-job)
+- `boilerplate/src/service-routes.ts` (makeServiceRoutes single-declaration: entities+rpc derivano router+openapi)
+- `boilerplate/src/controllers/http/entities-route.ts` (EntityRouteDecl: permissions per-op readPerms/writePerms, entityBody envelope strict no-translations, meta-driven)
+- `boilerplate/src/domain/entities/test_item_entity.ts` + `registry.ts` (EntityBase/Auditable/Deletable; nota canonica @AuditTrail opt-in con partitionMaintenance automatico)
+- `boilerplate/src/index.ts` (onReady: NATS subscribers/config/cron wiring point)
+- `herald/src/controllers/nats-sub/email-send.ts` (durable+queue+payload_schema+double-layer — R3 test: compliant per meccanica NATS, NON modello per storage file — legacy violazione dottrina file)
+- `temp/pdf-stack-probe` (typst in Bun misurato 81ms PDF valido)
+
+**FATTO CRITICO emerso dal censimento**: NESSUN write-path service-per-conto-di esiste in avalon oggi (perimetro: avalon controllers+services+nats-sub). La mia frase precedente nel piano "pattern esistente da censire" era SBAGLIATA — il pattern non esiste, va costruito. Personal-disk write oggi e' user-bound only (`files_upload_init` pins caller ownership).
+
+**Design entita' Blaise** (da ricevute, non invenzione):
+- `document_template` — entity PG schema blaise, @AuditTrail: code (unique), language_iso, name, description, variables jsonb (vocabolario placeholder), source_object_uuid (riferimento oggetto avalon col sorgente typst — DOTTRINA FILE), enabled. Backoffice CRUD via makeServiceRoutes permissions admin.
+- `generation_request` — entity PG, @AuditTrail: template_uuid ref, requester user_uuid, payload jsonb (dati trigger), status (queued/taken/rendering/delivering/done/failed), attempts, error, taken_at/finished_at. E' la coda persistente che lo sweeper di Blaise drena — split taken-charge/execution come da meccanica herald.
+- `generation_log` — entity PG, @AuditTrail (R.3 dominio Blaise): request_uuid ref, template_uuid+version+sha256 del sorgente usato, output_object_uuid (PDF in avalon — disco personale utente), delivery channel/state, page_count/bytes, duration_ms, error se failed. E' la superficie della pagina log utente.
+- NATS subject `blaise.generate.document`: durable JetStream + queue `blaise` + payload_schema obbligatorio + double-layer provenance — copia meccanica herald (R3-compliant).
+- Rendering: typst 0.7.0 pinnata nel processo Bun di Blaise.
+
+**Domande sopravvissute al censimento** (poste in chat con ricevute): Q1 machine write path personal disk.
+
+### REMEDIATION PLAN strutturale — SELF-RULES iniettate ogni turno (2026-12-23)
+
+Ordine utente: "ZERO SCUSE ma un iper critico alla dobbie remediation plan per fare in modo che non succede piu'". Prodotto `ai-plans/SELF-RULES.md` — 9 regole, ognuna cita il fallimento che l'ha generata: R1 census-closure obbligatorio prima di qualsiasi sintesi; R2 fatti citati o "non so"; R3 precedente mostra cosa ESISTE mai cosa e' GIUSTO; R4 le negazioni dichiarano il perimetro; R5 mai riaprire DECISIONS; R6 domande solo a censimento chiuso; R7 misure solo da protocollo ratificato; R8 ledger registra fallimenti come successi + no pipe-truncation evidence; R9 anomalia = stop, il frame muore il fatto resta.
+
+**Meccanismo fisico**: `protocol-inject.mjs` esteso — SELF-RULES iniettato ad ogni prompt utente e dopo ogni compaction insieme a DECISIONS.md. Verificato empiricamente: subprocesso reale, output contiene le regole (misura: 9887 chars iniettati, R1/R3 presenti). La memoria decade, il file no — stessa proprieta' dell'indice decisioni.
+
+**Nota sul passo 6 del workflow**: la lettura onesta del rimprovero — i turni finivano in loop di analisi/domande premature senza mai completare un ciclo governed intero; la disciplina census-closure (R1) e' la cura strutturale: o il censimento chiude e il ciclo avanza, o si legge — non esiste il terzo stato in cui sono vissuto.
+
+### CORREZIONE 2 — herald e' SBAGLIATO + workflow violato (2026-12-23)
+
+**Fatto ratificato**: herald e' legacy NON compliant alla dottrina file — `mjml_source`/`body_html`/`body_text` sono contenuti pesanti in colonne PG (`0001_herald_schema.sql:44-46`). Non e' un precedente saggio da copiare: e' una violazione da convergere. Il precedente mostra COSA ESISTE, mai COSA E' GIUSTO — la giustezza viene dalla dottrina, non dalla copia. La convergenza herald (corpi mail in avalon) e' lavoro ledgered, fuori dalla campagna Blaise.
+
+**Workflow violato — autopsia**: step 1 (doc receipts completi PRIMA di agire) non era chiuso quando gia' sintetizzavo conclusioni e raccomandazioni — frame formati a censimento parziale. La sequenza corretta per P3: completare TUTTE le ricevute del censimento → design con ricevute inline → domande residue. Le domande poste a meta' censimento erano premature per costruzione.
+
+### CORREZIONE DOTTRINALE — la dottrina dei file + autopsia dell'errore (2026-12-23)
+
+**Ratifiche utente verbatim** (correzione completa della mia analisi precedente, ritirata):
+1. la tabella template NON sparisce — al posto del blob pesante inutile in PG c'e' il campo che collega al file S3 / al suo FILE ID in PG come traccia. La domanda era solo: DOVE persistono i contenuti. Risposta: in S3, la riga traccia.
+2. template DEVE renderizzare in preview a video prima del send (lane file preview) — "auto-congelamento" era 50% della feature, non una giustificazione architetturale.
+3. storia infinita dei template non serve a nessuno; retention può essere zero (infinita) consapevolmente; file senza retention vanno segnalati in UI (nota nel piano drive explorer); machinery legal_hold esiste.
+4. audit trail NON e' un extra: c'e' comunque per entrambi i servizi.
+5. il PDF generato va in S3/avalon come ogni file — generation_log traccia il riferimento.
+
+**Autopsia dell'errore agente**: il pattern era censito e non visto — `object_entity.ts` letto durante il censimento versioning recita "Bytes never live here" + entity_table/entity_uuid backreference + @AuditTrail: la composizione PG-traccia/S3-bytes era gia' nelle mie note e ho comunque inventato la falsa dicotomia "entity-shaped vs file-shaped", poi ho prodotto causalita' narrativa ("ricostruzione da evidenza") al posto di fatto. Causa radice: frame formato PRIMA del completamento del censimento, evidenza contraria registrata ma mai applicata al frame. La ricevuta sulle domande (pezzo 3 enforcement) copre i fatti ma non il tessuto connettivo — la regola estesa: vietata causalita' inventata, solo fatti citati o "non so".
+
+**Design corretto P3**: document_template = entity PG (@AuditTrail) con file_ref al sorgente typst in avalon; generation_log = entity PG (@AuditTrail) con file_ref al PDF prodotto in avalon; preview del template via rendering live (lane file preview).
+
+### P3-TIC pezzo 2 — censimento versioning: i machineries sono DUE (2026-12-23)
+
+Utente: "io di machinery ne vedo solo 2" — CONFERMATO dal censimento. Evidenza:
+- **audit trail piattaforma** (`primebrick-dal-v3/src/audit/audit-log-entity.ts`): `@AuditTrail()` su entity → tabella `<table>_audit` partizionata partman per `changed_at` con retention (sequences_audit: 12 mesi) — registra action INSERT/UPDATE/SOFT_DELETE/HARD_DELETE/RESTORE + entity_uuid + changed_by (+ nome display frozen privacy-compliant) + version + **delta jsonb diff campo-per-campo old/new**. Storia ricostruibile per replay di diff — "scomoda ma ricostruibile" come disse l'utente — E retention-bounded: trail operativo, non archivio legale.
+- **avalon object versioning** (`avalon/docs/dev-guide/index.mdx:23`, `object_entity.ts`, `retention-sweep-job.ts:129`): objects=identita' logica, object_versions=catena immutabile sha256 per versione, current_version_uuid pointer; retention policy keep_versions (default 3) — ANCHE QUESTO retention-bounded: purge per policy, non archivio infinito.
+- **herald email_template** (`email_template_entity.ts:12`): solo `@Entity` — NESSUN @AuditTrail, nessuna history: solo version int4 optimistic-concurrency + colonne ultimo scrittore. **La storia dei template herald NON ESISTE** — solo stato corrente.
+
+**Perche' herald fa cosi'** (ricostruzione da evidenza): (1) template e' entity-shaped data (code/language/subject/variables jsonb, backoffice meta-driven CRUD, referenziato per code) — object storage file-shaped non si adatta all'editing relazionale; (2) herald non riproduce mai: l'artefatto mail si auto-congela al momento dell'invio — il template e' strumento vivo, non artefatto legale; (3) avalon versioning sarebbe comunque retention-purged — non darebbe storia legale infinita.
+
+**Analisi per Blaise**: l'artefatto PDF si auto-congela in avalon con sha256 (immutabile per costruzione) — esattamente come la mail di herald. La domanda versioning template riguarda solo la RIPRODUCIBILITA' di processo. Raccomandazione agente: via herald + @AuditTrail su document_template (costo zero, macchinario esistente) + generation_log che porta uuid+version+sha256+snapshot sorgente del template usato (typst source = pochi KB: evidence chain completa immune sia da delete che da retention purge, zero macchinario nuovo).
+
+### P3-TIC pezzo 1 — boilerplate + precedente herald censiti (2026-12-23)
+
+**Boilerplate** (`primebrick-us-v3/boilerplate/`): clone source canonico completo — createMicroservice boot, adapters (auth/config/health), controllers http+nats-sub, DomainService entity writes, makeServiceRoutes single-declaration, db-meta signed patches, entity registry pattern (`domain/entities/registry.ts`). Procedura: cp -r + rename + delete guard block (`README.md`, `docs/dev-guide/adding-a-service.mdx` checklist a 6 fasi).
+
+**Precedente herald — lo specchio esatto di Blaise** (`herald/src/controllers/nats-sub/email-send.ts`):
+- subject `herald.send.email`: **durable JetStream** (at-least-once + dedupe sistemica, stream/consumer wiring owned by the factory) + queue group `herald` (una replica processa)
+- double-layer auth: sealed-envelope provenance (solo servizi con chiavi vault) + user RBAC/sentinel SYSTEM_PROCESS dichiarato
+- payload_schema obbligatorio con validazione runtime — callable non validato e' indeclarable
+- **split taken-charge/execution**: l'ack significa durabilmente persistito NON eseguito; l'esecuzione e' responsabilita' async del servizio (sweeper-backed); outcome pubblicato su `herald.response.<request_id>`
+
+**Conseguenza di design**: la forma del trigger Blaise NON e' una domanda aperta — copia il precedente herald 1:1: subject `blaise.generate.document` durable+queue, payload validato, entity di tracking nel proprio schema, outcome su subject di risposta. Domande P3 residue: versioning template (riproducibilita' documenti consegnati).
+
+### P2 CHIUSO — motore documentale ratificato: TYPST (2026-12-23)
+
+Utente: "T". Decisione definitiva:
+- template documenti in markup typst — scripting nativo con loop, Handlebars superato nel dominio documentale
+- binding `@myriaddreamin/typst-ts-node-compiler` versione stabile pinnata 0.7.0 (mai la 0.8 rc — API in flusso misurato)
+- rendering dentro il processo Bun di Blaise — nessun browser, nessun sidecar, nessun brick aggiuntivo
+- output compliance-grade: tagged PDF accessibile di default, PDF/UA-1 e famiglia PDF/A esposti via RenderPdfOpts
+- eredita' dal passato: xlsx/csv restano sull'engine SDK esistente (exceljs streaming); la preview browser html2pdf muore; i template HTML esistenti verranno riscritti in typst (piccoli e pochi)
+**P2 completato. Si apre P3: forma del brick Blaise.**
+
+### P2 — misura empirica renderer server-side in Bun (2026-12-23)
+
+**Ratifiche utente verbatim**: versione browser DA BUTTARE ("è stata fatta perché non avevamo disco di persistenza... noi il documento lo vogliamo avere e vedere, non solo vedere"); generazione server-side + deposito S3 come da piano; "**è lui il brick**" — Blaise unico brick del templating, long-running, spegnimento dopo 5 MINUTI (non 30), warmup automatico (questo wiring viene dopo nel piano).
+
+**Banco empirico** (`temp/pdf-stack-probe`, hello-document tabellare 40 righe tipo registro GDPR, runtime Bun 1.5.0 = stesso runtime dei brick):
+- **html-to-pdfmake+pdfmake**: FUNZIONA server-side in Bun — 1381ms, 27KB, magic %PDF valido. Vincoli misurati/da fonti: solo inline-style (no cascade, no flex/grid), tabelle piene (colspan/rowspan/striping), @page ignorato (page config propria di pdfmake), jsdom necessario come DOM finto. Pipeline: Handlebars→HTML→converter→pdfmake — authoring surface INVARIATA.
+- **typst (@myriaddreamin/typst-ts-node-compiler 0.7.0 stable, napi prebuilt anche linux-x64-musl=alpine fleet)**: FUNZIONA server-side in Bun E node — **81-86ms** (16x piu' veloce), 77KB, magic %PDF valido. Scoperta decisiva nel d.ts del package: `RenderPdfOpts.pdfStandard` (famiglia PDF/A) + `pdfTags` — **tagged PDF accessibile di default, PDF/UA-1 esplicitamente supportato** — compliance-grade senza chromium. Template in markup typst (no Handlebars: scripting nativo con loop, piu' potente). Nota supply-chain: 0.8.x e' rc con API in flusso (misurato: compile() rc muto), stabile corrente 0.7.0 (2025-04-30) — usare stabile pinnata.
+- Igiene versioni: pdfmake latest 0.3.16 (attivamente mantenuto, modified 2026-12), html-to-pdfmake latest 3.0.0 (2026-12-13 — freschissima, attenzione supply-chain, probe su 2.5.32).
+
+**Domanda finale P2 all'utente**: path H (continuita' authoring HTML, fidelity medio) vs path T (typst: qualita' massima, PDF/A+UA, markup nuovo da imparare).
+
+### P2 — scoperta macchinario PDF esistente + verdetto tecnico (2026-12-23)
+
+L'utente ha corretto il censimento: **una preview PDF da template HTML esiste ed e' stata testata insieme**. Censimento completo (evidenza file:linea):
+- `primebrick-fe-v3/src/lib/components/entity-list-table/composables/useExport.svelte.ts:318-340` — `generatePdfPreview()`: import dinamico `html2pdf.js`, div con html preview, opt `{margin:10, image:{type:jpeg,quality:0.98}, html2canvas:{scale:2}, jsPDF:{unit:mm,format:a4,portrait}}` → blob → iframe preview in `ExportPreviewDialog.svelte:98-99`
+- dep pinnata: `html2pdf.js 0.14.0` in fe-v3 package.json
+- `primebrick-us-v3/crm/templates/customer_export_template.html` — template con `<style media="print">@page{size:A4;margin:20mm}</style>` (il css stampa A4 ricordato dall'utente — ESISTE) + `<style media="screen">` per preview iframe con page-break rules + loop Handlebars `{{#each data}}` e placeholder custom `{#field}`/`{?col_x}`
+
+**VERDETTO TECNICO verificato empiricamente**:
+1. html2pdf.js = dompurify + **html2canvas** + jspdf (deps del package stesso). html2canvas richiede DOM+cssom+canvas di un browser reale (verificato nel dist) — **server-side/Bun non puo' girare, per costruzione**. Il flusso async di Blaise (trigger → generazione → mail, nessun browser coinvolto) non puo' riusare questa libreria.
+2. Il PDF prodotto e' **raster**: html2canvas fotografa il DOM in canvas, jpeg embedded nel pdf (gli opt `image:jpeg/scale:2` configurano esattamente questo). Conseguenze: testo non selezionabile/non cercabile, niente accessibilita' (PDF/UA impossibile), dimensioni maggiori. Per anteprima utente va bene; per documento authority e' sotto standard.
+3. Il `@page` nel template oggi e' ignorato dal motore (html2canvas renderizza solo screen-media; l'A4 viene dagli opt jsPDF, non dal css) — il meccanismo di impaginazione print-css non e' realmente in uso nella pipeline raster.
+4. Cio' che la preview HA validato e si porta dietro qualunque strada: template HTML+Handlebars come superficie di authoring, print-css embedded nel template, UX preview.
+
+**Domanda aperta riportata all'utente con questi fatti nuovi** — la scelta del renderer server-side resta da decidere su evidenza aggiornata.
+
+### P2 TIC COMPLETATO — censimento engine export + valutazione PDF (2026-12-23)
+
+**Censimento engine esistente** (evidenza file:linea):
+- `primebrick-v3-sdk/src/export/index.ts` (45KB) — engine streaming: ExcelJS 4.4.0 xlsx, Node streams csv, **Handlebars 4.7.10** html (deps pinnate, `package.json`)
+- `types.ts:5` — `ExportFileType = 'xlsx'|'csv'|'html'` — **pdf ASSENTE dal type vocabulary**
+- `types.ts:19` — type system meta-derived: string/number/date/datetime/currency/percentage/boolean/dateonly + LDML pattern override + timezone IANA + appendix_columns (meccanismo colonne dinamiche FLE)
+- `http/entity-export.ts:237-238` — convenzione template `templates/<entity>_export_template.xlsx|.html` overridable per entity; streaming diretto in HTTP response
+- html export: `template(context)` Handlebars generico — document-grade raggiungibile authoring il template, non solo loop tabellari; appendix inietta tabella supplementare pre-`</body>` (`index.ts:167-169`)
+
+**DISCREPANZA doc/codice — REPORT, non fix silenzioso**: `entity-router.mdx:75` dichiara `GET /export?file_type=csv|xlsx|pdf|html` ma **pdf non esiste in nessun sorgente** (zero occorrenze in sdk src, be src, brick src; zero dipendenze pdf in tutti i package.json). La doc sovrapromette: pdf mai implementato.
+
+**Valutazione stack PDF con fonti**:
+- puppeteer/chromium in-brick: standard industria ma ~400MB immagine, processo chromium per render, friction --no-sandbox in docker — viola dottrina fleet slim uniforme (fonte: slate.co.il/en/tech/pdf-in-node)
+- pdfkit/pdf-lib puro JS: layout manuale coordinate — rifiutato per documenti complessi (stessa fonte)
+- Typst (rust→wasm/napi @myriaddreamin/typst-ts-node-compiler): millisecondi, alta qualita, MA introduce SECONDO linguaggio template (typst markup vs HTML che la piattaforma gia' usa) — friction authoring admin (fonte: github.com/Myriad-Dreamin/typst.ts)
+- hosted API (relaypdf ecc.): i documenti contengono dati personali GDPR — esce dal perimetro, morta in partenza per piattaforma compliance
+- **Gotenberg** (MIT, docker-native): HTTP API — POST html+assets → PDF via chromium; header/footer/page-numbers nativi; ANCHE libreoffice (xlsx→pdf!); ANCHE litho engine: merge/split/stamp/**sign/encrypt/PDF-A/PDF-UA** — PDF/A e' lo standard archiviazione documenti authority, PDF/UA e' accessibility (=VPAT territory!); varianti immagine -chromium slim multi-arch (fonte: gotenberg.dev/docs/about, /docs/getting-started/routes)
+
+**Raccomandazione agente**: Gotenberg come render-service di fleet — Blaise resta slim (no chromium vendored), template restano HTML/Handlebars (engine SDK esistente riusato), il renderer dorme/sveglia come tutto il resto (stateless — zero-instance compatibile), PDF/A+UA+signing sono compliance-native.
+
+### Hook versioning chiuso (2026-12-23)
+
+`.devin` live ora e' junction Windows → `primebrick-workspace/devin-workspace/` — sorgente di verita' versionata nel workspace repo (commit ecff02a), config.local.json gitignored machine-local, backup pre-swap in `.devin.bak` (eliminabile a verifica utente). Spec 8/8 verdi attraverso la junction. Finestra di swap sub-secondo, nessuna sessione impattata.
+
+### Stop-gate discharge + lezione evidence-truncation (2026-12-23)
+
+Lo stop-gate ha bloccato il turno per commit mancante — firing corretto sul piano meccanico, falso positivo sul piano fattuale: gli impl edit registrati (convert-expr.ts/transpile.ts, lane rust RS-W19) ERANO stati committati e pushati, ma l'evidenza del commit non e' entrata nel ledger perche' l'output era troncato da `| tail -1` — il regex di evidenza (`[branch hash]` / `N files changed`) cerca nell'output del comando e la pipe distrugge le righe che lo proverebbero. REGOLE OPERATIVE EMERSE:
+1. mai pipe-tail sull'output di git commit — l'evidenza deve sopravvivere integra;
+2. il ledger non distingue per repo/lane: edit impl di qualunque lane in questa sessione richiedono un commit registrato dopo — di fatto la cadenza era rispettata, la registrazione no;
+3. i file sporchi attuali di sdk-rs/fabric-spec sono lavoro della lane rust dell'utente (RS-W21 in corso) — mai committati da me, lane discipline intatta.
+Scarico: questo ledger entry + commit esplicito senza truncation.
+
+### ENFORCEMENT doc-first — doc receipts e spec RED (2026-12-23, ratifica utente "proviamo" — tutti e tre i pezzi)
+
+**Doc receipts** (letti integralmente in questa sessione):
+- `.devin/hooks.v1.json` (integrale) — wiring attuale: protocol-inject su UserPromptSubmit+PostCompaction, session-ledger su PostToolUse(edit|write|notebook_edit|exec), stop-gate su Stop. NESSUN PreToolUse configurato oggi.
+- `.devin/hooks/stop-gate.mjs` (integrale) — verifica spec-first/spec-run/commit/plan-ledger con anti-loop 2 blocchi/classe; legge temp/hookstate/<session_id>.json; pass() = exit 0, block = json {"decision":"block","reason"}.
+- `.devin/hooks/session-ledger.mjs:60-66` — classifyPath: plan = path contiene /ai-plans/; spec = .spec/.test.(ts|js|mts|mjs) o /e2e/ o /__tests__/; impl = primebrick-*/Xsrc/**.ts|svelte|js|mts|mjs; resto = other. Limite strutturale ledgered: gli edit via exec (python/heredoc) NON sono visibili al ledger — il gate copre edit/write/notebook_edit, la copertura exec e' la stessa lacuna preesistente dello stop-gate, non aggravata.
+- `.devin/hooks/protocol-inject.mjs` (integrale) — output {"hookSpecificOutput":{"hookEventName":nome,"additionalContext":testo}} su stdout; inietta ad ogni prompt + dopo compaction.
+- devin docs `extensibility/hooks/lifecycle-hooks.mdx:16-25` — PreToolUse fires BEFORE execution, "use this to block, modify, or add context to tool calls"; stdin {tool_name, tool_input, session_id, prompt_id}.
+- devin docs `extensibility/hooks/overview.mdx:53` — block = exit code 2 oppure json {"decision":"block"}; altri non-zero = errore loggato, NON blocca (fail-open by design della piattaforma).
+
+**Design deciso**:
+- Pezzo 1 `doc-first-gate.mjs` (PreToolUse su edit|write|notebook_edit): class impl + zero plan-edit-con-receipts in sessione → BLOCK con ragione istruttiva. Receipt pattern = riferimento file:linea (regex su estensioni doc+code). Anti-loop 2 blocchi/sessione come stop-gate. Fail-open SOLO su infrastruttura rotta (stdin corrotto), fail-closed su ledger assente (= nessun plan edit ancora: violazione corretta da bloccare).
+- Pezzo 2 `ai-plans/DECISIONS.md` seedato con le ratifiche maggiori (docker-dev doctrine, R.1-R.10 campagna, misura down-to-up, comunicazione) — iniettato ogni turno estendendo protocol-inject.
+- Pezzo 3 emendamento protocollo testuale: domande receipt-bearing, cestino a vista.
+
+**Spec RED end-user** (`.devin/hooks/doc-first-gate.spec.mjs`, node:test, eseguita contro gli hook come subprocessi con payload stdin reali): (1) impl edit senza ledger → blocked; (2) impl edit con plan edit senza receipts → blocked; (3) impl edit con plan edit + receipts → pass; (4) plan/spec/other edits → sempre pass; (5) anti-loop: terzo blocco consecutivo apre con visibilita'; (6) stdin corrotto → pass fail-open; (7) protocol-inject include DECISIONS.md + regola receipt-bearing. RED atteso: subprocesso mancante/exit non conforme.
+
+### META — enforcement doc-first: censimento macchinario + proposta (2026-12-23)
+
+Domanda utente verbatim: "dobbiamo fare in modo che non ci ricaschi e vieni bloccato dal fare stronzate, come?" — censimento del macchinario hook esistente (evidenza, non invenzione):
+
+- `D:\git\primebrick\.devin\hooks.v1.json` — 4 hook attivi: protocol-inject (UserPromptSubmit+PostCompaction), session-ledger (PostToolUse su edit/write/exec), stop-gate (Stop)
+- `stop-gate.mjs` — blocca chiusura turno su: impl-senza-spec, spec-mai-eseguita, impl-dopo-ultimo-commit, impl-senza-plan-ledger. Anti-loop 2 blocchi/classe. NON copre doc-first (protocollo step 1 non verificato meccanicamente — gap confermato)
+- Devin hooks doc (`extensibility/hooks/lifecycle-hooks.mdx`): **PreToolUse esiste e puo' BLOCCARE tool call prima dell'esecuzione** (exit 2 / decision json) — punto di enforcement meccanico reale, oggi inutilizzato
+- Limite onesto ledgered: nessun hook puo' bloccare la PROSA (proposte/opzioni sbagliate in chat) — il fallimento "riapertura di gia'-deciso" avviene in prosa prima di qualunque edit
+
+Proposta in 3 pezzi presentata all'utente (decisione pending): (1) PreToolUse doc-first gate hard-block, (2) indice decisioni ratificate iniettato ogni turno via protocol-inject, (3) domande receipt-bearing con enforcement utente-a-vista. Governance: `.devin/` workspace e' off-limits senza approvazione esplicita — solo proposta testuale, scrittura dopo ratifica.
+
+
+Due modelli di dormienza a confronto, entrambi misurati sullo stack reale:
+
+| modello | costo misurato | dove |
+|---|---|---|
+| **stop/start persistente** (avscan — container esiste, solo spento) | wake 0,46s + boot app ~1s = **~1,5s totale** | dentro il target utente 5s con margine |
+| **destroy/recreate + dev-watch + virtiofs** (dev container standard) | **34-47s** (provisioning docker Windows 10,8s + boot dev ~23s) | fuori target di un ordine di grandezza |
+
+Conseguenze empiriche per il design (mai decisioni — input all'utente):
+- la dormienza stop/start persistente PROVATA soddisfa il target — avscan è la prova vivente
+- il costo dev è un artefatto del dev-watch + virtiofs Windows + bun dev mode, NON della dormienza in sé — la forma produzione (dist precompilato, Linux nativo, immagini immutabili) va misurata a sé prima di concludere sui numeri di produzione
+- TTFT misurabile solo a pagina reale implica: il wiring wake-on-request va costruito PRIMA della misura finale utente — il design del wiring si guida sui warmup misurati ora, il TTFT si tara alla fine (risposta alla domanda utente "questo a cosa ti porta?")
+
+## Parte C — Le decisioni aperte che la TIC deve chiudere (mai indovinare)
+
+1. Wake latency misurata → decide la superficie del log (task 1+4)
+2. Stack PDF/templating definitivo (task 3) — handlebars esistente come baseline
+3. Subject NATS eventi di generazione — uno per tutti vs per tipo (R.5.2)
+4. Contenuto e formato dei documenti — VPAT-quality, dev+user doc binding
+5. Nome brick definitivo (Blaise proposto — conferma utente)
+6. Pagina log: dove vive la superficie di lettura (dominio Blaise per R.3 —
+   la forma della superficie dopo la misura wake)
+
+## Parte D — Vincoli di coordinamento (binding)
+
+1. Lane FLE/vault/herald/drive: territori altrui — consumare, mai modificare
+   senza richiesta esplicita all'utente.
+2. `feature-privacy-hyper-compliance.md` resta il programma privacy madre:
+   B4/B5 (erasure/DSR) sono consumatori logici degli artefatti di questo
+   piano; B3 inventory è ASSORBITO qui come primo contenuto documentale.
+3. Il website racconta per dottrina verità: tutto ciò che questo piano chiude
+   diventa VERO; ciò che è pianificato è roadmap assunta per vera.
+4. Una fetta alla volta, wrapper completo per fetta, ledger+commit ogni turno.
+
+## Parte E — Acceptance criteria del cerchio chiuso (target, da raffinare in TIC)
+
+1. Un operatore nella pagina conformità vede KPI/checklist/ratings reali e
+   scarica il documento GDPR e il VPAT — sempre veri a runtime.
+2. Ogni export/generazione (GDPR, VPAT, ELT convertito) è asincrono: richiesta
+   → evento → Blaise → file nel disco personale → mail con link autenticato.
+   Mai bytes su link anonimo, in nessuna configurazione default.
+3. L'utente vede le proprie generazioni con stato a stadi e riscarica i file.
+4. Blaise dorme quando non serve; la sveglia è misurata e il costo noto.
+5. Dev-doc + user-doc complete per entrambe le famiglie documentali.
+6. Il website astro scarica/referenzia gli artefatti dove serve.
+
+---
+
+> **Lifecycle rules**: plans live here; only fully-done plans move to
+> `COMPLETED/` (one-way archive — nothing inside is ever revisited).
+> Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
+> archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.

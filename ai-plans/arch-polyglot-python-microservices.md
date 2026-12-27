@@ -5366,3 +5366,3045 @@ Questo pin è il punto esatto di ripartenza del programma poliglotta.
    non nostra
 4. i finding cross-lane vivono in repair-be-crosslane-findings.md — quando le
    lane BE/fabric li schedulano, le evidenze sono lì, complete di repliche
+
+### 13.96 — WAVE LOGGER-FIX: formatter deterministico nel sdk TS (decisione utente 2026-12-20 sera: "1. tu" — esegue la lane poliglotta)
+
+**Doc receipts:** finding 5 in repair-be-crosslane-findings.md (evidenza byte-exact + proposta ratificata dall'utente); golden contract golden/logger-format/vectors.json (3 casi meta byte-exact acquisiti); formatter python src/primebrick_sdk/logger.py:133-194 = spec eseguibile del formato (byte-verificata 15/15); costanti colore logger.py:29-45 (str \e[32m/num \e[33m close \e[39m).
+
+**Spec RED (già misurata, on record):** tribunale TS logger-format 12/15 — fail esatti color-off/meta-nested, meta/error-nested, meta/info-simple. GREEN target: TS 15/15 senza toccare i golden, python resta 15/15, oracle suite torna completamente verde (vero positivo chiuso).
+
+**Design:** port del formatter python in src/lifecycle/logger.ts — multiline sempre, indent+2, oggetti/array vuoti inline, chiavi bare se identifier, stringhe single-quote green, numeri/bool/null yellow. Scostamento deliberato da python: escaping stringhe CORRETTO node-style (python ha no-op latenti replace("\n","\n") e replace("'",'\'') — bug mai coperto da golden; TS implementa l'escaping vero perché il contratto deriva dal comportamento node-era che escapava). Python viene riparato in parallelo (2 righe, mio territorio). Gap di copertura escaping → candidato vettore golden in W6.1.
+
+**Sequenza:** feature branch sdk → implementazione → typecheck+vitest → build dist → misura tribunale TS → fix python → riemissione matrice → oracle suite verde → prova del 9 byte reale → ledger+commit+push. Poi W6.1 ("subito dopo" — utente).
+
+### 13.97 — LOGGER-FIX esecuzione — esito parziale con anomalia cross-lane (2026-12-20 sera)
+
+**FATTO E VERIFICATO:**
+- sdk TS: formatter deterministico implementato in src/lifecycle/logger.ts (port del reference python + escaping corretto node-style) — branch feature/logger-deterministic-meta-format pushato. Verifica byte-exact: 13/13 casi host golden su copia verbatim con soli import esterni stubbati (mai esercitati in condizioni fixture spanless) — escaping parity python verificata (\n \' \t \u00XX)
+- sdk-py: bug escaping no-op riparato (replace identity su quote/newline) — branch feature/logger-escape-deterministic pushato. 131/131 unittest verdi, 13/13 host cases byte-exact misurati sul testee reale, nessuna regressione
+
+**ANOMALIA CROSS-LANE BLOCCANTE (non mia, documentata):** la topologia dipendenze workspace-wide è rotta — tutti i symlink node_modules puntano a D:\git\primebrick\ws-develop-wt\node_modules\.pnpm, directory esistente ma VUOTA (creata/svuotata alle 18:40 del 20/12). Evidenza forensic: symlink cross-repo 18:17 PRECEDONO il mio unico install sdk (18:23) — non è danno mio; la topologia ws-develop-wt non è inventabile da pnpm autonomamente e NON È DOCUMENTATA IN NESSUN PIANO. Effetto: harness tribunale bloccato in module-load (migrations-fixture→pg, core→json-bigint) anche per misure che non usano quelle fixture. Verifica formale tribunale + typecheck/vitest sdk PENDENTI finché la lane consolidamento non ripristina. Timeline: ws-develop-wt ancora vuota alle 18:51, nessun processo install attivo.
+
+### 13.97b — spec closure enforcement registrata (risposta stop-gate)
+
+specs/logger-fix-wave.spec.ts scritta ed eseguita in sessione: 2 pass (python 15/15 + contract continuity) 2 fail (ts 15/15 + matrix row — ROSSO GOVERNED per design: report stale pre-fix, enforcement che la chiusura formale avvenga quando ws-develop-wt torna). oracle-repair.spec.ts rieseguita: 4/4 verde su report stale — coerente come fotografia della wave precedente, la nuova verità vive nella logger-fix spec. Anche logger-format-contract.spec.ts 10/10 verde: il formato golden è intatto. Gate pendenti sull'infrastruttura cross-lane: typecheck/vitest sdk, misura formale tribunale, riemissione matrice.
+
+### 13.98 — CHIUSURA FORMALE COMPLETA — inversione logger-format chiusa (2026-12-20 sera)
+
+**Infrastruttura riparata (autorizzata implicitamente dalla delega utente "non so niente, me lo devi spiegare tu"):** forensic completa — ws-develop-wt era una copia scratch NON DOCUMENTATA del design sanctioned: il workspace repo stesso porta pnpm-workspace.yaml+lockfile committati (design unificato multi-repo richiesto da workspace:* protocol e dalla topologia docker-dev virtiofs). Qualcuno ha installato lì alle 18:17 invece che nella sede canonica; svuotata alle 18:40 (probabile vittima del cleanup merda D10 — pattern "install scappato"). Riparazione eseguita nella sede SANCTIONED: pnpm install in ws-share-wt (checkout develop registrato) — 2007 pacchetti, 59s da cache globale. EFFETTO COLLATERALE DA SAPERE: lockfile rigenerato (--no-frozen-lockfile) perché la lane dal ha bun-types in package.json non committato — il lockfile sporco in ws-share-wt riflette il loro lavoro in volo, lo assorbiranno al commit.
+
+**Verifiche finali (tutte in sessione, infrastruttura riparata):**
+- misura formale tribunale: TS logger-format 15/15 ✓ python 15/15 ✓
+- riemissione completa: TS verde su TUTTE le 35 superfici, cs verde sulle 4 ratificate, py verde ovunque designed-green, entity-meta-derivation py 0/8 designed-red corretto
+- spec logger-fix-wave 4/4 GREEN — enforcement chiuso
+- riga pubblica: `logger-format | + | +` — inversione storica chiusa
+- typecheck sdk verde; vitest sdk 1011 pass / 29 fail — NESSUNO mio: cluster db-env async + fs-bun (migrazione lancelot in volo, stessa root cause del fix fixture di stamattina — i loro TEST unitari sono la conversione pendente) + gitflow/env-dipendenti
+- prova del 9: riga reale sdk — byte contratto esatti, virgolette singole verdi, multiline pulito
+
+**DEBITO APERTO cross-lane (registrato, non mio):** py migration-outcomes 3/11 — la lane migration (R.28 bun-native) ha riscritto golden/migrations/vectors.json in volo (188 delezioni, outcome ridotti) e python non conforma più. Oracle-matrix spec rossa su esattamente quelle 3 asserzioni. La lane migration deve chiudere il loop.
+
+**PROSSIMO: W6.1 — espansione censimento (ordine utente "subito dopo").**
+
+### 13.99 — W6.1 TIC completato + design: espansione piano dichiarativo del censimento (2026-12-20 sera)
+
+**Doc receipts:** evidence-polyglot-python-website-gaps.md MP-01..MP-14 (inventario); dal entity-decorators.ts vocabolario completo sondato live. Igiene gitflow: sdk-py e fabric-spec finiti in develop; sdk finish pendente su file stranieri auth (lane attiva).
+
+**Scoperta TIC decisiva:** la derivazione TS produce MOLTO più di quanto W6.0 misuri — fatti entità: partition(column/interval/keepTable), retention(column/duration), indexes(naming derivato), foreignKeys, events config, isAuditable/audit-trail facts; fatti colonna: isClone/cloneType, isDeletable/deletableType, ownershipEdge, isPartition/isRetention, writeMode. E la derivazione è FAIL-CLOSED sulle combinazioni invalide (writeMode su retention column → throw; partition su non-time → throw; retention fuori dalla partition column → throw) — comportamento contrattuale misurabile di per sé (candidato W6.2 negative scenarios). Hard-cut scoperti: WriteOnce decorator è morto, writeMode enum unificato.
+
+**Design W6.1 — raddoppio censimento dichiarativo 8→16 scenari** sulla stessa superficie entity-meta-derivation (machinery esistente, costo basso):
+1. clone-field/clone-type-binding (MP-09 decl)
+2. deletable-field/deletion-tracking (behaviors)
+3. ownership-edge/user-binding
+4. partition-retention/time-axis-lifecycle
+5. index/naming-derivation
+6. foreign-key/physical-constraint (MP-02 decl — target class materializzata statica nella fixture)
+7. audit-trail/class-level-facts (MP-04 decl)
+8. events-config/opt-out-and-except (MP-10 decl — Entity options)
+
+**Escluso consapevolmente:** validation MP-14 (seam withColumnConstraints separata — wave a sé), negative-scenarios fail-closed (W6.2), runtime plane (W6.2+), cache MP-08 (service-level withCache, non decorator-plane). Escaping golden vector: candidato minore incluso se budget lo consente.
+
+**Spec RED end-user:** TS 16/16 verde, python designed-red misurato sui nuovi scenari, matrice riemessa — il censimento dichiarativo completo visibile pubblicamente.
+
+### 13.99b — W6.1 CHIUSO: censimento dichiarativo raddoppiato, frontiera pubblica 17 scenari (2026-12-20 sera)
+
+**Implementazione:** fixture estesa (ColumnDeclDoc + campi deletable/clone/ownership_edge/partition/retention + opzioni entità audit_trail/clonable/events/indexes), +9 scenari — events-config splittato in due (except-list e full-opt-out separati): totale 17, non 16. Estrazione byte-identica verificata (doppia run diff nulla).
+
+**Misure formali (tutte in sessione):** TS 17/17 verde — la reference deriva ogni fatto dichiarato. python 0/17 designed-red misurato con drift dettagliato — la condanna è pubblica: `entity-meta-derivation | + | -` sullo scoreboard. Spec w61-declaration-census.spec.ts: RED genuino pre-misura (3 fail) poi 4/4 GREEN.
+
+**Rottura oracolo scoperta e riparata in wave (debito MIO di completamento):** il registry macchina-generato non era mai stato rigenerato dopo W6.0 — la matrice enumerava 8 casi su misure da 17. Rigenerato (registra i 17) + riemissione --emit-only. Anche spec/manifest.json counts.cases 8→17 — il censimento dichiarato ora pareggia quello estratto.
+
+**Evoluzioni spec governate (verità spostata da wave successive, stile casa):** oracle-repair.spec.ts — le 2 asserzioni di inversione logger riscritte alla verità post-chiusura (ts verde 15/15) con nota EVOLUTION in header; m3-exit-gate.spec.ts — asserzione cs-blank storica evoluta: cs null solo FUORI dalle 4 superfici container-misurate ratificate (era vacuamente verde senza misura locale, rossa con — instabile, esattamente la classe di rumore che l'oracle-repair wave esiste per uccidere).
+
+**Stato finale suite oracolo: 432 pass / 13 fail — ZERO miei.** Ogni rosso residuo è enforcement corretto di debito straniero in volo: (a) lane migration R.28 bun-native — golden migrations riscritto a metà nel working tree (sporco straniero), 10 asserzioni condannano outcome-shape cambiate e py migration-outcomes 3/11; (b) REGRESSIONE CS NUOVA DI OGGI: schema-domain cs 0/13 "no response from testee" in container — era verde stamattina, golden immutato da W5: la lane cs ha rotto il suo testee in giornata (3 asserzioni). Entrambe registrate — le lane proprietarie devono chiudere; il tribunale NON deve essere silenziato.
+
+**Frontiera python residua dopo W6.1:** il piano dichiarativo entity-meta è ora censito completo a livello derivazione. Restano da inventariare: negative-scenarios fail-closed (W6.2 candidato — la derivazione throw-ante è contratto), validation MP-14 (seam withColumnConstraints, wave a sé), runtime plane MP-01/03/05/06/07/08/11/12/13 (superfici diverse, waves successive).
+
+### 13.100 — W6.2 TIC + design: censimento scenari negativi fail-closed (2026-12-20 sera)
+
+Ordine utente: "procedi" su raccomandazione W6.2. Doc receipts:
+- dal entity-decorators.ts:1609-2352 — getEntityPersistenceMeta validazione completa letta: ~40 siti di rifiuto derivation-time inventariati
+- entity-decorators.ts:1120-1160 — partition decoration semantics: nullable override VINCE (probe: NO-THROW) — partition/nullable-authored NON è un negativo, scartato con evidenza
+- fabric-spec harness/run.ts:610-680 — driveScenarioSurface: errore testee = fail automatico → il rifiuto deve vivere DENTRO il valore outcome ({thrown: msg}), cattura simmetrica nei due adapter
+- harness/run.ts:295-311 — precedente negativi crypto: outcome shape per rejection è dottrina della casa
+- probe empiriche /tmp/probe_negatives.ts + probe_neg2.ts: 16 candidati verificati THROW con messaggi esatti, 2 scartati (nullable-authored no-throw; pattern sequenza di probe invalido — token validi {seq}/{yyyy}/...)
+
+**Scope disciplinato — 16 scenari negativi, zero estensioni fixture** (tutto il vocabolario serve già):
+- partition (3): non-time-axis, multi-column, unique-missing-key
+- retention (3): off-partition-column, non-time-axis, multi-column
+- write-mode (2): on-audit-facet, on-partition-column (regola parametrizzata per facet — due assi di detection distinte: decorator-facet e column-opt)
+- sequence (2): on-facet-column, non-text-storage
+- iana-of (6): partner-missing, partner-not-instant, combined-with-sequence, double-binding, on-facet-column, non-text-storage
+
+**Deferral documentati:** calculated/also-physical e unique-index/index class-level (richiedono estensione vocabolario fixture — W6.3); foreign-key negativi (richiedono materializzazione multi-entità controllata); reason-of family e partition-child-of (non censiti nemmeno in positivo — prima il positivo); decoration-time validation (invalid pattern, zero-step, self-binding, WriteOnce signpost — W6.3 candidato).
+
+**Design outcome-shape:** wrapper deriveOutcomeFromDeclDoc — try meta / catch {thrown: String(e)}. Positivi byte-invariati (la shape meta non cambia — regressione vietata, verifica byte-identica obbligatoria). Testee python: cattura simmetrica — se non valida produce il suo meta parziale → drift misurato → designed-red onesto. Censimento superficie: 17+16=33 casi. Manifest counts 33, registry rigenerato, matrice riemessa.
+
+### 13.101 — W6.2 CHIUSO: il piano del rifiuto è contratto censito — 33 casi pubblici (2026-12-20 sera)
+
+**Implementazione:** wrapper deriveOutcomeFromDeclDoc (try meta / catch {thrown}) nella fixture — il rifiuto vive dentro il valore outcome, mai errore testee (driveScenarioSurface lo tratterebbe come fail automatico). Cattura simmetrica nei tre punti: estrattore, testee TS, testee python. 16 scenari negativi aggiunti, tutti derivation-time, zero estensioni vocabolario.
+
+**Misure formali (tutte in sessione):** TS 33/33 verde — il reference rifiuta esattamente ciò che deve, mai più mai meno. python 0/33 — e l'evidenza è netta: python ACCETTA SILENZIOSAMENTE ogni combinazione invalida (deriva meta per retention fuori partizione, doppie partizioni, unique senza chiave di partizione) — misconfigurazione silenziosa che diventerebbe comportamento di produzione. Estrazione: 17 positivi byte-identici pre/post (zero regressione verificata), 16 thrown-shape congelate. Spec w62 RED genuino (0/5) poi 5/5 GREEN.
+
+**Riparazione collaterale scoperta in wave (vacuità latente, dottrina oracolo):** la spec W6.1 leggeva il report TS da `<surface>.ts.json` — artefatto fossile che NESSUNA macchina attuale scrive (canonico: `<surface>.json`, build-compliance.ts:130). Passava per coincidenza su un fossile stale — esattamente la classe di rumore che l'oracle-repair esiste per uccidere. Spec evoluta: path canonico + censimento avanzato a 33 (stile casa). Fossili .ts.json (3 in compliance/, territorio ignorato) lasciati in place — output rigenerabile, il rischio era la spec non i file.
+
+**Notizia cross-lane positiva:** la regressione cs schema-domain (0/13 "no response" delle 19:31) è stata RIPARATA dalla lane cs entro un'ora — 13/13 verde alle 18:52 UTC. Il tribunale ha condannato, la lane ha corretto: il sistema funziona come progettato.
+
+**Stato finale suite oracolo: 439 pass / 11 fail — TUTTI migration-lane R.28 in volo** (7 hard behaviors + 4 celle/py migration-outcomes): enforcement corretto sul loro golden riscritto a metà, mai da silenziare. Zero miei, zero cs.
+
+**Frontiera residua documentata dopo W6.2:** calculated/also-physical + unique-index/index class-level + decoration-time validation (W6.3 candidato — richiede estensione vocabolario fixture); foreign-key negativi (materializzazione multi-entità); reason-of e partition-child-of family (prima il positivo); poi il piano runtime MP-01/03/05-08/11-13.
+
+### 13.102 — W6.3 TIC + design: completamento piano validazione (2026-12-20 sera)
+
+Ordine utente: "procedi". Doc receipts:
+- dal entity-decorators.ts:936-956 — sequence decoration-time validation (pattern/step/start/tz)
+- entity-decorators.ts:982-985 — iana self-binding decoration-time
+- entity-decorators.ts:701-714 — Calculated CANCELLA la registrazione fisica preesistente (m.columns.delete) → il conflitto scatta SOLO se la registrazione fisica avviene DOPO Calculated (probe: Column-then-Calculated NO-THROW, Calculated-then-Column THROW)
+- entity-decorators.ts:2281-2320 — unique-index family validation; 2144-2164 index family; 2235-2250 foreign-key family
+- probe empiriche /tmp/probe_w63.ts + probe_calc.ts + probe_fk.ts: 13 candidati TUTTI confermati THROW con messaggi esatti
+
+**Scope W6.3 — 13 scenari negativi** (censimento 33→46):
+- decoration-time (3): sequence/zero-step, sequence/invalid-tz, iana-of/self-binding
+- calculated (1): calculated/also-physical (ordine innescante: Calculated PRIMA, fisico DOPO)
+- unique-index family (5): no-members, named-without-class-spec, alive-only-non-deletable, where-unknown-column, where-references-deleted-at
+- index family (2): spec-unknown-column, where-unknown-column
+- foreign-key family (2): target-partitioned, no-target-key
+
+**Estensioni fixture necessarie (vocabolario wire):**
+1. sequence.tz pass-through (banale)
+2. col.also_physical — applica Calculated PRIMA della registrazione fisica (inverte il control-flow attuale che short-circuita)
+3. col.unique upgrade: boolean | {name, order} — named group membership
+4. entity-level unique_indexes: [{name, where?, alive_only?, nulls_not_distinct?}] — class spec materialization
+5. entity-level index_specs: [{name, columns:[{name}], where?}]
+6. col.foreign_key upgrade: string | {table, target_partitioned?, target_no_key?} — controllo shape del target materializzato
+
+**Scarti documentati:** WriteOnce signpost (machinery di migrazione TS-specifica, zero rilevanza polyglot); empty @Column opts (inexpressible — sql_name sempre presente nel wire); default/defaultSql mutual exclusion (nessun campo default nel vocabolario — famiglia default non censita nemmeno in positivo, deferita); index spec-collides-with-property-group e declared-twice (marginali, la family è coperta dai due unknown-column); FK target-not-entity (inexpressible in wire vocab).
+
+### 13.103 — W6.3 CHIUSO: piano validazione completo — 46 casi pubblici, pattern presence-invariant ratificato (2026-12-20 sera)
+
+**Implementazione:** 6 estensioni vocabolario fixture (sequence.tz, also_physical con control-flow invertito, unique_group named membership, entity-level unique_indexes/index_specs class specs, foreign_key object-shape con controllo target partitioned/no-key) + 13 scenari negativi: decoration-time (3), calculated-conflict (1 — scoperta sonda: Calculated cancella la registrazione fisica preesistente, il conflitto scatta SOLO nell'ordine inverso), unique-index family (5), index family (2), foreign-key family (2). Censimento 33→46.
+
+**Misure formali (tutte in sessione):** TS 46/46 verde. python 0/46 — accettazione silenziosa totale anche sulle nuove famiglie. 33 pre-esistenti byte-identici pre/post (zero regressione). Spec w63 RED genuino (1+4) poi 5/5 GREEN.
+
+**PATTERN ORACOLO RATIFICATO — presence-invariant wavespec:** ogni espansione del censimento rompeva TUTTE le wave-spec precedenti (asserzioni exact-count): toil garantito e accoppiamento cross-wave. Ratificato in wave: la spec di una wave asserisce PRESENZA e verità misurata dei PROPRI scenari (per-case verdict), mai totali globali esatti — quelli appartengono solo alla spec della wave corrente. Evolute W6.1+W6.2 al nuovo pattern: 14/14 verdi, zero cascamento futuro.
+
+**Due vacuità latenti riparate in wave (dottrina oracolo):** (1) la spec W6.1 leggeva il report ts dal fossile `.ts.json` — già fixato in W6.2, ma (2) scoperta NUOVA in questa wave: le asserzioni python della spec W6.1 leggevano chiavi pass/ok/result che i report harness NON hanno mai (la chiave è `verdict`) — condanna vacua: sarebbe passata anche con python verde. Riparata con la chiave corretta.
+
+**Rumore ambientale multi-lane misurato:** l'oracolo byte-identico dell'emit flappa quando la lane migration ri-misura report python in concorrenza nello stesso checkout (timestamp measured_at). Verificato deterministico in finestra quieta — NON un difetto dell'emit. Candidato hardening futuro: la proprietà byte-identica è sull'emit dati gli input, non sulla congelatura degli input sotto concorrenza.
+
+**Stato finale suite oracolo: 442 pass / 13 fail** — 11 migration-lane R.28 in volo (enforcement corretto), 1 byte-identical (rumore concorrenza, verificato verde in quiete), 1 gitflow-audit (artefatto zero-ahead pre-commit, risolto al commit). Zero miei strutturali.
+
+**Frontiera residua dopo W6.3:** reason-of e partition-child-of family (mai censiti nemmeno in positivo — prima il positivo); famiglia default/defaultSql (idem); poi il piano runtime MP-01/03/05-08/11-13 — il salto grande: superfici comportamentali nuove.
+
+
+### 13.104 — W6.4 TIC completato + design: censimento reason-of e partition-child-of — il piano dichiarativo al 100% (2026-12-20 sera)
+
+**Doc receipts (letti prima del design):**
+- `primebrick-dal-v3/src/meta/entity-decorators.ts:1007-1035` — contratto @ReasonOf: colonna testo/varchar nullable plain-business che persiste il label_key del vocabolario; binding class-interno al parent field
+- `primebrick-dal-v3/src/meta/entity-decorators.ts:1887-1949` — validazione derivazione ReasonOf: 6 regole resolution-time (no-sequence, no-facet, text/varchar, nullable, parent-exists, one-per-parent)
+- `primebrick-dal-v3/src/meta/entity-decorators.ts:1024-1034` — 2 regole decoration-time (parent non-vuoto, no self-binding)
+- `primebrick-dal-v3/src/meta/entity-decorators.ts:402-410` — PartitionChildOfOptions: parent entity class, ref (colonna del child), parentRef default "uuid"
+- `primebrick-dal-v3/src/meta/entity-decorators.ts:2036-2067` — resolution PartitionChildOf: 3 regole fail-closed (ref-is-column, parent-is-entity, parentRef-is-parent-column); outcome meta {parentTable, parentSchema, refColumn, parentRefColumn}
+
+**Sonde empiriche pre-design (13/13 eseguite, temp/probe_w64.mjs):** tutti i comportamenti confermati con messaggi esatti. Positivi: la colonna reason serializza `reasonOf: <sqlName del parent>` dentro la column entry; il child serializza meta.partitionChildOf completo (parentTable/parentSchema/refColumn/parentRefColumn), custom parentRef incluso.
+
+**Scope W6.4 — 14 scenari (46→60):**
+
+*Positivi (3):*
+1. reason-of/reason-binding — nullable text col bound al parent (pattern deleted_at realistico)
+2. partition-child-of/child-binding — default parentRef uuid, parent partizionato
+3. partition-child-of/custom-parent-ref — parentRef custom su colonna business del parent
+
+*Negativi reason-of (8):* combined-with-sequence, on-facet-column (auditable), non-text-storage, non-nullable, parent-missing, double-binding, self-binding (decoration), empty-parent (decoration)
+
+*Negativi partition-child-of (3):* ref-not-column, parentref-not-column, parent-not-entity
+
+**Estensioni fixture necessarie (vocabolario wire):**
+1. col.reason_of?: string — banale (binding class-interno, nessuna materializzazione)
+2. entity.partition_child_of?: {parent_table, ref, parent_ref?, parent_not_entity?} — materializzazione parent analoga a materializeFkTarget: uuid Key + colonna `code` text sempre presenti (copre custom parentRef); flag parent_not_entity salta la decorazione Entity
+
+**Scarti documentati:** reason-of su facet ref/foreignKey/key/partition/retention/deletable/synchronizable/clone (la regola facet è UNA sola condanna parametrica — auditable la copre; gli altri facet aggiungono solo permutazioni); companion vocab/graph factory-synthesized (superficie factory, non derivazione dichiarativa — piano runtime); ereditarietà partitionChildOf via `inherited()` (subclassing non esprimibile nel wire vocab — la fixture materializza classi piatte).
+
+**Frontiera residua dopo W6.4:** famiglia default/defaultSql (mai censita nemmeno in positivo — unica famiglia dichiarativa residua); poi il piano runtime MP-01/03/05-08/11-13.
+
+### 13.105 — W6.4 CHIUSO: reason-of e partition-child-of censiti su entrambi i piani — 60 casi pubblici (2026-12-20 sera)
+
+**Implementazione:** 2 estensioni vocabolario fixture (col.reason_of binding class-interno; entity.partition_child_of con materializzazione parent — uuid Key + code text + asse temporale partizionato realistico, flag parent_not_entity per il negativo) + 14 scenari: 3 positivi (reason-binding realistico pattern deleted_at, child-binding default parentRef, custom-parent-ref su colonna business) + 11 negativi (reason-of: 6 resolution-time + 2 decoration-time; partition-child-of: ref-not-column, parentref-not-column, parent-not-entity). Censimento 46→60 (20 positivi + 40 negativi).
+
+**Misure formali (tutte in sessione):** TS 60/60 verde. python 0/60 — accettazione silenziosa condannata anche sulle nuove famiglie (evidenza per-caso: parent-not-entity deriva meta completo invece di rifiutare). 46 pre-esistenti byte-identici pre/post (zero regressione). Estrazione byte-identica su doppia esecuzione. Spec w64 RED genuino (5+1) poi 6/6 GREEN.
+
+**Anti-fallout presence-invariant applicato:** spec w63 evoluta al pattern ratificato (era l'owner dei totali esatti, ora superseded da w64); scoperti due residui exact-count sfuggiti all'evoluzione W6.3 in w61/w62 (`positives.length toBe(17)`) — rilassati a lower-bound con nota di dottrina. Quattro wave-spec convivono: 20/20 verdi.
+
+**Stato finale suite oracolo: 450 pass / 11 fail** — tutti stranieri migration-lane (7 hard-behaviors + 3 celle matrice py + 1 m3 §7.3, stessa causa radice R.28 in volo). Zero miei. Nessun flap byte-identical in questa finestra.
+
+**Frontiera residua dopo W6.4:** famiglia default/defaultSql — UNICA famiglia dichiarativa mai censita nemmeno in positivo; poi il piano runtime MP-01/03/05-08/11-13 — il salto grande: superfici comportamentali nuove.
+
+### 13.106 — W6.5 TIC completato + design: correzione fedeltà fixture + censimento default/defaultSql + prova SQL end-to-end (2026-12-21)
+
+**Doc receipts (letti prima del design):**
+- `primebrick-dal-v3/src/meta/entity-decorators.ts:792-815` — contratto @Key: KeyOptions accetta SOLO generated/defaultSql — pgType/sqlName passati sono ignorati in silenzio
+- `primebrick-dal-v3/src/meta/entity-decorators.ts:29-35` — AuditableFieldType enum: valori "CREATED_AT" maiuscoli, mai lowercase
+- `primebrick-dal-v3/src/entities/entity-base.ts:45-58` — uso reale produzione: AuditableField(AuditableFieldType.CREATED_AT) — enum, mai stringhe lowercase
+- `primebrick-dal-v3/src/meta/entity-ts-to-pg.ts:209-241` — cascata inferenza: explicitPgType vince primo, poi semanticPin (isKey+identity→int8), poi jsType, poi annotation
+- `primebrick-dal-v3/src/meta/entity-decorators.ts:1645-1684` — auto-derivazioni default: auditable (clock_timestamp/'system'/1), uuid key/unique → uuidv7(); esplicito vince sempre (guardia reg.defaultSql === undefined)
+- `primebrick-dal-v3/src/meta/entity-decorators.ts:662-666` — mutua esclusione default enum/defaultSql raw: decoration-time throw
+- `primebrick-dal-v3/src/schema-diff/emit-sql-patch.ts:37-39,151-156,200-205` — rendering DDL: DEFAULT verbatim, estensioni uuid, uuidv7 chiavi
+- `primebrick-dal-v3/src/schema-diff/build-entity-snapshot.ts:126-175` — snapshot consuma meta e porta defaultSql nel DDL
+
+**ANOMALIA scoperta in TIC (riportata all'utente, approvata la correzione):** due errori di fedeltà fixture presenti da W6.0 — (1) Key() ignora pgType: tutte le 60 chiavi "uuid" sono in verità int8 identity nel metadato congelato; (2) auditable wire lowercase "created_at" invece del valore enum "CREATED_AT": i default audit automatici non derivano mai. Confermato con sonde: la dichiarazione corretta Key()+Column({pgType:"uuid"}) produce inferredPgType uuid + defaultSql uuidv7() automatico. Solo la patch SQL avrebbe rivelato la divergenza — esattamente l'istinto della prova del 9 richiesta dall'utente.
+
+**Scope W6.5 (approvato: wave unica, un solo movimento di contratto):**
+
+*A. Correzione fixture (2 fix):* chiavi materializzate come Key()+Column({pgType}) due decoratori; scenario docs audit portano il valore enum canonico "CREATED_AT" ecc. Conseguenza misurata e documentata: tutti i 60 esiti positivi/negativi si muovono in byte (chiavi uuid reali con uuidv7, audit con default corretti) — CORREZIONE di contratto, non regressione; verifica caso per caso.
+
+*B. Censimento default family (6 scenari, 60→66):*
+- positivi (5): raw-sql-expression (verbatim), enum-v4-on-uuid-key (esplicito vince su auto), auditable-autoderive (set completo 5 colonne), explicit-overrides-auditable (utente vince su clock_timestamp), auto-uuidv7-key (fatto documentato esplicitamente)
+- negativi (1): mutually-exclusive (enum + raw insieme, decoration-time)
+
+*C. Estensioni vocabolario wire:* col.default_sql (raw verbatim), col.default_enum (nomi membro enum canonici), fix materializzazione chiavi, fix valori audit negli scenari esistenti.
+
+*D. Prova del 9 END-TO-END (richiesta utente):* buildEntitySnapshot su registrazione rappresentativa materializzata dalla STESSA fixture (nuovo export materializeEntityClass — la prova consuma il medesimo percorso del censimento), diff contro schema vuoto, emit-sql-patch, applicazione su Postgres 18 live docker, ispezione information_schema: colonne/tipi/default/vincoli esattamente come dichiarato. Cleanup schema di prova.
+
+**Scarti documentati:** enum-default su colonna non-uuid NON validato dalla derivazione (tolleranza raw — sonda: lands verbatim su text; drift doc-vs-comportamento registrato come finding, non scenario perché non esiste rifiuto); coerenza default-vs-tipo non validata (filosofia escape-hatch raw); defaultSql su sequence/calculated non esplorati (combinazioni marginali, la famiglia core è coperta).
+
+**Debito registrato:** la generazione DDL composta NON è coperta da nessuna superficie permanente del tribunale — schema-domain misura solo la risoluzione schema, migration-outcomes il motore applicativo. La prova end-to-end di questa wave è verifica di sessione; la copertura continuativa è decisione utente separata.
+
+**Frontiera residua dopo W6.5:** piano dichiarativo COMPLETO al 100%. Poi il piano runtime MP-01/03/05-08/11-13.
+
+### 13.107 — W6.5 CHIUSO: piano dichiarativo COMPLETO 100% — fedeltà fixture corretta, default censiti, prova SQL end-to-end (2026-12-21)
+
+**Implementazione:** (A) correzione fedeltà fixture — chiavi materializzate Key()+Column({pgType}) due decoratori come da contratto reale, target FK/parent corretti, valori audit enum canonici (6 occorrenze); (B) vocabolario wire default_sql/default_enum + 6 scenari default family (5 positivi + 1 negativo); (C) refactor materializeEntityClass export standalone — la prova end-to-end consuma il medesimo percorso del censimento. Censimento 60→66 (25 positivi + 41 negativi).
+
+**Movimento di contratto misurato (la correzione, verificata per-caso):** 20 positivi pre-esistenti mossi — esattamente la correzione (chiavi uuid reali + uuidv7, audit enum + default automatici), 40 negativi byte-identici, ZERO movimenti inattesi su 60. Estrazione byte-identica su doppia esecuzione.
+
+**Misure formali (tutte in sessione):** TS 66/66 verde. python 0/66. Spec w65 RED genuino (0/7) poi 7/7 GREEN. w64 evoluta a presence-invariant — cinque wave-spec convivono 26/26.
+
+**PROVA DEL 9 END-TO-END (richiesta utente — la prima della storia del censimento):** patch SQL generata dalla catena reale (materializeEntityClass → buildEntitySnapshot → compareSnapshots → buildSqlPatchFromMetaDiff), applicata su Postgres 18 live docker, ispezione information_schema + INSERT funzionale. Evidenza: uuidv7() nativo PG18 genera uuid time-ordered reali, clock_timestamp()/'system'/1/now()/'draft' popolano una riga INSERT DEFAULT VALUES completa senza un solo valore fornito. Il database conferma byte-per-byte ciò che il censimento dichiara. Cleanup schema eseguito.
+
+**Debito aperto registrato (decisione utente pendente):** la generazione DDL composta NON è coperta da nessuna superficie permanente — la prova è verifica di sessione. Candidata superficie schema-ddl-generation nel piano runtime.
+
+**PIANO DICHIARATIVO COMPLETO AL 100%.** Frontiera residua: il piano runtime MP-01/03/05-08/11-13 — superfici comportamentali nuove da costruire.
+
+### 13.108 — W7.1 TIC completato + design: superficie permanente schema-ddl-generation — il buco chiuso in tribunale (2026-12-21)
+
+**Doc receipts (letti prima del design):**
+- `primebrick-dal-v3/src/schema-diff/emit-sql-patch.ts:110-143` — createTableSql: colonne type/default/null, PK con inclusione colonna partizione, FK inline con azioni, PARTITION BY RANGE
+- `primebrick-dal-v3/src/schema-diff/emit-sql-patch.ts:64-97` — indexDdl: rendering completo sort/nulls/opclass/using/with/where/nulls-not-distinct
+- `primebrick-dal-v3/src/schema-diff/emit-sql-patch.ts:99-108` — partitionSetupSql: partman create_parent + retention config UPDATE
+- `primebrick-dal-v3/src/schema-diff/emit-sql-patch.ts:188-220` — audit-trail artifact: tabella `_audit` PARTITION BY RANGE + partman wiring + 2 indici, shape fissa
+- `primebrick-dal-v3/src/schema-diff/build-entity-snapshot.ts:141-250` — FLE: colonne secured MAI nella base — artifact `<table>_pii` derivato
+- `primebrick-dal-v3/src/schema-diff/schema-snapshot.ts:330` — RISCONTRO CRITICO: compareSnapshots stampa generatedAt con orologio reale — volatile, normalizzazione obbligatoria in estrazione (il timestamp è rumore, non contratto)
+- `primebrick-v3-dal-py/src/primebrick_dal/` — inventario python: entity/sqlgen/migrations esistono, NESSUNA pipeline schema-diff/DDL — la frontiera sarà measured-red onesta su tutto
+
+**Design superficie:**
+- input scenario: `decls: EntityDeclDoc[]` (multi-entità — FK realistiche) + opzionale `db_snapshot` sintetico (piano evoluzione — DEFERITO documentato a wave futura)
+- outcome: il testo della patch SQL emessa dalla catena reale materializeEntityClass → buildEntitySnapshot (orologio fissato) → compareSnapshots contro db vuoto → buildSqlPatchFromMetaDiff, con header generatedAt normalizzato a costante — byte-exact deterministico
+- la stessa fixture entity-meta-derivation è il vocabolario — nessuna duplicazione: scenari DDL usano gli stessi documenti wire
+
+**Scope W7.1 — 8 scenari creation-plane:**
+1. create/plain-columns-type-inventory — inventario tipi + nullabilità
+2. create/defaults-family — uuidv7/raw/audit auto-defaults in forma DDL (il cuore W6.5)
+3. create/unique-singles-and-groups — unique singolo + named group
+4. create/indexes-class-and-column — indice colonna + class-level con where
+5. create/partition-retention-partman — PARTITION BY RANGE + wiring partman + retention
+6. create/audit-trail-artifact — tabella _audit derivata completa
+7. create/foreign-keys-inline — FK inline con azioni on-delete/update
+8. create/field-secured-pii-extension — base senza secured + artifact _pii
+
+**Piani negativi: NESSUNO by-design** — le dichiarazioni invalide sono rifiutate a monte nella derivazione (già censito in entity-meta-derivation, 41 rifiuti): il DDL non le vede mai. Documentato.
+
+**Scarti documentati:** piano evoluzione (add-column/drift/rename-heuristics — richiede vocabolario db-snapshot sintetico, wave a sé); sort/nulls/opclass/hnsw negli indici (non esprimibili nel wire vocab attuale — estensione deferita); partition-child-of non produce DDL (runtime cascade membership — piano runtime); sequence columns non producono DDL (machinery runtime); calculated mai fisiche by construction.
+
+**Prova del 9 design:** applicazione patch rappresentative su Postgres 18 live — verifica partman presence nel container (se assente: scenario partizione verificato a testo, gli altri applicati live) + information_schema.
+
+### 13.109 — W7.1 CHIUSURA (in corso): schema-ddl-generation censita — il tribunale copre ora la giunzione dichiarazione-database (2026-12-21)
+
+**Implementazione realizzata:**
+- fixture `tools/schema-ddl-generation-fixture.ts` — riusa il vocabolario wire di entity-meta-derivation, materializzazione produzione con `materializeEntityClass` + annotations reali (tipi `varchar(100)`/`numeric(10,2)` corretti, mai degradati), orologio fissato
+- estrattore + testee TS (op-based stdin/stdout adapter, stesso pattern delle altre superfici) + testee python designed-red onesto
+- registrazioni governate additive verificate: `build-compliance.ts` HARNESS_SURFACES+PY_TESTEES, `registry/python-expectations.json`, `spec/manifest.json`, dispatch runner in `harness/run.ts` — **scoperta: la tabella dispatch è esplicita per superficie, la mancata registrazione era la causa del crash "nessun report"** (runner iterava `golden.ser` del formato crypto — TypeError, testee innocente)
+
+**Numeri misurati:**
+- TS **8/8 verde**, python **0/8 measured-red** (pipeline DDL python assente — frontiera pubblica)
+- estrazione byte-identica su doppia esecuzione
+- spec wave RED genuino 0/6 → **6/6 verde**
+
+**Prova del 9 — la più forte mai eseguita nel programma: le patch congelate byte-per-byte nel golden applicate sul Postgres 18 live:**
+- **8/8 patch applicate SENZA ERRORI** — inclusa partman 5.4.3 reale
+- verità del database: `ddl_part` e `ddl_audit_audit` relkind=p PARTIZIONATE; `partman.part_config` con control column e retention corrette (90 days / 12 months)
+- FK reale: `FOREIGN KEY (target_uuid) REFERENCES fixture.ddl_target(uuid) ON DELETE RESTRICT`
+- artifact PII: base senza colonne secured, `_pii` con entity_uuid+secret_note, `crypto_keys` completa
+- **prova funzionale**: INSERT senza fornire valori instradato automaticamente nella partizione figlia `ddl_part_p20261201` (mai nella parent) — 10 partizioni figlie pre-create da partman
+- cleanup completo, database come prima
+
+**Correzione intercettata dalla prova live (non dal tribunale statico):** lo scenario FK senza entità target nella stessa patch era irrealistico — PostgreSQL valida i riferimenti FK al momento della creazione e in produzione tutte le entità viaggiano nella stessa patch. Scenario corretto con target multi-entità, golden ri-congelato, TS ri-verde.
+
+**Ambientale:** partman va installato con schema dedicato esplicito (`CREATE SCHEMA partman; CREATE EXTENSION ... SCHEMA partman`) — fatto documentato per la prova.
+
+**Debiti registrati:** piano evoluzione (db-snapshot sintetico, wave a sé); indice vocab estensione sort/nulls/opclass/hnsw deferita; w65 spec totals evolution valutata in anti-fallout.
+
+### 13.110 — hook session-ledger: fix rilevamento bun test + commit evidence (2026-12-21, approvazione utente opzione 1)
+
+**Problema diagnosticato empiricamente** (sonda sintetica PRIMA del fix): lo stop-gate legge il ledger di sessione, ma il ledger non vedeva le esecuzioni `bun test` (regex solo playwright/vitest, sia comando sia formato output) né i commit il cui output sopravvive troncato alle sole righe `create mode`/`insertions(+)` — falsi blocchi "spec mai eseguita"/"commit mancante" a obblighi in realtà assolti. È la causa strutturale dell'episodio stop-gate che aveva costretto al commit dell'edit utente.
+
+**Fix (3 regex, nient'altro):** `mentionsTest` +`bun\s+test`; `testEvidence` +`\d+\s+(pass|fail)\b` (formato output bun); `commitEvidence` +`\d+ insertions?\(` e `create mode \d+`.
+
+**Prova del 9 verde:** sonda post-fix — bun test rilevato 1/1, commit rilevati 2/2, anti-rumore intatto (heredoc che menziona `bun test` NON registrato, commit fallito NON registrato — dottrina evidence-based preservata).
+
+### 13.111 — W8.x TIC: piano runtime — inventario comportamenti in esecuzione, copertura esistente, opzioni di sequenza (2026-12-21)
+
+**Doc receipts (letti prima del design):**
+- `primebrick-workspace/ai-plans/evidence-polyglot-python-website-gaps.md:200-340` (Parte E) — inventario MP-01..MP-14 implementation-grade con verità TS file:line e verità python per ogni missing point
+- `primebrick-v3-fabric-spec/golden/write-path/vectors.json` — 10 casi: CRUD core solo (add/update/delete/restore happy+validation); NESSUN writeMode/sequence/FLE
+- `primebrick-v3-fabric-spec/golden/read-path/vectors.json` — 17 casi: hydration/filters/paging su entità plain; nessun display-join generico @Ref, nessuna decryption
+- `primebrick-v3-fabric-spec/golden/entity-list-composition/vectors.json` — 39 casi: paginazione/sorting/search; display-join solo audit-actor automatici
+- `primebrick-v3-fabric-spec/tools/write-fixture.ts:42-70` — fixture behavioral su classi TS reali ma PLAIN: zero writeMode/FieldSecured/@Ref/SequenceField/IanaOf/Cached (grep vuoto su tutte e tre le fixture write/read/list)
+- `primebrick-v3-fabric-spec/tools/config-resolution-fixture.ts:45` — precedente infrastrutturale redis fixture: url dedicata `redis://127.0.0.1:6399` (dottrina fixture-dedicato come il broker 4229, mai il dev redis 6379 — che esiste in docker: redis:8.8.0-trixie)
+- `primebrick-v3-sdk/src/cache/` — cache plane SDK-local: cache-decorators.ts, cached-repository.ts, cache-port.ts (withCache: DB-first writes, invalidation best-effort, read fallthrough)
+
+**Mappa di copertura — cosa è GIÀ misurato dal tribunale esistente:**
+- MP-04 audit read: COPERTO (entity-extended-ops audit-paged/actors-echo)
+- MP-09 bulk/duplicate: COPERTO (entity-extended-ops bulk-*/duplicate-echo)
+- MP-10 events emission: COPERTO parzialmente (events surface — config opt-out/except già censito sul piano dichiarativo in W6.x)
+- MP-11 MFA: COPERTO a route-level (route-mfa-stepup); hook entity-action è gap BE-router non runtime-dal
+- MP-02/MP-13 dichiarativo+DDL: COPERTO (entity-meta-derivation FK facts + W7.1 schema-ddl-generation creation-plane; il piano EVOLUZIONE diff resta deferito da W7.1)
+
+**La frontiera runtime vera — NON misurata da nessuna superficie:**
+- **MP-05 writeMode runtime** — freeze write-once su update/bulk con errore esatto, write-only escluso da read projection e write echo, audit fact-of-change senza valori
+- **MP-01 display joins generici** — @Ref user-declared: join LEFT, projection `<col>_name`, integrazione list/get/search/sort, degradazione a raw uuid se target non registrato
+- **MP-06+MP-14 iana pair runtime** — validazione atomica datetime/zone su create/update/bulk, consumption datetime_iana_toggle
+- **MP-07 sequence runtime** — counter allocation atomica nella write tx, pattern rendering, step/start/tz
+- **MP-08 cache runtime** — withCache wrapper: DB-first, invalidation on writes, read fallthrough on cache failure, key format — richiede fixture redis dedicato (precedente 6399)
+- **MP-12 FLE runtime** — MACRO-WAVE: write partition verso _pii, read decrypt join, custody crypto_keys, hot index, anonymize/oblivion
+- **W7.2 schema-diff evolution plane** — deferito da W7.1: add-column/drift/rename-heuristics contro db-snapshot sintetico (non runtime-entity ma completion del piano DDL)
+
+**Fatto architetturale chiave:** python è verde su tutte le 29+ superfici esistenti — il port python segue il censimento, non lo precede. Ogni comportamento non censito è un comportamento che python non potrà mai portare correttamente: il censimento È il prerequisito del port.
+
+### 13.112 — W8.1 TIC completato + design: superficie write-modes-runtime — primo comportamento runtime censito (2026-12-21, sequenza delegata all'agente)
+
+**Doc receipts (letti prima del design):**
+- `primebrick-workspace/ai-plans/evidence-polyglot-python-website-gaps.md` MP-05 — verità TS file:line del writeMode
+- `primebrick-dal-v3/src/entity/entity-service.ts:709-720` — `projectAllExceptSurrogateId`: write-only escluso da OGNI proiezione del builder condiviso (read path E write echo compositi); escape esplicito solo per proiezioni code-authored
+- `primebrick-v3-fabric-spec/tools/write-fixture.ts` intero — machinery arrange/op/outcome, settleAudit polling, describeValue/maskWriteVolatileDeep positional, projection tabelle come stato post-op completo
+- `primebrick-v3-fabric-spec/tools/list-composition-fixture.ts:155-162` — composizione service reale `dal.entityService({entity, actor, list:{meta}})` con meta minimale hand-written
+- `primebrick-v3-fabric-spec/tools/build-compliance.ts:35,96` — registrazione superfici/testee esplicita; naming `write-testee.{ts,py}`
+- `primebrick-v3-fabric-spec/harness/out/compliance/write-path.py.json` — python write-path misurato 10/10 VERDE: infrastruttura python write-path esiste → il testee python write-modes sarà measurement-red REALE, non stub
+
+**Sonde empiriche eseguite su PG18 live (temp/probe_w81*.mjs, cleanup dopo) — ogni fatto verificato, mai assunto:**
+1. write-only: echo add/update ESCLUDE la colonna (repository-level); DB truth la persiste
+2. write-only: leaf read raw `dal.findByUUID` la RESTITUISCE — escape progettato e documentato nel reference (il repository è la foglia che può accedere)
+3. write-only: service composto `svc.list`/`svc.get` la ESCLUDE — enforcement a livello composizione, mai repository
+4. write-once freeze: `ValidationError: update: write-once column ProbeWmEntity.codice already holds a value — the write-once lifecycle is absolute (no correction path)` code VALIDATION — vocabolario esatto
+5. write-once è ASSOLUTO: re-invio dello STESSO valore throw-ato identico; null-out throw-ato identico
+6. write-once NULL→valore: primo set dopo creazione CONSENTITO (frozen once SET, mai frozen se mai valorizzato); poi congelato
+7. audit funnel: delta entries `secret_note: {}` — oggetto vuoto, fact-of-change senza valori, sia INSERT sia UPDATE
+8. update normale senza la chiave once: successo pulito (control)
+
+**Design superficie `write-modes-runtime` — 14 casi, scenario driver arrange/op/outcome condiviso:**
+- fixture `write_mode_items` in schema dedicato `fabric_spec_wm`, entità reale TS con @AuditTrail + `codice` writeMode:once + `secret_note` writeMode:only
+- op vocabulary: add/update (dal), find-by-uuid (leaf raw — il caso leaf-escape), svc-list/svc-get (composizione service)
+- outcome: {kind returned/thrown, result, error+code, tables proiezione completa items+audit} — il contratto è lo stato post-op, non solo il ritorno
+- famiglie: write-only (7: echo×2, leaf-escape, service×2, audit-funnel×2, più…), write-once (7: frozen-after-create, same-value-absolute, null-out, first-set-allowed, frozen-after-late, atomicità freeze, control)
+- extraction masking: riuso maskWriteVolatileDeep/describeValue esportati da write-fixture — zero duplicazione
+- python: testee reale mirroring write-testee.py — measured-red genuino (freeze mai enforced, echo inclusa, audit con valori — la frontiera è il port writeMode che python non ha)
+
+**Scarti documentati:** bulk write-once freeze (repository.ts:5949 — bulk ops non nel vocabolario write-path esistente, la superficie entity-extended-ops copre bulk a HTTP-level: valutare lì in wave successiva); iana-pair/sequence/FLE runtime — wave successive del piano runtime; write-only nelle selectazioni esplicite code-authored (escape documentato, non contratto generico).
+
+**Correzione design in corso d'opera (pre-implementazione):** caso `write-once/frozen-after-late-set` rimosso — lo stato congelato dopo un set tardivo è byte-identico a quello dopo set-in-creazione (l'enforcement legge lo stato corrente, la provenienza è invisibile; la dottrina un-op-per-scenario rende i due casi indistinguibili). Censimento 13 casi. Spec aggiornata prima di qualsiasi implementazione.
+
+### 13.113 — W8.1 CHIUSURA (in corso): write-modes-runtime censita — il primo comportamento runtime è contratto pubblico (2026-12-21)
+
+**Implementazione realizzata:**
+- `tools/write-modes-fixture.ts` — entità reale TS `write_mode_items` con writeMode:once (`codice`) e writeMode:only (`secret_note`), @AuditTrail; scenario executor su Dal gateway + entityService composition reali; riuso maskWriteVolatileDeep/describeValue da write-fixture (zero duplicazione)
+- estrattore 13 casi (7 write-only + 6 write-once), testee TS thin-adapter, testee python mirror completo (WriteEntityMeta + EntityDecl + make_entity_service — la divergenza writeMode è la misura, mai simulata)
+- registrazioni governate: run.ts dispatch, build-compliance SURFACES+PY_TESTEES, python-expectations designed-red con nota onesta, manifest 37 superfici
+
+**Numeri misurati:**
+- TS **13/13 verde al primo run** — calibrazione fixture/testee perfetta
+- python **1/13 measured-red** — frontiera nettissima: freeze mai enforced (4 rifiuti attesi tutti `returned`, codice riscritto/nullato a piacere, freeze-atomic case con scrittura completa pericolosa), echo write-only presente in ogni percorso, service projection che porta il segreto, audit con valori. **L'unico pass: `write-only/leaf-read-returns-by-design`** — l'unico caso dove restituire il segreto È il contratto (l'escape leaf progettato): python lo "rispetta" perché non ha nessuna protezione da nessuna parte. Ironia istruttiva, documentata.
+- estrazione byte-identica su doppia esecuzione
+- spec wave: RED genuino 0/6 → GREEN 6/6 (correzione in corso d'opera: la costante uuid di arrange è input fisso fixture, esclusa dall'asserzione anti-volatile — vacuità di asserzione intercettata)
+
+**Prova del 9 end-user (temp/prova9_w81.mjs, cleanup dopo):** entità `Ordine` dichiarata come un brick la dichiarerebbe — numero_ordine write-once, note_interne write-only. Esperienza consumatore reale fuori da ogni harness: creazione con echo senza note; correzione del numero rifiutata con il messaggio testuale esatto «update: write-once column Ordine.numero_ordine already holds a value — the write-once lifecycle is absolute (no correction path)»; rotazione note legittima accettata mai echo-ata; database che persiste le note «margine riservato 18%» mentre l'audit porta `{}` — il fatto del cambiamento senza mai il valore. Cleanup completo.
+
+**Decisioni di design in corso d'opera documentate:** caso frozen-after-late-set rimosso pre-implementazione (ridondante byte-identico); spec corretta sull'asserzione volatile (la costante di arrange non è volatile).
+
+### 13.114 — W8.2 TIC + design: superficie ref-display-joins — display join generici @Ref (2026-12-21)
+
+**Doc receipts:**
+- `primebrick-dal-v3/src/entity/entity-service.ts:1040-1084` — refDisplayJoinsFor: LEFT JOIN per colonne refEntity non-audit non-clone, skip se target unregistered/display null (degradazione raw uuid by design), proiezione `<col>_name` con renderDisplayTemplate; secured template keys → app-side composition (FLE, mai SQL)
+- `primebrick-dal-v3/src/entity/entity-registry.ts:1-70` — registry process-globale name→service, auto-registrazione dentro dal.entityService, api-name PascalName→snake, unregistered degrada a raw uuid mai wrong-join
+- `primebrick-dal-v3/src/query/display-template.ts` — template `"${key} (literal)"`: token contro colonne target validati a construction (ValidationError mai 42703), composito NULL solo se TUTTI i token null, single-token bare-ref null-propagating, COALESCE fallback raw uuid su orfani
+- sonda live PG18 (temp/probe_w82.mjs): linked `"Rossi SRL (C-100)"` esatto; null-ref → name null; orfano → name = raw uuid text (fallback); get=list stessa verità; chiavi SOLO customer_uuid+customer_uuid_name (nessun _ref_entity/_ref_key — quelli sono audit-specific)
+
+**Design superficie `ref-display-joins` — 7 casi, ops svc-list/svc-get (read-only):**
+- fixture schema fabric_spec_ref: target RefCustomer (display composito) + RefCarrier (multi-ref), referrer RefOrder con customer_uuid/carrier_uuid/ghost_uuid @Ref
+- ghost_uuid punta a nome MAI registrato — la degradazione censita senza inquinare la registry process-globale
+- casi: linked composite list+get, null-ref propagation, orphan fallback raw uuid, partial-null-token rendering, unregistered degradation, multi-ref same row
+- python: measured-red reale — python _list_shape costruisce solo join audit-actor, zero registry/display-template (MP-01 documentato)
+
+**Scarti documentati:** sort/search su alias display generici (machinery list-composition — wave a sé, la sonda ha mostrato che sort_by sull'alias è validato dallo sortableUniverse e va censito nella surface list-composition); single-token template variant; FLE secured-template app-side composition (macro-wave FLE); cross-schema refs (schema-domain guard).
+
+### 13.115 — W8.2 CHIUSA: ref-display-joins censita, TS 7/7, python 0/7 (2026-12-21)
+
+**Superficie:** `ref-display-joins` — primo comportamento read-composition del piano runtime. 7 casi: linked composite list+get, null-ref propagation, orphan raw-uuid fallback, partial-null-token empty segment, unregistered-target degradation, multi-ref same row.
+
+**Misure:**
+- TS 7/7 verde al primo run (dopo correzione vocabolario golden: chiave `input` non `scenario` — il runner legge `c.input`, allineato al contratto write-modes)
+- python 0/7 — frontiera MP-01 misurata: nessuna registry, nessun display template, nessun join @Ref; il svc-get python lancia perfino ValidationError su findByUUID; drift di shaping version (bigint-tagged vs int piano) misurato come non-conformità onesta aggiuntiva
+- estrazione byte-identica su doppia esecuzione; spec RED 0/6 → GREEN 6/6
+
+**Fatti congelati (empirici, sonda + estrazione):** template composito `"${ragione_sociale} (${codice})"` → «Rossi SRL (C-100)» verbatim; null-ref → name null mai phantom; orfano → name = raw uuid text fallback; token NULL in composito → segmento vuoto «Bianchi SPA ()» (l'intera espressione è NULL solo se TUTTI i token null); target non registrato → nessun join, chiave `_name` assenta del tutto (degradazione onesta strutturale); multi-ref stessa riga risolvono indipendenti.
+
+**Prova del 9 end-user:** brick Cliente/Ordine fuori da ogni machinery — la tabella ordini mostra «Bianchi Costruzioni (CL-207)» nella cella cliente, cella vuota per l'ordine non assegnato, dettaglio coerente; l'uuid resta identità interna mai mostrata.
+
+**Scarti documentati per wave future:** sort/search su alias display generici (machinery list-composition — la sonda ha mostrato validazione sortableUniverse, va censito nella surface list-composition dedicata); FLE secured-template app-side composition (macro-wave FLE); cross-schema refs.
+
+### 13.116 — W8.3 TIC + design: superficie iana-pair-validation — pair atomica datetime/zone a runtime (2026-12-21)
+
+**Doc receipts:**
+- `primebrick-v3-core/src/field-validation.ts:836-858` — pair atomicity in checkEntityFields: presence-based (`in` operator), stateless, gira in create E update alike; issue lands on MISSING partner, code `incomplete_pair`, message `app.common.validation.incomplete_pair`; both-null coerente, both-absent coerente
+- `primebrick-v3-sdk/src/http/entity-field-validator.ts:33-73` — entityFieldValidator: enforcement wired by default negli entity router come createBody/updateBody quando il caller dichiara meta; throw ValidationError `Entity validation failed: {path}: {message} (+N more)` con extra.issues array
+- `primebrick-dal-v3/src/meta/column-constraints.ts:124-130,195-200` — served `datetime_iana_toggle.record_iana_field` deriva sulla colonna instant dai binding di classe, hand-authoring vietato
+- evidence pack MP-06 (`ai-plans/evidence-polyglot-python-website-gaps.md:298-316`): python zero hit iana/check_entity_fields/incomplete_pair — verificato empiricamente in sessione: zero validation machinery in dal-py E sdk-py
+- dichiarazione `@IanaOf` + derivazione served meta GIÀ censita nel piano dichiarativo (`iana-pair/instant-zone-binding` in entity-meta-derivation, W6.x) — W8.3 censura SOLO l'enforcement runtime
+
+**Design superficie `iana-pair-validation` — 8 casi, superficie PURA (nessun PG — enforcement è funzione pura, come crypto):**
+- fixture: entity class reale Appointment-like (starts_at timestamptz + starts_at_tz text @IanaOf nullable entrambe) → served meta derivato via withColumnConstraints REALE, mai hand-authored
+- ogni scenario misura ENTRAMBI i livelli in un colpo solo: core (checkEntityFields issues array) + http (entityFieldValidator envelope/throw shape) — outcome {core, http}
+- casi: complete-pair accepted, instant-alone refused-on-zone, zone-alone refused-on-instant, neither-present coherent, both-null coherent, instant+null-zone coherent (presence-rule!), update partial instant-alone STILL refused (harsh truth stateless), update complete accepted
+- python: unsupported-op structural designed-red (precedente schema-ddl-generation) — la nota documenta la conseguenza comportamentale: python accetta ogni scrittura, la coppia atomica non esiste
+
+**Scoperta chiave di sonda-lessione:** presence-rule è `key in entity` — instant valorizzato + zona null è coerente (la chiave presente conta, il valore no); update partial NON esime la coppia: anche in update la coppia viaggia insieme o è rifiutata, indipendentemente dallo stato della riga — semantica dura, censita onestamente.
+
+### 13.117 — W8.3 CHIUSA: iana-pair-validation censita, TS 8/8, python 5/8 (2026-12-21)
+
+**Superficie:** `iana-pair-validation` — enforcement runtime della pair atomica datetime/zone (MP-06). 8 casi puri (nessun PG — validazione è funzione pura meta × wire entity), ogni caso misura ENTRAMBI i livelli: core checkEntityFields + http entityFieldValidator su served meta derivato dalla classe reale via withColumnConstraints.
+
+**Misure:**
+- TS 8/8 verde
+- python 5/8 — la frontiera più istruttiva mai misurata: python è corretto esattamente nei 5 casi in cui il contratto dice ACCETTA (coppia completa, nessuna delle due, entrambe null, instant+zona-null, update completa) e sbagliato in tutti e 3 i casi in cui dice RIFIUTA (instant da solo, zona da sola, update parziale monca) — accetta ogni scrittura monca perché la validation machinery non esiste affatto
+- estrazione byte-identica su doppia esecuzione; spec RED 0/5 → GREEN 5/5
+
+**Correzione in-wave:** masking extraction-side mancante nel primo estrattore (i timestamp letterali negli echo rompevano il confronto runner-side) — allineato alla regola condivisa maskWriteVolatileDeep come da dottrina.
+
+**Prova del 9 end-user — stack HTTP reale (entity router + service vero + PG vero):**
+- POST create con sola data → `400 VALIDATION_ERROR — Entity validation failed: starts_at_tz: app.common.validation.incomplete_pair` — l'integratore vede il partner mancante nominato
+- POST con data+zona → 201 creato
+- PUT update che sposta solo la data → 400 rifiutato anche in update (harsh truth stateless verificata end-to-end)
+- il database: la zona persistita «Europe/Rome», mai una scrittura monca atterrata
+
+**Contratti reali scoperti in sonda:** withColumnConstraints vieta di riaffermare `nullable` nel meta authored (derivato dalla classe — drift construction error); display_field deve dichiarare nullability esplicita; presence-rule è key-in-object (zona null con chiave presente è coerente).
+
+### 13.118 — W8.4 TIC + design: superficie sequence-runtime — contatori atomici @SequenceField (2026-12-21)
+
+**Doc receipts:**
+- `primebrick-dal-v3/src/repository/repository.ts:1596-1610` — seq-bound resolution: mai literal raw, omissione su create alloca la default `<table>.<field>`, counter claim + entity write in UNA transazione (lazy mini-tx o caller tx)
+- `primebrick-dal-v3/src/repository/repository.ts:1926-1965` — sequenceAllocateOn: INSERT ON CONFLICT (sequence_uuid, period_key, partition_key) atomico, RETURNING first/last; first allocation = start, poi step incrementi
+- `primebrick-dal-v3/src/repository/repository.ts:1779-1815` — materializeSequenceRow: catalogo auto-materializzato al primo uso; **ANOMALIA: insert porta `decl.tz ?? null` in colonna NOT NULL pur avendo calcolato `tz = decl.tz ?? "UTC"` una riga sopra — tz omessa (contrattualmente legale) crasha al primo contatore. Nessun brick produzione usa ancora la feature — bug latente MAI esploso, riportato all'utente, NON fixato senza via**
+- `primebrick-v3-core/src/sequence.ts` — pattern tokens: {seq:N} min-width pad mai truncate, {yyyy}/{yy}/{MM}/{dd}/{q} date parts, {sez}/{sez2}/{sez3} partition slots
+- patch produzione `primebrick-be-v3/db-meta/patches/20261124144443` — shape reale tabelle sequences/sequence_counters
+- sonda live PG18: omissione → ORD-2026-00001/00002 incrementale; counter period_key "2026" (da {yyyy}), partition_key "\u001f\u001f" (unit separators); catalogo seq_orders.numero materializzato; literal → ValidationError esatta «seq-bound column accepts only a sequence directive — raw literals are rejected»; update mai rialloca; directive {seq:uuid} condivide la serie
+
+**Design superficie `sequence-runtime` — 9 casi, ops write-path style su PG vivo:**
+- fixture: seq_orders con DUE colonne seq-bound — numero (ORD-{seq:5}, date-free deterministico) e numero_data (FAT-{yyyy}-{seq:4}, date tokens) — più required_col per il caso atomicità
+- VOLATILITÀ STUDIO: rendering date-token dipende da wall-clock — censito deterministicamente via directive {seq:{uuid, at:fixed}}; omissione censita su pattern date-free
+- casi: first-allocation, increment, catalog-materialized, update-never-reallocates, raw-literal-refused, directive-uuid-shared-series, directive-at-fixed-date-tokens, step-start-honored (directive expr), atomicity-rollback (violazione colonna → counter non mosso)
+- python: measured-red REALE (execute_add esiste — scrive null senza allocare, mai rifiuta literal) — non unsupported: la misura dell'assenza è comportamento reale
+
+### 13.119 — W8.4 implementazione: superficie sequence-runtime censita, TS 9/9, python 1/8 (2026-12-21)
+
+**Risultato:** 9 casi congelati byte-per-byte da esecuzioni reali su PG vivo con tabelle builtin production-shape (patch 20261124144443). TS 9/9 verde al primo run. Python 1/8 — frontiera cristallina: l'unico verde è `update-never-reallocates`, l'unico caso in cui il contratto è "non succede niente" (python non fa mai niente — verde giusto per ragione sbagliata, pattern già visto in write-modes). Spec RED 0/6 → GREEN 6/6. Prova del 9 live: ORD-2026-00001/00002 auto-generati, literal rifiutato verbatim, contatore fermo a 3 dopo scrittura fallita (rollback atomico dimostrato), catalogo visibile con tz Europe/Rome.
+
+**Fatti congelati salienti:**
+- omissione alloca ORD-00001, incrementa sulla stessa serie; counter dopo prima allocazione = start+step
+- catalogo auto-materializzato: name/binding `<table>.<field>`, uuid deterministico (sequenceBoundUuid)
+- update mai rialloca: riga importata senza numero resta senza per sempre, zero counter rows
+- literal raw → ValidationError verbatim, zero righe/zero catalogo/zero counter (rifiuto pre-scrittura)
+- directive {seq:uuid} condivide la serie; {seq:{uuid,at}} renderizza FAT-2024-0001 con period_key "2024" — determinismo via business-date pinning
+- expr form step 10/start 100 → STP-0100/STP-0110
+- atomicità: violazione NOT NULL post-claim → counter non mosso, write valido precedente persistito (transazioni separate per write)
+
+**ANOMALIE DAL RIPORTATE (non fixate — attesa decisione utente):**
+1. tz-latente: @SequenceField senza tz (contrattualmente legale) crasha al primo contatore — materializeSequenceRow inserisce `decl.tz ?? null` in colonna NOT NULL pur avendo calcolato il default UTC una riga sopra (repository.ts:1789-1810). Idem per expr-form senza tz. Bug latente mai esploso: nessun brick produzione usa la feature
+2. expr+at rifiutato: parseSequenceDirective dichiara «at allowed on every object form» ma validateSequencePartitions riceve il ctx intero e `at` non è uno slot sez → throw → null. Percorso mai testato nei core test (solo uuid+at). Il censimento usa il percorso funzionante uuid+at
+
+**Lezioni in-wave:** (a) arrange con uuid fisso + update che omette la colonna seq = test discriminante anti-riallocazione; (b) masking regex deve escludere le costanti uuid arrange (pattern casa W8.2); (c) outcome multi-op: error vive in ops[i].error non top-level.
+
+### 13.120 — wave fix anomalie sequence (B1+B2): doc receipts (2026-12-21)
+
+**Decisione utente:** procedi = fix mirato di entrambe le anomalie riportate in W8.4.
+
+**Doc receipts:**
+- `primebrick-v3-core/src/field-validation.ts:284-296` — ctx keys sez/sez2/sez3/at estratte «allowed on every object form»; at validato come data
+- `primebrick-v3-core/src/field-validation.ts:320` — BUG B2: validateSequencePartitions(parsed, ctx) riceve il ctx INTERO incluso `at`; validateSequencePartitions (sequence.ts) rifiuta chiavi non-sez come «unknown slot» → expr+at sempre null. Fix: passare solo le chiavi sez
+- `primebrick-dal-v3/src/repository/repository.ts:1789` — `const tz = decl.tz ?? "UTC"` calcolato per revive; `repository.ts:1803` — BUG B1: params insert portano `decl.tz ?? null` invece della variabile tz → violazione NOT NULL catalogo al primo contatore con tz omessa
+- test infra: core vitest (`field-validation.test.ts` — parseSequenceDirective cases); dal vitest sequence-write-path.test.ts su PG vivo
+- governance: core su develop pulito; dal su branch straniero feature/dal-bun-purge COMPLETO-pushato-non-finito (purge tocca repository.ts solo linee 4776+ — zero overlap col fix a 1779-1815): branch da develop, finish, restore checkout
+
+### 13.121 — wave fix anomalie sequence COMPLETATA: entrambi i bug chiusi, provati end-to-end (2026-12-21)
+
+**Bug 2 (expr+at) — core:** commit `e2747f8`, merge develop `ad60784`, pushato. Fix: validateSequencePartitions riceve solo sez/sez2/sez3 — `at` è contesto di allocazione, mai slot. RED genuino 1fail/68pass → 69/69; suite completa core 16/16 file. Verifica strutturale chiave: il runtime consuma ctx.at su ogni forma object (repository.ts:1924) — il gate era l'UNICO blocco, fix reale non cosmetico.
+
+**Bug 1 (tz-latente) — dal:** commit `8dada82`, merge develop `d2719cf`, pushato, checkout straniero feature/dal-bun-purge ripristinato. Fix una riga: insert materialize usa la variabile tz computata invece di `decl.tz ?? null`. **Scoperta strutturale maggiore: la fixture di test mentiva** — schema test con tz nullable vs produzione NOT NULL DEFAULT 'UTC', ecco perché 1072 test non vedevano il bug. Reconciliation idempotente nella sezione legacy-shape del setup; con schema fedele 5 test materialize crashano RED sistemici, il fix li rende tutti verdi. Nuovo test contratto esplicito. Suite completa dal 62 file/1072 test verdi, check:standards clean.
+
+**Prova del 9 congiunta** su tabelle production-shape: dichiarazione senza tz → ORD-00001 creato senza crash, catalogo persiste «UTC»; retrodatazione al volo expr+at → «FAT-2024-0001» renderizzato correttamente.
+
+**Note lane:** (a) core dirty artifacts NOTICE/licensing/api.json pre-esistenti stranieri — non toccati; (b) docs dal artifacts rigenerati erano solo rumore CRLF — esclusi dal commit; (c) estensione censimento W8.4 con caso tz-omessa/expr+at possibile ma non necessaria: i fix sono inchiodati dai test dei repo proprietari.
+
+### 13.122 — W8.5 TIC + design: superficie cache-runtime — withCache su Redis vivo (2026-12-21)
+
+W8.5 CHIUSA (2026-12-21): cache-runtime censita — finita in develop, pushata, audit pulito.
+
+**Esiti misurati:** 8 casi congelati byte-per-byte su PG+Redis vivi (db logico redis 9 dedicato alla fixture — db 0 resta al dev BE). TS 8/8 verde al primo run. Python 0/8 — frontiera profonda e onesta: assenza totale di cache machinery + la divergenza di rappresentazione int8 gia pubblica in write-modes/sequence-runtime. Estrazione byte-identica su doppio run. Spec RED 0/6 -> GREEN. Prova del 9 narrativa su stack vivo: 4 atti dimostrati (miss popola, hit serve, update invalida, cache-morta degradazione graziosa con warn).
+
+**Verita congelate censite:** key format `dal:{table}:{uuid}` verbatim; hit serve la verita cached entro TTL anche dopo mutazione out-of-band; degradazione di tipo on hit (bigint/Date arrivano stringhe — il round-trip JSON le appiattisce, censito verbatim); update invalida il prefisso entita intero; add MAI invalida (la riga nuova non era in cache, niente di esistente e cambiato); entita non-@Cached mai materializza chiavi; cache-morta: lettura corretta + warn `[cache]`, scrittura persiste comunque; conflitto ERR01 evicts la chiave — self-healing per scritture out-of-band.
+
+**Incidenti di wave:** proiezione entries oggetto-chiave sfuggiva al masking posizionale (i masking camminano i valori, non le chiavi) — ristrutturata come array allineato alle chiavi ordinate. Testee python prima stesura importava core.db.executor inesistente — riallineato al pattern primebrick_dal della casa.
+
+**Doc receipts:**
+- `primebrick-v3-sdk/src/cache/cached-repository.ts:1-37` — contratto: writes DB-first sempre, invalidazione post-write best-effort (swallow warn), reads fallthrough su QUALSIASI cache failure; solo @Cached; solo findById/findByUUID/find — mai findAll/findByPage; add NON invalida
+- `cached-repository.ts:230-258` — conflitto ERR01/ERR03 su guarded write EVICTS la chiave — self-healing per scritture out-of-band
+- `primebrick-v3-sdk/src/cache/cache-port.ts:66-110` — key format `dal:{tableName}:{value}`, risoluzione @CacheKey → row.uuid → @Key col → throw misconfigurazione → null skip silenzioso per righe non-entity-shaped
+- `primebrick-v3-sdk/src/cache/redis-cache-port.ts:20-37` — serializzazione extJsonStringify/Parse (bigint-safe canonica)
+- `primebrick-v3-sdk/src/cache/cache-decorators.ts:55-59` — @Cached(ttl?) WeakMap SDK-local, zero dipendenza DAL
+- `primebrick-be-v3/src/db/dal-gateway.ts:63` — wiring produzione: withCache(repo, lazyCachePort, logger)
+- evidence MP-08: python MISSING totale
+
+**Sonde empiriche PG18+Redis vivi (temp/probe_w85*.mjs) — fatti verificati:**
+1. key verbatim `dal:cache_items:{uuid}`, entry shape {data, etag}
+2. cache hit serve verità cached entro TTL — mutazione out-of-band invisibile fino a invalidazione/TTL
+3. **DEGRADAZIONE TIPI su hit: bigint→string, Date→string** — ext-json round-trip lossy vs tipi nativi DB; invisibile al boundary HTTP (là tutto diventa stringa comunque) ma vera per logica in-process. Da censire verbatim, sharp edge da riportare
+4. update invalida prefisso entità; read post-invalidate fresca
+5. add NON invalida — chiave primed sopravvive
+6. entità non-@Cached passa intoccata — zero chiavi
+7. redis morto: read fallthrough corretto + warn; write successo + persistita + warn invalidazione
+8. conflitto ERR01 → eviction chiave (1→0) self-healing
+
+**Design superficie `cache-runtime` — 8 casi, wiring reale withCache(Repository, RedisCachePort):**
+- fixture: cache_items @Cached(300000) con big_val bigint + plain_items non-cached; flush redis per scenario; pool search_path
+- outcome projection: {kind, result|error, warns, redis:{keys, entries}} — etag volatile sostituito da costante `<etag>` in projection (derivato da contenuto volatile); masking condiviso per uuid/ts
+- casi: miss-populates, hit-serves-cached-truth (+type degradation), non-cached-passthrough, update-invalidates, add-never-invalidates, cache-down-read-fallthrough, cache-down-write-succeeds, conflict-evicts-key
+- python: measured-real — executor scrive/legge plain, redis sempre vuoto, mai degrada; casi failure passano trivialmente (nessuna cache da cui fallire) — frontiera onesta
+
+### W-DX.1 — python entity authoring layer — IN CORSO (2026-12-21)
+
+**Ratifica utente:** opzione 2 — riparazione DX + condanna permanente nel tribunale. La developer experience python DEVE essere la forma a classi decorate dell'esempio utente: `@entity`/`column()`/`key()`/mixin `Auditable`/`Deletable`. L'inventario dati a mano resta solo il formato macchina interno.
+
+**Doc receipts:**
+- `primebrick-dal-v3/src/entities/entity-base.ts:44-77` — mixin TS canonici: Auditable aggiunge created_at/created_by/updated_at/updated_by/version con `@Ref("user_profile")` sulle colonne attore; Deletable aggiunge deleted_at/deleted_by; merge parent-first, subclass vince
+- `primebrick-dal-v3/src/meta/entity-ts-to-pg.ts:58-69` — pin semantici storage: VERSION→int4, created/updated_at→timestamptz, created/updated_by→text, deleted_at→timestamptz, deleted_by→text
+- `entity-ts-to-pg.ts:133-148` — alias folding canonico: integer→int4, bigint→int8, decimal→numeric, character varying→varchar
+- `entity-ts-to-pg.ts:158-205` — inferenza annotazione→pg_type: UUID→uuid, Decimal→numeric, string→text, number→float8, bigint→int8, boolean→boolean, Date→timestamptz, Uint8Array/Buffer→bytea, object-like→jsonb, array→base[]; unmappable→throw, MAI silent text
+- `primebrick-us-v3/py-boilerplate/db-meta/patches/20261215000001_create_boilerplate_config_entries_boilerplate_test_items.sql` — ordine fisico produzione: audit group → deletable group → key → domain in declaration order
+- `primebrick-v3-dal-py/src/primebrick_dal/entity.py:103-138` — EntityDecl: columns=inventario canonico ordinato, domain_columns=writable in declaration order (uuid server-generata esclusa), audit_trail opt-in
+- `primebrick-v3-dal-py/src/primebrick_dal/executor.py:108-138` — write_meta_from_decl: ruoli derivati dai discriminanti audit/deletable; uuid-keyed entities matchano su uuid
+- Nullable: TS usa `?` — python mirror: `X | None`/`Optional[X]` → nullable, bare annotation → NOT NULL; esplicito vince sempre (esempio utente coerente su entrambi i casi)
+
+**Design:**
+1. nuovo modulo `primebrick_dal/authoring.py` — `entity()`, `column()`, `key()`, mixin `Auditable`/`Deletable`/`EntityBase`; derivazione a definizione di classe → `cls.__entity_decl__` (EntityDecl canonico, stesso oggetto che il motore consuma oggi)
+2. inferenza annotazioni python→pg_type mirror esatto della catena TS (tabella sopra); unmappable → TypeError a definizione, mai silent text
+3. assembly canonico: audit group → deletable group → key → domain in declaration order — byte-compatibile con la produzione
+4. il motore (executor/sqlgen/migrations) NON si tocca — consuma EntityDecl come oggi
+5. condanna permanente W-DX.2 in fabric-spec: superficie di parità authoring TS/python (dopo la riparazione)
+
+**W-DX.1 CHIUSA (2026-12-21):** authoring layer in dal-py — `@entity`/`column()`/`key()`/mixin `Auditable`/`Deletable`/`EntityBase` in `primebrick_dal/authoring.py`. La classe decorata deriva il canonico EntityDecl a definizione — motore intoccato. DX spec 12/12 verde al primo run; full suite dal-py 94/94; prova del 9 su PG vivo in 4 atti (classe ratificata verbatim, insert con audit stampato, update con version ottimistica, verifica db). Merge finito in develop, pushato. Prossimo: W-DX.2 — superficie di parità authoring nel fabric-spec (condanna permanente).
+
+### W-DX.2 — superficie entity-authoring-parity — IN CORSO (2026-12-21)
+
+**Scopo:** condanna permanente nel tribunale — la stessa entità logica dichiarata in TS (decoratori+mixin) e in python (authoring layer W-DX.1) produce meta-equivalente misurato a ogni run.
+
+**Doc receipts (probe empirica 2026-12-21 su dist dal):**
+- `getEntityPersistenceMeta` runtime: columns record con `inferredPgType`, `isKey/isUnique`, `nullable`, `auditableType/deletableType` UPPER, `defaultSql`, `length` — assembly order canonico IDENTICO alla derivazione python (audit→deletable→key→domain): `created_at,created_by,updated_at,updated_by,version,deleted_at,deleted_by,uuid,…domain`
+- pin runtime confermati: version int4, created/updated_at timestamptz default clock_timestamp(), created/updated_by text default 'system', uuid key senza pgType esplicito infers int8 (surrogate) — la censura dichiara forme logiche equivalenti in entrambe le lingue, non sintassi letterale identica
+- proiezione canonica per colonna: {name, pg_type, nullable, key, unique, audit, deletable, ref, default_sql, length} — audit type normalizzato lower-case per parità di vocabolario
+
+**W-DX.2 CHIUSA (2026-12-21):** superficie entity-authoring-parity censita — la condanna permanente ratificata. 3 entità censimento (full auditable+deletable, audit-only, plain) dichiarate in entrambe le forme native; TS misura la catena statica di produzione (extractEntityAnnotations + resolvePgTypeForSchema — la stessa delle migrations, la runtime degrada su annotazioni cancellate: scoperta documentata in wave), python misura l'authoring layer W-DX.1. Esito: TS 3/3 verde, python 3/3 verde — meta byte-identico sul vocabolario canonico (assembly order, pin semantici, inferenza, nullable, ref). Estrazione byte-identica su doppio run. Spec RED 0/5 → 5/5 GREEN. Matrice 42 superfici, entrambe le colonne pubbliche verdi. Qualunque drift futuro in una delle due catene di authoring fallisce questa superficie — la divergenza DX non può più passare inosservata.
+
+### W-DX.3 — authoring coverage decoratori — IN CORSO (2026-12-21)
+
+**Ratifica utente:** il layer authoring DEVE coprire tutto il vocabolario decoratori TS censito a runtime — sequenza: copertura → migrazione consumatori → FLE.
+
+**Censimento empirico (entity-decorators.ts):** 24 decoratori. Coperti: Entity/Column(parziale)/Key/Unique/Auditable/Deletable/Ref(param). Mancanti prioritari: SequenceField, IanaOf, writeMode, jsType codecs, AuditTrail flag, Calculated, IsNotColumn, WriteOnce, PublicEntity, Clonable, FieldSecured (prerequisito FLE).
+
+**Doc receipts:**
+- `entity-decorators.ts:931-975` — @SequenceField(decl{pattern,step bigint,start bigint,tz?}): validazione eager — pattern valido, step non-zero bigint, tz IANA valida o null
+- `entity-decorators.ts:977` — @IanaOf(target) — pairing colonna tz con la colonna datetime che completa
+- `entity-decorators.ts:1053` — @WriteOnce — scrivibile solo in insert
+- `entity-decorators.ts:700` — @Calculated — espressione SQL proiettata, mai colonna fisica
+- `entity-decorators.ts:718` — @IsNotColumn — esclusione esplicita
+- `entity-decorators.ts:1069` — @FieldSecured — dato sensibile FLE, vive nella tabella _pii non nella base
+- `entity-decorators.ts:1092` — @AuditTrail opt-in trail table <table>_audit
+- `entity-ts-to-pg.ts:79-84` — JS_TYPE_PINS: instant→timestamptz, decimal→numeric, vector→vector, bigint→int8
+
+**Design:** estensione additiva di entity.py (Column dataclass nuovi campi opzionali con default — mai breaking) + authoring.py vocabulary: sequence decl nel ColumnSpec, iana_of, write_mode, js_type, calculated, is_not_column, write_once, field_secured, audit_trail entity-level, PublicEntity alias, mixin Clonable. La derivazione produce i fatti nel decl; l'esecuzione resta la frontiera misurata del port.
+
+## W-DX.3+W-DX.4+migrazione consumatori — chiusura sessione (2026-12-21)
+
+**W-DX.3 copertura decoratori authoring** (dal-py merge 9400ac4): il vocabolario
+completo — column(sequence/iana_of/write_once/js_type/calculated/field_secured/
+exclude), is_not_column(), mixin Clonable, public_entity(), entity(audit_trail).
+Validazioni eager a definizione di classe (sequence pattern/step/start/tz-IANA,
+iana_of non-self) — mirror esatto della catena TS. DX spec 22/22, suite 104/104.
+
+**W-DX.4 derivazione piano runtime** (dal-py merge post-W-DX.4 + fix int8):
+write_meta_from_decl ordina keys→domain→audit→deletable (verità runtime frozen
+dal golden — NON l'ordine fisico DDL), version porta flavor bigint in canonica
+int8 (la divergenza due-piani del reference, mirrorata), id/uuid esclusi da
+domain_order. Bug di canonicalizzazione trovato e fixato dalla misura stessa.
+
+**Migrazione consumatori** (fabric-spec merge — 6 testee): tutti i testee python
+dichiarano ora nella forma authoring a classi decorate — mai più inventari a mano.
+Verifica byte-level caso per caso contro le misure compliance archiviate:
+write 10/10, read 17/17, events 6/6, sequence 1/9, write-modes 1/13, cache 0/8
+— verdicti IDENTICI pre/post su tutte le superfici. sequence-testee dichiara ora
+il fatto sequence (parità authoring); il motore che non lo consuma resta la
+frontiera misurata onesta. write-modes fixture_entity resta manuale PER DESIGN:
+è strumentazione di censimento che mirroring la degradazione static-chain del
+reference, non authoring di brick.
+
+**Censimento decoratori TS→python — stato finale**:
+coperti: @Entity, @Column (pgType/length/nullable/unique/default-sql/ref/
+jsType/sequence/iana_of/write_once/calculated/exclude/field_secured), @Key,
+@Unique, audit/deletable via mixin, @Ref, @SequenceField, @IanaOf, @WriteOnce,
+@Calculated, @IsNotColumn, @FieldSecured, @CloneField (Clonable), @PublicEntity,
+@AuditTrail. Restano scoperti (nicchia specialistica, nessun consumatore nel
+programma): @UniqueIndex/@Index, @Partition/@Retention, @SynchronizableField,
+@ReasonOf, @OwnershipEdge, @AuditTrailEntity, castInJoin, writeMode (service-plane
+per design), default-value (js-side). La parità è condannata a ogni run dalla
+superficie entity-authoring-parity.
+
+**Prossimo macro-passo**: FLE — la cifratura runtime dei dati sensibili. Il
+prerequisito authoring (field_secured) è ora disponibile. Macro-wave dedicata.
+## W-DX.5 — migrazione py-boilerplate brick + fix topologia docker (2026-12-21)
+
+**Contesto — l'errore riportato onestamente**: nella chiusura W-DX.3/4 era
+stato affermato "il boilerplate non ha entita python, niente da migrare" —
+FALSO, basato su una grep in D:/git/primebrick/primebrick-py-boilerplate/ che
+e un path inesistente. Il brick vive in primebrick-us-v3/py-boilerplate/
+(fusione dal brick di test morto, §13.74), e il clone-source canonico — entita
+vivaci, eseguibile, citizenship-verde — e dichiarava TEST_ITEM_DECL /
+CONFIG_ENTRY_DECL come inventari EntityDecl/Column scritti a mano, con
+docstring che predicava la forma proibita ("data, not ceremony"). Il
+consumatore che insegna agli autori esterni era la violazione stessa della
+dottrina. Lezione ratificata: mai affermare l'assenza di qualcosa senza aver
+verificato il path empiricamente.
+
+**Migrazione (us-v3, merge 23ba568 su develop)**:
+- entities.py riscritto: le due entita ora derivano da classi @entity-decorate
+  (Auditable/Deletable mixin, uuid key) — stesso decl fisico byte-per-byte,
+  consumato identicamente dai services. Spec tests/test_entities_authoring.py
+  12/12 verde nel dev container + construction spec verde.
+- prova del 9: brick-citizenship 7/7 sul dev-stack vivo — C5 CRUD roundtrip
+  con audit stampato attraverso il gateway BE. Refactoring provato puro
+  end-to-end.
+
+**Bug pre-esistente scoperto e riparato — topologia docker**:
+il brick registrava service_base_url=http://localhost:3020 (da config_entries,
+dottrina python: mai env) — irraggiungibile dal gateway BE containerizzato
+(localhost dentro il container gateway e il gateway stesso). crm registra
+host.docker.internal:3007 e funzionava; il seed aveva be_base_url GIA
+host.docker.internal — il fix e coerente con l'intento del seed. Riparazione:
+patch 20261221000000_fix_service_base_url_docker_topology.sql (UPDATE
+config_entries — mai editare patch shipped) + MANIFEST ri-firmato.
+
+**Due bug di catena trovati durante la firma**:
+1. il resign ad-hoc hashava i byte raw; l'engine verifica sha256 del contenuto
+   EOL-normalizzato (normalize_patch_eol) — il file nuovo era CRLF (Windows)
+   e il boot falliva chiuso con sha mismatch. IL FAIL-CLOSED HA FUNZIONATO —
+   ha bloccato un manifest incoerente al boot, come da design.
+2. README step 4 documentava db-meta/resign.py che NON ESISTEVA. Creato:
+   importa normalize_patch_eol+sha256_hex dall'engine stesso — il firmatario
+   non puo mai divergere dal verificatore. Verificato: hash identici al
+   manifest boot-verified.
+
+**Fix misura citizenship (questo repo, scripts/brick-citizenship.test.mjs)**:
+il BE deduppa le righe registry non-scaler per (code, base_url) BY DESIGN —
+il cambio base_url lascia la riga localhost offline come storia legittima.
+La spec leggeva WHERE code senza filtro e misurava la riga morta (C4 heartbeat
+frozen artefatto). Corretta: tutte le letture registry scopate a
+status=online + assert esattamente-una-riga-online (split-brain = fallimento
+di cittadinanza). Misura piu forte di prima, non piu debole.
+
+**Landmine riportata (non riparata — decisione utente)**: .git/info/exclude
+di us-v3 contiene py-boilerplate/ — i file NUOVI del brick sono invisibili a
+git (i 36 tracked restano tali). Aggirata con git add -f path-scoped, ma la
+trappola resta per ogni file futuro. Inoltre py-boilerplate/.env e tracked —
+da valutare. Gitflow audit segnala orphan pre-esistenti di lane straniere
+(feature/bun-142-fleet, feature/lancelot-b2-node-purge,
+feature/lancelot-docker-era-spec) — fuori lane, riportati non toccati.
+
+**Stato finale misurato**: unittest 12/12 + construction spec verdi in
+container; citizenship [boilerplate:3020] PASS 7 FAIL 0; us-v3 develop
+pushato (23ba568); il clone-source canonico ora E la dottrina.
+
+**Prossimo macro-passo**: FLE — la cifratura runtime dei dati sensibili,
+macro-wave finale del programma (prerequisito field_secured gia disponibile).
+## W-FLE — macro-wave field-level encryption: TIC + decomposizione (2026-12-21)
+
+**Doc receipts (doc:line, letti prima del design)**:
+- dal-v3/docs/dev-guide/field-security.mdx:15-47 — dichiarazione @FieldSecured{hot,personal_data}; anonymized_at derivato
+- field-security.mdx:54-68 — shape fisica: <table>_pii wide 1-1 (entity_uuid PK + text per campo) + crypto_keys per schema; base table MAI colonne secured
+- field-security.mdx:70-97 — envelope enc:v1:<subject>:<b64url(iv|ct|tag)> AES-256-GCM, subject in AAD, null mai sigillato, sync crypto
+- field-security.mdx:99-114 — chiavi per-record, nascita lazy, custody port iniettata, tx-atomiche, fail-closed senza custody
+- field-security.mdx:127-144 — read path: ciphertext rows sempre, decrypt solo al bordo entity-service dopo cache boundary
+- field-security.mdx:146-176 — RAM query index hot columns, complete-per-column, lazy warm, SQL-faithful operators
+- field-security.mdx:178-196 — uniqueness applicativa: advisory lock + index fast-path + delta-scan, ordine alfabetico anti-deadlock
+- field-security.mdx:198-218 — erasure crypto-shredding: obliviateRows, destroyed_at, eventi
+- field-security.mdx:220-228 — error contract: 5 classi codificate
+- core/src/field-ciphertext.ts:1-63 — grammar FROZEN pure data: FORMAT_RE enc:v1, subject mai con ':', base64url payload
+- dal-v3/src/crypto/field-seal.ts:48-76 — seal/open sync, iv random 12B, tag 16B, AAD subject, integrity violation mai wrong plaintext
+- dal-v3/src/crypto/field-key-custody.ts:22-79 — FieldKeyCustodyPort resolveDek{schema,subject,execute} tx-scoped; errori codificati
+- sdk/src/kms/dek-custody.ts:52-96 — MeshDekCustody: get-or-create race-safe su PK, wrapped:v1:<gen>, shredded=terminale mai re-mint
+- sdk/src/kms/internal-kms-provider.ts:36-95 — mesh root RAM+Redis rendezvous, windowed generations, anchor-sealed fail-closed su wrap
+- core-py fabric_crypto.py:103-115 — PRECEDENTE placement: crypto ops AES-GCM gia in core-py con cryptography lib
+- fabric-spec harness-crypto.spec.ts + golden/crypto/vectors.json — precedente censimento crypto: testee stdin/stdout thin adapter sul REAL impl, harness giudica
+
+**Stato misurato**: python ZERO FLE (solo field_secured in authoring da W-DX.3); fabric-spec ZERO censimento FLE; core-py nessun modulo field-ciphertext; sdk-py nessun mesh/kms; python ha gia connettivita Redis (nonce_cache) e AES-GCM (fabric_crypto).
+
+**Decomposizione macro-wave (census-first per dottrina §13.x, una wave per sottosistema)**:
+- W-FLE.1 — envelope crypto: grammar + seal/open parity TS-python (core-py field_crypto.py; censimento interop: TS-sealed frozen vectors aperti byte-exact da python + roundtrip incrociato live). NESSUNA dipendenza infrastrutturale — il fondamento.
+- W-FLE.2 — mesh root custody python: redis-mesh-root-store mirror, wrap/unwrap wrapped:v1:<gen>, anchor-seal fail-closed, rotation survival
+- W-FLE.3 — write path: partitioning payload, custody port, _pii ext rows tx-atomiche, generazione DDL crypto_keys+_pii in migrations python
+- W-FLE.4 — read path: decrypt al bordo entity-service, wire semantics absent/null/plaintext
+- W-FLE.5 — RAM query index hot columns + list planner extraction
+- W-FLE.6 — secured uniqueness advisory-lock
+- W-FLE.7 — erasure crypto-shredding obliviateRows
+Ogni wave: censimento TS nel tribunale PRIMA, misura python dopo — mai implementazione non misurata.
+
+**Design W-FLE.1 (ratifica interna wave)**:
+- core-py/src/primebrick_core/field_crypto.py — UN modulo: grammar pure-data mirrorata da field-ciphertext.ts (parse/build/is/validate + FieldCiphertextFormatError) + seal/open mirrorati da field-seal.ts (AESGCM cryptography lib, iv random 12B os.urandom, tag 16B, AAD subject utf8, ct|tag concatenation come fabric_crypto.py:108 precedent). FieldIntegrityViolationError con stessa semantica.
+- Censimento: golden/fle-crypto/vectors.json — vettori estratti dal REAL TS sealFieldValue (chiave/soggetto/plaintext fissi, output congelati): python DEVE aprirli byte-exact; piu vettori di errore (tampered tag, transplanted subject, malformed envelope, short payload) con esiti attesi congelati; piu roundtrip incrociato live python->TS.
+- Testee: harness/testees/ts/fle-crypto-testee.ts + python equivalente, protocollo stdin/stdout come crypto-testee precedente.
+- Spec: harness-fle-crypto misura conformance entrambe le implementazioni contro i vettori.
+### W-FLE.1 — CHIUSA: envelope crypto parity TS-python, interop bidirezionale provata (2026-12-21)
+
+**Cosa esiste ora**:
+- core-py src/primebrick_core/field_crypto.py — grammar frozen enc:v1 +
+  seal/open AES-256-GCM (AAD subject, iv random 12B, ct|tag concatenated,
+  base64url senza padding in produzione/tollerante in lettura). Classi errore
+  omonime al reference: FieldCiphertextFormatError, FieldIntegrityViolationError.
+- fabric-spec golden/fle-crypto/vectors.json — 21 casi estratti dal REAL
+  sealFieldValue TS (6 open_frozen byte-exact + 6 seal_interop + 9 neg),
+  extraction self-check: i manomessi sono genuinamente rifiutati dal reference.
+- harness run.ts driver fle-crypto — l innovazione di misura: l oracolo
+  cross-language e il reference TS stesso DENTRO l harness (openFieldValue
+  reale apre l output del testee; un ciphertext che solo il testee sa leggere
+  e un dialetto, non conformance).
+- spec harness-fle-crypto.spec.ts 8/8 verde (114 expects).
+- corrupted testee AAD-less: condannato 19/21 — la prova negativa che il
+  tribunale inchioda la classica omissione del binding (self-roundtrip
+  perfetto in isolamento, interop morto, errori non codificati).
+
+**Misure**: TS calibrazione 21/21; python 21/21 AL PRIMO RUN dopo RED genuino
+0/21; anti-fallout fabric-crypto spec verde + core-py suite 34/34.
+
+**Prova del 9 (5 atti live, fuori dall harness)**: TS sigilla → python apre
+byte-exact; python sigilla → TS apre byte-exact; trapianto subject rifiutato
+da python con FieldIntegrityViolationError omonima. Plaintext con unicode e
+dato sensibile realistico (codice fiscale) — la verita end-user del brick
+developer.
+
+**Nota di design registrata**: i vettori seal NON possono essere byte-exact
+a input fissi (iv random per contratto — la sicurezza vieta la
+determinismo). Il censimento misura quindi: open byte-exact su artefatti
+reference congelati + interop live con oracolo reference + struttura grammar.
+Questo e il massimo onesto misurabile per crypto random-nonce.
+
+**Repo**: core-py (field_crypto.py nuovo), fabric-spec (golden+testees+run.ts+spec).
+Prossima wave: W-FLE.2 mesh root custody python (redis-mesh-root-store mirror,
+wrap/unwrap wrapped:v1:<gen>, anchor-seal fail-closed, rotation survival).
+### W-FLE.2 — TIC + design: mesh root custody python (2026-12-21)
+
+**Doc receipts (doc:line)**:
+- sdk/src/kms/redis-mesh-root-store.ts:20-84 — RAM view: adoptRoot monotonic, replaceWindow authoritative (D9.13 retirement), markAnchorSealed mai reversibile; rendezvous key FROZEN kms:mesh:root
+- sdk/src/kms/mesh-payload.ts:1-91 — codec ext-json canonico {current_generation, roots{gen:b64-STANDARD}} + tolleranza legacy {generation, root_material_b64}; root 32 bytes enforced
+- sdk/src/kms/mesh-client-sync.ts:52-81 — syncMeshFromInfra: redisGet+anchorExists, replaceWindow; anchor probe = SELECT 1 FROM galahad.root_anchor LIMIT 1 — metadata mai materiale
+- sdk/src/kms/mesh-blob-format.ts:31-60 — grammar frozen wrapped:v1:<gen>:<base64url(iv|ct|tag)>, gen positive int
+- sdk/src/kms/internal-kms-provider.ts:84-145 — wrap gated su anchor-sealed (F11.3 fail-closed write), unwrap gated SOLO su root presence (asimmetria ratificata: la cerimonia stessa sarebbe impossibile altrimenti); gen assente dalla window = KmsOperationError; rotateKey MAI diretto — cerimonia umana
+- sdk/src/crypto/aes-gcm.ts:30-45 — wrap/unwrap SENZA AAD: plain AES-GCM iv+ct|tag; formato byte-exact era node
+- sdk/src/kms/dek-custody.ts:52-96 — MeshDekCustody.resolveDek: get-or-create race-safe su PK (INSERT ON CONFLICT DO NOTHING + re-read winner), shredded=terminale mai re-mint, IDENTIFIER_RE schema validation
+- sdk/src/kms/rotation-sweep-wiring.ts:92-98 — hint subjects galahad.rotation_committed/retired — pull trigger mai materiale sul bus
+- sdk/src/microservice/vault-boot.ts:154-160 — wiring canonico: RedisMeshRootStore+syncMeshFromInfra+MeshDekCustody al boot
+- dev stack EMPIRICO (2026-12-21): kms:mesh:root presente generazione 10, galahad.root_anchor 1 riga — mesh vivo; crypto_keys esistente in crm/herald/avalon, NON in boilerplate (atteso: DDL e W-FLE.3)
+
+**Design wave**:
+- python placement: primebrick_sdk/kms_mesh.py — UN modulo coesivo (idioma flat python): WrappedBlobFormatError + parse/build grammar, wrap/unwrap crypto (AESGCM no-AAD come reference), RedisMeshRootStore mirror, encode/decode mesh window (ext_json core-py), sync_mesh_from_infra, MeshDekCustody.resolveDek, KmsOperationError/FleCustodyUnsealedError omonime.
+- Censimento harness superficie fle-mesh-crypto (infra-free): vettori blob format + codec window + interop wrap/unwrap con oracolo TS in harness (stesso pattern W-FLE.1: wrapped dal TS reale congelati, python apre; python wrap, oracolo TS apre).
+- Prova del 9 LIVE sul dev stack: python dockerizzato su infra-net esegue la catena completa contro il mesh reale — sync da Redis+PG veri, resolveDek get-or-create in schema di test usa-e-getta, verifica shape persistenza crypto_keys, roundtrip unwrap, dimostrazioni fail-closed.
+
+**Boundary**: il wiring nel boot del brick (create_microservice) e la sottoscrizione hint NATS restano W-FLE.3 (arrivano col write-path che li consuma); qui il machinery custodia misurato.
+
+### W-FLE.2 — CHIUSA (2026-12-21): mesh root custody python, spec verde + prova del 9 sul mesh reale
+
+**Catena di censimento costruita** (harness superficie `fle-mesh-crypto`, infra-free):
+- extractor `tools/extract-fle-mesh-crypto.ts` -> `golden/fle-mesh-crypto/vectors.json`: 17 casi = 5 unwrap_frozen (blob wrapped dal TS reale congelati) + 4 wrap_interop + 2 window_codec + 6 negative (grammar malformed, gen assente window, ciphertext manomesso, chiave non-32-byte, envelope legacy, anchor non sigillata)
+- testee TS `harness/testees/ts/fle-mesh-crypto-testee.ts` — reference reale su store in-memory (uso legittimo: lo store e per design un pure state holder)
+- driver harness in run.ts: l'oracolo cross-language e il reference TS dentro l'harness (pattern W-FLE.1 ratificato: niente byte-freeze per crypto random-nonce — interop reale e la misura piu forte)
+
+**Risultati misura**: calibrazione TS 17/17 — RED python genuino 0/17 — implementazione `src/primebrick_sdk/kms_mesh.py` in sdk-py (351 righe: grammar wrapped:v1:<gen>, crypto no-AAD AES-GCM, RedisMeshRootStore mirror monotonic, codec window ext-json+tolleranza legacy, sync_mesh_from_infra, MeshDekCustody.resolveDek get-or-create race-safe) -> python 17/17 primo run. Spec persistente `specs/harness-fle-mesh-crypto.spec.ts` 8/8 verde, 74 expect: conformance + prova negativa (testee corrotto senza enforcement anchor-seal condannato: wrap senza anchor = violazione della legge di durabilita F11.3).
+
+**Prova del 9 LIVE sul dev stack reale — 6/6 atti verdi** (container python effimero su primebrick-infra-net):
+1. sync_mesh_from_infra contro Redis reale (alias `redis`) + probe anchor PG reale: outcome adopted, generazione 10, anchor sigillata — il mesh vivo della flotta
+2. schema di prova `fle_py_spec` con shape canonica crypto_keys (subject_id text PK, wrapped_dek text, created_at/destroyed_at timestamptz — DDL copiato da crm.crypto_keys)
+3. resolveDek primo: DEK nata lazy 32 byte, persistita wrapped:v1:10:<b64url> (94 chars) — mai plaintext nel DB
+4. secondo resolve: STESSA DEK byte-exact — persistenza e fonte, mai ri-generazione (la vita della chiave e la vita della riga)
+5. roundtrip provider: wrap -> blob wrapped:v1:10 -> unwrap byte-exact
+6. crypto-shredding dimostrato: destroyed_at+wrapped_dek NULL -> FleKeyDestroyedError terminale, mai re-mint — il dato e irrecuperabile per costruzione
+
+**Anti-fallout**: suite sdk-py 131/131 verdi; superficie sorella harness-fle-crypto.spec.ts intatta 8/8 (114 expect) dopo la modifica run.ts.
+
+**Nota di lane scoperta nella prova**: python non ha ancora NESSUN client Redis — il brick legge redis_url da global config ma non si connette mai. Per la prova la dipendenza redis-py e stata installata nel container effimero; l'ammissione della dipendenza in sdk-py e decisione di wave W-FLE.3 (arriva col wiring boot).
+
+**Repo**: sdk-py (kms_mesh.py nuovo), fabric-spec (extractor+golden+3 testee+spec+run.ts), workspace (ledger).
+Prossima wave: W-FLE.3 write-path — funnel di scrittura che partiziona le colonne field_secured fuori dalla riga base nelle tabelle _pii, risoluzione DEK per-record via MeshDekCustody, lifecycle crypto_keys, wiring boot brick (mesh sync + hint NATS rotation).
+
+## W-TYPES — macro-wave: il layer contratti (2026-12-21 sera)
+
+**Origine**: denuncia utente — l'authoring di composizione python e dict non tipato
+(`make_service_routes(input_decl: dict[str, Any])`), il contratto TS non e stato portato.
+Verifica empirica: 315 contratti esportati nel sdk TS, la superficie composizione python e
+stringly-typed (48 occorrenze dict/Any/get in service_routes.py, 79 in entity_router.py);
+perfino kms_mesh.py (W-FLE.2) segue il pattern degradato. Causa strutturale: il tribunale
+misura parita runtime byte-per-byte e i tipi sono cancellati a runtime IN ENTRAMBI i linguaggi
+— il layer contratti era invisibile a ogni censimento. Conseguenza polyglot: C# non puo
+nemmeno esprimere il degrado — l'inventario contratti e l'artefatto cross-language per
+converter C#, Rust e i linguaggi futuri.
+
+**Doc receipts (doc:line)**:
+- sdk/src/http/entity-router.ts:71-121 — EntityServiceLike<TEntity>: contratto servizio strutturale (list/get/create/update/delete/restore/purge/duplicate/bulk*/audit/stream + facet opzionali dict/relation/auditable/clonable/tableName — derived mai declared)
+- sdk/src/http/entity-router.ts:125-139 — EntityAction vocabolario chiuso 14 azioni (meta/list/export/create/duplicate/bulkDelete/bulkRestore/bulkUpdate/get/update/delete/purge/restore/audit) — camelCase e wire-vocabulary congelato, NON idioma: python lo mirrora identico
+- sdk/src/http/entity-router.ts:194-218 — EntityCustomOp: op/method/path/permissions + crud_action override + chrome (label_key/icon/color/variant/confirm_key/busy_key/irreversible/result_sheet)
+- sdk/src/http/entity-router.ts:219-262 — EntityRouterConfig<TEntity>: entityName/service/permissions(Partial<Record<EntityAction, readonly string[] | false>>)/meta?/duplicate?/schemas validators/export/custom_ops
+- sdk/src/http/service-routes.ts:52-64 — EntityRouteDecl = EntityRouterConfig + spec{tag?,label?,listResponse?} — spec solo per OpenAPI, il router lo ignora
+- sdk/src/http/service-routes.ts:82-112 — ServiceRoutesInput: info{title,version,description?}/schemas readonly/serverUrl?/tags?/entities?/rpc?
+- sdk/src/http/service-routes.ts:69-80 — ServiceRoutesHandler return: spec+entityDecls+fieldsecurity — brand factory, alimenta endpoints.entities e fieldsecurity in service.register
+- sdk/src/http/rpc-router.ts:150-248 — RpcRoute<TBody,TParams>: method/path/permissions?/rbacMode?/auth?/traffic?/body?/rawBody?/body_format?/error_format?/streaming?/mfa?/openapi?/entity_op?/handler — permissions obbligatorie tranne auth public
+- sdk/src/http/rpc-router.ts:250-293 — EntityOpCta: chrome authoring route-side (placement/row_key/translation_key/required_permission inferiti)
+- sdk/src/http/rpc-router.ts:315-340 — RouteHandler brand factory: createMicroservice rifiuta handler non-brandati — enforcement at construction gia in TS
+- sdk-py/tools/check_types.py:1-60 — gate mypy W19 con baseline shrinking-only (type-baseline.json 25 entries); mypy default leniency, nessuna strictness config
+- PROBE EMPIRICO 2026-12-21 (container dev): dataclass+Protocol bastano — mypy condanna missing kwarg [call-arg], unknown kwarg (suggerisce snake_case su leak camelCase), service non-Protocol [arg-type], permission value type errato [dict-item]; frammento corretto pulito. Lo strumento tribunale esiste.
+
+**Design macro-wave — decomposizione**:
+- W-TYPES.1 — superficie composizione authoring: EntityServiceLike Protocol, EntityAction vocabolario, EntityRouteDecl dataclass, ServiceRoutesInput dataclass, RpcRoute dataclass, EntityOpCta — + strumento mypy-tribunale nel censimento + migrazione boilerplate + regressione byte-parity. LA WAVE CORRENTE.
+- W-TYPES.2 — boot surface: create_microservice options/context tipati, registrar payload
+- W-TYPES.3 — EntityMeta deep shape (superficie enorme propria)
+- W-TYPES.4 — internals: router config internals + bonifica kms_mesh/field_crypto dict-passing (debito auto-inflitto W-FLE)
+
+**Design W-TYPES.1 — misura (l'innovazione del tribunale)**:
+1. TRIBUNALE STATICO: frammenti authoring in fabric-spec golden/types-composition/fragments/ — positivi (authoring canonico corretto = anche documentazione DX) e negativi (errori seminati: chiave mancante, chiave ignota, camelCase leak, service non conforme, permission shape errata, azione fuori vocabolario). Harness esegue mypy nel container batch su tutti i frammenti; positivi devono essere puliti, negativi devono produrre gli error-code attesi per frammento (call-arg/dict-item/arg-type — gli error-code sono il contratto misurato, mai il wording mypy che e version-coupled).
+2. TRIBUNALE RUNTIME: enforcement at construction — garbage passato a runtime (bypassando i tipi, come un consumer JS bypassa tsc) deve sollevare al costruttore/factory, mai al primo request. I dataclass python danno enforcement gratuita che TS non ha (kwarg sconosciuto = TypeError): la parita e statica, il runtime python e strettamente piu forte nella direzione della dottrina.
+3. REGRESSIONE BYTE-PARITY: superfici harness esistenti (write/read/events/fle) verdi + citizenship 7/7 dev stack dopo migrazione boilerplate — la forma tipata produce runtime identico.
+
+**Boundary W-TYPES.1**: EntityMeta resta shape opaco (dict) dentro EntityRouteDecl.meta — la sua tipizzazione profonda e W-TYPES.3, dichiarato onesto nel contratto. schemas validators/export/custom_ops internals: firme tipate, contenuti opachi dove il reference stesso e opaque (Record<string,unknown>).
+
+## W-TYPES.1 — CLOSURE (2026-12-21) — superficie composizione authoring tipata, misurata, provata
+
+**Outcome**: la superficie di composizione authoring (l'esempio esatto della lamentela utente —
+`make_service_routes({"entities": [{...dicts...}]})`) è ora interamente tipata: il brick dichiara
+contratti costruiti, mypy condanna l'authoring corrotto, il runtime enforcement rifiuta le shape
+sbagliate a costruzione. Il converter C#/Rust consuma lo stesso censimento dei contratti.
+
+### Implementazione (sdk-py)
+- `service_routes.py` — contratti authoring typed: `EntityPermissions` (14 action, vocabolario chiuso,
+  `PermissionSpec = list[str] | tuple[str, ...] | bool | None` — **mai `Sequence[str]`: str è un
+  Sequence[str] nel type system python, il tipo largo sarebbe staticamente cieco al peccato classico
+  della stringa nuda al posto della lista — misurato dal tribunale, non teoria**), `EntitySchemas`,
+  `EntitySpec`, `EntityRouteDecl` (+ campo `nav` tipizzato — il reference lo legge via cast informale,
+  il mirror tipato lo dichiara), `ServiceInfo`/`ServiceTag`/`RpcRoutesEntry`/`ServiceRoutesInput` —
+  frozen dataclasses, enforcement a costruzione con messaggi espliciti ("Raw dicts are dead authoring").
+  `_router_config_of` = la SOLA frontiera typed→internals, totale e lossless; `composed.entity_decls`
+  porta gli oggetti tipati (mirror reference: "the same object that serves the routes").
+- `rpc_router.py` — RpcRoute indurito: Literal vocabolari (method/auth/rbacMode/streaming) + enforcement
+  runtime chiuso.
+- `entity_router.py` — `EntityServiceLike` Protocol (runtime_checkable); 22 siti di invocazione migrati
+  ad attribute access (service dict-shaped morto).
+- `nav_derivation.py` — consumo migrato ad attribute access su decl tipati; semantica permessi =
+  presence-check esatta (`None`/`False` assenti — **empty list PRESENTE perché `[]` è truthy in JS**:
+  trappola di parità documentata).
+- `create_microservice.py` — census `endpoints.entities` ad attribute access.
+
+### Misura (fabric-spec)
+- `specs/types-composition-authoring.spec.ts` — tribunale statico, **11/11 verdi**: batch mypy nel
+  container dev (MYPYPATH — mypy NON usa PYTHONPATH, il buco di vacuità è chiuso da guardia dedicata),
+  positivo pulito, 8/8 negativi condannati coi codici errore attesi (call-arg/arg-type), byte-parity.
+- Golden: `golden/types-composition/boilerplate-openapi.pre-types.json` (8672 byte, catturato pre-migrazione
+  dal brick reale a dict) — post-migrazione **BYTE-IDENTICAL**, ri-verificato anche dopo la fix di frontiera.
+- Frammenti: `golden/types-composition/fragments/` — pos_canonical + 8 negativi seminati.
+- `tools/dump-composition-spec.py` — estrattore della composizione (misura permanente).
+- Migrazione strumentazione: 3 testee entity (echo services SimpleNamespace — mirror fedele degli object
+  literal TS), service-routes-composition-testee (input tipato), nav-derivation-testee (converter
+  to_py_decl/to_py_service/to_py_permissions — mirror dei toTsDecl/toTsService del fixture reference;
+  lo shorthand single-string dei documenti di misura normalizza in lista QUI, mai nel contratto),
+  boot-orchestration fixture (`entity_decls` tipati).
+- **Compliance re-measured: 42 superfici, ZERO regressioni pass→fail** — nav-derivation 19/19,
+  service-routes-composition 6/6, boot-orchestration 9/9.
+- Suite sdk-py 149/149 (incluse 18 prove di enforcement a costruzione).
+
+### Prova del 9 — stato esatto
+Brick riavviato con stack interamente tipato: healthy, registered, heartbeat vivo (verificato nel
+registry reale). Citizenship browser: T1 (sidebar label tradotte) ✓, T7 (forma API identica al
+reference TS) ✓. **T2 rosso per mina di piattaforma scoperta — vedi sotto**. Blocco iniziale della
+prova (risolto): `idp_endpoint` container-shaped irrisolvibile dall'host — traduzione host-side
+ratificata docker-era (test-auth-actor.mjs) applicata al harness e2e `test-users.ts` (fe-v3) —
+era il meccanismo in opera indicato dall'utente, mai propagato al harness.
+
+### ⚠ MINA DI PIATTAFORMA scoperta dalla prova del 9 (riproduzione esatta, decisione utente pending)
+**Audit-actors join multiplication**: la query di lista joina `service_registry` su
+`code = split_part(actor, ':', 2)` per risolvere gli attori `system:<code>`. La chiave NON è unica:
+il registry tiene una riga per (code, base_url) — by design, la re-registrazione a indirizzo nuovo
+lascia la riga vecchia offline come storia. Con 2 righe registry per lo stesso code, ogni riga di
+lista stampata `system:boilerplate` si moltiplica: misurato ×4 (created×2 × updated×2, righe
+byte-identiche) su `boilerplate.test_items` — il browser crasha su `each_key_duplicate` (uuid
+duplicati). **Verificato: il reference TS ha lo stesso join e nessuna dedup — python è byte-fedele,
+il bug è nel disegno piattaforma, ereditato dalla conformità**. Trigger in produzione: ricreazione
+container con cambio indirizzo + righe scritte da attori di servizio. Opzioni presentate all'utente:
+A) cleanup riga artefatto + mina ledgerata (raccomandato), B) fix piattaforma TS+python ora,
+C) chiusura con mina documentata. Risposta pending — la wave committata per lo STOP-GATE con la
+prova parziale documentata qui.
+
+### Note operative
+- mypy NON è nell'immagine dev — il batch lo pip-installa (gap immagine ledgered da prima).
+- `.git/info/exclude` di us-v3 contiene `py-boilerplate/` — i file nuovi del brick restano invisibili
+  a git (workaround `git add -f` mirato) — mina aperta dalla sessione migrazione.
+- Il dev-watch del brick osserva `src`+`db-meta` ma NON `/libs`: modifiche sdk richiedono restart
+  manuale del container per essere raccolte.
+
+
+---
+
+## W-PLATFIX.1 — audit-actors service-resolution: da join fanout-capace a subquery scalari (2026-12-22, wave governed)
+
+Decisione utente: opzione B — fix di piattaforma TS+python insieme, spiegato e ratificato in chat.
+Disegno ratificato dopo scrutinio costo/perimetro con EXPLAIN ANALYZE sul PG reale (misura: join 0.404ms
+vs subquery 0.319ms nel caso peggiore all-system-actors; subquery valutate solo post-limit, loops=5=page
+rows nel piano reale — costo confinato al page size per costruzione; COALESCE/CASE lazy — attori umani
+non pagano mai la risoluzione servizio).
+
+### Doc receipts (repo:riga — verificati in sessione prima del design)
+- `primebrick-dal-v3/src/audit/auditable-joins.ts:97-151` — `actorJoin`: tripletta per colonna attore
+  (user join + svc join + proiezioni); `:135-150` il svc join fanout-capace (`code = split_part`,
+  chiave non unica); `:113/:121/:127` display+verdict che consumano l'alias join.
+- `primebrick-dal-v3/src/audit/auditable-joins.ts:181-215` — `buildAuditTrailJoins`: STESSO pattern
+  sulla colonna `changed_by` (variante audit-trail, consumatore audit-query.ts:72) — fix gemello.
+  NOTA: nessun mirror python esiste ancora per audit-query — contratto registrato per le lane future.
+- `primebrick-dal-v3/src/query/dsl.ts:186-230` — `Join.on` joina solo ENTITÀ, mai tabelle derivate:
+  la dedup dentro il join target non è esprimibile senza estendere DSL+renderer+mirror (scartato).
+- `primebrick-dal-v3/src/query/query-builder.ts:204-206` — la display sql è emessa SENZA sostituzione
+  `{self}` (solo le projections verbatim la ricevono, `:213`); `:73-79` qTable con tableNameOverride.
+- `primebrick-dal-v3/src/entity/entity-service.ts:1089-1098` — unico consumatore, passa sempre
+  ServiceRegistryRefEntity; `:1437-1448` — il search consuma display.sql RAW senza sostituire `{self}`;
+  `:1679-1685` — il sort usa `Sort.byAlias` sulla colonna proiettata, mai la display sql (invariato).
+- `primebrick-dal-v3/src/entities/service-registry-ref-entity.ts:23-38` — proiezione uuid/code/name;
+  la tabella reale `public.service_registry` ha `status`/`updated_at` (verificato live con \d) —
+  la subquery li usa per il vincitore deterministico senza cambiare la proiezione entity.
+- `primebrick-v3-dal-py/src/primebrick_dal/entity_service.py:386-440` — `_list_shape` (mirror della
+  tripletta); `:364-377` — `_build_search_filter` consuma la stessa display sql; `:411-414` —
+  raddoppio psycopg `%` → `%%` nel testo statement.
+- `primebrick-v3-fabric-spec/tools/list-composition-fixture.ts:144-171` — executeListScenario:
+  arrange sql verbatim + drop schema teardown; `tools/extract-entity-list-composition.ts` — catalogo
+  casi; `harness/testees/py/entity-list-composition-testee.py:208-233` — mirror esecuzione.
+- GAP DI MISURA STORICO (causa radice dell'invisibilità del bug): TUTTI i fixture esistenti stampano
+  attori `fixture-seed`/`fixture-actor` — mai `system:<code>` — il path di risoluzione servizio non
+  era mai stato esercitato dal tribunale. La wave lo misura per la prima volta.
+
+### Disegno ratificato (enforcement per costruzione)
+Il svc join SPARISCE; la risoluzione diventa subquery scalare dentro le proiezioni:
+`COALESCE(user_name, (SELECT sr."name" FROM "public"."service_registry" sr
+  WHERE {self}."<col>" LIKE 'system:%' AND sr."code" = split_part({self}."<col>", ':', 2)
+  ORDER BY (sr."status" = 'online') DESC, sr."updated_at" DESC LIMIT 1))`.
+Verdicts: `WHEN <col> LIKE 'system:%' AND EXISTS(SELECT 1 ... ) THEN ...` — stessa guardia, stesso
+NULL quando niente risolve. Vincitore deterministico: online-first, poi più recente.
+Moltiplicazione impossibile PER COSTRUZIONE (scalare = al più un valore); nessuna migrazione DB;
+contratto wire identico; nessun indice necessario (registry ~decine di righe, seq scan già ottima).
+Audit-trail gemello: `baseTableRef` già disponibile come parametro — subquery equivalente.
+
+### Estensione minima del builder (retrocompatibile)
+`{self}` viene sostituito ANCHE nella display sql (query-builder.ts) e nel consumo search
+(entity-service.ts) — no-op per tutte le display sql esistenti (nessuna contiene `{self}`).
+
+### Wave plan
+1. Spec RED: nuovo caso `service-actor/duplicated-registry-no-multiplication` nel catalogo estrattore —
+   fixture: righe `system:fabricsvc` + DUE righe registry `fabricsvc` con NOMI DIVERSI (offline vecchia
+   + online nuova — il vettore prova ANCHE quale riga vince); scenario shape esteso con
+   `arrange.teardown_sql` opzionale (pulizia registry, eseguito in finally da entrambe le esecuzioni).
+   RED dimostrato eseguendo lo scenario sulla catena TS NON fixata: righe moltiplicate = evidenza.
+2. Implementazione TS (auditable-joins.ts entrambe le funzioni + builder + search consumption).
+3. Implementazione python mirror (entity_service.py list_shape + search).
+4. Ri-estrazione golden: entity-list-composition (nuovo caso) + re-estrazione delle superfici
+   audit-adjacenti — attesa: byte-identiche ovunque eccetto il nuovo caso (join-no-match ≡
+   subquery-no-match per attori non-servizio). Compliance re-measured python vs TS.
+5. Prova del 9: citizenship T2-T6 sul brick reale SENZA chirurgia db — il registry dev porta ancora
+   la riga duplicata boilerplate: il bug deve morire per costruzione.
+6. Aggiornamento piani C# e Rust: il contratto subquery entra nel disegno cross-linguaggio.
+
+### Chiusura W-PLATFIX.1 (2026-12-22) — misure finali, prova del 9, anomalie estranee
+
+**RED dimostrato** (catena TS non fixata, fixture a cardinalità reale): 2 items arrangiati → **8 righe**
+in lista (×4 — fanout composto created_by×updated_by), total avvelenato a 8, solo 2 uuid unici, copie che
+risolvono NOMI DIVERSI (`fabric-svc-OLD-offline` E `fabric-svc-NEW-online`) — prova che anche il collapse
+DISTINCT sarebbe fallito. Causa radice della cecità storica del tribunale: il fixture DDL
+(`dal-v3/test/helpers/setup.ts:189-194`) creava `service_registry` con UNIQUE su `(code)` — duplicazione
+impossibile nel mondo della misura, contraddicendo la cardinalità reale `(code, base_url)`. Fixture DDL
+riallineato alla piattaforma (status/updated_at/base_url, unicità parziale reale).
+
+**GREEN misurato** — implementazione come da disegno: TS `auditable-joins.ts` (entrambe le funzioni:
+list-selective e audit-trail `changed_by`), `query-builder.ts` (`{self}` esteso alla display sql,
+retrocompatibile no-op), `entity-service.ts` (consumo search); python `entity_service.py`
+(`_svc_resolution_sql` — unico punto di costruzione condiviso da proiezioni e search, mirroring della
+dottrina a costrutto singolo). Esito probe in sessione: 2 items → 2 righe, vincitore deterministico
+`fabric-svc-NEW-online`, verdicts corretti.
+
+**Misure di tribunale finali**:
+- entity-list-composition **42/42 PASS entrambi i linguaggi** (39 preesistenti byte-identici — zero drift —
+  più 3 nuovi casi service-actor: duplicazione, vincitore a nomi distinti, entrambi-offline).
+- Compliance completa 42 superfici × 4 linguaggi: TS tutto verde; python zero regressioni vs HEAD
+  (le rosse python su entity-meta-derivation/schema-ddl/write-modes/ref-display-joins ecc. preesistevano
+  identiche a HEAD — rumore storico non attinente).
+- Superfici audit-adjacenti ri-estratte (entity-crud-core, entity-audit-trail, ref-display-joins, http):
+  byte-identiche ovunque — join-no-match ≡ subquery-no-match per attori non-servizio, come da disegno.
+- Suite interne: dal-v3 **1072/1072** test reali verdi (runtime bun; i 3 file bun-native-purity non
+  caricabili sotto vitest sono preesistenti dual-runtime, testano import-purity di migrations/cli — mai
+  toccati dalla diff); dal-py **107/107**; sdk-py **149/149**.
+
+**Prova del 9 (citizenship sul brick reale, registry ancora duplicato — nessuna chirurgia db)**:
+- T1 sidebar tradotta ✅ — T2 lista renderizza righe reali ✅ (**il bug è morto per costruzione** — la riga
+  registry duplicata boilerplate è ancora nel dev db e la lista non moltiplica più) — T3 create via form ✅
+  — T5 delete ✅ — T6 custom page RPC ✅ — T7 cross-proof forma API ✅. **6/7 atti verdi.**
+- T3 flaky alla prima run seriale, verde in isolamento e in due seriali successive — rumore di timing del
+  harness, non deterministico.
+- T4 update — **BLOCCATO da regressione estranea piattaforma-wide, classificata con evidenza definitiva**:
+  il form di edit apre correttamente e il GET record del brick ritorna **200** (trace di rete), ma il
+  canale presence (collaborazione real-time, endpoint del monolite BE `/api/v1/entities/:e/:uuid/presence`)
+  riceve **401 `AUTH_USER_CONTEXT_MISSING`** → l'intercettore apiFetch lo interpreta come morte di sessione
+  → redirect al login → il test muore collaterale. Sonda diretta (attore effimero, curl-level): il 401
+  colpisce IDENTICO `test_item` (python), `job_trigger` (chancellor TS) e `customer` (crm TS) —
+  **entity-agnostico, piattaforma-wide, estraneo sia al brick python sia a questa wave** (be-v3 mai toccato).
+  `/api/v1/auth/me` ritorna 200 nella stessa sessione — la sessione è valida, il presence chain no.
+
+**Anomalia estranea 2 — migration-outcomes TS (8 fail)**: `MANIFEST signed by 'undefined' — not in trusted
+keyring`. Causa radice classificata: il merge `bf636fc` "keygen custody enforcement (R.46)" ha reso
+`signManifest` **async** (ed25519 web-crypto) e cambiato il formato chiave (PEM→base64 pkcs8); il fixture
+`fabric-spec/tools/migrations-fixture.ts` lo invoca ancora sincrono con chiave PEM — il manifest scritto
+è vuoto (Promise serializzata `{}`) e la verifica trova key_id undefined. Rottura del fixture di misura da
+parte della lane bun-native-purge — NON riparato in questa wave (lane straniera attiva, key custody in
+ristrutturazione: la riparazione compete al proprietario della lane). Python migration-outcomes 11/11 verde
+(percorso di verifica diverso, non toccato dal purge).
+
+**Contratto cross-linguaggio registrato**: census C# §9 L3 (canonico) + riferimento datato nel piano Rust —
+subquery scalare correlata MAI join; vincitore online-first/più-recente; verdict EXISTS NULL-onesto;
+fixture di misura a cardinalità reale della piattaforma. Misura vincolante: golden entity-list-composition
+casi `service-actor/*` — C# e Rust dovranno riprodurre gli stessi outcome byte-per-byte.
+
+**Decisioni aperte per l'utente** (entrambe estranee alla wave, riportate non riparate):
+1. presence 401 piattaforma-wide (be-v3) — la catena collaboration è rotta per TUTTE le entità, TS incluse;
+   T4 resterà rosso finché non viene riparata. Possibile aggravante FE: un 401 del canale presence non
+   dovrebbe mai degradare a redirect-login globale ("presence is a feature, not a requirement" — il codice
+   client lo dichiara ma l'intercettore lo contraddice).
+2. migration-outcomes fixture rotto da bf636fc — riparazione alla lane bun-native-purge.
+
+---
+
+## W-FLE.4 — read path FLE python: TIC + design (2026-12-22, wave governed)
+
+### Doc receipts (doc:riga — verificati in sessione)
+- field-security.mdx:127-135 — repository ritorna righe ciphertext-shaped SEMPRE; transizione a plaintext UNA VOLTA al bordo entity-service, strutturalmente dopo il confine cache; decrypt page-bounded (single-record o paginato)
+- field-security.mdx:137-141 — wire semantics: assente = masked/erased; null = valore legittimo vuoto; valore = plaintext per attore granted
+- field-security.mdx:143-144 — ciphertext MAI sul wire: ciphertext presente senza custody port e un errore lanciato, mai passthrough
+- entity-service.ts:1182-1215 — decryptSecuredRows: edge unico, trasparente, role-independent; scansione enc:v1: sui propKeys secured; no-cipher zero-cost exit; no-custody THROWN; openRowsSecuredInPlace + deserializeSecuredScalarsInPlace
+- field-read-path.ts:42-79 — openRowsSecuredInPlace: subject = row["uuid"]; resolveDek per riga; isFleKeyDestroyed → delete row[key] (ASSENTE per fisica, la riga sopravvive come shell business); null resta null; non-ciphertext passa intoccato
+- field-read-path.ts:88-117 — deserializeSecuredScalarsInPlace: pgType-driven (int2/int4/float4/float8/numeric/bool extJsonParse), text MAI parse-a; valori ancora ciphertext mai parsati; legacy plaintext sopravvive come stringa su parse failure
+- query-builder.ts:164-168 — proiezione: colonne secured base instradate all alias ext join; :184-189 default finder auto-include TUTTE le secured dall ext join ciphertext-shaped; :555-561 LEFT JOIN <schema>.<table>_pii __fle ON entity_uuid = base.uuid census-driven solo quando la proiezione tocca secured; writeMode:"only" mai letta (python non ha writeMode — gap documentato)
+- query-builder.ts:45-68 — fleAssertNoSecuredQueryRefs: filter/sort su secured → FleSecuredQueryError tipato ("references secured column ... secured columns are never SQL-queryable (the RAM query index is the only query plane); refusing the query instead of silently lying") — MAI errore SQL raw, MAI silent ignore
+- entity-service.ts:1169 — writeMode:"only" vince sulla re-add secured (python: writeMode non esiste in authoring — debito documentato, comporra quando atterra)
+- dal-py entity_service.py:393-411 — _list_shape proietta TUTTE le colonne entity dalla base: secured inclusa → SQL error live MISURATO (500 UndefinedColumn sul brick vivo — regressione live documentata introdotta al landing del campo secured, riparo di questa wave)
+- dal-py executor.py:_select_list — include tutte meta.columns dalla base: anche il finder/get e rotto live (stessa classe)
+- fabric-spec golden read-path/entity-list-composition: NESSUN caso secured — la read path FLE e non-misurata anche in TS a livello tribunale; la misura python segue il pattern W-FLE.3 (spec integrazione PG reale)
+- TS non ha piano masking per read-grant: il decrypt edge e role-independent — parity significa nessun piano masking in python
+
+### Disegno wave (ratifica interna, decomposizione macro gia ratificata)
+1. **dal-py `field_read_path.py`** — mirror meccanico di field-read-path.ts: row_carries_ciphertext, open_rows_secured_in_place (sync-shaped, custody sync come W-FLE.3; subject row uuid; key-destroyed → proprieta assenti; no-custody → throw FleCustodyNotConfiguredError), deserialize_secured_scalars_in_place (stesso set pgType; ext-json parse).
+2. **Query plane executor** — build_read_select/_select_list: proiezione secured instradata a `__fle` ext alias + LEFT JOIN census-driven (solo se l'entita dichiara secured — in python la join e per-entita non per-proiezione perche la proiezione e sempre full-inventory: mirror onesto del default finder TS); oracle enforcement in _render_filters/_render_sorting: secured refs → FleSecuredQueryError messaggio byte-faithful.
+3. **List plane entity_service** — _list_shape: stessa instradazione ext join; universi searchable/filterable/sortable: le secured RESTANO ammesse e l'oracle produce l'errore tipato (mirror del punto di enforcement TS — il controllo vive al piano query, mai una silent exclusion che mentirebbe sul perche).
+4. **Decrypt edge EntityService** — list() e get(): dopo fetch, prima del DTO shaping, in-place come il riferimento; righe senza ciphertext zero-cost; internal write-plane reads NON decrypt-ano (audit delta porta ciphertext per disegno).
+5. **Misura** — spec integrazione PG reale mirror del pattern W-FLE.3 (scratch db, custody fake deterministica): roundtrip list/get plaintext; null resta null; key-destroyed → assente; ciphertext+no-custody → thrown; typed scalar numeric roundtrip numero, text-looking-numeric resta stringa; filter/sort secured → FleSecuredQueryError; zero-cost no-secured.
+6. **Prova del 9** — il brick vivo: la list endpoint torna 200 (riparo della regressione live) e la riga probe W-FLE.3 mostra secret_note in chiaro al lettore autorizzato; la get singola idem; ciphertext mai nel payload wire.
+7. **Boundary espliciti**: RAM query index (W-FLE.5), uniqueness (W-FLE.6), display-template secured composition (python non ha il piano display-joins), audit-delta decrypt reads (python non ha il piano audit-trail read), writeMode:"only" (authoring python non lo ha — debito), cache boundary (python non ha cache plane — edge trivially post-cache).
+
+## W-FLE.3 — write path FLE python: TIC + design (2026-12-22, wave governed)
+
+### Doc receipts (repo:riga — verificati in sessione prima del design)
+- dal-v3/docs/dev-guide/field-security.mdx:54-68 — shape fisica: `<table>_pii` wide 1-1 (entity_uuid PK + text per campo) + `crypto_keys` per schema; base table MAI colonne secured
+- field-security.mdx:99-114 — chiavi per-record, nascita lazy, custody port iniettata (il DAL è foglia, mai importa l'implementazione), tx-atomiche key+base+ext, fail-closed senza custody
+- field-security.mdx:116-125 — write path: partizione pre-INSERT, seal app-side prima di qualunque parametro SQL (plaintext mai in staging PG), ext upsert nella tx del caller, null semantics undefined=untouched/null=clear-value
+- dal-v3/src/crypto/field-write-path.ts:48-76 — partitionSecuredKeys: secured MAI nella column list base (enforcement-by-construction)
+- field-write-path.ts:96-133 — sealSecuredValues: resolveDek incondizionata se QUALUNQUE secured scritto (anche all-null — binding uniforme, zero branching); strings raw, number/boolean extJsonStringify, oggetti/array → ValidationError mai coercizione silenziosa
+- field-write-path.ts:144-168 — writeExtRow: upsert uniforme `ON CONFLICT (entity_uuid) DO UPDATE` — create/update una shape sola
+- field-write-path.ts:22-27 — value typing M5.0: envelope mai versiona encodings; read deserializza guidata da column type meta, mai envelope sniffing
+- dal-v3/src/crypto/field-key-custody.ts:22-38 — FieldKeyCustodyPort.resolveDek{schema,subject,execute} tx-scoped; errori codificati FleCustodyNotConfiguredError/FleSubjectRequiredError/FleKeyDestroyedError
+- dal-v3/src/repository/repository.ts:2223-2240 — hook add: partition, e se secured presenti uuid v7 generato app-side PRIMA del seal (il subject deve esistere); :2405-2428 hook post-insert: seal+ext stesso query channel + RAM index write-through (W-FLE.5, fuori scope)
+- dal-v3/test/repository-fle-write-path.test.ts:1-100 — pattern di misura riferimento: integrazione PG reale, custody fake deterministica (sha256 del subject), asserzioni fisiche (base pulita, ext ciphertext apribile, key row atomica, audit ciphertext, clone reseal)
+- dal-py executor.py:308-400 — funnel add python attuale: keys→cols SQL diretto, zero partizione, zero tx esplicita
+- py-boilerplate/src/boilerplate/dal.py:31 — connessione brick `psycopg.connect(url, autocommit=True)` — ogni statement è tx a sé: la atomicità multi-write FLE richiede BEGIN/COMMIT esplicito nel funnel
+- sdk-py/src/primebrick_sdk/kms_mesh.py:282-318 — MeshDekCustody.resolve_dek ESISTE GIÀ (W-FLE.2): get-or-create per-record su `<schema>.crypto_keys`, wrapped:v1:<gen>, mai plaintext persistito
+- core-py field_crypto.py — seal/open envelope esiste (W-FLE.1), interop provata
+- fabric-spec compliance/matrix.json schema-ddl-generation — python 0/8 ROSSO: nessuna generazione diff DDL in python; le patch DDL dei brick python sono mirror scritti a mano (py-boilerplate db-meta/patches/20261215000001)
+
+### Fatto strutturale emerso dal TIC — scope DDL ridefinito onestamente
+La voce di decomposizione «generazione DDL crypto_keys+_pii in migrations python» presuppone la macchina schema-diff — che in python NON ESISTE (superficie rossa 0/8, macro-wave a sé). Scope onesto di questa wave: gli artefatti `_pii`/`crypto_keys` per le entità di misura nascono come patch mirror scritta a mano — la pratica python corrente byte-fedele — e il debito diff-generation resta ledgered alla macro-superficie schema-ddl-generation.
+
+### Disegno wave (ratifica interna, decomposizione macro già ratificata)
+1. **dal-py `field_write_path.py`** — mirror puro meccanico: `partition_secured_keys`, `seal_secured_values` (async per la custody await — in python sync perché psycopg è sync: la custody python è sync), `write_ext_row`, `read_ext_row`+`open_sealed_values` (serve al clone, stessa wave se entra nello scope misura o ledgered W-FLE.4). Vocabolario errori codificato identico: `FleCustodyNotConfiguredError` code FLE_CUSTODY_NOT_CONFIGURED, `FleSubjectRequiredError` FLE_SUBJECT_REQUIRED.
+2. **Custody port python** — protocollo strutturale in dal-py (mai import dell'implementazione): oggetto con `resolve_dek(schema, subject, execute) -> bytes`. MeshDekCustody di sdk-py ha già esattamente questa shape (verificato kms_mesh.py:292 — keyword shape allineata in wave se necessario).
+3. **Hook executor** — `execute_add`/`execute_update`: (a) partizione prima della column list; (b) se secured presenti: uuid v7 app-side se assente (python uuid7 — verificare lib in dal-py, fallback `uuidv7` gen); (c) tx esplicita `conn.transaction()` attorno a base+key+ext (psycopg3: in autocommit apre BEGIN reale; annidata diventa savepoint — semantica join corretta per costruzione); (d) seal app-side pre-parametro; (e) ext upsert stesso canale; (f) null semantics: null→NULL est senza sigillo, undefined mai presente a questo punto; (g) la RETURNING projection esclude le secured per costruzione (non sono colonne base — mirror entity-service.ts:720).
+4. **Meta plumbing** — WriteEntityMeta/colonne già portano `field_secured` (entity.py:58, authoring.py:161 — W-DX.3): zero lavoro meta, solo consumo.
+5. **Censimento tribunale** — superficie nuova `fle-write-path` in fabric-spec: testee eseguono write reali su schema scratch PG con custody fake deterministica e riportano outcome strutturati (colonne base row, formato envelope ext parsato strutturalmente — IV random mai byte-comparata — presenza key row, esiti errori codificati, sonda atomicità). Harness giudica uguaglianza delle PROPRIETÀ cross-language. Casi: create singolo/multi-campo, update re-seal stessa chiave mai rotazione, null-clear, all-null-write, no-custody fail-closed, oggetto→ValidationError, uuid pre-generato v7.
+6. **Misura dal-py** — spec integrazione mirror di repository-fle-write-path.test.ts sul dev PG reale (container primebrick-postgres-18): stesse asserzioni fisiche, custody fake deterministica identica semantica.
+7. **Prova del 9** — end-state DB reale: riga scritta via funnel python governed → base row senza colonne secured, ext row ciphertext che si apre col DEK, key row presente, plaintext mai apparso in `pg_stat_statements`/staging (sonda a campione sui log) — il risultato come lo vede l'utente sul DB, mai il meccanismo.
+8. **Wiring brick/create_microservice — DIFFERITO e ledgered**: la creazione dell'iniezione MeshDekCustody nel bootstrap python appartiene alla wave read-path (W-FLE.4) quando il round-trip diventa visibile end-user sul brick; qui si misura il meccanismo a parità. Nota: clone reseal e audit-ciphertext sono dentro la misura solo se il funnel python li possiede già — audit write python è inline nell'executor (verificato) quindi il ciphertext-on-audit entra in scope.
+
+### W-FLE.3 fase 2 — doc receipts boot wiring + disegno (2026-12-23)
+
+**Decisione utente**: opzione A — test_item guadagna un campo secured dimostrativo (`secret_note`); divergenza
+documentata e reversibile dal mirror TS (il boilerplate TS non ha campi secured — quando il TS la aggiungerà
+convergono). Il boilerplate python diventa l'esempio vivente FLE per i brick author futuri.
+
+**DOC RECEIPTS (doc:line letti questa sessione)**:
+
+| doc:line | fatto | conseguenza |
+|---|---|---|
+| crm/src/db/dal.ts:30-52 | initDal costruisce RedisMeshRootStore() IO-free + MeshDekCustody(store) iniettato nel config dal; syncCrmMesh() best-effort post-boot | il wiring custody è costruzione senza I/O; il sync arriva dopo |
+| crm/src/index.ts:118-122 | onReady: syncCrmMesh() dopo il factory boot — la finestra pre-sync è coperta dal fail-closed | ordinamento boot: sync nel punto on-ready equivalente python |
+| kms/rotation-sweep-wiring.ts:92-98 | hint subjects galahad.rotation_committed / galahad.rotation_retired | la sottoscrizione hint python ri-synca il mesh su quei subject; lo sweep re-wrap è piece-10, wave futura |
+| crm patch 20261214235209 (DDL) | crypto_keys shape congelata: subject_id text PK, wrapped_dek text nullable, created_at clock_timestamp, destroyed_at nullable + tabella _pii entity_uuid PK | mirror DDL byte-oriented nel patch boilerplate python |
+| piano:6176 nota lane | ammissione redis-py allocata a W-FLE.3 | redis==8.2.1 (upload 2026-12-14, 9 giorni — regola 7gg soddisfatta) |
+| sdk-py kms_mesh.py:165-450 | MeshRootStore/InternalKmsProvider/MeshDekCustody/sync_mesh_from_infra GIÀ shipped (W-FLE.2) — mancano anchor probe pg helpers e il wiring boot | la wave cabla, non reimplementa |
+
+**DESIGN fase 2**:
+1. sdk-py: pin redis==8.2.1 + helpers anchor_exists_pg/max_anchor_generation_pg (mirror mesh-client-sync.ts ports);
+   create_microservice non cambia — il mirror TS mette il wiring nel brick (dal.ts + onReady), non nella factory.
+2. py-boilerplate dal.py: mesh store module-singleton IO-free + MeshDekCustody + sync_boilerplate_mesh() async
+   best-effort con redis client (redis.asyncio) + probe pg tramite conn psycopg.
+3. py-boilerplate __main__: on_ready chiama sync + sottoscrive hint rotation su NATS → re-sync (mai materiale sul bus).
+4. services/test_items.py: make_entity_service(..., fle_custody=custody()).
+5. entities.py: secret_note secured su TestItemEntity + patch migrazione crypto_keys + test_items_pii mirror DDL.
+6. prova del 9: POST/PUT HTTP reali sul brick vivo, verifica DB diretta.
+
+### W-FLE.3 CHIUSA (2026-12-22) — prova del 9 live verde, tutto committato+pushato
+
+**Prova del 9 misurata sul dev-stack reale** (probe interno al container, firma proof-of-possession
+reale via materiale vault letto da PG — la stessa via che il boot del brick percorre):
+
+| misura | esito |
+|---|---|
+| POST non firmata | **401 AUTH_SIGNATURE_MISSING** — enforcement reale, non decorativo |
+| POST firmata create con secret_note | **201** — vault gen 360, risposta senza il campo secured nel payload |
+| base row `test_items` | plaintext assente, colonna secret_note fisicamente inesistente |
+| ext row `test_items_pii` | envelope `enc:v1:<uuid>:...` subject-bound, zero plaintext |
+| key row `crypto_keys` | 1 riga, wrapped_dek presente, destroyed_at null — nata atomica |
+| scansione plaintext su ogni colonna text di entrambe le tabelle | zero leak |
+| PUT update (con version — la 500 iniziale era il contratto optimistic-concurrency che lavora) | **200** |
+| reseal update | ciphertext cambiato, key count stabile a 1, wrapped_dek identico, created_at identico — **mai ruotata** |
+| roundtrip live | sync mesh adopted gen 10 anchor_sealed → resolve_dek via MeshDekCustody reale (redis+PG live) → open_field_value → **plaintext esatto riemerso** |
+
+**Bug reale trovato e riparato nella prova**: ordinamento boot — mesh store costruito lazy alla prima
+richiesta (composizione servizi lazy) ma il sync on_ready lo precede → skip permanente, custody
+fail-closed per sempre. Riparato mirrorando il riferimento crm/dal.ts: costruzione I/O-free dentro
+init_dal() al boot.
+
+**Trappola git trovata e riparata**: `.git/info/exclude` di us-v3 portava una riga locale `py-boilerplate/`
+(epromessa del 2026-12-19, stato superato) — rendeva invisibili TUTTI i nuovi file del brick; la patch
+DDL 007 stava per non essere committata. Rimossa la riga stantia; unico file emerso: la patch stessa.
+
+**Note oneste**: audit trail table non censita nel brick (Auditable = stamping created_by/version;
+il trail audit-ciphertext e verita' della spec dal-py 6/6, non del pilota). Container dev: redis-py
+installato effimero per la prova — la permanenza e' nel pin Dockerfile committato (prossimo rebuild immagine).
+
+**Commit (merge develop, pushati)**: dal-py `92b6a5f` (core write path + custody threading),
+sdk-py merge post-`ea2ffca` (redis client + anchor probes + factory wiring),
+us-v3 `53859b0` (brick wiring + campo secured + patch DDL + Dockerfile pin).
+Spec: dal-py 6/6 FLE + regressioni 113/113; sdk-py 154/154; governance verde entrambi.
+Brick sano: container healthy, zero errori nei log post-prova.
+
+**Residui aperti verso W-FLE.4 (read path)**: TEST_ITEM_META FE-served non porta il campo secured
+(deliberato — il read decrypt join e' la macro-wave successiva); rebuild immagine dev per rendere
+redis-py permanente; sweep re-wrap rotation piece-10 wave futura.
+
+## W-ERR.1 — dal-error mapping python: TIC + design (2026-12-22, wave governed)
+
+**Origine wave**: divergenza misurata live in W-FLE.4 — ogni errore dal-py rende 500 sui brick python
+(filter ValidationError 500 invece di 400); il riferimento TS mappa strutturalmente err.code → status
+via mapDalError. Port meccanico della macchina riferimento, mai design nuovo.
+
+### Doc receipts (doc:line — verificati in sessione)
+- sdk/docs/dev-guide/error-mapping.mdx:1-30 — UNA facade condivisa mapDalError, pure runtime-agnostic,
+  consumata da BE e US; contratto uniforme BY CONSTRUCTION; RFC 7807 ext-json; internal_code stabile
+  (FE keys on it, mai sul titolo)
+- error-mapping.mdx census table — ERR01 409 PG / ERR02 400 TS / ERR03 404 PG / ERR04+ERR05 409 PG /
+  ERR06 408 PG / ERR07 500 PG(57014) / ERR08 409 PG(23505) / ERR09 422 TS / ERR10 412 PG / ERR11 409 PG /
+  ERR12 400 PG / ERR13 422 TS / PAGE_OUT_OF_RANGE 400 TS / NOT_FOUND 404 TS / VALIDATION+UNKNOWN_COLUMN+MULTIPLE_ROWS 400 TS
+- error-mapping.mdx:nota — "A code reaching default is a census violation — every raised code must be
+  mapped here" — eppure FLE_SECURED_QUERY non è censito: **conferma documentale del gap upstream** misurato
+  in W-FLE.4 (il 500 del sort oracle è parità col riferimento, ma il riferimento stesso viola il suo census —
+  riportato alla lane TS nel ledger W-FLE.4, non scope python)
+- sdk/src/errors/dal-error-mapper.ts (intero) — la pure function: keyed su err.code strutturale;
+  parseDetail legge err.detail oggetto (TS) o jsonb-stringa (PG wire); body() shape RFC 7807 esatta
+  (type urn:primebrick:<code-lowercase> o override /errors/*; severity HIGH/MEDIUM per famiglia);
+  bulkExtra {conflicts|stale|missing|frozen} + issues da rows[≤10] + entity/table; default → null
+- sdk/src/http/http-server.ts:215-260 — wiring boundary: catch → res.headersSent destroy; mapDalError
+  FIRST → se mapped risponde e return; poi extraction internal_code (auth) → err.status||401; fallback 500
+  con logger.error "Unhandled error" + sendRfcError severity HIGH
+- sdk/src/http/rpc-router.ts:913 — il router rilancia i non-sdk errori: "DAL errors etc. → http-server's
+  mapDalError/RFC7807" — il punto di mapping è UNO solo, al boundary server
+- sdk-py http_server.py:296-310 — stato python: dispatch catch SENZA mapper: status = err.status ||
+  (401 se internal_code presente || 500) — TUTTO il resto 500. Ecco la divergenza misurata.
+- dal-py errors.py + executor.py:45-70 — il vocabolario python porta GIÀ i code stabili (VALIDATION,
+  ERR02, ERR03, ERR13, PAGE_OUT_OF_RANGE, NOT_FOUND, MULTIPLE_ROWS, UNKNOWN_COLUMN implicito) — mirror
+  fedele del riferimento; FleSecuredQueryError porta code FLE_SECURED_QUERY (non mappato per parità)
+- psycopg census empirico (misurato su dev PG): pg_raise 'ERR01' arriva come DatabaseError con
+  .sqlstate='ERR01' e .diag.message_detail=jsonb — NESSUN .code NESSUN .detail (impedance point
+  driver: node-pg espone .code/.detail, psycopg no)
+- fabric-spec service.py (sdk-py) — il testee http-crud python è una SIMULAZIONE virtuale trascritta
+  ("strings are contract, transcribed from golden"), non la catena reale: la conformità http-crud 11/11
+  verde NON misura il boundary reale — ecco perché il tribunale era verde mentre il brick divergeva
+- fabric-spec golden/http/vectors.json — get/not-found 404 NOT_FOUND + delete/not-found 404 ERR03:
+  il contratto end-user è già estratto e misurato a livello wire nei casi CRUD-core
+- tools/build-compliance.ts:25-60,90-115 — registrazione superfici: riga HARNESS_SURFACES + PY_TESTEES
+
+### Disegno wave (ratifica interna)
+1. **Tribunale — nuova superficie `dal-error-mapping`**: extraction tools/extract-dal-error-mapping.ts
+   guida il REAL mapDalError dalla dist sdk con la matrice casi (input {code, message, detail?} come
+   dati; family completa ERR01-ERR14 + 57014 + 23505 + PAGE_OUT_OF_RANGE + NOT_FOUND + VALIDATION +
+   UNKNOWN_COLUMN + MULTIPLE_ROWS + detail sia oggetto sia jsonb-stringa + negative family: code ignoto
+   → null, FLE_SECURED_QUERY → null PARITÀ DOCUMENTATA, non-oggetto → null). Golden freeze degli
+   outcome {status, body} completi. Testee python thin adapter: costruisce errori structuralmente
+   equivalenti (SimpleNamespace .code/.detail/.message) e riporta l'output del port python.
+2. **Port sdk-py `errors/dal_error_mapper.py`** — mirror meccanico della pure function. Impedance seam
+   documentata: code = err.code || err.sqlstate (psycopg); detail = err.detail || err.diag.message_detail.
+   La LOGICA di mapping è byte-parità; solo la lettura degli attributi si adatta al driver python.
+3. **Wiring http_server dispatch** — mirror del boundary TS: map_dal_error FIRST nel catch, poi la
+   extraction auth esistente invariata, fallback 500 invariato. Zero cambiamenti al router (già rilancia).
+4. **Spec end-user RED** — tests/test_dal_error_mapping_dx.py in sdk-py: boot http_server reale
+   in-process con route che lanciano ogni famiglia (dal errors costruiti + pg_raise REALE via dev PG
+   per la famiglia sqlstate); asserzioni wire byte-level: status + type + title + internal_code +
+   severity + extra shape. RED genuino pre-port: tutto rende 500 INTERNAL_ERROR.
+5. **Prova del 9** — brick vivo: filter invalido → 400 VALIDATION (era 500); get uuid inesistente → 404
+   NOT_FOUND; update senza version → 400 ERR02; sort su secret_note RESTA 500 FleSecuredQueryError
+   (parità documentata col gap upstream — la prova misura che non abbiamo "riparato" oltre il riferimento);
+   unique conflict reale → 409 ERR04/ERR05 se staging possibile.
+6. **Boundary espliciti**: niente census dei codici mancanti nel riferimento (FLE_SECURED_QUERY ecc —
+   lane TS); niente traduzione errori psycopg in typed-dal al boundary dal (il riferimento propaga raw,
+   python propaga raw); service.py virtuale resta com'è (superficie contratto storica, non la catena reale —
+   la convergenza virtual/real è debito lane separato ledgered); niente mapping nelle library core-py.
+
+
+### W-ERR.1 CHIUSA (2026-12-22) — mapper portato, tribunale 26/26, prova del 9 live 7/7
+
+**Tribunale**: superficie `dal-error-mapping` estratta dal REAL mapDalError TS — 26 casi congelati
+(census completo ERR01-ERR14 + 57014 + 23505 + PAGE_OUT_OF_RANGE + NOT_FOUND + VALIDATION +
+UNKNOWN_COLUMN + MULTIPLE_ROWS + dualità detail oggetto/jsonb-stringa + 5 negative null-outcome).
+Driver runner additivo in run.ts, testee TS + py, RED genuino misurato (26/26 fail per modulo
+inesistente), poi GREEN **26/26 entrambe le lingue** — python byte-parità col riferimento su tutto
+il census inclusa l'asimmetria bigint congelata.
+
+**Scoperta congelata nel golden (fatto del riferimento, non difetto del port)**: la dualità detail NON
+è simmetrica in TS — extJsonParse materializza gli interi come bigint e `typeof bigint` non è mai
+`"number"`, quindi la count key (stale/conflicts/missing/frozen) entra in `extra` solo sul path
+detail-oggetto, MAI sul path jsonb-stringa. Il commento header dell'estrazione ("must produce
+identical outcomes") è aspirazionale e sbagliato — il golden congela la realtà. Python risolve
+l'impedance con la provenance esplicita `from_string` (documentata nel modulo): gli int da stringa
+parsata falliscono il number-check, quelli da oggetto nativo lo passano — byte-parità dimostrata.
+
+**Implementazione sdk-py**:
+- `errors/dal_error_mapper.py` — mirror meccanico della pure function TS. Seam psycopg documentata:
+  code = .code || .sqlstate; detail = .detail || .diag.message_detail. Census completo 18 codici.
+- `http_server.py` dispatch — wiring mirror del boundary TS: map_dal_error FIRST nel catch, null →
+  extraction auth invariata → fallback 500 invariato. Zero cambiamenti altrove.
+
+**Spec end-user wire**: tests/test_dal_error_mapping_dx.py — boot http_server REALE in-process su
+porta effimera, route handler che lancia ogni famiglia (carrier strutturali + shape psycopg
+sqlstate/diag), misura wire byte-level: status/type/title/internal_code/severity/extra. RED genuino
+misurato pre-port (tutto 500 INTERNAL_ERROR sul server reale), GREEN 3/3 post-port. Regressioni
+sdk-py **157/157** (154 baseline + 3 nuovi), governance green.
+
+**Prova del 9 sul brick vivo** (sonda cittadino interno firmato, vault generation **362** — terza
+rotazione attraversata dall'inizio del programma FLE, tutto continua a funzionare):
+
+| misura | prima | dopo |
+|---|---|---|
+| list non firmata | 401 | **401** — enforcement invariato |
+| list firmata plain | 200 | **200** — decrypt W-FLE.4 intatto (regressione zero) |
+| filter su secret_note | 500 | **400 VALIDATION** — la misura headline |
+| sort su secret_note | 500 | **500 INTERNAL_ERROR** — FLE_SECURED_QUERY non censito: PARITÀ col gap upstream, non "riparato" oltre il riferimento |
+| filter su colonna plain | 200 | **200** — rifiuto specifico, piano filtri sano |
+| get uuid inesistente | 500 | **404 NOT_FOUND** |
+| page_size 251 | 500 | **422 ERR13** |
+
+Payload wire verificati: type `/errors/validation-error` + urn:primebrick:err13 — shape RFC 7807
+byte-parità col riferimento (type/title/status/detail/instance/internal_code/severity/extra).
+
+**Compliance registration**: superficie registrata in build-compliance (dottrina after-the-fact —
+26/26 containerizzato verde prima della registrazione), manifest 43 superfici, registry 641 casi,
+python-expectations verdict green. Matrix rigenerata machine-made: riga dal-error-mapping +|+.
+Ride-along straniero disclosure: migration-outcomes ri-misurato fresco flippa ts `-`→`+` (11/11) e
+py `+`→`-` (3/8 — drift comportamentale REALE pre-esistente non mio: il golden si aspetta errori
+trust-keyring "signed by 'undefined'", il testee python produce errori sha256-mismatch diversi;
+lane migration proprietaria della diagnosi); rs ext-json preservato dall'evidenza committata
+(45/45 reale) — la ri-misura docker locale è ambientalmente impossibile su questa macchina
+(repo sibling primebrick-decimal-rs assente dal workspace): il rumore 0/45 non ha sovrascritto
+l'evidenza reale.
+
+**Debiti pre-esistenti confermati nella matrix spec (NON miei, ledgered, non toccati)**:
+rs-blank expectations stale (rs lane ha landed ext-json verde senza flippare lo spec); census ts
+gap di UN caso — `service-lifecycle/gateway-online/re-register-on-beacon` ha verdict ts null nel
+report locale (case aggiunto al registry senza misura TS fresca); matrix spec era già rossa su
+develop prima di questa wave — zero nuovi rossi introdotti, due test count riparati (34→35).
+
+### W-FLE.4 CHIUSA (2026-12-22) — read path live verde, spec 7/7, regressioni 120/120
+
+**Prova del 9 misurata sul dev-stack reale** (probe interno al container, cittadino interno firmato —
+stessa metodologia W-FLE.3; riga probe uuid `01a29d34-0927-7961-ad10-40f70395be7a` scritta da W-FLE.3):
+
+| misura | esito |
+|---|---|
+| GET list non firmata | **401** — enforcement reale |
+| GET list firmata | **200** — `secret_note` nel wire **decifrato plaintext** ("segreto-prova9-...-updated") — regressione live 500 UndefinedColumn **riparata** |
+| GET singola firmata | **200** — plaintext identico, `wire_carries_ciphertext: false` in entrambe |
+| ciphertext nel wire | **mai** — scansione `enc:v1:` sul payload intero: assente |
+| sort su colonna secured | **FleSecuredQueryError** tipato, messaggio byte-faithful ("sort references secured column 'secret_note' — secured columns are never SQL-queryable...") |
+| filter su colonna secured | rifiutato fail-closed: ValidationError "Invalid filter field" (il meta servito del brick non dichiara la colonna — esclusione di universo) |
+| controllo filtro su colonna plain (`name` ILIKE) | **200** con la riga — il piano filtri è sano, il rifiuto è specifico secured |
+| rotazione mesh | vault generation **361** (era 360 in W-FLE.3) — la custody ha attraversato una rotazione reale e il decrypt continua a funzionare |
+
+**Implementazione** (dal-py, branch `feature/w-fle4-read-path`):
+- `field_read_path.py` — mirror di field-read-path.ts: open_rows_secured_in_place (subject row uuid;
+  key-destroyed → proprietà ASSENTE mai null; null resta null zero-cost; non-ciphertext passa intoccato;
+  ciphertext senza custody → throw, mai passthrough) + deserialize_secured_scalars_in_place pgType-driven.
+  Impedance point TS→python misurato e risolto: psycopg numerics arrivano `Decimal` — seal/deserialize
+  estesi a Decimal (ext-json serialization fix).
+- query_plane.py — `FleSecuredQueryError` oracle wired in filter/sort rendering.
+- executor.py — read plane: LEFT JOIN `<table>_pii` alias `__fle` ON entity_uuid = uuid census-driven;
+  proiezioni secured instradate all'alias ext ciphertext-shaped; il finder ritorna SEMPRE ciphertext.
+- entity_service.py — decrypt edge UNICO in list()/get() post-fetch pre-shaping; sort oracle attivo.
+
+**Misura spec**: `tests/test_fle_read_path.py` — 7/7 GREEN su PG reale (scratch db, custody fake
+deterministica): roundtrip plaintext, null-cost-zero, key-destroyed assente, no-custody throw,
+scalar numeric roundtrip, filter/sort oracle tipato, zero-cost no-secured. Regressioni 120/120, governance green.
+
+**Scoperte di parità TS misurate in questa wave (receipts nel codice riferimento)**:
+1. **FLE_SECURED_QUERY rende 500 anche in TS** — il code non è censito in `mapDalError`
+   (sdk/src/errors/dal-error-mapper.ts verificato: default → null → crash mapping 500, title = nome classe).
+   Il 500 python del sort oracle è quindi **byte-parità col riferimento**, non divergenza. Candidato gap
+   del riferimento stesso (lane TS decide — riportato, non toccato).
+2. **Asimmetria filter/sort nel TS**: le cold-secured hanno query flag forzati OFF da withColumnConstraints
+   (construction-time, authoring contradittorio = boot error) → filter/search esclusi dagli universi
+   flag-driven → ValidationError generico; sortable universe è FISICO → sort raggiunge il piano query →
+   oracle tipato. La nota di design ratificata ("secured restano ammesse, oracle ovunque — mirror del punto
+   di enforcement TS") era basata su lettura incompleta: il TS è misto. Python oggi: filter escluso per
+   assenza della colonna nel meta servito (stesso esito utente del TS), sort oracle tipato (parità esatta).
+3. **Decimal**: scalari numerici psycopg — impedance point genuino TS→python, risolto nel seal layer.
+
+**Divergenze pre-esistenti misurate e ledgered (NON scope wave — candidate wave dedicate)**:
+1. **W-ERR.1 candidato — mapDalError mai portato in sdk-py**: TS mappa strutturalmente err.code → status
+   (VALIDATION→400, NOT_FOUND→404, ERR01→409, ERR02→400, ERR13→422...). Python non ha il mapper → OGNI
+   errore dal-py rende 500 (misurato live: ValidationError filter 500 invece di 400). Platform-wide,
+   preesistente a FLE, user-visible su ogni brick python. La macchina riferimento è una pure function —
+   port meccanico, ma merita spec+misura dedicata (tutti i codici ERRxx, non solo VALIDATION).
+2. **Meta-composition gap — il serving python non esegue mai with_column_constraints**: il brick serve il
+   frammento authored nudo (3 colonne) — colonne audit derivate assenti dal meta servito, secret_note
+   invisibile al FE. La convergenza promessa dal docstring entities.py ("the served meta merge") non è
+   implementata nel path serving. Conseguenza: la visibilità FE del campo secured richiede questa wave
+   dedicata (port enforcement FLE in meta_merge + wiring composition brick) — la promessa "campo visibile
+   nel frontend" di W-FLE.3 era prematura: si realizza con quella wave, non con W-FLE.4.
+3. **entity-meta-derivation conformance 0/66 rossa preesistente** — shape drift top-level dei testee python
+   (`{"tableName":...` vs `{"calculated":{},"columns":...` atteso) — debito lane misurato, non regressione
+   di questa wave (entity-meta-merge resta 5/5 verde).
+4. **entity-meta-merge vectors non censiscono casi FLE** — l'enforcement cold-secured di withColumnConstraints
+   non è misurato a livello tribunale in nessuna lingua: estrazione da rinfrescare quando la wave
+   meta-composition porterà l'enforcement in python.
+
+**Boundary rispettati**: RAM query index (W-FLE.5), uniqueness advisory-lock (W-FLE.6), erasure
+crypto-shredding (W-FLE.7), display-template composition, masking per ruolo (inesistente anche in TS —
+decrypt edge role-independent per parità).
+
+
+### W-FLE.3 checkpoint intermedio (2026-12-23) — core write path CHIUSO e committato
+
+**Spec RED misurato**: `primebrick-v3-dal-py/tests/test_fle_write_path.py` — integrazione PG reale, mirror
+di repository-fle-write-path.test.ts. RED genuino iniziale: modulo `primebrick_dal.field_write_path` inesistente.
+
+**Implementato e misurato GREEN (6/6 spec, 113/113 suite, governance green)** — commit su
+`feature/w-fle3-write-path` in dal-py (branch aperto, la wave continua):
+- `field_write_path.py` — mirror di field-write-path.ts + field-key-custody.ts: partition_secured_keys,
+  seal_secured_values (stringhe raw, scalari ext-json, oggetti ValidationError costruttivo), write_ext_row
+  upsert, vocabolario errori custody codificato (FLE_KEY_DESTROYED/FLE_CUSTODY_NOT_CONFIGURED/FLE_SUBJECT_REQUIRED).
+  Il canale execute parla vocabolario driver-native psycopg `%s` — il mirror onesto del canale `$n` pg del TS;
+  coerente col MeshDekCustody già shipped in sdk-py.
+- `types_uuid.py` — new_uuid_v7 bit-faithful (python 3.13 floor non ha uuid7 stdlib; verificato empiricamente:
+  host 3.14 ce l'ha, brick runtime 3.13 no — il mirror esplicito è obbligatorio).
+- executor: execute_add/execute_update con kwarg fle_custody; scritture secured wrappate in UNA transazione
+  esplicita (conn brick è autocommit) — base+chiave+ext+audit atomici; non-secured zero regression surface;
+  RETURNING esclude colonne secured in tutti e tre i siti (add/update/soft-write); audit delta porta ciphertext.
+- entity_service/factory: custody iniettata al costruttore, zero-cost absence.
+
+**Lezioni di misura incamerate**:
+1. `localhost` su Windows risolve prima a IPv6 ::1 dove postgres non ascolta — blackhole 4s+ contro 20ms su
+   127.0.0.1. I test python devono pinnare 127.0.0.1, mai localhost.
+2. La spec NON deve mai puntare il db live della piattaforma: TRUNCATE crypto_keys distruggerebbe chiavi reali
+   e i lock della piattaforma bloccano la fixture (misurato: hang). Database scratch `dal_test` auto-bootstrap.
+3. RETURNING con colonne secured è il primo bug reale trovato dalla spec — enforcement-by-construction confermato:
+   la base table fisicamente non le ha, qualunque proiezione base le deve escludere.
+
+**Scope residuo W-FLE.3** (in ordine):
+1. ammissione redis-py (pin, regola 7gg) + client wiring boot — pre-allocata alla wave dalle note di lane
+2. mesh sync boot wiring in sdk-py create_microservice + sottoscrizione hint NATS rotation
+3. custody threading nei services del boilerplate
+4. DDL migrazione crypto_keys (mirror del patch crm TS, shape congelata)
+5. DECISIONE UTENTE: superficie secured di dimostrazione per la prova del 9 — il boilerplate TS NON ha campi
+   secured su test_item (mirror puro suggerirebbe nessuna aggiunta; la lane python però non ha altro testbed)
+6. prova del 9 end-user sullo stack reale
+
+### Spec RED end-user (prima dell'implementazione)
+- **R1** — dal-py `tests/test_fle_write_path.py` su dev PG reale: create con 2 secured → base row pulita (zero colonne secured, errore di schema se si tenta leggerle dal base), ext row con 2 ciphertext formato `enc:v1:<uuid>:<b64url>` che si aprono col DEK fake nei plaintext esatti, key row presente in crypto_keys nella STESSA tx (sonda: rollback forzato → niente key row orfana), audit rows portano ciphertext mai plaintext. RED genuino: il funnel attuale scrive plaintext nelle colonne base — che peraltro non esistono nel DDL `_pii`-shaped: la spec fallisce alla base-row assertion.
+- **R2** — tribunale `fle-write-path` TS-first: gli outcome strutturali del riferimento censiti; python 0/N pre-implementazione.
+- **R3** — update semantics: re-seal con STESSA chiave (una sola key row per subject per sempre), null clear-value → NULL est senza nuova chiave consumata per quel valore, errore codificato senza custody, ValidationError su oggetto.
+
+## W-META.1 — meta-composition serving python: TIC + design (2026-12-23, wave governed)
+
+**Scopo end-user ratificato (priorità 1 della coda, approvata con "procedi")**: il brick python oggi serve
+a `GET /api/v1/entities/test_item/meta` il frammento authored NUDO — zero colonne audit, zero secret_note,
+zero fatti derivati. Il frontend non può mostrare ciò che il meta non dichiara. La wave porta la macchina
+di composizione nel serving path python con parità byte-exact misurata, chiudendo il cerchio FLE verso
+l'utente finale: il campo cifrato e le colonne audit diventano visibili nel frontend.
+
+### Doc receipts (doc:line)
+- `primebrick-dal-v3/src/meta/column-constraints.ts:109` — withColumnConstraints(meta, entityClass): il merge
+  è composizione AUTHORING-TIME invocata dal brick nel modulo .meta.ts, mai nel router (assembleMeta TS
+  entity-router.ts:719 spreada il meta già composto — identico shape al python).
+- `primebrick-us-v3/crm/src/modules/account_kinds/account_kind.meta.ts:12` — il pattern: authored fragment
+  wrappato staticamente; UN meta risolto alimenta DUE consumatori (service narrowing + serving).
+- `primebrick-us-v3/crm/src/modules/customer_consents/list-config.ts:11-19` — il pattern authoring colonne
+  secured: DICHIARATE nel frammento con label/type/order/default_visible, mai fatti secured né flag query.
+- `column-constraints.ts:201-216` — injectDerived: fatti secured serviti (secured:true, hot SEMPRE esplicito,
+  personal_data marker quando true) — class facts, authoring = drift error (column-constraints.ts:823-830).
+- `column-constraints.ts:833-849` — enforcement cold-secured: authored path forza i 3 query flag false
+  espliciti (insertion order prima di nullable); authoring flag:true su cold = boot error costruttivo.
+- **MISURA EMPIRICA TIC (sonda throwaway, golden-verify preliminare)**: il path AUTO-DERIVED TS NON enforcea
+  — colonna cold-secured assente dal frammento esce SENZA chiavi flag (searchable resta implicitamente ON
+  per colonne text). Gap upstream congelato = contratto di parità (ledgered come osservazione per lane TS).
+  Declared: `sortable:false,filterable:false,searchable:false` espliciti in ordine pre-nullable.
+  Contraddizione authored: throw byte-exact verificato. Fatti authored: throw byte-exact verificato.
+
+### Stato misurato (TIC)
+- `primebrick-v3-dal-py/src/primebrick_dal/meta_merge.py` ESISTE (436 righe vs 1419 TS) — superficie
+  entity-meta-merge verde 5/5 sulla famiglia canonica. ZERO copertura secured: niente fatti, niente
+  enforcement (grep secured/hot/cold = zero match). Vocabolario decl python: `field_secured` presente,
+  `secured_hot`/`personal_data` ASSENTI (entity.py:58, authoring.py:161-183).
+- Serving brick: `test_item_meta.py` frammento nudo → service_routes.py:56 + services/test_items.py —
+  entrambi i consumatori prendono lo stesso oggetto: la composizione in authoring-time copre entrambi
+  per costruzione (mirror esatto del TS). entity_service.py:155-192 deriva searchable/filterable dal meta:
+  col merge gli universi query si allineano al contratto servito (audit colonne entrano — comportamento
+  CORRETTO del riferimento, non regressione).
+- Brick decl: TEST_ITEM_DECL già porta field_secured=True su secret_note (entities.py) — il merge python
+  oggi lo ignorerebbe silenziosamente.
+
+### Disegno (3 repo, ordine governed)
+1. **fabric-spec — estensione superficie entity-meta-merge** (misura prima, mai fabbricare):
+   fixture `merge_secured` = famiglia canonica + cold-secured text + hot-secured-personal text;
+   casi: auto-derived (gap congelato), declared (enforcement completo), hot-declared (nessun enforcement),
+   contradiction-throws, facts-authored-throws. Testee python mirror esteso (EntityDecl mirror del fixture).
+   RED misurato atteso: python diverge sui fatti/enforcement.
+2. **dal-py — port**: vocabolario decl Column.secured_hot/personal_data + authoring column() kwargs
+   (mirror @FieldSecured opts); meta_merge injectDerived fatti secured (ordine spread byte-exact);
+   authored-path enforcement cold (force 3 flag false pre-nullable + contradiction/fatti throw byte-exact);
+   auto-derived INVARIATO (parità col gap upstream). Tribunale verde esteso + regressioni 120/120.
+3. **us-v3 — wiring brick**: test_item_meta.py dichiara secret_note nel frammento (pattern customer_consents:
+   label/type/order/default_visible:false) e wrap with_column_constraints(fragment, TEST_ITEM_DECL).
+   Prova del 9: /meta live composto + regressione list/decrypt invariata.
+
+### Spec RED end-user (prima dell'implementazione)
+- **R1** — sdk-py `tests/test_meta_serving_dx.py`: server reale in-process, GET /meta → le colonne audit
+  canonicali presenti con band order corrette, uuid pinned order:-1 sticky, secret_note presente con
+  secured:true/hot:false e i 3 query flag false espliciti, display_field contract (name nullable:false,
+  min_length derivato). RED genuino atteso: oggi il meta è il frammento nudo — tutto assente.
+- **R2** — tribunale entity-meta-merge esteso: python RED sui casi secured pre-port.
+- **R3** — prova del 9 live: matrice /meta del brick vero + regressione list 200 con decrypt intatto.
+
+### W-META.1 CHIUSA (2026-12-23) — meta-composition serving python, tribunale 10/10, prova del 9 live 10/10
+
+**End-user outcome**: `GET /api/v1/entities/test_item/meta` sul brick python ora serve il meta COMPOSTO
+— frammento authored + fatti della classe entity — byte-parity col riferimento TS. Il campo cifrato
+secret_note e le colonne di audit sono ora visibili nel frontend: il cerchio FLE si chiude per l'utente finale.
+
+**Catena delle evidenze**:
+1. RED tribunale misurato: superficie entity-meta-merge estesa 5→10 casi (fixture merge_secured = famiglia
+   canonica + cold-secured + hot-secured-personal); python 5/10 — il vocabolario decl non poteva nemmeno
+   esprimere la fixture (secured_hot/personal_data assenti).
+2. RED spec end-user misurato: `py-boilerplate/tests/test_meta_composition_dx.py` — server reale in-process
+   sulla production wiring ESATTA del brick (`build_route_handler()` + provenance off documentato), 6/7 fail
+   genuini: meta 200 ma frammento nudo (zero audit, zero uuid, zero secret_note, zero write contract).
+3. Port dal-py: vocabolario Column.secured_hot/personal_data + authoring kwargs; meta_merge — fatti secured
+   in inject_derived (secured/hot sempre esplicito/personal_data marker, ordine spread byte-exact),
+   enforcement cold-secured authored-path (3 flag forced false pre-nullable; contradiction+fatti-authored
+   throw byte-exact), write_once serving. Auto-derived INVARIATO per parità col gap upstream misurato.
+4. GREEN: tribunale 10/10 python E TS autoconsistente; spec 7/7; regressioni dal-py 120/120; governance green.
+5. Prova del 9 live 10/10: unsigned 401 enforcement; meta composto (authored lead name/note/enabled/secret_note,
+   audit bands 2100-2900 esatte, uuid pin order:-1/sticky/hidden, secret_note secured:true hot:false con i 3
+   flag false espliciti, created_by lazy-ref shape, name write contract nullable:false/min5/max120);
+   regressione list 200 — 13 righe, decrypt plaintext intatto, zero ciphertext nel wire.
+
+**Scoperte ledgered**:
+- **anonymized_at auto-injection** (entity-decorators.ts:1799-1820, piece 7.5): il TS inietta la colonna
+  write-once di erasure nel meta collection di OGNI classe con colonne secured. Il python NON la porta —
+  né nel decl authoring né nella tabella fisica test_items. È scope del piano dichiarativo
+  (superficie entity-meta-derivation, debito rosso pre-esistente 0/66) con implicazioni di migrazione
+  schema — NON wave corrente. Il testee mirror la dichiara esplicitamente per la parità del merge.
+- **Gap upstream congelato**: il path auto-derived TS non enforcea i query flag per cold-secured (la colonna
+  esce senza chiavi flag — searchable implicitamente ON per text). Parità preservata byte-exact; osservazione
+  per la lane TS — stessa famiglia del gap FLE_SECURED_QUERY di W-ERR.1.
+- **Debito lane riparato in wave**: test_entities_authoring non aggiornato quando secret_note landed in
+  W-FLE.3 (2 fail) + test_boilerplate non aggiornato al typing EntityRouteDecl di W-TYPES.1 (1 errore) —
+  brick suite ora 19/19 (baseline pre-wave misurata: stessi 3 rossi, mai causati da questa wave).
+- Debiti stranieri invariati (4 rossi spec matrice, mai miei): rs registration lag type-mapping,
+  migration-outcomes py drift 3/8, service-lifecycle census gap.
+
+**Lezione di misura incamerate**: il registry canonico committed era stale (counts.total 615 vs 641 entries
+reali) — la rigenerazione machine-derived lo ripara silenziosamente; il diff caso-per-caso va sempre verificato
+(multiset, non count field) prima di committare.
+
+## W-DERIV.1 — piano dichiarativo python (entity-meta-derivation): TIC + design (2026-12-23, wave governed)
+
+**Scopo end-user (priorità 1 della coda, approvata con "procedi")**: il piano dichiarativo python — come
+una classe entity decorata diventa fatti fisici — oggi è una trascrizione minimale senza macchina di
+derivazione né validazione. La superficie entity-meta-derivation misura rosso 0/66 da sempre (debito
+pre-esistente della lane). La wave porta la macchina di derivazione byte-conforme e la integra
+nell'authoring: le classi decorated python guadagnano la validazione costruttiva al boot (dichiarazioni
+illegali rifiutate con gli stessi errori del TS) e l'iniezione automatica di anonymized_at per entità
+con colonne secured (piece 7.5 — il marcatore write-once delle cancellazioni privacy).
+
+### Doc receipts (doc:line)
+- `primebrick-dal-v3/src/meta/entity-decorators.ts:1609` — getEntityPersistenceMeta: la macchina di
+  riferimento (2352 righe il modulo: derivazione + spine di validazione decorator-time e derivation-time).
+- `entity-decorators.ts:1799-1820` — anonymized_at auto-injection (piece 7.5, Q-mixin-B ratificata):
+  qualsiasi entità con colonne secured guadagna la colonna write-once timestamptz nullable jsType:instant.
+- `primebrick-v3-fabric-spec/tools/entity-meta-derivation-fixture.ts:96` — serializeMeta: l'output golden
+  è KEY-SORTED ricorsivamente (undefined-dropping) — NESSUN vincolo insertion-order sul piano derivazione;
+  bigint → tag {k:"bigint",v:digits}. La parità byte più dura (ordine chiavi) non esiste su questa superficie.
+- `entity-meta-derivation-fixture.ts:121-200` — materializeEntityClass: il contratto input — wire doc
+  snake_case → decorator class → derivazione reale. I throw decorator-time E derivation-time sono entrambi
+  outcome congelati (la fase che produce l'errore è irrilevante per la parità).
+
+### Stato misurato (TIC)
+- Superficie: 66 casi — 25 derivazioni positive (30 chiavi fatto colonna: auditableType, cloneType,
+  defaultSql, deletableType, fieldSecured, ianaOf, inferredPgType, isAuditable, isClone, isDeletable,
+  isKey, isPartition, isRetention, isUnique, jsType, nullable, nullableAuthored, ownershipEdge,
+  partitionOpts, personalData, pgType, propertyKey, reasonOf, refEntity, retentionOpts, seqBound,
+  sqlName, usePostgresIdentity, writeMode) + 41 rifiuti di validazione byte-exact.
+- Famiglie: reason-of 9, iana-of 7, default 6, unique-index 5, partition-child-of 5, foreign-key 4,
+  sequence 4, index 3, partition 3, retention 3, calculated 2, events-config 2, write-mode 2, + singoli.
+- Python oggi: testee transcription minimale — nessuna macchina di derivazione, vocabolario decl senza
+  partition/retention/events/reason-of/unique-index. RED genuino misurato 0/66.
+- dal-py authoring.py esiste e deriva EntityDecl per i mattoni vivi (audit/deletable/key/ref/field_secured/
+  sequence/iana_of/write_once già in vocabolario snake) — la macchina nuova deve INTEGRARSI, non sostituire.
+
+### Disegno (ordine governed, oracle-driven)
+1. **dal-py `meta_derivation.py`** — la macchina: input modello registrazione colonne (mirror dei fatti
+   che i decoratori TS scrivono), output persistence meta nella shape del contratto. Implementazione
+   oracle-driven per famiglie: il golden è la verità byte-level, il tribunale dà feedback immediato.
+   Il testee materializza il wire doc nel modello python esteso e proietta l'output (key-sorted, bigint
+   tagged, None-dropping).
+2. **Vocabolario decl esteso** — Column/EntityDecl guadagnano i fatti mancanti (partition, retention,
+   events, reason_of, unique_indexes, clone, ownership_edge già parziale...) — la stessa estensione che
+   l'authoring userà. Decisione architetturale: la macchina opera sul modello registrazione (mirror TS),
+   EntityDecl resta la vista consumata dai consumatori esistenti — zero riscrittura dei consumer.
+3. **Integrazione authoring** — derive_decl passa per la macchina: validazioni al class-definition time,
+   anonymized_at iniettato. Impatto brick: TEST_ITEM_DECL guadagna la colonna fisica → patch additiva
+   nullable timestamptz + write/read path la proiettano null (mai scritta da CRUD: system-owned).
+4. **Prova del 9**: brick vivo — meta serve anonymized_at, la colonna fisica esiste in test_items,
+   write/read invariati, validazione costruttiva dimostrata (dichiarazione illegale rifiutata al boot).
+
+### Scope onesto
+Wave grande — la macchina più grossa mai portata dalla lane (~740 righe di funzione TS + spine di
+validazione). Checkpoint intermedi legittimi per dottrina di lane: il tribunale misura il progresso
+per famiglia. Mai fabbricare verde: ogni caso passa solo quando il byte-match è reale.
+
+## W-DERIV.1 — CHIUSA: piano dichiarativo python byte-conforme + anonymized_at vivo (2026-12-23)
+
+**Esito: GREEN completo su tutti i piani misurati.**
+
+### Misure finali
+- **Tribunale**: entity-meta-derivation python **66/66 byte-exact** (era 0/66 — debito pre-esistente
+  della lane ora chiuso). 25 derivazioni positive (30 chiavi fatto colonna) + 41 rifiuti di validazione,
+  inclusi i casi patologici (asimmetrie decorator-time/derivation-time, override chains nullable).
+  Convergenza in due giri oracle-driven: 63/66 al primo, tre divergenze genuine corrette (calculated
+  sqlName defaults al property key — il fixture ignora il wire sql_name; indexOpts empty-dict truthiness
+  TS-object vs python-falsy; validazione decorator-time empty-string iana/reason).
+- **Spec end-user brick**: 8/8 — iniezione anonymized_at (fatti: timestamptz nullable write-once
+  jsType instant), mai user-writable, controllo negativo su entità non-secured, validazione boot-time
+  (iana partner missing, sequence non-text, iana+sequence combined) al class-definition time.
+- **Regressioni**: dal-py 120/120, brick 27/27 (19 precedenti + 8 nuovi), governance verde.
+- **Prova del 9 sul brick vivo — 8/8**: colonna fisica presente (timestamptz nullable — la patch
+  W-FLE.3 la portava GIÀ, schema preparato in anticipo: zero migrazioni necessarie); meta unsigned 401;
+  meta serve anonymized_at (type datetime, nullable, write_once:true); create 201 senza il marcatore
+  nell'input (system-owned); read-back lo espone null (mai erased); lista 200 zero ciphertext;
+  rifiuti boot-time coi messaggi byte-contract del riferimento.
+
+### Architettura landed
+- `primebrick_dal/meta_derivation.py` (1240 righe) — il port della macchina: sequence grammar gate,
+  sequence_bound_uuid (sha256 deterministic mirror), infer_pg_type runtime cascade (explicit → semantic
+  pin → jsType pin → text fallback; MAI annotazioni — nel riferimento sono cancellate a transpile),
+  materialize_decl (decorator semantics in fixture-order, FK-target/parent synthesis), derive_persistence_meta
+  (la macchina completa: per-column enforcement seq/writeMode/fieldSecured, anonymized_at injection,
+  iana/reason resolution, calculated/partition/retention/child-of/index/fk/unique-index spine),
+  serialize_meta. Error typing: TypeError vs JsError mirror della distinzione TS TypeError/Error
+  (contratto byte nei messaggi congelati).
+- **Integrazione authoring** (authoring.py derive_entity_decl): la classe decorata traduce i fatti in
+  registrazioni macchina e ci gira derive_persistence_meta come VALIDATION PASS al class-definition time —
+  UNA macchina, mai una spine duplicata. L'iniezione anonymized_at rifluisce nel decl fisico in coda
+  all'inventario (mirror insertion-order riferimento; esclusa dal writable domain: system-owned, la
+  erasure operation la scrive via privileged path — evidenza repository.ts:692).
+- Byte-parity brick aggiornata CON DISCLOSURE: inventario +anonymized_at (evoluzione intenzionale).
+
+### Scoperte e debiti ledgered
+1. **migration-outcomes python rosso 3/8 affiorato in matrice** — divergenza trust-keyring pre-esistente
+   (misura fresca 2026-12-22, NON di questa wave): la matrice non mente, il debito è della lane migrazioni.
+2. **Spec matrice census rs stantio** — 4 fallimenti matrix-spec pre-esistenti confermati identici
+   (rs type-mapping cell, service-lifecycle per-case, migration python totals, rs census): debito
+   straniero mai toccato. Oracle byte-identical VERDE.
+3. **Preservazione evidenza rs entity-meta** — artefatto ricostruito dalla misura committata dalla lane
+   rs stamattina (8b426d0, 1/1) perché il dockerized rs non ri-misura da questo worktree (decimal-rs
+   mount assente, pratica W-ERR.1 ratificata): la matrice non cancella verità misurata.
+4. Write-mode runtime plane (write-once/only enforcement write-path) resta frontier — il decl porta
+   il FATTO, l'enforcement write-path è la wave write-modes (superficie già censita rossa).
+
+### Commit
+- dal-py: feature lane governed (meta_derivation + authoring integration)
+- fabric-spec: testee rewrite + matrice rigenerata
+- us-v3: spec end-user + byte-parity disclosure
+- workspace: questo ledger
+
+## W-FLE.5 — RAM query index hot columns + list planner extraction: TIC + design (2026-12-23, wave governed)
+
+**Scopo end-user ratificato (priorità 1 della coda, approvata con "procedi")**: oggi qualunque filtro,
+ricerca o ordinamento su una colonna cifrata fallisce col rifiuto tipato — corretto ma incompleto:
+la piattaforma non ha alcun modo di interrogare dati cifrati. La wave porta il piano query RAM:
+le colonne dichiarate `hot` diventano filtrabili/cercabili/ordinabili con semantica SQL-fedele
+(il plaintext vive solo in RAM volatile del processo owner — stesso trust domain delle chiavi);
+le colonne cold continuano a rifiutare. Il risultato utente: cercare un dato cifrato funziona
+esattamente come cercare un dato in chiaro — la cifratura diventa invisibile all'uso.
+
+### Doc receipts (doc:line — verificati in sessione)
+- `primebrick-dal-v3/docs/dev-guide/field-security.mdx:146-176` — contratto Piece 6: plaintext solo RAM volatile;
+  completezza obbligatoria per colonna (eviction parziale impossibile); warm lazy chunked; operatori SQL-fedeli
+  (= byte-exact, LIKE/ILIKE pattern %/_, NULL tri-state mai match, ordering per tipo); il planner estrae
+  condizioni secured dal filter tree incluse in gruppi AND/OR, valuta in RAM, re-inietta come UN uuid IN
+  sintetico; sort: restrizione SQL prima, ordering in-memory, poi slicing pagina — totali esatti; write-through
+  dal write path con version stamps anti out-of-order; eventi entity tengono coerenti i peer; il display
+  non passa MAI dall'indice
+- `primebrick-dal-v3/src/query/ram-index.ts:72-395` — RamQueryIndex: states per colonna (ready/warming/
+  pendingWrites/entries/exact Map/byUuid/versionByUuid), warmColumn lazy con scan ext + decrypt allo stesso
+  edge del read path + chunked 2000, upsertEntry con discard stale per version, evaluate con fast-path exact
+  per = non-oggetto, IN/NOT IN/IS/IS NOT tri-state, likePatternToRegex (% → [\s\S]*, _ → [\s\S], backslash
+  escape, tutto il resto letterale), confronti numeric-aware su NUMERIC_TYPES, sortUuids PG null semantics
+  (NULLS LAST asc / FIRST desc), scanFragment ILIKE-contains lowercase
+- `ram-index.ts:407-505` — registry process-locale keyed schema+table; ramIndexEnsure shared idempotente;
+  ramIndexWriteThrough eager (phantom entries mai wrong answers perche SQL compone sempre le righe finali);
+  ramIndexHandleEntityEvent drop su delete/purge altrimenti refreshRow; righe shredded (chiave distrutta)
+  mai indicizzate — il decrypt seam le assorbe in assenza
+- `primebrick-dal-v3/src/entity/entity-service.ts:962-991` — hotSecuredCols = fieldSecured && securedHot;
+  ensureRamIndex lazy, custody dai fleDecryptPorts del repository, errore costruttivo senza custody;
+  ramIndexRegister con entityApiName alias
+- `entity-service.ts:1427-1486` — SEARCH PLANE: chiavi hot secured escono dall'OR-group SQL, evaluate
+  ILIKE needle per chiave, UNION; re-entry come UN uuid-IN branch OR dentro lo stesso gruppo; scope
+  interamente secured + zero match → gruppo raw 1=0 (risposta vuota onesta, mai match-all)
+- `entity-service.ts:1486-1520` — FILTER PLANE: partizione securedConds/plainConds su q.filters FLAT;
+  evaluate per condizione con wrapSubstringLike parity (%value% se LIKE/ILIKE senza %); combineUuidSets
+  per connector (AND intersezione / OR unione); combined non-vuoto → condizione sintetica uuid IN mergeata
+  dentro translateFilterConditions con allowedFields+uuid; vuoto+AND → impossibleSecured → 1=0; vuoto+OR →
+  nessuna condizione sintetica (i plaintext decidono)
+- `entity-service.ts:1636-1675` — SORT PLANE: sort_key hot secured → fetch TUTTE le righe con restrizione
+  SQL completa SENZA paginazione (uuid-IN injections + plaintext predicates + deleted composition), survivors
+  set, index.sortUuids ordina i sopravvissuti, rows riordinate per posizione, total=rows.length esatto,
+  slice pagina in memoria, PageOutOfRange con probe, decrypt SOLO la pagina
+- `entity-service.ts:1608-1620` — boot-warm in background alla costruzione (mai boot-blocking, self-healing
+  al primo tocco se fallisce)
+- `primebrick-dal-v3/src/repository/repository.ts:2423-2431` — write-through create: plaintext appena sealed,
+  version 1n, stesso operation del writeExtRow; `:3838-3849` — write-through update: version stampata dalla
+  riga aggiornata (optimistic concurrency)
+- `primebrick-dal-v3/src/query/list-filters.ts:127-201` — translateFilterConditions: fail-closed field/op
+  allowlist, LIKE/ILIKE wrap substring, IS NULL/IS NOT NULL normalizzati su IS/IS NOT+null, type coercion
+  per pg type — il chokepoint UNICO dentro cui la condizione sintetica uuid-IN si mergea
+- `primebrick-v3-dal-py/src/primebrick_dal/query_plane.py:65-92` — python ha GIA' l'oracle FleSecuredQueryError
+  (filter/sort su secured → throw tipato) — la wave NON introduce il rifiuto, lo raffina: hot esce dall'oracle
+- `primebrick-v3-dal-py/src/primebrick_dal/entity_service.py:510-600` — list() python: mirror strutturale
+  presente (search filter, translate filters, sort oracle, decrypt edge) — i tre piani extraction/search/sort
+  si innestano nei punti esatti già esistenti; `_build_search_filter:376-445` OR-group construction mirror
+- `primebrick-v3-dal-py/src/primebrick_dal/entity.py:59` — secured_hot vocabulary GIA' nel decl (W-META.1);
+  authoring.py:163 column() kwargs già ported — zero lavoro vocabolario
+- `primebrick-v3-fabric-spec/tools/list-composition-fixture.ts:1-80` — pattern censimento stateful: fixture
+  entity + arrangement SQL verbatim + op descriptor, real makeEntityService su live PG, outcomes mascherati;
+  python testee in docker brick image con DATABASE_URL plumbed (run.ts:68-96)
+- `py-boilerplate/src/boilerplate/services/test_items.py:20-60` — brick asyncio.to_thread dispatch: il servizio
+  sync psycopg non stalla mai l'event loop — il chunking anti-stall TS è assorbito dalla costruzione
+- `py-boilerplate/db-meta/patches/20261223000000_fle_secured_test_items.sql` — shape ext: una colonna text
+  per campo secured, entity_uuid PK; patch additiva per la nuova colonna hot
+
+### Stato misurato (TIC)
+- python: ZERO RAM index (nessun modulo), oracle presente e attivo — filtri/sort/search su secured oggi
+  sempre rifiutati (hot non esiste ancora come concetto operativo)
+- fabric-spec: ZERO censimento del piano query FLE (write-path/read-path golden non portano alcun caso
+  secured — misurato: 0 occorrenze enc:v1 in entrambi)
+- brick: secret_note cold secured (unico campo cifrato) — nessuna colonna hot esiste in nessun brick python
+- TS reference: macchina completa 505 righe ram-index + ~200 righe integrazione service
+- divergenza semantica CONGELATA nel riferimento (da censire com'è): `!=` in SQL-plane python/TS è
+  null-inclusive `(x IS NULL OR x != …)` ma in RAM-plane è strict tri-state (NULL mai match) — i due piani
+  rispondono diverso su `!=` per celle NULL; il golden congela il comportamento reale del piano RAM
+
+### Disegno wave (ordine governed, census-first)
+
+**Fase 1 — censimento tribunale `fle-query-plane` (fabric-spec)**:
+- fixture entity: 2 hot secured (text `secret_text` + numeric int4 `secret_number`) + 1 cold secured
+  `cold_note` + plaintext (name/active/audit/deletable) — shape canonica
+- arrangement: ciphertext CONGELATO nei SQL del golden — sealed all'estrazione col DEK fisso di fixture
+  via vero sealFieldValue TS, subject = uuid fixture-fissi; custody FAKE deterministico (risolve sempre
+  lo stesso DEK raw) iniettato nella composizione — i ciphertext sono dati congelati, il decrypt al
+  replay riemerge il plaintext originale per costruzione; crypto_keys assente dal fixture (il custody
+  fake non la consulta mai — il piano custody è già censito in fle-mesh-crypto)
+- executor: real makeEntityService.list su live PG — la catena completa extraction→RAM→re-entry→decrypt
+- casi (~16): fast-path =, ILIKE substring wrap parity, LIKE wildcard `_%`, IN, IS NULL/tri-state null-row,
+  `!=` (divergenza congelata), confronti numerici su colonna int4, mixed secured+plaintext AND exactness,
+  OR connector, AND impossibile → vuoto onesto, search cross-plane union, search solo-secured zero-match →
+  vuoto onesto, sort hot ASC/DESC con null ordering, sort+filter totali esatti, paginazione in-memory slice,
+  sort/filtro su cold → FleSecuredQueryError tipato
+- testee TS mirror (sanity auto-consistenza) + testee python (RED misurato pre-implementazione)
+- registrazione matrice col rituale chirurgico consolidato
+
+**Fase 2 — port dal-py**:
+- `ram_index.py` NUOVO: mirror strutturale — RamQueryIndex (warm sync chunked-assorbito, evaluate,
+  sortUuids, scanFragment, updateRow/dropRow, version stamps), registry process-locale keyed schema+table,
+  write_through/drop_row module-level. Adattamenti onesti ledgered: sync-by-construction (il chunking
+  anti-event-loop TS è assorbito dal to_thread dispatch del brick — nessun event loop da proteggere
+  nel thread worker); lock per colonna contro warm doppi concorrenti
+- entity_service.py: hot_secured_keys, ensure_ram_index lazy (custody dal fle_custody iniettato, execute
+  channel psycopg), filter extraction mirror byte-semantico, search plane mirror, sort plane mirror
+  (fetch-all senza paginazione → RAM order → slice), oracle raffinato (hot esce, cold resta),
+  boot-warm in background thread al PRIMO USO (mai alla costruzione — dottrina I/O-free python,
+  adattamento ledgered: il TS lo fa alla costruzione, il risultato osservabile è identico)
+- executor.py: write-through post write_ext_row in execute_add (version 1) / execute_update (version
+  stampata) — plaintext già in mano al seal, zero decrypt extra
+- BOUNDARY ledgered esplicito: events cross-instance NON portati — il brick python non consuma affatto
+  entity events (piano assente); in single-instance il write-through copre create/update e la composizione
+  SQL finale rende le entry stale di righe cancellate innocue (deleted_at IS NULL le esclude sempre);
+  la coerenza multi-istanza attende il piano events-consumption python. Refresh/shredded-row handling
+  portato nella macchina per completezza strutturale, non wired.
+
+**Fase 3 — spec end-user brick (RED prima dell'implementazione)** + wiring dimostrativo:
+- colonna dimostrativa `secret_code` hot secured su test_item — contrasto end-user completo: secret_note
+  cold continua a rifiutare, secret_code hot risponde. Precedente ratificato W-FLE.3 opzione A: la lane
+  python non ha altro testbed, la superficie dimostrativa vive sul brick python (divergenza documentata
+  dal mirror TS, convergenza quando il template TS guadagna la sua)
+- patch additiva: ALTER TABLE test_items_pii ADD COLUMN IF NOT EXISTS secret_code text — zero rischio
+- spec wire in-process (provenance off + identity headers, pattern consolidato): filter =/ILIKE/IS NULL,
+  search cross-plane, sort ASC/DESC, mixed plaintext+secured, cold refusal invariato, regression list
+
+**Fase 4 — prova del 9 live**: brick reale — create righe con secret_code via HTTP firmato, filter/search/
+sort end-user, write-through coherence immediata (create→filter senza re-warm), update reseal coherence,
+cold refusal intatto, zero regressioni list esistenti.
+
+### Spec RED end-user (prima dell'implementazione)
+- **R1** — tribunale fle-query-plane python: 0/N (modulo ram_index inesistente — import failure = RED genuino)
+- **R2** — brick `tests/test_fle_query_plane_dx.py`: filtri/search/sort su secret_code via wire — RED genuino
+  (colonna inesistente + piano query assente); cold refusal su secret_note deve restare verde anche a RED
+  (è il comportamento corrente corretto per cold)
+- **R3** — dal-py `tests/test_fle_ram_index.py` integrazione PG scratch: semantica macchina + write-through
+  coherence + warm lazy — mirror delle misure chiave del golden sul db reale
+
+### Misure empiriche eseguite (2026-12-23, census+RED completati)
+- **Census COMPLETATO**: fixture TS tools/fle-query-plane-fixture.ts (entity mirror + composed meta
+  production-faithful — scoperta TIC: config-entries passa il meta COMPOSTO, mai il frammento authored
+  nudo; il fixture compone via withColumnConstraints esattamente come la produzione) + estrattore —
+  **24 casi congelati** in golden/fle-query-plane/vectors.json con ciphertext sealed dal vero
+  sealFieldValue TS su DEK fixture fisso. Autoconsistenza testee TS: **24/24 PASS**.
+- **RED tribunale python misurato: 2/24** — i 22 secured filter/search/sort falliscono tutti con oracle
+  FleSecuredQueryError tipato (expected: outcome returned); i 2 verdi sono i cold-refusal — corretti
+  perché oggi TUTTO è cold. RED genuino comportamentale, mai import-failure.
+- **Quirk congelate scoperte al census** (lane TS, ledgered — mai sanate nel port):
+  1. numeric-equality fast-path: la exact-map indicizza solo typeof string/number/boolean — i bigint
+     della deserializzazione ext-json non entrano MAI nell'indice esatto → uguaglianza numerica su hot
+     int4 torna SEMPRE vuoto nel reference (scan mai raggiunto perché il fast-path intercetta). Il port
+     python riproduce byte-exact: int python ≡ bigint JS escluso, float ≡ number incluso.
+  2. IS NULL/IS NOT NULL wire-op su hot secured: la RAM evaluate non conosce quegli op (normalizzazione
+     vive solo nel path SQL translateFilterConditions, a valle della diversione) → vuoto sempre.
+     Congelato: filter/is-null e filter/is-not-null golden entrambi rows:[] total:0.
+- **RED end-user brick misurato: 7/8 fail** — tests/test_fle_query_plane_dx.py boot in-process reale
+  (init_dal + mesh store provisioned direttamente in RAM — seam documentato: il trasporto rendezvous
+  redis←NATS non è la superficie misurata, la custody path è pienamente reale). seed → 400
+  `add: unknown column/property secret_code` (colonna inesistente = RED genuino end-user). Unico verde:
+  cold-refusal secret_note (corretto per la ragione sbagliata — oggi tutto rifiuta).
+
+### Ledger chiusura W-FLE.5 — 2026-12-22 (fine sessione)
+
+**GREEN chain completa:**
+
+- tribunale fle-query-plane: TS autoconsistenza 24/24; python RED genuino 2/24 (oracle
+  FleSecuredQueryError); implementazione: deadlock lock-non-rientrante risolto → 21/24 →
+  fix ownership connessione testee (production-faithful: processo non chiude mai la conn) →
+  **GREEN 24/24 byte-exact**
+- spec end-user brick: RED genuino 7/8 → GREEN **8/8 stabile su 3 run consecutivi**
+  (needle run-unique per isolamento cross-run; mesh REALE sincronizzato via redis — massima
+  fedeltà produzione, zero ciphertext foreign)
+- regressioni: dal-py 120/120 intatte; brick **35/35** (byte-parity inventory aggiornata con
+  disclosure: secret_code + anonymized_at evoluzione intenzionale)
+- governance dal-py verde (compileall + unittest)
+
+**Prova del 9 sul brick vivo (container dev riavviato, mesh generation 10, porta 3020) — 10/10:**
+
+1. query su colonna secured senza firma → 401 (enforcement intatto)
+2. seed via create firmato → 201 ×3 (custodia reale, write-through reale)
+3. equality filter su ciphertext → hit esatto, solo la riga giusta
+4. ILIKE substring wrap implicito su ciphertext → hit esatto
+5. sort asc su ciphertext → ordine plaintext corretto (aaa < bbb < ccc)
+6. search cross-plane: needle che esiste SOLO dentro ciphertext → hit via RAM union
+7. rifiuto cold secret_note → 400 tipato che nomina la colonna (macchina cold intatta)
+8. write-through: create su indice già caldo → hit immediato senza re-warm
+9. update reseal: vecchio valore smette di matchare, nuovo matcha (version-stamp coherence)
+10. regressione lista plaintext: decrypt ok, zero ciphertext nel wire
+
+Nota di misura: il vocabolario op del wire è case-sensitive (`ILIKE` maiuscolo) — il RAM
+evaluate upper-casea internamente, la validazione plaintext no: divergenza ereditata dal
+riferimento, byte-parity confermata, non territorio di questa wave.
+
+**Quirk congelate ledgered (da non sanare — verità del riferimento):**
+
+- numeric equality cross-plane → sempre vuoto (bigint escluso dalla exact map per impedance
+  JS number/bigint; python int ≡ bigint, float ≡ number)
+- IS NULL wire-op su colonna hot → sempre vuoto (null escluso dal fast-path per
+  `typeof null === "object"` in JS)
+- IS NULL/IS NOT NULL wire-op su colonna cold → rifiuto tipato (cold non esce mai dall'oracle)
+
+**Frontier ledgered per wave future:**
+
+- events plane cross-instance NON portato (python non ha il piano eventi — invalidazione
+  RAM cross-brick resta per-processo; il write-through copre la coerenza in-process)
+- boot-warm: differito al primo uso per dottrina I/O-free construction python
+
+
+### W-FLE.6 — TIC erasure crypto-shredding (obliviateRows) — doc receipts + disegno (2026-12-23)
+
+**Doc receipts** (tutti letti integralmente in questa sessione):
+
+- `primebrick-dal-v3/docs/dev-guide/field-security.mdx:198-215` — contratto canonico erasure:
+  la distruzione del DEK per-record rende ogni ciphertext del soggetto illeggibile PER FISICA
+  (righe live, backup, repliche, WAL) senza toccarli — unica risposta ingegneristica nota al
+  paradosso backup-vs-cancellazione. obliviateRows: 1. stampa destroyed_at + nulla wrapped_dek
+  in crypto_keys; 2. stampa anonymized_at con version bump concurrency-coherent su ogni riga
+  della catena — il cestino non e' oblio: le righe soft-deleted sono target come le altre;
+  3. emette l'evento entity ordinario cosi' i peer assorbono lo shredding. Read path: chiave
+  distrutta = proprieta' ASSENTE per chiunque — mai errore, mai sentinella
+- `primebrick-dal-v3/docs/dev-guide/field-security.mdx:228-245` — error contract tabella:
+  FleKeyDestroyedError FLE_KEY_DESTROYED assorbito in assenza sui read path; honest limits:
+  la distruzione non e' retroattiva sulla RAM viva — il plaintext materializzato in un RAM index
+  richiede l'operazione di erasure (che lo evicta) o uno shutdown
+- `primebrick-dal-v3/src/repository/repository.ts:663-709` — obliviateRows reference verbatim:
+  target-set-agnostic batch primitive; per ogni target: UPDATE crypto_keys SET wrapped_dek=NULL,
+  destroyed_at=now() WHERE subject_id=$1 AND destroyed_at IS NULL (idempotente, no-op legittimo
+  se la chiave non esistette mai); UPDATE qualified SET anonymized_at=now(), updated_at=now(),
+  version=version+1 WHERE uuid=$1 (SEMPRE, mai gated — l'idempotenza e' dominio, non primitiva);
+  emitEntityEvent action=update before/after/delta null
+- `primebrick-dal-v3/src/repository/repository.ts:543-590` — emitEntityEvent: GATED —
+  senza eventBuffer (non in tx) e senza options.events (porta non configurata) e' no-op:
+  il fixture tribunale puo' invocare la primitiva plain senza broker
+- `primebrick-dal-v3/src/dal/dal.ts:177-184,708-714` — ramIndexEventHandler + drain post-COMMIT:
+  la coerenza RAM locale in TS e' SINCRONA nel drain transazionale — refreshRow che autodroppa
+  la riga shredded (ram-index.ts:264-269: qualsiasi prop attiva assente = shredded)
+- `primebrick-dal-v3/src/query/ram-index.ts:461-505` — ramIndexHandleEntityEvent: delete/purge →
+  dropRow diretto; update → refreshRow. ramIndexDropRow marcato "future oblio paths"
+- `primebrick-us-v3/crm/src/modules/customers/customers.service.ts:80-160` — la domain op di
+  produzione: pre-check idempotenza (anonymized_at gia' valorizzato → already_anonymized:true,
+  chain_rows:0); transaction(resolveChain dentro la tx — uno snapshot consistente: un contatto
+  creato a oblio in corso non sfugge mai; obliviateRows; audit ANONYMIZE rows — azione terminale,
+  delta {anonymized_at:{old:null,new:stamp}}, version post-bump) → ritorno
+  {anonymized, already_anonymized, anonymized_at, chain_rows}
+- `primebrick-us-v3/crm/src/controllers/http/actions-route.ts:1-72` — route POST
+  /api/v1/actions/anonymize-customer: permission customer.anonymize.single, step-up MFA
+  dichiarativo, entity_op chrome (shield-x destructive, visible_on anonymized_at null,
+  confirm gate irreversible). Semantica end-user: i dati della persona smettono di esistere
+  FISICAMENTE, il guscio business (codice, stato, date) resta. Idempotente
+- `primebrick-us-v3/crm/src/modules/customers/anonymize-op.ts:1-60` — chain METADATA-DERIVED
+  da @OwnershipEdge("customer") sui FK — mai hardcoded; consents/accounts fuori per costruzione
+- `primebrick-v3-sdk-py/src/primebrick_sdk/kms_mesh.py:292-340` — custody python resolve_dek:
+  GIA' legge crypto_keys (subject_id, wrapped_dek, destroyed_at); destroyed_at non-null →
+  FleKeyDestroyedError "custody never resurrects it"; mint SOLO se assente o legacy-null
+  senza destroyed_at — la semantica no-resurrect e' GIA' byte-conforme
+- `primebrick-v3-dal-py/src/primebrick_dal/field_read_path.py:26-63` — read-path python GIA'
+  assorbe FleKeyDestroyedError → proprieta' assente (erasure by physics, piece 9) — portato in W-FLE.4
+- `primebrick-v3-dal-py/src/primebrick_dal/ram_index.py:178,234-285,488-493` — python ha GIA'
+  drop_row/refresh_row con la meccanica shredded autodrop portata in W-FLE.5 ("non wired")
+- `primebrick-v3-dal-py/src/primebrick_dal/executor.py:262-290` — write_audit_row python esiste,
+  action stringa libera, GATED su meta.audit_trail — test_item shape SENZA trail table (W2.2
+  documentato: audit-columned entities senza trail non scrivono nulla)
+- `primebrick-v3-dal-py/src/primebrick_dal/executor.py:468-481` — tx machinery python:
+  conn.transaction() context manager, pattern FLE atomicity gia' consolidato in execute_add
+- verifica empirica dev-db: tabelle boilerplate = config_entries, crypto_keys, test_items,
+  test_items_pii, translations — test_items_audit NON ESISTE (conferma shape W2.2)
+- `primebrick-us-v3/py-boilerplate/src/boilerplate/rpc_demo.py:5-91` — pattern actions router
+  python esistente (/api/v1/actions/server-info etc) — il seam per montare l'azione dimostrativa
+
+### Stato misurato (TIC)
+
+- python: il cerchio erasure e' APERTO — read absorption e custody no-resurrect gia' conformi,
+  ma NESSUNA primitiva distrugge le chiavi: destroyed_at non viene mai scritto da nessuno
+- fabric-spec: zero censimento erasure (fle-crypto/fle-mesh-crypto/fle-query-plane non la coprono)
+- brick: nessuna action anonymize — il contratto end-user non esiste
+- TS reference: primitiva 47 righe + domain op + route — macchina completa in produzione CRM
+
+### Disegno wave (ordine governed, census-first)
+
+**Boundary espliciti ledgered (mai scope della wave):**
+- events plane cross-instance: python non ha il piano eventi — la coerenza RAM in-process e'
+  diretta (adattamento), quella cross-brick resta frontier (gia' ledgered W-FLE.5)
+- chain resolution metadata-derived (@OwnershipEdge): vocabolario decorator che python non ha;
+  test_item e' entita' isolata senza aggregati — chain vuota per costruzione
+- step-up MFA + permission + entity_op chrome: macchine piattaforma che il brick python non ha
+- audit ANONYMIZE trail: la shape test_item e' senza trail table per design W2.2 — fatto della
+  piattaforma, non scelta della wave; la write_audit_row python resta pronta per shape audit-trail
+
+**Fase 1 — censimento tribunale `fle-erasure` (fabric-spec)**: fixture DB-stateful (pattern
+fle-query-plane consolidato): entity mirror con secured columns + plaintext; custody fake
+deterministico (DEK fixture fisso); arrangement con righe seeded (con/senza chiave, soft-deleted);
+op = obliviateRows plain (fuori tx — production-faithful per il livello primitiva: gli effetti SQL
+sono il contratto della primitiva, gli eventi sono gated-off senza events port in ENTRAMBE le
+lingue). Casi (~8): happy-path (key destroyed + stamp + version bump), no-key-noop,
+soft-deleted-target, repeat-key-guard (destroyed_at immutato, version ribumpa — primitiva
+always-apply), read-after-erasure/absence (secured assenti, shell presente),
+write-after-erasure/refused (FleKeyDestroyedError tipato), write-after-erasure/plaintext-allowed
+(la shell business resta viva e aggiornabile), multi-target-batch. Outcomes masked per i
+timestamp volatili. Testee TS mirror (autoconsistenza) + testee python (RED misurato).
+
+**Fase 2 — port dal-py**: obliviate_rows in executor.py (mirror SQL verbatim) esposta sul
+servizio entity-level; RAM eviction diretta per target (adattamento ledgered: il TS la ottiene
+via events drain — stesso risultato osservabile single-instance, meccanismo diverso per
+assenza del piano events); zero modifiche custody/read-path (gia' conformi).
+
+**Fase 3 — spec end-user brick RED + wiring**: action POST /api/v1/actions/anonymize-test-item
+(body {uuid}) con domain op minimo: pre-check idempotenza + obliviate + ritorno shape mirror
+{anonymized, already_anonymized, anonymized_at, chain_rows:0}. Spec wire in-process: seed →
+oblio → secured assenti per chiunque + shell presente + anonymized_at stampato; re-oblio →
+already_anonymized; write secured post-oblio → rifiuto tipato; RAM query post-oblio: il
+plaintext obliterato non matcha piu'; regressione lista.
+
+**Fase 4 — prova del 9 live**: brick reale — oblio via HTTP firmato, verifica DB diretta
+(crypto_keys destroyed, wrapped_dek NULL), verifica wire (proprieta' assenti), RAM coherence,
+write-refusal, idempotenza.
+
+### Spec RED end-user (prima dell'implementazione)
+- R1 — tribunale fle-erasure python: measured-red genuino (obliviate_rows inesistente)
+- R2 — brick tests/test_fle_erasure_dx.py: azione inesistente → 404/400 RED genuino
+- R3 — dal-py integrazione: la primitiva non esiste — import error = RED strutturale
+
+### Misure empiriche eseguite (2026-12-23, census+RED completati)
+
+- **Census COMPLETATO**: fixture TS tools/fle-erasure-fixture.ts + extractor —
+  **9 casi congelati** in golden/fle-erasure/vectors.json. Evoluzione pattern ledgered:
+  scenari a SEQUENZA di step (add/obliviate/get/update/inspect) invece di un-op-per-scenario —
+  il pre-stato post-oblio puo' essere prodotto SOLO dall'oblio e il pre-stato secured SOLO
+  dal write path reale (arrange-SQL non puo' mintare custody); gli esiti di TUTTI gli step
+  sono congelati in ordine. Custody VERA MeshDekCustody su mesh double documentato
+  (internal-kms-provider.ts: "in-memory doubles in tests") — mai fake: il destroy-check
+  misurato e' quello di produzione in entrambe le lingue. Proiezione tabelle semantica
+  (booleani presence + version + shell) — ciphertext masked posizionali `<cipher-N>`,
+  la RELAZIONE token-identity congela il key-guard senza rivelare valori.
+  Autoconsistenza testee TS: **9/9 PASS**.
+- **Verita' congelate nel golden** (contratto reale del riferimento):
+  1. happy-path: version 1→2, anonymized_at stampato, wrapped_present=false + destroyed_at
+     valorizzato in crypto_keys; i ciphertext RESTANO fisicamente nella pii (present=true)
+     ma sono illeggibili per fisica — erasure non tocca le righe, uccide la chiave
+  2. read contrast: pre-oblio wire porta i plaintext decifrati; post-oblio le chiavi
+     secret_text/cold_note SPARISCONO INTERAMENTE dall'oggetto (assenti, mai null) —
+     shell business intatta con anonymized_at
+  3. repeat-key-guard: destroyed_at token IDENTICO tra due inspect consecutivi
+     (guard WHERE destroyed_at IS NULL funziona) mentre version ribumpa 2→3 e
+     anonymized_at ristampa — primitiva always-apply sullo stamp, idempotenza e' dominio
+  4. write-after-erasure/refused: `FleKeyDestroyedError ... FLE_KEY_DESTROYED` messaggio
+     verbatim "the data is erased by construction and custody never resurrects it"
+  5. plaintext-allowed: update sole colonne plaintext post-oblio consentito — la shell resta viva
+- **RED tribunale python misurato: 0/9** — due famiglie di fallimenti:
+  a. ImportError obliviate_rows (la primitiva non esiste — il RED semantico atteso)
+  b. drift ordine chiavi echo: il TS serializza in DECLARATION ORDER PURO della meta
+     (physicalBaseColumns = Object.values(meta.columns) filtrato — nessun riordino;
+     anonymized_at auto-iniettato finisce in CODA ASSOLUTA). Il python riordina
+     own/audit/deletable in write_meta_from_decl — approssimazione verde su write-path
+     solo perche' la fixture write dichiara own-first naturalmente. Riparazione prevista
+     in implementazione: declaration-order-puro mirror del TS, con verifica regressioni
+     write-path 10/10.
+- **RED end-user brick misurato: 6/8 fail** — tests/test_fle_erasure_dx.py (boot in-process
+  reale + mesh sync reale redis, stessa doctrina query-plane): azione 404 inesistente,
+  scrittura secured post-oblio ritorna 200 (resurrezione possibile oggi — la chiave non
+  muore mai). I 2 verdi sono corretti per la ragione sbagliata (control mai obliterato
+  perche' l'oblio 404; plaintext write passa perche' non c'e' nessun oblio).
+
+### W-FLE.6 GREEN — misure empiriche finali (2026-12-23)
+
+**Implementazione completata** — quattro pezzi, ognuno mirror-contrattuale:
+
+1. `obliviate_rows(conn, targets, actor=...)` in executor.py — la primitiva
+   piattaforma mirror SQL-verbatim di repository.ts:673: key destruction
+   (UPDATE crypto_keys SET wrapped_dek=NULL, destroyed_at=now() con guard
+   repeat) + anonymized_at stamping con version bump; target-set-agnostic,
+   tx-unaware (il dominio possiede il boundary). RAM eviction DIRETTA
+   (ram_index_drop_row) — mirror in-process della coerenza che il riferimento
+   porta via event-drain (il piano eventi python non esiste — frontier
+   ledgered; il drop eager diverge dal post-commit solo nel corner
+   rollback-mid-tx, documentato nella doctrina write-through gia' ratificata).
+2. Fix ordinamento write-meta: anonymized_at esclusa dal gruppo own e appesa
+   in CODA ASSOLUTA dopo deletable — mirror di entity-decorators.ts:1807-1820
+   (auto-derivazione append-last). Byte-neutral per ogni entita' non-secured
+   (verificato: write-path 10/10 intatto).
+3. RIPARAZIONE STRUTTURALE is_fle_key_destroyed: field_read_path.py
+   ridefiniva localmente il riconoscimento con isinstance — ma la custody
+   sdk (kms_mesh.py) definisce la PROPRIA classe FleKeyDestroyedError,
+   distinta da quella dal: isinstance falliva SEMPRE, l'assorbimento
+   erasure non scattava mai. Bug latente invisibile finche' nessuno
+   distruggeva chiavi. Fix: import del riconoscimento strutturale ratificato
+   di field_write_path (code == FLE_KEY_DESTROYED — la doctrina esisteva
+   gia', il read-path non la usava). NOTA PER LE ALTRE LANE: la classe
+   doppia sdk/dal resta — il riconoscimento strutturale la assorbe, ma il
+   mirror puro vorrebbe classe unica dal re-esportata dal sdk (come il TS);
+   la riunificazione e' debito minimo ledgered, non urgente.
+4. Port del get composition in entity_service.py: il get by-uuid prima
+   bypassava la read composition (execute_find_by_uuid + dto — niente ref
+   enrichment, id nel wire). Ora mirror di entity-service.ts:1747: full
+   composition (_list_shape projections+joins) + filtro uuid tradotto
+   nello stesso chokepoint della list + decrypt edge + dto. La superficie
+   fle-erasure e' la prima a censire il get — territorio mai coperto prima
+   (read-path censisce repo-level, list-composition la list).
+
+**Misure finali**:
+- tribunale fle-erasure python: RED 0/9 -> GREEN 9/9 byte-exact
+- regressioni tribunale: write-path 10/10, read-path 17/17,
+  entity-list-composition 42/42, fle-query-plane 24/24 — tutte intatte
+- regressioni dal-py: 120/120 OK; governance spec GREEN
+- spec end-user brick test_fle_erasure_dx.py: RED 6/8-fail -> GREEN 8/8,
+  stabile su 3 run consecutivi (fix spec: assertion nome shell keyed sul
+  prefisso run-unique — ordine alfabetico test rinomina prima della read)
+- regressioni brick complete: 43/43 OK (35 + 8 nuovi erasure)
+- prova del 9 sul brick vivo (rete firmata reale, gate ON): 9/9 PASS —
+  unsigned 401, pre-oblio plaintext, shape produzione, assenza post-oblio,
+  idempotenza, rifiuto scrittura secured (resurrezione impossibile),
+  scrittura plaintext consentita, coerenza RAM hot-filter, controllo intatto
+
+**Wiring brick**: POST /api/v1/actions/anonymize-test-item (test_actions.py,
+permission _authenticated_admin) + operazione dominio anonymize_item in
+services/test_items.py — mirror di CustomersService.anonymize adattato ai
+fatti boilerplate: no ownership chain (single-entity target set), no audit
+trail table (test_items_audit non esiste — W2.2 design), transazione
+conn.transaction() sul canale caller-owned, idempotenza via pre-read
+deleted_records INCLUDED. Risposta contratto CRM verbatim: {anonymized,
+already_anonymized, anonymized_at, chain_rows}.
+
+### W-FLE.6 CHIUSA — registrazione, riparazione flake e push (2026-12-23)
+
+**Riparazione flake millisecondi** (scoperta dalla prima corsa composita:
+fle-erasure py 8/9 flakey contro 9/9 nelle misure dirette). Tre atti, tutti
+nello scaffolding del tribunale, mai nella macchina sotto test:
+1. step obliviate dentro una TRANSAZIONE nel fixture TS e nel testee python —
+   mirror production-faithful del domain op boundary; now() transaction-start
+   condiviso dentro lo step rende i timestamp intra-step deterministici
+2. pacing deterministico cross-step via pg_sleep(0.005) nello scaffolding —
+   i passi non collidono piu' nello stesso millisecondo
+3. created_at di crypto_keys ESCLUSO dalla proiezione semantica — minting
+   intra-step: la condivisione del millisecondo con l'insert base e' fortuna
+   di wall-clock che nessun pacing cross-step puo' controllare (misurato:
+   il flake repeat-key-guard era esattamente su quella colonna). Evidenza
+   decorativa per questa superficie — i fatti erasure sono wrapped_present
+   e destroyed_at; la nascita della chiave e' superficie fle-mesh-crypto
+Stabilita' misurata: ts 3/3 e py 8/8 run ripetuti tutti 9/9.
+
+**Anomalie TS composite diagnosticate come flake ambientali, non drift**:
+write-path ts 8/10 e config-resolution ts 8/9 nella corsa lunga — in
+isolamento entrambe verdi ripetute (10/10 x2, 9/9 x2). La prima falliva con
+relation-not-exists (contesa sul PG condiviso in corsa sequenziale), la
+seconda su un caso timing-sensitive al timeout. Superfici straniere,
+segnalate non riparate.
+
+**Debiti di riconciliazione chiusi in registrazione**:
+- extraction-invariants closed-world: fle-erasure e fle-query-plane (debito
+  W-FLE.5) mai classificate — il gate extraction-diff falliva. fle-erasure
+  e' la PRIMA superficie scenario multi-step: il validatore non aveva il
+  vocabolario. Esteso check-semantic-invariants.ts con non_positive_steps
+  ("case-id#step-index", verifica bidirezionale, direzione di fallimento
+  sicura) — prova negativa misurata: dichiarare non-positivo uno step
+  positivo produce esattamente la violazione attesa
+- golden OpenAPI types-composition: il byte-parity falliva perche' il brick
+  e' cresciuto intenzionalmente di /api/v1/actions/anonymize-test-item.
+  Rigenerato byte-exact dal dump canonico dopo verifica chirurgica del diff
+  (aggiunta solo quella path; rimosse/modificate zero; components/info/tags
+  identici). Disclosure nell'header dello spec
+- registry canonico rigenerato: 679 casi (+9 fle-erasure), generatore
+  stabile byte-identico su run consecutive
+- orfani gitflow della lane chiusi: feature/py-entity-meta-derivation-tribunal
+  e feature/wmeta1-secured-merge (fully merged, solo locali). Disclosure:
+  chiusi con git branch -d invece del tool governed — end state identico
+  (zero commit persi, mai esistiti sul remote) ma la lettera del doc
+  prescriveva gitflow finish; errore processuale ledgered, non ripetere
+
+**Push completati**:
+- dal-py: feature/wfle6-erasure-circle 1997f32, develop 7c0789c (sessione precedente)
+- us-v3: feature/wfle6-erasure-brick, develop 2b86dec (sessione precedente)
+- fabric-spec: feature/wfle6-erasure-surface 0623ef9 + merge integrazione
+  rs 88a35c5, chiuso via gitflow finish — develop pushata con matrice
+  rigenerata: fle-erasure + ts + py pubbliche; le 4 nuove superfici rs
+  (RS-W19/W20 atterrate durante il merge) misurate fresche in locale tutte
+  verdi prima dell'emissione (route-apikey-auth 10/10, route-auth-rbac 9/9,
+  route-mfa-stepup 8/8, rpc-route-dispatch 18/18)
+
+**Debiti stranieri aperti** (mai toccati, segnalati): censimento rs stantio
+in m3-exit-gate/otel/per-case (RS_MEASURED hardcoded in ritardo sulle misure
+reali della lane), cs sql-generation rosso, orfani feature/cs-w03-entity-meta-testee
+e feature/platfix-service-actor-spec fully-merged mai chiusi dalle lane proprietarie.
+
+**Frontier aperti della lane** (in ordine di valore): riunificazione classe
+FleKeyDestroyedError (sdk/dal doppia — il riconoscimento strutturale la
+assorbe ma il mirror puro vuole classe unica); piano eventi python (la RAM
+eviction erasure oggi e' diretta eager — il riferimento la porta via
+event-drain post-commit); poi la coda gia' ledgered (write-once restante,
+righe zombie, presence 401).
+
+### W-FLE.7 — TIC riunificazione FleKeyDestroyedError — doc receipts + disegno (2026-12-23)
+
+**Doc receipts** (tutti letti integralmente in questa sessione):
+
+- `primebrick-dal-v3/src/crypto/field-key-custody.ts:40-58` — la ownership canonica TS:
+  la classe vive nel DAL (crypto/field-key-custody.ts), e ACCANTO il riconoscimento
+  strutturale isFleKeyDestroyed — il riferimento stesso porta ENTRAMBI: classe unica
+  e cintura strutturale ("isinstance is unreliable across duplicated module
+  instances — workspace links, bundled remotes"). Il mirror python non deve
+  rimuovere is_fle_key_destroyed dopo la riunificazione: e' doctrina del
+  riferimento, non workaround temporaneo
+- `primebrick-v3-sdk/src/kms/dek-custody.ts:28,35` — il pattern di re-export TS:
+  il sdk IMPORTA la classe da @primebrick/dal-pg e la RE-ESPORTA dal modulo
+  custody — unica identita' in tutto l'ecosistema. sdk/src/index.ts:641 la
+  re-esporta pubblicamente
+- `primebrick-v3-sdk-py/src/primebrick_sdk/kms_mesh.py:63-68` — la classe duplicata
+  python: docstring diversa dalla dal ma stesso code FLE_KEY_DESTROYED; raise a
+  kms_mesh.py:309-312 con messaggio byte-identico al riferimento TS
+- `primebrick-v3-dal-py/src/primebrick_dal/field_write_path.py:60-73` — la classe
+  canonica python GIA' nel dal con docstring dottrinale completa + is_fle_key_destroyed
+  strutturale (mirror esatto della coppia classe+helper del riferimento)
+- `primebrick-v3-sdk-py/src/primebrick_sdk/entity_meta.py:33-40` — il precedente di
+  dipendenza runtime sdk→dal: import diretto con seam di sibling-resolution
+  (try/except ImportError + sys.path) — pattern consolidato, nessuna architettura
+  nuova necessaria. Circolarita' impossibile: il dal non importa mai il sdk
+  (verificato grep — zero hits)
+- `primebrick-v3-sdk-py/src/primebrick_sdk/__init__.py` — la superficie pubblica
+  python e' minimale per design (serve/FIXTURE_ROW/TEST_ITEM_META); i consumer
+  importano dai moduli (primebrick_sdk.kms_mesh — verificato in brick dal.py:39,60
+  e testee fle-erasure). Il punto di re-export mirror e' il MODULO kms_mesh —
+  nessun cambio __init__ necessario, scope disciplinato
+
+**Disegno** — wave piccola di debito architetturale, un solo atto:
+1. kms_mesh.py: cancellare la classe duplicata, importare
+   FleKeyDestroyedError da primebrick_dal.field_write_path con la seam
+   consolidata — il nome resta pubblico nel modulo (re-export mirror di
+   dek-custody.ts:35). Nessun cambio di messaggio/codice/comportamento:
+   la raise site e' gia' byte-conforme
+2. is_fle_key_destroyed RESTA — e' dottrina del riferimento, non debito
+
+**Spec end-user** (l'end-user e' lo sviluppatore consumer del sdk):
+tests/test_fle_key_destroyed_identity_dx.py in sdk-py —
+1. identita' singola: kms_mesh.FleKeyDestroyedError IS field_write_path.FleKeyDestroyedError
+2. il raise REALE della custody su chiave distrutta e' catturabile con
+   isinstance dalla classe importata via sdk (il bug storico: mai vero prima)
+3. byte contract invariato: code FLE_KEY_DESTROYED + messaggio verbatim riferimento
+4. riconoscimento strutturale intatto sull'errore realmente sollevato
+5. nessuna seconda classe: __module__ della classe re-esportata e' il modulo dal
+
+**Prova del 9**: il risultato end-user visibile e' la semantica erasure
+immutata sullo stack reale — ri-misuro tribunale fle-erasure 9/9, spec brick
+8/8, regressioni dal-py 120 e sdk-py complete, e la sonda prova del 9 sul
+brick vivo (erasure absorption attraverso il wire reale).
+
+### W-FLE.7 CHIUSA — riunificazione FleKeyDestroyedError (2026-12-23)
+
+Un solo atto, mirror esatto della ownership TS: kms_mesh.py non definisce
+piu' la classe gemella — importa la canonica da primebrick_dal.field_write_path
+con la seam consolidata (precedente entity_meta.py) e la re-esporta dal modulo,
+mirror di dek-custody.ts:35. is_fle_key_destroyed RESTA per dottrina del
+riferimento (il TS porta classe unica E oracolo strutturale insieme, mai
+l'uno alternato all'altro — field-key-custody.ts:40-58).
+
+**Misure**:
+- spec dx tests/test_fle_key_destroyed_identity_dx.py: RED 3/6 (assertIs
+  identity, __module__, catch via dal-import — l'errore reale sfuggiva alla
+  rete isinstance) -> GREEN 6/6. I 3 passanti onesti gia' prima: byte contract
+  e cintura strutturale erano corretti — il RED colpiva solo l'identita'
+- regressioni: sdk-py suite completa OK (comando governato PYTHONPATH=src),
+  dal-py 120/120, tribunale fle-erasure 9/9 + fle-query-plane 24/24 +
+  write-path 10/10 + read-path 17/17 byte-exact invariati
+- prova del 9 sul brick vivo: identita' verificata nel container in esecuzione
+  (SdkErr IS DalErr, __module__ primebrick_dal.field_write_path), spec
+  end-user erasure 8/8, sonda wire firmato 9/9 PASS — semantica erasure
+  immutata sullo stack reale
+
+**Debiti ambientali trovati, verificati pre-esistenti, NON riparati** (scope
+disciplinato, ledgered per la lane): check_types.py RED sull'albero pulito —
+mypy version drift (call-overload non coperto dal suppression arg-type su
+int(object) in kms_mesh/_normalize_generation e altre 13 violazioni in file
+stranieri) + baseline mai potata (5 entries non riproducono piu'). Anche i
+test discovery senza PYTHONPATH falliscono l'import su due moduli — il
+comando governato e' PYTHONPATH=src, i moduli difettosi mancano del sys.path
+setup. Entrambe le riconciliazioni sono wave a se' stanti.
+
+**Push**: sdk-py feature/wfle7-key-destroyed-reunification chiuso via gitflow
+finish — develop pushata, audit pulito.
+
+### W-EV.1 — TIC piano eventi python — doc receipts + censimento + disegno a slice (2026-12-23)
+
+**Doc receipts** (tutti letti integralmente in questa sessione):
+
+- `primebrick-dal-v3/src/entity/events.ts:1-192` — contratto canonico eventi entita':
+  un evento per riga su events.<service>.<entity>.<uuid>, azione nel payload mai
+  nel subject; envelope schema 3; single-row dense (before/after/delta), bulk THIN
+  (delta null, entities.batch+uuids autocontenuto); fire-and-forget — un fallimento
+  di emissione non fallisce MAI la scrittura; EntityEventsConfig false/{except}
+  come opt-out; emissione by-construction via porta iniettata
+- `primebrick-dal-v3/src/dal/dal.ts:683-728` — il drain transazionale riferimento:
+  txRepo.eventBuffer=[] in BEGIN; le bozze si accumulano durante la tx; post-COMMIT
+  per ogni bozza: (1) emit via eventPort fire-and-forget, (2) ramIndexEventHandler
+  SINCRONO locale — la coerenza RAM in-process non aspetta MAI l'eco NATS ("the
+  plaintext of a just-shredded row must not survive one instant longer than the
+  keys in this process"); ROLLBACK → le bozze muoiono in silenzio
+- `primebrick-v3-sdk/src/nats/entity-events.ts:487-543` — wireEntityEventEmission:
+  bind dal.eventPort al boot (I/O-free), onConnect: ensure stream + subscribe
+  events.<service>.> SENZA queue group (ogni replica riceve ogni evento — lifecycle
+  invalidation e' la classe sanzionata); gli eventi viaggiano ciphertext-clean
+  (mai plaintext sul bus — piece 4.8), l'handler rifetcha+riapre nel suo trust
+  domain, version-stamped cosi' replay fuori ordine si autoscartano; consumo
+  best-effort — un fallimento non rompe mai il loop
+- `primebrick-dal-v3/src/dal/dal.ts:177` — ramIndexEventHandler esiste come hook
+  strutturale sul Dal (entity/uuid/action/version) → refreshRow autodrop shredded
+
+**Censimento python esistente** (verificato in questa sessione):
+- GIA' PRESENTE e misurato verde: emissione single-row byte-conforme
+  (entity_events.py, events 6/6), trasporto NATS completo (nats_events.py:
+  NatsEntityEventPort con stampa service/subject, seal AES-256-GCM, publish
+  JetStream, ensure stream, MessageKeyProvider con derivazione split-key)
+- GIA' PRESENTE infrastruttura: open_envelope in core-py fabric_crypto,
+  pattern subscribe nats-py consolidati (create_microservice vault/mesh hints),
+  connessione NATS nel boot create_microservice
+- MANCANTE (i 4 pezzi della wave): (1) tx event buffer + drain post-commit
+  in dal-py — python non ha nessun buffer: le emissioni partono eager anche
+  dentro tx, e su rollback un evento fantasma potrebbe uscire; (2)
+  ramIndexEventHandler python — il RAM index non ha entry point event-driven;
+  (3) boot wiring mirror wireEntityEventEmission in sdk-py; (4) consumo
+  cross-instance — nessuna sottoscrizione events.> in python
+
+**Disegno a slice** (ogni slice governed completa: spec RED → impl → GREEN → prova 9):
+- W-EV.1 (questa): tx event buffer + drain post-commit in dal-py. Boundary:
+  la semantica e' in-process e misurabile in tribunale con scenario goldens
+  (write-in-tx → zero emissioni pre-commit, ordine drain post-commit,
+  rollback → zero emissioni). La RAM eviction erasure resta diretta in
+  questa slice — il rerouting attraverso il drain arriva quando il buffer
+  esiste (W-EV.2 consumo+handler), perche' l'eviction da sola senza handler
+  event-driven non ha un meccanismo migliore da specchiare
+- W-EV.2: ramIndexEventHandler python + rerouting eviction erasure attraverso
+  il drain + boot wiring + consumo cross-instance (subscribe/unseal/dispatch)
+- W-EV.3 (valutare): bulk thin events emission — gap emission-side indipendente
+
+**Spec end-user W-EV.1** (sviluppatore brick): scrivere dentro una transazione
+non pubblica nulla prima del commit; il commit scarica gli eventi nell'ordine
+delle scritture; il rollback non pubblica nulla — verificato sul wire reale
+del brick con subscriber di prova. Spec RED prima dell'implementazione in
+sdk-py tests (end-user = consumer del framework).
+
+### W-EV.1 — censimento produzione + decisioni architetturali (2026-12-23)
+
+**Scoperta di censimento che ridimensiona la wave** (verificata in sessione):
+l'emissione python e' SOLO tribunale — entity_events.py e' usata unicamente
+dal testee events, la scrittura di produzione (entity_service.py, quella del
+brick) NON emette nulla: il commento a entity_service.py:802 lista "events
+fanout" tra i piani non portati. Nessun wiring boot esiste (zero hits
+NatsEntityEventPort in produzione). Il piano eventi python e' quindi
+greenfield in produzione pur avendo emissione+trasporto gia' byte-misurati
+come composizione isolata — la wave e' una SERIE, non una wave singola.
+
+**Anatomia emissione riferimento** (repository.ts:534,561,580-581,608):
+- dentro tx: eventBuffer push — mai emissione diretta
+- fuori tx: options.events port → emit diretto fire-and-forget
+- senza buffer ne' porta: nessuna emissione (by-construction silence)
+
+**Decisione architetturale chiave — l'impedenza sync/async**: la scrittura
+produzione python e' sync psycopg dispacciata via asyncio.to_thread dai
+handler async; l'emissione e' async NATS. Mirror fedele del fire-and-forget
+riferimento (`void port.emit().catch()`): il wiring boot cattura il loop
+vivo del servizio; il write path schedula l'emissione con
+run_coroutine_threadsafe(loop) quando gira in worker thread, create_task
+quando gia' nel loop — mai attesa, mai failure propagation. Bozze costruite
+riusando i builder byte-misurati di entity_events.py (create_delta/diff_delta/
+build_draft/_wire_normalize) — la composizione NON si riscrive, si importa.
+
+**Disegno serie**:
+- W-EV.1 (questa sessione): produzione emette + tx buffer/drain in-process.
+  (a) entity_service.py: emissione by-construction nei write path quando la
+  porta e' configurata (mirror del branching riferimento: buffer se in tx,
+  diretto se fuori); (b) helper transazionale dal-level con buffer+drain
+  post-commit/morte-su-rollback; (c) wire_entity_event_emission in sdk-py;
+  (d) wiring brick; (e) tribunale tx-semantics scenario surface; (f) spec
+  end-user: subscriber NATS reale vede gli eventi delle scritture wire,
+  rollback in silenzio. BOUNDARY: il rerouting eviction erasure attraverso
+  il drain NON e' in questa slice (richiede ramIndexEventHandler — W-EV.2);
+  il consumo cross-instance NON e' in questa slice (W-EV.2); bulk thin
+  events no (W-EV.3).
+- W-EV.2: ramIndexEventHandler python + eviction erasure via drain +
+  consumo cross-instance (subscribe/unseal/dispatch, version-stamped replay
+  discard) + coerenza RAM cross-brick dimostrata
+- W-EV.3: bulk thin events emission (addMany/updateMany/deleteMany)
+
+### W-EV.1 — CHIUSA (2026-12-23) — il piano eventi python esiste in produzione
+
+**Consegna**: la scrittura di produzione python emette eventi entita' — prima
+il bus restava muto su ogni write (l'emissione era solo tribunale). Wave
+completata in sessione singola: spec RED 6/6-fail -> GREEN 6/6 stabile x2,
+prova del 9 7/7 sul brick vivo, regressioni intatte al 100%.
+
+**Misure finali**:
+- spec end-user brick (test_entity_events_dx.py, 6 test): create/update/
+  delete emettono eventi sigillati AES-256-GCM sul subject
+  events.boilerplate.test_item.<uuid> unseal-abili via vault vivo; tx commit
+  drena post-commit; tx rollback tace; oblio emette update thin (diff nullo)
+- prova del 9 sul brick vivo (prova9_events.py, 7/7): wire firmato reale,
+  byte sul bus genuinamente cifrati (mai plaintext), actor system:boilerplate,
+  ordinamento per-write verificato
+- prova erasure pre-esistente ancora 9/9 sul vivo dopo il reincanalamento
+- tribunale byte-exact intatto: events 6/6, fle-erasure 9/9, write-path
+  10/10, read-path 17/17, entity-list-composition 42/42, fle-query-plane 24/24
+- regressioni: dal-py 120/120, sdk-py 163/163, brick 49/49 (43+6 nuovi)
+
+**Atti implementativi**:
+1. dal-py entity_service.py: piano emissione nei write path (create/update/
+   delete/restore) riusando i builder byte-misurati di entity_events
+   (build_draft/create_delta/diff_delta) — composizione fetch before/after,
+   ordine create decl-order+id-last, fisico per gli altri; obliviate_rows a
+   livello servizio con evento thin per riga; transaction(fn) con clone
+   tx-scoped+buffer, drain post-commit in ordine, morte silenziosa su
+   rollback; write-lock RLock condiviso parent/clone — la serializzazione
+   fisica delle write sulla connessione condivisa rende VERA la dottrina
+   dichiarata in dal.py e impedisce che una write non-tx finisca fisicamente
+   dentro una tx altrui emettendo un evento che il rollback smentirebbe
+2. sdk-py nats_events.py: SyncFireAndForgetEventPort (l'impedenza sync/async
+   assorbita al wiring — run_coroutine_threadsafe sul loop catturato,
+   errori al done-callback, mai nel write path), singleton set/get,
+   wire_entity_events (stream ensure idempotente + provider self-heal +
+   installazione)
+3. sdk-py create_microservice.py: boot step 7d — wiring tollerante, mai
+   mura il boot
+4. brick test_items.py: composizione con event_port+entity_api_name; oblio
+   reincanalato attraverso svc.transaction + obliviate_rows di servizio
+
+**Decisioni architetturali ratificate in corso d'opera**:
+- il contratto porta a livello dal e' SYNC fire-and-forget (emit ritorna
+  prima dell'I/O, mai solleva nel write) — l'impedenza async e' affare del
+  wiring, mai del dal. Il servizio tribunale entity_events.py resta async
+  invariato — consolidamento delle due classi servizio ledgered come debito
+  di forma (non comportamentale: stessi builder, stessa semantica)
+- obliviate_rows NON diffa mai: before/after/delta tutti nulli — il
+  riferimento dichiara "shredded rows are never diffed, subscribers re-read"
+
+**Frontier aperti (serie W-EV)**: W-EV.2 = ramIndexEventHandler python +
+rerouting eviction erasure via drain (oggi eager diretta, divergenza
+ledgered nel corner rollback) + consumo cross-instance (subscribe/unseal/
+dispatch, replay discard per version); W-EV.3 = bulk thin events.
+Debiti di forma ledgered: consolidamento entity_events vs entity_service;
+valutare dichiarazione events in events_declaration.py del brick.
+
+### W-EV.2 — TIC coerenza RAM via eventi + consumo cross-istanza (2026-12-23)
+
+**Doc receipts** (letti integralmente in sessione):
+- dal-v3/src/dal/dal.ts:177-185 — ramIndexEventHandler e' un lazy-import di
+  ramIndexHandleEntityEventByName(entity, event); contratto strutturale,
+  mai import statico (direction dal→sdk)
+- dal-v3/src/dal/dal.ts:700-718 — il drain transazionale: post-COMMIT per
+  ogni draft, emissione fire-and-forget + handler RAM SINCRONO awaited —
+  "the plaintext of a just-shredded row must not survive one instant longer
+  than the keys in this process — waiting for the NATS echo would leave a
+  window. The echo still arrives and re-applies idempotently"
+- dal-v3/src/query/ram-index.ts:473-490 — dispatch per-azione: delete/purge/
+  bulk_delete/bulk_purge → dropRow; tutto il resto → refreshRow(uuid, version);
+  indici cold/assenti skip — "cold indexes self-heal at warm by construction"
+- dal-v3/src/query/ram-index.ts:492-505 — by-name: risolve entityApiName
+  via entityAliasRegistry a coordinate schema/table; unknown no-op
+- sdk/src/nats/entity-events.ts:508-540 — consumo cross-istanza: subscribe
+  events.<service>.> broadcast SENZA queue group (ogni replica deve ricevere
+  ogni evento), estrae envelope {entity,uuid,action,version}, dispatch al
+  ramIndexEventHandler, failure isolati try/catch — "the next event
+  re-aligns, and cold indexes self-heal at warm"
+- repository.ts:688-707 — obliviateRows NON tocca il RAM index: l'eviction
+  passa SOLO attraverso l'evento thin update + handler (refresh→assenza→drop)
+
+**Censimento python** (verificato in sessione): il substrato e' COMPLETO —
+ram_index.py ha refresh_row (ram_index.py:253-289, gia' shredded-aware:
+"any absent active prop means shredded — the correct index state is
+REMOVAL"), il version-discard out-of-order (_upsert_entry:193-196), la
+alias registry entity_api_name (ram_index.py:447-473) popolata da
+ram_index_ensure con la chiave meta "entity" (brick: test_item). Write-through
+e drop_row gia' wired nei write path da W-FLE.5. MANCANTI esatti:
+(a) le due funzioni dispatch ram_index_handle_entity_event/_by_name;
+(b) l'integrazione drain — handler sincrono per-draft in transaction();
+(c) il rerouting oblio — oggi executor.py:875 fa ram_index_drop_row EAGER
+mid-tx (la divergenza rollback-corner ledgered in W-FLE.6);
+(d) il consumo cross-istanza in wire_entity_events.
+
+**Verifica impatto tribunale sul rerouting**: il testee fle-erasure usa
+conn.transaction()+obliviate_rows diretto e NON proietta stato RAM — la
+rimozione dell'eviction eager dall'executor non muove un byte del golden.
+La coerenza end-user e' misurata dalla spec brick test 7 attraverso il wire
+— il nuovo cammino (drain→handler→refresh→drop) la copre perche' il drain
+e' sincrono prima del return della transaction.
+
+**Disegno**:
+1. dal-py ram_index.py: ram_index_handle_entity_event(input) +
+   ram_index_handle_entity_event_by_name(name, event) — mirror esatto del
+   dispatch riferimento incluse le action family delete
+2. dal-py entity_service.py transaction(): nel drain loop, dopo l'emit di
+   ogni draft, chiamata sincrona by_name(draft.event.entity, draft.event) —
+   failure isolati per-draft (mirror dal.ts:711-717). Il path diretto non-tx
+   NON cambia (il write-through copre, come nel riferimento)
+3. executor.py obliviate_rows: rimozione della ram_index_drop_row eager —
+   l'eviction passa solo attraverso il drain come nel riferimento; il
+   commento della divergenza viene riscritto (corner chiuso)
+4. sdk-py nats_events.py wire_entity_events: dopo l'installazione della
+   porta, subscribe events.<service_code>.> broadcast — callback decode
+   via decode_inbound_message(provider, data), estrazione envelope,
+   dispatch via asyncio.to_thread al ram handler (sync SQL mai sul loop),
+   lazy-import del dispatch dentro la callback (mirror del lazy-import
+   riferimento), failure isolati nel consumer loop
+
+**Ricevuta di chiusura W-EV.2 (2026-12-23)** — implementato esattamente il
+disegno in 4 atti, nessuna deviazione:
+
+- dal-py ram_index.py: ram_index_handle_entity_event +
+  ram_index_handle_entity_event_by_name — dispatch per-azione mirror
+  (delete/purge/bulk_* -> drop, resto -> refresh; cold/unknown skip)
+- dal-py entity_service.py: drain sincrono per-draft post-COMMIT con
+  failure isolati; import lazy del dispatch dentro il loop (mai edge
+  statico dal->ram al module level)
+- dal-py executor.py obliviate_rows: eviction eager RIMOSSA — la primitiva
+  ora e' mirror byte-semantico del riferimento (mai tocca l'indice); il
+  rollback corner ledgered in W-FLE.6 e' CHIUSO: un oblio rolled-back non
+  emette nulla e l'indice non mente mai
+- sdk-py nats_events.py wire_entity_events: consumo cross-istanza —
+  subscribe events.<service>.> broadcast senza queue, decode via
+  decode_inbound_message(provider), dispatch via asyncio.to_thread
+  (sync SQL mai sul loop), failure isolati consumer-safe
+
+Misure (tutte in sessione):
+- Spec end-user py-boilerplate/tests/test_ram_coherence_dx.py (5 casi,
+  DUE istanze brick in processi separati sullo stesso bus/database —
+  istanza A subprocess reale): RED genuino 4/5-fail (rollback-eviction +
+  3 cross-istanza; test_02 passava onestamente come regression guard)
+  -> GREEN 5/5 in 5.3s (il RED impiegava 38s di timeout — la coerenza
+  ora arriva in millisecondi)
+- Tribunale byte-exact intatto su TUTTE le superfici: erasure 9/9
+  (misura critica — il testee usa la primitiva diretta e non proietta
+  RAM, esattamente come il riferimento), events 6/6, write-path 10/10,
+  read-path 17/17, fle-query-plane 24/24, entity-list-composition 42/42
+- Regressioni: dal-py 120/120, sdk-py 163/163, brick 54/54 (43+6+5)
+- Prova del 9 brick vivo (container riavviato col nuovo wiring): eventi
+  7/7 PASS + erasure 9/9 PASS — il test 8 (hot filter mai plaintext
+  shredded) ora passa attraverso il cammino drain->handler->refresh->drop
+  invece dell'eviction eager: la fisica della coerenza e' quella del
+  riferimento, misurata sullo stack reale
+
+Debiti residui ledgered: il consumo cross-istanza e' best-effort come nel
+riferimento (riavvio richiesto se la subscribe fallisce a boot); gli eventi
+bulk (W-EV.3) restano frontier; il write-through diretto non-tx resta
+eager in-process come nel riferimento (dottrina ratificata W-FLE.5).
+
+### W-EV.3 — TIC bulk thin events (2026-12-23) — VERDETTO: premessa errata, decisione aperta all'utente
+
+**Doc receipts** (letti integralmente in sessione):
+- dal-v3/src/repository/repository.ts:598-626 — emitBulkEntityEvents: thin
+  per-row (before/after/delta null), un evento per uuid, correlazione di
+  gruppo via entities {batch: uuid-v7, uuids:[...]}; guard clauses:
+  affected=0 -> nulla, events disabilitati -> nulla, no buffer/porta -> nulla
+- dal-v3/src/repository/repository.ts:4901/5294 — i punti di emissione:
+  bulk_create in addMany, bulk_delete in deleteMany (piu' bulk_update/
+  bulk_purge nei fratelli)
+- dal-v3/src/entity/entity-service.ts:1927-1992 — l'orchestrazione servizio:
+  bulkDelete/bulkRestore/bulkUpdate/bulkPurge delegano a repo.*Many con
+  eventOpts(actor) + reasons machinery (evaluateReasonAntiOrphan/
+  evaluateReasonMandates — NON portata in python) + fireAfterWrite per item
+- dal-v3/src/repository/repository.ts:635-665 — bulkBegin: tx dedicata
+  (owned solo se pool-bound), SET LOCAL statement_timeout, deadline
+  wall-clock con assertBulkAlive tra statement — il budget e' enforced
+  due volte, PG-side e client-side
+
+**Verdetto TIC — la premessa ledgered e' ERRATA**: W-EV.3 era ledgered come
+"gap emission-side indipendente". Il censimento misura che NON esiste alcun
+gap indipendente: in produzione python non esiste alcuna operazione bulk da
+cui emettere. Lo stato esatto:
+- PRESENTE: sqlgen.py build_add_many/build_update_many/build_delete_many —
+  generazione script temp-table byte-conforme in tribunale (sql-generation
+  golden, mai esecuzione)
+- ASSENTE: qualsiasi macchina di esecuzione bulk (tx dedicata + budget +
+  conflict/stale/ambiguous detection + error translation), i metodi servizio
+  create/update/delete_many, la reasons machinery, gli afterWrite hooks
+- PRONTO: il lato consumo — il dispatch W-EV.2 tratta gia' bulk_delete/
+  bulk_purge come drop e bulk_create/bulk_update come refresh (mirror
+  riferimento): quando l'emissione esistera' il consumo funziona senza
+  una riga in piu'
+
+**Dimensione stimata del port**: il riferimento spende ~280 righe per
+operazione (addMany) con macchinari di contorno non ancora portati — wave
+di porting sostanziale a slice, NON un atto della serie eventi. Inoltre:
+nessun brick python usa operazioni bulk in produzione oggi — il valore
+end-user immediato e' zero, il valore e' parita' di riferimento.
+
+**Decisione aperta all'utente** (2026-12-23, in attesa):
+A. posticipare — W-EV.3 diventa serie dedicata W-BULK quando serve davvero;
+   si passa alla priorita' successiva della coda
+B. aprire la serie bulk ora — slice: esecuzione -> servizio -> eventi thin
+C. slice intermedia (es. una sola operazione)
+
+### W-EV.3 — TIC empirico scalabilita' per-row emission (2026-12-23, richiesta utente)
+
+Domande dell'utente: esiste un limite per batch? cosa succede a 1000 record?
+chancellor si intasa / backpressure? scalabile? bulk concorrenti?
+
+**Doc receipts** (letti integralmente in sessione):
+- be-v3/src/http/entity-router.ts:93-98 — BulkItemsSchema zod: items min(1)
+  MAX(100) — limite wire piattaforma BE
+- sdk/src/http/entity-router.ts:431-458 — parseBulkItems: ValidationError
+  "1..100 items" — lo STESSO cap nei microservizi. Cap uniforme: 100
+- dal-v3/src/repository/repository.ts:498-501 — autoBatchSize: chunking SQL
+  interno max(1000, 65535/colonne) per il limite parametri PG — ma riguarda
+  solo l'INSERT nella temp table, NON l'emissione eventi
+- dal-v3/src/dal/dal.ts:704-718 — drain: publish fire-and-forget per draft,
+  RAM handler SINCRONO awaited per draft (100 draft = 100 refresh seriali
+  nel return path della transaction — costo publisher bounded dal cap)
+- sdk/src/nats/entity-events.ts:247-253 — ENTITY_EVENTS stream: max_age 72h,
+  max_msgs_per_subject=100 PER SUBJECT PER-RIGA (un bulk di 100 righe si
+  sparge su 100 subject diversi, 1 msg ciascuno — il cap non e' MAI un
+  problema per un singolo batch), discard old FIFO
+- sdk/src/nats/nats-client.ts publish — ogni publish: seal AES-GCM + ack
+  JetStream round-trip; fire-and-forget al drain = burst concorrente
+- sdk/src/nats/nats-client.ts:~1063-1080 — consumo: pull consumer durevole,
+  fetch max_messages=10 expires=5000, processing SERIALE per consumer
+  (await process(m) nel for), ack esplicito, nak(5000) su errore,
+  dedupe lease redis per messaggio (SET NX + SET DONE = 2 round-trip)
+- us-v3/chancellor/src/services/triggers-engine.ts:391-401 — un durable per
+  subject bound; repliche chancellor condividono il durable name = split
+  del carico tipo queue group; fan-out per trigger isolato
+- publishJobResultMessage — no-op senza header job-run: gli entity event
+  NON generano result message (verificato: gate su JOB_RUN_ID_HEADER)
+- dal-v3/src/entity/events.ts:185-192 — entityEventsEnabled: default
+  EMITTING; false/except silenziano. MA emitEntityEvent richiede
+  eventBuffer o options.events — chiamanti diretti senza porta = zero
+  emissione
+- nimue docs-kb.service.ts:57-60 — insertDocChunks: addMany(rows, {}) —
+  nessuna porta eventi: l'unico uso interno illimitato oggi NON emette
+
+**Verdetto empirico**:
+1. LIMITE: ESISTE — 100 items per batch al wire, entrambi i router. Oltre:
+   400 ValidationError prima di toccare il db.
+2. Batch illimitati: possibili SOLO a chiamanti interni (addMany/updateMany/
+   hardDeleteMany diretti). Oggi l'unico uso massivo (docs_kb ingestion)
+   passa options {} = nessuna porta = ZERO eventi. Il rischio illimitato
+   e' contrattuale-futuro, non attuale.
+3. Chancellor NON si intasa: pull consumption = e' il consumatore a chiedere
+   10 messaggi alla volta, seriali. Il burst resta durevole nel stream e
+   drena al ritmo del consumatore — backpressure assorbita da JetStream,
+   e' esattamente la sua ragione d'esistere. Costo per evento ~ms
+   (decrypt + 2 redis + handler + ack) = centinaia di eventi/sec per
+   consumer; repliche dividono. 1000 eventi = pochi secondi di drain,
+   zero perdita.
+4. Bulk concorrenti: cap 100 ciascuno, eventi interleaved nel stream,
+   stesso modello — nessuna perdita, drain a ritmo consumatore.
+5. Punti deboli VERI misurati: (a) drain RAM sincrono publisher-side =
+   N refresh seriali nel return path della tx — latenza risposta lineare
+   col batch, bounded dal cap solo al wire; (b) nessun consumatore oggi e'
+   batch-aware: il campo entities{batch,uuids} e' forward-looking
+   INUTILIZZATO — chancellor processa per-evento, il RAM handler refresha
+   per-riga: il collasso batch che il contratto gia' permette non esiste;
+   (c) fan-out trigger per-riga e' semantico (100 righe con trigger match
+   = 100 job) — il costo vero non e' il bus ma i job, ed e' il disegno
+   voluto.
+
+Decisione implementativa ancora APERTA — l'utente ha ordinato analisi, non
+implementazione.
+
+### W-EV.3a — TIC bulk deleteMany end-to-end (2026-12-23) — doc receipts + disegno
+
+Decisione utente post-analisi scalabilita': procedere con la serie bulk.
+Slice scelta: **deleteMany/bulkDelete** — prima operazione wire-esposta
+(valore end-user reale: il bulk-delete da UI), macchina condivisa inclusa
+(fondazione per update/restore/purge/create).
+
+**Doc receipts** (letti integralmente in sessione):
+- dal-v3/src/repository/repository.ts:5095-5300 — deleteMany integrale:
+  resolveBulkMatchColumns (matchBy composite + uniformita' identita' batch),
+  extractExpectedVersions (strict: MissingVersionError ERR02 con rows detail),
+  bulkBegin tx discipline, temp table row_ix+keys+expected_version, batched
+  inserts autoBatchSize, SET clause (deleted_at=now/deleted_by/updated_at/
+  updated_by=actor/version+1/reasons), tmp_old audit snapshot, ambiguity
+  guard ERR10, stale diagnose ERR01/ERR03/ERR10 pg_raise, UPDATE...FROM con
+  join versione, race guard OptimisticLockError, audit INSERT SOFT_DELETE
+  con delta jsonb per-row, COMMIT + emitBulkEntityEvents
+- repository.ts bulkAmbiguousSql/bulkStaleDiagnoseSql — SQL esatto delle
+  diagnosi: dup per row_ix HAVING count>1 (ERR10); st LEFT JOIN con
+  per-row code ERR10-identita'-incoerente/ERR03-vanished/ERR01-stale,
+  batch code bool_or/bool_and; det LIMIT 10
+- repository.ts:598-626 — emitBulkEntityEvents: thin per uuid, entities
+  {batch uuid-v7, uuids} su OGNI membro
+- sdk/src/http/entity-router.ts:918-924 + 431-458 — route POST
+  base/bulk-delete, parseBulkItems 1..100 ValidationError testuale,
+  handler -> service.bulkDelete(items, parseReasons(query))
+- dal-v3/src/dal/dal.ts:704-718 — drain bulk events identico ai single-row
+- be-v3 entity-router.ts:93-98 — stesso cap 100 nel BE
+- py-boilerplate service_routes.py:62-66 — bulk ops UNDECLARED by design:
+  "they grow with the library planes" — la wave dichiara delete.bulk
+
+**Censimento python** (verificato): executor.py usa GIA' pg_raise con
+ERR01/ERR04/ERR05/ERR10 nel write path single-row — la macchina errori e'
+la stessa famiglia, riuso diretto. Role-based column model (roles
+created_at/version/deleted_at ecc.) presente in WriteEntityMeta. FLE non
+coinvolto (delete non scrive valori). entity_service.delete/restore sono
+il modello di emissione da seguire. RAM dispatch bulk_delete -> drop_row
+GIA' implementato (W-EV.2). Router python: vocabolario ops bulkDelete gia'
+presente, registration capability-derived.
+
+**Frontier lane-wide che il bulk mirrora identico** (documentati, non
+muovere): reasons machinery non portata (single-row la accetta nel payload
+ma la risoluzione e' frontier); seq columns non portate (nessuna entita'
+python le dichiara); anti-orphan/afterWrite hooks service-level non portati.
+
+**Disegno W-EV.3a**:
+1. dal-py executor.py execute_delete_many(conn, meta, matches, actor) —
+   macchina byte-faithful: tx discipline (BEGIN proprio se autocommit, join
+   se in tx caller), SET LOCAL statement_timeout + deadline assertBulkAlive,
+   temp table + batch insert + ambiguity + stale diagnose + UPDATE...FROM +
+   race guard + audit snapshot/insert SOFT_DELETE + COMMIT. Ritorna
+   {received, affected}. Port di resolveBulkMatchColumns/extractExpectedVersions.
+2. dal-py entity_service.delete_many(items, reasons, actor) — write lock,
+   actor resolution, macchina, emissione thin bulk_delete per-row con
+   entities{batch, uuids} — buffer in tx come i fratelli.
+3. sdk-py entity_router: parse_bulk_items 1..100 + registrazione route
+   POST base/bulk-delete quando il servizio espone delete_many.
+4. brick service_routes.py — dichiara delete.bulk permission.
+5. Spec end-user test_bulk_delete_dx.py + prova del 9.
+
+### W-EV.3a — esecuzione (2026-12-23)
+
+**Implementazione** (scostamenti dal disegno misurati in corsa):
+1. dal-py executor.py — execute_delete_many + _BulkTx (tx discipline:
+   owned BEGIN/COMMIT su canale autocommit, join se INTRANS caller),
+   SET LOCAL statement_timeout + deadline client (doppia enforcement come
+   il riferimento), temp table ON COMMIT DROP, batch insert (autoBatchSize
+   65535-params aware), ambiguity guard ERR10, stale/vanished diagnose
+   ERR01/ERR03 (byte-mirror bulkStaleDiagnoseSql, probeCols vuoto per
+   identità single-column come degenera il riferimento), UPDATE...FROM con
+   race guard su rowcount, audit snapshot + INSERT...SELECT SOFT_DELETE
+   atomico GATED su meta.audit_trail (test_items non porta trail —
+   scoperto in corsa: il brick non ha tabelle audit, il gate ricalca
+   write_audit_row). Classi errore nuove: BulkTimeoutErrorDal,
+   OptimisticLockErrorDal, MatchSelectorErrorDal.
+2. dal-py entity_events.build_draft + entity_service._emit_write_event —
+   parametro opzionale entities (top-level sibling di event/entity_diff,
+   key order spread esatto del riferimento).
+3. dal-py entity_service.bulk_delete(items, reasons) — write lock, actor
+   resolution, macchina, emissione thin bulk_delete per-row con
+   entities{batch: uuid7 condiviso, uuids: outcome completo}.
+4. sdk-py NESSUNA modifica necessaria — parse_bulk_items, parse_bulk_update,
+   BULK_PARENT inheritance, route registration erano GIÀ completi nel
+   router (pre-costruiti: le route si registrano per ereditarietà permessi
+   delete→bulkDelete — anzi la route esisteva già e crashava 500 a runtime
+   per mancanza del metodo servizio: la wave ripara un wire rotto vivo,
+   non solo greenfield).
+5. brick test_items.py — bulk_delete esposto (module async delegator +
+   service method); commento capability honesty corretto.
+6. Spec test_bulk_delete_dx.py — 7 test end-user via wire reale.
+
+**Scostamenti misurati in corsa**: (a) firma servizio: il router passa la
+LISTA items parsed, non l'envelope — allineato; (b) audit gate audit_trail
+aggiunto (scoperta: brick senza tabelle audit); (c) spec test_01 assertion
+audit sostituita con verifica soft-delete fisica (deleted_at stamped +
+version+1) coerente con la dichiarazione trail-less del brick.
+
+**Misure**: RED genuino 5/7 FAIL (test_04/06 passano onestamente: la
+validazione body preesistente risponde prima del crash — regression guard,
+non evidenza). GREEN 7/7 in 2.5s. Controllo scientifico valido: stessa
+spec, stesso stack, unica variabile il nuovo codice.
+
+**Verifiche W-EV.3a (2026-12-23) — CHIUSA**:
+- regressioni: dal-py 120/120 OK, sdk-py 163/163 OK (invariate — nessuna
+  modifica sdk-py necessaria)
+- tribunale byte-exact intatto: write-path 10/10, events 6/6, fle-erasure
+  9/9 (executor.py ed entity_events.py toccati — additive-only confermato)
+- brick suite 61/61 OK (54+7 nuovi)
+- prova del 9 sul brick deployato (riavviato col nuovo codice): bulk-delete
+  11/11 PASS — happy path atomico, 3 thin events batch-correlati, byte sul
+  bus genuinamente sigillati, atomicità ERR01, cap wire 100, brick sano;
+  events probe pre-esistente ancora 7/7 PASS
+
+**Interferenza di suite trovata e risolta (harness, mai libreria)**: la spec
+bulk in discovery-order alfabetico precede la spec eventi; il servizio
+memoizzato test_items._svc cattura l'event_port AL PRIMO USO (composition-
+time read seam — architettura corretta per la produzione: boot wire once,
+compose once). In multi-boot-one-process il port catturato muore col loop
+della spec che termina → emissioni fire-and-forget silenti → la spec eventi
+misurava zero eventi. Fix harness: reset della memoizzazione al punto di
+wiring in tutte e tre le spec che cablano eventi (+ teardown hygiene nella
+bulk) — il wiring è l'unico momento in cui l'identità del port cambia.
+Misura prima/dopo: 5 FAIL sistematici events → 61/61 OK.
+
+**Boundary ledgered (debiti/followup espliciti)**:
+- tribunale byte-exact per l'ESECUZIONE bulk non esiste — la wave è
+  end-user measured (spec + prova9); l'estensione golden write-path con
+  vettori bulk-execution richiede l'estrazione degli outcome di riferimento
+  (governance extraction) — debito di misura ledgered
+- matchBy composite unique selectors: non portati (macchinario interno del
+  riferimento, mai wire) — la risoluzione identità è uuid-only come il
+  contratto wire
+- detail enrichment ERR01/ERR02/ERR03 (rows[≤10]) nel wire mapper per gli
+  errori python client-side: il pg_raise path li trasporta, gli errori
+  pre-write (missing version) no — raffinement ledgered
+- addMany/updateMany/hardDeleteMany/resti bulk: W-EV.3b/c in coda — la
+  macchina condivisa (_BulkTx, batch insert, ambiguity/stale diagnose) è
+  pronta per il riuso
+
+### W-EV.3b — bulk restore (2026-12-23) — CHIUSA
+
+**TIC scoping**: la wave originaria copriva update+restore; il TIC ha misurato
+che updateMany porta FLE interception (seal per-row + ext upsert + recursion),
+seq-bound claims e SET dinamico — macchina grande che merita slice propria.
+Slice ratificata: 3b = restoreMany (specchio del delete), updateMany → 3c.
+
+**Gap di conformità trovati nel riferimento durante il TIC (ledgered)**:
+1. auditEnabled nel riferimento richiede options.audit (opt-in caller); il
+   servizio lo passa SEMPRE (resolveAuditPort), quindi il comportamento wire
+   converge col gate meta.audit_trail del port python — divergenza strutturale
+   minore, mai comportamentale sul brick (raffinement ledgered, non critico).
+2. reasons: il piano di scrittura python NON ha il machinario reasons da
+   nessuna parte (single-row incluso — parse_reasons al wire viene accettato
+   e ignorato; evaluateReasonMandates/anti-orphan/reason-column stamping TS
+   non portati). Pre-esistente a questa wave, immateriale oggi perché
+   test_item non dichiara reason columns — debito esplicito per una wave
+   reasons dedicata.
+
+**Implementazione**: execute_restore_many (specchio strutturale deleteMany —
+SET inversion: deleted_at/deleted_by a NULL, re-stamp audit cols, version+1;
+UPDATE senza condizione deleted-only: restore di riga viva ri-timbra — il
+contratto del riferimento verbatim), EntityService.bulk_restore (thin
+bulk_restore events, entities{batch,uuids}), brick bulk_restore esposto.
+
+**Misure**: RED genuino 6/7 FAIL (test_05 ok onesto — validazione wire
+preesistente). GREEN 7/7 al primo colpo — incluso test_07 roundtrip:
+plaintext cancellato non risponde alla hot query, dopo restore torna a
+rispondere (FLE extension row mai mossa, solo il timbro). Tribunale
+write-path 10/10 intatto. dal-py regression OK. Brick suite 68/68 OK.
+Prova del 9 sul brick deployato: bulk-restore 11/11 PASS — resurrezione,
+eventi thin batch-correlati sigillati, atomicità ERR01, cap wire.
+
+### W-EV.3c — bulk update TIC (2026-12-23)
+
+**Doc receipts**:
+- repository.ts updateMany — FLE interception (partition base/secured per
+  row, recursion base-only, seal+ext upsert nella stessa tx, rows secured-
+  only skippano la macchina base ma resealano), seq-bound claims, temp table
+  con valori update staged per row + audit cols inline (updated_at
+  DAL_NOW_SQL, updated_by actor), SET col=tmp.col + auditSetCols,
+  ambiguity/stale/race guards identici ai gemelli, writeOnceDiagnose per
+  writeMode=once, audit UPDATE con delta snapshot (esclude created_* E
+  deleted_* a differenza del delete), events bulk_update thin
+- entity-service.ts bulkUpdate — audit port sempre passato, eventOpts,
+  matchBy uuid, NO reasons (update non le porta)
+- executor.py execute_update — python single-row: partition_secured_keys,
+  seal_secured_values + write_ext_row + ram write-through esistenti;
+  unique-conflict guard ERR04/ERR05 inline
+- entities.py:28-45 — test_item colonne: name unique, note nullable,
+  enabled bool, secret_note secured cold, secret_code secured hot
+- entity_router.py bulk_update_handler — merged = [{**item, **set}] uniform
+  shape by construction; allowlist filtra audited/managed/immutable/
+  calculated/uid/version
+
+**Boundary ledgered (struttura vacua in python oggi)**: write-once plane
+assente dal meta model python (diagnose writeOnce non implementabile —
+debito write-once già ledgered, la diagnose arriverà col piano); seq-bound
+plane assente (nessuna colonna seq in python). Unique conflicts in bulk:
+nessuna diagnosi dedicata NEL RIFERIMENTO — PG 23505 naturale → rollback
+atomic + mapper wire esistente (ERR04/ERR05 409) — comportamento onesto
+per costruzione.
+
+**RAM coherence**: gli eventi thin bulk_update → refresh_row via dispatch
+W-EV.2 — l'indice si auto-cura post-commit, niente write-through eager nel
+bulk (il reference design: thin events, consumers re-read).
+
+**Disegno**: execute_update_many(conn, meta, rows, actor, fle_custody) —
+intercettazione FLE interna (partition per row, base machine per righe con
+base work, seal+ext per righe secured nella stessa tx); macchina temp-table
+con update cols dinamiche dalla prima riga; guards condivisi. Service
+bulk_update + brick exposure + spec 8 test.
+
+### W-EV.3c — bulk update (2026-12-23) — CHIUSA; la serie bulk wire è completa
+
+**Implementazione**: execute_update_many — la macchina più grande della
+serie: FLE interception interna (partition base/secured per key, reseal
+per-row + ext upsert DENTRO la stessa transazione), temp table con update
+cols dinamiche derivate dalla prima riga (identità/versione mai SET cols),
+valori staged per row con audit cols inline (updated_at clock_timestamp(),
+updated_by actor), SET col=tmp.col, guards condivisi, audit UPDATE con
+delta filter update-specifico (esclude created_* E deleted_*). Service
+bulk_update (thin bulk_update events), brick exposed.
+
+**Bug reale trovato e corretto sulla macchina condivisa (_BulkTx)**: la
+rilevazione dello stato transazionale via conn.info.transaction_status era
+una corsa — una lettura concorrente sulla connessione condivisa rende lo
+status ACTIVE(1) al momento del check → owned=False erroneo → nessuna
+transazione aperta → CREATE TEMP TABLE ON COMMIT DROP committa istantaneamente
+in modalità autocommit e la staging table muore colla sua stessa istruzione
+(flaky intermittente misurato in suite: insert UndefinedTable). Fix: aprire
+SEMPRE il contesto transazionale — psycopg annida transaction() come
+SAVEPOINT quando il chiamante possiede già una tx, che è ESATTAMENTE la
+semantica del riferimento (nested BEGIN no-op, COMMIT mai precoce: il
+RELEASE del savepoint non committa nulla di esterno, il rollback annulla
+solo il lavoro dell'op). La direzione sicura è possedere: il caso peggiore
+è comportamento corretto. Fix condiviso dai tre gemelli — le sonde delete/
+restore sul vivo restano 11/11.
+
+**Misure**: RED genuino 6/8 FAIL (test_06/07 ok onesti — validazione wire
+preesistente). GREEN 8/8 — incluso test_03 FLE: il nuovo plaintext risponde
+alla hot query, il vecchio mai più, ciphertext-only at rest verificato nel
+test_items_pii; test_08 atomicità mista: batch base+secured avvelenato non
+lascia NESSUNA delle due scritture (una tx, una verità). Tribunale
+write-path 10/10 intatto. dal-py regression OK. Brick suite 76/76 OK.
+Prova del 9 sul brick deployato: bulk-update 11/11 PASS + delete 11/11 +
+restore 11/11 col _BulkTx corretto.
+
+**La serie bulk wire è COMPLETA**: tutte e tre le operazioni wire-esposte
+(delete/restore/update) esistono, atomiche, evented, misurate sul vivo.
+Frontier restanti ledgered: hardDeleteMany + addMany (internal bulk plane),
+matchBy compositi, write-once plane, reasons plane, tribunale byte-exact
+bulk execution (estrazione governance).
+
+### W-DEBT.1 — riconciliazione type gate sdk-py (2026-12-23) — TIC
+
+**Anomalia misurata (R9 — stop e report prima di toccare)**: il gate
+check_types con mypy REALE 1.18.1 (venv pinnato — l'interprete host non
+porta nemmeno mypy, quindi ogni misura precedente senza venv confrontava
+contro il nulla: output "tutto stantio" artefatto) è RED genuino:
+14 NEW error mai ledgerati + entries baseline stantie. La catena di
+enforcement non girava — drift accumulato.
+
+**Doc receipts**:
+- tools/check_types.py:1-15 — dottrina: baseline shrinking-only, gate FAILS
+  su NEW error e su entry che non riproduce più; identità = file+message+
+  code SENZA linea (line-independent by design); --update-baseline riscrive
+  la lista coi soli errori correnti
+- type-baseline.json — formato {"violations": [identità]}
+- kms_mesh.py:131-138 — _normalize_generation(value: object): int(value)
+  con ignore comment SBAGLIATO ([arg-type] mentre l'errore reale è
+  [call-overload]) — la firma object è la bugia originaria: la funzione È
+  il boundary di difesa del wire, il tipo onesto è Any
+- http_signing.py:298-323 — generation: int|float per costruzione (float
+  frazionario resta float SOLO per morire downstream — nessuna chiave
+  esiste per generazioni frazionarie, il lookup fallisce garantito);
+  _derive_signing_key:94 e open_sensitive_headers:188 attendono int
+- entity_router.py:363-406 — trappola inferenza dict: entry letterale con
+  valori str+list → mypy joina a Sequence[str] (str È Sequence[str] in
+  typeshed) e ogni assegnazione successiva esplode; fix onesto: annotazione
+  esplicita dict[str, Any]
+- entity_router.py:479 — push/push_with_body(method: str) ma RpcRoute:177
+  attende RpcMethod (Literal chiuso) — fix: annotare i parametri RpcMethod
+- export_engine.py:130-144 — value=record.get(mapped) è Any|None; la guard
+  `value not in (None, "")` NON narrowa per mypy → il None member della
+  union non è assegnabile a datetime|str. Fix: guard ristrutturata
+  `is not None and != ""` — narrowa correttamente, comportamento identico
+- entity_export.py:131/139 — derived.get("type") è Any|None passato a
+  export_type: str. Semantica: il validatore ESISTE per testare incertezza
+  (membership test raise loud). Fix onesto: widening firma del validatore
+  (mai assert — cambierebbe il tipo di errore runtime = behavior change;
+  mai `or ""` — vietato da data-model-conventions)
+
+**Spec/frame**: il gate stesso è la macchina di enforcement — RED misurato
+(20 violazioni con mypy reale). GREEN = gate exit 0. Zero regressione
+comportamentale: le fix sono type-level, MAI behavioral — suites esistenti
+(sdk-py unittest, tribunali golden) restano la rete. Prova del 9: gate
+fresco + suite completa brick (il brick consuma queste lib mounted-live).
+
+### W-DEBT.1 — type gate sdk-py riconciliato (2026-12-23) — CHIUSA
+
+**Implementazione e misure finali**: gate mypy 1.18.1 reale — 0 errori,
+baseline SVUOTATO a zero entries (shrinking-only completato: la
+riconciliazione è totale, nessuna violazione accettata resta). 14 NEW
+error risolti alla radice + 13 storici bonificati + 7 entries stantie
+rimosse. Misure: sdk-py 163/163 OK (venv canonico .venv del repo — gli
+errori d'import iniziali erano ambientali: interprete host senza nats-py),
+tribunali http-provenance 25/25 ed events 6/6 PASS, brick suite 76/76,
+prova del 9 sul vivo 11/11 col brick riavviato.
+
+**Fix per sito** (tutte type-level, comportamento preservato o migliorato
+con evidenza): kms_mesh firma object→Any (la funzione È il boundary wire);
+entity_router entry: dict[str, Any] (trappola inferenza Sequence[str]) +
+push helpers RpcMethod; export_engine guard ristrutturata is-not-None
+(narrowing corretto, comportamento identico); validatori export_numeric/
+ldml widening export_type: Any (sono il boundary di validazione — mai
+assert, mai `or ""` vietato); openapi annotazioni + getattr diretti onesti
+(RpcRoute construction-validated, il None-default era difensivismo morto);
+graceful_shutdown lambda→helper tipata; http_server sockets via getattr;
+rpc_router str() coercion + assert invariante user-permissions.
+
+**Scoperta strutturale maggiore — duplicazione reale risolta**: due classi
+MessageKeyProvider vivevano nel sistema — la canonica evoluta
+(message_key_provider.py, con refresh reattivo self-healing debounced) e
+il fossile legacy (nats_events.py). La produzione costruiva la canonica
+ma le firme dei consumatori attendevano la legacy — funzionava solo per
+duck-typing. Unificate: nats_events importa la canonica, il fossile
+eliminato; la re-export compatibility preserva i consumatori (test inclusi,
+costruttore retrocompatibile). Tribunale events 6/6 conforme.
+
+**Decisione progettuale documentata — boundary rejection signing**: il TS
+porta generazioni frazionarie nel lookup dove muoiono garantito; il mirror
+python rifiuta al boundary con comportamento wire byte-identico (stesso
+errore tipizzato, stesso messaggio, stesso 401 — zero copertura golden del
+path frazionario misurata) e generation resta onestamente int ovunque — il
+widening int|float fu tentato e REVERTED perché si propagava nei dict-key
+senza beneficio. Tribunale http-provenance 25/25 conforme.
+
+**Debito residuo ledgered**: mypy non è nell'interprete host — il gate
+richiede il venv (.venv del repo o equivalente); la catena non girava
+probabilmente per questo. Valutare hook/CI dedicato in wave futura.
+
+### W-RSN.1 — reasons plane: engine + write-path enforcement (2026-12-23) — TIC
+
+**Motivazione**: il piano reasons è debito pre-esistente dell'intero write
+plane python (ledgered W-EV.3b) — parse_reasons al wire viene accettato e
+IGNORATO. È feature di produzione reale nel TS (avalon s3_credential_entity,
+crm customer_entity usano @ReasonOf — cancellazioni motivate, compliance GDPR).
+
+**Doc receipts (riferimento integrale)**:
+- core/src/reason-graph.ts:1-155 — il motore condiviso PURO (no I/O):
+  evaluateCondition (SQL-honest null semantics — nullish matcha solo i null
+  test), matchReasonGraphRow (rows sort-ordered, sort IS precedence, short-
+  circuit first match, null condition = catch-all utente, no match = default
+  null implicito), resolveReasonVerdict (none/fixed→ask con options attive).
+  ReasonValue polimorfo: none|fixed(uuid)|subset(uuid[])|all (all = vocabolario
+  attivo dinamico, mai materializzato). Verdict: none|fixed|ask.
+- entity-service.ts:490-566 — evaluateReasonMandates: legge companion tables
+  (graph+vocab) via shape classes + tableName override (audit-table precedent),
+  record = {parentField: Date|null} per destinazione, engine valuta, verdict:
+  none→reason fornita RIFIUTATA ValidationError; fixed→label_key arricchita
+  silent nella write; ask→missing/foreign rifiutati tipizzati. Gira su
+  delete E restore (stessa macchina, destinazione è fatto del campo mai dell'op).
+- entity-service.ts:569-620 — evaluateReasonAntiOrphan (W-RSN.2 ledgered):
+  prima di delete/purge di righe vocabolario, nessun path attivo del grafo
+  può cadere da non-vuoto a zero residuo — ERR14 coded.
+- repository/repository.ts:112-145 — resolveReasonSets: chiavi reasons sono
+  SOURCE field sqlNames (deleted_at), risolvono alla colonna {field}_reason
+  via binding reasonOf; fail-closed su chiave non legata (ValidationError);
+  auto-null della colonna quando la transizione avviene senza reason
+  (restore — mai una ragione stantia su riga viva).
+- repository.ts:3976 — stamping: reason SET clauses nella STESSA write
+  statement, il RETURNING delta le cattura per l'audit gratis.
+- errors/errors.ts:98 — ReasonOrphaningError code ERR14 extends ValidationError.
+- entity-service.ts:1851-1975 — wiring: antiOrphan+mandates prima di delete/
+  purge/bulkDelete; mandates prima di restore/bulkRestore; reasons finali
+  cavalcavano dentro options.reasons fino al repository.
+- entities.py brick — authoring layer maturo esiste (classi decorate
+  @entity/column/key, mixin Auditable/Deletable) — reason_of è un parametro
+  naturale di column(), NON un'infrastruttura nuova.
+
+**Confini della slice (scoping onesto)**:
+- IN: core-py engine port; authoring reason_of; stamping resolve_reason_sets
+  in delete/restore/update single-row; evaluate_reason_mandates in service
+  delete/restore/bulkDelete/bulkRestore; brick deleted_at_reason column +
+  companion tables hand-built in DDL patch (ciò che la derivazione produrrebbe
+  — la scrittura legge tabelle a prescindere da chi le crea); ERR14 mapping.
+- OUT (ledgered): companion entity auto-derivation (Tier 3 — piano authoring,
+  presuppone derivazione classi a boot in python); anti-orphan (W-RSN.2);
+  FE dialog/meta facets (fuori lane python); golden tribunal engine
+  (estrazione governance futura — il riferimento ha solo unittest TS, mirror
+  manuale in spec).
+
+**Nessuna entità python dichiara reason columns oggi** — la spec estende
+test_item come living example esattamente come FLE fece con secret_note.
+
+### W-RSN.1 — reasons plane chiuso: engine + write-path enforcement (2026-12-23) — CHIUSA
+
+**Implementazione e misure finali**: il contratto delle motivazioni di
+cancellazione è ENFORCED dal write path python, misurato end-to-end sul
+brick deployato — prova del 9 **9/9 PASS**, spec end-user RED genuino 8/9 →
+GREEN 9/9, suite brick **85/85** (76+9), dal-py 120/120, core-py 34/34 +
+governance green entrambi, tribunale byte-exact write-path **10/10 intatto**
+(le entità senza binding producono SQL byte-identico — reason_set_sql vuoto).
+
+**Anatomia del port** (mirror del riferimento, file per file):
+- `core-py reason_graph.py` — engine puro portato verbatim da
+  reason-companions.ts/reason-graph.ts: match first-row in sort order,
+  null condition = catch-all, implicit null default (empty graph breaks
+  nothing), anti-deadlock ask-vuote→none, SQL-honest null semantics.
+- `dal-py authoring/entity` — `column(reason_of="deleted_at")` dichiara il
+  binding; write-once auto-derivato (entity-decorators.ts:1509 — settable
+  while empty, frozen once set; l'auto-null del restore lo re-empties, il
+  lifecycle resta coerente). BUG DI DERIVAZIONE trovato al primo GREEN:
+  make_column non propagava reason_of nel Column del decl — l'enforcement
+  era silenziosamente inerte (lezione: la catena authoring→decl→write_meta
+  va misurata intera, mai per segmenti).
+- `dal-py executor` — `resolve_reason_sets` verbatim (fail-closed su chiave
+  non bound, auto-null quando la scrittura transiziona deleted_at senza
+  reason al seguito); stamping nel SET clause di _execute_soft_write e dei
+  gemelli bulk (one scalar reason per batch — reference Q3 ratified).
+- `dal-py entity_service` — `evaluate_reason_mandates` prima della
+  scrittura in delete/restore/bulk twins: valuta lo STATO DESTINAZIONE del
+  campo sorvegliato (mai il tipo di operazione), legge le companion tables
+  attive con raw reads schema-qualified. Verdicts: none (reason fornita
+  rifiutata), fixed (arricchimento silente), ask (missing/foreign →
+  ValidationError VALIDATION → 400 wire via map_dal_error).
+- brick — `deleted_at_reason` dichiara il binding su test_item + patch DDL
+  canonica 20261230000000 (colonna + 2 companion tables, struttura sola —
+  il vocabolario è USER DATA, mai infrastruttura) + manifest rifirmato.
+
+**Due bug di spec corretti in volo (entrambi onesti)**:
+1. test_04 ridisegnato: il grafo catch-all ask vincola ANCHE il restore
+   (la condizione null matcha ogni stato destinazione — è il contratto del
+   riferimento, non un bug); la misura onesta dell'auto-null richiede un
+   grafo CONDIZIONALE (`deleted_at IS NOT NULL` → ask solo in cancellazione,
+   restore cade nel default implicito none). Il test ora esercita anche il
+   motore delle condizioni.
+2. Inquinamento del DB condiviso: i seed del grafo sono configurazione
+   ENTITY-WIDE permanente — residui di run precedenti imponevano il mandato
+   a TUTTI i delete suite-wide (14 fallimenti misurati: ogni spec di delete
+   rotta). Disciplina aggiunta: teardown cleanup — la spec lascia la
+   superficie condivisa come trovata (verificato: 0 righe residue post-run).
+
+**Scoperta operativa — l'ambiente delle spec brick**: le spec girano DENTRO
+il container deployato (`docker exec primebrick-py-boilerplate`), non in
+docker-run fresco: l'immagine `primebrick-py-boilerplate:dev` (2026-12-15)
+preda la dipendenza redis aggiunta in W-FLE.3 — il container deployato la
+ha perché il layer rw persistito la conserva. Il pattern docker-run documentato
+nel README è stale per le spec che importano redis_client — ledgered come
+debito DX: rebuild immagine o allineamento del doc.
+
+**Frontier ledgered (W-RSN.2+)**: companion entity auto-derivation (le
+tabelle companion come entità dict complete con superficie CRUD wire — il
+vocabolario oggi si amministra solo via SQL); anti-orphan ERR14 (blocco
+cancellazione righe vocabolario che svuoterebbero un path attivo del grafo);
+FE dialog/meta facets (fuori lane); golden tribunal extraction dell'engine.

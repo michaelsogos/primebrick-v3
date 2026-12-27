@@ -129,14 +129,18 @@ await step('C2', 'openapi 200 with entity CRUD paths from one declaration', asyn
 
 // C3 — registry row exact
 await step('C3', 'service_registry row exact — code, part_of, online, endpoints', async () => {
-  const row = psql(`select code || '|' || coalesce(part_of,'') || '|' || coalesce(status,'') || '|' || coalesce(base_url,'') from public.service_registry where code = '${CODE}'`);
-  assert.ok(row.length > 0, `no service_registry row for ${CODE}`);
+  // the BE dedupes non-scaler rows by (code, base_url) BY DESIGN — a brick
+  // redeployed at a new base_url leaves the stale row offline as history.
+  // Citizenship measures the LIVE row: exactly one online row per code.
+  const row = psql(`select code || '|' || coalesce(part_of,'') || '|' || coalesce(status,'') || '|' || coalesce(base_url,'') from public.service_registry where code = '${CODE}' and status = 'online'`);
+  assert.ok(row.length > 0, `no online service_registry row for ${CODE}`);
+  assert.ok(!row.includes('\n'), `multiple online rows for ${CODE} — split-brain duplicate registration`);
   const [code, partOf, status, baseUrl] = row.split('|');
   assert.equal(code, CODE);
   assert.equal(partOf, 'system', `part_of '${partOf}' — expected system`);
   assert.equal(status, 'online', `status '${status}' — expected online`);
   assert.ok(baseUrl.includes(String(PORT)), `base_url '${baseUrl}' does not carry port ${PORT}`);
-  const endpoints = psql(`select endpoints::text from public.service_registry where code = '${CODE}'`);
+  const endpoints = psql(`select endpoints::text from public.service_registry where code = '${CODE}' and status = 'online'`);
   assert.ok(endpoints.includes(ENTITY), `endpoints do not carry entity ${ENTITY}: ${endpoints.slice(0, 200)}`);
   // nav self-declaration (arch-polyglot W3.1): the citizen is VISIBLE by
   // construction — endpoints.nav carries the derived entity tree: the list
@@ -144,7 +148,7 @@ await step('C3', 'service_registry row exact — code, part_of, online, endpoint
   // the derived routes census with create-form fields. Absent nav = the
   // brick serves but can never appear in the launcher — invisible by
   // construction, a citizenship failure.
-  const nav = psql(`select endpoints->'nav'::text from public.service_registry where code = '${CODE}'`);
+  const nav = psql(`select endpoints->'nav'::text from public.service_registry where code = '${CODE}' and status = 'online'`);
   assert.ok(nav.length > 0 && nav !== 'null', `endpoints.nav absent — the brick is invisible in the launcher`);
   assert.ok(nav.includes(`/system/${CODE}/`), `nav leaves do not live under /system/${CODE}: ${nav.slice(0, 200)}`);
   assert.ok(nav.includes('"default":true') || nav.includes('"default": true'), `no default leaf — enrollment R5 would reject, GOTO(module) unresolvable`);
@@ -154,10 +158,10 @@ await step('C3', 'service_registry row exact — code, part_of, online, endpoint
 
 // C4 — heartbeat advancing
 await step('C4', 'heartbeat alive — last_health_check_at advances in 35s', async () => {
-  const first = psql(`select extract(epoch from last_health_check_at) from public.service_registry where code = '${CODE}'`);
+  const first = psql(`select extract(epoch from last_health_check_at) from public.service_registry where code = '${CODE}' and status = 'online'`);
   assert.ok(first.length > 0, 'no heartbeat timestamp at all');
   await new Promise((r) => setTimeout(r, 35000));
-  const second = psql(`select extract(epoch from last_health_check_at) from public.service_registry where code = '${CODE}'`);
+  const second = psql(`select extract(epoch from last_health_check_at) from public.service_registry where code = '${CODE}' and status = 'online'`);
   assert.ok(Number(second) > Number(first), `heartbeat frozen: ${first} → ${second}`);
   return `epoch ${first} → ${second}`;
 });
@@ -322,7 +326,7 @@ await step('C8', 'module-assets served + integrity sibling + traversal dead + RP
     `guarded-error is not RFC7807-shaped: ${guarded.text.slice(0, 200)}`);
 
   // registry — the custom leaf enrolled with the esm-mount component_url.
-  const nav = psql(`select endpoints->'nav'::text from public.service_registry where code = '${CODE}'`);
+  const nav = psql(`select endpoints->'nav'::text from public.service_registry where code = '${CODE}' and status = 'online'`);
   assert.ok(nav.includes('rpc_demo'), `nav carries no rpc-demo leaf: ${nav.slice(0, 250)}`);
   assert.ok(nav.includes(`/svc/${CODE}/api/v1/module-assets/${chunkName}`), `component_url missing or wrong: ${nav.slice(0, 250)}`);
   assert.ok(nav.includes('esm-mount'), `component_format esm-mount absent: ${nav.slice(0, 250)}`);
