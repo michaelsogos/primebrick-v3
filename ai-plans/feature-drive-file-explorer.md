@@ -2209,3 +2209,23 @@ portano annotazione SUPERSEDED inline — questa sezione e' l'unica fonte vincol
   client mandava 'part_number' — allineato; il client ora usa il template URL
   server-authored (lane-agnostic per costruzione).
 
+## R7.2 — GREEN FINALE (sessione 2026-12-27, in-session)
+
+**Spec `scripts/drive-ux-r72.test.mjs`: 24/24 pass.** Evidenza visiva archiviata
+in sessione (screenshot explorer + security sheet): breadcrumb+quota compatta
+coerente con files_usage, colonna Sicurezza con scudo verde per riga, mime
+umanizzato (Testo semplice), colonna Versioni, sheet con tre layer di scansione
+reali (L1/L2/L3 ClamAV vivo in dev), copie/versioni, conservazione, accesso.
+
+Lezioni misurate nella corsa a verde:
+- deep-state proxy trap: mutare l'oggetto raw pushato in array `$state` non
+  innesca reattività (panel frozen) — mutare sempre attraverso il proxy
+- MP5 cap self-interference: fixture cleanup inline, mai t.after — il cap
+  attivo avrebbe rifiutato gli upload dei test successivi (misurato: UX2
+  senza sessione server-side)
+- SH2 race: il frame dello sheet renderizza prima del round-trip RPC —
+  l'attesa onesta è sul contenuto, non sul guscio
+- SS3 lascia il browser dentro la cartella (persistenza ratificata al
+  lavoro): i test di sicurezza navigano home via breadcrumb, il gesto
+  end-user reale
+
