@@ -1207,3 +1207,82 @@ stubbed consumers (withSeqTx/querySequence) — they die only inside the
 method-body endgame campaign, never in isolation. This is the final campaign
 of the conversion arc: family-by-family construct elimination against the
 persistent wave-G contract.
+
+
+### 2026-12-27 — round-15 wave-G increment-2 TIC: the Date.now family + method-unlock measurement
+
+Doc receipts checked this increment (never memory):
+- plan ledger wave-G incr-1 — arch-polyglot-csharp-microservices.md:1171-1211
+  (endgame census: 50 unresolved Repository members, families enumerated)
+- reference Date.now sites — primebrick-dal-v3/src/repository/repository.ts
+  (3 sites: assertBulkAlive deadline arithmetic family)
+- reference .catch shapes — repository.ts:584/730/1676/1681/2460/3891/4055
+  (three shapes: fire-and-forget log, awaited swallow-rollback, chain-tail)
+- the docker accountability answer to the user this turn: persistent testbox
+  deviation declared honestly — interpretation question open to user.
+
+Scope decision: Date.now is small and exact (epoch-ms mirror exists since
+.NET epoch — DateTimeOffset.UtcNow.ToUnixTimeMilliseconds), assertBulkAlive
+blocks on it as first-family — the increment measures the METHOD-UNLOCK count,
+the honest currency of the endgame. .catch is multi-shape machinery deferred
+to increment-3.
+
+
+### 2026-12-27 — round-15 wave-G increment-2 CLOSEOUT: the Date.now family is dead — zero probe regression with method unlocks
+
+**Currency measured (the end-user result):** compile probe RAW 4→4, UNIQ 2→2
+— ZERO regression against the increment-1 baseline — while two methods
+unlocked from stubs (bulkBegin + assertBulkAlive, census 28→26 stubs) and the
+newly-converted bodies compile CLEAN. The increment's own spec: 3/3 GREEN in
+session (Date.now never verbatim + UnixTimeMilliseconds mirror present /
+assertBulkAlive fully converted / unresolved census < 50). The wave-G
+persistent contract: designed-red unchanged (withSeqTx, csproj-zero,
+probe-zero — the endgame finish line, unchanged by design); the increment-1
+mechanism tests stay green (Vector/typeof/chain-gate). Adjacent machinery
+regression: equality-mirror + structural-shape 6/6, element-access 4/4,
+method-placement 3/3 — zero regressions. Chain GREEN in-container on the
+exact committed tree.
+
+**Mechanisms implemented (four, each evidence-driven):**
+1. Date.now() → global::System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+   — exact epoch-ms mirror, same construction ratified for new Date().
+2. CS0472 dead null-check folding: `x !== undefined/null` over non-nullable
+   primitives is statically constant in BOTH worlds (the reference checks are
+   dead even in TS's own analysis — belt-and-braces paranoia). Detection:
+   numKinds lattice first, checker fallback (the lattice misses coalesce
+   initializers — budget is `a ?? b`, never registered; checker type flags on
+   non-union Number/Boolean operands is authoritative). The && / || chain
+   conversion absorbs the emitted constants (true && x ≡ x) — the emission
+   is idiomatic (`if (budget > 0)`), never constant-noise.
+3. CS0266/SYSLIB — the nullable-numeric widening doctrine: `number | null` /
+   `number | undefined` mirror **long?**, never int?. EVIDENCE-DRIVEN
+   doctrine decision: the epoch-ms chain (deadline local + assertBulkAlive
+   param + BulkBeginFrame field — ALL annotated `number | null`) overflows
+   int32 (epoch-ms ≈ 1.7e12 vs int32 max 2.1e9) — a LATENT SEMANTIC BUG the
+   compile gate caught. The wholesale int→long experiment measured 58 CS1503
+   errors (BCL interop friction — exactly why round-6 chose int) and was
+   REVERTED on evidence. Nullable numerics are value payloads, never index
+   machinery — they cannot index arrays without .Value in either world, so
+   the interop rationale does not apply; uniform annotation-driven widening
+   types the whole epoch chain consistently with zero flow analysis. Loop
+   counters stay int by independent design (for-statement machinery pins
+   them, bounded by collection sizes). The probe is the judge: CS0266 dead,
+   blast radius zero.
+4. SYSLIB0050 in the hand-written fragment: FormatterServices.GetUninitializedObject
+   → RuntimeHelpers.GetUninitializedObject — the Microsoft-documented .NET 8
+   migration path, drop-in exact.
+
+**Blast radius verified surgical:** 4 generated files, 12 hunks — the epoch
+chain (Repository), the fragment migration (ColumnPgIo), and pure noise
+absorption in EntityDecorators/QueryBuilder (pre-existing `&& true` constants
+dropped by the chain absorption — semantically exact, compile-verified).
+
+**Spec-bug caught and fixed honestly:** the incr-2 spec measured assertBulkAlive
+through a fixed 1500-char window that included the NEXT method's stub — the
+spec lied fail on green implementation. Corrected to the method-boundary
+region; the corrected measure is the honest green.
+
+**Endgame census after increment:** 26 stubs remain of 28 (census detail:
+unresolved members < 50 verified by spec). Next families by coverage: .catch
+promise chains (multi-shape machinery — increment-3 candidate), bare
+module-function calls, readonly string[] annotations.
