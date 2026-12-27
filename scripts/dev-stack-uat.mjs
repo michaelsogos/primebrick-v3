@@ -14,8 +14,10 @@
  *    bare container name over primebrick-infra-net, advertised in the
  *    registry as http://<brick>:<port> (fabric truth, arch-dynamic-port-fabric).
  *  - Lane dev instances live in prime-bricks-dev, named <brick>-<slug>,
- *    mounting ONLY the lane root, carrying PRIMEBRICK_LANE so the service
- *    code composes to <brick>_<slug> (create-microservice.ts:448-449).
+ *    mounting ONLY the lane root. The service code stays the BARE brick
+ *    name for everyone — multi-instance registry rows are the production
+ *    shape (user ratification 2026-12-27); the slug lives in the container
+ *    name only, which is also the instance's network address.
  *
  * The module is lane-location-aware: invoked from a lane worktree it still
  * operates the MACHINE constellation for UAT (UAT is machine business,
@@ -271,6 +273,13 @@ function buildBrick(root, brick, key, log) {
   const vroot = virtiofsRoot(root);
   const hostOut = join(root, 'temp', 'deploy-out', brick);
   spawnSync('node', ['-e', `require('node:fs').rmSync(${JSON.stringify(hostOut)}, { recursive: true, force: true })`], { windowsHide: true });
+  // Il contesto docker NON puo' essere camminato dal client Windows: l'albero
+  // pnpm e' symlink-denso e fsutil su NTFS lo rifiuta ("invalid file request"
+  // misurato su @types/node 2026-12-27 — i symlink sono sani, e' la lettura
+  // Windows il problema). La forma CI-fidele: il tar del contesto nasce nel
+  // container Linux (semantica symlink nativa, identica al runner CI) e il
+  // build host lo legge da stdin — buildkit riceve voci tar pulite.
+  const tarName = `${brick}.tar`;
   const dep = spawnSync('docker', [
     'run', '--rm',
     '--network', 'primebrick-infra-net',
@@ -281,18 +290,19 @@ function buildBrick(root, brick, key, log) {
     '-e', `npm_config_store_dir=${vroot}/.pnpm-store`,
     '-e', 'DATABASE_URL=postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
     'primebrick-buildbox:dev',
-    'sh', '-c', `node scripts/deploy-service.mjs ${brick} && mkdir -p /mnt/deploy-out-host/${brick} && cp -a ${vroot}/temp/deploy-out/${brick}/. /mnt/deploy-out-host/${brick}/`,
+    'sh', '-c', `node scripts/deploy-service.mjs ${brick} && cp ${brick}/Dockerfile ${vroot}/temp/deploy-out/${brick}/Dockerfile && mkdir -p /mnt/deploy-out-host && tar -C ${vroot}/temp/deploy-out/${brick} -cf /mnt/deploy-out-host/${tarName} .`,
   ], { stdio: 'inherit', windowsHide: true });
   if (dep.status !== 0) throw new Error(`${brick}: deploy-service.mjs fallito (rc ${dep.status}) — output sopra`);
-  const artifact = join(root, 'temp', 'deploy-out', brick);
-  if (!existsSync(join(artifact, 'package.json'))) {
-    throw new Error(`${brick}: artefatto atteso in ${artifact} non trovato dopo deploy-service`);
+  const tarPath = join(root, 'temp', 'deploy-out', tarName);
+  if (!existsSync(tarPath)) {
+    throw new Error(`${brick}: contesto atteso in ${tarPath} non trovato dopo deploy-service`);
   }
   log(`  ${brick.padEnd(12)} docker build ${tag}…`);
-  const b = spawnSync('docker', ['build', '--target', 'runtime', '-f', join(root, 'primebrick-us-v3', brick, 'Dockerfile'), '-t', tag, artifact], {
-    stdio: 'inherit', windowsHide: true,
+  const b = spawnSync('docker', ['build', '--target', 'runtime', '-t', tag, '-'], {
+    input: readFileSync(tarPath), stdio: ['pipe', 'inherit', 'inherit'], windowsHide: true,
   });
   if (b.status !== 0) throw new Error(`${brick}: docker build fallito (rc ${b.status})`);
+  spawnSync('node', ['-e', `require('node:fs').rmSync(${JSON.stringify(tarPath)}, { force: true })`], { windowsHide: true });
   return { brick, tag, built: true };
 }
 
@@ -348,9 +358,30 @@ function reconcileBrick(brick, tag, log) {
     '-e', `PRIMEBRICK_ADVERTISE_URL=http://${name}:${brick.port}`,
     '-e', 'FORCE_COLOR=1',
   ];
-  if (brick.edge) args.push('-p', '3001:3001');
+  if (brick.edge) {
+    // La 3001 e' contratto di bordo UAT: se qualcun altro la pubblica il run
+    // fallisce con un errore docker opaco E lascia uno zombie in Created.
+    // Diagnosi prima, con nome del responsabile — la migrazione e' convivenza.
+    const occupants = docker(['ps', '--filter', 'publish=3001', '--format', '{{.Names}}'], { allowFail: true })
+      .split('\n').map((x) => x.trim()).filter((x) => x && x !== name);
+    if (occupants.length) {
+      throw new Error(
+        `porta 3001 gia' pubblicata da: ${occupants.join(', ')} — il contratto di bordo e' della UAT. ` +
+        `Se e' un container dev/legacy la migrazione lo deve spegnere o rimodernare ` +
+        `(le lane non pubblicano porte host: i test passano dal gateway col pin di istanza).`,
+      );
+    }
+    args.push('-p', '3001:3001');
+  }
   args.push(tag);
-  docker(args);
+  try {
+    docker(args);
+  } catch (err) {
+    // docker run che fallisce dopo la creazione lascia il container in Created:
+    // a questo punto qualunque container con questo nome e' il nostro zombie.
+    if (containerShape(name)) docker(['rm', '-f', name], { allowFail: true });
+    throw err;
+  }
   log(`  ${name.padEnd(12)} creato — ${tag}`);
 }
 
