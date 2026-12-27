@@ -145,3 +145,17 @@ GAP misurato: comando `doctor` promesso nella guida ma non implementato in nessu
 Debito develop collaterale scoperto: il licensing-manifest committato e' stantio rispetto al
 motore corrente (verdetto CC-BY d57e382 integrato, artefatto mai rigenerato in develop).
 Decisione utente richiesta sul ripristino del file — options in chat.
+
+### 2026-12-28 — verifica end-to-end completata: la pipeline FUNZIONA e ha diagnosticato fratture reali di develop
+
+Blocco licensing-manifest sparito (checkout macchina pulito — qualcuno lo ha ripristinato).
+Run `start --uat bedivere` end-to-end: preflight PASSATO, allineamento immutato, chain cache
+intelligente (4/4 librerie saltate — dist allineato al commit), tolleranza per-brick verificata
+in azione. Build bedivere FALLITO al gate: 8 violazioni in develop — compliance-actions-route.ts
+ext-json x3, anomaly-report/custody-deposit layer-repo-import x2 (architetturali), ConformityPage
+ext-json x1, seed avalon_base_url i18n-system x2 (stessa classe riparata su blaise). Tutte nel
+lavoro mergiato della compliance lane — che sta GIA' riparando sul suo branch (misurato:
+extJsonStringify convertito nel loro worktree, lavoro attivo in corso). Mai interferire:
+territorio altrui con riparazione in corso. Bug lane-command ancora non mergiato in develop
+(py-lane mid-repair). VERDETTO TICKET: strumento sano e usabile — le fratture sono contenuto
+develop in riparazione dai proprietari, non difetti dello strumento.
