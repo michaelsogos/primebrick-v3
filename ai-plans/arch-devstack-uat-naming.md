@@ -556,3 +556,21 @@ su insieme vuoto — rifiutato, cs-lane lesson). Rilievi della cattura RED:
 
 Prossimo passo governed: implementazione machinery (dev-stack.mjs v1.1) → spec GREEN
 in sessione → prova del 9 end-user sulla flotta reale.
+
+## NOTA CROSS-LANE cs-lane (2026-12-27 sera — input di design T3/T4, direttiva utente verbatim in sessione cs-lane)
+
+**I container NON-brick hanno gruppi compose SEPARATI dai brick — mai prime-bricks-dev.**
+Direttiva utente verbatim (trascrizione): i non-brick trattati in modo diverso — "il project non sia
+prime bricks dev, ma sia prime bricks specs o temps o qualcos'altro, in maniera tale che non si
+confondano con le brick". Tassonomia ratificata:
+- carichi di test/verifica (spec, chain, probe, suite) → gruppo **`prime-bricks-specs`**
+- qualunque altra cosa (bootstrap, staging, setup) → gruppo **`prime-bricks-temp`**
+- i nomi container portano un PREFISSO che categorizza il tipo: `spec-<cosa>-<slug>` per la verifica,
+  `temp-<cosa>-<slug>` per il resto (prefisso nice-to-have, il gruppo e' la parte mandataria —
+  "almeno almeno il gruppo").
+
+Requisito per la CLI in costruzione: il dev-stack deve supportare PIU' gruppi compose, non solo
+prime-bricks-dev — la classe non-brick e' prima classe nel modello (la cs-lane e' interamente
+non-brick: pipeline batch di conversione, i suoi container sono esecutori che muoiono col comando).
+Meccanica misurata senza compose: la label `com.docker.compose.project=<gruppo>` sul docker run
+inserisce il container nel gruppo in Docker Desktop — la cs-lane la applica da subito manualmente.
