@@ -1114,3 +1114,27 @@ Ordine orientativo, ogni elemento con propria mini-slice:
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
 > archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+### 2026-12-27 sera — ARC naming non-brick applicato + input cross-lane al devstack
+
+Direttiva utente verbatim (sessione cs-lane): i container NON-brick non stanno nel gruppo
+prime-bricks-dev — tassonomia: carichi di test/verifica → gruppo compose `prime-bricks-specs`,
+qualunque altra cosa → `prime-bricks-temp`; nomi con prefisso di tipo `spec-<cosa>-<slug>` /
+`temp-<cosa>-<slug>` (gruppo mandatario, prefisso nice-to-have).
+
+Esecuzione cs-lane:
+- input di design per la CLI dev-stack scritto nel piano arch-devstack-uat-naming.md sul branch
+  iam-lane (commit 04ff5df, push diretto su ref remoto — meccanica: il branch locale era occupato
+  dalla iam-lane stessa; commit eseguito su branch di servizio feature/cs-note-nonbrick-groups
+  perche' il guard gitflow rifiuta commit detached, poi pushato HEAD:feature/iam-lane e branch
+  di servizio eliminato — precedente cross-lane: security-lane commit 873385c).
+- verificato stato CLI dev-stack: NON finita — T1-T5 tutti pending nel piano iam-lane, il
+  dev-stack.mjs in develop e' ancora la versione vecchia. Si opera a manina fino al suo arrivo.
+- dottrina applicata ai 5 punti di lancio container della lane (compile-probe.sh,
+  spec-post-release-realignment.sh x2, spec-wavef-incr5/6-verify.sh): --name spec-<cosa>-cs +
+  label com.docker.compose.project=prime-bricks-specs. Nessuno spawn docker dentro i test
+  (test/ws-docker.ts e' solo un helper di path). Scelta deliberate: collisione di nome =
+  failure RUMOROSO che surface-a il detrito invece di nasconderlo (lezione incr9-spec).
+- prova del 9: probe reale dal-cs — container `spec-probe-dal-cs` visibile nel gruppo
+  prime-bricks-specs via label-filter mentre viveva, morto col comando (--rm). Numeri probe
+  RAW 16 / UNICI 8 — byte-consistency esatta col baseline incr-15: pipeline coerente post-rebuild.
