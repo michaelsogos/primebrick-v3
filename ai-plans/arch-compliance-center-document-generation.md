@@ -2325,3 +2325,52 @@ Stato: W1 iniziata — pull protocol module.
 ### Container corsia RIMOSSI (2026-12-27, direttiva utente: pulito = non devono apparire)
 
 Misura preliminare: nessun volume named su entrambi (solo bind mount — docker rm non perde nulla per costruzione), nessuna entry in dev-stack.mjs SERVICES (non gestiti dal lifecycle dev-stack — erano nati manualmente/da script di corsia). Rimossi con docker rm: primebrick-blaise-dev, primebrick-bedivere-compliance-dev. Verifica post: sweep di tutti i container esistenti, zero mount _lanes/compliance — la corsia non ha piu alcun container esistente. Fallimento ledgered (R8): nella wave precedente li avevo solo spenti — conservativita inutile, la prassi e la rimozione. Quando W3 riparte: container nuovo creato fresco sul branch fresco, mai resuscitare il vecchio.
+
+### Forensi checkout macchina sdk (2026-12-27 sera) — RESIDUO CONGELATO, non lavoro altrui attivo
+
+Meccanismo IDENTICO a quello documentato dalla iam-lane per us-v3: HEAD-reflog macchina fermo al 2026-12-24 (d2546bb), develop mosso dai finish eseguiti nei worktree di lane. Verifica totale: git diff d2546bb su TUTTO il tree = solo 2 file licensing, tutto il resto byte-identico al congelato. permissions.ts: le 25 occorrenze bedivere in HEAD vs 15 nel worktree = il worktree e' piu VECCHIO di develop, non lavoro nuovo. Errore mio precedente ledgered (R8): avevo letto il diff come lavoro altrui in corso — era la direzione inversa, il checkout era indietro.
+UNICA eccezione reale: 10 righe licensing mai committate in nessun branch/lane (verificato: git log --all -S caniuse-lite = zero hit; zero in tutti i worktree lane). Record di governance caniuse-lite CC-BY-4.0 del 2026-12-24 — territorio licensing-engine = compliance-lane per ratifica 2026-12-27. SALVATE VERBATIM qui — input per la futura wave licensing-matrix:
+
+```diff
+diff --git a/tools/licensing/overlay.ts b/tools/licensing/overlay.ts
+index 2ffd4e6..8c1a6c4 100644
+--- a/tools/licensing/overlay.ts
++++ b/tools/licensing/overlay.ts
+@@ -88,6 +88,11 @@ export const LICENSING_OVERLAY: OverlayEntry[] = [
+     license: 'MIT',
+     reason: 'dual (MIT OR CC0-1.0) — MIT branch elected as the distribution license',
+   },
++  {
++    match: 'caniuse-lite',
++    license: 'CC-BY-4.0',
++    reason: 'browserslist browser-compat data table (build-time toolchain input, transitive via vite/postcss) — upstream declares CC-BY-4.0 verbatim (package.json license field + LICENSE file both verified); attribution duty is satisfied by the generated THIRD-PARTY-NOTICES, the classifier cannot know data licenses hence this governance record',
++  },
+   {
+     match: '@emnapi/runtime',
+     license: 'MIT',
+diff --git a/tools/licensing/validation.ts b/tools/licensing/validation.ts
+index bb56ea1..a859c2b 100644
+--- a/tools/licensing/validation.ts
++++ b/tools/licensing/validation.ts
+@@ -21,6 +21,11 @@ export const PERMISSIVE_LICENSE_IDS = [
+   'BSD',
+   'BlueOak-1.0.0',
+   'CC0-1.0',
++  // CC-BY-4.0 — attribution-only data license (censused 2026-12-24 for
++  // caniuse-lite, the browserslist build-time compat table): no copyleft,
++  // no share-alike, the attribution duty is satisfied by the generated
++  // THIRD-PARTY-NOTICES — operationally permissive for distribution.
++  'CC-BY-4.0',
+   'Unlicense',
+   '0BSD',
+   'MIT-0',
+```
+
+Riparazione eseguita dopo il salvataggio: restore worktree+index a HEAD (perdita zero dimostrata).
+
+### SDK FINISH COMPLETATO (2026-12-27 sera) — develop riparata e coerente
+
+Dopo il restore del checkout macchina (perdita zero dimostrata, licensing salvato verbatim sopra): finish governato eseguito. CONFLITTO REALE risolto nella feature mai nella base: security-lane 6c6ad70 (mass-export detector R-D10 strictly-observe nel chokepoint export utente) vs mia porta interna — conflitto solo sulla riga import, entrambi conservati. Integrazione origin/develop nella feature, push, finish pulito: merged --no-ff in develop, branch eliminato local+remote (verificato ls-remote=0), consumeEntityPull presente in develop. RIPARATA la incoerenza: blaise in develop importava dal sdk simboli assenti — ora esistono.
+COORDINAMENTO SCRITTO cross-lane (security): il detector mass-export oggi avvolge solo il chokepoint export UTENTE (entity-router.ts:871) — la porta interna machine-to-machine /internal/stream (:904) e un vettore di export di massa identico ma non osservato. Territorio detection = security-lane: valutino se avvolgere anche la pull-door. Non implemento io.
+Residuo tool noto: deletion locale fallita per occupazione worktree — parcheggiato detached e rif eliminato a mano, come us-v3.
+Resta aperto UNO: finish workspace lane branch (ws-share-wt sporco — igiene altrui). Poi W3 su branch freschi.
