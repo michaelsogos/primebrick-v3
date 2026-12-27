@@ -214,6 +214,10 @@ check('D1: online UAT registry rows advertise fabric truth http://<bare-brick>:<
   // l'advertise NON-fabric: host.docker.internal/localhost/127.0.0.1 — irraggiungibile
   // intra-fabric. Ancora positivo anti-vacuita': se il container UAT nudo gira,
   // DEVE esistere la sua riga http://<nudo>:<porta>.
+  // Eccezione lancelot (misurata 2026-12-27): il gateway si enrolla come 'api'
+  // con base_url vuota — forma canonica di piattaforma, perche' i brick lo
+  // raggiungono via config be_base_url (create-microservice.ts:1072), mai
+  // per discovery. L'ancora fabric si applica ai brick dietro il bordo.
   const bad = [];
   for (const b of CORE_BRICKS) {
     for (const [code, url] of rows.filter(([c]) => c === b)) {
@@ -222,6 +226,7 @@ check('D1: online UAT registry rows advertise fabric truth http://<bare-brick>:<
   }
   if (bad.length) return `non-fabric advertisements: ${bad.join(' | ')}`;
   const running = CORE_BRICKS.filter((b) => {
+    if (b === 'lancelot') return false;
     const ins = inspect(b);
     return ins && ins.State?.Running;
   });

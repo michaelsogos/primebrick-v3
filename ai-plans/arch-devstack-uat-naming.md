@@ -768,3 +768,43 @@ ERRATA CENSIMENTO TOC (R8): avevo ledgered tutti i 12 brick hanno Dockerfile
 production-shape — FALSO per lancelot (dev-only deliberato, debito arc-lane) e
 semivero altrove (lo stage c era ma innominato e irraggiungibile come target).
 Il censimento corretto e' ora nel punto 6 sopra.
+
+
+## NASCITA DEL LANCELOT UAT (2026-12-27 notte, direttiva utente esplicita) — spec 12/20
+
+Direttiva utente verbatim: butta giu quella macchina, spostagliela, se fallisce e
+coglione lui che non doveva fare quella roba li. Eseguito:
+
+1. FORENSICA violatori — primebrick-lancelot-dev e primebrick-herald-dev creati
+   FRESCHI alle 21:46:45/54 (9 secondi di distanza, pattern fleet-start sequenziale),
+   forma legacy machine-dev: mount root macchina intera, gruppo prime-bricks,
+   primebrick-lancelot-dev a pubblicare la 3001. Meccanismo PROVATO: il dev-stack
+   legacy hardcoded nel checkout macchina (dev-stack.mjs:71,94 — primebrick-<brick>-dev).
+   La sessione specifica NON e' determinabile dalle evidenze disponibili (R2 onesto).
+   primebrick-avalon-dev (29h) stessa classe — generatore del phantom-dirt.
+2. ABBATTIMENTO: tutti e tre distrutti. Il gruppo prime-bricks resta col solo
+   blaise manuale dell utente (conforme: zero mount, persistente, fabric-advertise).
+3. SCAMBIO PORTA: pipeline rilanciata — build skippato (cache per chiave
+   costellazione funziona), reconcile ha creato lancelot UAT. Porto 3001
+   ora della UAT per costruzione.
+4. PROVA DEL 9 END-USER: GET /api/v1/openapi.json su localhost:3001 -> HTTP 200
+   con la spec OpenAPI viva. docker ps mostra: lancelot bare-named nel gruppo
+   prime-bricks, porta pubblicata, zero mount.
+5. SPEC 12/20 (da 3/20 iniziali): tutte le B di forma verdi su lancelot+blaise,
+   C1/C2 dev-group, D1 registry, E1 edge, A1 behavioral. I rossi residui sono
+   solo gli 8 brick non ancora costruiti — il lavoro fleet che segue.
+
+SCOPERTE DOTTRINALI ledgered:
+
+- GATEWAY ENROLLMENT: lancelot si enrolla come api con base_url VUOTA —
+  forma canonica piattaforma: i brick lo raggiungono via config be_base_url
+  (create-microservice.ts:1072), mai per discovery. La spec D1 emendata di
+  conseguenza (ancora fabric solo per i brick dietro il bordo).
+- WATCHDOG VERIFICATO VIVO: i cadaveri host.docker.internal di herald/avalon
+  (lane legacy fermate) sono stati spazzati a offline/stale dal watchdog di
+  piattaforma entro minuti — la machinery di pulizia registry funziona.
+- REGISTRY MULTI-ISTANZA VIVO E CORRETTO: bedivere -> bedivere-security:3011,
+  blaise DOPPIO row (UAT nudo + blaise-compliance lane) — la forma ratificata
+  funziona in produzione locale. boilerplate-py fabric-corretto.
+  galahad_drivex/crm_drivex rows suffissate sono fossili pre-ratifica in
+  spegnimento — la migrazione le sta estinguendo.
