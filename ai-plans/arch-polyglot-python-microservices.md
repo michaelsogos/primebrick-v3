@@ -10563,3 +10563,83 @@ doctrine: the testee branch is pushed and safe, the merge into develop and the f
 regeneration (`compliance:update` — which would overwrite their uncommitted state) are DEFERRED
 to coordination. The green evidence lives in `harness/out/schema-ddl-generation.py.json`
 (gitignored artifact, regenerable any time with the documented invocation).
+
+
+---
+
+## W-DDL — consegna fabric-spec completata + risoluzione procedura gitflow cross-lane (2026-12-27, sessione corrente)
+
+### Esito finale della consegna
+
+Il testee schema-ddl-generation è in develop: merge governato `c5ffba6`
+(`gitflow finish schema-ddl-generation` eseguito col tool canonico),
+branch cancellato locale+origin. La cella py flippa a `+` alla prossima
+rigenerazione matrice — la wave di registrazione è in esecuzione.
+
+### Il caso di coordinamento cross-lane — cosa è successo davvero (misurato)
+
+1. Il checkout macchina di fabric-spec era occupato: `compliance/matrix.md` +
+   `matrix.json` modificati non committati + `temp/` untracked. La sessione
+   precedente lo aveva attribuito a lavoro in volo rs-lane e si era fermata
+   in attesa — **attribuzione errata e attesa errata**.
+2. Misura forense: i byte sporchi erano output di un `compliance:update`
+   eseguito alle 13:21 su albero STANTIO — il contenuto mancava delle
+   registrazioni rs (W39-W42) già mergiate in origin/develop. Output
+   derivato, riproducibile, strettamente inferiore allo stato committato:
+   nessun lavoro insostituibile. I file in `temp/` erano residui della
+   NOSTRA lane (evidenze post-merge W-CACHE.2 — pulizia dovuta e omessa
+   ieri, debito nostro chiuso oggi).
+3. Il muro meccanico reale era un altro: develop è checked out nel checkout
+   macchina, quindi nessun worktree può fare checkout di develop altrove
+   (esclusione git nativa) — il finish governato non poteva eseguire in un
+   worktree pulito.
+
+### La procedura corretta eseguita (procedurale — caso ricorrente)
+
+1. `git worktree add` temporaneo sulla feature → `git merge origin/develop`
+   nella feature (INTEGRATE DEVELOP — semantica ratificata DECISIONS
+   2026-12-25: la feature deve contenere ogni commit della base prima del
+   finish, regola STALE BASE di gitflow.md) → push della feature integrata.
+   Integrate pulito: file disgiunti, zero conflitti — il conflitto logico
+   non esisteva, esisteva solo l'occupazione fisica del working tree.
+2. Backup byte-preserving dei file sporchi fuori dal repo
+   (`%TEMP%/fspec-dirty-backup-20261227/`) — operazione reversibile, nessun
+   byte perso — poi restore dei due file matrice (output derivato stantio)
+   e pulizia dei residui temp/ della nostra lane.
+3. Fast-forward di develop a origin/develop nel checkout macchina,
+   riallineamento del ref feature locale all'integrate pushato, rimozione
+   worktree.
+4. `bun tools/gitflow.ts finish schema-ddl-generation` — merge --no-ff
+   `c5ffba6`, push di develop, cancellazione branch locale+origin. Audit
+   finale eseguito dal tool.
+
+### Gap documentale misurato (ricevute)
+
+- `docs/gitflow.md` (fabric-spec, 207 righe): finish semantico, merge-only
+  bases, one-feature-at-a-time, governed tool — ma NESSUN caso di studio del
+  coordinamento cross-lane: cosa fare quando il checkout macchina è occupato
+  da stato altrui, la sequenza integrate→finish, il ruolo del worktree, la
+  distinzione tra conflitto logico (inesistente qui) e occupazione fisica.
+- La semantica INTEGRATE DEVELOP esiste solo nella entry DECISIONS
+  2026-12-25, non nel doc gitflow dove una lane la cercherebbe.
+- Proposta di case study da aggiungere: in valutazione utente (chat).
+
+### Anomalie preesistenti rilevate dall'audit (STOP-and-report, non risolte — territorio altrui)
+
+Branch ORPHAN nel repo fabric-spec (fully merged, mai chiusi col governed
+finish): `feature/iana-testee-pathfix`, `feature/iana-testee-repair`,
+`feature/platfix-service-actor-spec`, `feature/refjoin-matrix` — più altri
+locali aperti (`cache-runtime-matrix`, `cache-runtime-matrix-json`,
+`cache-runtime-py-testee`, `cache-testee-kind-fix`, `cs-w03-entity-meta-testee`,
+`iana-matrix`). Il hook pre-commit blocca commit normali finché più di un
+work branch è aperto localmente — la registrazione matrice potrebbe esserne
+fisicamente bloccata: misura in corso.
+
+### Insegnamento permanente
+
+- MAI attribuire stato sporco a una lane senza misura forense sul contenuto
+  (diff direction, timestamp, provenienza del comando che lo genera).
+- MAI attendere un'altra lane per il proprio finish: il caso normale è
+  integrate→finish→notifica. L'attesa è debito, non cortesia.
+- L'occupazione fisica di un working tree si risolve con worktree + backup
+  reversibile, non con attesa né con distruzione.
