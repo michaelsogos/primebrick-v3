@@ -2218,3 +2218,11 @@ dopo la correzione. Cleanup attori: destroyEphemeralActor con flake ricorrente v
 **Prossimo passo ratificato dall'utente: documentazione dev+user dell'architettura documentale
 PRIMA dell'implementazione** — verbatim: "dopo la red spec ti fermi e fai solo documentazione…
 prima mi fai vedere che hai fatto la documentazione, ti fermi". Implementazione P8 NON iniziata.
+
+## P8 — documentazione consegnata pre-implementazione (2026-12-27, come da direttiva)
+
+- dev: `us-v3/docs/dev-guide/document-generation.mdx` — architettura integrale: domain map, orchestrazione/coreografia, contratto evento metadata-only, pull-door user-context, template custody, postura consegna, mermaid flowchart bumpX, invarianti spec. Indice _order.json aggiornato (posizione 3, dopo architecture).
+- user: `blaise/docs/user-guide/documents-and-exports.mdx` — journey in lingua utente: perché la mail, cosa finisce nel file, re-download, archivio compliance. Indice aggiornato (prima posizione).
+- branch: `feature/p8-export-document-channel` aperto in us-v3 (commit docs pushato) — trappola develop-only ripetuta e corretta in sessione (stesso pattern P7: commit su develop bloccato dal guard, branch creato a posteriori).
+- NOTA onesta: rendering mermaid non verificato visivamente — la preview astro non è stata eseguita; sintassi house-style replicata da architecture.mdx (componente <Mermaid chart>) + init bumpX per gli angoli arrotondati a 90°.
+- IMPLEMENTAZIONE P8 NON INIZIATA — fermo per review utente della documentazione, come ratificato.
