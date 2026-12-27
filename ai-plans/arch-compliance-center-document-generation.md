@@ -2388,3 +2388,23 @@ Ricevute: primebrick-us-v3/crm/package.json generate:licenses cita ../../primebr
 ### W3 bootstrap — anatomia install lane (2026-12-27 notte, misurata a costo di 4 fallimenti)
 
 Fatto verificato: bedivere-security GIRA davvero (tick registrazione+jobs nei log) e il suo install esiste host-visible in _lanes/security (dir reali, non volume). I miei 4 tentativi in-container su bind virtiofs: TUTTI EACCES su rename tmp->final dentro .pnpm — strutturale, non razziale: pulito albero, provato copy-method, provato senza store-override, fermati i brick. Stesso errore identico su pacchetti diversi. Il meccanismo documentato dev-stack.mjs:43-49 spiega la verita: Docker Desktop TRADUCE le junction Windows in symlink al prefisso virtiofs — montando l albero al path esatto i node_modules risolvono byte-identici. Le junction le crea pnpm su HOST Windows. Quindi la prassi viva delle lane e: install su HOST nella workspace di lane (NTFS nativo, veloce, nessun muro virtiofs), consumo in-container attraverso la traduzione junction. TENSIONE DOTTRINALE da ratificare: DECISIONS 2026-12-21 dice install solo in-container per lib os-dependent — la prassi misurata security-lane e host-install; se i pacchetti os-dependent servono linux-native in container, il problema resta aperto per quelli (ma bedivere-security gira: per il suo grafo funziona). Test in corso: pnpm install host nella mia workspace di lane, poi restart brick e verifica boot. Ledger fallimenti miei: symlink macchina rimosso era forse il tentativo corretto di una sessione precedente di risolvere lo stesso muro — non scorciatoia pigra come avevo scritto: correzione onesta dovuta.
+
+## W3 — design censito con ricevute (2026-12-27 notte, census-closure)
+
+Fonti lette questa sessione:
+- spec RED scripts/p8-export-document-channel.test.mjs integrale (M1-M7): POST /svc/crm/api/v1/entities/customer/export 202+generation_uuid, 401/403; GET sync morto 404/405; payload generation_requests piccolo senza dati righe; done con file_path Downloads/ e output_object_uuid; righe csv == righe list utente; M5 FLE limited; M6 sender_log herald; M7 vpat reference-only
+- sdk/src/http/entity-router.ts:830-890 sync GET export esistente (streamEntityExport + withMassExportDetection security-lane); :898-951 porta interna POST internal/stream GIA ESISTENTE (W1: pullPerms filtra *, colonne secured per fieldsecurity.{entity}.{col}.export, derivePullMetaFrame + writeEntityPullStream NDJSON)
+- blaise/src/controllers/nats-sub/generate-document.ts: subject blaise.generate.document, durable+queue blaise, SYSTEM_PROCESS, accept() ritorna uuid
+- blaise/src/controllers/nats-sub/types.ts: GenerateDocumentSchema = template_code + payload(record) + requester_user_uuid opzionale
+- blaise/src/services/generation-worker.ts:155-260 payload discriminator isEntityExportPayload -> renderEntityExport(descriptor, owner.base_url, sourceBytes); owner risolto da service_registry_ref per code; delivery Downloads/<template>-<data>.<ext> per requester; notifier R.1; custody P6
+- blaise/src/services/export-renderer.ts: EntityExportDescriptor = kind entity_export + service + entity + file_type + filters/locale/timezone + user_headers (x-user-* serializzati, point-in-time audit-honest)
+
+censimento completo: si — perimetro: spec, router owner, intake+worker+renderer blaise.
+
+### Contratto implementativo W3 (owner side, sdk entity-router)
+
+1. POST {base}/export NUOVO: runGuard export come il sync; valida file_type; cattura user_headers serializzati da ctx (x-user-*); mint generation_uuid lato owner; publish firmato su blaise.generate.document con template_code export dell entita (da config.export) e payload descriptor EntityExportDescriptor completo; ritorna 202 { generation_uuid }. Il publish e machine-to-machine SYSTEM_PROCESS — la user identity viaggia solo dentro il descriptor.
+2. GET {base}/export MUORE: rimosso lo streamEntityExport sincrono (mass-export detector della security resta applicabile alla porta interna — nota coordinamento gia ledgered).
+3. Template export: verificare come EntityExportConfig.template si risolve e se crm customer ha un template registrato in blaise.document_templates — CENSIMENTO APERTO primo atto implementativo.
+4. Pin propagation interna: il worker risolve owner.base_url dal census (prima riga?) — con multi-istanza la pull puo finire su UAT o lane indifferentemente in produzione-shape; per la spec la generation parte dal click pinnato ma la pull interna non e pinnata: MISURARE comportamento reale e ledgerarlo.
+5. M7 retrofit: verificare cosa deposita oggi bedivere scan intake — payload scan embedded vs reference.
