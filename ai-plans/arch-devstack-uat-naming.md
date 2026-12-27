@@ -839,3 +839,38 @@ SCOPERTE DOTTRINALI ledgered:
    pre-rinomina, gli artefatti licensing risolvevano contro un importer inesistente.
 7. PROVA kay COMPLETA VERDE: catena intera — build, gates, licensing, deploy tmpfs,
    tar, docker build, reconcile — container kay creato e vivo.
+
+## Ledger 2026-12-28 notte — dev-stack v1.1 IN DEVELOP (direttiva utente) + frattura virtiofs-tar riparata
+
+**Merge eseguito per ordine utente esplicito** ("le lane stanno chiedendo che tu committi
+il devstack 1.1 in develop — a me serve, sennò gli altri mi fanno lavorare"): merge
+`6720cef` in develop del workspace repo, checkout macchina allineato (reset a
+origin/develop — il checkout era detached pulito, zero lavoro perso). Da questo
+momento il comando legacy che partorisce i violatori `primebrick-<brick>-dev` non
+esiste più per nessuna lane: bare start stampa la guida, start legacy rifiutato.
+La caccia al colpevole della ricreazione 22:26 UTC diventa accademica — il meccanismo
+è morto alla radice, che era l'obiettivo vero.
+
+**Frattura nimue riparata (streaming tar)**: il tar di 948MB scritto su file attraverso
+il bind mount virtiofs emergeva corrotto — verificato byte-level: header iniziale `./`
+valido, `tar -tf` nel container riporta "Skipping to next header" ripetuto a profondità.
+I tar piccoli (herald ~500MB, lancelot) passavano: la scrittura grossa via virtiofs non
+è affidabile. Cura (commit b0a389f su feature, ora in develop): il tar fluisce in
+streaming sulla stdout del container direttamente nello stdin di `docker build` —
+il byte-stream attraversa l'API docker mai il filesystem condiviso. Igiene stdout:
+tutto il rumore deploy rediretto su stderr (`1>&2`), un byte estraneo corromperebbe
+lo stream. Verificato in produzione: nimue `uat-143c47b4a6e1` costruito verde.
+Miglioria operativa nella stessa commit: un brick fallito non abortisce più la
+flotta — gli altri nascono, resoconto finale + exit code 1, la cache per-chiave
+rende il rilancio economico.
+
+**Movimento costellazione**: la chiave e' passata `69e6ae3ebf3b` → `143c47b4a6e1`
+perche' develop dei repo si e' mosso (integrazioni altre lane) — comportamento
+corretto per disegno: ogni brick rinasce contro la verita' di develop corrente.
+
+**Debito aperto — igiene immagini**: ogni cambio chiave lascia una generazione di
+immagini stale (~500MB × 10 brick per generazione, disco al 94%). La pulizia va
+fatta SOLO dopo che i container sono stati ricreati sulle immagini nuove — mai
+rimuovere l'immagine di un container running. Candidato: comando governato
+`dev-stack clean` o sweep nella pipeline stessa. Da decidere prima del finish
+definitivo della lane.
