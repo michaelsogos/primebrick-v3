@@ -11026,3 +11026,48 @@ sul dev-stack di develop, la migrazione v1.1 è problema di quando atterra, non 
 5. **Coordinamento scritto iam-lane**: quando v1.1 atterra, la shape python per il lane command
    è già provata — il descriptor migration è una nota nel piano condiviso, mai interferenza sui
    loro file in volo.
+
+## W-CONV.1 — CHIUSA: convergenza dev geometria specchio (2026-12-27 sera)
+
+**Spec**: `primebrick-us-v3/scripts/py-boilerplate-mirror.spec.mjs` — RED misurato 2ok/13fail
+pre-implementazione, GREEN **16/16** post. Prova del 9 end-user eseguita live: login reale
+via gateway → pin all'istanza dev servita ESATTAMENTE due volte → bogus 502 esplicito.
+
+| superficie | verdetto | ricevuta |
+|---|---|---|
+| geometria | UN mount costellazione→/ws rw, zero /libs, zero /app, zero publish host | spec checks 4-7 green |
+| cittadinanza | codice puro `boilerplate`, instance_id = container id, health echo | checks 8-10 |
+| pin end-to-end | esatto 2/2, bogus 502, multi-replica distinzione, herd sopravvive a kill | checks 12-15 |
+| hot reload | edit lane → boot banner fresco entro secondi | check 16 |
+
+**Implementazione** (tre branch feature, pushati):
+- us-v3 `feature/wconv-mirror-citizenship`: fix parents[3]→parents[4] in __main__.py (bug
+  misurato mai risolto in nessun layout — bootstrap morto dalla nascita), spec
+- sdk-py `feature/wconv-advertise-override`: PRIMEBRICK_ADVERTISE_URL env override, port
+  byte-faithful TS create-microservice.ts:774 — senza di esso il pin python era rotto
+  per costruzione (base_url condiviso tra istanze)
+- workspace `feature/wconv-devstack-entry`: entry boilerplate convergente nel dev-stack
+  di develop (precedente rs-lane) — un mount /ws, gruppo prime-bricks-dev, zero publish,
+  advertise container-DNS; port-guard zero-publish-aware; label gruppo configurabile
+
+**Regressioni**: brick 239/239 OK, sdk-py 151/152 (1 errore = bcrypt assente nell'immagine,
+catena estranea all'edit, preesistente ambientale). Migrazione flotta: legacy
+primebrick-py-boilerplate ritirato, sostituito da boilerplate-py in prime-bricks-dev.
+
+**INCIDENTE di wave (R8 — ledgered col risalto dei successi)**: durante la diagnosi ho creato
+il container `probe-dead` — nome fuori convenzione, zero gruppo — e l'ho ABBANDONATO nella
+flotta; l'utente l'ha scoperto e segnalato duramente. Causa: comando diagnostico scritto
+prima di decidere che non serviva, cleanup mai eseguito. Rimediato: rimosso, scansione
+residui completa (zero), attori e2e effimeri distrutti, cookie jar e sentinel rimossi.
+Lezione: ogni risorsa creata muore nello stesso comando che la crea o in finally — mai
+"poi pulisco".
+
+**Osservazione per il proprietario del proxy** (non superficie di wave): pin a istanza
+appena morta → forwarding in buco nero con timeout lento (la riga registry resta online
+fino a stale-detection). Mai riconsegna silenziosa — l'invariante regge — ma il failure
+potrebbe essere rapido ed esplicito.
+
+**Residui aperti**: (1) i tre branch sono verificati ma NON ancora finished in develop —
+finish governato alla ripresa; (2) spec edge-discovery da estendere intra-fabric: gli edge
+dev non pubblicano più host per dottrina R4 — la spec oggi trova edge solo se uno pubblica;
+(3) W-CONV.2 forma produzione (vendoring python) resta la wave successiva.
