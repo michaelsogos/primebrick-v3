@@ -1286,3 +1286,48 @@ region; the corrected measure is the honest green.
 unresolved members < 50 verified by spec). Next families by coverage: .catch
 promise chains (multi-shape machinery — increment-3 candidate), bare
 module-function calls, readonly string[] annotations.
+
+
+### 2026-12-28 — INTEGRATE DEVELOP: dev-stack v1.1 integrato e verificato (direttiva utente)
+
+Merge origin/develop → feature/cs-lane (f831570) — pulito per costruzione
+(zero file comuni: le 55 posizioni incoming sono iam-lane ory-probe + dev-stack;
+il ledger della lane intatto). Gli altri repo della lane non necessitavano
+integrate (0 commit behind ovunque — misurato).
+
+**Verifica eseguita (ricevute):**
+- parse verdi entrambi i file (node --check)
+- dev-stack-uat.mjs e' LIBRERIA di export (machineRoot/BRICKS/printGuidance/
+  cmdLane/cmdUatStart/cmdUatStop) — l'entry point e' dev-stack.mjs, dispatcher
+  a dev-stack.mjs:933-969
+- guidance bare-start stampata corretta (dottrina R-N4: --uat mai default,
+  lane <brick> <slug> per sviluppo, disclaimer restart-dottrina in output)
+- status read-only funziona come documentato
+- gruppi container: prime-bricks UAT / prime-bricks-dev lane / il nostro
+  prime-bricks-specs e' terzo gruppo non in collisione per costruzione
+- la pipeline UAT bare = tutti i brick con preflight ff-only dei checkout
+  macchina (R-N2) — NON provata perche' modificherebbe checkout di macchina
+  non miei: territorio iam-lane, la misura end-to-end spetta al proprietario
+
+**ANOMALIE misurate — report all'utente, mai fix silenzioso:**
+1. `dev-stack doctor` e' PUBBLICIZZATO nella guidance (dev-stack-uat.mjs:116)
+   ma NON ESISTE nel dispatcher (dev-stack.mjs:969 unknown command) —
+   implementazione mancante o guidance stantia. Territorio iam-lane —
+   coordinamento per iscritto qui: chi legge, il defect e' misurato.
+2. il bare `dev-stack start` esce 0 dopo la guidance — R-N4 ratifico' exit
+   NONZERO per il caso brick-nudo (che infatti esce 2 correttamente); il caso
+   zero-args non era esplicitamente ratificato — osservazione, non violazione
+   misurabile. Una shell automation potrebbe credere riuscito un no-op.
+3. `intelligent_ritchie` (buildbox, deploy nimue) spawna ANCORA senza --name
+   in questo momento — la machinery deploy-service.mjs in us-v3 non segue la
+   dottrina naming. NON e' dev-stack 1.1 — e' il deployer di us-v3, altra
+   sessione attiva ora. Segnalato gia' in turni precedenti, persiste.
+
+**Usabilita' per la cs-lane — verdetto onesto:** marginale ora. La lane non
+sviluppa brick — il nostro delivery e' il converter e il perimetro compile.
+I nostri container di misura (spec-*, prime-bricks-specs) sono conformi alla
+dottrina naming per costruzione parallela indipendente. Rilevanza futura:
+quando la conformance runtime del DAL cs maturera' oltre i transcript SQL
+offline, la flotta UAT (lancelot + fabric) diventa il target di prova —
+il machinery lane-instance (dev-stack lane <brick> <slug>) e' la porta
+corretta per un eventuale brick di test cs. Nessun uso immediato richiesto.
