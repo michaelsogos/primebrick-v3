@@ -409,3 +409,75 @@ Correzione: spiegazione integrale dell'arco di lavoro consegnata in chat questo 
 il prossimo passo operativo e' la scrittura del design dev-stack completo nel piano
 con censimento TOC (pin-coverage, forma Dockerfile per-brick, stato deploy-service),
 poi presentazione all'utente prima di qualsiasi implementazione.
+
+---
+
+# DESIGN DEV-STACK v1 (2026-12-27) — census-closure + architettura completa
+
+## Census-closure R1 — fonti lette con ricevute, censimento completo: SÌ
+
+- arch-dynamic-port-fabric.md — integrale struttura R.1-R.34; dottrina R1-R8 :342-389; pin design :449-530; slice plan :513-530; pin GREEN tre piani :63,:641; migrazione chiusa :951-956
+- scripts/dev-stack.mjs — tabella servizi :61-286, advertise truth :103-110, publish statici
+- scripts/deploy-service.mjs — self-forward buildbox :55-80, pnpm deploy inject-workspace-packages
+- primebrick-us-v3/*/Dockerfile — 12/12 brick production-shape: base digest-pin, COPY artifact vendorato, NODE_ENV=production, EXPOSE 3003, CMD dist/index.js (herald/Dockerfile:1-30)
+- lancelot/src/modules/proxy/proxy-service.ts:252-257 — pin header live nel gateway; service_registry_entity.ts:58 instance_id
+- sdk/src/service/instance-identity.ts:76-82 — INSTANCE_PIN_HEADER
+- sdk/src/microservice/create-microservice.ts:1028 — http_port da configLoader.require (config-driven)
+- compliance plan :211-213,:506 — misure boot: recreate-dev 34-47s, stop/start persistente ~1.5s, production ~1.3s; lezione "il costo e' nel modello recreate+dev-watch+virtiofs"
+- feature-field-security-fle.md:1780,:213 — waker tiering ratificato; KMS adozione mai implementata
+- pnpm-workspace.yaml workspace repo — costellazione ../primebrick-*; lane layout compliance auto-contenuto
+- waker/src/index.ts:27-31 — allowlist corrente [avscan]
+
+## D.1 Superficie di comando
+
+`dev-stack.mjs` evolve in unica porta di lifecycle. Comandi:
+- `dev-stack start` — pipeline UAT completa (align → build-needed → restart); `start <brick>` singolo
+- `dev-stack lane <brick> <slug>` — istanza di lane (es. herald drivex → primebrick-herald-drivex)
+- `dev-stack stop|status|logs` — per nome o per gruppo; status legge i LABEL, mai gli stati inventati
+- `dev-stack doctor` — report adozione: container non conformi, registry zombie, checkout occupati — mai agisce, solo dice
+Rifiuti forti con testo di rimedio esatto: checkout sporco/branch sbagliato/costellazione lane incompleta/docker down.
+
+## D.2 Pipeline UAT (production-shape, zero mount)
+
+1. PREFLIGHT per ogni checkout macchina della costellazione consumata dai brick: deve essere su develop e pulito. Con zero mount la sporcizia docs-rigenerati muore alla radice — non serve whitelist, lo sporco e' sempre anomalia.
+2. ALIGN: fetch + ff-only. Impossibile → stop con spiegazione. Mai hook di finish: punto d'uso, sempre.
+3. BUILD-NEEDED per brick: content-hash = sha(commit us-v3 + sdk + dal + core + decimal + Dockerfile brick). Uguale al last-built in state → skip. Diverso → deploy-service.mjs (gia' self-forwarding in buildbox, R.20) + docker build. Librerie shared muovono → tutti i brick rebuildano (corretto: le libs sono vendorate dentro ogni immagine).
+4. RUN: container PERSISTENTI (mai --rm — lo stop/start 1.5s e' la base economica di scale-to-zero), nome primebrick-<brick>, gruppo prime-bricks via label com.primebrick.group, network primebrick-infra-net, ZERO mount host, env production-shaped, restart unless-stopped.
+5. PORTE: solo lancelot pubblica 3001 host (contratto edge col vite proxy). Brick interni: ZERO publish host (R4 implementato). Intra-fabric: DNS container-name + porta interna da config — nessuna collisione possibile perche' il port-space e' privato per container. ADVERTISE: base_url = http://primebrick-<brick>:<porta-interna> — verita' fabric universale (R11 evoluta: mai piu' host.docker.internal, che era un punto morto intra-fabric).
+6. MIGRATIONS al boot — il battle-test ratificato, invariato.
+
+## D.3 Pipeline lane dev (sorgente vivo, perimetro lane)
+
+- Lane container mantiene la forma dev: sorgente montato + dev-watch + shadow linux node_modules volume (dottrina os-dependent 2026-12-21) — l'hot reload e' il punto del lavoro dev.
+- FIX STRUTTURALE: monta SOLO la root della lane al virtiofs path byte-identico. Il pnpm-workspace.yaml referenzia ../primebrick-* in relativo: la lane col layout speculare (workspace + repos fratelli) si risolve da sola, invariata. PREREQUISITO verificato dal comando: costellazione completa presente nella lane, altrimenti rifiuto con istruzioni di bootstrap.
+- MAI mount della root macchina, MAI overlay su alberi altrui — per costruzione, non per disciplina.
+- Nome primebrick-<brick>-<slug>, gruppo prime-bricks-dev, service code registrato <brick>_<slug> (convenzione drivex gia' live), persistente.
+- Porte: nessuna publish host di default; `--expose` opzionale alloca effimero atomico `-p 0:C` + docker port discovery (R5) per debug diretto da host. I test end-user passano dal proxy col pin — infrastruttura gia' provata verde sui tre piani.
+
+## D.4 Registry — zero machinery nuova
+
+Tutto usa l'esistente: unique (code,base_url), instance_id, stale-detection. UNA aggiunta in scope: garbage-collector delle righe offline anziane (igiene, slice minore). Lane-suffixati e UAT convivono per costruzione.
+
+## D.5 Waker e scale-to-zero (slice 2 — dopo il core)
+
+Visione utente 2026-12-27 binding: policy centralizzate in config rows per servizio (min_instances, scale_to_zero, idle_timeout_sec, warm); createMicroservice legge la policy e misura il proprio idle — auto-shutdown quando la policy lo dice (pattern avscan generalizzato); config.changed broadcast NATS aggiorna le policy a caldo (infrastruttura hot-reload esistente in sdk); waker dinamico: legge registry+label, sveglia per ruolo mai per nome hardcoded, adozione galahad/KMS completa il debito FLE:213. Admin FE governance = superficie futura sopra queste config rows, fuori scope v1.
+
+## D.6 Adozione e migrazione
+
+- I container manuali della transizione restano in piedi: `dev-stack lane` con stesso brick+slug li ricrea conformi quando la lane decide.
+- I container macchina attuali (forma dev-watch) vengono sostituiti alla prima `dev-stack start` UAT: stop, rimozione, ricreazione production-shape. La sostituzione e' visibile in output una per una.
+- `dev-stack doctor` riporta sempre lo stato di adozione: conformi/non conformi/estranei — mai uccide nulla di non suo.
+
+## D.7 Cosa NON cambia
+
+FE resta host vite (R6), proxy su localhost:3001. Infra condivisa (pg/nats/seaweed/redis/waker/avscan) resta nel compose be-v3 finche' dura — non e' terra di questa wave. Patch verticali per brick, invariate. Pin machinery, invariato — il dev-stack lo consuma, non lo tocca.
+
+## D.8 Sequenza esecutiva proposta
+
+- S-A: spec RED end-user (output comando, docker ps labels, browser 3001, registry rows) — prima di tutto
+- S-B: core pipeline UAT (preflight/align/build-needed/run) su UN brick pilota dietro flag, poi flotta
+- S-C: comando lane + rifiuti + shadow volumes
+- S-D: doctor + adozione + garbage collector registry
+- S-E (slice 2): waker dinamico + policy scale-to-zero in createMicroservice
+
+## Domande aperte per l'utente: NESSUNA bloccante — tutto il necessario e' ratificato. La ratifica richiesta e' sul design nel suo insieme.
