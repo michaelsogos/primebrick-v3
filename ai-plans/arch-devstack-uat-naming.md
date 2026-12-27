@@ -147,3 +147,29 @@ checkout macchina") era SBAGLIATA nel meccanismo — corretta qui con ricevute.
 Riparazione proposta (in attesa di vai utente): `git reset --hard HEAD` nel checkout macchina.
 Non muove refs, non tocca altri worktree (impossibile per costruzione), scarta: entries fantasma
 (intenzionale), 92 modifiche docs rigenerabili a boot. Untracked non toccati e senza collisioni.
+
+## RIPARAZIONE ESEGUITA 2026-12-27 ~16:15 — + anomalia live rs-lane
+
+**Anomalia emersa durante la forensi (R9)**: il checkout macchina us-v3 e' passato da develop
+a `feature/rs-w43-boilerplate` alle 16:04 di oggi — la rs-lane (sessione attiva in parallelo)
+lo usa come superficie di lavoro diretta, non avendo un worktree lane proprio in us-v3.
+Il branch e' stato creato su 2455e0d (= tip develop), zero commit ancora. La sporcizia
+phantom e' rimasta invariata sotto il loro branch — trappola armata: il primo `git add -A`
+avrebbe cotto le cancellazioni fantasma nella loro storia.
+
+**Esecuzione riparazione** (direttiva utente "pulisci e vai avanti"): pre-flight 5s prima
+dell'atto — staged-additions 0, unstaged tracked non-docs 0, zero lavoro rs-lane nel tree
+(il loro `rs-boilerplate/` e' untracked quindi immune per costruzione a reset --hard).
+`git reset --hard HEAD` eseguito. POST-VERIFICA: write-tree == HEAD^{tree} (3f4840cb == 3f4840cb),
+status pulito eccetto i due untracked preesistenti (`bedivere/docs/user-guide/` rumore generato,
+`rs-boilerplate/` scheletro nuovo brick rs — SOPRAVVISSUTO intatto, prova empirica della
+sicurezza dell'operazione). Zero refs mossi, zero effetto sugli altri worktree.
+
+**Correzione dottrinale emersa (input di design)**: i lane worktree us-v3 sono LINKED worktree
+di un unico gitdir — prova fisica: `.git` in `_lanes/compliance/primebrick-us-v3` e' un file
+di una riga `gitdir: D:/git/primebrick/primebrick-us-v3/.git/worktrees/primebrick-us-v33`.
+Condivisi: object database + refs. Privati: worktree/index/HEAD. L'isolamento lane sui file
+e' pienamente rispettato; la superficie di contatto sono solo i puntatori dei branch condivisi.
+Conseguenza di design per R-N2: il checkout macchina decade per costruzione a ogni finish,
+E inoltre puo' risultare OCCUPATO da una lane (rs-lane ora, come il workspace repo prima) —
+l'auto-allineamento dev-stack deve gestire anche il caso "checkout su branch non-develop".
