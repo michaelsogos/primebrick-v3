@@ -37,7 +37,7 @@
 import assert from 'node:assert/strict';
 import { test, beforeAll, afterAll } from 'bun:test';
 import { randomBytes } from 'node:crypto';
-import { mintEphemeralUserActor, mintEphemeralAdminActor, loginActor, destroyEphemeralActor } from './test-auth-actor.mjs';
+import { mintEphemeralUserActor, mintEphemeralAdminActor, loginActor, destroyEphemeralActor, grantFieldsecurity, revokeFieldsecurityGrants } from './test-auth-actor.mjs';
 
 const GW = process.env.BE_BASE_URL ?? 'http://127.0.0.1:3001'; // gateway dev — vedi test-auth-actor.mjs, IPv6 mai localhost
 const PG_CONTAINER = process.env.PG_CONTAINER ?? 'primebrick-postgres-18';
@@ -57,7 +57,11 @@ function psql(db, sql) {
 async function api(path, { method = 'GET', cookie, body, pin, raw = false } = {}) {
   const headers = {};
   if (cookie) headers.Cookie = cookie;
-  if (pin) headers['x-instance-pin'] = pin;
+  // The pin scopes the brick UNDER TEST only (crm): instance ids are
+  // per-service unique hostnames — a crm pin sent to avalon/bedivere matches
+  // no instance there and the gateway correctly 502s (measured M7). Pipeline
+  // bricks are exercised unpinned: alive is all the spec needs of them.
+  if (pin && path.startsWith('/svc/crm/')) headers['x-pb-instance-pin'] = pin;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const res = await fetch(`${GW}${path}`, {
     method, headers,
@@ -71,10 +75,25 @@ async function api(path, { method = 'GET', cookie, body, pin, raw = false } = {}
   return { status: res.status, json, text, headers: res.headers };
 }
 
-/** Login an ephemeral actor and return { cookie, pin, actor }. */
+/** Login an ephemeral actor and return { cookie, pin, actor }.
+ *  loginActor returns the raw access_token JWT — the Cookie header contract
+ *  is assembled here. The pin is the LANE instance identity of the brick
+ *  under test (never the UAT one): resolved once from the live registry —
+ *  the instance_id column is the container hostname by construction —
+ *  overridable by env for unusual fabrics. */
+let LANE_PIN = process.env.P8_CRM_PIN ?? null;
+function lanePin() {
+  if (LANE_PIN) return LANE_PIN;
+  const row = psql('primebrick',
+    "SELECT instance_id FROM public.service_registry WHERE code = 'crm' AND status = 'online' AND base_url LIKE '%compliance%' ORDER BY updated_at DESC LIMIT 1");
+  if (!row) throw new Error('no online crm lane instance in the registry — the lane brick must be registered before the spec runs');
+  LANE_PIN = row;
+  return LANE_PIN;
+}
+
 async function loginEphemeral(actor) {
-  const session = await loginActor(actor);
-  return { cookie: session.cookie, pin: session.pin, actor };
+  const token = await loginActor(actor);
+  return { cookie: `access_token=${token}`, pin: lanePin(), actor };
 }
 
 async function waitFor(cond, { timeoutMs = 120_000, stepMs = 2_000, label = 'condition' } = {}) {
@@ -85,6 +104,29 @@ async function waitFor(cond, { timeoutMs = 120_000, stepMs = 2_000, label = 'con
     if (Date.now() - start > timeoutMs) throw new Error(`timeout waiting for ${label}`);
     await new Promise((r) => setTimeout(r, stepMs));
   }
+}
+
+
+/** Submit an export and retry until the LANE blaise accepts it — the
+ *  ack-uuid row exists only when the lane brick (with generation_uuid
+ *  passthrough) took the trigger. See file header note on pin propagation. */
+async function submitExportLane({ cookie, pin, body }) {
+  for (let attempt = 1; attempt <= 12; attempt++) {
+    const submit = await api('/svc/crm/api/v1/entities/customer/export', {
+      method: 'POST', cookie, pin, body,
+    });
+    if (submit.status !== 202) return { submit, generationId: null, laneAccepted: false };
+    const generationId = submit.json?.generation_uuid ?? submit.json?.uuid;
+    const deadline = Date.now() + 6_000;
+    while (Date.now() < deadline) {
+      const r = psql('primebrick', `SELECT count(*) FROM blaise.generation_requests WHERE uuid = '${generationId}'`);
+      if (Number(r) > 0) return { submit, generationId, laneAccepted: true };
+      await new Promise((res) => setTimeout(res, 500));
+    }
+    // UAT consumed this trigger (round-robin) — its row carries a self-minted
+    // uuid and will fail downstream on pre-W3 code; harmless noise, retried.
+  }
+  throw new Error('lane blaise never accepted after 12 submits — queue dispatch skew beyond geometric tolerance');
 }
 
 // ── fixture state ────────────────────────────────────────────────────────────
@@ -108,6 +150,7 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
+  try { await revokeFieldsecurityGrants(); } catch { /* best effort */ }
   for (const u of createdUsers) {
     try { await destroyEphemeralActor(u); } catch { /* best effort */ }
   }
@@ -166,17 +209,15 @@ test('M3+M4 — payload senza dati, file in Downloads con le righe che l’utent
     seedCustomerUuid = seed.json?.uuid ?? null;
   }
 
-  const submit = await api('/svc/crm/api/v1/entities/customer/export', {
-    method: 'POST', cookie: admin.cookie, pin: admin.pin,
-    body: { file_type: 'csv', locale: 'en-GB' },
-  });
+  const laneSubmit = await submitExportLane({ cookie: admin.cookie, pin: admin.pin, body: { file_type: 'csv', locale: 'en-GB' } });
+  const submit = laneSubmit.submit;
   assert.equal(submit.status, 202, `submit: ${submit.status}`);
-  const generationId = submit.json?.generation_uuid ?? submit.json?.uuid;
+  const generationId = laneSubmit.generationId;
   assert.ok(generationId, 'generation id in ack');
 
   // M3 — il payload della generation request NON contiene dati di righe
   const row = await waitFor(() => {
-    const r = psql('blaise', `SELECT payload::text FROM generation_requests WHERE uuid = '${generationId}'`);
+    const r = psql('primebrick', `SELECT payload::text FROM blaise.generation_requests WHERE uuid = '${generationId}'`);
     return r.length > 0 ? r : null;
   }, { label: 'generation row to exist', timeoutMs: 60_000 });
   assert.ok(!row.includes(MARKER), 'payload must never carry row data (marker found!)');
@@ -186,7 +227,7 @@ test('M3+M4 — payload senza dati, file in Downloads con le righe che l’utent
 
   // M4 — la generazione completa e il file è nel drive dell'utente
   const doneRow = await waitFor(() => {
-    const r = psql('blaise', `SELECT status, file_path, output_object_uuid FROM generation_requests WHERE uuid = '${generationId}'`);
+    const r = psql('primebrick', `SELECT status, file_path, output_object_uuid FROM blaise.generation_logs WHERE request_uuid = '${generationId}'`);
     return r.startsWith('done') ? r : null;
   }, { label: 'generation to reach done', timeoutMs: 300_000 });
   const [, filePath, objectUuid] = doneRow.split('|');
@@ -223,26 +264,32 @@ test('M3+M4 — payload senza dati, file in Downloads con le righe che l’utent
 // ── M5 — la filtratura è del richiedente (FLE truth) ─────────────────────────
 
 test('M5 — utente con grant export ma senza grant campo secured: il file non ha colonne secured', async () => {
+  // Grant provisioning (dichiarata RED, cablata qui): il limited riceve
+  // customer.export + customer.read.all attraverso il ruolo throwaway del
+  // harness — MAI il grant fieldsecurity. M1 ha già misurato il 403 prima di
+  // questo punto (i test corrono in sequenza nel file).
+  await grantFieldsecurity(limited.actor.username, ['customer.export', 'customer.read.all']);
   // il limited actor riceve i grant minimi per esportare ma NON il grant del campo secured.
   // questa misura è l'invariante di sicurezza centrale: la pull valuta il contesto
   // del RICHIEDENTE, mai quello della macchina.
   // NOTA: i grant esatti si cablano in implementazione — la spec dichiara il risultato:
   // il file csv del limited NON contiene nessuna colonna che la sua list non mostra.
-  const submit = await api('/svc/crm/api/v1/entities/customer/export', {
+  const probe = await api('/svc/crm/api/v1/entities/customer/export', {
     method: 'POST', cookie: limitedCookie, pin: limited.pin,
     body: { file_type: 'csv', locale: 'en-GB' },
   });
-  if (submit.status === 403) {
+  if (probe.status === 403) {
     // il limited non ha ancora il permesso export — la spec misura il gate;
     // la misura FLE completa richiede il grant cablato: falliamo esplicitamente
     // finché il contratto non è onorato.
     assert.fail('limited actor needs the export grant wired for the FLE measure — implement grant provisioning');
   }
-  assert.equal(submit.status, 202, `limited submit: ${submit.status}`);
-  const generationId = submit.json?.generation_uuid ?? submit.json?.uuid;
+  assert.equal(probe.status, 202, `limited submit: ${probe.status}`);
+  const laneM5 = await submitExportLane({ cookie: limitedCookie, pin: limited.pin, body: { file_type: 'csv', locale: 'en-GB' } });
+  const generationId = laneM5.generationId;
 
   const doneRow = await waitFor(() => {
-    const r = psql('blaise', `SELECT status, output_object_uuid FROM generation_requests WHERE uuid = '${generationId}'`);
+    const r = psql('primebrick', `SELECT status, output_object_uuid FROM blaise.generation_logs WHERE request_uuid = '${generationId}'`);
     return r.startsWith('done') ? r : null;
   }, { label: 'limited generation done', timeoutMs: 300_000 });
   const [, objectUuid] = doneRow.split('|');
@@ -275,20 +322,17 @@ test('M5 — utente con grant export ma senza grant campo secured: il file non h
 // ── M6 — la mail parte ───────────────────────────────────────────────────────
 
 test('M6 — herald sender_log registra la notifica document-ready al richiedente', async () => {
-  const submit = await api('/svc/crm/api/v1/entities/customer/export', {
-    method: 'POST', cookie: admin.cookie, pin: admin.pin,
-    body: { file_type: 'csv', locale: 'en-GB' },
-  });
-  assert.equal(submit.status, 202);
-  const generationId = submit.json?.generation_uuid ?? submit.json?.uuid;
+  const laneM6 = await submitExportLane({ cookie: admin.cookie, pin: admin.pin, body: { file_type: 'csv', locale: 'en-GB' } });
+  assert.equal(laneM6.submit.status, 202);
+  const generationId = laneM6.generationId;
 
   await waitFor(() => {
-    const r = psql('blaise', `SELECT status FROM generation_requests WHERE uuid = '${generationId}'`);
+    const r = psql('primebrick', `SELECT status FROM blaise.generation_requests WHERE uuid = '${generationId}'`);
     return r === 'done' ? r : null;
   }, { label: 'generation done for mail check', timeoutMs: 300_000 });
 
   const log = await waitFor(() => {
-    const r = psql('herald', `SELECT count(*) FROM sender_log WHERE status = 'sent'`);
+    const r = psql('primebrick', `SELECT count(*) FROM herald.sender_log WHERE status = 'sent'`);
     return Number(r) > 0 ? r : null;
   }, { label: 'sender_log to carry the document-ready notification', timeoutMs: 120_000 });
   assert.ok(Number(log) > 0, 'at least one sent notification must exist');
@@ -317,7 +361,7 @@ test('M7 — deposito scan VPAT: la generation request porta una REFERENZA, mai 
     `scan deposit: ${deposit.status} ${deposit.text.slice(0, 200)}`);
 
   const genRow = await waitFor(() => {
-    const r = psql('blaise', `SELECT uuid, payload::text FROM generation_requests WHERE template_code = 'vpat' ORDER BY created_at DESC LIMIT 1`);
+    const r = psql('primebrick', `SELECT uuid, payload::text FROM blaise.generation_requests WHERE template_code = 'vpat' ORDER BY created_at DESC LIMIT 1`);
     return r.length > 5 ? r : null;
   }, { label: 'vpat generation request', timeoutMs: 60_000 });
   const payloadText = genRow.split('|').slice(1).join('|');
@@ -327,7 +371,7 @@ test('M7 — deposito scan VPAT: la generation request porta una REFERENZA, mai 
 
   const genUuid = genRow.split('|')[0];
   const doneRow = await waitFor(() => {
-    const r = psql('blaise', `SELECT status FROM generation_requests WHERE uuid = '${genUuid}'`);
+    const r = psql('primebrick', `SELECT status FROM blaise.generation_requests WHERE uuid = '${genUuid}'`);
     return r === 'done' || r === 'failed' ? r : null;
   }, { label: 'vpat generation completes', timeoutMs: 300_000 });
   assert.equal(doneRow, 'done', 'vpat generation must complete through the pull path');
