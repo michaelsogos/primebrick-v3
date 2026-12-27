@@ -126,3 +126,22 @@ risolta DALLA PIATTAFORMA non dallo spegnimento: instance-pin header
 la UAT resta accesa per dottrina. Il loro blocco vero era un altro:
 la build production del loro brick era rotta in develop — ora riparata
 qui (commit sopra). Leggano questo piano.
+
+### 2026-12-28 — ticket integrazione DevStack 1.1 (security-lane, verifica per utente)
+
+INTEGRATE DEVELOP eseguito nel workspace lane: merge pulito 518b8eb, pushato. Lockfile sporco
+meccanico ripristinato prima del merge (rumore rigenerabile, mai committato — ledgered).
+Verifica empirica dello strumento: (1) dispatcher dev-stack.mjs funziona, guida stampata su
+comando nudo; (2) spec suite devstack-uat.spec.mjs gira: 13/20 GREEN — i 7 RED sono tutti
+B1.<brick> container UAT mancanti (herald nimue chancellor crm avalon bedivere galahad) =
+stato del mondo non ancora costruito, NON malfunzionamento dello strumento; verdi: naming,
+persistenza, zero-mount, porte, gruppi, registry truth, gateway E1 su 3001; (3) preflight
+misurato in azione su start --uat bedivere: rifiuto forte esatto per 1 file sporco nel checkout
+macchina us-v3 (herald/licensing-manifest.json — rigenerazione del motore licensing, diff
+meccanico overlay:true→false resolution:overlay→declared su caniuse-lite CC-BY-4.0, quasi
+certamente residuo dei build herald della iam-lane; la pipeline stessa rigenererebbe e pulirebbe
+lo stesso contenuto). Niente toccato, rimedio esatto — lo strumento si comporta come progettato.
+GAP misurato: comando `doctor` promesso nella guida ma non implementato in nessun dispatcher.
+Debito develop collaterale scoperto: il licensing-manifest committato e' stantio rispetto al
+motore corrente (verdetto CC-BY d57e382 integrato, artefatto mai rigenerato in develop).
+Decisione utente richiesta sul ripristino del file — options in chat.
