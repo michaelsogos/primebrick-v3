@@ -39,6 +39,12 @@ import { test, beforeAll, afterAll } from 'bun:test';
 import { randomBytes } from 'node:crypto';
 import { mintEphemeralUserActor, mintEphemeralAdminActor, loginActor, destroyEphemeralActor, grantFieldsecurity, revokeFieldsecurityGrants } from './test-auth-actor.mjs';
 
+// Vault custody probe target: the legacy primebrick-avalon-dev container is
+// dead (fleet rebuild 2026-12-27) — the probe runs inside this lane's blaise
+// brick, which carries the workspace mount, sdk deps and fabric network.
+process.env.VAULT_PROBE_CONTAINER ??= 'blaise-compliance';
+process.env.VAULT_PROBE_WORKDIR ??= '/mnt/host/d/git/primebrick/_lanes/compliance/primebrick-us-v3/blaise';
+
 const GW = process.env.BE_BASE_URL ?? 'http://127.0.0.1:3001'; // gateway dev — vedi test-auth-actor.mjs, IPv6 mai localhost
 const PG_CONTAINER = process.env.PG_CONTAINER ?? 'primebrick-postgres-18';
 const PG_USER = process.env.PG_USER ?? 'primebrick';
@@ -62,6 +68,7 @@ async function api(path, { method = 'GET', cookie, body, pin, raw = false } = {}
   // no instance there and the gateway correctly 502s (measured M7). Pipeline
   // bricks are exercised unpinned: alive is all the spec needs of them.
   if (pin && path.startsWith('/svc/crm/')) headers['x-pb-instance-pin'] = pin;
+  if (path.startsWith('/svc/bedivere/')) headers['x-pb-instance-pin'] = lanePinFor('bedivere');
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const res = await fetch(`${GW}${path}`, {
     method, headers,
@@ -81,14 +88,17 @@ async function api(path, { method = 'GET', cookie, body, pin, raw = false } = {}
  *  under test (never the UAT one): resolved once from the live registry —
  *  the instance_id column is the container hostname by construction —
  *  overridable by env for unusual fabrics. */
-let LANE_PIN = process.env.P8_CRM_PIN ?? null;
-function lanePin() {
-  if (LANE_PIN) return LANE_PIN;
+const LANE_PINS = {};
+function lanePinFor(code) {
+  if (LANE_PINS[code]) return LANE_PINS[code];
   const row = psql('primebrick',
-    "SELECT instance_id FROM public.service_registry WHERE code = 'crm' AND status = 'online' AND base_url LIKE '%compliance%' ORDER BY updated_at DESC LIMIT 1");
-  if (!row) throw new Error('no online crm lane instance in the registry — the lane brick must be registered before the spec runs');
-  LANE_PIN = row;
-  return LANE_PIN;
+    `SELECT instance_id FROM public.service_registry WHERE code = '${code}' AND status = 'online' AND base_url LIKE '%compliance%' ORDER BY updated_at DESC LIMIT 1`);
+  if (!row) throw new Error(`no online ${code} lane instance in the registry — the lane brick must be registered before the spec runs`);
+  LANE_PINS[code] = row;
+  return row;
+}
+function lanePin() {
+  return process.env.P8_CRM_PIN ?? lanePinFor('crm');
 }
 
 async function loginEphemeral(actor) {
@@ -154,7 +164,7 @@ afterAll(async () => {
   for (const u of createdUsers) {
     try { await destroyEphemeralActor(u); } catch { /* best effort */ }
   }
-});
+}, 120_000);
 
 // ── M1 — il click export è un ack immediato ─────────────────────────────────
 
@@ -235,11 +245,15 @@ test('M3+M4 — payload senza dati, file in Downloads con le righe che l’utent
   assert.ok(objectUuid?.length > 10, 'output object uuid must be present');
 
   // bytes dalla porta user-context di avalon — mai magic-link anonimi
-  const dl = await api('/svc/avalon/api/v1/actions/create_presigned_download_url', {
-    method: 'POST', cookie: admin.cookie, pin: admin.pin,
-    body: { object_uuid: objectUuid },
-  });
-  assert.ok(dl.status === 200 || dl.status === 201, `download ticket: ${dl.status} ${dl.text.slice(0, 150)}`);
+  const dl = await waitFor(async () => {
+    const r = await api('/svc/avalon/api/v1/actions/create_presigned_download_url', {
+      method: 'POST', cookie: admin.cookie, pin: admin.pin,
+      body: { object_uuid: objectUuid },
+    });
+    if (r.status === 200 || r.status === 201) return r;
+    if (r.status === 403 && r.text.includes('SCAN_GATE')) return null;
+    throw new Error(`download ticket: ${r.status} ${r.text.slice(0, 150)}`);
+  }, { label: 'admin download ticket (scan writeback)', timeoutMs: 90_000, stepMs: 3_000 });
   const ticketUrl = dl.json?.url ?? dl.json?.download_url;
   assert.ok(ticketUrl, 'download ticket url present');
   const fileRes = await fetch(ticketUrl.startsWith('http') ? ticketUrl : `${GW}${ticketUrl}`, {
@@ -294,11 +308,19 @@ test('M5 — utente con grant export ma senza grant campo secured: il file non h
   }, { label: 'limited generation done', timeoutMs: 300_000 });
   const [, objectUuid] = doneRow.split('|');
 
-  const dl = await api('/svc/avalon/api/v1/actions/create_presigned_download_url', {
-    method: 'POST', cookie: limitedCookie, pin: limited.pin,
-    body: { object_uuid: objectUuid },
-  });
+  const dl = await waitFor(async () => {
+    const r = await api('/svc/avalon/api/v1/actions/create_presigned_download_url', {
+      method: 'POST', cookie: limitedCookie, pin: limited.pin,
+      body: { object_uuid: objectUuid },
+    });
+    if (r.status === 200 || r.status === 201) return r;
+    // scan gate pending is the honest async truth of a fresh upload — retry;
+    // anything else is a real failure and must surface immediately.
+    if (r.status === 403 && r.text.includes('SCAN_GATE')) return null;
+    throw new Error(`limited download ticket: ${r.status} ${r.text.slice(0, 150)}`);
+  }, { label: 'limited download ticket (scan writeback)', timeoutMs: 90_000, stepMs: 3_000 });
   const ticketUrl = dl.json?.url ?? dl.json?.download_url;
+  assert.ok(ticketUrl, `ticket url missing in response: ${dl.text.slice(0, 150)}`);
   const fileRes = await fetch(ticketUrl.startsWith('http') ? ticketUrl : `${GW}${ticketUrl}`, {
     headers: { Cookie: limitedCookie },
   });
@@ -353,15 +375,31 @@ test('M7 — deposito scan VPAT: la generation request porta una REFERENZA, mai 
     rule_metadata: {},
     conformance: { target: 'WCAG 2.2 AA', rows: [] },
   };
-  const deposit = await api('/svc/bedivere/api/v1/actions/compliance_scan_deposit', {
-    method: 'POST', cookie: admin.cookie, pin: admin.pin,
-    body: fixtureScan,
-  });
-  assert.ok(deposit.status === 200 || deposit.status === 201 || deposit.status === 202,
-    `scan deposit: ${deposit.status} ${deposit.text.slice(0, 200)}`);
+  // Retry-until-lane-accept — the exact export pattern: queue dispatch is
+  // round-robin across blaise instances and only the lane brick carries the
+  // scan_ref hydration. The deposit ack carries the caller-minted
+  // generation_uuid, so lane acceptance is provable by row existence.
+  let generationUuid = null;
+  for (let attempt = 1; attempt <= 12 && !generationUuid; attempt++) {
+    const deposit = await api('/svc/bedivere/api/v1/actions/compliance_vpat_scan_deposit', {
+      method: 'POST', cookie: admin.cookie, pin: admin.pin,
+      body: { scan: fixtureScan },
+    });
+    assert.ok(deposit.status === 200 || deposit.status === 201 || deposit.status === 202,
+      `scan deposit: ${deposit.status} ${deposit.text.slice(0, 200)}`);
+    const candidate = deposit.json?.generation_uuid;
+    if (!candidate) throw new Error(`deposit ack carries no generation_uuid — caller-minted identity contract broken: ${deposit.text.slice(0, 150)}`);
+    const deadline = Date.now() + 6_000;
+    while (Date.now() < deadline && !generationUuid) {
+      const r = psql('primebrick', `SELECT count(*) FROM blaise.generation_requests WHERE uuid = '${candidate}'`);
+      if (Number(r) > 0) generationUuid = candidate;
+      else await new Promise((res) => setTimeout(res, 500));
+    }
+  }
+  if (!generationUuid) throw new Error('lane blaise never accepted the vpat generation after 12 deposits');
 
   const genRow = await waitFor(() => {
-    const r = psql('primebrick', `SELECT uuid, payload::text FROM blaise.generation_requests WHERE template_code = 'vpat' ORDER BY created_at DESC LIMIT 1`);
+    const r = psql('primebrick', `SELECT uuid, payload::text FROM blaise.generation_requests WHERE uuid = '${generationUuid}'`);
     return r.length > 5 ? r : null;
   }, { label: 'vpat generation request', timeoutMs: 60_000 });
   const payloadText = genRow.split('|').slice(1).join('|');
@@ -369,7 +407,7 @@ test('M7 — deposito scan VPAT: la generation request porta una REFERENZA, mai 
     'the scan JSON must NOT travel in the generation payload — reference only');
   assert.ok(payloadText.length < 4096, `reference payload must be small, got ${payloadText.length}`);
 
-  const genUuid = genRow.split('|')[0];
+  const genUuid = generationUuid;
   const doneRow = await waitFor(() => {
     const r = psql('primebrick', `SELECT status FROM blaise.generation_requests WHERE uuid = '${genUuid}'`);
     return r === 'done' || r === 'failed' ? r : null;

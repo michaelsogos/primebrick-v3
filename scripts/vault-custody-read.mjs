@@ -43,7 +43,13 @@ export async function readVaultSecretsThroughCustody(keys) {
   // Timeout margin: the mesh rendezvous + DEK unwrap chain measured 26s on
   // an idle stack and exceeded 45s under load (T7 spec setup failure,
   // 2026-12-24) — 45s was marginal by construction, not by accident.
-  const probe = spawnSync('docker', ['exec', '-i', '-w', '/mnt/host/d/git/primebrick/primebrick-us-v3/avalon', 'primebrick-avalon-dev', 'bun', '-e', probeBody], {
+  // Container + workdir are overridable: the legacy primebrick-avalon-dev
+  // container shape is dead (2026-12-27 fleet rebuild) — any container with
+  // the workspace mount, sdk deps and fabric network works. Lane specs set
+  // VAULT_PROBE_CONTAINER to their own lane brick.
+  const probeContainer = process.env.VAULT_PROBE_CONTAINER ?? 'primebrick-avalon-dev';
+  const probeWorkdir = process.env.VAULT_PROBE_WORKDIR ?? '/mnt/host/d/git/primebrick/primebrick-us-v3/avalon';
+  const probe = spawnSync('docker', ['exec', '-i', '-w', probeWorkdir, probeContainer, 'bun', '-e', probeBody], {
     encoding: 'utf8',
     timeout: 150000,
   });
