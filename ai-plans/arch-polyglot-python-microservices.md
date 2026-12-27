@@ -10467,3 +10467,39 @@ consumano us-v3 — nessuna misura è compromessa.
 - la porta key-access è disponibile ma nessun consumatore brick la usa
   ancora — apparirà con i primi consumatori hot key-access (mirror della
   latenza riferimento)
+
+## W-DDL — schema-ddl-generation: TIC census-closure (2026-12-27)
+
+**censimento completo: sì.** Fonti lette integralmente con ricevute file:linea:
+
+| fonte | fatto acquisito |
+|---|---|
+| `golden/schema-ddl-generation/vectors.json` integrale | il contratto: 8 casi creation-plane (plain-types, defaults-family, unique-singles+groups, indexes class+column, partition-partman, audit-trail-artifact, fk-inline, field-secured-pii); output = patch SQL byte-exact; input = decls wire language-neutral (stesso vocabolario entity-meta-derivation); `generatedAt` normalizzato; invariante echo-proof |
+| `fabric-spec/tools/schema-ddl-generation-fixture.ts` integrale | la pipeline misurata: `materializeEntityClass` → `buildEntitySnapshot` (annotations-shaped empty map — attiva resolvePgTypeForSchema coi modificatori applicati, mai inferenza TS) → `compareSnapshots` contro db EMPTY sintetico → `buildSqlPatchFromMetaDiff`; generatedAt normalizzato a "NORMALIZED" — volatile mai contratto |
+| `fabric-spec/tools/entity-meta-derivation-fixture.ts:143-228` | materializeEntityClass: decl wire → decorator chain — Key()+Column(opts) separati, FK target materialized per table name, unique_group/unique_indexes/index_specs class-level, audit_trail/partition/retention field-level |
+| `primebrick-dal-v3/src/schema-diff/build-entity-snapshot.ts` integrale (302 righe) | derivazione snapshot: colonne ordinate per declaration order con ordinalPosition 1-based; FLE secured MAI in base table — artifact `_pii` (entity_uuid PK + ciphertext text nullable) inserita subito dopo la base, `crypto_keys` per-schema in coda al registry; uniqueGroups(): bare @Unique → auto `<table>_<col>_uq`, gruppi per nome con ordine; aliveOnly = spec ?? deletable; secured mai unique-indexed |
+| `primebrick-dal-v3/src/schema-diff/emit-sql-patch.ts` integrale (361 righe) | emissione: header `-- Primebrick: entity → database patch` + `-- generatedAt:`; per tabella nuova: CREATE SCHEMA (se non public) + CREATE TABLE con PK (partition column inclusa) + FK inline + PARTITION BY RANGE; partman create_parent + retention UPDATE; indexes plain su tabelle nuove; audit artifact fixed-shape (uuid/entity_uuid/action/changed_at/changed_by/version/delta, PK (uuid,changed_at), PARTITION BY RANGE, partman 1 month, retention default 12 months, due indici); assembly join("\n") collapse `\n{3,}`→`\n\n` trimEnd+"\n" |
+| `primebrick-dal-v3/src/schema-diff/schema-snapshot.ts:97-131` | compareSnapshots: creation-plane = onlyInEntityTables tutte in insertion order, tables diff vuote — il piano EVOLUZIONE (rename heuristics/type mismatch/review) è deferito dal boundary W7.1 |
+| `primebrick-dal-v3/src/meta/entity-ts-to-pg.ts:94-260` | applyTypeModifiers: length→varchar(n)/char(n)/vector(n), precision/scale→numeric(p,s); semanticPin: auditable VERSION→int4, CREATED/UPDATED_AT→timestamptz; resolvePgTypeForSchema: explicit pgType → semantic pin → jsType pin → THROW "No type information" (annotations vuote nel fixture: mai inferenza) |
+| `primebrick-dal-py/src/primebrick_dal/meta_derivation.py` integrale derive_persistence_meta | la meta python è byte-exact green: columns insertion-ordered con sqlName/propertyKey/isKey/isUnique/inferredPgType/pgType/nullable/defaultSql/fieldSecured/uniques/auditableType/deletableType/usePostgresIdentity; uniqueIndexes/indexes/foreignKeys/partition/retention/isAuditable table-level; FK default onDelete restrict/onUpdate no_action/name `<table>_<col>_fkey`; auditable defaultSql pins (clock_timestamp()/'system'/1); uuid-key auto default uuidv7(); anonymized_at auto-derivazione FLE |
+| `harness/testees/py/schema-ddl-generation-testee.py` integrale | stato attuale: adapter onesto che emette patch vuota — la misura 0/8 della frontiera |
+| `harness/run.ts:975-1020` + `:1055` | driveScenarioSurface: input passato verbatim, output `{"k":"schema-ddl-generation-outcome","v":{"patch":...}}` deep-equal byte-exact |
+| `primebrick-dal-v3/src/cli/primebrick-db.ts:186-260` | consumo produzione TS: CLI authoring-time `compare` — entity snapshot vs LIVE database → patch + manifest; il piano evolution è il suo dominio |
+| `py-boilerplate/db-meta/patches/20261215000001` | la deriva reale del mirror a mano: `now()` invece di clock_timestamp(), `version int4` dichiarato esplicitamente, created_by senza DEFAULT 'system' — la misura del valore della macchina |
+| `py-boilerplate/src/boilerplate/entities.py:1-30` + `authoring.py:457-510` + `entity.py:139-169` | il ponte authoring→meta NON ESISTE: EntityDecl (shape runtime) è un subset — non porta FK/partition/retention/unique-index resolution; la meta piena vive solo in derive_persistence_meta. Integrazione authoring = wave successiva (stesso pattern cache: macchinario → integrazione) |
+| piano stesso :5689 | boundary W7.1: «il piano EVOLUZIONE diff resta deferito» — questa wave è creation-plane puro |
+| piano stesso :5603,:6470 | debito ledgered: patch python mirror scritte a mano, macchina assente, matrice 0/8 |
+
+### design wave ledgered (motivato)
+
+**Scope**: macchinario generation creation-plane + conformità byte-exact 8/8. NON scope: evolution diff (compare contro db reale), ponte authoring-class→meta, integrazione boilerplate — ledgered come W-DDL.2 candidata, stesso pattern cache (machinery prima, integrazione poi).
+
+**Architettura**: nuovo package `primebrick_dal/schema_diff/` in dal-py, mirror strutturale del riferimento:
+- `snapshot.py` — `build_entity_snapshot(metas, generated_at)`: la derivazione tabelle+fle-artifacts, mirror byte-per-byte di build-entity-snapshot.ts consumando la meta dict python
+- `compare.py` — `compare_snapshots(entity_snap, db_snap)`: creation-plane completo (onlyInEntityTables + per-table column/index/fk diff vuoti); la struttura è pronta per l'evolution plane senza redesign
+- `emit.py` — `build_sql_patch_from_meta_diff(entity_snap, diff)`: emissione byte-exact con section assembly identica
+- `types.py` — gli shape documentali condivisi
+
+**Testee rewiring**: wire decls → `materialize_decl`/`derive_persistence_meta` per decl in input order → snapshot → compare contro empty-db sintetico → emit; generatedAt normalizzato a "NORMALIZED" nel path testee (mirror del fixture TS) — la macchina porta il timestamp reale, la normalizzazione è concern del fixture.
+
+**End-user spec design**: il risultato misurabile per l'autore brick — il DDL generato non è solo byte-conforme: applicato a PostgreSQL reale costruisce uno schema fisicamente corretto. La spec: genera da decls rappresentative (famiglie del censimento), applica a database vergine nel dev stack, verifica fisica indipendente via information_schema/pg_catalog (tabelle/colonne/indici/PK/partizioni/artifact audit/FLE) e scrittura+lettura riga reale. Prova del 9: la deriva hand-written del boilerplate misurata generando dal corrispondente decl wire e diffando contro la patch a mano — evidenza del valore, mai modifica delle patch shipped (immutabili per dottrina).
