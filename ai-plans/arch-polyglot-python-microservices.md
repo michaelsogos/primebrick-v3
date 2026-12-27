@@ -11168,3 +11168,22 @@ l'integrazione python è piccola e questa lane la propone già disegnata:
    (nessun db:check — python non compila contro il database): il vendoring può
    girare ovunque, anche host. La chain-build librerie TS non riguarda python
    (pure fonti, nessun dist).
+
+### W-CONV.2 — CHIUSA in develop (2026-12-27 sera, stessa sessione)
+
+Finish governato eseguito, verifica byte su origin/develop: vendoring + spec + Dockerfile
+compileall//app/libs presenti. Branch cancellato local+remote, worktree lane detached pulito.
+
+Incidente di sessione ledgered (R8): la prima regressione mirror fallì 11/16 NON per
+regressione del codice ma perché la copia lane di dev-stack.mjs era stantia — il branch
+feature/py-lane del workspace non aveva mai integrato develop dopo il finish W-CONV.1,
+e la spec consuma la copia lane per default. Cura: INTEGRATE DEVELOP sanctioned eseguito
+(tre conflitti su file estranei alla lane — fossili dell'era pre-isolamento — risolti per
+la verità di develop; dev-stack.mjs risolto per la geometria convergente ratificata).
+Lezione: una lane che consuma machinery dal proprio branch workspace DEVE integrare develop
+a ogni wave che dipende da machinery condivisa — il fossile silenzioso è peggio del conflitto.
+Post-integrate: mirror spec GREEN 16/16, byte-onestà vendoring diff-verificata, flotta pulita.
+
+**Stato debito di convergenza: CHIUSO in entrambi gli assi eseguibili da questa lane.**
+Resta solo l'integrazione dev-stack-uat.mjs (coordinamento iam scritto sopra) — la capacità
+produzione python è provata end-to-end e vive in develop.
