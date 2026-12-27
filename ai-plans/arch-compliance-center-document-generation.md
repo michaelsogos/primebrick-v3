@@ -2226,3 +2226,48 @@ prima mi fai vedere che hai fatto la documentazione, ti fermi". Implementazione 
 - branch: `feature/p8-export-document-channel` aperto in us-v3 (commit docs pushato) — trappola develop-only ripetuta e corretta in sessione (stesso pattern P7: commit su develop bloccato dal guard, branch creato a posteriori).
 - NOTA onesta: rendering mermaid non verificato visivamente — la preview astro non è stata eseguita; sintassi house-style replicata da architecture.mdx (componente <Mermaid chart>) + init bumpX per gli angoli arrotondati a 90°.
 - IMPLEMENTAZIONE P8 NON INIZIATA — fermo per review utente della documentazione, come ratificato.
+
+## P8-IMPL — census-closure esecutivo + design di implementazione (2026-12-27)
+
+### census-closure: SÌ — fonti lette questa sessione con ricevute
+
+| fonte | ricevuta | cosa fonda |
+|---|---|---|
+| sdk entity-export.ts integrale | `primebrick-v3-sdk/src/http/entity-export.ts:1-241` | la derivazione ExportConfig (colonne/label/pattern/fieldMeta) è pura funzione di meta+dictResolver — riusabile nella porta pull |
+| sdk entity-router.ts export wiring | `entity-router.ts:828-870` | GET sync oggi; FLE filter in-router `fieldsecurity.{entity}.{col}.export` su ctx.user.permissions — la stessa logica filtra la pull |
+| sdk internal-client.ts integrale | `internal-client.ts:52-100` | internalFetch firma proof-of-possession; body stream NON firmabile ("streams cannot be hashed") — la pull response è server→client, il REQUEST body è piccolo e firmabile: OK |
+| avalon machine-actions-route.ts | `machine-actions-route.ts:76-120` | il pattern machine-door: `auth:"public"` + `traffic:{class:"internal"}` + machineCaller() che rifiuta umani e legge x-pb-service verificato |
+| sdk verify.ts | `verify.ts:1-110` | **KEYSTONE**: GATEWAY-RESOLVED deserializza AuthUser completo (permessi espansi) dagli header firmati — il contesto utente "impacchettato" è trasporto di piattaforma esistente, sia HTTP (headers) sia NATS (sealed envelope, internal-client.ts:46-50) |
+| blaise generation-worker.ts integrale | `generation-worker.ts:1-265` | accept(templateCode, payload, requesterUserUuid) persist+queue; pipeline typst-only; delivery user-drive Downloads/ + custody + notifier già costruiti — P8 estende con render-path export |
+| spec P8 | `scripts/p8-export-document-channel.test.mjs` | contratto end-user M1-M7 |
+
+### decisione keystone — il contesto utente VIAGGIA (snapshot), non si ri-risolve
+
+Il meccanismo di propagazione utente ESISTE: il BE risolve una volta (JWT→uuid→permessi espansi) e i microservizi deserializzano. Per la pull: il contesto AuthUser del richiedente (serializzato, permessi inclusi) viaggia (1) nel sealed envelope NATS dell'evento export, (2) ri-serializzato da Blaise negli header firmati della pull HTTP. L'owner deserializza ESATTAMENTE come per una richiesta user gateway-proxied — la filtratura FLE/righe è identica alla list dell'utente, per costruzione. Semantica snapshot (frozen al click): coerente con la natura queued del lavoro — l'azione fu autorizzata al click; la pull filtra i dati, non ri-autorizza.
+
+### la forma della pull-door (sdk-owned, una sola, mai per-modulo)
+
+- POST `/api/v1/internal/entities/{entity}/stream` — `traffic:{class:"internal"}`, machineCaller-gate
+- body: `{ query, file_type, locale, timezone }` + user context negli header firmati
+- response: **NDJSON stream** — frame `meta` (colonne post-FLE, label risolte dal dictResolver dell'OWNER, field metadata derivati, entity labels) poi frame `row` per riga, frame `end` col count. Le traduzioni restano nel modulo per costruzione: è l'owner che risolve i label, Blaise mai interroga dizionari altrui.
+- server: `streamEntityPull` in sdk — riusa la derivazione di entity-export.ts (estrarre la parte config-derivation in forma condivisa)
+- client: `consumeEntityPull` in sdk — ricostruisce ExportConfig dal meta-frame, data = iteratore righe, alimenta `exportDataWithTemplateToStream` dentro Blaise
+
+### wave plan
+
+- **W1** sdk: protocollo frame NDJSON + streamEntityPull (server) + consumeEntityPull (client) + route interna nel router
+- **W2** blaise: render-path export nel generation-worker (kind csv/xlsx/html oltre typst-pdf) + pull client wiring + deposito Downloads
+- **W3** owner: POST export endpoint (RBAC .export, 202 ack, evento metadata-only) + trigger chancellor → blaise
+- **W4** template custody: deposito export template xlsx/html dal modulo a blaise al boot
+- **W5** retrofit VPAT: scan in custodia bedivere, payload = referenza
+- **W6** morte sync GET + FE rewiring dialog export asincrono
+- cross: mass-export detection ri-cablata sulla stream door (security lane)
+
+Stato: W1 iniziata — pull protocol module.
+
+### P8-W1 sessione 1 — stato onesto (2026-12-27)
+
+- sdk branch feature/p8-export-document-channel, commit 6a3e116: src/export/pull-stream.ts — protocollo NDJSON (meta/row/end frames, ext-json per linea), derivePullMetaFrame (derivazione owner-side riusando entity-export), writeEntityPullStream (server), consumeEntityPull (client, meta eager + rows lazy). Export barrel aggiornato.
+- VERIFICA NON ESEGUITA, onestà ledgered: typecheck host impossibile (bun-types/node assenti — install solo in-container per dottrina docker); smoke round-trip host impossibile (@primebrick/core workspace:* non risolto fuori container). La verifica DEVE avvenire in-container nel prossimo turno: censire quale container lane monta il workspace sdk (crm-dev o affine) e lanciare tsc+roundtrip lì.
+- Debito noto nel modulo: entity-export.ts sync NON ancora refactorato a riusare derivePullMetaFrame (duplicazione temporanea della derivazione — convergere in W1b insieme alla route interna).
+- Prossimi passi W1b: route interna /api/v1/internal/entities/{entity}/stream nel router (traffic internal, machineCaller-gate, FLE filter riusato da :840-858), verifica in-container, poi W2 blaise render-path.
