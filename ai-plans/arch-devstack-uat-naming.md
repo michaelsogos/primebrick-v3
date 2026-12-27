@@ -542,3 +542,80 @@ su insieme vuoto — rifiutato, cs-lane lesson). Rilievi della cattura RED:
 
 Prossimo passo governed: implementazione machinery (dev-stack.mjs v1.1) → spec GREEN
 in sessione → prova del 9 end-user sulla flotta reale.
+
+## INVESTIGAZIONE bedivere-security + DOTTRINA GRUPPI EFFIMERI (2026-12-27 sera, direttive utente)
+
+### I1 — il "conflitto" della security-lane: misurato live, ricevute
+
+Il razionale NON e' ledgered nei piani della security-lane (perimetro cercato: ai-plans/
+del lane workspace + piano detection su develop — zero occorrenze). L'evidenza viva misurata:
+- `docker inspect bedivere-security`: mount SOLO lane-root (corretto), gruppo prime-bricks-dev
+  (corretto), nome brick-slug (corretto) — la struttura adottata e' conforme.
+- MA env: NESSUN `PRIMEBRICK_LANE`. Ricevuta meccanismo: `primebrick-v3-sdk/src/microservice/
+  create-microservice.ts:448-449` e `:674-675` — il service code si compone `<base>_<lane>`
+  SOLO se la env esiste; `:1165` lane-instanced behavior.
+- Conseguenza misurata nel registry: bedivere-security si e' registrato come `bedivere` NUDO
+  (base_url http://bedivere-security:3011, online) — rivendica l'identita' UAT. Quando il vero
+  bedivere UAT salira', stessa code, stessa superficie NATS/HTTP: cross-talk garantito.
+- Precedente conforme misurato: primebrick-avalon-drivex porta `PRIMEBRICK_LANE=drivex` e le sue
+  righe registry sono `avalon_drivex` — il meccanismo esiste, la lane non lo sapeva perche'
+  nessun doc/CLI lo governa: il container e' stato creato a mano.
+- VERDETTO: il conflitto e' identita' di servizio non qualificata, non "path". La cura manuale
+  immediata: ricreare con `-e PRIMEBRICK_LANE=security`. La cura strutturale e' la CLI v1.1:
+  il comando lane inietta la env per costruzione — impossibile dimenticarla.
+- NOTE: WORKSPACE_ROOT_IN_CONTAINER vuota nel loro container — altro pezzo che la CLI deve
+  possedere. E nessuno shadow-volume node_modules: install in-lane-root, linux-shaped su disco
+  host — verificare in implementazione come il dev-stack shadow-volume si applica alle lane.
+
+### I2 — DOTTRINA GRUPPI EFFIMERI ratificata (verbatim utente 2026-12-27 sera)
+
+Le lane polyglot (cs, e vale per py/rs) avviano container che NON sono brick: spec/test/batch
+effimeri che si creano e distruggono in rapida successione. Ratifica:
+- container di TEST/SPEC → gruppo **`prime-bricks-specs`** (verbatim: "se sono test, specs,
+  quindi prime bricks specs").
+- container batch/misc effimeri → gruppo effimero dedicato. PROPOSTA COORDINAMENTO IAM-LANE:
+  **`prime-bricks-temp`** — staging suggerirebbe un ambiente pre-prod, ma la UAT e' gia' la
+  simulazione produzione: il nome mentirebbe. Le lane cs/py/rs leggano qui: se nessuna obiezione
+  scritta entro la prossima sessione, `prime-bricks-temp` e' il canone. (Coordinamento per
+  iscritto come da dottrina — l'utente NON e' il coordinatore.)
+- CONSEGUENZA per la spec devstack-uat: `prime-bricks-dev` e' SOLO istanze brick di sviluppo
+  (<brick>-<slug>). csboot-cs e tooling di lane NON vi appartengono — la calibrazione C2 si
+  risolve cosi': i container tooling migrano ai gruppi effimeri, il check C2 resta stretto.
+- Tassonomia completa ora: prime-bricks (UAT/prod-shape, nudi), prime-bricks-dev (brick lane),
+  prime-bricks-specs (test effimeri), prime-bricks-temp (batch effimeri), prime-infra (shared).
+
+
+## IMPLEMENTAZIONE v1.1 — SLICE 1 (2026-12-27 sera tardi) — modulo UAT + dispatch
+
+**Scritta la macchina**: scripts/dev-stack-uat.mjs (370 righe) — pipeline UAT in 4 fasi
+(preflight checkout / align ff-only / build pnpm deploy + docker build key-sul-commit /
+riconciliazione container) + comando lane + stop UAT + guida. Dispatch dev-stack.mjs
+riscritto: bare start = guida zero-effetti; start --uat = pipeline; lane brick slug;
+start <brick> legacy = RIFIUTO con rimedio. Legacy machinery intatta per fe/website/
+status/reap (transizione).
+
+**Verifiche behavioral in sessione**:
+- bare start: stampa guida, esce, zero effetti collaterali — MISURATO.
+- start herald legacy: rifiuto con messaggio esatto — MISURATO.
+- start --uat sul mondo reale: preflight RIFIUTA correttamente — us-v3 sporco (86 file,
+  docs rigenerati avalon/* — la sporcizia predetta dalla dottrina IN VIVO) e decimal
+  sporco (node-compile-cache/). machineRoot() lane-aware risolve correttamente
+  D:/git/primebrick da dentro la lane iam.
+- NOTA POSITIVA: il branch-check preflight passa ovunque — tutti i checkout macchina
+  sono TORNATI su develop (la convergenza manuale utente e' quasi completa).
+
+**Spec delta onesto: 1/20 → 3/20 GREEN.** A1 verde (guida comportamentale vera).
+C2 verde — csboot-cs migrato via dal gruppo dev (coordinamento per iscritto ricevuto
+o migrazione utente). D1 ora cattura ANCHE bedivere→bedivere-security:3011 —
+l identita' non qualificata della security-lane rilevata dalla spec, come predetto.
+
+**Calibrazione trovata (non risolta — territorio altrui)**: primebrick-decimal sporco
+di node-compile-cache/ — artefatto runtime node, non lavoro di lane. La cura corretta
+e' una riga .gitignore nel repo decimal (chi possiede decimal la valuti); finche'
+resta, il preflight rifiuta — corretto ma rumoroso. Secondo finding: il troncamento
+cosmetico dei path nel report sporcizia (slice(3) mangia il primo carattere su righe
+untracked lunghe) — da rifinire.
+
+**Blocco fisico onesto**: le fasi 2-4 (align/build/reconcile) non sono testabili finche'
+i checkout macchina restano sporchi — il rifiuto e' la feature. Il test end-to-end
+della pipeline attende la convergenza utente (o una finestra pulita).
