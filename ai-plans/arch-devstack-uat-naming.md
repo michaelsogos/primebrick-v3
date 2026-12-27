@@ -808,3 +808,34 @@ SCOPERTE DOTTRINALI ledgered:
   funziona in produzione locale. boilerplate-py fabric-corretto.
   galahad_drivex/crm_drivex rows suffissate sono fossili pre-ratifica in
   spegnimento — la migrazione le sta estinguendo.
+
+
+## GAUNTLET SECONDA ONDATA (2026-12-27 notte fonda) — la flotta avanza: kay verde, workspace nella costellazione
+
+1. LICENSING CC-BY-4.0: herald si e' schiantato sul gate — caniuse-lite sconosciuto.
+   Cura: classificazione permissive-family in validation.ts (sdk d57e382) — verdict
+   di curatela con nota cross-lane in DECISIONS.md canonico (compliance-lane puo
+   contestare per iscritto). VERIFICATO IN PRODUZIONE: herald ha scritto 13 artefatti
+   licensing e deployato pulito.
+2. KAY MORTO DI MEMBERSHIP: il filtro pnpm non matchava — kay MAI stato membro del
+   workspace perche' e' il brick webhook rinominato e il manifest non ha mai seguito.
+   Frattura madre nel workspace repo: webhook fantasma presente, kay/blaise/bedivere
+   assenti in locale (blaise/bedivere gia' su develop per mano altrui). Cura:
+   manifest webhook->kay + lockfile rigenerato IN LAYOUT MACCHINA (i path relativi
+   dei fratelli non esistono altrove — imparato a spese di due rigenerazioni degeneri:
+   il lockfile-only va eseguito dove i ../ risolvono, con la root montata nel container).
+   develop workspace 7254fbf.
+3. CHECKOUT MACCHINA WORKSPACE: occupato da un HEAD detached di 3 giorni prima
+   (commit infra-installer Muse) — verificato via merge-base: TUTTO gia' in develop,
+   zero perdita. Lockfile sporco inconsistente coi manifest puliti — patch di salvaguardia
+   in temp/rescue-workspace-lockfile-2026-12-27.patch. Allineato detached a origin/develop:
+   il branch develop e' occupato da ws-share-wt (infrastruttura attiva di merge delle lane)
+   — la fotocopia detached e' la forma valida, il preflight la accetta per costruzione.
+4. COSTELLAZIONE ESTESA: primebrick-workspace entra in preflight+align, e nella chiave
+   per CONTENUTO (lockfile+manifest) non per commit — i piani fluiscono di continuo,
+   la verita' di dipendenza no. Verificato live: preflight verde col sesto repo.
+5. crm stage runtime anonimo nominato (us-v3 b3d114f) — --target runtime ora risolve.
+6. kay ghost webhook eliminato (us-v3 6f8a04e): deploy+licensing puntavano al nome
+   pre-rinomina, gli artefatti licensing risolvevano contro un importer inesistente.
+7. PROVA kay COMPLETA VERDE: catena intera — build, gates, licensing, deploy tmpfs,
+   tar, docker build, reconcile — container kay creato e vivo.

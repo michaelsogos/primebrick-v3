@@ -49,6 +49,14 @@ const UAT_REPOS = [
   'primebrick-decimal',
 ];
 
+// Il workspace repo e' parte della costellazione di build di fatto: il manifest
+// decide la membership dei brick (kay ci e' morto sopra, 2026-12-27), il lockfile
+// decide la risoluzione. MA non entra nella chiave per commit — i piani ci fluiscono
+// di continuo e invaliderebbero tutto a ogni merge: entra per CONTENUTO dei due
+// file che contano (misura della verita' di dipendenza, non della cronologia).
+const WORKSPACE_REPO = 'primebrick-workspace';
+const WORKSPACE_KEY_FILES = ['pnpm-workspace.yaml', 'pnpm-lock.yaml'];
+
 /**
  * UAT fleet truth — canonical internal ports (the brick's own listen port,
  * container-internal only now). lancelot is the only edge: publishes 3001.
@@ -116,7 +124,7 @@ nelle lane.`);
 
 function preflight(root) {
   const violations = [];
-  for (const repo of UAT_REPOS) {
+  for (const repo of [...UAT_REPOS, WORKSPACE_REPO]) {
     const repoPath = join(root, repo);
     if (!existsSync(join(repoPath, '.git'))) {
       violations.push({ repo, problem: 'checkout assente', remedy: `clone mancante in ${repoPath}` });
@@ -127,7 +135,11 @@ function preflight(root) {
       violations.push({ repo, problem: 'git illeggibile', remedy: 'verifica il checkout a mano' });
       continue;
     }
-    if (branch !== 'develop') {
+    // Il workspace repo vive detached per costruzione: il branch develop e'
+    // occupato dal worktree di servizio ws-share-wt (infrastruttura di merge
+    // delle lane). La fotocopia detached e' valida — l'allineamento ff-only
+    // misura la verita' del contenuto, non l'attaccatura della testa.
+    if (branch !== 'develop' && !(repo === WORKSPACE_REPO && branch === 'HEAD')) {
       violations.push({
         repo, problem: `branch '${branch}' invece di develop`,
         remedy: `una lane lo occupa — falla chiudere/migrare al proprio worktree; poi: git -C ${repo} checkout develop`,
@@ -186,7 +198,7 @@ function healPhantom(repoPath, phantom) {
 
 function align(root) {
   const report = [];
-  for (const repo of UAT_REPOS) {
+  for (const repo of [...UAT_REPOS, WORKSPACE_REPO]) {
     const repoPath = join(root, repo);
     const before = git(repoPath, ['rev-parse', 'HEAD']);
     git(repoPath, ['fetch', 'origin', 'develop']);
@@ -205,7 +217,10 @@ function align(root) {
 
 function constellationKey(root) {
   const shas = UAT_REPOS.map((r) => git(join(root, r), ['rev-parse', 'HEAD'])).join('+');
-  return createHash('sha256').update(shas).digest('hex').slice(0, 12);
+  const wsContent = WORKSPACE_KEY_FILES.map((f) => {
+    try { return readFileSync(join(root, WORKSPACE_REPO, f), 'utf8'); } catch { return 'missing'; }
+  }).join('');
+  return createHash('sha256').update(shas).update(wsContent).digest('hex').slice(0, 12);
 }
 
 function imageTag(brick, key) {
