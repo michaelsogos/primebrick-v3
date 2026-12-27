@@ -2891,3 +2891,47 @@ Vincoli di slice: niente entity domain in P1 (P2), migrations minime = schema+co
 **Forma di atterraggio di feature/rs-lane — extract-and-land, mai merge integrale**: la branch era un fork di develop antico che trasportava ~76 file di byte cross-lane stagnanti (misura two-dot: hook enforcement pre-EH dichiarati inerti, test drivex/security di epoche passate). Mergiarla avrebbe adjudicato file estranei contro la loro verità corrente. Estratto solo il genuinamente-rs: questo piano (2881 righe — la memoria della lane, assente in develop) + la dev-stack entry rs-boilerplate riapplicata sul dev-stack corrente di develop. feature/rs-lane cancellata dopo l'atterraggio: il contenuto non estratto è byte stagnante superato, la storia resta nei ref remoti delle altre lane.
 
 **Stato finale verificato**: zero branch rs aperti ovunque, zero container/rs-processi vivi, registry rs_boilerplate offline (shutdown pulito attraverso dev-watch — prova finale della catena segnali), artefatti inerti residui: immagine primebrick-rs-boilerplate:dev + volume target (cache, non vivi).
+
+## RS-W44 — instance-pin citizenship: census-closure + wave design (2026-12-27 sera)
+
+**Mandato utente verbatim**: "Rust deve saperlo in generale, devi saper usare questa cosa a livello proprio da boot, ma poi devi essere anche in grado di testarla grazie a questa cosa." — il pezzo mancante della comprensione UAT/DEV: più repliche dello stesso brick (UAT + dev di lane) corrono insieme sul tessuto condiviso; l'instance pin è il filtro che forza la consegna alla TUA replica.
+
+### census-closure — fonti lette con ricevute file:linea
+
+| fonte | fatto censito |
+|---|---|
+| `primebrick-workspace/ai-plans/arch-dynamic-port-fabric.md:449` (R.7) | design pin ratificato 2026-12-19 OPZ 2+3 fuse: le spec devono forzare la deliverability alla propria replica mentre il fabric condiviso serve tutti gli altri normalmente |
+| `arch-dynamic-port-fabric.md:480` | superficie NATS: l'SDK auto-monta per OGNI handler su subject S una shadow-subscription `pin.<instance>.<S>` non-queue effimera, stessa governance chain |
+| `arch-dynamic-port-fabric.md:44` | contratto proxy: match esatto su instance_id online, 502 PIN_INSTANCE_UNAVAILABLE esplicito se assente, MAI reroute silenzioso |
+| `arch-dynamic-port-fabric.md:63` | spec e2e pin-via-proxy GREEN 2/2 in TS: unpinned∈herd, pin-lane ESATTO, pin-platform ESATTO, bogus→502 — cammino utente vero browser→vite→BE→istanza |
+| `primebrick-v3-sdk/src/service/instance-identity.ts:57-84` | getInstanceId (HOSTNAME container-id per costruzione docker + suffisso host), pinSubjectFor (`pin.<iid>.<subject>`), INSTANCE_PIN_HEADER `x-pb-instance-pin` |
+| `primebrick-us-v3/lancelot/src/modules/proxy/proxy-service.ts:252-267` | implementazione proxy: pin header → selezione esatta, errore 502 mai fallback; assente → round-robin invariato |
+| `primebrick-v3-sdk/src/nats/nats-routes.ts:385-433` | shadow montata su ogni route governed, `dedupedSubscribe(nc, pinSubjectFor(route.subject))` senza queue, core-NATS |
+| live service_registry | colonna instance_id esiste; 20/21 righe popolate; la riga rs_boilerplate della P1 porta `0e73a825ac68` = id del container P1 — la catena boot→registration→registry del rust FUNZIONA già end-to-end |
+| `primebrick-v3-sdk-rs/src/service_registrar.rs:293` | il registrar rust invia instance_id nel payload |
+| `primebrick-v3-sdk-rs/src/http_server.rs:276,291` | health rust riporta instance_id nel body |
+| gap misurato | `pin_subject_for` ASSENTE in instance_identity.rs rust (port incompleto del modulo); machinery shadow NATS assente — ma nel rust non esiste ancora NESSUNA route governed su NATS (events/jobs = P4), quindi non esiste superficie su cui montarla: implementarla ora sarebbe machinery morta non provabile |
+
+**censimento completo: sì** — perimetro: dottrina pin workspace, implementazione TS (sdk/proxy/spec), implementazione rust attuale, stato live registry.
+
+### Decisione di scope (derivata dal censimento, mai inventata)
+
+1. **Piano HTTP — implementazione zero, prova tutta**: la catena del brick è già completa per costruzione (identità+registrazione+health). Ciò che manca è la PROVA end-user sullo scenario multi-replica — esattamente ciò che l'utente ha chiesto ("testarla grazie a questa cosa").
+2. **`pin_subject_for` entra in instance_identity.rs** — completamento del port del modulo (la superficie contrattuale TS la include; non è machinery inventata, è fedeltà di port con consumer futuro P4 e utility della spec).
+3. **Shadow NATS: DEFERRED a P4 con motivazione ledgered** — le route governed non esistono ancora nel rust; quando la prima nasce, la shadow arriva con lei per costruzione. Vincolo binding scritto qui: nessuna route NATS rust può nascere senza shadow.
+
+### Spec definitiva — risultato END-USER (scripts/citizenship.spec.sh estesa, scenario pin)
+
+Due repliche del brick rust in esecuzione simultanea sul tessuto (stessa immagine, stesso codice servizio, container distinti):
+
+- **7.identity-self-evidence**: entrambe le righe registry online con instance_id distinti, ciascuno uguale al proprio container id (12-char) — scoperta mai guess.
+- **8.herd-unpinned**: GET /svc/rs_boilerplate/health attraverso l'ingresso proxy SENZA pin → 200, instance_id ∈ {A,B}.
+- **9.pin-exact-A**: stessa chiamata con header pin=A → 200 con instance_id ESATTAMENTE A (due volte, elimina fortuna round-robin).
+- **10.pin-exact-B**: simmetrico su B.
+- **11.bogus-502**: pin inventato → 502 con internal_code PIN_INSTANCE_UNAVAILABLE — errore esplicito, mai fallback. Non-vacuità: questo 502 esiste solo se il proxy processa davvero il pin.
+
+Ingresso: discovery dinamica del container lancelot in esecuzione + porta pubblicata (mai hardcoded — il mondo porte è in migrazione); fallimento rumoroso con guida se nessun edge è vivo.
+
+### Ambiente di lane (verificato in questa sessione)
+
+`_lanes/rs/` ricostruita da zero: clone indipendenti freschi da origin su develop di workspace+us-v3+sdk-rs+dal-rs+core-rs+decimal-rs+fabric-spec-rs — zero stato condiviso coi checkout macchina, branch feature/rs-w44-* aperti off develop. Nessun byte preesistente riusato.
