@@ -1952,3 +1952,243 @@ La forma del wiring intent→execution. Tutte le opzioni preservano: log unifica
 6. **Topologia risorse — la ragione profonda**: Blaise è una macchina CARROZZATA e dormiente perché la generazione documenti è memory-intensive per definizione (pdf/xlsx leak memory); Herald idem per volume invii. Tutti gli altri brick sono cervelli piccoli specializzati — MAI long-running-processing. Renderizzare in crm violerebbe la forma della macchina oltre che il dominio.
 7. **Retrofit obbligatorio di P7**: il scan JSON VPAT oggi viaggia NEL payload dell'evento (241KB, metà del tetto trasporto — il limite di crescita che l'utente ha visto: "ci impedisce qualcosa che domani il JSON non cresca?"). Bedivere custodisce già il dato — Blaise deve tirarlo via pull-door come qualunque altro dato. Stessa conversione, stesso shape.
 8. **Il punto sensibile onesto — contesto permessi**: le righe vanno filtrate coi permessi dell'utente richiedente (FLE + row grants). La pull-door machine accetta user_uuid e valuta la query COME quell'utente — precedente fisico ratificato: `machine_user_upload_init` in avalon (scrittura user-context tramite porta machine, avalon-file-client.ts:35). La barriera permesso-export resta nel brick owner all'azione utente; la filtratura dati viaggia col contesto utente nella pull.
+
+---
+
+# P8 — L'ARCHITETTURA DELL'EXPORT NEL CANALE DOCUMENTALE (ratificata utente 2026-12-27 — vincolante, mai riscoprire)
+
+> Questa sezione è il documento architetturale completo. È scritta estensivamente di proposito:
+> chi legge deve capire il perché e il per come, non solo il cosa. Due fallimenti di analisi
+> dell'agente (fork A/B falso, staging-S3 vietato) sono ledgered in fondo — la memoria del
+> dolore è parte del vincolo.
+
+## 1. La mappa dei domini — chi possiede cosa, e perché non si negozia
+
+Ogni brick della piattaforma ha un dominio esatto. La confusione di dominio è la radice di
+entrambi i fallimenti di analisi che hanno preceduto questa scrittura — quindi il dominio
+sta in testa, non in coda.
+
+**Blaise è il generatore di documenti.** Tutti i documenti. Come Herald è il sistema delle
+comunicazioni transazionali — i template delle mail/SMS/push stanno in Herald perché le
+comunicazioni sono il suo dominio — così i template dei documenti stanno in Blaise perché
+i documenti sono il suo dominio. Il riferimento arturiano è letterale: Blaise è lo scriba,
+colui che scrive le cronache. Non orchestra niente, non coordina niente: è il FONDO della
+catena. Gli arriva una richiesta, lui prende il SUO template dal SUO drive, interpola,
+renderizza, consegna. Identico in forma a Herald: gli arriva un evento, lui prende il SUO
+template, interpola in handlebars, produce la mail HTML, spedisce. Nessuno dei due sa
+niente del dominio di chi gli parla — e non deve saperlo.
+
+**Herald è le comunicazioni.** Stessa forma, altro medium. È carrozzato per un motivo
+diverso da Blaise: non la singola mail (piccola), ma il volume — non sappiamo se una
+richiesta è un invio a cento persone o cento invii, e il traffico transazionale è
+continuativo. Se domani uno spike crea coda e back-pressure, Herald diventa di fatto un
+processore long-running che smaltisce la catena. Per questo la sua forma macchina è grande.
+
+**Bedivere è la vigilanza e la conformità.** Possiede i dati e la logica della compliance:
+intake delle scansioni, lo store delle anomalie, la superficie conformity, l'archivio di
+custodia. NON possiede template, NON renderizza, NON orchestra. È piccolo, stupido e
+dormiente: sta in piedi quando serve e si spegne. Fa poco e lo fa verticalmente al suo
+bisogno — tutto il resto lo delega.
+
+**Ogni servizio di modulo (crm, kay, chiunque) possiede i propri dati.** Nessun altro
+interroga il suo database, mai. L'isolamento non vieta a un altro servizio di *chiedere*
+i dati al proprietario attraverso una porta dichiarata — vieta di *possederli* o leggerli
+scavalcando il proprietario.
+
+**Chancellor è l'orchestratore.** Gli eventi viaggiano attraverso i suoi trigger. Lui
+instrada, mai renderizza, mai possiede dati di dominio.
+
+## 2. La topologia delle risorse — perché il rendering DEVE stare in Blaise
+
+Questa è la ragione profonda, quella che la purezza di dominio da sola non spiega.
+
+La generazione di documenti è memory-intensive per definizione: produrre un PDF, un Excel,
+una mail HTML complessa sono le operazioni che fanno leak di memoria più pesanti di
+qualunque altra cosa nella piattaforma. Per questo Blaise è una macchina CARROZZATA —
+ha risorse dimensionate per la mole — e DORMIENTE: spenta quando non serve, svegliata
+on-demand dal waker. Il trade-off voluto è: non spendiamo soldi a tenerla accesa, ma
+quando serve è potente.
+
+Simmetricamente, TUTTI gli altri brick sono cervelli piccoli e super-specializzati.
+Non è previsto che Lancelot faccia long-running processing (sarebbe monolite: il gateway
+che fa lavoro memory-intensive). Non è previsto che crm lo faccia, né kay, né bedivere.
+I brick piccoli stanno in piedi poco e servono il real-time dell'utente; il lavoro pesante
+e lungo vive a valle, nei brick fatti apposta: Herald e Blaise. L'unica altra macchina
+pesante prevista è quella AI/LLM — anche lei pesante per definizione (4–16GB RAM video).
+
+Conseguenza vincolante: qualunque design che faccia renderizzare documenti nel brick
+proprietario dei dati è sbagliato due volte — viola il dominio E viola la forma macchina.
+Qualunque design che trasformi Blaise in orchestratore è sbagliato perché gli assegna un
+ruolo che non ha: Blaise esegue, non dirige.
+
+## 3. Il contratto dell'evento — ZERO dati, solo metadati
+
+Verbatim utente, vincolante alla lettera:
+
+> "l'utente ha richiesto l'esportazione. Semplice. Ci sono dati? No. Ci sono dati? Ho
+> detto di no. No, lo dico due volte perché tu fai quello che vuoi. Non ci sono dati, ci
+> sono metadati, quello sì: qual è il template, cosa, come, la lingua e perché."
+
+Il brick proprietario interpreta l'azione dell'utente — il click export sull'ELT, una CTA
+custom, una RPC: indifferente, il canale di ingresso non cambia nulla — valida il permesso
+dell'utente sull'operazione, e poi emette UN evento architetturale. Uno solo, sempre lo
+stesso, ripetibile, valido per qualunque modulo e qualunque entità. Il contenuto è solo
+metadati: quale template, quale entità/servizio, quali filtri erano attivi, quale lingua,
+chi è il richiedente. Mai una riga di dati. Il massimo comune denominatore esatto del
+payload è materiale del TIC implementativo — ma il vincolo è questo e non si muove.
+
+Perché il vincolo esiste: il trasporto NATS ha un tetto fisico (~1MB per messaggio, con
+cap operativo già misurato a 600KB nel progetto). I dati di un export sono illimitati per
+ratifica ("MAI tetto righe" — security 2026-12-23). Qualunque design che metta dati nel
+payload — come il mio P7 originale, che ci metteva il JSON di scansione VPAT da 241KB —
+funziona solo finché il dato resta piccolo e muore alla crescita del prodotto. Verbatim:
+"ci impedisce qualcosa che domani il JSON non cresca?" — sì, e infatti il retrofit di P7
+è in questa stessa architettura.
+
+## 4. Orchestrazione e coreografia — le due metà del flusso
+
+**La metà orchestrata**: l'evento di soli metadati viaggia attraverso il sistema dei
+trigger (Chancellor) fino a Blaise. Un instradamento dichiarativo, uguale per tutti.
+
+**La metà coreografata**: Blaise, ricevuta la richiesta, va a prendersi i dati DA SOLO.
+Deduce dal payload tutto ciò che serve — quale brick è l'owner, quale entità, quali
+filtri, quale lingua, chi è il richiedente — e contatta il servizio proprietario
+DIRETTAMENTE, service-to-service, HTTP firmato. Mai di nuovo attraverso NATS, mai di
+nuovo attraverso Chancellor — sarebbe stupido: la risposta non è un evento, è un flusso
+di lavoro diretto tra due parti che si conoscono per contratto. Questa è coreografia nel
+senso proprio: nessun direttore centrale, ogni servizio sa cosa fare perché il contratto
+è noto. L'orchestrazione instrada l'intenzione; la coreografia muove i dati.
+
+**Il precedente è già in produzione e l'avevo costruito io**: Blaise parla ad Avalon in
+HTTP diretto per la custodia dei file — `blaise/src/services/avalon-file-client.ts` —
+upload inizializzato via `machine_upload_init`, byte caricati via `upload_object`, mai un
+passaggio NATS. E il tessuto di fiducia machine-to-machine è piattaforma: `internalFetch`
+(`sdk/src/http/internal-client.ts:52`) inietta forzatamente l'identità firmata del
+servizio chiamante in ogni richiesta; le credenziali sensibili viaggiano sigillate
+(`signInternalRequest` — arch-internal-trust-and-transports §12). La pull coreografata
+non inventa nulla: generalizza un pattern corrente.
+
+## 5. L'unico canale dati illimitato — service.stream()
+
+In tutto l'ecosistema esiste UN solo meccanismo capace di muovere dati illimitati:
+`service.stream(query)` — l'async-iterator dichiarato nel contratto servizio del sdk
+(`sdk/src/http/entity-router.ts:105-106`), con la STESSA semantica di filtri della list.
+Non esiste alcuna route findAll esposta — verificato su crm e avalon: zero. Le dropdown
+usano list paginate (e se servissero più di 100 voci in una dropdown sarebbe un errore
+di UX, non un limite). La findAll esiste come capability interna ma non è mai superficie:
+i casi eccezionali (enumeratori piccoli e immutabili) restano debito da convergere, non
+modello.
+
+La porta di pull è quindi UNA forma architetturale costruita nel sdk — identica per ogni
+entità di ogni modulo, dichiarata una volta, ereditata ovunque. Mai mille if per modulo:
+il meccanismo è automatico — dati modulo/entity/filtri/lingua/richiedente dal payload,
+la porta risponde in stream, la forma non cambia mai. Come i dati viaggino fisicamente
+(HTTP chunked, batch, altra meccanica) è materiale del TIC — il vincolo è: stream,
+mai materializzazione a riposo, mai copie di staging. La proposta di staging S3
+era vietata perché creava copie di dati a riposo — il problema dello "stream verso brick":
+i dati devono fluire dal proprietario al consumatore e basta.
+
+## 6. Il punto sensibile — il contesto permessi del richiedente
+
+Le righe esportate devono essere filtrate coi permessi dell'utente che ha cliccato:
+colonne protette (FLE) e visibilità record. Blaise non è quell'utente e non deve
+diventarlo. La soluzione ha un precedente ratificato in casa: la porta machine di Avalon
+`machine_user_upload_init` scrive nel drive personale DI UN UTENTE DICHIARATO — il
+servizio chiamante si autentica come macchina, il contesto utente è un parametro
+verificato della richiesta. La pull-door del proprietario segue la stessa forma: accetta
+l'uuid del richiedente e valuta la query COME quell'utente — FLE e row-grants applicati
+dentro il proprietario, dove vivono. Le due barriere restano distinte: il permesso di
+esportare si valida nel brick all'azione utente (RBAC alla prima porta, tra frontend e
+primo backend); la filtratura dei dati si applica nella pull col contesto del richiedente.
+La spec RED misura esplicitamente: export richiesto da utente con campi oscurati NON
+contiene quei campi — mai.
+
+## 7. I template — custodia Blaise, authorship di modulo
+
+Blaise è il governatore dei template documentali, come Herald dei transazionali — la
+funzionalità di templating è un servizio di piattaforma disponibile a tutti i brick,
+governato in un punto solo. Ma il layout xlsx del cliente è conoscenza di crm e deve
+evolvere nello stesso commit delle colonne dell'entità: i file template restano artefatti
+versionati nei REPO dei moduli. La custodia però è di Blaise: a boot il modulo deposita
+i propri template a Blaise — stesso precedente machine-door dell'intake scansioni in
+bedivere (prodotto fuori, consumato dentro). Blaise li conserva nel SUO drive
+(`protected-blaise`, folder `templates` — dottrina un-disco-per-brick) e li serve al
+momento del render. Il problema "Blaise non può leggere i dischi degli altri" non esiste
+perché i template sono suoi: li riceve in custodia. Authorship nel modulo, dominio in
+Blaise — le due cose non sono in conflitto, sono due momenti diversi del ciclo di vita.
+
+## 8. Il retrofit di P7 — la scansione VPAT esce dal payload
+
+La pipeline VPAT costruita in P7 porta il JSON di scansione nel payload dell'evento di
+generazione — 241KB oggi, metà del cap. È il difetto che l'utente ha individuato a vista.
+Bedivere già custodisce la scansione depositata (intake P7): la conversione porta il
+flusso nella stessa forma dell'export — evento di soli metadati, Blaise tira il dato
+dalla custodia di Bedivere con la stessa pull-door coreografata. Una sola architettura,
+nessuna eccezione.
+
+## 9. Il flusso completo — end to end, una volta sola
+
+1. L'utente clicca export (ELT, CTA custom, RPC — indifferente) sull'entità del modulo.
+2. Il brick proprietario valida il permesso export dell'utente, cattura il contesto
+   (entità, filtri attivi, formato, lingua, richiedente) ed emette l'evento di soli
+   metadati — il viaggio utile è già impacchettato e certificato per quell'utente.
+3. Chancellor instrada l'evento a Blaise, che si sveglia se dormiva.
+4. Blaise legge i metadati e va a prendersi i dati DIRETTAMENTE dal proprietario:
+   pull-door service-to-service firmata, contesto utente verificato, stream illimitato.
+   È un long-running process per natura: può restare in stream a lungo senza problemi —
+   è la forma macchina di Blaise, non un difetto.
+5. La detection security (contatore sullo stream) vive dove lo stream vive — il wrapper
+   della security lane si applica nel punto di emissione del proprietario, invariato.
+6. Blaise carica il template dell'entità dal SUO drive, renderizza col motore giusto
+   per il formato (lib export sdk per csv/xlsx/html, Typst per pdf).
+7. Blaise deposita il file nel drive personale dell'utente (Downloads/) — con doppia
+   custodia nell'archivio compliance quando il documento è compliance-class (il caso
+   GDPR/VPAT), distinto dal caso estrazione-dati utente (custodia singola). Chiude la
+   riga del generation log con la verità di consegna, e la macchina R.1 spedisce la mail
+   col link autenticato. Tutta questa metà esiste già da P5/P6 — zero costruzione nuova.
+8. L'endpoint sincrono di oggi muore: nessun browser resta appeso minuti su una risposta
+   di streaming; l'utente riceve subito l'ack e il file arriva quando è pronto.
+
+## 10. Perché la mail col link — la postura di consegna spiegata
+
+Il file non si scarica mai in real-time dal browser che ha cliccato. La consegna è
+asincrona e il link nella mail entra in una zona autenticata di Primebrick — NON è un
+magic link bearer anonimo: è un path dell'applicazione che richiede la sessione. Questo
+mitiga il rischio del download immediato da parte di chi avesse accesso fisico a una
+macchina sbloccata: il database non si svuota in tempo reale davanti allo schermo, il
+file arriva per mail dopo l'elaborazione e l'apertura richiede comunque l'identità.
+(Se l'attaccante ha accesso prolungato e completo alla macchina — mail inclusa — la
+postura non pretende di difendere: quello è fuori perimetro, R.2.)
+
+## 11. Fallimenti ledgered — perché questa pagina esiste
+
+**Fallimento 1 — il fork A/B falso (2026-12-27 mattina).** Proposi due opzioni entrambe
+sbagliate: A trasformava Blaise in orchestratore-delegante, B faceva renderizzare nei
+brick proprietari. Entrambe violavano la mappa dei domini; B violava anche la topologia
+delle risorse. La radice: non avevo censito il precedente che IO STESSO avevo costruito —
+avalon-file-client è la pull coreografata già in produzione — e non avevo riletto la
+dottrina macchina-carrozzata. Verbatim utente: "non solo era già tutto arc, che potevi
+studiarlo tu prima, ma l'hai anche appena costruito tu lo streamer. Ti sei perso nel nulla."
+
+**Fallimento 2 — lo staging S3 (2026-12-27).** Proposi di serializzare le righe in un
+oggetto di staging nel object storage referenziato dall'evento. Vietato: crea copie di
+dati personali a riposo fuori dal dominio proprietario, e trasforma il flusso in push
+verso brick invece che pull dal proprietario. Il dato fluisce in stream dal proprietario
+al consumatore quando serve — mai giacenze intermedie.
+
+**La lezione permanente**: prima di qualunque design che muove dati tra servizi, censire
+(i) la mappa dei domini, (ii) la topologia risorse, (iii) i precedenti machine-door già
+in produzione, (iv) il tetto del trasporto. I primi tre li avevo costruiti io stesso e
+non li ho letti — R1/R2/R3 violati insieme.
+
+## 12. Verifiche utente — risposte ledgered (census 2026-12-27)
+
+| domanda utente | risposta misurata | ricevuta |
+|---|---|---|
+| VPAT fossilizzato o runtime? | fossilizzato: la scansione gira asincrona nella test-machinery, il documento esiste in archivio PRIMA del click — il click è download | P7 ledger; conformity surface serve artifact custoditi |
+| GDPR runtime o fossilizzato? | runtime, metadata-driven: l'inventario federato (nomi entità/colonne) è piccolo e assemblato alla richiesta | `blaise/src/services/registry-federation-assembler.ts` |
+| il JSON bedivere viaggia in NATS oggi? | SÌ nel payload evento — 241KB su cap ~600KB, difetto confermato, retrofit in scope | generation request payload P7 |
+| findAll esposto in route? | NO — zero occorrenze in crm/avalon; unico canale unbounded = service.stream() | grep 2026-12-27 |
+| machine-to-machine esiste? | SÌ — internalFetch firmato + avalon-file-client in produzione | `sdk/src/http/internal-client.ts:52` |
+| user-context via machine door esiste? | SÌ — machine_user_upload_init avalon | `avalon-file-client.ts` uploadBytesForUser |
+| coreografia è il termine giusto? | SÌ — orchestration instrada intenzione (chancellor), choreography muove dati (pull diretta) | verdetto utente confermato |
