@@ -1878,3 +1878,67 @@ Nota build lane documentata: tsc host-side per sdk/dal (output OS-independent, l
 install) — il tsc in-container fallisce perché node_modules sdk di lane è host-shaped (symlink
 verso store workspace host irrisolvibili in-container); la tecnica compliance-lane (tree copiato)
 resta l'alternativa documentata per verification in-container.
+
+### SLICE 4 — TIC: harness misura istogrammi (2026-12-27 sera, aperta)
+
+#### DOC RECEIPTS (file:linea controllate questo turno)
+
+| doc:line | cosa dice | applicazione |
+|---|---|---|
+| piano :1710-1711 | slice 4 = "harness misura istogrammi sul perimetro coperto (microservizi) con denominatore dichiarato" | la slice è l'harness, non la calibrazione finale |
+| piano :1702 | "misura → outcome onesto → dichiarazione del denominatore di copertura (dottrina VPAT)" | l'output dichiara sempre perimetro misurato/non misurato |
+| piano :1106 (H3 CONFERMATA) | bulk operations scope=all: loop `/list` paginato a velocità MACCHINA nel browser (useBulkActions.svelte.ts:107-132) — "la calibrazione DEVE misurare questo" | il burst legittimo è il dato decisivo: l'harness deve misurare la forma del generatore legittimo reale |
+| piano :1364 | soglie PROVISIONAL "da calibrazione shadow, numeri mai ratificati" | gli istogrammi sono la materia per la proposta di calibrazione |
+| `sdk/src/http/traffic/rate-limit.ts:596-604` | evento shadow `rate_limit_would_block` = logger.warn con traffic_class/route_pattern/user_key/limit_key/retry_after_sec | gli eventi catturano solo ECCESSI — distribuzione troncata, insufficiente da sola |
+| `sdk/src/http/traffic/rate-limit.ts:357-361,503` | chiavi bucket Redis: `${class}:${route_pattern}:${identity}`, ip `${class}:${route_pattern}:${ip_key}`, class-global `${class}:${user_key}` — contatori consumo per finestra TTL | il consumo REALE per-ora-finestra vive in Redis: ogni richiesta consumata incrementa — la distribuzione completa è lì |
+
+#### Census-closure — misure empiriche questo turno
+
+1. **Nessuna pipeline log esiste** (docker ps grep otel/loki/vector/fluent = vuoto, misurato): gli eventi
+   `rate_limit_would_block` muoiono nello stdout dei container. Costruire la misura sui log esige
+   infrastruttura nuova — fuori dalla slice, e comunque catturerebbe solo eccessi.
+2. **I contatori Redis sono la superficie di misura completa e già esistente**: ogni consume() scrive
+   il consumo per finestra; il valore della chiave in un istante = richieste consumate nella finestra
+   corrente per quella identità. TTL = finestra: la chiave sparisce a finestra chiusa.
+   Completi (tutto il traffico consumato, non solo eccessi) ma effimeri: servono campionamento
+   continuo a cadenza sub-window O misura attiva su traffico guidato.
+3. **Dev ha traffico organico ~zero**: la misura passiva da sola non produce distribuzione. H3 è il
+   punto decisivo: il burst legittimo è GENERABILE fedelmente — il loop bulk-operations è una forma
+   di traffico nota e riproducibile da un attore harness contro lo stack reale.
+4. **Perimetro coperto misurabile**: microservizi la cui chain monta il consume post-auth (rpc-router
+   sdk — in develop dalla chiusura lane). Superficie entity lancelot FUORI perimetro per scoping
+   ratificato (:1695-1708) — il denominatore lo dichiara.
+   censimento completo: sì (perimetro: piano slices+design traffic, port rate-limit integrale, stato
+   pipeline docker, fonte burst H3 — NON censito: il comportamento runtime effettivo di ogni brick,
+   che la misura stessa rivelerà)
+
+#### Design proposto (da ratificare) — tre componenti
+
+- **C1 sampler** — processo harness che campiona le chiavi Redis dei bucket a cadenza sub-window,
+  ricostruendo picchi di consumo per (classe, identità-aggregata, route_pattern) per finestra —
+  output serie temporale di conteggi per finestra. Identità aggregata per privacy di misura:
+  l'istogramma conta distribuzioni, non profila utenti.
+- **C2 burst-driver** — attore effimero che guida i generatori legittimi noti (forma H3: raffica
+  paginata a velocità macchina) contro lo stack reale attraverso il gateway, mentre C1 campiona —
+  produce la distribuzione del traffico legittimo veloce: il confine che le soglie non devono
+  mai violare.
+- **C3 aggregatore istogrammi + artifact** — riduzione delle serie in istogrammi per classe
+  (bucket di rate), artifact JSON + tabella leggibile nel ledger del piano, denominatore
+  dichiarato dentro l'artifact stesso (perimetro coperto/non coperto, finestre osservate,
+  tipo di traffico: guidato/organico).
+
+### 2026-12-28 — collaterale lancelot: violazione gate risolta per conformità, MAI esenzione
+
+Il test `entity-router-bulk-extjson.spec.ts:67` (unica violazione non-grandfathered di lancelot)
+usava `JSON.stringify` nudo per simulare il wire FE. Proposta iniziale dell'agente: esenzione
+documentata — RESPINTA dall'utente ("la dottrina dice ext-json: o mi spieghi perché, oppure risolvi
+il problema"). Misura empirica sul container vivo: `extJsonStringify` emette byte IDENTICI per il
+payload (gli interi viaggiano come interi JSON nudi in ext-json; il parser server idrata come
+bigint — verificato `byte-identici: true`). La narrativa dell'agente "ext-json distruggerebbe il
+test" era inventata mai censita (violazione R2, ledgered). Fix: una riga sul serializer canonico —
+`check-standards: clean [profile=consumer]` verificato in sessione, commit 27ab9cf pushato.
+Lezione permanente: le esenzioni non si propongono mai prima di aver misurato se il conforme costa
+zero — qui costava letteralmente una riga e il codice conforme è PIÙ fedele alla realtà del FE.
+Anomalia preesistente lane nuova (NON causata dal fix): vitest sotto runtime bun fallisce il LOAD
+del module graph (`z.coerce` interop a import-time in entity-write.ts:38) — z.coerce misurato
+presente in bun E node direct-run; fallimento vitest-specifico, territorio dev-stack/iam-lane.
