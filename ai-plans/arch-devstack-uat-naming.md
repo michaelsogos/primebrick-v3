@@ -383,3 +383,18 @@ disegnata, non un incidente; lo shadow linux-native node_modules e' dottrina rat
 **DOMANDA APERTA UTENTE (da rispondere in chat):** il lifecycle delle immagini UAT —
 l'immagine si builda una volta sola? cosa e' cache, cosa e' clone, quando si rebuilda?
 pnpm deploy e' la via giusta o la via di fuga? Verifica nel design TOC.
+
+## SPEC-RUN scarico stop-gate (2026-12-27) — spec ory-iam-probe eseguite in sessione
+
+Lo stop-gate ha rilevato spec della sessione mai eseguite dopo l'ultima modifica.
+Esecuzione immediata col harness canonico (node auto-eseguibile, stack Ory live):
+
+- probe.spec.mjs: **15/15 GREEN** — pinned v26.2.0 kratos/hydra/oathkeeper/polis,
+  health ready, OIDC discovery, migrazioni DB verificate
+- tls-posture.spec.mjs: **10/10 GREEN** — postgres dual-accept TLS+plain, sslmode=require
+  nei config, pg_stat_ssl testimonia sessioni cifrate per hydra/kratos/polis
+- frontier.spec.mjs: **12/12 GREEN** — client_credentials JWT, audience binding,
+  edge nega senza token e con token forgiato, substitution upstream, firma frontier
+  verificata matematicamente su chiave pubblica oathkeeper
+
+Totale 37/37 GREEN, exit 0 tutte e tre. La probe IAM resta sana sullo stack live.
