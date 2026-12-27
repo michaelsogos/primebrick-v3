@@ -10964,3 +10964,26 @@ pre-build + fix seam) è già conforme alla dottrina e costa poco. Campagna in d
   python knowledge nel lane command, clone-source risanato
 - W2 forma produzione: vendoring machine python (l'equivalente di deploy-service) + integrazione
   UAT pipeline — il brick python entra nella BRICKS table con la sua shape descriptor
+
+### CENSUS-CLOSURE 3 — meccanismo instance-pin letto integrale (direttiva utente: "finché non hai compreso questo meccanismo non puoi andare avanti"), censimento completo: SÌ
+
+| fonte | ricevuta | fatto misurato |
+|---|---|---|
+| sdk/src/service/instance-identity.ts:55-86 | letto integrale | instance_id = HOSTNAME sanitizzato (docker imposta container-id) + suffisso random solo fuori container; `pinSubjectFor(S, iid)` = `pin.<iid>.<S>`; header grammar `x-pb-instance-pin` + token RE |
+| sdk/src/nats/nats-routes.ts:429 + :527 | letto | OGNI route handler (core E durable) monta DUE subscription: subject reale (produzione) + shadow `pin.<iid>.<S>` non-queue effimera — stesso processCore, governance chain identica |
+| lancelot/src/modules/proxy/proxy-service.ts:251-282 | letto | proxy: pin presente → match esatto instance_id tra gli online → forward; nessun match → 502 PIN_INSTANCE_UNAVAILABLE esplicito MAI fallback silenzioso; pin assente → round-robin produzione |
+| chancellor/src/services/triggers-engine.ts:266-278 | letto | la cattura: evento dominio con header pin → `envelope.pin` popolato verbatim dentro JobForwardEnvelope — viaggia nella busta attraverso schedule/job machinery |
+| chancellor/src/services/due-forwarder.ts:35-52,298-307 | letto | la riscrittura: envelope.pin presente → subject finale = pinSubjectFor(target, pin); grammatica invalida → rifiuto loud; pin a istanza morta → perdita onesta mai reroute |
+| arch-dynamic-port-fabric.md:449-530 (R.7) | letto | design ratificato OPZ 2+3: pin ADDITIVO mai segregante; nessuno stream cattura `pin.>` → i pinnati restano effimeri per costruzione; sempre attivo (sonda chirurgica anche in prod) |
+| fe-v3/src/e2e/fabric-instance-pin-proxy.spec.ts:123-131 | letto | prova browser end-to-end: login reale, cammino browser→vite→lancelot→istanza, unpinned∈herd / pin-lane==lane ESATTO / pin-inesistente→502 — GREEN 2/2 run indipendenti |
+| us-v3/scripts/fabric-job-pin.test.mjs | letto | prova catena trigger: evento con header pin → trigger materializzato via porta governata → due-forwarder → callable eseguito sull'istanza pinnata; bogus pin → run failed onesto |
+| **misura perimetrale negativa** | grep dal-v3 = 0 hit, sdk = solo instance-identity | il write path è PIN-BLIND: una richiesta HTTP pinnata che scrive entità emette eventi SENZA ereditare il pin — la propagazione nella catena trigger richiede il pin negli header dell'evento alla sorgente di pubblicazione |
+
+**Conseguenza operativa per la lane py** (input di design S-A, mai indovinato):
+- il test del brick si instrada via proxy lancelot con header pin verso la MIA istanza dev —
+  zero pubblicazione porte host, come ratificato;
+- la catena a valle (trigger/callable) si pinna iniettando l'header nell'evento alla sorgente —
+  pattern fabric-job-pin;
+- il brick python DEVE implementare la stessa doppia subscription shadow pin nelle sue route
+  NATS e l'instance_id in registration/health — requisito di cittadinanza fabric, da spec-are
+  nella wave (verifica: sdk-py ha già instance identity? — da censire in TOC).
