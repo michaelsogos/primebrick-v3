@@ -69,3 +69,60 @@ automatizzare:
   enforcement-bloccare il commit di pnpm-lock.yaml dentro lane con
   costellazione parziale, o inventare la forma canonica (es. lockfile lane
   non tracciato). Decisione di design ARC, non improvvisata qui.
+
+## UAT BLAISE — costruita e viva (2026-12-27 sera, pilota a mano)
+
+Prova del 9 end-user: registry `blaise|online|http://blaise:3010|<cid>`,
+health fabric `{"ok":true}` con checks db+nats verdi, ZERO mount (read-only
+di costruzione), restart unless-stopped, zero porte host, gruppo prime-bricks,
+nome nudo. Le UAT restano accese sempre (dottrina utente 2026-12-27:
+"le macchine effimere sono le dev, le altre rimangono accese per simulare
+la prod — si spengono e si riaccendono ma non rimangono spente").
+
+### Debito develop trovato e riparato (commit lane f18b182)
+
+- check-standards RED in develop su blaise: 2 violazioni ext-json +
+  4 i18n-sql-key-ref dal lavoro compliance P5/P7/P8. Fix ext-json meccanica;
+  i18n risolta PER DOTTRINA: seed shippato grandfathered per nome
+  (i18n_key_ref_exempt) + patch correttiva — MAI editare patch applicate.
+- snapshot-entities.json stantio dal commit P6 (colonne mai snapshotate) —
+  compare+sign obbligatori; firmato con dev-micha (chiave canonica montata
+  RO in buildbox, mai copiata).
+
+### ANOMALIE DI PIATTAFORMA scoperte dal pilota — per iam-lane e arch
+
+1. **Dockerfile template: lo stage runtime production e' IRRAGGIUNGIBILE.**
+   Struttura boilerplate/blaise/avalon: runtime UNNAMED prima, dev ULTIMO.
+   docker build senza --target costruisce l'ultimo stage = dev (misurato:
+   container crash-loopa sul guard WORKSPACE_ROOT). La CI (build-docker.yml)
+   non passa target — quindi le immagini "production" pubblicate sono
+   dev-shaped, e siccome nulla di production-shaped e' mai stato avviato,
+   nessuno se n'e' mai accorto. Inoltre lo stage runtime non ha nome —
+   non e' target-abile nemmeno volendo. Fix candidati: rinominare runtime
+   (`AS runtime`) + CI passa --target runtime, O invertire l'ordine degli
+   stage (dev prima, runtime ultimo=default come la doc gia' crede).
+   Decisione arch — territorio iam-lane/template-owner, NON pilota.
+2. **virtiofs + symlink pnpm: docker build da contesto host fallisce**
+   ("invalid file request" su symlink .pnpm). Workaround misurato e usato:
+   tar-stream del contesto creato DENTRO il container (`tar -cf - .` in
+   buildbox piped a `docker build -`) — i symlink restano linux-validi,
+   mai interpretati dalla vista Windows. La CLI dev-stack deve adottare
+   questa forma o buildare il contesto in volume linux-nativo.
+3. **.npmrc libc poisoning**: `supported-architectures.libc[]=msvc` non e'
+   un valore valido pnpm e avvelenava l'array — linux-x64-gnu mai
+   materializzato, typst (unico brick con napi nativi) non caricava in
+   buildbox. Fix: glibc+musl dichiarati + `pnpm install --force` per
+   ri-materializzare. Committato in lane workspace — fluisce a develop
+   al finish. NOTA: serve `--force` — l'install normale short-circuita
+   e non rivaluta gli optional.
+4. **EACCES rename transitorio** virtiofs nel pnpm deploy — retry passa.
+   Rumoroso ma non strutturale.
+
+### Compliance lane — nota di coordinamento scritta
+
+La loro credenza "non possiamo lavorare se c'e' una blaise attiva" e'
+risolta DALLA PIATTAFORMA non dallo spegnimento: instance-pin header
+`x-pb-instance-pin` forza il traffico di test sulla LORO replica dev;
+la UAT resta accesa per dottrina. Il loro blocco vero era un altro:
+la build production del loro brick era rotta in develop — ora riparata
+qui (commit sopra). Leggano questo piano.
