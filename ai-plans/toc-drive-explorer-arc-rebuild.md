@@ -548,3 +548,18 @@ TableMeta (core entity-meta.ts:1217-1239) è CLOSED schema — testuale: "undecl
 ## M5 CHIUSO — il tree non ha supporto azioni per-nodo, punto di estensione identificato
 
 tree-view-folder.svelte (ui, vendored shadcn-extras con ownership primebrick copy-in esplicita — adattamenti già presenti: chevron Windows-chrome, round-6 semantics, no guide lines): la riga è un bottone select/expand puro, NESSUN supporto per azioni/menu per-nodo (perimetro: tutto il componente). L'estensione è lecita per la ownership copy-in: slot/prop opzionale per il kebab a rightmost, inerte per ogni altro consumatore.
+
+
+---
+
+# §14 — Container sweep 2026-12-27 (direttiva utente: verifica e pulizia)
+
+Misura docker ps -a + inspect mounts + grep ownership + git status lane. Esito:
+
+- **primebrick-galahad-drivex RIMOSSO** — exited 44min, solo bind mount sul workspace lane (zero volumi named: rimozione senza perdita per costruzione), assente da dev-stack.mjs SERVICES. Prassi cross-lane ratificata (compliance-lane ledger 2026-12-27): rimozione, mai solo stop — quando serve si ricrea fresco. Gli altri 6 container lane spenti in sessione precedente (blaise/crm/chancellor/kay/nimue/herald-drivex) NON ESISTONO PIU': erano effimeri --rm, spariti allo stop — solo galahad-drivex non lo era.
+- **lancelot-drivex + avalon-drivex RUNNING, legittimi** — sono lo stack di lavoro della lane per le slice imminenti, NON detriti.
+- **primebrick-avalon-dev = istanza canonica del mondo dev condiviso** (non lane) — deve restare. Il nome letto dall'utente come "avalon-bev" non esiste: perimetro docker ps -a integrale, nessun container con quel nome.
+- **primebrick-py-boilerplate RUNNING healthy** — della py-lane (monta i checkout principali py-boilerplate/core-py/dal-py/sdk-py), non territorio drivex: non toccato per dottrina ("se sono di qualcun altro, non spegnerli").
+- **bedivere-security UP 3 minuti** — in uso attivo da una sessione security-lane in questo momento: non toccato.
+- **nats-lifecycle-spec = detrito orfano** — creato 2026-12-13, pubblica porta host 4229, zero riferimenti in tutto il codice (perimetro: _lanes/drivex integrale + us-v3 + sdk main checkout, grep name), zero volumi, restart-policy no ma started manualmente ~24h fa. NON rimosso: non è lane-suffixed, non è territorio drivex — riportato all'utente per decisione.
+- **Lavoro a rischio: ZERO per costruzione** — i container sono stateless, il lavoro vive nei repo git host. Sporcizia presente nella lane: us-v3 24 file docs/generated rigenerati (openapi.json + generated/*.mdx — output hot-reload dei brick lane, stesso fenomeno ledgered dalla compliance-lane: rigenerabili dalla sorgente, mai handmade); fe-v3 +2 righe i18n fallback security_detection (artefatto di rigenerazione/merge — verifica pendente se gia' in develop). Classificazione: rumore rigenerabile, non lavoro a rischio — igiene lane da chiudere prima delle slice.
