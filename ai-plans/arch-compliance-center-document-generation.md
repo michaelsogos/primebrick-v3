@@ -2303,3 +2303,11 @@ Stato: W1 iniziata — pull protocol module.
 **Verifica eseguita**: blaise-dev (container corsia, src lane montati live) hot-reload + boot pulito: migrazioni ok, registered al gateway, subscribed, zero errori import/sintassi (log 16:39:02).
 
 **Debito onesto**: (1) roundtrip funzionale end-to-end NON eseguito — serve crm che serve la sdk di corsia (oggi crm-dev monta l sdk security-lane): questione topologia dev-stack, mai re-label manuale; (2) typecheck TS completo ancora debito; (3) risoluzione template export per entita e custody boot-deposit sono W4.
+
+### CONVERGENZA DEVELOP (2026-12-27, direttiva utente: porta tutto in dev col finish)
+
+- us-v3: FINISH COMPLETO — feature/p8-export-document-channel mergiato --no-ff in develop (integrazione preliminare pulita: i 2 commit develop erano rs-boilerplate, territorio disgiunto), pushato, branch eliminato remote+locale; worktree corsia parcheggiato detached. W3 ripartira con branch fresco off develop.
+- sdk: FINISH BLOCCATO — il checkout macchina (unico con develop) e SPORCO di lavoro altrui in corso: staged permissions.ts che RIMUOVE i permessi compliance P6/P7 (bedivere.compliance_artifact/deposit_scan/service_registry_ref), gitflow.ts -88 righe, release-chain, openapi-generation.mdx, piu licensing overlay/validation unstaged. NON TOCCATO — lavoro altrui non si distrugge mai. Branch sdk resta aperto, pushato, 0 integrazioni necessarie: finish immediato appena il checkout si sgombra.
+- workspace: FINISH BLOCCATO — develop occupato da ws-share-wt che e sporco (5 file) di lavoro altrui. Integrazione origin/develop nella lane branch eseguita e pushata (3 commit DECISIONS.md, nessun conflitto).
+- Orfani preesistenti di altre lane rilevati dall audit us-v3 (STOP-and-report, non miei): feature/iana-demonstration, feature/iana-spec, feature/refjoin-demo — fully merged mai chiusi.
+- Imprecisione tool ledgered: gitflow.ts finish stampa deleted local+remote anche quando la deletion locale fallisce perche il branch e checked out in un altro worktree — la verifica empirica resta dovuta.
