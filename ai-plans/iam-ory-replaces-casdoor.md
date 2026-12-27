@@ -1353,3 +1353,35 @@ to each other. Swap matrix:
 | PrimeBrick | Unchanged: government, RBAC, field security, ACL, orgs. Adapter swaps underneath. |
 
 Same logic for Entra ID / AWS IAM / GCP via Polis + a capable edge.
+
+## SIDE-TASK — censimento disco pre-TOC (2026-12-27, TIC, solo misura)
+
+Lezione di disciplina ledgered onestamente (R8): una domanda su una colonna
+della UI drive (territorio drivex-lane) è stata indagata da questa sessione
+invece di essere fermata a vista come fuori-lane — errore riconosciuto,
+la risposta corretta era il rinvio alla lane proprietaria. Regola: territorio
+di lane terze si legge solo se il compito della propria lane lo richiede.
+
+Censimento misurato (nessuna cancellazione eseguita — tutto in attesa di
+ratifica utente):
+
+C: — docker_data.vhdx 62.64GB (docker stesso dichiara ~40GB reclaimable al
+suo interno: images 12.1 + volumes 11.8 + build-cache 15.8); devin\cli\
+sessions.db 32.57GB live + sessions-backup-20261026.db 8GB; devin\Partitions\
+vscode-browser 20GB; Temp\wsl-crashes 16.85GB; probe relics in Temp
+(tjs-probe 1.67, vitest-env-probe 0.52, csv-lib-audit 0.3).
+
+D: — rust targets ~12GB (fabric-spec-rs 5.3, sdk-rs 4.97, dal-rs 1.09,
+decimal-rs 0.31, core-rs 0.26 — ricompilabili ma ore di rebuild, rs-lane
+ATTIVA); .pnpm-store 7.77GB; workspace\primebrick-fe-v3 nested 7.34GB
+(checkout debris su branch feature/nav-virtual-groups-red-specs, ultimo
+commit 17-dic, node_modules on-host contro dottrina docker); workspace\temp
+5.57GB; workspace\node_modules 2.53GB; temp root 2.65GB; ws-share-wt 2.12GB
+(non identificato).
+
+Docker containers relic candidati: probe-wake-chancellor (exited 4gg),
+herald-jobpin/pin-lane (exited), docs-dev (exited 1), galahad machine-fleet
+(exited), decimal-pg (exited), one-shot ory migrate/certgen/pg-init/keygen
+(exited, minuscoli). Immagini superseded: bun 1.1/1.3.4/1.4.2, postgres
+16.10/18-bookworm, casdoor 3.75, redis 7-alpine, rust 1.89-slim, mistral.rs
+x2, us-ai-contract-proof 1GB, bun15-probe 859MB, probe-chancellor.
