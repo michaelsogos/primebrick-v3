@@ -668,3 +668,29 @@ Branch lane ricreato fresco off develop col nome canonico feature/drivex-lane (v
 - L'audit finale workspace mostra branch debris pre-lane (chore/*, feature/drive-explorer-r7, fe-boot-repair ecc.) — territorio condiviso, da valutare nella pulizia FASE 1 solo i miei (drive-explorer-r7/r9).
 - feature/t7-generation-log-surface in us-v3: orfano fully-merged mai chiuso (lo finisharono a mano) — compliance-lane territory, segnalato.
 - feature/security-lane in core/dal/be/sdk: orfani fully-merged — security-lane territory, segnalato.
+
+## Ledger migrazione dev-stack — FASE 1+2 completate (2026-12-27 sera)
+
+### FASE 1 — pulizia disco lane ✅
+- `temp/` archiviato reversibilmente (2.7M compressi in preserve-area) e rimosso — evidence NON referenziata nel piano (grep 0 hit)
+- `primebrick-v3-website` copia morta non-git (solo node_modules) rimossa
+- `primebrick-v3-docs` + `primebrick-v3-polyglot-converter` copie morte non-git (4-8K, niente di recente) rimosse
+- 10 worktree-link stranieri alla catena TS rimossi via `git worktree remove` (cs/py/fabric-spec/decimal-cs — tutti dirty=0 unpushed=0, lossless per misura; la gitdir condivisa sopravvive nei repo macchina)
+- branch stale `feature/drive-explorer-r9` (fe, fully-merged) e `feature/drive-explorer-r7` (workspace remote+local, fully-merged) cancellati lossless
+- `decimal` + `ui` riallineati detached a origin/develop tip
+- vecchi container non conformi `primebrick-avalon-drivex` + `primebrick-lancelot-drivex` rimossi
+- stato finale: 9 repo nella lane (catena TS + workspace), zero temp, zero copie morte
+- volumi shadow anonimi dangling (10+, cross-lane non attribuibili) — SEGNALATI, non rimossi senza parola utente
+- `nats-lifecycle-spec` cadavere — SEGNALATO, attesa parola utente
+
+### FASE 2 — macchine conformi ✅
+- `avalon-drivex` + `lancelot-drivex` creati via `cmdLane` canonico della iam-lane (invocazione diretta della funzione, zero copie, zero edit ai file altrui — il dispatch layer ha il bug di validazione noto)
+- conformità verificata: gruppo `prime-bricks-dev`, mount lane-root virtiofs byte-identico, ZERO porte host, ZERO env PRIMEBRICK_LANE, immagini `primebrick-<brick>:dev` (preesistenti, 2026-12-21)
+- boot verde: registrazione al primo tentativo + heartbeat su entrambi
+- registry proof: `avalon` (istanza a84b02be44e7, base_url http://avalon-drivex:3009 intra-fabric) accanto ad `avalon` macchina (host.docker.internal:3009) — FORMA MULTI-ISTANZA PURA ATTIVA; le righe `avalon_drivex` suffisse (vecchio meccanismo illegale) restano come cadaveri offline/online finché il watchdog non le spira — la online morirà con la rimozione del vecchio container (fatta)
+- reachability intra-fabric verificata: lancelot-drivex → avalon-drivex:3009 risponde (401 auth = server vivo)
+- pin machinery presente nel codice in esecuzione (`pinSubjectFor`, `INSTANCE_PIN_HEADER` — instance-identity.ts in sdk) — la prova end-user completa del pin è già GREEN in develop (fabric-instance-pin-proxy.spec 2/2)
+- DEPENDENCY misurata: l'edge browser (host:3001) è MORTO per tutti — UAT lancelot non esiste ancora (iam-lane in flight, tool mid-edit). Le prove browser-path end-user aspettano la UAT; le prove di lane passano intra-fabric o via spec fabric
+- `primebrick-avalon-dev` (flotta macchina, territorio iam-lane) — NON toccato per dottrina
+
+### Prossimo: FASE 3 — branch freschi off develop + chiusura TIC + ripartenza slice ARC misurate via pin
