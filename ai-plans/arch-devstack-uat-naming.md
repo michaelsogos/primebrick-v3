@@ -521,3 +521,24 @@ tutto e io ho scritto `primebrick-<brick>` nel design — errore mio. La verita'
 
 **Design v1.1 = v1 + E1 + E2. Il resto ratificato dall'utente ("il resto sembra ok").**
 Prossimo passo governed: S-A spec RED end-user.
+
+## S-A — SPEC RED CATTURATA (2026-12-27 sera) — scripts/devstack-uat.spec.mjs
+
+Spec end-user scritta ed eseguita RED: **1/20 GREEN** sullo stato reale. Evidenza onesta,
+nessuna verde vacua: guardia anti-vacuita' inserita dopo la prima cattura (B3-B6 passavano
+su insieme vuoto — rifiutato, cs-lane lesson). Rilievi della cattura RED:
+- A1: bare start non stampa guida — il comportamento legacy e' provato (0-323 byte di noise).
+- B1.*: zero container nudi — la UAT attualmente NON ESISTE (migrazione manuale in corso,
+  i container vecchi sono spenti/legacy-named).
+- B2: primebrick-avalon-dev legacy ancora presente.
+- C1 verde NON vacua: bedivere-security esiste nel gruppo dev e conforme — la migrazione
+  manuale utente produce stato misurabilmente corretto.
+- C2 ROSSA su evidenza reale: csboot-cs (container cs-lane nel gruppo dev) monta la root
+  macchina — violazione misurata. CALIBRAZIONE APERTA per implementazione: decidere se
+  C2 si applica ai soli brick-instance o a tutto il gruppo (csboot e' tooling di lane,
+  non un brick) — dettaglio da risolvere in implementazione, non domanda utente.
+- D1: avalon pubblicizza host.docker.internal:3009 — non-fabric.
+- E1: edge localhost:3001 morto (nessun lancelot UAT esiste).
+
+Prossimo passo governed: implementazione machinery (dev-stack.mjs v1.1) → spec GREEN
+in sessione → prova del 9 end-user sulla flotta reale.
