@@ -826,3 +826,31 @@ Opzioni VERE soltanto: cosa andiamo a fare, perché in quel modo, e se c'è un a
 - **D-A ritirata** — era mal posta; wiring tree→filtro = props/state come sempre (§19).
 
 ## Residuo aperto: D-D (subquery vs aggregate — scelta tecnica reale piccola), E5 (gate debito). Poi partono le slice.
+
+---
+
+# §22 — TIC dev-stack v1.1 (2026-12-28 notte, direttiva utente) — censimento completo: sì
+
+Fonti lette con ricevute: arch-devstack-uat-naming.md INTEGRALE da origin/develop (841 righe — ratifiche R-N1..R-N4, design v1.1 D.1-D.8, errata E1/E2, correzione naming anti-prefisso, errata I1 service-code puro, gauntlet fratture, nascita lancelot UAT, gruppi effimeri specs/temp); scripts/dev-stack-uat.mjs letto (cmdLane integrale :434-478, printGuidance :97-124, costanti :77-80, virtiofsRoot :512); scripts/dev-stack.mjs dispatch :916-970. Misure empiriche: docker inspect avalon-drivex, spec devstack-uat run, curl edge, psql registry, exit codes misurati senza pipe.
+
+## INTEGRATE DEVELOP eseguito — feature/drivex-lane workspace aggiornato (merge b50622e, zero conflitti). Repo lane TS riallineati detached ai tip develop freschi: decimal de8cd20, core afbd8bd, dal 5074404 (esenzione gauntlet), sdk d57e382 (CC-BY-4.0), ui f8299ce, be ecc0098, fe c57ae95b, us 86e095d. Container lane hot-ricaricati, sani: avalon-drivex online heartbeat fresco (misurato).
+
+## VERDETTO sulle tre domande utente
+
+**1. Funziona come pensavo? SÌ — i miei container sono conformi al canonico mergiato su OGNI asse misurato** (docker inspect vs cmdLane:434-478): nome brick-slug, gruppo prime-bricks-dev via label, network primebrick-infra-net, mount unico lane-root virtiofs byte-identico, restart unless-stopped persistente no---rm, env DATABASE_URL+PRIMEBRICK_MIGRATION_TRUST=dev+PRIMEBRICK_DEV_CONTAINER=1+ADVERTISE fabric+WORKSPACE_ROOT_IN_CONTAINER+FORCE_COLOR, ZERO PRIMEBRICK_LANE, zero porte host. La verifica indipendente: la spec C1/C2 del dev-stack passa sui miei container (GREEN misurato).
+
+**2. È tutto ok? Quasi — findings onesti:**
+- spec devstack-uat 16/20 GREEN dalla mia postazione. Verdi: tutta la forma UAT/lane/registry/edge. Rossi attesi: B1.crm/avalon/bedivere (container UAT non ancora buildati — fleet buildout iam-lane in corso) + D1 galahad (container UAT esiste ma riga registry legacy localhost:3100 — violazione advertise preesistente censita anche da iam-lane, NON mia).
+- GAP 1: `dev-stack doctor` pubblicizzato nella guida (dev-stack-uat.mjs:116) ma NON implementato nel dispatch — "unknown command", exit 1. Slice S-D mai atterrata. Territorio iam-lane — coordinamento per iscritto qui ledgered.
+- GAP 2: `dev-stack status` promesso in guida come "UAT, lane, gruppi" ma è ancora la macchina legacy pid-shaped — mostra i brick "down" perché traccia processi host, non container. Transizione ledgered nel piano iam ("legacy machinery intatta per fe/website/status/reap"), ma la guida sovra-promette.
+- bare start exit 0: coerente (zero intento = guida pura); start <brick> legacy exit 2 con rimedio esatto — R-N4 rispettato nel punto vincolante.
+- OSSERVAZIONE node_modules lane: il cmdLane mergiato NON implementa shadow linux-volume — node_modules vive in-lane-root su disco host (linux-shaped, consumato solo in-container, 164K misurato su avalon). Boot misurato funzionante; la questione performance virtiofs resta aperta nel piano iam (I1). Non bloccante.
+- kill switch PRIMEBRICK_LANE in sdk: debito cross-lane ancora aperto (create-microservice legge ancora la env se presente — i miei container non la portano, corretto).
+
+**3. Possiamo veramente ripartire? SÌ — catena end-user verificata completa:**
+- edge browser localhost:3001 VIVO: HTTP 200 su /api/v1/openapi.json (lancelot UAT nato stanotte, spec E1 GREEN). La dipendenza che avevo segnalato come bloccante è RISOLTA.
+- vite lane già in esecuzione su 5173 (pid host misurato in status) — il cammino browser→vite→edge→pin→lane esiste ORA.
+- pin machinery: provato verde sui tre piani in arch-dynamic-port-fabric (spec e2e pin-via-proxy 2/2 run indipendenti).
+- mie istanze pure online heartbeat fresco; repos lane ai tip develop con le riparazioni del gauntlet incluse.
+
+## COSA RESTA prima delle slice: nulla di bloccante. La fetta E2 può partire con il rituale completo (spec RED end-user → implementazione → GREEN → prova del 9 browser).
