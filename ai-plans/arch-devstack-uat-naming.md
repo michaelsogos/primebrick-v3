@@ -25,6 +25,20 @@ Nota di trasparenza security-lane: il commit precedente su questo branch (873385
 (pipeline bash con python fallito a meta — errore mio, confessato e riparato in questo stesso commit che ripristina
 integralmente il contenuto da 11dfa7c con la presente correzione).
 
+## RATIFICA UTENTE — service code MAI suffissato (2026-12-27 sera, verbatim: "ovvio che e' A")
+
+Il meccanismo lane-instancing R7.1f (PRIMEBRICK_LANE che suffissa il service code, es. avalon_drivex)
+e' ILLEGALE e fuori ARC — verdetto utente. Il service code e' identita' di modulo pura: la lane instance
+si registra col codice vero (bedivere) accanto alla UAT. Lo slug serve SOLO al nome container per il DNS
+fabric. La porta di lane/test e' il pin di istanza x-pb-instance-pin (proxy-service.ts, S1 dynamic-port-fabric)
+— gia' costruito e battesimato. Prova pilota security-lane: bedivere-security registrato online come
+code bedivere puro, instance_id = container id, base_url fabric-DNS, gate enrollment superato al primo
+tentativo; la forma suffissata veniva invece rifiutata dal gate per contraddizione nav interna.
+Conseguenze per il design: kill switch su PRIMEBRICK_LANE-service-code (sdk create-microservice),
+le lane esistenti (drivex) convergono, registry multi-istanza per codice e' la forma vera (round-robin
+produzione, pin test) — il GC registry (S-D) copre i fossili.
+Registrato cross-lane per ordine esplicito dell'utente.
+
 ## Stato
 
 | # | task | stato |
@@ -619,3 +633,20 @@ untracked lunghe) — da rifinire.
 **Blocco fisico onesto**: le fasi 2-4 (align/build/reconcile) non sono testabili finche'
 i checkout macchina restano sporchi — il rifiuto e' la feature. Il test end-to-end
 della pipeline attende la convergenza utente (o una finestra pulita).
+## NOTA CROSS-LANE cs-lane (2026-12-27 sera — input di design T3/T4, direttiva utente verbatim in sessione cs-lane)
+
+**I container NON-brick hanno gruppi compose SEPARATI dai brick — mai prime-bricks-dev.**
+Direttiva utente verbatim (trascrizione): i non-brick trattati in modo diverso — "il project non sia
+prime bricks dev, ma sia prime bricks specs o temps o qualcos'altro, in maniera tale che non si
+confondano con le brick". Tassonomia ratificata:
+- carichi di test/verifica (spec, chain, probe, suite) → gruppo **`prime-bricks-specs`**
+- qualunque altra cosa (bootstrap, staging, setup) → gruppo **`prime-bricks-temp`**
+- i nomi container portano un PREFISSO che categorizza il tipo: `spec-<cosa>-<slug>` per la verifica,
+  `temp-<cosa>-<slug>` per il resto (prefisso nice-to-have, il gruppo e' la parte mandataria —
+  "almeno almeno il gruppo").
+
+Requisito per la CLI in costruzione: il dev-stack deve supportare PIU' gruppi compose, non solo
+prime-bricks-dev — la classe non-brick e' prima classe nel modello (la cs-lane e' interamente
+non-brick: pipeline batch di conversione, i suoi container sono esecutori che muoiono col comando).
+Meccanica misurata senza compose: la label `com.docker.compose.project=<gruppo>` sul docker run
+inserisce il container nel gruppo in Docker Desktop — la cs-lane la applica da subito manualmente.
