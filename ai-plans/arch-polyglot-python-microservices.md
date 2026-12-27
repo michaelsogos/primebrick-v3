@@ -11196,3 +11196,43 @@ dispatch dev-stack.mjs:855-970, devstack-uat.spec.mjs 272 righe. Misure live fat
 gli argomenti contro SERVICES PRIMA dell'intercept lane — dev-stack.mjs:918-926 vs :933-936);
 `dev-stack start boilerplate` → RIFIUTO v1.1; grep doctor → zero implementazione;
 spec devstack-uat 0 invocazioni del comando lane (misura le forme, mai la raggiungibilità).
+
+## W-LANE.1 — riparazione comando lane + ingresso python (2026-12-28) — TIC census-closure
+
+Censimento completo: sì. Direttiva utente verbatim: "procedi, fai questa cosa… molto empirica…
+per ogni anomalia, decisione o dubbio ti fermi e chiedi". Cantiere iam chiuso per conferma
+utente — dev-stack è territorio develop lavorabile per gitflow ordinario.
+
+Ricevute (file:linea, tutte misurate su develop post-merge):
+1. `dev-stack.mjs:918-926` — validazione args contro SERVICES gira PRIMA dell'intercept;
+   `:933-936` — intercept `lane` dopo: qualunque slug fallisce la validazione ("unknown
+   service(s)"). Misura live: `dev-stack lane herald drivex` → exit 1. cmdLane dead-on-arrival.
+2. `devstack-uat.spec.mjs` — grep lane: zero invocazioni del comando — la spec misura forme,
+   mai raggiungibilità. La porta chiusa era verde.
+3. `dev-stack-uat.mjs:56-66` — BRICKS = flotta UAT (10 TS); boilerplate assente per disegno
+   (mirror TS: il clone-source non è citizen UAT). `cmdLane:521-567` hardwired TS: watcher
+   `bun dev-watch.mjs`, watch-roots 4 lib TS, lookup `<usv3>/<brickName>` (dir=py-boilerplate
+   non risolverebbe), immagine `primebrick-<brick>:dev` (collisione TS/py sul nome boilerplate).
+4. `dev-stack.mjs:948-952` — `start boilerplate` rifiutato (machine-dev morto — corretto);
+   il rimpiazzo python non esiste → il cammino dev python in develop è morto ORA.
+5. `dev-stack.mjs:300-327` — la entry legacy convergente W-CONV.1 provata green: cmd
+   `python dev_watch.py -m boilerplate --watch src:db-meta`, workdir /ws/primebrick-us-v3/
+   py-boilerplate, env PYTHONPATH brick-src + PRIMEBRICK_ADVERTISE_URL container-DNS +
+   DATABASE_URL — è la forma esatta che cmdLane deve produrre per python.
+6. `dev-stack-uat.mjs` guidance — doctor pubblicizzato, grep zero implementazione
+   (discrepanza minore, ledgered, fuori scope wave).
+
+Design wave (post-censimento, chiamate ingegneristiche documentate — nessuna decisione
+utente aperta rilevata):
+- FIX ORDINAMENTO: l'intercept `lane`/`--uat`/bare-start si sposta PRIMA della validazione
+  SERVICES — la validazione resta per i comandi legacy (status/stop/logs).
+- DISPATCH LINGUAGGIO in cmdLane per auto-rilevamento: la lane entry dichiara `dir` e il
+  linguaggio si rileva da `pyproject.toml` nel dir del brick (zero dimensione manuale).
+  Python: cmd dev_watch.py + PYTHONPATH brick-src (proveniente dalla forma provata),
+  nessun install step (fonti pure). TS: invariato.
+- TABELLA: le entry lane-only (boilerplate python, rs futuro) entrano in BRICKS con flag
+  `laneOnly:true` — UAT le esclude per costruzione (filter su targets), cmdLane le accetta.
+  Nome immagine python `primebrick-py-<brick>:dev` esplicito in tabella (la collisione
+  boilerplate TS/py è risolta per dichiarazione, mai per convenzione implicita).
+- spec: estendo devstack-uat.spec.mjs con esercitazione reale del comando (mai più porta
+  chiusa verde) + la spec mirror passa a `lane boilerplate py` come cammino governato.
