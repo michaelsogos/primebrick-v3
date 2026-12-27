@@ -1385,3 +1385,26 @@ herald-jobpin/pin-lane (exited), docs-dev (exited 1), galahad machine-fleet
 (exited, minuscoli). Immagini superseded: bun 1.1/1.3.4/1.4.2, postgres
 16.10/18-bookworm, casdoor 3.75, redis 7-alpine, rust 1.89-slim, mistral.rs
 x2, us-ai-contract-proof 1GB, bun15-probe 859MB, probe-chancellor.
+
+## PULIZIA GRUPPO A — eseguita e verificata (2026-12-27)
+
+Cancellazioni ratificate dall'utente ("partiamo dal gruppo A, procedi"),
+eseguite con misura prima/dopo:
+
+- wsl-crashes eliminato (16.85GB di dump WSL), probe relics Temp eliminati
+  (tjs-probe 1.67, vitest-env-probe 0.52, csv-lib-audit 0.3) → C: da 123GB
+  liberi a 143GB liberi (+20GB misurato su host)
+- docker builder prune: 15.95GB liberati DENTRO il vhdx (build cache
+  23.16→7.2GB) — non visibile su host finche' il vhdx non viene compattato
+  (già segnalato all'utente: serve Optimize-VHD a docker fermo)
+- 11 container reliquia rimossi: probe-wake-chancellor, herald-jobpin/pin-lane,
+  docs-dev, galahad machine-fleet, decimal-pg, 5 one-shot ory (migrate/certgen/
+  pg-init/keygen) — containers 44→33, running intatti 32/32
+- 9 immagini superate rimosse: bun 1.1.0/1.3.4/1.4.2 x2, postgres 16.10/18-bookworm,
+  casdoor 3.75, redis 7-alpine, rust 1.89-slim — images 82→73
+- prova del 9 sanita': probe iam (kratos/hydra/polis/oathkeeper) Up, infra
+  (postgres/redis/casdoor/seaweedfs) Up healthy — zero impatto sul vivo
+
+Restano in attesa di decisione: classe B (nested fe-v3, rust targets, temp
+workspace, volumi orfani), classe C (sessions.db devin, vscode-browser) e la
+compattazione vhdx finale.
