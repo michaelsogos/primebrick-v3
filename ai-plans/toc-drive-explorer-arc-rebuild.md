@@ -499,3 +499,24 @@ L'utente ricorda una rettifica recente: righe folder tipate in PostgreSQL nella 
 **Correzione al modello mentale utente sull'edit ACL (chat, con ricevuta)**: l'utente immagina che l'edit ACL di cartella richieda "una bulk action che aggiorna tutti i file presenti in quella cartella" — FALSO per costruzione, e in meglio: object-acl.ts header testuale — inheritance "resolved AT ACCESS TIME against the live key (never copied)". I diritti NON sono mai copiati sui file: l'edit dei grant di una cartella scrive solo le righe grant di quel prefix, e ogni file eredita istantaneamente perché la risoluzione è viva a ogni accesso. Nessuna bulk action necessaria, mai. Upload nuovo file: eredita automaticamente per la stessa matematica — niente da copiare nemmeno lì.
 
 **Verifica inheritance**: l'utente ha espresso diffidenza sulla correttezza effettiva ("che non sia una boiata fatta male"). La spec della slice centrale includerà misure end-user di ereditarietà ACL effettiva sullo stack reale (file in cartella con grant → accesso negato/consentito secondo diritti — prova del 9, mai assunzioni).
+
+
+---
+
+# §12 — Chiusure 2026-12-27 (sera) — regole operative e design
+
+## Operational — container lane: REGOLA utente binding
+
+Verbatim utente: "Se sono tuoi, spegnili. Se sono di qualcun altro, non spegnerli." — la proprietà decide, mai chiedere all'utente questioni operative risolvibili per ownership. ESEGUITO: spenti 7 container drivex non necessari al lavoro corrente (galahad/blaise/crm/chancellor/kay/nimue/herald) — restano attivi solo primebrick-avalon-drivex e primebrick-lancelot-drivex. Riaccensione on-demand in un minuto quando serviranno. Misurato con docker ps prima e dopo.
+
+## D-B CHIUSA — stato muted: data-driven, dichiarato nel meta entità (risposta dottrinale utente)
+
+Verbatim utente: "È tutto ARC, è tutto data-driven." — la forma è la A: la condizione di muted è dichiarata nella meta dell'entità (server-authored truth), mai codice pagina-per-pagina. Ogni superficie che renderizza righe di quell'entità eredita il comportamento automaticamente. Il canale visivo è quello disegnato dall'utente: ortogonale al background, testo grigiato/corsivo.
+
+## D-C CHIUSA per tecnicismo — il vocabolario di assegnazione NON è materia utente
+
+Verbatim utente: "è un tecnicismo" — il vocabolario esatto della dichiarazione di assegnazione action→superficie si chiude per convenzione di piattaforma, mai disturbando l'utente. La FORMA concettuale ratificata resta: azioni entity-level nel meta; la meta pagina riassegna; la ELT defaulter; il tree renderizza nel kebab del nodo. Il dettaglio lessicale viene chiuso in TIC dal censimento delle convenzioni esistenti (page_props axes, naming snake_case, closed vocabularies) e presentato come fatto chiuso, non come domanda.
+
+## REGOLA DOMANDE binding (verbatim utente)
+
+Le uniche domande lecite all'utente portano le tre W — perché/cosa/come in pratica, a livello prodotto-architettura. Mai questioni operative risolvibili per ownership, mai domande la cui risposta è ovvia per dottrina piattaforma (data-driven), mai tecnicismi lessicali. Violazione = cestino a vista.
