@@ -284,6 +284,33 @@ const SERVICES = [
       cmd: 'python /scripts/dev_watch.py -m boilerplate --watch src:db-meta',
       publish: [3020, 3020],
     } },
+  // rs-boilerplate — the rust clone-source template turned permanent citizen
+  // (same fusion doctrine as the python citizen: what you clone IS what runs).
+  // The compiled-language dev loop: whole-workspace /ws mount (the brick's
+  // cargo path deps reach the sibling rs repos byte-identically to the host
+  // layout), the target dir overlaid as a named volume (cargo's small-file
+  // IO over a virtiofs bind mount would dominate the dev loop), the lane's
+  // shared cargo registry volumes, and the polling watcher (fs events do not
+  // propagate through Windows bind mounts — lane doctrine since W22).
+  { name: 'rs-boilerplate', dir: resolve(ROOT, 'primebrick-us-v3/rs-boilerplate'), port: 3021, optional: true,
+    docker: {
+      image: 'primebrick-rs-boilerplate:dev',
+      container: 'primebrick-rs-boilerplate',
+      network: 'primebrick-infra-net',
+      mounts: [
+        [ROOT, '/ws', 'rw'],
+        ['primebrick-rs-boilerplate-target', '/ws/primebrick-us-v3/rs-boilerplate/target', 'rw'],
+        ['primebrick-rs-cargo-registry', '/usr/local/cargo/registry', 'rw'],
+        ['primebrick-rs-cargo-git', '/usr/local/cargo/git', 'rw'],
+      ],
+      env: {
+        NODE_ENV: 'production',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
+      },
+      workdir: '/ws/primebrick-us-v3/rs-boilerplate',
+      cmd: 'bash scripts/dev-watch.sh',
+      publish: [3021, 3021],
+    } },
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
