@@ -10503,3 +10503,20 @@ consumano us-v3 — nessuna misura è compromessa.
 **Testee rewiring**: wire decls → `materialize_decl`/`derive_persistence_meta` per decl in input order → snapshot → compare contro empty-db sintetico → emit; generatedAt normalizzato a "NORMALIZED" nel path testee (mirror del fixture TS) — la macchina porta il timestamp reale, la normalizzazione è concern del fixture.
 
 **End-user spec design**: il risultato misurabile per l'autore brick — il DDL generato non è solo byte-conforme: applicato a PostgreSQL reale costruisce uno schema fisicamente corretto. La spec: genera da decls rappresentative (famiglie del censimento), applica a database vergine nel dev stack, verifica fisica indipendente via information_schema/pg_catalog (tabelle/colonne/indici/PK/partizioni/artifact audit/FLE) e scrittura+lettura riga reale. Prova del 9: la deriva hand-written del boilerplate misurata generando dal corrispondente decl wire e diffando contro la patch a mano — evidenza del valore, mai modifica delle patch shipped (immutabili per dottrina).
+
+### W-DDL spec RED measured — 2026-12-28 (lane session)
+
+End-user spec written: `primebrick-v3-dal-py/tests/test_schema_ddl_generation_dx.py` (427 lines) —
+the brick-author contract: generation from language-neutral declarations produces the patch in the
+reference shape (shape assertions), the emission physically BUILDS in the real dev PostgreSQL
+(partman-verified `primebrick` db, dedicated `ddlgen_spec` schema, fully torn down), and the built
+schema physically WORKS (write/read roundtrip, unique refuses duplicate, FK enforces reference).
+
+**RED evidence (container, `primebrick-py-boilerplate:dev` image, network `primebrick-infra-net`):**
+`ModuleNotFoundError: No module named 'primebrick_dal.schema_diff'` — the generation chain does not
+exist. Full-suite baseline measured in the same run: **117/117 pre-existing tests green**, the only
+3 errors are the new spec's `setUpClass` — the RED is genuine and isolated, zero collateral damage.
+
+Spec environment note: the spec pins `DDLGEN_DATABASE_URL` defaulting to the `primebrick` dev
+database because the partition/audit cases require `pg_partman` physically present (verified:
+partman 5.4.3 lives in `primebrick`, absent from the `dal_test` sandbox the FLE suites use).
