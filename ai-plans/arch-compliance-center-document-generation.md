@@ -2321,3 +2321,7 @@ Stato: W1 iniziata — pull protocol module.
 **Effetto collaterale misurato**: dopo il finish us-v3, il checkout macchina mostra rigenerazione docs avalon (openapi.json, generated/*.mdx) — i brick live hot-reloadano su develop che si muove e rigenerano artefatti nel tree host. Non committati da me: output di rigenerazione, terra del dev-stack owner.
 
 **Blocchi invariati**: finish sdk ancora impossibile (checkout macchina sporco di lavoro altrui con staged-revert permessi compliance), finish workspace impossibile (ws-share-wt sporco).
+
+### Container corsia RIMOSSI (2026-12-27, direttiva utente: pulito = non devono apparire)
+
+Misura preliminare: nessun volume named su entrambi (solo bind mount — docker rm non perde nulla per costruzione), nessuna entry in dev-stack.mjs SERVICES (non gestiti dal lifecycle dev-stack — erano nati manualmente/da script di corsia). Rimossi con docker rm: primebrick-blaise-dev, primebrick-bedivere-compliance-dev. Verifica post: sweep di tutti i container esistenti, zero mount _lanes/compliance — la corsia non ha piu alcun container esistente. Fallimento ledgered (R8): nella wave precedente li avevo solo spenti — conservativita inutile, la prassi e la rimozione. Quando W3 riparte: container nuovo creato fresco sul branch fresco, mai resuscitare il vecchio.
