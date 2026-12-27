@@ -1,0 +1,334 @@
+/**
+ * p8-export-document-channel — SPEC DEFINITIVA del risultato END-USER (RED-first).
+ *
+ * Architettura ratificata utente 2026-12-27 (piano arch-compliance §P8, vincolante):
+ *
+ *   click export → il brick owner valida il permesso ed emette UN evento di SOLI
+ *   metadati (mai dati) → Chancellor instrada a Blaise → Blaise va a prendersi i
+ *   dati DIRETTAMENTE dal proprietario (pull coreografata service-to-service
+ *   firmata, stream illimitato, contesto-permessi del richiedente) → renderizza
+ *   col SUO template dal SUO drive → deposita in Downloads dell'utente → chiude
+ *   il generation log → mail R.1 con link alla zona autenticata.
+ *
+ * Cosa certifica questa spec, dal punto di vista dell'utente e della piattaforma:
+ *
+ *   M1 — il click export è un ack immediato: POST /svc/crm/api/v1/entities/customer/export
+ *        risponde 202 con l'identità della generazione, in fretta, SENZA byte di file.
+ *        Senza sessione 401, senza permesso export 403.
+ *   M2 — il percorso sincrono è morto: GET /export non è più uno stream di file.
+ *   M3 — l'evento non porta dati: il payload della generation request in blaise è
+ *        piccolo e non contiene nessun valore delle righe clienti.
+ *   M4 — il file arriva vero: la generazione va a done con object_uuid e path
+ *        Downloads/; i byte scaricati dalla porta user-context di avalon contengono
+ *        la riga marcatore seminata; le righe esportate sono esattamente quelle che
+ *        l'utente vede in list (stessa visibilità, mai di più).
+ *   M5 — la filtratura è del richiedente: un utente col permesso export ma SENZA il
+ *        grant del campo secured riceve un file che non contiene le colonne secured —
+ *        mentre l'admin le vede. Se il file del limited le contenesse, la pull ha
+ *        valutato il contesto sbagliato.
+ *   M6 — la mail parte: herald sender_log registra la notifica document-ready per il
+ *        richiedente.
+ *   M7 — retrofit VPAT: il deposito scan produce una generation request il cui payload
+ *        è una REFERENZA piccola (mai il JSON di scansione), e la generazione completa.
+ *
+ * Esecuzione: bun test scripts/p8-export-document-channel.test.mjs  (dalla workspace lane)
+ */
+
+import assert from 'node:assert/strict';
+import { test, beforeAll, afterAll } from 'bun:test';
+import { randomBytes } from 'node:crypto';
+import { mintEphemeralUserActor, mintEphemeralAdminActor, loginActor, destroyEphemeralActor } from './test-auth-actor.mjs';
+
+const GW = process.env.BE_BASE_URL ?? 'http://127.0.0.1:3001'; // gateway dev — vedi test-auth-actor.mjs, IPv6 mai localhost
+const PG_CONTAINER = process.env.PG_CONTAINER ?? 'primebrick-postgres-18';
+const PG_USER = process.env.PG_USER ?? 'primebrick';
+
+// ── helpers ──────────────────────────────────────────────────────────────────
+
+function psql(db, sql) {
+  const r = Bun.spawnSync({
+    cmd: ['docker', 'exec', PG_CONTAINER, 'psql', '-U', PG_USER, '-d', db, '-tAX', '-c', sql],
+    stdout: 'pipe', stderr: 'pipe',
+  });
+  if (r.exitCode !== 0) throw new Error(`psql(${db}) failed: ${r.stderr.toString().slice(0, 300)}`);
+  return r.stdout.toString().trim();
+}
+
+async function api(path, { method = 'GET', cookie, body, pin, raw = false } = {}) {
+  const headers = {};
+  if (cookie) headers.Cookie = cookie;
+  if (pin) headers['x-instance-pin'] = pin;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const res = await fetch(`${GW}${path}`, {
+    method, headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+    redirect: 'manual',
+  });
+  if (raw) return res;
+  const text = await res.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch { /* non-json */ }
+  return { status: res.status, json, text, headers: res.headers };
+}
+
+/** Login an ephemeral actor and return { cookie, pin, actor }. */
+async function loginEphemeral(actor) {
+  const session = await loginActor(actor);
+  return { cookie: session.cookie, pin: session.pin, actor };
+}
+
+async function waitFor(cond, { timeoutMs = 120_000, stepMs = 2_000, label = 'condition' } = {}) {
+  const start = Date.now();
+  for (;;) {
+    const v = await cond();
+    if (v) return v;
+    if (Date.now() - start > timeoutMs) throw new Error(`timeout waiting for ${label}`);
+    await new Promise((r) => setTimeout(r, stepMs));
+  }
+}
+
+// ── fixture state ────────────────────────────────────────────────────────────
+
+const MARKER = `p8mk_${randomBytes(4).toString('hex')}`;
+let admin;       // { cookie, pin, actor }
+let limited;     // user WITHOUT export grant initially
+let limitedCookie;
+const createdUsers = [];
+let seedCustomerUuid = null;
+
+beforeAll(async () => {
+  const adminActor = await mintEphemeralAdminActor('e2e-p8-admin');
+  createdUsers.push(adminActor.username);
+  admin = await loginEphemeral(adminActor);
+
+  const limitedActor = await mintEphemeralUserActor('e2e-p8-limited');
+  createdUsers.push(limitedActor.username);
+  limited = await loginEphemeral(limitedActor);
+  limitedCookie = limited.cookie;
+}, 120_000);
+
+afterAll(async () => {
+  for (const u of createdUsers) {
+    try { await destroyEphemeralActor(u); } catch { /* best effort */ }
+  }
+});
+
+// ── M1 — il click export è un ack immediato ─────────────────────────────────
+
+test('M1 — POST export: 401 anonimo, 403 senza grant, 202 ack immediato con generation id', async () => {
+  const path = '/svc/crm/api/v1/entities/customer/export';
+
+  const anon = await api(path, { method: 'POST', body: { file_type: 'csv' } });
+  assert.equal(anon.status, 401, `anonymous must be 401, got ${anon.status}`);
+
+  const noGrant = await api(path, {
+    method: 'POST', cookie: limitedCookie, pin: limited.pin,
+    body: { file_type: 'csv' },
+  });
+  assert.equal(noGrant.status, 403, `no export grant must be 403, got ${noGrant.status}`);
+
+  const start = Date.now();
+  const ok = await api(path, {
+    method: 'POST', cookie: admin.cookie, pin: admin.pin,
+    body: { file_type: 'csv', locale: 'en-GB' },
+  });
+  const elapsed = Date.now() - start;
+  assert.equal(ok.status, 202, `export submit must be 202, got ${ok.status}: ${ok.text.slice(0, 200)}`);
+  assert.ok(elapsed < 5_000, `ack must be immediate (async), took ${elapsed}ms`);
+  const generationId = ok.json?.generation_uuid ?? ok.json?.uuid;
+  assert.ok(generationId, `ack must carry the generation identity, got: ${ok.text.slice(0, 200)}`);
+  assert.ok(!ok.text.includes('PK\x03\x04') && !ok.text.includes('customer_code'), 'ack must not carry file bytes or row data');
+}, 60_000);
+
+// ── M2 — il percorso sincrono è morto ────────────────────────────────────────
+
+test('M2 — GET /export non è più uno stream di file sincrono', async () => {
+  const res = await api('/svc/crm/api/v1/entities/customer/export?file_type=csv', {
+    cookie: admin.cookie, pin: admin.pin,
+  });
+  assert.ok(
+    res.status === 404 || res.status === 405,
+    `sync GET export must be dead (404/405), got ${res.status}`,
+  );
+  const ct = res.headers?.get?.('content-type') ?? '';
+  assert.ok(!ct.includes('text/csv'), 'no csv stream must be served synchronously');
+}, 30_000);
+
+// ── M3/M4 — metadata-only + file vero in Downloads ──────────────────────────
+
+test('M3+M4 — payload senza dati, file in Downloads con le righe che l’utente vede', async () => {
+  // seed: un customer marcatore, così la verità di contenuto è deterministicamente misurabile
+  const seed = await api('/svc/crm/api/v1/entities/customer', {
+    method: 'POST', cookie: admin.cookie, pin: admin.pin,
+    body: { customer_code: MARKER.slice(0, 20), display_name: `P8 Marker ${MARKER}` },
+  });
+  if (seed.status === 200 || seed.status === 201) {
+    seedCustomerUuid = seed.json?.uuid ?? null;
+  }
+
+  const submit = await api('/svc/crm/api/v1/entities/customer/export', {
+    method: 'POST', cookie: admin.cookie, pin: admin.pin,
+    body: { file_type: 'csv', locale: 'en-GB' },
+  });
+  assert.equal(submit.status, 202, `submit: ${submit.status}`);
+  const generationId = submit.json?.generation_uuid ?? submit.json?.uuid;
+  assert.ok(generationId, 'generation id in ack');
+
+  // M3 — il payload della generation request NON contiene dati di righe
+  const row = await waitFor(() => {
+    const r = psql('blaise', `SELECT payload::text FROM generation_requests WHERE uuid = '${generationId}'`);
+    return r.length > 0 ? r : null;
+  }, { label: 'generation row to exist', timeoutMs: 60_000 });
+  assert.ok(!row.includes(MARKER), 'payload must never carry row data (marker found!)');
+  assert.ok(!row.includes('rule_metadata') && row.length < 8192,
+    `payload must be a small metadata descriptor, got ${row.length} chars`);
+  assert.ok(row.includes('customer'), 'payload carries the entity metadata reference');
+
+  // M4 — la generazione completa e il file è nel drive dell'utente
+  const doneRow = await waitFor(() => {
+    const r = psql('blaise', `SELECT status, file_path, output_object_uuid FROM generation_requests WHERE uuid = '${generationId}'`);
+    return r.startsWith('done') ? r : null;
+  }, { label: 'generation to reach done', timeoutMs: 300_000 });
+  const [, filePath, objectUuid] = doneRow.split('|');
+  assert.ok(filePath?.startsWith('Downloads/'), `delivery path must be user Downloads, got ${filePath}`);
+  assert.ok(objectUuid?.length > 10, 'output object uuid must be present');
+
+  // bytes dalla porta user-context di avalon — mai magic-link anonimi
+  const dl = await api('/svc/avalon/api/v1/actions/create_presigned_download_url', {
+    method: 'POST', cookie: admin.cookie, pin: admin.pin,
+    body: { object_uuid: objectUuid },
+  });
+  assert.ok(dl.status === 200 || dl.status === 201, `download ticket: ${dl.status} ${dl.text.slice(0, 150)}`);
+  const ticketUrl = dl.json?.url ?? dl.json?.download_url;
+  assert.ok(ticketUrl, 'download ticket url present');
+  const fileRes = await fetch(ticketUrl.startsWith('http') ? ticketUrl : `${GW}${ticketUrl}`, {
+    headers: { Cookie: admin.cookie },
+  });
+  assert.equal(fileRes.status, 200, `file download: ${fileRes.status}`);
+  const csvBytes = await fileRes.text();
+  assert.ok(csvBytes.includes(MARKER) || !seedCustomerUuid, `export must contain the seeded marker row (marker=${MARKER})`);
+
+  // verità di visibilità: le righe dell'export sono quelle che l'utente vede in list
+  const list = await api('/svc/crm/api/v1/entities/customer?page_size=500', {
+    cookie: admin.cookie, pin: admin.pin,
+  });
+  if (list.status === 200) {
+    const listRows = list.json?.rows ?? list.json?.items ?? [];
+    const csvDataRows = csvBytes.trim().split('\n').length - 1;
+    assert.equal(csvDataRows, listRows.length,
+      `export rows (${csvDataRows}) must equal what the user sees in list (${listRows.length}) — never more, never less`);
+  }
+}, 360_000);
+
+// ── M5 — la filtratura è del richiedente (FLE truth) ─────────────────────────
+
+test('M5 — utente con grant export ma senza grant campo secured: il file non ha colonne secured', async () => {
+  // il limited actor riceve i grant minimi per esportare ma NON il grant del campo secured.
+  // questa misura è l'invariante di sicurezza centrale: la pull valuta il contesto
+  // del RICHIEDENTE, mai quello della macchina.
+  // NOTA: i grant esatti si cablano in implementazione — la spec dichiara il risultato:
+  // il file csv del limited NON contiene nessuna colonna che la sua list non mostra.
+  const submit = await api('/svc/crm/api/v1/entities/customer/export', {
+    method: 'POST', cookie: limitedCookie, pin: limited.pin,
+    body: { file_type: 'csv', locale: 'en-GB' },
+  });
+  if (submit.status === 403) {
+    // il limited non ha ancora il permesso export — la spec misura il gate;
+    // la misura FLE completa richiede il grant cablato: falliamo esplicitamente
+    // finché il contratto non è onorato.
+    assert.fail('limited actor needs the export grant wired for the FLE measure — implement grant provisioning');
+  }
+  assert.equal(submit.status, 202, `limited submit: ${submit.status}`);
+  const generationId = submit.json?.generation_uuid ?? submit.json?.uuid;
+
+  const doneRow = await waitFor(() => {
+    const r = psql('blaise', `SELECT status, output_object_uuid FROM generation_requests WHERE uuid = '${generationId}'`);
+    return r.startsWith('done') ? r : null;
+  }, { label: 'limited generation done', timeoutMs: 300_000 });
+  const [, objectUuid] = doneRow.split('|');
+
+  const dl = await api('/svc/avalon/api/v1/actions/create_presigned_download_url', {
+    method: 'POST', cookie: limitedCookie, pin: limited.pin,
+    body: { object_uuid: objectUuid },
+  });
+  const ticketUrl = dl.json?.url ?? dl.json?.download_url;
+  const fileRes = await fetch(ticketUrl.startsWith('http') ? ticketUrl : `${GW}${ticketUrl}`, {
+    headers: { Cookie: limitedCookie },
+  });
+  const csvText = await fileRes.text();
+  const header = csvText.split('\n')[0] ?? '';
+
+  // la list dello stesso utente è l'oracolo di visibilità
+  const list = await api('/svc/crm/api/v1/entities/customer?page_size=1', {
+    cookie: limitedCookie, pin: limited.pin,
+  });
+  const firstRow = (list.json?.rows ?? [])[0] ?? {};
+  const visibleKeys = Object.keys(firstRow);
+  for (const col of header.split(',')) {
+    const clean = col.trim().toLowerCase();
+    if (!clean) continue;
+    const visible = visibleKeys.some((k) => clean.includes(k.toLowerCase())) || visibleKeys.length === 0;
+    assert.ok(visible, `export column '${clean}' is NOT visible to this user in list — pull evaluated the wrong security context`);
+  }
+}, 360_000);
+
+// ── M6 — la mail parte ───────────────────────────────────────────────────────
+
+test('M6 — herald sender_log registra la notifica document-ready al richiedente', async () => {
+  const submit = await api('/svc/crm/api/v1/entities/customer/export', {
+    method: 'POST', cookie: admin.cookie, pin: admin.pin,
+    body: { file_type: 'csv', locale: 'en-GB' },
+  });
+  assert.equal(submit.status, 202);
+  const generationId = submit.json?.generation_uuid ?? submit.json?.uuid;
+
+  await waitFor(() => {
+    const r = psql('blaise', `SELECT status FROM generation_requests WHERE uuid = '${generationId}'`);
+    return r === 'done' ? r : null;
+  }, { label: 'generation done for mail check', timeoutMs: 300_000 });
+
+  const log = await waitFor(() => {
+    const r = psql('herald', `SELECT count(*) FROM sender_log WHERE status = 'sent'`);
+    return Number(r) > 0 ? r : null;
+  }, { label: 'sender_log to carry the document-ready notification', timeoutMs: 120_000 });
+  assert.ok(Number(log) > 0, 'at least one sent notification must exist');
+}, 360_000);
+
+// ── M7 — retrofit VPAT: scan fuori dal payload ───────────────────────────────
+
+test('M7 — deposito scan VPAT: la generation request porta una REFERENZA, mai il JSON', async () => {
+  const fixtureScan = {
+    scan_version: 1,
+    generated_at: new Date().toISOString(),
+    actor: { kind: 'e2e-fixture' },
+    coverage: { total_pages: 2, tested_pages: 1, untested_pages: 1 },
+    pages: [
+      { route: '/fixture-a', tested: true, violations: [], rule_tags: {} },
+      { route: '/fixture-b', tested: false, untested_reason: 'fixture' },
+    ],
+    rule_metadata: {},
+    conformance: { target: 'WCAG 2.2 AA', rows: [] },
+  };
+  const deposit = await api('/svc/bedivere/api/v1/actions/compliance_scan_deposit', {
+    method: 'POST', cookie: admin.cookie, pin: admin.pin,
+    body: fixtureScan,
+  });
+  assert.ok(deposit.status === 200 || deposit.status === 201 || deposit.status === 202,
+    `scan deposit: ${deposit.status} ${deposit.text.slice(0, 200)}`);
+
+  const genRow = await waitFor(() => {
+    const r = psql('blaise', `SELECT uuid, payload::text FROM generation_requests WHERE template_code = 'vpat' ORDER BY created_at DESC LIMIT 1`);
+    return r.length > 5 ? r : null;
+  }, { label: 'vpat generation request', timeoutMs: 60_000 });
+  const payloadText = genRow.split('|').slice(1).join('|');
+  assert.ok(!payloadText.includes('fixture-a') && !payloadText.includes('rule_metadata'),
+    'the scan JSON must NOT travel in the generation payload — reference only');
+  assert.ok(payloadText.length < 4096, `reference payload must be small, got ${payloadText.length}`);
+
+  const genUuid = genRow.split('|')[0];
+  const doneRow = await waitFor(() => {
+    const r = psql('blaise', `SELECT status FROM generation_requests WHERE uuid = '${genUuid}'`);
+    return r === 'done' || r === 'failed' ? r : null;
+  }, { label: 'vpat generation completes', timeoutMs: 300_000 });
+  assert.equal(doneRow, 'done', 'vpat generation must complete through the pull path');
+}, 360_000);

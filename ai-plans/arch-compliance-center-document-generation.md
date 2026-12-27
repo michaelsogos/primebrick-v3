@@ -2192,3 +2192,29 @@ non li ho letti — R1/R2/R3 violati insieme.
 | machine-to-machine esiste? | SÌ — internalFetch firmato + avalon-file-client in produzione | `sdk/src/http/internal-client.ts:52` |
 | user-context via machine door esiste? | SÌ — machine_user_upload_init avalon | `avalon-file-client.ts` uploadBytesForUser |
 | coreografia è il termine giusto? | SÌ — orchestration instrada intenzione (chancellor), choreography muove dati (pull diretta) | verdetto utente confermato |
+
+## P8 — spec RED misurato (2026-12-27)
+
+**Spec definitiva scritta**: `scripts/p8-export-document-channel.test.mjs` — 7 misure end-user:
+M1 ack asincrono immediato (202 + generation id, mai byte) con gate 401/403; M2 morte del sync GET;
+M3 payload generation senza dati righe; M4 file vero in Downloads con visibilità-esatta (righe export
+== righe list del richiedente); M5 FLE truth (utente senza grant campo secured non lo trova nel file);
+M6 mail document-ready in sender_log; M7 retrofit VPAT (payload = referenza piccola, mai il JSON scan).
+
+**RED onesto misurato in sessione: 0 pass / 7 fail** (66s) — il contratto non esiste: POST export
+risponde 401/404 su route inesistente, nessuna generation request nasce dal click, nessuna pull-door,
+nessun retrofit. Nota di sessione: la prima run fallì ambientalmente per GW inventato (8080) —
+corretto a BE_BASE 3001 come da harness test-auth-actor.mjs:19; il RED contrattuale è quello misurato
+dopo la correzione. Cleanup attori: destroyEphemeralActor con flake ricorrente vault-custody-read
+(signal SIGTERM nel probe) — residui verificati e distrutti a mano a fine run.
+
+**Contratti authored nella spec (decisioni di dettaglio dentro l'architettura ratificata)**:
+- `POST /svc/crm/api/v1/entities/customer/export` body `{file_type, locale, ...}` → 202 `{generation_uuid}`
+- GET sync muore (404/405, mai stream)
+- generation payload < 8KB, porta entity/filtri/lingua/richiedente — mai valori di riga
+- consegna: Downloads/ + `create_presigned_download_url` avalon (user-context, mai bearer anonimo)
+- VPAT: intake bedivere produce generation con payload-referenza < 4KB
+
+**Prossimo passo ratificato dall'utente: documentazione dev+user dell'architettura documentale
+PRIMA dell'implementazione** — verbatim: "dopo la red spec ti fermi e fai solo documentazione…
+prima mi fai vedere che hai fatto la documentazione, ti fermi". Implementazione P8 NON iniziata.
