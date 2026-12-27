@@ -398,3 +398,14 @@ Esecuzione immediata col harness canonico (node auto-eseguibile, stack Ory live)
   verificata matematicamente su chiave pubblica oathkeeper
 
 Totale 37/37 GREEN, exit 0 tutte e tre. La probe IAM resta sana sullo stack live.
+
+## FALLIMENTO COMUNICAZIONE (2026-12-27) — ledger R8
+
+Report all'utente scritti in gergo interno ("stop-gate scaricato", esiti compressi)
+senza mai spiegare COSA stiamo costruendo e cosa succede dopo. Utente: "preferisco che
+non spieghi proprio un cazzo a quel punto". Violazione dottrina comunicazione
+(global_rules.md: next-step PRIMA, spiegato in pratica, zero contesto assunto).
+Correzione: spiegazione integrale dell'arco di lavoro consegnata in chat questo turno —
+il prossimo passo operativo e' la scrittura del design dev-stack completo nel piano
+con censimento TOC (pin-coverage, forma Dockerfile per-brick, stato deploy-service),
+poi presentazione all'utente prima di qualsiasi implementazione.
