@@ -11071,3 +11071,14 @@ potrebbe essere rapido ed esplicito.
 finish governato alla ripresa; (2) spec edge-discovery da estendere intra-fabric: gli edge
 dev non pubblicano più host per dottrina R4 — la spec oggi trova edge solo se uno pubblica;
 (3) W-CONV.2 forma produzione (vendoring python) resta la wave successiva.
+
+### W-CONV.1 — finish governati eseguiti (2026-12-27 sera, stessa sessione)
+
+I tre branch verificati sono consegnati in develop e cancellati local+remote — verifica
+post-finish sul contenuto, mai sul log del tool:
+- sdk-py: merge in origin/develop — `PRIMEBRICK_ADVERTISE_URL` presente in create_microservice.py
+- us-v3: merge `71f21c7` — parents[4] + spec `py-boilerplate-mirror.spec.mjs` presenti
+- workspace: merge `15a3a46` — entry convergente in scripts/dev-stack.mjs di develop
+Worktree di lane riposizionati detached su origin/develop, scratch clone rimossi,
+zero ref wconv residui (verificato con fetch --prune sui tre repos).
+**W-CONV.1 chiusa in tutto.** La wave successiva è W-CONV.2 (forma produzione / vendoring).
