@@ -797,3 +797,32 @@ Prima regola che combacia vince (semantica documentata); zero regole combacianti
 **Stato attuale misurato**: rename/move NON ESISTONO ancora in nessuna forma (inventario azioni completo: files_tree/usage/list/create_folder/upload_*/download_*/delete/delete_bulk/object_security/grant(s)/revoke/share_*/shared_with_me — zero rename/move). Si disegnano da zero, nessuna legacy da conformare.
 
 ## Ratifiche residue: D-B design sopra (conferma), D-C design sopra (conferma), poi D-D e D-E ancora da presentare.
+
+---
+
+# §21 — PINNING DOTTRINA OPERATIVA (2026-12-27 notte, direttiva utente verbatim) — questa sezione si rilegge ad OGNI turno
+
+## Workflow obbligatorio di ogni turno — mai dalla memoria
+1. **PRIMA il piano** (questo file) — rileggere la sezione pertinente al task in corso. La memoria decade, il piano no. Il motivo per cui l'utente ripete le stesse domande è che non ho scritto/riletto il piano.
+2. **POI i doc** (AGENTS.md, docs/ai/, dev-guide del repo toccato).
+3. **POI il codice** — come verifica, mai come fonte prima.
+4. Refresh periodico obbligatorio: mai assumere che lo stato misurato ieri valga oggi — il mondo si muove (altre lane, develop che avanza, dev-stack in migrazione).
+5. Ogni cosa che l'utente dice in chat finisce nel piano NELLO STESSO TURNO — il piano è la memoria persistente, commit + push ogni turno.
+
+## Uso corretto del dev stack v1.1 — vincolante, mai fallire
+- Container lane: `<brick>-<slug>` (avalon-drivex, lancelot-drivex), gruppo `prime-bricks-dev`, mount lane-root virtiofs, ZERO porte host, ZERO env PRIMEBRICK_LANE (meccanismo illegale ratificato 2026-12-27).
+- Registrazione service code PURO (avalon accanto ad avalon) — multi-istanza è la forma produzione.
+- Creazione container: SOLO via `cmdLane` canonico della iam-lane (`_lanes/iam/primebrick-workspace/scripts/dev-stack-uat.mjs` — invocazione diretta della funzione finché il dispatch ha il bug di validazione; MAI copie, MAI edit ai file altrui, MAI docker run inventati).
+- Test targeting: pin di istanza — header `x-pb-instance-pin` HTTP (NON `x-instance-pin` — errore già corretto una volta nella spec compliance), subject `pin.<instance>.<subject>` NATS. L'instance_id è nel registry (`service_registry.instance_id`).
+- Misure end-user: attraverso il proxy (UAT lancelot su 3001 quando esiste — attualmente in costruzione iam-lane) oppure intra-fabric via docker exec. MAI container dello stack condiviso come surrogati, MAI protocolli inventati (R7).
+- Il frontend vite gira host-side su 5173, proxato verso l'edge.
+
+## Dottrina delle opzioni nelle domande (verbatim utente 2026-12-27)
+Opzioni VERE soltanto: cosa andiamo a fare, perché in quel modo, e se c'è un altro modo spiegato bene. MAI pseudo-opzioni che sono solo debito o non fanno nulla — presentarle è rumore. Se una decisione non ha alternative reali, non è una domanda: si dichiara e si esegue.
+
+## Ratifiche di questa conversazione
+- **D-B design ratificato** (opzione i — estendere la macchina): trigger = grammatica FilterCondition riusata (entity-meta.ts:1073-1078), dichiarazione `table.row_style_rules` additiva, tono da vocabolario CHIUSO RowTone (precedente ActionColor entity-meta.ts:126-131 — l'enum È il contratto), rendering via attributo semantico + cascade CSS sul tr/card, muted = testo grigio corsivo sfondo normale. Verbatim utente: "dovreste aver capito che sfrutteremo le CSS rule per disegnare il mute del row".
+- **D-C design ratificato** (matrice corretta post-correzione): nascita solo upload; contenuto immutabile (re-upload = nuova versione); delete/restore canonici macchina; rename = custom row action con dialog input singolo; move = custom row action con dialog folder-picker; NESSUN form update generico sul file; operazioni cartella = menu tree (ratifica precedente, inventario separato). Verbatim utente: "gestire un file non è come gestire il record in una tabella — non puoi modificare un file".
+- **D-A ritirata** — era mal posta; wiring tree→filtro = props/state come sempre (§19).
+
+## Residuo aperto: D-D (subquery vs aggregate — scelta tecnica reale piccola), E5 (gate debito). Poi partono le slice.
