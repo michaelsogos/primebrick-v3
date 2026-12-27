@@ -481,3 +481,28 @@ FE resta host vite (R6), proxy su localhost:3001. Infra condivisa (pg/nats/seawe
 - S-E (slice 2): waker dinamico + policy scale-to-zero in createMicroservice
 
 ## Domande aperte per l'utente: NESSUNA bloccante — tutto il necessario e' ratificato. La ratifica richiesta e' sul design nel suo insieme.
+
+## ERRATA DESIGN v1 (2026-12-27, correzioni utente binding) — design v1.1
+
+**E1 — comando: `dev-stack start` nudo NON FA NIENTE.** Stampa la guida: cosa puoi fare,
+in che stato sono le cose, quale comando serve per cosa — il disclaimer UAT compreso
+("vuoi aggiornare la UAT? riavviala tutte le volte che vuoi: il codice si auto-allinea
+al fetch di develop, le patch si applicano al boot"). La pipeline UAT richiede l'opzione
+esplicita: `dev-stack start --uat` (o `--uat <brick>` per il singolo). Mai side-effect
+da un comando senza intento.
+
+**E2 — naming: avevo corrotto R-N1, ripristino il ratificato.** R-N1 (:25-33) diceva gia'
+tutto e io ho scritto `primebrick-<brick>` nel design — errore mio. La verita' ratificata:
+- il CONTAINER UAT si chiama col nome del brick NUDO: `lancelot`, `herald` — dentro il
+  gruppo `prime-bricks`. Il nome nudo e' un privilegio della macchina: uno solo per
+  definizione, come in produzione.
+- il container DEV si chiama `<brick>-<slug>` (`lancelot-add-cache`) nel gruppo
+  `prime-bricks-dev`. MAI `-dev` come suffisso generico.
+- `primebrick-herald` e' il nome del PACKAGE — legit come package, sbagliato come container.
+- Conseguenza advertise intra-fabric: base_url = http://herald:<porta-interna> — DNS docker
+  per nome container nudo. Lane: herald-drivex. Il container oggi chiamato
+  primebrick-galahad NON e' conforme (era conforme solo in nudita', non in prefisso) —
+  adozione lo rinomina.
+
+**Design v1.1 = v1 + E1 + E2. Il resto ratificato dall'utente ("il resto sembra ok").**
+Prossimo passo governed: S-A spec RED end-user.
