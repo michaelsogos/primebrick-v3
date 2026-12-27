@@ -231,3 +231,38 @@ Fonti lette con ricevute — i quattro assi:
 
 Censimento completo: sì. Input di design chiusi. Restano decisioni TOC (porte dev
 schema, gruppo naming, terza classe, mount readonly) — mai inventate, le porto al design.
+
+## CORREZIONE CENSUS (R1/R8 ledger fallimento) 2026-12-27 — la dottrina esisteva, non l'avevo letta
+
+Fallimento mio: il censimento C1-C4 ha misurato il codice ma NON i piani di lane gia'
+ratificati. L'utente ha corretto a vista. Verdetto corretto con ricevute:
+
+1. **porte dinamiche: dottrina RATIFICATA 2026-12-19, mai implementata.**
+   `arch-dynamic-port-fabric.md:342-389` — R1-R8 binding: R4 i brick interni non pubblicano
+   MAI porte host (privilegio dei soli bordi); R5 allocazione dinamica atomica dockerd
+   `-p 0:C` + docker port discovery; R2 duplicazione brick = non-evento per costruzione
+   (stessa shape dello scaling orizzontale); R1 dev simula produzione = infra CONDIVISA
+   (vietato isolamento per-clone); R6 tutto in docker tranne FE. Task implementativi 4-10
+   del piano: TUTTI "not done" — la lane fu divertita su pin/proxy/harness/rename e il
+   cuore non atterrò. Conseguenza per il design dev-stack: non si inventa nulla, si
+   IMPLEMENTA la dottrina ratificata. Le porte host per istanze dev quasi evaporano:
+   i brick interni non ne hanno bisogno affatto.
+2. **dedup/instance-identity: il lavoro e' atterrato parzialmente.** Colonna instance_id
+   esiste in service_registry (information_schema live); pin infrastructure in sdk
+   (`src/service/instance-identity.ts`) provata su tre piani (spec GREEN 2/2 ledgered);
+   stale-detection funziona: zombie herald porte effimere marcati offline (misura live).
+   Ma: bedivere ha DUE righe ONLINE adesso (macchina 3011 + compliance 3012 — entrambe
+   vere e vive); le righe offline non vengono mai pulite (igiene accumulata). Il mio
+   claim "routing nondeterministico" era IMPRECISO: i consumatori filtrano online.
+3. **galahad dormiente: pianificato mai completato** — `feature-field-security-fle.md:3984`:
+   wave "slice 2 idle self-shutdown → slice 3 waker". Oggi: allowlist waker solo avscan
+   (misurato), container macchina galahad inesistente in ps -a, riga registry offline
+   localhost:3100 (violazione advertise). avscan dorme correttamente (exited 5h fa).
+4. **waker = codice nostro integrale** (us-v3/waker/src/index.ts, TS zero-deps, docker
+   socket raw HTTP, NATS wake subjects) — possiamo farci quello che vogliamo.
+   INPUT DI DESIGN UTENTE (verbatim raccolto 2026-12-27): centralizzare policy
+   sleep/wake nel registry/config; admin governa da FE in hot-provisioning (min istanze,
+   mai-a-zero, idle-timeout per brick); i brick si AUTO-SPENGONO su idle leggendo la
+   policy dentro createMicroservice (come avscan gia' fa); waker resta solo svegliatore
+   ma dinamico — reattivo via NATS/config.changed, mai one-shot. "molti container non
+   si spengono" — misurato vero: solo avscan dorme oggi.
