@@ -3051,3 +3051,53 @@ Ingresso: probe diretti intra-fabric via bin fabric-http dentro il dev instance 
 - entity macro-authored mai hand-written inventory; migration patch SQL authored in db-meta/patches (specchio shape canonica py).
 - attore pilot `system:rs_boilerplate` per write stamping (onestà py-mirror); permessi read=_authenticated_user write=_authenticated_admin.
 - niente custom fe assets — pagina standard auto-derivata; module-assets 404 veritiero accettato.
+
+## RS-W46 — dev-stack v1.2 `add brick`: TIC census-closure + fattibilità (2026-12-28)
+
+**Mandato utente verbatim**: "Aggiungeremo una cosa tipo dev stack add brick — nome del brick, glielo devi dare così lui ti crea tutto quello che serve. Se devi fornire tu le linee di comando per partire, cerca di trovare uno standard: python bootstrap, typescript bootstrap, rust bootstrap, csharp bootstrap — ognuno avrà il suo bootstrap. Analizza questo, fase tick e fammi capire se si può fare." Dev-stack v1.1 rilasciata in develop dall'utente (merge 6720cef nel workspace repo); INTEGRATE DEVELOP eseguito nella lane (merge 5064fe3, pushato).
+
+### census-closure — fonti lette con ricevute file:linea
+
+| fonte | fatto censito |
+|---|---|
+| `primebrick-workspace/scripts/dev-stack-uat.mjs:64-75` | tabella BRICKS hardcoded: 10 brick TS (lancelot…galahad) con porta canonica; consumata sia dalla pipeline UAT sia da cmdLane |
+| `dev-stack-uat.mjs:516-560` (cmdLane) | la forma lane-instance ratificata: container `<brick>-<slug>` in prime-bricks-dev, mount SOLO lane root, zero porte host, `PRIMEBRICK_ADVERTISE_URL` iniettato, service code puro. MA il comando di boot è bun-hardwired (:531) e il check directory cerca `us-v3/<brickName>` col nome nudo (:526) — né python né rust né boilerplate possono passare |
+| `dev-stack.mjs:60` SERVICES + :297-320 (entry `boilerplate` python) | il bootstrap python PROVATO esiste già: `python dev_watch.py -m boilerplate --watch src:db-meta`, env PYTHONPATH, immagine `primebrick-py-boilerplate:dev` — forma convergente W-CONV misurata, optional citizen |
+| `dev-stack.mjs:322-356` (entry `rs-boilerplate`) | il bootstrap rust PROVATO esiste già: `bash scripts/dev-watch.sh`, mount /ws + volume target overlay + volumi cargo registry/git, immagine `primebrick-rs-boilerplate:dev` — provato verde 6/6 in P1 (log execution 2 sopra). STALE: porta ancora il naming pre-rinomina (`primebrick-rs-boilerplate` container, publish 3021 host — violazione dottrina zero-porte-host del mondo nuovo) |
+| `dev-stack.mjs:68-112` (entry lancelot/herald) | il bootstrap typescript PROVATO: `bun dev-watch.mjs --cwd <brick> --watch src,db-meta,<sdk/dal/core/decimal>/src -- bun --conditions=development src/index.ts` |
+| `primebrick-v3-sdk/src/microservice/create-microservice.ts:13-17` | la catena di boot del brick — identica per forma in ogni linguaggio: env validation → vault secrets → migrations (patch firmate fail-closed) → config → NATS → register+heartbeat → health/openapi. Il "toolchain/check/patch SQL" del mandato vive DENTRO il boot del brick (sdk factory), mai nel watcher: il bootstrap dev-stack è sottile — immagine + watcher polling + comando figlio + mount/env |
+| `us-v3/scripts/dev-watch.mjs:1-35` | il watcher polling converged cross-lane (500ms scan, 300ms quiet-batching, SIGTERM forwarding, mai crash-loop) — stessa interfaccia `--cwd/--watch/--` per tutti i brick TS |
+| piano stesso §D-RS12 + §5.2 | ratifica preesistente: "dev-stack entry additiva in dev-stack.mjs" è territorio lane rs già assegnato; `rs-boilerplate` vive in us-v3 come py-boilerplate |
+| piano stesso P1 execution log 2 | `dev-stack.mjs start rs-boilerplate` fu PROVATO verde sulla forma canonica il 2026-12-27 sera — la fattibilità rust nel machinery non è speculativa, è misurata |
+| `devstack-uat.spec.mjs:88-89,224` | il contratto spec della v1.1: guidance `--uat`, advertise mai host.docker.internal/localhost — la v1.2 non deve rompere queste attese |
+
+**censimento completo: sì** — perimetro: machinery dev-stack integrale (entrambe le tabelle), entry per-linguaggio esistenti, boot chain brick, watcher, piano di lane, spec di contratto.
+
+### Analisi di fattibilità — SI PUÒ FARE, e i bootstrap non vanno inventati: esistono già misurati
+
+**Il fatto strutturale centrale**: i tre bootstrap per-linguaggio non sono da disegnare — sono già vivi e provati nelle entry docker della tabella SERVICES di dev-stack.mjs (python W-CONV, rust P1, TS ovunque). Ciò che manca è che la machinery nuova (cmdLane in dev-stack-uat.mjs) li conosca: oggi il suo boot è cablato sul solo template bun. La v1.2 è quindi **estrazione e generalizzazione di verità misurate**, mai design speculativo.
+
+**Le due tabelle oggi** (duplicazione misurata): `dev-stack.mjs` SERVICES (lifecycle machine-wide pid/docker, include entry boilerplate python+rust optional) vs `dev-stack-uat.mjs` BRICKS (pipeline UAT + lane instances). Il censimento v1.2 unifica la verità brick in un dato — la forma proposta:
+
+1. **`devstack-bricks.json`** (workspace repo, versionato): unica fonte — `{ name, port, uat: bool, implementations: { <kind>: { dir, image, cmd, extra_mounts, extra_env, watch_roots } } }` con kind ∈ bun/python/cargo(/dotnet futuro). La chiave `implementations` modella la verità polyglot ratificata dall'utente: UN brick logico (service code puro, una porta canonica), N implementazioni intercambiabili — la directory nella lane decide quale gira (`py-boilerplate` vs `rs-boilerplate` vs `boilerplate`).
+2. **kind-templates nel tool**: uno per linguaggio, derivati byte-fede dalle entry SERVICES provate — mai comando libero alla registrazione (altrimenti ogni lane reinventa il suo dialetto: il fallimento censito dal piano iam "ogni lane ha inventato il suo schema").
+3. **`dev-stack add brick <name> --port <n> --kind <k> [--dir <d>]`**: valida (nome snake_case non duplicato, porta canonica unica nel censimento, kind noto, immagine presente con rimedio esatto se assente), scrive il dato, subito usabile. NON scaffolda il brick: la clonazione da boilerplate è dottrina separata ratificata ("nuovo brick copiato da boilerplate, mai da zero") — la registrazione è censimento, mai scaffolding. Lettura del mandato dichiarata apertamente: se l'utente intendeva anche lo scaffolding, è una wave successiva esplicita.
+4. **cmdLane risolve il template**: `dev-stack lane boilerplate rs` → cerca le implementazioni il cui dir esiste nella lane; esattamente una → la usa; zero → rifiuto forte con guida; più di una → rifiuto che chiede `--impl`. Mount lane-root invariato; il template cargo aggiunge i volumi per-istanza (`<container>-target` named volume + registry/git condivisi — la lezione P1: cargo su virtiofs-bind è il collo di bottiglia misurato).
+5. **`uat` flag**: la pipeline `--uat` production-shape è pnpm-deploy-based = typescript-only oggi; brick polyglot entrano `uat: false` e la pipeline li salta dichiarandolo — finché la production-shape cargo non esiste (wave futura, mai scope creep della v1.2).
+
+**Costo stimato onesto**: estensione ben delimitata — data file + risoluzione template in cmdLane + comando add + spec. La spec RED end-user della wave: registri un brick finto, `dev-stack lane` lo boota, health verde intra-fabric, riga registry online col codice puro, teardown pulito; poi il primo brick reale registrato: boilerplate implementazione cargo — la lane rs torna a vivere attraverso la via unica.
+
+**Precedente testato contro dottrina (R3)**: le entry SERVICES esistenti compliant: PARZIALMENTE — la forma python è già quasi nuovo-mondo (no publish, gruppo dev) ma vive nella tabella vecchia come citizen optional della macchina; la entry rust è STALE (naming pre-rinomina + publish host vietato). Verdetto: i bootstrap si estraggono come verità di boot, la loro collocazione muore nella convergenza — mai copiare la collocazione.
+
+### Nodi aperti per il design TOC (mai inventare qui)
+
+- convergenza delle due tabelle: SERVICES legacy (fe/website/pid-mode) resta; le entry brick docker migrano al dato unico — la iam-lane rivede la partizione esatta (territorio loro, io propongo).
+- il volume target cargo per-istanza vs condiviso: per-istanza proposto (cargo lock sul target dir serializzerebbe repliche parallele — da misurare in TOC, mai assumere).
+- sorteggio del naming immagini polyglot: oggi `primebrick-rs-boilerplate:dev` / `primebrick-py-boilerplate:dev` — il dato implementations porta l'image esplicita, zero convenzione inventata.
+
+### Stato
+
+| # | task | stato |
+|---|---|---|
+| W46-TIC | census + fattibilità + mandato utente | ✅ questa sessione |
+| W46-TOC | design v1.2 completo → approvazione utente, poi spec RED → implementazione → GREEN → prova del 9 (boilerplate cargo bootato dalla via unica) | ⏳ attende il via |
