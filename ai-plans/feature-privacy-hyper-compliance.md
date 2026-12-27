@@ -130,6 +130,7 @@ cita il piano invece di ri-chiedere. Ogni blocco ha la sua TIC-1 just-in-time
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
+| 2026-12-23 | delta audit cross-reference | ✅ done | `feature-website-compliance-pages.md` Part Z measured: every block B3–B9/D1–D9 is ROADMAP-seed, nothing in execution; the block-ordering decision (task 2) is itself KO-2 — the seed-to-execution transition awaits one user word; retention-matrix B2 is the closest-to-executable sibling | user picks ignition order |
 | 2026-12-18 11:00 UTC | draft seed scritto nella lane website-compliance-pages su richiesta utente | ✅ done | questo file | sessione parallela inizia TIC-1 del primo blocco scelto dall'utente |
 
 ## Status: 🟠 TIC SEED — draft dettagliato pronto; la TIC approfondita per-blocco è il primo lavoro della sessione che adotta questo piano — Plan date: 2026-12-18 11:00 UTC / 12:00 CET

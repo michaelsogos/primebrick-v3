@@ -8,6 +8,7 @@ packages:
   - "../primebrick-us-v3/chancellor"
   - "../primebrick-us-v3/crm"
   - "../primebrick-us-v3/boilerplate"
+  - "../primebrick-us-v3/blaise"
   - "../primebrick-us-v3/avalon"
   - "../primebrick-us-v3/waker"
   - "../primebrick-us-v3/avscan"
@@ -28,5 +29,8 @@ packages:
   - "../primebrick-v3-core-cs"
   - "../primebrick-v3-sdk-cs"
   - "../primebrick-decimal-cs"
-
+  - "../primebrick-v3-dal-rs"
+  - "../primebrick-v3-core-rs"
+  - "../primebrick-v3-sdk-rs"
+  - "../primebrick-decimal-rs"
   

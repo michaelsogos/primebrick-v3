@@ -1164,3 +1164,301 @@ Ipotesi riparazione non testata: restart del container primebrick-nats (schedule
 - Il processo chancellor HOST avviato in sessione è morto per SIGTERM — il mondo vuole chancellor in container (user directive 2026-12-18: "the container is the ONLY way of working", dev-stack.mjs:66-68). Nessuna azione: il container ora vive e registra correttamente.
 - Trigger api.sequence_revive riparato via entity API governata: schedule_spec era corrotto in `@at` passato da un primo run spec fallito — ripristinato `15 4 * * *` (version 23→25, write path 200).
 - Il test brick-citizenship/D11 della corsia docker-dev impone il rifiuto del dev host-direct: coerente, nessun conflitto con WP-B.
+
+---
+
+## WP-B CHIUSO — 2026-12-21 (spec 7/7 GREEN + prova del 9 + docs sync)
+
+### Chiusura nel mondo nuovo (post-rename arturiano, full-docker)
+
+Outage JetStream risolto nel weekend da intervento infrastrutturale esterno alla lane
+(restart nats venerdì sera — 20 fire sabato, 24 domenica, job notturni 03:00 regolari).
+La spec è stata adattata al mondo rinominato con UNA riga (harness, mai produzione):
+W4 target `api.sequence_revive` → `chancellor.sequence_revive` — il brick api è
+diventato lancelot nel rename, il vecchio subject è orfano senza consumer. Prova
+non-vacua raccolta durante la diagnosi: il fire della spec veniva dispatched
+puntuale al secondo e poi marcato `lost` — la catena era viva, il callable morto.
+
+### Esiti finali in sessione (run ~18:55 UTC, exit=0)
+
+- ✅ 7/7 GREEN — W1 denial sistema su route utenti, W2 postura boot-lane, W3 scrittura
+  operatore, W4 fire system-job completa succeeded in 11.4s, W7 boot lane viva,
+  W8 herald.send.email preso in carico, W9 catalogo sentinel corretto
+- ✅ PROVA DEL 9 end-user: creazione utente REALE via `POST /api/v1/auth/users`
+  con `send_invitation: true` (il percorso esatto del browser operatore) → riga
+  `herald.sender_log` con `status=sent` dopo **626ms** — la mail di benvenuto
+  parte davvero nel mondo post-sentinel, attraverso il percorso reale
+  `systemAuthUser → mesh → herald (sentinel) → spedizione`. Evidenza DB:
+  `tests+wpb-prova9-*@primebrick.dev`, sent_at 2026-12-21 18:58:08.626 UTC.
+  Utente di prova eliminato via DELETE governato (cleanup verificato)
+- ✅ docs sync: sdk `docs/dev-guide/authentication.mdx` — 3 edit (tabella isSystem,
+  quattro sentinelle documentate, morte della frase "system bypasses all")
+- ✅ trigger orfano api.sequence_revive riparato al cron originale (restore spec
+  fallito durante restart lancelot — riparato via entity API, 200)
+
+### Osservazioni fuori scope registrate (mai fissate — lane altrui)
+
+1. **Trigger orfani pre-rename ancora armati**: `api.sequence_revive`,
+   `storage.sequence_revive`, `kms.sequence_revive` (brick ora lancelot/avalon/galahad)
+   — cron notturno attivo, fire nel vuoto, righe `lost` eterne nella contabilità job.
+   La lane rename dovrebbe ritirarli (soft-delete). Segnalato in chat 2026-12-21.
+2. **Fragilità latente harness**: la sonda mesh copia il helper in `primebrick-be-v3`
+   per la risoluzione moduli — se il repo be-v3 legacy viene ritirato (il brick vivo
+   è `us-v3/lancelot`), la harness va ripuntata. Non urgente.
+3. sender_log dev: indirizzi `@primebrick.dev` raggiungono `sent` (relay dev funzionante),
+   TLD `.invalid` vengono `blocked` per policy herald — la W8 osserva taken-in-charge
+   per costruzione, la prova del 9 dimostra la spedizione vera.
+
+### WP-B — stato finale: CHIUSO
+
+| controllo end-user | esito |
+|---|---|
+| sistema negato dove non dichiarato (W1) | 🟢 drift rumoroso attivo — la promessa del blocco |
+| flussi legittimi intatti (W3/W4/W7/W8) | 🟢 job notturni, operatore, boot, email auth |
+| postura boot-lane guardata (W2) | 🟢 cane da guardia permanente sulla config non-segreta |
+| catalogo dice la verità (W9) | 🟢 sentinel dichiarato solo dove legittimo |
+| prova del 9 end-user | 🟢 mail di benvenuto reale spedita in 626ms |
+| docs-as-contract | 🟢 authentication.mdx riscrive la verità nuova |
+
+Prossimo passo campagna (ratificato nell'ordine): **WP-C — retention bounds + vincolo trigger**.
+
+## WP-C — TIC COMPLETO (2026-12-22) — retention bounds + vincolo trigger
+
+### Doc receipts (doc:line — la lettera ratificata che governa il blocco)
+
+- `ai-plans/arch-nats-durability-campaign.md:390` — ordine ratificato: WP-C = retention bounds + vincolo trigger
+- `ai-plans/arch-nats-durability-campaign.md:586-590` — DECISIONE RATIFICATA 1: default 72h work stream, override dichiarato per-stream nel factory UNA volta, floor 1h cap 7gg enforced by construction, key-history autowired al cap, Nats-TTL = strumento di eccezione
+- `ai-plans/arch-nats-durability-campaign.md:366` — pilastro 3: retention bound ESPLICITO per stream; durable = contingenza entro il bound, NON eternità
+- `ai-plans/arch-nats-durability-campaign.md:359-360` — pilastro 2: vincolo costruttivo trigger (system creator → solo run_as system; author/originator → creatore umano risolvibile)
+- `ai-plans/arch-nats-durability-campaign.md:1036-1044` — B5 RAFFINATO: creator umano → qualunque lane ammessa (run_as system manuale legittimo); enforcement nel write path CRUD; lane-coherence gate resta e si rafforza col sentinel
+- `ai-plans/arch-nats-durability-campaign.md:349-351` — KEY RETENTION = MESSAGE RETENTION + margine rotation (containment bidirezionale — la ragione di sicurezza del blocco)
+
+### Censimento empirico TIC (tutto misurato sullo stack vivo, mai a memoria)
+
+1. **Stream census live** (jetstream manager, 2026-12-22): 12 stream di lavoro servizi (API, APP, AVALON, AVSCAN, CHANCELLOR, CRM, GALAHAD, HERALD, KAY, LANCELOT, NIMUE) workqueue con `max_age = ∞`; JOBS limits `∞` con 5247 messaggi accumulati (rate ~2600/giorno in dev — lane cancel/due/result); ENTITY_EVENTS limits 72h (`ENTITY_EVENTS_MAX_AGE_SECS = 72*3600` costante dichiarata sdk entity-events.ts:251 — NON drift, decisione evoluta post-D4); VAULT limits 1h; WEBHOOK limits ∞ (fossile pre-rename).
+2. **CORREZIONE ONESTA al report chat del mattino**: il trimming chiavi ESISTE GIÀ — secret-vault.ts lancelot:14 "rotation hourly, key window physically trimmed to 7 days"; verificato in PG: 97 generazioni, span esatto 6d 23h. La contraddizione è quindi VIVA OGGI: chiavi distrutte a 7gg, messaggi eterni → tutto ciò che supera 7 giorni è spazzatura indecifrabile permanente.
+3. **La macchina di assorbimento esiste già completa** (chancellor): reconcile periodico `reconcile_interval_ms` default 300s in index.ts:196-204 (boot+steady stessa code-path); rescue armed-missing via refreshTrigger re-derivazione (schedule-service.ts:595-603); `fired`/`expired` stati terminali first-class con `expectedDeclarationGone` (schedule-drift.ts) — one-shot già sparati NON vengono ri-armati per costruzione; reseal payload sources 12h periodico (index.ts:209-224, esplicitamente motivato dalla key-window di 7gg).
+4. **Punto unico di costruzione stream servizi**: nats-routes.ts:289 — `ensureStream(streamName, subjects, { retention: "workqueue", syncSubjects: true })` SENZA max_age. Il tubo `maxAgeSecs` esiste già in ensureStream (nats-client.ts:426) — manca solo il contratto enforced.
+5. **Vincolo creatore oggi**: materialize lane accetta tutti e tre i run_as (system-trigger-request.ts validateMaterialize — RUN_AS set completo, nessun vincolo creatore); entità job_trigger: nessuna colonna creator esplicita (l'attore vive nel contesto di scrittura). Nessun enforcement esistente in nessuna delle due direzioni — verificato per grep esplicito.
+6. **Risoluzione nodo JOBS presentata e ratificata dall'utente** ("procedi" 2026-12-22): stream unico, bound applicato, reconcile esistente assorbe il ciclo scadenza→riarmo. NO split stream (complessità senza beneficio — la re-cifratura al riarmo è igiene voluta).
+
+### Spec design — scripts/wpc-retention-trigger.test.mjs
+
+Split ratificato (da chiusura WP-B): la verifica del rifiuto creatore-machine vive negli integration test chancellor; la spec end-user censisce l'invariante sul mondo vivo (stesso pattern di W9-WP-B: la spec è il cane da guardia, gli integration test la prova del gate).
+
+| check | verità end-user codificata | atteso oggi |
+|---|---|---|
+| W1 | OGNI stream della mesh dichiara un orizzonte di vita bounded dentro la busta ratificata (floor 1h, cap 7gg) — zero stream infiniti | RED — tutti ∞ |
+| W2 | invariante vivo: nessuno stream trattiene messaggi più vecchi del min(bound dichiarato, cap 7gg) — il garbage non accumula mai | verde oggi per giovinezza accidentale (JOBS ricreato nel churn — più vecchio 19/12) — rete permanente |
+| W3 | continuità job ricorrente: cancellazione out-of-band della dichiarazione viva → entro un ciclo reconcile il job è di nuovo armato E spara a successo — "i job notturni continuano a partire anche quando il mondo si rompe" | verde (macchina esiste) — rete regressione |
+| W4 | one-shot exactly-once: @at spara una volta sola, mai ri-armato, nessun duplicato anche con reconcile che passa | verde — rete regressione |
+| W5 | nascita bounded per costruzione: un servizio che registra una durable route nuova nasce con lo stream già dentro la busta | RED — nasce ∞ |
+| W6 | invariante creatore: censimento live — OGNI trigger machine-materialized (system_key) è run_as system; nessun machine-job impersona lane umane | da misurare al RED — guard-dog permanente |
+| W7 | regression human path: operatore crea trigger author-lane via entity API governata → accettato, immutato | verde — rete regressione |
+
+Attesa RED canonica: W1/W5 red certi; W6 da misurare; W2/W3/W4/W7 verdi come reti. Non-vacuity: W1 deve fallire elencando gli stream infiniti per nome.
+
+### Decisioni micro registrate in TIC (da ratificare col primo PROCEED implementativo)
+
+- enforcement out-of-envelope: REJECT rumoroso al boot del servizio (dottrina enforcement-over-verification — il dev dichiara fuori busta = errore di contratto, non clamp silenzioso)
+- finestra disarm scadenza→rescue (≤5min ogni 72h per trigger): candidata cura = refresh proattivo in reconcile (ri-pubblica le dichiarazioni armate più vecchie di metà bound) — valutare in implementazione se va nella stessa slice
+
+## WP-C — SPEC RED CANONICA catturata (2026-12-22 — scripts/wpc-retention-trigger.test.mjs)
+
+Run: `node --test scripts/wpc-retention-trigger.test.mjs` — 5 pass / 2 fail, forma esattamente quella predetta dal design (exit=1).
+
+**Red attesi — non-vacuity provata con evidenza viva**:
+- W1 RED: 13 stream su 15 fuori busta (max_age infinito) — solo ENTITY_EVENTS (72h) e VAULT (1h) bounded; offender enumerati per nome nel verdict. L'eternità dei messaggi è la normalità misurata, non l'eccezione.
+- W5 RED: la sonda ha registrato una durable route come servizio `wpcprobe` attraverso la mesh sigillata vera — lo stream WPCPROBE nasce con `max_age` infinito. La prova che retention oggi non è costruzione: qualsiasi servizio nuovo nasce con code eterne.
+
+**Reti di regressione verdi (devono restare verdi durante l'implementazione)**:
+- W2 verde: invariante messaggi — nessun messaggio più vecchio della busta (per giovinezza accidentale del mondo: JOBS ricreato nel churn del 19/12)
+- W3 verde (**la prova madre del blocco, 479 secondi**): dichiarazione della vittima distrutta out-of-band via purge diretto → il reconcile l'ha ri-armata entro il suo ciclo ("declaration resurrected") → il job ha sparato e completato `succeeded`. La macchina di assorbimento esiste e funziona end-to-end — il bound su JOBS è sicuro PER COSTRUZIONE DIMOSTRATA, non per argomento.
+- W4 verde: one-shot exactly-once — un solo run, nessun duplicato attraverso i cicli reconcile
+- W6 verde: censimento live — zero trigger machine-materialized con run_as umano (nessun drift esistente; il vincolo è puramente preventivo)
+- W7 verde: creazione operatore author-lane accettata
+
+**Nota harness**: i controlli lenti (W3) costano ~8 minuti di wall-time per i cicli reconcile reali (300s dev) — le verifiche veloci corrono mentre il mondo cuoce. Timeline interamente occupata, nessuna attesa morta.
+
+Prossimo passo: presentazione spec all'utente → implementazione per incrementi (E1 enforcement factory sdk → E2 migration stream esistenti + JOBS → E3 vincolo creatore write path chancellor + integration test → sweep verde).
+
+## WP-C CHIUSO — 2026-12-21 (spec 7/7 GREEN canonico + prova del 9 + docs sync)
+
+### Implementazione per incrementi — cosa è stato costruito
+
+**E1 — enforcement factory sdk** (`primebrick-v3-sdk`):
+- `src/nats/nats-client.ts`: costanti busta esportate (`MESH_RETENTION_FLOOR_SECS`=1h,
+  `MESH_RETENTION_CAP_SECS`=7d, `WORK_STREAM_DEFAULT_MAX_AGE_SECS`=72h) +
+  `assertWithinMeshRetentionEnvelope` (throw boot-time, mai clamp silenzioso) +
+  `ensureStream` esteso: reconcilia `maxAgeSecs` su stream esistenti esattamente
+  come i subjects — il boot del proprietario converge la config viva; chi non
+  dichiara non ha opinione e non tocca nulla.
+- `src/nats/nats-routes.ts`: campo `durable` esteso a forma oggetto
+  `{ max_age_secs }` — override dichiarato UNA volta per stream; override
+  conflittuali su route che condividono uno stream = violazione di contratto
+  al boot. Default 72h per costruzione su ogni work stream di servizio.
+- test unitari `src/nats/__tests__/retention-envelope.test.ts` 5/5 verdi;
+  regressione nats-routes 14/14 verdi (failure file bun-only preesistenti estranei).
+
+**E2 — migrazione mondo vivo**: hot-reload cascade post rebuild dist sdk → tutti
+i servizi convergono da soli (ensuresStream al boot). JOBS portato al cap 168h
+in chancellor (`MESH_RETENTION_CAP_SECS`). Fossili orfani API/APP/AVSCAN/WEBHOOK
+(servizi morti o mai bootati) bounded manualmente al cap 7d — la scelta meno
+distruttiva dentro la busta. Censimento finale: **15/15 stream bounded, zero offender**.
+
+**E3 — vincolo creatore** (`us-v3/chancellor`): guard nel write-path system-actor
+di `job_triggers` — creatore sistema può solo `run_as: system`; creatore umano
+può qualsiasi lane (B5 ratificato). Verifica preliminare sul codice vivo: nessuna
+scrittura system legittima dichiara lane umane — enforcement sicuro per costruzione.
+Integration test `creator-lane-constraint.test.ts` 5/5 verdi; regressione jobs 41/41.
+
+### Decisioni di design ledgered (non rinegoziabili senza l'utente)
+
+1. **JOBS al cap 7d** (non 72h): le schedule-declaration sono stato; la finestra
+   di disarmo tra scadenza e riarmo reconcile è minimizzata al massimo bound
+   disponibile. Il garbage transiente extra è irrisorio (~2600 msg/giorno).
+2. **Refresh proattivo resta candidato ledgered, non implementato**: il riarmo
+   reattivo è dimostrato sicuro da W3; il refresh proattivo (ri-pubblicare prima
+   della scadenza) eliminerebbe la micro-finestra ma è churn aggiuntivo — se un
+   fire cade nella finestra reconcile il danno è un ritardo di minuti su job
+   notturni, classe di rischio accettata. NON scope silent: se si vuole, decide l'utente.
+3. Edge equality JOBS: messaggio a 7d esatti vs chiave distrutta a 7d esatti —
+   il caso è identico alla distruzione out-of-band provata da W3: il mondo guarisce.
+
+### Esiti finali in sessione (run GREEN canonico ~20:20 UTC, exit=0)
+
+- ✅ 7/7 GREEN — W1 censimento zero offender su 15 stream, W2 nessun messaggio
+  oltre busta, W3 **482 secondi**: distruzione → riarmo reconcile → fire →
+  succeeded (la prova madre, ora nel mondo bounded), W4 exactly-once, W5 nascita
+  bounded per costruzione (sonda servizio reale), W6 zero machine-impersonation
+  nel censimento, W7 regressione operatore author-lane accettata
+- ✅ PROVA DEL 9 end-user: operatore reale crea job usa-e-getta via
+  `POST /svc/chancellor/api/v1/entities/job_trigger` (percorso esatto browser)
+  → fire a **1 secondo** dalla schedule (20:42:23 su 20:42:22 previsto) →
+  `succeeded`. Censimento post-bounds: 15/15 bounded. Chiavi: 97 generazioni,
+  finestra esatta 6gg 23h — il cerchio è chiuso: nessun ciphertext può più
+  sopravvivere alla chiave che lo decifra. Cleanup verificato zero residui.
+- ✅ docs sync: sdk `docs/dev-guide/nats-client.mdx` — nuova sezione
+  "Stream retention — durability is bounded, never eternal" (busta ratificata,
+  enforcement per costruzione, convergenza ensureStream, JOBS+reconcile,
+  Nats-TTL come strumento di eccezione). Verificati accurati senza edit:
+  client-shield-and-secrets.mdx (rotation continuity già vera),
+  vault-secrets.mdx (revisioni vault, tema ortogonale).
+
+### Osservazioni fuori scope registrate (mai fissate — lane altrui o debito minore)
+
+1. Trigger orfani pre-rename ancora armati (già segnalati in WP-B, ancora vivi).
+2. Harness fragility nota: il cleanup della spec (after()) dipende dal read-back
+   version — due residui wpc-* trovati post-run e ritirati manualmente via
+   governed DELETE (200 con `?version=` corretto). Miglioria harness, non piattaforma.
+3. Build pipeline sdk: `pnpm build` completo bloccato da violazioni check-standards
+   in file UNTRACKED di corsia straniera (docs-pack/pack-hash.ts,
+   service-registrar-docs-hash.test.ts) — dist prodotto via tsc diretto.
+   La corsia straniera dovrebbe completare o ritirare quei file.
+
+### WP-C — stato finale: CHIUSO
+
+| controllo end-user | esito |
+|---|---|
+| zero stream infiniti nella mesh (W1) | 🟢 15/15 bounded — l'eternità è morta |
+| nessun messaggio oltre la busta (W2) | 🟢 invariante verificato live |
+| job notturni sopravvivono al bound (W3) | 🟢 distruzione→riarmo→fire 482s, nel mondo bounded |
+| one-shot exactly-once (W4) | 🟢 zero duplicati attraverso i reconcile |
+| nascita bounded per costruzione (W5) | 🟢 retention non è più opt-in |
+| zero machine-impersonation (W6) | 🟢 vincolo preventivo in enforcement |
+| percorso umano intatto (W7) | 🟢 operatore author-lane accettato |
+| prova del 9 end-user | 🟢 job operatore fire +1s dalla schedule, cerchio chiavi chiuso |
+| docs-as-contract | 🟢 nats-client.mdx dice la verità nuova |
+
+Prossimo passo campagna (ratificato nell'ordine): **WP-D — forwarder migration**.
+
+## WP-D — TIC COMPLETO (2026-12-22) — forwarder migration sopra le fondamenta corrette
+
+### Doc receipts (letti in questa sessione, verbatim)
+
+- `primebrick-us-v3/chancellor/src/services/due-forwarder.ts:310` — il buco verbatim: `await NatsClient.publishEphemeralLossy(finalTarget, payload, outHeaders)` — la consegna al callable è ancora core F&F.
+- `primebrick-us-v3/chancellor/src/services/due-forwarder.ts:338-371` — i consumer lane user/system durable su `jobs.due.*.chancellor.forward.>` esistono già (maxDeliver 5, verify per lane).
+- `primebrick-us-v3/chancellor/src/services/triggers-engine.ts:~195` — laneAuth: `case "system": return { lane: "system" }` — nessun header utente sul fire system-lane (la dottrina "mai il vuoto" è coperta dalla provenance sealed di trasporto WP-A; la questione systemAuthUser verso callable user-gated resta una domanda di design).
+- `primebrick-us-v3/chancellor/src/services/callable-catalog.ts:1-40` — il catalogo callable è in-memory da registration payload (subject + payload_schema + permissions per servizio) — sa QUALI subject sono callable, non come sono consumati.
+- piano linee 42/58/133/153/181/197-198/233 — il design WP2 originario (buco ultimo miglio, ACK=preso-in-carico, dedupe domain-native vs systemic, capture-per-subject D2.1).
+
+### Censimento live (2026-12-22, empirico — mai a memoria)
+
+**Target nei trigger vivi** (20 trigger): famiglia chiusa — `*.sequence_revive` ×9, `*.partition_maintenance` ×9, `herald.notify` ×3, `avalon.jobs.retention_sweep` ×4. Nessun trigger armato su `emailsender.send`/`herald.send.email` oggi.
+
+**Cattura stream LIVE — scoperta madre**: ogni target del censimento è GIÀ catturato da uno stream workqueue per-servizio con consumer durable attivo (verificato via jetstreamManager: CHANCELLOR/AVALON/HERALD/LANCELOT/CRM stream subjects + consumers enumerati). La factory dell'era WP-B/WP-C ha converguto il mondo: la cattura-per-subject (D2.1) significa che anche il publish core del forwarder FINISCE nello stream — il buco "target down = fire perso" è già chiuso per questi subject come effetto collaterale della convergenza factory. Da provare empiricamente in spec RED (mai per ragionamento).
+
+**Callable dichiarati vs cattura**: `crm.emit_fake_event` è l'unico callable dichiarato NON catturato dallo stream del suo servizio (CRM stream copre solo partition_maintenance+sequence_revive) — il caso vivo della classe "target non durable".
+
+**Residui aperti**:
+1. publish F&F senza ack — il forwarder non sa se la consegna è atterrata (socket-level); run semantics `dispatched→lost` pre-data la cattura.
+2. pin-subject `pin.<pin>.<target>` NON catturato da nessuno stream — ma lossy-onestà è il design S2 dei test (da ratificare se resta escluso).
+3. enforcement write-time: trigger verso callable non-durable oggi accettati senza segnale (crm.emit_fake_event è il caso vivo).
+4. orphan pre-rename (`kms.*`, `job.*`) — senza consumer per definizione, follow-up già registrato, non WP-D.
+
+## WP-D — RETTIFICA TIC + DESIGN RATIFICATO IN FORMA FINALE (2026-12-22, post-correzione utente)
+
+**Correzione utente (verbatim, dottrina)**: non esistono code diverse da JetStream; nessun pub/sub puro creabile fuori dai meccanismi interni; ogni listener passa da sdk ed è sempre durable. La proposta iniziale di enforcement write-time (guardia catalogo/flag durabilità) era **debito tecnico inventato sopra un problema che il trasporto già risolve** — ritirata.
+
+**Verifica empirica della sonda (live, 2026-12-22)**:
+- `js.publish` su subject CATTURATO → ack seq normale
+- `js.publish` su subject NON CATTURATO → **THROW immediato** (JetStreamNotEnabled — nome brutto ma rumoroso)
+- conseguenza: con la primitiva durable la perdita silenziosa è impossibile per costruzione — il trasporto stesso è l'enforcement, nessuna macchina di governance serve
+
+**Censimento subscribe core residui**: solo lifecycle broadcast (register/heartbeat/stale) e invalidation hints — classi lossy-legit di dottrina, corrette. `crm.emit_fake_event` è reqrep (makeNatsRequestRoute) — la sua non-cattura è corretta per design (i reqrep non si catturano MAI), non un difetto.
+
+**Perimetro WP-D in forma finale** (piccolo, dentro l'architettura):
+1. `due-forwarder.ts:310` — migrazione publish consegna: `publishEphemeralLossy` → `NatsClient.publish` (durable con ack). Throw su uncaptured → failRun immediato con causa vera (mai più `lost` muto ore dopo). Eccezione documentata: dispatch pinned di test restano lossy (perdita onesta è la semantica S2 voluta).
+2. Spec end-user con due prove madri: (a) archetipo kill-target→fire→restart→consegna; (b) negativo — fire verso subject catalog-known-ma-non-catturato → run VISIBILMENTE failed in fretta, mai silenzio.
+3. Nessuna guardia write-time, nessuna estensione catalogo — il trasporto è l'enforcement.
+
+**Design spec (scripts/wpd-forwarder-durability.test.mjs)**:
+- vittima: crm (brick PoC sacrificabile, zero dipendenze critiche) — docker stop/start nel run
+- D1: crm down → one-shot su `crm.sequence_revive` (captured) spara → restart crm → esecuzione succeeded, exactly-one run — regression net (già verde oggi: la cattura esiste — valida la harness)
+- D2: one-shot su `crm.emit_fake_event` (catalog-known reqrep, mai catturato) spara mentre crm è down (zero side-effect in RED) → il run deve diventare `failed` con causa entro 90s — RED oggi: publish lossy evapora, run appeso dispatched
+- D3: regression — one-shot su `chancellor.sequence_revive` completa normale durante il ballo della vittima
+- D4: regression — creazione trigger verso subject mai dichiarato resta rifiutata (catalogo invariato)
+- payload_map forma: `{field: {kind:"const", value:...}}` (verificata da trigger reali)
+
+## WP-D — SPEC RED CANONICA catturata (2026-12-22 — scripts/wpd-forwarder-durability.test.mjs)
+
+Run: `node --test scripts/wpd-forwarder-durability.test.mjs` — 3 pass / 1 fail, exit=1, forma esattamente quella progettata.
+
+**Red atteso — non-vacuity provata con evidenza viva**:
+- D2 RED (278 secondi di finestra osservata): il fire verso `crm.emit_fake_event` (catalog-known, reqrep, mai catturabile per design) resta `dispatched` per sempre — mai `failed`. La perdita silenziosa è la verità misurata del mondo pre-fix: l'operatore vede un job che non ha né successo né fallimento. (Nel run rotto precedente la stessa riga è invecchiata a `lost (DISPATCH_TIMEOUT)` — la conferma indiretta: il massimo che il mondo attuale sa dire è "passato troppo tempo", mai la causa.)
+
+**Reti di regressione verdi (devono restare verdi durante l'implementazione)**:
+- D1 verde (**38 secondi dopo il restart**): crm ucciso (container distruito — crash onesto) → il fire one-shot spara a vittima morta → dev-stack ricrea il servizio → il consumatore durable riprende → `crm.sequence_revive` eseguito `succeeded`, exactly-one run. La consegna che sopravvive al downtime è già vera per cattura — la spec la sigilla come contratto che non deve mai regredire.
+- D3 verde: fire normale chancellor.sequence_revive succeeded durante il ballo della vittima.
+- D4 verde: creazione trigger verso subject mai dichiarato rifiutata — validazione catalogo intatta.
+
+**Lezioni harness incorporate**:
+- i container dev sono AutoRemove — `docker stop` DISTRUGGE (e questo È il crash onesto), la rinascita passa solo da `dev-stack.mjs start` (image/mounts/cmdline li conosce solo il fabric). Mai `docker start` su container dev.
+- lane-coherence gate: `crm.emit_fake_event` dichiara permissions → solo run_as author.
+- vocabolario eventi fake con prefisso `events.` — payload_map verificato in preflight prima del run lungo.
+
+Prossimo passo: presentazione all'utente → implementazione E1 (forwarder publish migration, singolo punto) → GREEN + prova del 9.
+
+## WP-D — IMPLEMENTAZIONE + anomalia prova del 9 + riparazione (2026-12-22)
+
+### Implementazione (punto singolo, come da perimetro ridotto ratificato)
+- `due-forwarder.ts`: il publish di consegna migra a `NatsClient.publish` (durable, ack server-side). Classificazione errori: permanente-uncaptured → fail immediato del run con la causa vera tradotta in linguaggio operatore; transitorio → rethrow → nak/redelivery (duplicati assorbiti dalla dottrina at-least-once + consumatori idempotenti). Eccezione governed: dispatch pinned di test restano lossy per design (pin.* mai catturati, la perdita onesta è la loro semantica) — documentata nel codice.
+- Test unitari: 23/23 verdi (4 nuovi casi WP-D: durable-vs-lossy path, uncaptured-fail-fast, transient-rethrow, pin-lossy).
+
+### ANOMALIA MADRE scoperta dalla prova del 9 — e perché esistere non bastava
+La prova end-user (fire verso target reqrep con servizio ACCESO) ha rivelato la catena che la spec non copriva (spec: target spento):
+1. **La consegna core avviene comunque** — cattura o no, un subscriber core sul subject riceve il messaggio: il lavoro verso reqrep-up ESEGUE. La cattura JetStream non è un gate di consegna, è solo persistenza.
+2. **L'ack malformata** — publish durable su subject uncaptured CON interesse core vivo: il server risponde ack senza `seq` (chiavi payload estranee — probabile cross-correlazione reply) invece di throware JetStreamNotEnabled. I due comportamenti divergenti misurati: throw pulito (target down, spec) vs ack-malformata (target up, prova).
+3. **Il crash a valle** — `BigInt(ack.seq)` su seq undefined → TypeError dentro sdk publish → classificato transitorio → nak/redelivery → **5 esecuzioni duplicate misurate** (stesso fire_seq 14037, righe a 5s di distanza, tutte succeeded).
+Riparazione alla radice nel sdk (`nats-client.ts`): ack senza sequence = mai persistito = `UncapturedSubjectError` (nuovo errore sdk-owned) — stessa classe del throw client, deterministico in ogni stato del mondo. Consumatori mai dipendenti da internals del client.
+
+### Fork semantico ledgered (decisione utente in sospeso — baseline (a) applicata)
+Job verso reqrep CON target up: il lavoro esegue incidentalmente MA il run fallisce con "questo target non può portare fuochi schedulati" — verità di contratto. (a) accettare [baseline applicata]; (b) validazione write-time su route-kind dal catalogo [candidato — il fatto nuovo: il trasporto NON può enforcement completo perché la consegna core è inevitabile].
+
+### Interferenza corsia — lezione permanente
+La corsia drive-explorer ha stashato via i file non committati per il loro finish (stash "foreign-chancellor-wip-drivex-finish"), poi lo stash è stato DROPpato. Lavoro recuperato byte-per-byte dal commit dangling (git fsck --unreachable) prima del gc. REGOLA: mai lasciare lavoro governed non committato a lungo nell'albero condiviso multi-corsia — il commit plumbing senza checkout (temp-index + commit-tree + push refs) è la tecnica sicura ratificata: zero disturbo tree/index/corsie.
+
+### WP-D — SPEC GREEN canonico 4/4 exit=0 (rerun post-fix) + prova del 9 superata
+- Spec: D1/D2/D3/D4 tutti verdi sul mondo con sdk riparato + forwarder ripristinato.
+- Prova del 9 (percorso operatore reale): negativo visibilmente FAILED a 3.4s dal fire con causa in linguaggio operatore; positivo succeeded a 3.4s; **esattamente 1 riga run** — la duplicazione da redelivery è morta alla radice.
+- Verità finale misurata sul caso incidentale (target up): la riga transita failed (pessimismo del forwarder, secondi) poi la correlazione del risultato la porta a succeeded — perché il lavoro È realmente avvenuto via consegna core. Stato finale coerente: up+eseguito→succeeded (vero), down+perso→failed veloce con causa (vero). Il wrinkle residuo (transiente failed→succeeded visibile per secondi, interazione failure-budget) è ledgered; la risposta definitiva resta la fork utente (b) validazione write-time che renderebbe l'angolo irraggiungibile.

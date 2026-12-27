@@ -1,0 +1,1558 @@
+# Polyglot microservices — Rust conformance-first come terzo consumer della fabric Primebrick
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, not "still running".
+6. TIC verifies everything verifiable BEFORE execution — probes, tests,
+   web research, simulations, live-stack queries are MANDATORY in TIC
+   whenever a question is open. Writing "verify in TOC" is a protocol
+   violation. TOC transcribes the plan: zero analysis — an open question
+   in TOC means the plan is defective, stop and return to TIC. Every TOC
+   ends with the definitive E2E test on the real stack.
+7. Before closing: write verdict + ledger + next step into the plan.
+8. Prova del 9: every state claim carries `file:line` — if you cannot
+   cite it, you did not verify it, it is an assumption.
+9. Non-vacuity: every prova del 9 carries evidence the problem existed
+   BEFORE the fix — a proof that could never fail proves nothing.
+10. Stop-gate mechanical: implementation edit without pre-existing RED
+    spec / spec never executed GREEN in-session / missing commit / plan
+    not updated — each BLOCKS the turn's closure.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| arch-polyglot-root.md:34 | D2: dopo Python vengono .NET e Rust — design language-agnostic è business requirement | questa lane è l'esecuzione di quel requisito per Rust |
+| arch-polyglot-root.md:386 | WS4 RUST — evaluation quando WS2+WS3 hanno misurato il costo reale | entrambe le lane hanno misurato: la evaluation Rust è dovuta ora |
+| arch-polyglot-root.md:847-941 | pipeline unificata AST-skeleton + fragment synthesis, DR-9/10/11 | il converter si estende a `--lang rs`; LLM mai struttura, solo fragments frozen |
+| arch-polyglot-csharp-microservices.md:261 | percorso corretto = conformance-first, non layer-first | slicing per surface, mai layer monolitici |
+| arch-polyglot-csharp-microservices.md:265 | Python scritto a mano; C# usa pipeline ratificata | Rust segue la pipeline come C#, con onestà sui limiti di conversione automatica |
+| fabric-spec/spec/ext-json.md:40-56 | bigint bare number tokens, key order preservato, strict validation | RS-W02 ext-json è la vertical slice fondativa |
+| fabric-spec/harness/testee-protocol.md | testee = thin adapter JSONL stdin/stdout, judgment solo nel runner | testee rs sono thin adapter, mai reimplementazione |
+| primebrick-us-v3/docs/ai/workflow.md | TIC/TOC, piani in workspace ai-plans | questo piano è l'artefatto TIC; implementazione solo dopo PROCEED |
+| direttiva utente 2026-12-19 | "non farmi lo stesso scherzo con RUST" (decoratori) | la macro attributo è la slice RS-W05 anticipata, full-vocabulary dal primo giorno |
+| direttiva utente 2026-12-19 | lavorare fin da subito nel boilerplate dentro repo US, mai cartelle copia | rs-boilerplate nasce in primebrick-us-v3; probes solo in temp/ fuori dai repos |
+| direttiva utente 2026-12-19 | repos git li crea l'utente | §5.1 è la lista da chiedere, STOP finché non esistono |
+| arch-internal-trust-and-transports.md (census+WP-5 ledger) | wire NATS envelope-only AES-256-GCM end-to-end; shield demolito 2026-11-26; difesa = cifratura applicativa, non TLS trasporto | D-RS15: nessun backend TLS in async-nats; fabric-crypto (RS-W03) è la superficie di sicurezza centrale — busta A7 + HMAC provenance devono essere byte-exact |
+
+## DOC RECEIPTS — turno RS-W00 execution (2026-12-19/20) — PROCEED utente: "i repo sono pronti, GIT FLOW, DOTTRINA, TUTTE LE CONFIG E LE CHECK E LE BUILD SCRIPTS E LE DOCS"
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| questo piano §10.3 | RS-W00 sequenza vincolata: scaffold baseline, chain operativa, converter fail-closed, nessun testee | è l'intero scope del turno |
+| questo piano §13 | decisioni ratificate: dal-pg naming, edition 2024, macros per-layer+re-export, nessun TLS backend | lo scaffold le materializza nei Cargo.toml/configs |
+| primebrick-v3-core-cs/scripts/chain.sh | chain maintainer-facing: standards→build→test nel dev container | mirror Rust: fmt→clippy→test→deny→audit |
+| primebrick-v3-core-cs/Dockerfile | multi-stage: runtime baseline pinned + dev additive layer | stessa struttura per i repo rs con rust:1.100.1-slim-trixie |
+| primebrick-v3-core-cs/.github/workflows/ci.yml | CI su push develop/main + PR | mirror rust con toolchain pinned |
+| primebrick-v3-polyglot-converter/AGENTS.md | converter: typecheck+test prima di ogni commit, fail-closed è la spec | l'estensione `--lang rs` non rompe mai `--lang cs` |
+| gitflow doctrine (sdk/docs/gitflow.md) | bases merge-only, lavoro su feature/* | scaffold su feature/rs-w00-baseline → merge develop; main intoccato |
+
+### RS-W00 END-USER SPEC (RED prima dell'implementazione — eseguita RED in sessione, poi GREEN)
+
+Un maintainer esterno, senza alcuna conoscenza interna, deve poter:
+
+1. **S1** — in ognuno dei 4 repo clonati: costruire l'immagine dev documentata e lanciare il comando chain documentato dentro il container; la chain esegue IN ORDINE `cargo fmt --check` → `cargo clippy -- -D warnings` → `cargo test` → `cargo deny check` → `cargo audit` e stampa GREEN finale; exit code 0;
+2. **S2** — dentro il dev container `cargo --version` stampa esattamente `1.100.1`; `rustc --version` conferma la stessa versione; `cargo fmt --version` e `cargo clippy --version` presenti (componenti nella toolchain pinned);
+3. **S3** — enforcement non-vacuo (prova che la chain PUÒ fallire): introducendo una violazione controllata in un repo di prova (dipendenza vietata `sqlx` nel Cargo.toml, oppure codice non formattato) la chain fallisce con exit≠0 e messaggio chiaro; rimossa la violazione torna GREEN — dimostrato una volta sul repo core-rs e replicato per costruzione identica altrove;
+4. **S4** — nel repo converter: `bun src/verify.ts --lang rs` esce 1 col messaggio fail-closed "no conversion targets" (oggi non esiste alcun target rs — è il contratto); `bun src/verify.ts` e `bun src/verify.ts --lang cs` restano byte-identical GREEN come prima della modifica; `bun run typecheck` e `bun test` verdi;
+5. **S5** — gitflow presente in ogni repo: branch `develop` pushato, lavoro dello scaffold atterrato via feature branch mergeato, `main` intoccato all'initial commit; AGENTS.md/README/docs gitflow presenti e coerenti col template delle lane cs/py;
+6. **S6** — nessuna conformance claim: nessun testee, nessuna implementazione di dominio — il crate compila vuoto e basta.
+
+RED evidence pre-implementazione (2026-12-19): i 4 repo contengono solo LICENSE + initial commit su main — nessun Cargo.toml, nessuna chain, nessun Dockerfile; il converter non conosce alcun flag `--lang` (verify.ts/generate.ts letti in sessione: nessun parsing argomenti). Ogni punto della spec è quindi RED per costruzione.
+
+## DOC RECEIPTS — turno RS-W01 execution (2026-12-21/22) — PROCEED utente: "DOTTRINA PROCEDI" + ordine workspace hygiene
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| questo piano §10.4 | RS-W01 decimal-rs: mirror decimal-cs, v×10^-scale su num-bigint, API funzionale, PG parity select_div_scale ≥16 sig, HALF_UP, wire "12.34d", PG plain string, NaN/Infinity throw, flag periodic; battle matrix + live PG parity harness vs postgres:18.x | è l'intero scope implementativo |
+| questo piano §8.3 riga num-bigint | =0.5.1 exact, scope bigint wire/decimal, probe depset compile GREEN | admission RS-W01 contestuale all'apertura slice |
+| primebrick-decimal/src/decimal.ts:1-160 | tipo valore immutabile, frozen; parse regex con esponenti; scale preserved; toString canonico padStart; wire "…d"; dec() coercion bigint/number/string | mirror semantico byte-faithful — ogni riga della matrix TS ha controparte Rust |
+| primebrick-decimal/src/ops.ts:1-290 | divRound per rounding mode con segno; select_div_scale via quotientWeight base-10000; div k-scaling; mod truncated; cmp scale-blind; periodic merge | la logica è un port quasi-meccanico su num-bigint (stessa divisione truncata) |
+| primebrick-decimal/test/decimal.test.ts:1-260 | battle matrix: 18 parse cases, 12 reject, coercion, wire, 14 arith, division modes, mod, comparison, scale ops, 6 PG goldens | la suite Rust porta le STESSE righe — mirror coverage |
+| primebrick-decimal-cs/.../PgLiveParityTests.cs:1-80 | PG è l'oracolo: SELECT (a::numeric OP b::numeric)::text byte-compared; 13×10 operandi × 5 op = 650 casi live; env var fail-closed mai skip | harness Rust identico: tokio-postgres dev-dep, stessa cross-product matrix, stessa fail-closure |
+| primebrick-decimal-cs/AGENTS.md sezione D-W05 | oracle throwaway postgres:18.4 su docker network dedicata; CI service container; documentato per il maintainer | stessa forma documentata nell'AGENTS rs + CI service |
+| bigdecimal/rust_decimal ecosystem precedent | parsing Result, arithmetic panic on division-by-zero | Rust non ha eccezioni: il mirror del TS throw è panic documentato (precedente ecosystem) + parse fallibile con DecimalError tipato |
+
+### RS-W01 END-USER SPEC (RED prima dell'implementazione — eseguita RED in sessione, poi GREEN)
+
+Uno sviluppatore Rust che consuma `primebrick-decimal` deve poter:
+
+1. **D1** — scrivere `use primebrick_decimal::{dec, add, div};` e calcolare matematica decimale esatta: la battle-test matrix completa (tutte le righe TS: 18 parse + 12 reject + coercion + wire + 14 arithmetica + division modes + mod + comparison + scale ops + 6 golden PG) passa in `cargo test` nel dev container;
+2. **D2** — parità PostgreSQL live: con un oracle postgres:18.4 raggiungibile e `PBD_PG_CONNECTION` impostata, la suite confronta byte-exact output libreria vs `SELECT (a::numeric OP b::numeric)::text` per l'intera cross-product matrix (13×10 operandi × 5 operatori = 650 casi) + rounding-mode matrix live; env var assente → i test FALLISCONO con istruzioni, mai skip silenzioso;
+3. **D3** — dependency hygiene: unica runtime dep `num-bigint =0.5.1` exact; tokio-postgres/tokio solo dev-dependencies per l'harness; chain completa (fmt/clippy/test/deny/audit/arch-lint) verde con esse — il crate resta foglia del grafo;
+4. **D4** — fedeltà di formato: `to_wire()` emette `"12.34d"`, `to_pg()` plain string senza suffisso, scala preservata (`12.3400` strict-diverso da `12.34`), `periodic` propaga attraverso le operazioni, NaN/Infinity rifiutati in parsing/coercion;
+5. **D5** — divisione PG-faithful: `div(1,3)` → `0.33333333333333333333` periodic=true; `div(10,4)` → `2.5000000000000000` scale 16; division-by-zero → panic documentato (mirror del throw TS, precedente ecosystem bigdecimal); rounding modes tutti provati;
+6. **D6** — compile-enforced quality: doc-test eseguibile nel crate che specchia l'uso TS (`mul(add(price, fee), qty)`); zero warning clippy con `-D warnings`.
+
+RED evidence pre-implementazione (2026-12-21): il crate contiene solo il baseline scaffold RS-W00 (lib.rs vuoto + 1 test fumogeno) — ogni punto è RED per costruzione. Il RED meccanico della spec è dimostrato eseguendo la suite matrix scritta PRIMA dell'implementazione e osservandola fallire sul baseline vuoto.
+
+## DOC RECEIPTS — turno RS-W02 execution (2026-12-22) — PROCEED utente dopo chiusura RS-W01
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| questo piano §10.5 | RS-W02: manifest ext-json.ts → skeleton → T1/T2/T3 ledgered → core compila → testee thin → dispatch rs → harness 45/45 → matrix rs `+` → verify byte-identical entrambe le lingue → chain green | è l'intero scope della slice |
+| questo piano §10.2 riga 1 | ext-json 45 casi, core-rs, ryu-js admission, prima vertical pipeline `--lang rs` | admission ryu-js =1.0.4 contestuale: registrata approvata in §8.3 (era candidata probe-verified GREEN nel depset) |
+| fabric-spec/spec/ext-json.md:1-250 | contratto v0.2.0: bigint bare number tokens esatti a lunghezza arbitraria; key order preservato; strict validation dup-key/trailing-comma/malformed con errore contrattuale `ext-json: … @N`; RFC7807 status exception shape-scoped; 45 vettori (20 ser + 15 des + 10 neg); ser byte-exact, des descriptor-strutturale, neg dal marker | è la spec end-user della slice — la harness è l'unico giudice |
+| fabric-spec/harness/testee-protocol.md:1-100 | testee thin stdio JSON-lines batch; mai decide cosa è atteso; tagged descriptor codec; crash = segnale di conformance | il testee rs è un thin adapter binario, zero logica reimplementata |
+| fabric-spec/harness/run.ts:80-150 | dispatch per estensione file: .py docker, .cs csDockerTesteeCommand (build+exec nel dev container pinned, artifacts overlay in harness/out, stdout canale protocollo pulito) | il dispatch rs è additivo e specchia cs: cargo build in container poi exec |
+| fabric-spec/tools/build-compliance.ts:55-75 | matrix cella linguaggio si riempie SOLO da esecuzioni reali — registrazione dopo il fatto, mai prima; blank = onestamente non misurato | RS_TESTEES["ext-json"] si registra solo a esecuzione verde avvenuta |
+| primebrick-v3-core/src/ext-json.ts:1-273 | reference: validateStrict tokenizer (dup-key con posizione @i, flags int-token, unsafe digits), JSON.parse nativo stage-2, bigintWalk DFS con RFC7807 exception; ser via rawJSON/json-bigint | in Rust NON esiste JSON.parse nativo né stage-2: il parser materializza direttamente Value in single-pass — architettura più semplice e più onesta, contratto comportamentale identico; validateStrict/bigintWalk sono exclusion ledgered (engine-shaped staging) |
+| primebrick-v3-core-cs Generated/ExtJson.cs + fragment-ledger.json | mirror cs: support types woven (ExtJsonObject ordered), validateStrict convertito T2-closures, extJsonStringify frammento (engine binding) | conferma la previsione del piano: il serializer è frammento in ogni lane; per rs lo è anche il parser (nessun engine stage-2 esistente nel mondo no-serde) |
+| converter generate-core.ts:1-260 + fragments.ts + ir.ts | pipeline cs: ts-morph IR language-neutral, fragment ledger keyed per structural hash, exclusions oneste contate, coverage per-simbolo, verify = regenerate+compare | il pipeline rs v0 riusa IR/fragments/manifest/coverage language-neutral; emissione rs MVP: skeleton deterministico + weave frammenti, bodies non-convertibili misurati unresolved mai silenziosi |
+| piano §8.2 linea serde-ban + arch-lint step 6 | serde/serde_json MAI direct deps — ext-json è l'unico codec sanzionato | parser e serializer sono hand-written nel frammento — è il punto della dottrina, non un costo accidentale |
+
+## DOC RECEIPTS — turno RS-W03 execution (2026-12-22) — PROCEED utente dopo chiusura RS-W02
+
+| doc:line | cosa dice | perché governa |
+|---|---|---|
+| questo piano :540 | slice table: RS-W03 fabric-crypto, 16 casi, core-rs, ammissioni aes-gcm/hmac/sha2/base64/hex | è lo scope ratificato della slice |
+| questo piano :489-492 | dependency register: aes-gcm =0.11.1, hmac/sha2 =0.13.0/=0.11.3, base64/hex =0.23.1/=0.4.3 — candidate per RS-W03 | pin esatti ammissibili, validati dal probe |
+| questo piano :128 | probe crypto GREEN 2026-12-19: AES-256-GCM byte-match wire TS, HMAC-SHA256 derivation match, ed25519 verify | de-risking già fatto — zero rischi aperti |
+| questo piano :40 | D-RS15: wire NATS è envelope-only AES-256-GCM end-to-end; fabric-crypto è la superficie di sicurezza centrale — busta byte-exact | la posta in gioco: difesa applicativa, mai TLS trasporto |
+| fabric-spec/golden/crypto/vectors.json | contratto golden: algorithm "AES-256-GCM iv 12B tag 16B appended; key = HMAC-SHA256(partA, `${partB}:${generation}`)"; wire "ext-json {enc:1,gen:N,iv:b64url(12B),data:b64url(ct‖tag)}; plaintext = extJsonStringify({p,h})" | la verità byte-level della superficie |
+| fabric-spec/harness/run.ts:312-385 | driver crypto: ops derive/seal/open; seal confronta wire byte-exact; open confronta plaintext byte-exact; neg richiede il codice errore contrattuale nella stringa | il contratto esatto del testee |
+| primebrick-v3-sdk/src/nats/message-envelope.ts:53-120 | riferimento seal/open: plaintext = extJsonStringify({p,h}); gen arriva bigint sul wire (ext-json contract) e si confronta via Number(); errori MESSAGE_KEY_GENERATION_UNKNOWN / MESSAGE_INTEGRITY_VIOLATION | la semantica da specchiare |
+| primebrick-v3-sdk/src/nats/message-key-provider.ts:41-44 | deriveMessageKey = HMAC-SHA256(key=utf8(partA), message=`${partB}:${generation}`) → 32 byte | la derivazione esatta |
+| primebrick-v3-sdk/src/crypto/aes-gcm.ts | formato ct‖tag in un buffer unico — byte-exact con l'era node per costruzione; drift qui = data loss | il formato del ciphertext |
+| primebrick-v3-sdk/src/crypto/random-web.ts:51,65 | b64url UNPADDED byte-exact con Buffer.toString("base64url"); hex lowercase | gli encoding del wire |
+| fabric-spec/harness/testees/cs/fabric-crypto.cs | adapter cs mirror: derive/seal/open thin, ExtJsonObject assembly con enc/gen/iv/data | la forma dell'adattatore da specchiare |
+| converter conversion-manifest.json | cs tratta message-envelope.ts e message-key-provider.ts come superfici CONVERTIBILI (target sdk-cs) | precedente: la lane rs converte le stesse sorgenti, target core-rs (layering rs: pure crypto in core per AGENTS core-rs) |
+| core-rs/AGENTS.md | core-rs porta "pure crypto primitives" — zero I/O, zero framework | collocazione architetturale della slice |
+
+## DOC RECEIPTS — turno RS-W04 execution (2026-12-22) — PROCEED utente dopo chiusura RS-W03
+
+| doc:line | cosa dice | perché è normativo qui |
+|---|---|---|
+| questo piano :581 | slice table: RS-W04 type-mapping, 37 casi, dal-rs dominante, gate tokio-postgres/time/uuid/bytes; codec Decimal custom già probed | è lo scope ratificato della slice |
+| questo piano :346-374 (D-RS8) | Value enum chiuso a 11 variant: le 7 base + Decimal/Instant/Bytes/Vector; wire deserialization produce SOLO le 7 base — le estese entrano via hydration PG o costruzione esplicita; la serializzazione ext-json definisce la degradazione (Decimal→"d"-string, Vector→array, Bytes→indexed-object, Instant→ISO); jsonb bigint→f64 lossy contrattuale nel seam DAL | l'architettura portante della slice — le variant estese arrivano QUI |
+| questo piano :533-536 | register candidate: time =0.3.55, uuid =1.29.3, tokio-postgres/postgres-types =0.7.19/=0.2.15, bytes =1.12.2 per RS-W04 | ammissioni candidate pre-approvate — si ammette solo ciò che la slice consuma davvero |
+| primebrick-dal-v3/src/dal/type-parsers.ts:1-75 | driver-plane contract: INT8→bigint, NUMERIC→string verbatim SEMPRE, DATE→stringa verbatim, int8[]/numeric[] element-wise lossless; tutto il resto default node-pg | il piano driver è transcription di questo — oid+wire→value |
+| primebrick-dal-v3/src/meta/column-pg-io.ts:155-240 | jsValueToPgParam/pgValueToJsValue: hydration diretta da pg_type (numeric→Decimal, vector→Vector, array element-wise, instant), param degradation (Decimal→plain string, Vector→literal, jsonb bigint→Number lossy) | i piani hydrate/param sono transcription di queste due funzioni |
+| primebrick-v3-fabric-spec/golden/type-mapping/vectors.json | 37 casi: 21 driver + 5 hydrate + 5 param + 4 wire + 2 neg; jsonb precision loss contrattuale (9007199254740993→…992); timestamp-senza-tz interpretato Europe/Rome; vector unknown-oid raw passthrough | l'oracolo byte-esatto della superficie |
+| primebrick-v3-fabric-spec/harness/run.ts:665-756 | driver harness type-mapping: op type-map, input {section,...}, output {k:type-value,v:tagged} / {k:type-error,v:msg}; confronto deepEqual sul tagged tree | il contratto di trasporto del testee |
+| primebrick-v3-dal-cs/.../TypeMap/TypeMap.cs:1-30 | "type-mapping SHELL-NATIVE ratificata" — decisione utente 2026-12-18: shell nativa hand-written, mai conversione — il piano driver vive dentro node-pg (nessun sorgente TS da convertire), hydrate/param sono thin dispatch su comportamenti del runtime JS (lenient Date parsing, JSON.stringify coercions) senza forma convertibile | la dottrina della slice: SHELL-NATIVE, oracle-measured — il converter si tocca solo per l'evoluzione del support template del Value model |
+| primebrick-decimal-rs (RS-W01 merged) | crate decimal foglia: parse scale-preserving, wire "…d", toPG plain string, NaN/Infinity rejection | il tipo semantico della variant Decimal — riuso, mai reimplementazione |
+
+### RS-W04 END-USER SPEC (RED prima dell'implementazione — eseguita RED in sessione, poi GREEN)
+
+Un runner di conformance / uno sviluppatore Rust deve poter:
+
+1. **T1** — eseguire la harness centrale type-mapping sul testee rs nel dev container e leggere **37/37 verdi**: driver (21: int8→bigint arbitrario, numeric VERBATIM string mai parsato, timestamptz→instant UTC, timestamp-senza-tz nella session zone, jsonb con precision loss f64 contrattuale, bytea, array element-wise lossless, vector unknown-oid passthrough), hydrate (5: decimal scale-preserving, array, instant, vector), param (5: decimal→plain, vector literal, jsonb coercion), wire (4: degradazione ext-json esatta), neg (2: NaN/Infinity → DecimalError byte-exact prefix);
+2. **T2** — il Value model di core-rs è l'enum a 11 variant di D-RS8: le 4 estese esistono, la degradazione vive nella serializzazione ext-json, la deserializzazione produce solo le 7 base — e la superficie ext-json resta **45/45** invariata (regressione zero sulle lane precedenti);
+3. **T3** — rigenerazione converter byte-identical dopo l'evoluzione del support template: `verify --lang rs` verde sul file rigenerato; coverage/ext-json invariati per ogni simbolo;
+4. **T4** — compliance matrix: cella rs di type-mapping `+` da esecuzione reale, registrata dopo il fatto;
+5. **T5** — chain verde completa in core-rs e dal-rs; ammissioni ESATTE della slice ledgered: `time` in core-rs (OffsetDateTime della variant Instant), edge core-rs→decimal-rs per il tipo semantico; ciò che non serve (tokio-postgres/uuid/bytes/tokio) NON entra — l'ammissione è per-consumo-reale, mai per anticipazione;
+6. **T6** — lane cs intatta: verify cs con zero drift NUOVI oltre la baseline batch-12 in volo, suite converter verde, regression harness ext-json rs 45/45 e crypto rs 16/16 immutate.
+
+RED evidence pre-implementazione (2026-12-22): dal-rs è solo scaffold workspace (lib+proc-macro vuoti) — nessun modulo typemap; il Value enum in core-rs ha solo le 7 variant base — Decimal/Instant/Bytes/Vector non esistono; fabric-spec non ha testee rs per type-mapping; la cella rs type-mapping della matrix è blank. Il RED meccanico si dimostra eseguendo la harness type-mapping sull'adapter rs inesistente.
+
+GREEN evidence post-implementazione (2026-12-22 — T1-T6 TUTTI chiusi):
+
+1. **T1** ✅ — harness type-mapping sul testee rs nel dev container: **37/37 PASS** (driver 21: int8 arbitrario bigint, numeric verbatim string, timestamptz→instant UTC, timestamp naive in Europe/Rome via tzdb reale, jsonb precision loss f64 contrattuale, bytea, array element-wise, vector unknown-oid passthrough; hydrate 5; param 5; wire 4; neg 2 con prefisso `DecimalError: Decimal cannot represent non-finite value: …` byte-esatto) — misurato tre volte: wip, posizione contrattuale compliance, prova del 9 su develop mergiato;
+2. **T2** ✅ — Value model a 11 variant in core-rs: Decimal/Instant/Bytes/Vector aggiunti, degradazione in `Value::to_wire` consumata anche dalla serializzazione; deserializzazione ancora solo base-7; regression ext-json **45/45 invariata** e crypto **16/16 invariata** sullo stesso binary composite;
+3. **T3** ✅ — support template converter evoluto (enum esteso + to_wire + iso renderer), frammento stringify con braccio di degradazione, preamble manifest con use primebrick_decimal/time: `verify --lang rs` **byte-identical GREEN** su tutti e tre gli artifact, prima al colpo; pipelineVersion NON bumpata — precedente cs (w01 stabile su 12 batch): la versione è l'identificativo della generazione di pipeline, non un contatore per-slice;
+4. **T4** ✅ — compliance matrix: `| type-mapping | + | + | + | + |` — diff della matrice ESATTAMENTE una riga; registrazione dopo la misura, mai prima;
+5. **T5** ✅ — chain GREEN core-rs e dal-rs su develop mergiato; ammissioni effettive: `time =0.3.55` (core-rs + dal-rs), edge path core-rs→decimal-rs e dal-rs→core-rs/decimal-rs; tokio-postgres/postgres-types/uuid/bytes NON ammessi — nulla in questa slice li consuma (dottrina per-consumo-reale: l'ammissione scatta quando il seam live arriva, mai per anticipazione);
+6. **T6** ✅ — lane cs intatta: il diff converter è 4 file tutti rs-lane (prova causale diretta), drift cs invariato baseline batch-12 in-volo; suite converter 47/47.
+
+Scoperte e ledger della slice:
+
+- **TZif reader** (dal-rs src/tzif.rs): il naive timestamp si interpreta nella session zone leggendo il database IANA reale (/usr/share/zoneinfo) — la stessa fonte di verità dei lane cs (TimeZoneInfo) e py (zoneinfo), zero nuove ammissioni. Alternativa scartata: regole EU hardcoded — disoneste per costruzione;
+- **Vector elementi f64, non f32** — deviazione ledgered dallo sketch D-RS8: il value space JS è f64 (parseFloat su testo pgvector), il precedente cs ratificato è System.Double; f32 quantizzerebbe due volte;
+- **bytea wire degradato**: i valori byte restano Number plain (semantica plain-JSON di JSON.parse(JSON.stringify)) — NON bigint: la degradazione NON è il roundtrip ext-json parse∘stringify, è la transform value-tree; pinned dal golden `wire/bytea-degraded-object`;
+- **finish tool footgun** (primebrick-v3-sdk/tools/gitflow.ts:235-236): step 1 fa `checkout base` PRIMA di `cleanOrDie` — un finish che aborte per dirt lascia il checkout su develop in silenzio. Occorso in sessione, zero danni (tutto committato+pushato), recuperato. Candidato hardening: invertire l'ordine dei controlli — da proporre all'utente, non fixato unilateralmente perché è tooling condiviso di tutte le lane;
+- **evidenza migration-outcomes degradata**: il report copiato dal checkout principale portava una misura sweep senza PG live (3/8); rimisurata fresca col PG live nella stessa sessione: 11/11 — la matrice non si è mossa di una virgola fuori dalla riga type-mapping;
+- **harness rs docker target esteso**: il mount list ora include primebrick-v3-dal-rs e primebrick-decimal-rs — ogni repo path-referenziato dalla composite deve essere montato o cargo fallisce la risoluzione del manifest nel container.
+
+### RS-W06 END-USER SPEC (RED prima dell'implementazione — eseguita RED in sessione, poi GREEN)
+
+Un runner di conformance / uno sviluppatore Rust deve poter:
+
+1. **T1** — eseguire la harness sql-generation sul testee rs nel dev container e ottenere **8/8 PASS**: le 6 famiglie di operazioni (add/update/delete/findByUUID/findAll + addMany/updateMany/deleteMany temp-table bulk) generano SQL byte-exact contro i golden — CTE con conflict detection IS NOT DISTINCT FROM, guard probes pg_raise ERR01/03/04/05/10, version guard ottimistico, audit stamp clock_timestamp() inline mai parametri, allocation params logica per-write-position mai testuale, RETURNING canonico completo;
+2. **T2** — la generazione è metadata-driven REALE: il builder consuma `EntityMeta` prodotto dal macro RS-W05 — TestItemEntity nel testee è dichiarata in forma authoring (`#[entity(table = "test_items", schema = "boilerplate", auditable, deletable)]`), mai ricopiata a mano — la prima slice dove il macro incontra il suo consumatore naturale;
+3. **T3** — i builder sono puri (steps `[(sql, params)]` ordinati, zero I/O): il recording seam non serve perché la generazione non brancha mai sulle risposte — prova: il port py byte-exact passa con builder puri; i descrittori dei params riflettono la coercizione number-semantics degli slot integer in bulk (bigint → number lossy onesto);
+4. **T4** — compliance matrix: riga sql-generation rs cella `+` da esecuzione reale — registrazione dopo la misura;
+5. **T5** — chain verde in dal-rs; nessuna nuova ammissione (il tmp-name hex16 masked: unicità da timestamp+contatore atomico, zero dipendenze — il masking del runner copre la forma);
+6. **T6** — regression zero sulle altre superfici rs dello stesso composite.
+
+Doc receipts (doc:line — letti questa sessione):
+
+| doc | linee | cosa vincola |
+|---|---|---|
+| fabric-spec/golden/sql/vectors.json | intero (8 casi) | SQL byte-exact per statement, params descrittore-esatti, step count per op |
+| fabric-spec/harness/run.ts | driver sql-generation (mask `tmp_(add|update|delete|old)_…_[0-9a-f]{16}` runner-side), deepEqual params | la testee mai normalizza — il masking è runner-side; params confrontati come alberi descrittore |
+| fabric-spec/harness/testees/ts/sql-testee.ts | intero | protocollo sql-generate → sql-transcript `{sql, params}` |
+| fabric-spec/tools/sql-fixture.ts | describe/materialize + recording contract | descrittori tagged (decimal "…d", instant ISO, bytea base64, vector array) |
+| primebrick-v3-dal-py/src/primebrick_dal/sqlgen.py | 1-571 intero | il nucleo semantico byte-proven: allocation logica params, coercion note, CTE shapes verbatim — sorgente di trascrizione primaria |
+| primebrick-v3-dal-py/src/primebrick_dal/entity.py | 161-183 TEST_ITEM | column inventory canonico (audit → deletable → key → domain) + domain_columns esclude key+audit+deletable |
+| primebrick-us-v3/boilerplate/.../test_item_entity.ts | intero | la dichiarazione di riferimento che il testee rs mirrora col macro |
+| questo piano | slice table RS-W06 (query builder A + recording seam B) | scope ratificato |
+
+RED evidence pre-implementazione (2026-12-23): dal-rs non ha nessun modulo sqlgen; il testee rs non ha adapter sql; la cella rs sql-generation della matrix è blank (anche cs è blank — superficie aperta per entrambe le lane, ts+py soli conformi). Il RED meccanico si dimostra eseguendo la harness sql-generation sull'adapter rs inesistente.
+
+GREEN evidence post-implementazione (2026-12-23 — T1-T6 TUTTI chiusi in-sessione):
+
+1. **T1** ✅ — harness sql-generation sul testee rs nel dev container: **8/8 PASS** byte-exact (add CTE conflict detection, update version-guard ERR10/ERR04-05, delete soft-delete, findByUUID/findAll reads, bulk trio temp-table BEGIN/SET LOCAL/CREATE TEMP/dup+stale ERR01-03-10/target write/COMMIT) — misurato wip, posizione contrattuale compliance, prova del 9 su develop mergiato;
+2. **T2** ✅ — generazione metadata-driven REALE: sqlgen consuma `EntityMeta` dal macro RS-W05; TestItemEntity nel testee dichiarata in forma authoring (mirroring boilerplate reference); domain columns derivati (non-audit non-deletable non-key), mai ricopiati;
+3. **T3** ✅ — builder puri `(sql, params)` ordinati zero I/O: il recording seam collassa nel transcript — prova empirica che la generazione non brancha mai sulle risposte; coercion number-semantics dei bulk integer slots onesta (`Value::Number` lossy su bigint, contrattuale); unico scarto in-sessione: args è oggetto di descrittori per-chiave, mai un descrittore esso stesso (fix immediato, poi 8/8 al primo colpo di generazione pura);
+4. **T4** ✅ — compliance matrix: `| sql-generation | + | + |  | + |` — diff esattamente una riga; **rs passa la superficie AVANTI a cs (cella blank)** — era aperta per entrambe le lane; migration-outcomes py rimisurata fresca live PG 11/11 (terza occorrenza della trappola sweep-degradata);
+5. **T5** ✅ — chain GREEN dal-rs su develop mergiato; zero nuove ammissioni — tmp hex16 da nanosecondi XOR contatore atomico (masking runner-side copre la forma);
+6. **T6** ✅ — regressioni rs sullo stesso composite: ext-json 45/45, fabric-crypto 16/16, type-mapping 37/37, entity-authoring-parity 3/3.
+
+Scoperte e ledger della slice:
+
+- **trascrizione da py-sqlgen come sorgente primaria** — il port python (571 righe byte-proven) è il nucleo semantico minimo dimostrato, più pulito del TS Repository runtime-sized; riferimento normativo resta il TS, la trascrizione segue la forma congelata nei golden;
+- **due rendering del table ref nei payload d'errore** — `dotted` plain (`schema.table`) nei jsonb unique-conflict, quoted (`"schema"."table"`) nel guard ERR10: trascritto per-site verbatim, mai uniformato;
+- **nuova ammissione evitata onestamente**: nessun crate rand — l'unicità del tmp-name è funzione di sessione, il valore è masked: clock+counter bastano;
+- **la superficie misura anche la semantic debt del write-path TS**: params allocation logica per-write-position mai testuale — regola documentata nel docstring, trascritta verbatim.
+
+
+### RS-W05 END-USER SPEC (RED prima dell'implementazione — eseguita RED in sessione, poi GREEN)
+
+Un runner di conformance / uno sviluppatore Rust deve poter:
+
+1. **T1** — eseguire la harness entity-authoring-parity sul testee rs nel dev container e ottenere **3/3 PASS**: le tre entità del censimento (customer-full audit+deletable, apikey-audit-only, telemetry-plain) dichiarate in Rust col macro attributo proiettano metadati byte-identici al golden — colonne iniettate dalla capability PRIMA delle proprie (ordine parent-first del mixin chain), pin semantici (version int4 anche se bigint-ish, created_at timestamptz), default semantici (clock_timestamp()/'system'/1/uuidv7()), ref user_profile sulle colonne by, varchar(100) da length, jsonb/text/int8/boolean da inferenza di tipo;
+2. **T2** — dichiarare entità in Rust idiomatico: `#[entity(table=..., schema=..., auditable, deletable)]` sulla struct inietta i campi audit/deletable NELLA struct stessa (attribute macro, non derive — probe RS-W00); `#[key]`/`#[unique]`/`#[column(...)]`/`#[ref_entity(...)]` ecc. sui campi sono consumati dal macro (mai attributi inerti); il vocabolario COMPLETO dei facet è parsato e carriato in metadata fin da questa slice (invariante anti-Python: una entity declaration scritta ora non viene mai riscritta);
+3. **T3** — la validazione del vocabolario è compile-time: argomento sconosciuto al macro o tipo non mappabile senza pg_type esplicito = errore di compilazione con messaggio chiaro (superiore al runtime throw TS, stessa semantica);
+4. **T4** — compliance matrix: riga entity-authoring-parity rs cella `+` da esecuzione reale nel dev container — registrazione dopo la misura, mai prima;
+5. **T5** — chain verde in dal-rs (fmt/clippy/test/deny/audit/arch-lint); ammissioni effettive: syn/quote/proc-macro2 esatte da registro §8.3 (probe-driven); nessuna altra;
+6. **T6** — regression zero: le celle rs ext-json/fabric-crypto/type-mapping e le regression cs restano invariate sullo stesso binary composite.
+
+Doc receipts (doc:line — letti questa sessione):
+
+| doc | linee | cosa vincola |
+|---|---|---|
+| fabric-spec/golden/entity-authoring-parity/vectors.json | intero (3 casi) | outcome byte-exact: ordine colonne (capability-iniettate prima), pin, default, ref, length |
+| fabric-spec/tools/authoring-parity-fixture.ts | 33-58 (entità censimento), 87-130 (proiezione) | forma authoring TS di riferimento + vocabolario di proiezione parity |
+| fabric-spec/harness/testees/ts/authoring-parity-testee.ts | intero | protocollo authoring-project → authoring-projection |
+| fabric-spec/harness/run.ts | 956 (dispatch driveScenarioSurface), deepEqual key-ORDER-sensitive (`ka.some((k,i)=>k!==kb[i])`) | confronto strutturale ordinato — insertion order del testee è contrattuale |
+| primebrick-dal-v3/src/meta/entity-ts-to-pg.ts | 56-66 pin audit/deletable; 94-130 applyTypeModifiers; 159-207 pgTypeFromAnnotation; 244-261 resolvePgTypeForSchema; 300-319 PG_TYPE_ALLOWED | la tabella di risoluzione tipo — trascritta nel macro come inference sintattica compile-time |
+| primebrick-dal-v3/src/meta/entity-decorators.ts | 1638-1658 default semantici audit; 1675-1683 regola uuidv7 su key/unique uuid | default_sql contrattuali |
+| primebrick-dal-v3/src/entities/entity-base.ts | 39-76 | shape colonne Auditable (5) e Deletable (2) — ref user_profile sulle by |
+| questo piano | D-RS4 (:349-380) macro attributo full-vocabulary + invariante anti-Python; :199 probe GREEN; slice table :628 | architettura ratificata della slice |
+| fabric-spec/compliance/matrix.md | riga entity-authoring-parity `+ | + |  |  |` | cs blank, rs blank — cella aperta per entrambe le lane |
+
+RED evidence pre-implementazione (2026-12-23): primebrick-dal-macros è scaffold vuoto (solo lib.rs di workspace); nessun runtime metadata type in primebrick-dal-pg; fabric-spec non ha adapter entity-authoring-parity rs; la cella rs della matrix è blank. Il RED meccanico si dimostra eseguendo la harness entity-authoring-parity sull'adapter rs inesistente.
+
+GREEN evidence post-implementazione (2026-12-23 — T1-T6 TUTTI chiusi in-sessione, stessa giornata del RED):
+
+1. **T1** ✅ — harness entity-authoring-parity sul testee rs nel dev container: **3/3 PASS** (customer-full: capability injection parent-first — audit 5 colonne poi deletable 2 poi le dichiarate — pin semantici version int4/timestamptz, default clock_timestamp()/'system'/1/uuidv7(), ref user_profile sulle by, varchar(100) da length=100, inferenza text/int8/boolean/timestamptz dai tipi Rust; apikey-audit-only hard-delete; telemetry-plain zero-capability) — misurato wip, posizione contrattuale compliance, e prova del 9 su develop mergiato;
+2. **T2** ✅ — il macro attributo inietta i campi capability NELLA struct (attribute macro, non derive — probe RS-W00 ratificato): created_at/created_by/updated_at/updated_by/version (auditable) + deleted_at/deleted_by (deletable) tipizzati time::OffsetDateTime/String/i32; vocabolario COMPLETO parsato+carriato: entity-level (table/schema/auditable/deletable/audit_trail/audit_retention/public_entity) + field-level (key/unique/column/ref_entity/calculated/not_column/clone_field/sequence_field/iana_of/field_secured/partition/retention/index) — anti-Python invariant chiuso;
+3. **T3** ✅ — validazione compile-time dimostrata: argomento entity sconosciuto → compile_error con la lista del vocabolario; tipo non mappabile senza pg_type esplicito → compile_error che cita l'escape hatch (mirror del throw TS); nullable esplicito che contraddice la Option-ness del tipo → compile_error (in Rust il type system PORTA la nullabilità — superiore al default-false TS);
+4. **T4** ✅ — compliance matrix: `| entity-authoring-parity | + | + |  | + |` — diff della matrice ESATTAMENTE una riga (+footnote); registrazione dopo la misura; migration-outcomes py rimisurata fresca col PG live (11/11) dopo aver trovato la sweep degradata nella copia — stessa classe di staleness di RS-W04, stessa cura;
+5. **T5** ✅ — chain GREEN dal-rs su develop mergiato; ammissioni effettive: syn =3.0.10 / quote =1.0.47 / proc-macro2 =1.0.107 (probe-verified, compile-time only — MAI nel grafo runtime); unit test non-vacuità dentro il crate (extern crate self alias): ordine colonne + pin/default/inferenza asseriti;
+6. **T6** ✅ — regressioni rs sullo stesso composite binary: ext-json 45/45, fabric-crypto 16/16, type-mapping 37/37 — tutte verdi in sessione.
+
+Scoperte e ledger della slice:
+
+- **@WriteOnce è hard-cut nel riferimento TS** (entity-decorators.ts:1053 — throw migration signpost): il vocabolario Rust trasporta `write_mode` come column option (full|once|only), mai un attributo write_once — la trascrizione segue la verità TS corrente, non la lista del piano (discrepanza ledgered, piano aggiornato qui);
+- **nessuna superficie converter in questa slice** — macchineria compile-time per costruzione: il corrispettivo TS è valutazione runtime di decoratori, la catena expansion-time non ha superficie convertibile (bootstrapping: il proc-macro crate non può essere output del converter — stessa ragione per cui serde_derive non è generato). Le regole di risoluzione tipo sono trascritte con riferimenti di riga (entity-ts-to-pg.ts:56-66/94-130/214, entity-decorators.ts:1638-1683);
+- **inference numerica Rust nativa, ledgered**: gli interi Rust sono esatti — i16→int2, i32→int4, i64→int8 (MAI la demotion float8 del number JS); f32→float4, f64→float8 è dove vive l'equivalenza `number`; u32/u64 non mappabili (PG non ha unsigned) — compile_error onesto;
+- **nullable ⟺ Option-ness** — regola dura compile-time: Option<T> È nullable, T non lo è; esplicito concorde è ridondante ma legale, discorde è compile_error;
+- **key-identity pin** (entity-ts-to-pg.ts:214): #[key] senza generated esplicito pinna int8 — surrogato identity per costruzione, explicit pg_type vince sempre (uuid key → uuid + uuidv7());
+- **deepEqual del runner è key-order sensitive** (run.ts — ka.some positional): l'insertion order della proiezione è contrattuale, il composite la controlla via Value::object insertion-ordered;
+- **transitive cipher 0.5.2→0.5.3** nel lock del testee (cargo update obbligato per i nuovi macro deps): patch MSRV-compatible, crypto regression byte-exact verde — zero drift comportamentale, visibile nel diff del commit;
+- **evidenza compliance ancora degradata nella copia** (ext-json 0/45, crypto/type-mapping assenti): stessa trappola RS-W04 — gli artefatti sweep del checkout principale portano misure rotte. Cura: le regressioni fresche della sessione stessa (stesso composite, stesso runner) copiate in posizione contrattuale. Il fail-closed su report mancanti resta candidato di hardening condiviso.
+
+### RS-W03 END-USER SPEC (RED prima dell'implementazione — eseguita RED in sessione, poi GREEN)
+
+Un runner di conformance / uno sviluppatore Rust deve poter:
+
+1. **C1** — eseguire la harness centrale crypto sul testee rs nel dev container e leggere **16/16 verdi**: derive byte-exact (3: hex del key HMAC-SHA256), seal byte-exact (5: il wire string IDENTICO al golden — iv fissato dai vettori), open roundtrip (5: plaintext byte-identico), neg (3: tampered/wrong-key → MESSAGE_INTEGRITY_VIOLATION, unknown-generation → MESSAGE_KEY_GENERATION_UNKNOWN — rifiuto, mai consegna);
+2. **C2** — rigenerare gli artifact crypto rs col converter (`generate --lang rs`) e ottenere **byte-identical verify**; coverage misura converted/fragment/excluded onestamente;
+3. **C3** — compliance matrix: cella rs di fabric-crypto `+` prodotta da build-compliance da esecuzione reale, registrata dopo il fatto;
+4. **C4** — lane cs intatta: verify cs con zero drift NUOVI (i 5 batch-12 pre-esistenti restano la baseline onesta), suite converter verde;
+5. **C5** — chain core-rs verde completa; ammissioni esatte della slice: aes-gcm =0.11.1, hmac =0.13.0, sha2 =0.11.3, base64 =0.23.1, hex =0.4.3 — zero altre nuove; serde assente enforced;
+6. **C6** — composizione cross-slice provata: l'assembly wire `{enc,gen,iv,data}` passa per `ext_json_stringify` (il codec di RS-W02) — key order enc,gen,iv,data byte-exact; il parse usa `ext_json_parse` con gen che arriva bigint come da contratto ext-json — le superfici si compongono, mai si reimplementano.
+
+RED evidence pre-implementazione (2026-12-22): core-rs non contiene alcuna primitiva crypto né artifact message_envelope — solo scaffold+ext-json; fabric-spec non ha testee rs per crypto (il composite host non registra l'adapter); il converter non dichiara target rs per message-envelope né key-provider — `generate --lang rs` li ignorerebbe; la cella rs fabric-crypto della matrix è blank. Ogni punto è RED per costruzione; il RED meccanico si dimostra eseguendo la harness crypto su un adapter rs inesistente.
+
+### RS-W02 END-USER SPEC (RED prima dell'implementazione — eseguita RED in sessione, poi GREEN)
+
+Un runner di conformance / uno sviluppatore Rust deve poter:
+
+1. **E1** — eseguire la harness centrale sul testee rs dentro il dev container pinned e leggere **45/45 verdi**: ser byte-exact (20), des descriptor-strutturali key-order-sensitive (15), neg error-text contrattuale dal marker `ext-json:` (10) — bigint arbitrari esatti, key order preservato, RFC7807 status number nella shape e bigint fuori;
+2. **E2** — rigenerare `primebrick-v3-core-rs/src/generated/ext_json.rs` col converter (`--lang rs`) e ottenere **byte-identical verify**; coverage report misura onestamente per simbolo converted/fragment/excluded/unresolved; mai output compilabile finto;
+3. **E3** — compliance matrix: cella rs di ext-json `+` prodotta da build-compliance da esecuzione reale, mai prima;
+4. **E4** — lane cs intatta: `verify --lang cs` byte-identical come prima della modifica, suite converter verde, zero drift sui target cs;
+5. **E5** — chain core-rs verde completa; dependency register: ryu-js =1.0.4 (f64 print byte-exact JS-style) ammessa per questa slice, num-bigint riusato; serde assente dal grafo — enforced;
+6. **E6** — errori strict contrattuali: duplicate key `"a" @11` byte-exact sui vettori ASCII, trailing comma, leading zero, input vuoto, stringhe non terminate — posizioni @N identiche al reference.
+
+RED evidence pre-implementazione (2026-12-22): core-rs contiene solo lo scaffold RS-W00 (nessun Value model, nessun codec); il converter non ha alcun emissione rs (fail-closed per target rs dichiarati — provato in RS-W00); fabric-spec non ha testee rs né dispatch `.rs` (matrix rs tutta null); `bun harness/run.ts` su un testee rs inesistente fallirebbe per file-not-found. Ogni punto è RED per costruzione; il RED meccanico si dimostra eseguendo harness+verify prima dell'implementazione.
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-19 | cargo check depset pinned su rust:1.100.1-slim-trixie, async-nats feature `ring` | ✅ GREEN | RING_TRIXIE_CHECK_STATUS=0 in 14s (temp/rs-ring-check) | ring è il backend TLS raccomandato |
+| 2026-12-19 | cargo check stesso depset con feature `aws-lc-rs` | ✅ GREEN | AWS_LC_CHECK_STATUS=0 in 21s, ma richiede cmake+cc chain | aws-lc solo se serve FIPS |
+| 2026-12-19 | probe attributo-macro `#[entity]` (temp/rs-entity-macro-probe) | ✅ GREEN | macro genera META associata con 8 colonne corrette incl. audit+delete iniettati nella struct; type-inference via trait | i decoratori TS hanno equivalente Rust superiore: compile-time |
+| 2026-12-19 | lettura boilerplate TS registry | ✅ verificato | primebrick-us-v3/boilerplate/src/domain/entities/registry.ts — ENTITY_REGISTRY esplicito, i decoratori TS non auto-registrano | niente inventory/linkme: registry esplicito come TS |
+| 2026-12-19 | probe PG numerico (temp/rs-pg-probe) | ✅ GREEN | NUMERIC binary encode/decode byte-exact su 10 vettori, timestamptz decode, error mapping code/severity/constraint | codec custom Decimal confermato fattibile |
+| 2026-12-19 | probe PG array/binario (temp/rs-pg-array-probe) live su primebrick-postgres-18 | ✅ GREEN | int8[]/text[] unicode+escape+NULL/empty byte-exact; array a elementi custom componibili; timestamptz param roundtrip µs-exact; bytea 256/256; uuid v7; date | postgres-types array-impls copre gli array contractuali |
+| 2026-12-19 | probe NATS live (temp/rs-nats-probe) su primebrick-infra-net | ✅ GREEN | connect ok; pub/sub byte-exact su payload binario+non-ASCII; request/reply roundtrip (pattern callNats) | async-nats 0.53.0 de-risked sullo stack reale |
+| 2026-12-19 | probe crypto (temp/rs-crypto-probe) | ✅ GREEN | AES-256-GCM byte-match col wire format TS; HMAC-SHA256 key derivation match fixture; ed25519 manifest verify su canonical JSON SPKI | RS-W03 fabric-crypto senza rischi aperti |
+| 2026-12-19 | license scan depset | ✅ pulito | tutto MIT/Apache/BSD; MSRV floor 1.89 (async-nats/uuid) | pin toolchain ≥1.89, scelto 1.100.1 |
+| 2026-12-19 | probe crates.io naming | ✅ liberi ma non riservabili | HTTP 404 su primebrick{,-sdk,-core,-dal,-dal-pg,-decimal,-macros,-dal-macros}; policy vieta squatting: nomi si claimano solo pubblicando crate reali | decisione naming §5.3, pubblicazione solo dopo matrix+pilota |
+| 2026-12-19 | verifica assenza supporto num-bigint in postgres-types 0.2.15 | ✅ verificato | nessuna feature with-num-bigint nel Cargo.toml — int8 si legge come i64 e si converte nel Value model; numeric = codec custom Decimal | nessun blocker: conversione nel seam driver |
+| 2026-12-19 | matrix.json census | ✅ verificato | 42 surfaces, 611 casi; TS 611/611; PY 499/112fail su 7 surfaces; CS 111 su 4 surfaces; rs tutto blank | baseline di misura della lane |
+| 2026-12-19 | spiegazione TIC completa in chat + domande decisionali | ✅ consegnata | utente ha ratificato: DAL crate = `primebrick-dal-pg`, edizione Rust = 2024; richieste spiegazioni estese su macro crate e TLS (date in chat) | attese risposte su naming macros + TLS backend, poi richiesta creazione 4 repos §5.1 |
+| 2026-12-19 | contestazione utente su macros+TLS → verifica empirica approfondita | ✅ due correzioni vere | (1) macros: crate generico = violazione layering → `primebrick-dal-macros` scoped + re-export; (2) TLS: lettura arch-internal-trust-and-transports.md — wire NATS è envelope-only AES-256-GCM end-to-end (busta A7 = prova provenienza), shield DEMOLITO 2026-11-26 e sostituito da HMAC provenance+A7, trasporto TCP plaintext per design deliberato; probe async-nats senza NESSUN backend TLS: connect+pubsub+rpc GREEN live | domande macros/TLS dissolte — nessun TLS backend, macro per-layer; piano aggiornato D-RS15/§5.3/§13 |
+| 2026-12-21 | RS-W00 RED pre-implementazione (spec S1/S4) | ✅ RED dimostrato | repos senza Cargo.toml/chain; `verify --lang rs` IGNORAVA il flag e verificava i target cs invece di fallire chiuso — la mascheratura esatta che la spec chiude | implementazione |
+| 2026-12-21 | scaffold 4 repo su feature/rs-w00-baseline | ✅ GREEN | toolchain pin 1.100.1+edition 2024, chain 6-step, deny.toml (bans ORM/inventory/linkme), Dockerfile multi-stage, CI github, AGENTS/README, gitflow hooks+develop | chain verification |
+| 2026-12-21 | chain decimal-rs prima esecuzione | 🔴 RED poi fix | cargo-deny step 4 RED: slim base non ha il binario `git` (advisory db clone) → apt git nel Dockerfile (tutti e 4), ledgered | rebuild+green |
+| 2026-12-21 | chain GREEN nei 4 repo in dev container (spec S1/S2) | ✅ GREEN | fmt→clippy→test→deny→audit→arch-lint in ordine, exit 0; cargo/rustc 1.100.1 esatti; audit 1667 advisory zero vuln; deny advisories/bans/licenses/sources ok; dal-rs workspace 2 crate (lib+proc-macro) compila; immagini repo 2-4 full docker-cache (istruzioni RUN identiche — design confermato) | non-vacuità |
+| 2026-12-21 | non-vacuità enforcement (spec S3) | ✅ provata due volte | serde `=1.0.228` iniettato in decimal-rs: (1) senza lockfile refresh la chain muore al gate `--locked`; (2) con lock refresh arch-lint step 6 RED con messaggio esatto `./Cargo.toml:12` + D-RS10; rimozione → ritorno pulito | — |
+| 2026-12-21 | converter `--lang` lane gate (spec S4) — worktree separato feature/rs-w00-lang-rs | ✅ GREEN chiuso in develop | parseLangArg condiviso generate/verify/coverage; target.lang opzionale (assente=cs, back-compat); `verify --lang rs` exit 1 "no conversion targets"; flag sconosciuti rifiutati; lane non-cs con target → fail-closed pre-emitter (rs emission = RS-W02); regression: verify cs byte-identical a develop pristino (stessi 5 drift pre-esistenti della lane batch-12 in volo, provato via stash — NON regressione); 12 test nuovi + suite 39/39 green; merged develop, branch deleted, worktree removed | — |
+| 2026-12-21 | gitflow finish 4 repo (spec S5) | ✅ chiuso governato | bootstrap-discovery: primo finish bloccato perché su develop manca ancora .gitignore → target/ untracked blocca cleanOrDie; risolto eliminando build output e ri-eseguendo (tool idempotente by design); develop ora porta .gitignore — problema strutturalmente irripetibile; audit ✓ clean ×4, main intoccato all'initial commit | RS-W00 completo |
+| 2026-12-22 | RS-W01 RED meccanico pre-implementazione | ✅ RED dimostrato | suite matrix.rs+pg_parity.rs scritte PRIMA del crate: cargo test sul baseline vuoto fallisce con unresolved import degli esatti simboli contrattuali (E0432) | implementazione |
+| 2026-12-22 | RS-W01 divergenza divisione riscoperta empiricamente | 🔴 RED poi design | la harness live su PG 18.3 ha beccato 3 casi (10/0.001, 1.00/1, 1.00/0.0001) in cui il climb esatto TS diverge di 4 zeri dal PG reale: il TS non copre i quozienti esatti potenza di 10000; il mirror C# aveva già ratificato il mondo a due semantiche (2026-12-16) — specchiato: div() default Exact (cross-language TS), div_semantics PostgreSql = select_div_scale verbatim (base-10000 head weight/firstdigit) byte-exact | harness due modalità |
+| 2026-12-22 | RS-W01 chain GREEN in dev container, oracle postgres:18.4 esatto (spec D1-D6) | ✅ GREEN | matrix 31/31 (righe TS mirrorate); pg_parity 3/3: 650 casi cross-product byte-exact vs SELECT (a::numeric OP b::numeric)::text (divisione: PG-mode byte-exact + exact-mode stesso numero scala-blind e scala mai > PG), 40 round() live, 9 TIC golden; fail-closure senza PBD_PG_CONNECTION provata (panic con istruzioni, mai skip); doc-test eseguibile green; clippy -D warnings pulito; deny/audit/arch-lint green | finish governato |
+| 2026-12-22 | RS-W01 gitflow finish + prova del 9 su develop | ✅ chiuso governato | merge 06fab8b in develop pushato, branch deleted, audit ✓ clean; chain rieseguita post-merge su develop: GREEN identica (31+3+1 test) | RS-W01 COMPLETO — prossima RS-W02 ext-json |
+| 2026-12-22 | RS-W02 RED meccanico pre-implementazione | ✅ RED dimostrato | harness su golden ext-json senza testee rs: 45/45 FAIL "no response from testee"; core-rs solo scaffold; converter senza emissione rs | implementazione |
+| 2026-12-22 | core-rs Value model + codec ext-json | ✅ GREEN | Value enum chiuso 7-kind + OrderedObject upsert JS-semantics; single-pass validate_strict port esatto dello scanner TS (posizioni errore byte-identiche); interi→BigInt arbitrari, e-notation/decimals interi→bigint; RFC7807 status resta Number nella shape; ExtJsonError Display prefisso speculare a SyntaxError; ammissioni: num-bigint =0.5.1 riuso, ryu-js =1.0.4 (Buffer::format = ECMAScript Number::toString byte-exact); serde assente enforced; chain 6-step GREEN; smoke errori byte-exact (duplicate key "a" @11 ecc.) | testee |
+| 2026-12-22 | fabric-spec testee rs composite + dispatch .rs | ✅ 45/45 misurato | thin adapter 143 righe (materialize/describe, zero giudizio) + host composite 109 righe JSON Lines stdio; trasporto serializzato col codec stesso (dogfooding, esenzione protocollo come cs); rsDockerTesteeCommand mirror del cs in run.ts (build+exec nel container core-rs:dev, mount read-only); harness PASS 45 FAIL 0; regression check rigoroso: stesso checkout, stesse deps — firme fallimenti pristine-vs-branch IDENTICHE (diff vuoto), bun test fallisce su develop pristino per ambiente (no PG/NATS live), non per la lane | ristruttura forma byte-finale |
+| 2026-12-22 | core-rs ristruttura forma generata (support types dentro il file) | ✅ GREEN | mirror esatto architettura cs: tipi di supporto DENTRO il file generato, banner <auto-generated>, pipeline-version 0.1.0-rs-w02; chain+harness riverificati green dopo la ristruttura | emissione converter |
+| 2026-12-22 | converter rs emission MVP fragment-first | ✅ byte-identical al primo colpo | rs-emit.ts: skeleton deterministico + weave frammenti T3 keyed by structural hash del corpo TS (extJsonParse c76f08068b16598f, extJsonStringify 6bdf94556838fd83); support-template byte-estratto dal file provato; per-lane branching in generate/verify/coverage; csharpText→emittedText rename onesto; validazione manifest per lane (nomi snake_case free-standing per rs vs dotted PascalCase cs); generato 26228 byte — unica diff vs file committato: sha256 placeholder→fingerprint reale (identico al cs — stessa sorgente TS); verify --lang rs GREEN; regression cs: esattamente i 5 drift batch-12 pre-esistenti, zero variazioni; suite 46/46, typecheck green; 7 test emissione nuovi (hashOf via ts-morph getText, mai slicing naive) | collisione coverage scoperta |
+| 2026-12-22 | coverage-report collision lane scoperta e risolta | ✅ lane-split | il primo run generate rs ha riscritto coverage-report.json della lane cs (file condiviso) — design flaw multi-lane: coverageReportFile(lang) in shared.ts, cs nome invariato back-compat, rs coverage-report-rs.json; anche pipelineVersion lane-aware nel report; coverage.ts aveva ancora il gate cs-only — rimosso (era sfuggito alla prima passata, intercettato dalla verifica finale) | compliance |
+| 2026-12-22 | compliance registration rs ext-json | ✅ cella `+` da esecuzione reale | RS_TESTEES in build-compliance.ts registrato dopo il fatto (45/45 già verde prima della registrazione — dottrina §7.2 come cs); fase-1 docker run + fase-2 emit deterministico; lavoro eseguito in worktree isolato perché il checkout principale era occupato dalla lane parallela R.48 attiva in quel momento; matrix.json/md mai editati a mano — solo output del tool; riga ext-json `+ | + | + | +` | finish |
+| 2026-12-22 | RS-W02 finish governati + prova del 9 | ✅ chiuso ×3 | base-sync merge develop→compliance branch dopo atterraggio R.48 (matrice rigenerata post-merge — merge testuale di artifact generati mai accettato as-is); finish feature/rs-w02-compliance (portava testee+registrazione), finish feature/rs-w02-ext-json in core-rs, finish feature/rs-w02-rs-emission in converter-rs-wt — tutti merged develop pushati deleted, audit ✓ clean; prova del 9 su develop: chain core-rs GREEN, verify --lang rs byte-identical GREEN, harness 45/45 PASS | RESIDUO: orphan feature/rs-w02-ext-json-testee in fabric-spec |
+| 2026-12-22 | anomalie lane parallele (report, non risolte — non nostre) | ⚠️ aperte | (1) orphan testee branch fabric-spec: contenuto interamente in develop ma il branch non è eliminabile perché la sessione parallela r48-contract-repair occupa il checkout principale proprio su quel branch con lavoro uncommitted — hands off per disciplina lane; (2) la lane R.48 ha un gap di registrazione proprio: il caso periodic-reregister è misurato (8/8) ma assente dal registry in develop — affare loro; (3) orphan altrui in fabric-spec: platfix-service-actor-spec, r48-contract-repair (+worktree abbandonato r48-wt); (4) detrito matrix.json nel checkout principale scartato con backup in temp/matrix-debris-backup.json prima del tentativo di cleanup | utente coordina |
+
+| 2026-12-22 | RS-W03 RED meccanico pre-implementazione | ✅ RED dimostrato | harness crypto sul composite rs senza adapter fabric-crypto: 11/11 FAIL "no response from testee" (i 5 open non valutabili senza seal — totale vettori 16); core-rs senza artifact crypto; converter senza target rs per i moduli nats | implementazione |
+| 2026-12-22 | core-rs artifact crypto forma byte-finale | ✅ GREEN | message_envelope.rs (seal/open/rewrap/is_envelope + MessageOpenError enum — le tre classi errore TS fuse per dottrina rust single-error-channel, Display byte-exact) + message_key_provider.rs (HMAC-SHA256); ammissioni esatte register: aes-gcm =0.11.1, hmac =0.13.0, sha2 =0.11.3, base64 =0.23.1 — hex solo testee-side (strumentazione, mai nel grafo prodotto); landmine edizione 2024 ledgered: `gen` keyword riservata → raw identifier r#gen preservando il nome wire; aes-gcm 0.11 nonce API fixed-size arrays; hmac 0.13 KeyInit/new_from_slice; chain 6-step GREEN | testee |
+| 2026-12-22 | fabric-spec testee rs fabric-crypto | ✅ 16/16 misurato | thin adapter mirror cs (derive=converted derive_message_key; seal fixed-iv strumentazione composta, mai API prodotto; open=converted open_envelope end-to-end); debug trail ledgered: lock stantio → deps finite sotto [[bin]] invece di [dependencies] (lezione TOML: le sezioni ingoiano le chiavi appese — mai assumere, leggere il file) → `gen` keyword ANCHE nei binding dell'adapter; poi PASS 16 FAIL 0 al primo colpo post-compilazione | emissione converter |
+| 2026-12-22 | converter unified weave RS-W03 | ✅ byte-identical | rs-emit.ts: weave unificato ordine-sorgente TS su OGNI tipo di simbolo dichiarabile (fn export/internal, const, interface, class, type alias) — emission order IS the reference layout; chiuso il buco contabile delle classi del MVP; preamble data-driven manifest-owned (doc `//!` + use block — nessuna derivazione meccanica può inventare note di porting né binding pinnati); validazione placement rs per tipo (snake/Pascal/UPPER_SNAKE); pipeline version RESTA 0.1.0-rs-w02 — macchineria additiva non è shape change, PROVA: ext_json.rs rigenerato byte-identical post-riscrittura; 9 frammenti crypto registrati con motivazioni oneste (bundling machinery seal/decrypt, fusione errori, adattamento sync); esclusioni oneste: IV/TAG_BYTES evaporano nel type system, error classes fuse, provider machinery row-27 deferral mirror cs; suite 47/47 (nuovo test multi-kind weave), typecheck green | regression cs baseline-identica |
+| 2026-12-22 | regression cs verifica rigorosa RS-W03 | ✅ zero causalità | drift cs 9 file IDENTICO su develop pristino 1fc1483 (worktree baseline dedicato) — è il progresso in-volo della lane batch-12/entity-meta, non regressione: verify confronta file committati più nuovi del pipeline pre-batch-12 | compliance |
+| 2026-12-22 | incidente checkout condiviso fabric-spec | ✅ risolto senza danni | il checkout principale è passato a feature/cs-w03-entity-meta-testee (lane cs attiva) — i miei file testee rs esistono solo sul mio branch: harness 0/11 per assenza file, lock cargo update byte-identical (zero danno altrui, verificato); lavoro proseguito in worktree isolato — disciplina lane tenuta | finish |
+| 2026-12-22 | compliance registration rs fabric-crypto | ✅ cella `+` da esecuzione reale | RS_TESTEES dopo il fatto; rimisurazioni fresche in container: fabric-crypto 16/16 + ext-json 45/45; scoperta corruzione evidenza parallela: la cella rs ext-json era regredita a `-` in develop (sweep altrui sopra report mancante) — la rimisurazione fresca la ripara a `+`; matrix.md: fabric-crypto `+ | + | + | +` completa; matrix mai editata a mano — emit-only deterministico dopo aver interrotto la sweep fase-1 che sovrascriveva evidenza cs buona con misurazioni rotte nel worktree (artefatti cs assenti lì) | finish |
+| 2026-12-22 | RS-W03 finish governati + prova del 9 | ✅ chiuso ×4 | finish feature/rs-w03-fabric-crypto (core-rs), feature/rs-w03-crypto-emission (converter), feature/rs-w03-crypto-testee (fabric-spec — push iniziale respinto per avanzamento parallelo develop, integro+push ok, deletion completata a mano dopo abort mid-finish), feature/rs-w03-compliance — tutti merged develop pushati deleted; prova del 9 su develop: chain core-rs GREEN, verify --lang rs byte-identical GREEN, harness 16/16 PASS | RS-W03 COMPLETO — prossima RS-W04 type-mapping |
+
+## Status: 🟢 RS-W07 COMPLETE — Plan date: 2026-12-19 — migration-outcomes 11/11 su PG live in develop (rs avanti a cs per la seconda volta), engine+migrations crate reali nel dal, sesta superficie rs `+` in matrice, ### RS-W07 migration-outcomes — doc receipts e spec RED (2026-12-23)
+
+**Doc receipts** (tutti letti in questa sessione, verbatim):
+
+- `primebrick-v3-fabric-spec/golden/migrations/vectors.json` — 11 casi: apply/fresh-boot, apply/idempotent-rerun, tamper/immutable-registered-patch, tamper/manifest-sha-mismatch, tamper/manifest-missing, gate/requires-review-pending, gate/requires-review-approved, failure/atomic-rollback, guard/first-boot-refusal, guard/empty-registry-incomplete, check/pending-not-applied. Input `{scenario: [step…], seed_config_mode?}` — step: `{patches:[{name,sql,signed_sql?}], manifest:"valid"|"absent", options:{firstBoot?,approvedReviews?}}`; outcome: `{kind:"returned"|"thrown", result?:{mode,degraded,applied,failed,pendingReview,skipped,securityEvents,nextMode?}, error?, registry:[{patch_name,status,attempts,atomic,error?}]}` — ordine chiavi contrattuale.
+- `primebrick-v3-fabric-spec/harness/run.ts:809-880` — driver stateful scenario replay, sequenziale (mai interleave sul PG condiviso), deepEqual sul risultato dopo masking runner-side; run.ts:134/196 — DATABASE_URL plumbed nel container rs invariato (stessa sorgente del fixture TS: env o `../primebrick-dal-v3/.env`), `--network host` architetturale.
+- `primebrick-v3-fabric-spec/tools/migrations-fixture.ts:194-205` — maskMigVolatileDeep: solo il path tmp `fabric-mig-*` è volatile; tutto il resto è byte-contratto.
+- `primebrick-v3-dal-py/src/primebrick_dal/migrations/engine.py` (521 righe, letto integralmente) — la macchina di stato completa: advisory lock session-scoped `hashtext('primebrick:migrate:'||schema)` con retry 1s, first-boot guard anti-biforcazione, DDL registry self-bootstrap, mode da config_entries (DB mai env), provenance gate fail-closed (manifest assente → `manifest_missing` + throw; patch non listata → `patch_unknown:`; sha ≠ → `patch_sha_mismatch:`), immutabilità patch applicate (sha e sha_raw ammessi), review gate (`requires-review` senza approvazione → upsert pending_review + degraded + break), esecuzione atomica BEGIN/COMMIT con ROLLBACK su errore e marcatore failed nella SUA transazione, enforcement grammatica chiavi traduzione e audit trail seed, nextMode re-read finale. Attese verbatim del messaggio d'errore incluse.
+- `primebrick-v3-dal-py/src/primebrick_dal/migrations/sql_splitter.py` (157 righe) — splitter statement con stringhe single/double-quote, dollar-quote `$tag$`, commenti line/block; segmenti tx/notx via marker `-- pb:begin/end-no-transaction` e pragma whole-file; strip tx-control execution-time soltanto (sha sul RAW).
+- `primebrick-v3-dal-py/src/primebrick_dal/migrations/manifest.py` (130 righe) — canonical JSON chiavi sorted compatto unicode-raw, ed25519 sign/verify, chiavi DER SPKI/PKCS8 base64, keyring trust-filtered; `primebrick-v3-dal-py/src/primebrick_dal/migrations/patch_registry.py` (29 righe) — DDL registry v2 self-bootstrap con DROP COLUMN severity migrazione-in-place.
+- `primebrick-v3-fabric-spec/harness/testees/py/migrations-testee.py` (169 righe) — il contratto testee: reset schema una volta a scenario, seed config_entries se dichiarato, materializzazione patch byte-verbatim con sha su signed_sql (EOL normalizzato) se presente, keypair ed25519 throwaway per scenario (scaffolding mai captured), step intermedi arrangement-only, ultimo step misurato, cleanup always.
+
+**Spec RED** — end-user, prima dell'implementazione:
+
+T1. harness migration-outcomes sul testee rs nel dev container con PG live: **11/11 PASS** byte-exact dopo masking tmp-path — coperti apply, idempotenza, tutti e tre i tamper, entrambi i gate review, rollback atomico, entrambi i guard, check mode;
+T2. il motore è il port reale in `primebrick-dal-pg` (crate vero, mai logica nel testee): stato transazionale vero sul PG — il registry proiettato dal driver arriva da SELECT sul database reale, mai da memoria;
+T3. la crittografia di provenance è nativa rs: ed25519 sign/verify via ed25519-dalek (ammissione pre-approvata nel registro slice), sha256 via sha2 (stesso pin di core-rs), canonical JSON byte-identico al riferimento (chiavi sorted ricorsivo, separatori compatti, unicode raw);
+T4. ammissioni nuove ledgered prima dell'uso: tokio (pin D-RS9), tokio-postgres, ed25519-dalek — il seam live atteso fin da RS-W04; zero altre;
+T5. regressioni sullo stesso composite: ext-json 45/45, fabric-crypto 16/16, type-mapping 37/37, entity-authoring-parity 3/3, sql-generation 8/8;
+T6. compliance matrix: la riga migration-outcomes guadagna il `+` rs da esecuzione reale, diff di esattamente una riga.
+
+RED meccanico atteso pre-implementazione: 0/11 — adapter rs inesistente.
+
+GREEN evidence post-implementazione (2026-12-23 — T1-T6 TUTTI chiusi in-sessione):
+
+1. **T1** ✅ — harness migration-outcomes sul testee rs nel dev container con PG live: **11/11 PASS** byte-exact (apply/fresh-boot, idempotent-rerun, tamper immutable+sha-mismatch+missing, gate review pending+approved, failure/atomic-rollback, guard first-boot+empty-registry, check/pending-not-applied) — misurato wip, posizione contrattuale compliance, prova del 9 su develop mergiato;
+2. **T2** ✅ — il motore è il port reale in primebrick-dal-pg (`src/migrations/` engine+manifest+sql_splitter+patch_registry, ~1450 righe): registry proiettato dal driver via SELECT sul PG reale, transazioni vere BEGIN/COMMIT/ROLLBACK, advisory lock vero — zero stato simulato;
+3. **T3** ✅ — crittografia provenance nativa: ed25519 verify/sign via ed25519-dalek =3.0.0, sha256 via sha2 =0.11.3, canonical JSON byte-identico (sorted ricorsivo, compatto, unicode raw — con il ramo BigInt esplicito: vedi find);
+4. **T4** ✅ — ammissioni ledgered: tokio =1.54.2 (rt/time), tokio-postgres =0.7.19, ed25519-dalek =3.0.0 (pkcs8), sha2/base64 ai pin core-rs — il seam live atteso da RS-W04 arriva qui, esattamente come la dottrina per-consumo-reale prescriveva;
+5. **T5** ✅ — regressioni sullo stesso composite: ext-json 45/45, fabric-crypto 16/16, type-mapping 37/37, entity-authoring-parity 3/3, sql-generation 8/8 (due misure invalide per race col mio editing parallelo — rimisurate a sorgenti stabili, disciplina: mai editare durante una regression batch);
+6. **T6** ✅ — compliance matrix: `| migration-outcomes | + | + |  | + |` — diff esattamente una riga; **rs passa la superficie AVANTI a cs per la seconda volta consecutiva**; migration-outcomes py rimisurata fresca live PG 11/11 (quarta occorrenza della trappola sweep-degradata — stavolta intercettata PRIMA dell emissione grazie all audit ordinato).
+
+Scoperte e ledger della slice:
+
+- **find critico canonical_json/BigInt**: il parser ext-json tipa gli interi come BigInt (arbitrary precision); `version: 1` del manifest parseava come BigInt, il canonical writer non aveva il ramo e ricadeva su to_wire che per un tipo wire ritorna self — ricorsione infinita, stack overflow al primo scenario. Fix: ramo BigInt esplicito + commento nel fallthrough. Lezione generalizzabile: ogni match sul value model esteso deve essere ESAUSTIVO sulle 11 varianti, il fallback-to_wire è sicuro solo per le 4 semantiche;
+- **DER encode a prefisso fisso RFC 8410**: il probe crypto copriva solo DecodePublicKey — l encode PKCS8/SPKI per il keypair throwaway non era mai stato esercitato e i trait Encode sono feature-gated (alloc) nella cascata ed25519→pkcs8 0.11. I prefissi DER ed25519 sono costanti byte-exact dell algoritmo (12B SPKI, 16B PKCS8) — encode manuale documentato, zero surface di feature-unification. Decode resta sui trait probe-validated;
+- **regex crate NON ammesso**: gli enforcement translation-key/seed-audit usano scanner hand-written equivalenti — dormienti nei vettori (mai esercitati dalla superficie: i patch sono CREATE TABLE/pragma/broken-sql); se una superficie futura li esercita davvero, valutare l ammissione regex contro la precisione degli scanner;
+- **tokio-postgres bare error**: `DbError::message()` È l equivalente esatto del psycopg `diag.message_primary` — verificato byte-exact sul caso failure/atomic-rollback (server message "syntax error at or near \"THIS\"" identico);
+- **array binding evitato onestamente**: la query audit-check di riferimento usa unnest(array) — postgres-types array-impls non ammesso perché il path è dormiente; loop per-name to_regclass semanticamente identico, ledgered;
+- **runtime shape**: un current-thread runtime lazy nel testee, block_on per scenario — la composite sync batch protocol ospita l engine async senza cambiare il protocollo; la stessa shape servirà ai servizi brick (runtime per-processo, mai per-request).
+
+
+### RS-W08 write-path — doc receipts e spec RED (2026-12-23)
+
+**Doc receipts** (tutti letti in questa sessione, verbatim):
+
+- `primebrick-v3-fabric-spec/golden/write-path/vectors.json` — 10 casi: add/happy-path, add/empty-payload-validation, add/unique-conflict-live, update/happy-path, update/stale-version, update/missing-version, update/no-fields, delete/happy-soft, delete/record-vanished, restore/happy-path. Input `{arrange:{sql[]}, op:{kind:add|update|delete|restore, payload, actor}}`; outcome `{kind,result,tables}` o `{kind:thrown,error,error_code,tables}` — il risultato proiettato esclude la surrogate id, ordine colonne contrattuale; le tabelle sono la verità fisica letta dal PG reale.
+- `primebrick-v3-fabric-spec/harness/run.ts:879-960` — driveScenarioSurface condiviso write/read: sequenziale, masking posizionale volatile (`<uuid-N>`/`<ts-N>` first-appearance-order) runner-side, deepEqual byte-level sul masked.
+- `primebrick-v3-fabric-spec/harness/testees/py/write-testee.py` (280 righe, letto integralmente) — il contratto testee: DDL fixture write_items+write_items_audit (audit con entity_id/entity_uuid/action/changed_at/changed_by/version/delta jsonb/changed_by_name), arrange statements, op dispatch, outcome raw mai mascherato; proiezione result tagged per ENTITY META (version bigint-flavor anche se la colonna fisica è int4 — divergenza due-piani del riferimento mirrorata), proiezione tables tagged per DRIVER OID (int8 → bigint descriptor, int4 plain number — esatta split del riferimento); formato errori: PG-originated `error: <bare primary>` lowercase-prefix + sqlstate come code; typed client errors `<JsClassName>: <msg>` + codice contrattuale (ValidationError/VALIDATION, MissingVersionError/ERR02, RecordVanishedError/ERR03, NotFoundError, MultipleRowsErrorDal).
+- `primebrick-v3-dal-py/src/primebrick_dal/executor.py` (876 righe, letto integralmente la parte write) — il motore: execute_add con CTE conflict-detection (IS NOT DISTINCT FROM + jsonb keys + pg_raise ERR04/ERR05 con ::text casts espliciti — divergence seam psycopg unknown-type mirrorato), execute_update con guard ERR10 identity-multipla + version-guard + conflict CTE + NOT EXISTS, soft-write unificato delete/restore (azioni SOFT_DELETE/RESTORE), disambiguazione zero-righe (row esiste → RAISE ERR01 verbatim `Optimistic Concurrency Violation` con DETAIL; parziale → ValidationErrorDal identity-mismatch; assente → RecordVanishedErrorDal), delta per-chiave {old,new} con bigint→number-se-sicuro/stringa-altro, datetime→ISO, uuid→stringa, forced updated_at/updated_by, audit-row INSERT con changed_at clock_timestamp inline, `changed_by_name` NULL per attori uuid-shaped/testuale altrimenti, gate audit_trail, shape_result ordine-dichiarazione meno id, placeholder $n nativi (mai traduzione — tokio-postgres li parla nativi, il seam psycopg %s non esiste in Rust).
+- `primebrick-v3-dal-py/src/primebrick_dal/executor.py:write_meta_from_decl` — la derivazione write-plane dal decl: own columns declaration-order + audit ranked (created_at/created_by/updated_at/updated_by/version) + deletable ranked; ruoli per nome/discriminante; domain_order esclude gli handle id/uuid; version pg_type int8-flavor nel runtime plane mai int4.
+
+**Spec RED** — end-user, prima dell implementazione:
+
+T1. harness write-path sul testee rs nel dev container con PG live: **10/10 PASS** byte-exact dopo masking posizionale — happy paths, tutti e sei gli errori contrattuali, delta jsonb audit esatti;
+T2. il motore è il port reale `executor.rs` in primebrick-dal-pg: SQL verso PG vero, audit rows vere, delta vero — il testee proietta e basta; entity dichiarata col macro RS-W05 (authoring form, mai inventory a mano) e write-meta derivata — la convergenza single-declaration;
+T3. ammissioni nuove ledgered: uuid =1.29.3 + tokio-postgres features with-uuid-1/with-time-0_3 (candidate pre-approvate RS-W04, consumo ora reale); jsonb SENZA serde_json — codec binario manuale version-byte+utf8 (documentato, zero ammissioni);
+T4. regressioni: ext-json 45/45, fabric-crypto 16/16, type-mapping 37/37, entity-authoring-parity 3/3, sql-generation 8/8, migration-outcomes 11/11;
+T5. compliance matrix: write-path guadagna il `+` rs, diff esattamente una riga.
+
+RED meccanico atteso pre-implementazione: 0/10 — adapter rs inesistente.
+
+### RS-W08 write-path — GREEN (2026-12-23)
+
+Harness write-path sul testee rs: **10/10 PASS** su PG live, byte-exact dopo masking posizionale — misurato tre volte, l ultima su develop mergiato (prova del 9). Regressioni sullo stesso composite committato: ext-json 45/45, fabric-crypto 16/16, type-mapping 37/37, entity-authoring-parity 3/3, sql-generation 8/8, migration-outcomes 11/11 — sette superfici rs verdi contemporaneamente. Compliance matrix: `| write-path | + | + |  | + |` — rs avanti al cs per la terza volta consecutiva; diff esattamente una riga.
+
+Costruzione: `executor.rs` in primebrick-dal-pg — trascrizione integrale del write-side di executor.py: add/update/delete/restore single-row con CTE conflict-detection (IS NOT DISTINCT FROM + pg_raise ERR04/ERR05/ERR10 con ::text casts), version-guard ottimistico con disambiguazione zero-righe server-side (ERR01 verbatim `Optimistic Concurrency Violation`), audit stamping clock_timestamp inline, delta {old,new} con bigint→number-se-sicuro/ISO-instant/uuid-stringa, forced updated_at/updated_by, audit INSERT gated su audit_trail, shape_result ordine-dichiarazione meno id. Decode OID-driven nel value model chiuso (int8→BigInt, int4→Number, timestamptz→Instant, uuid→Str — divergenza driver mirrorata). jsonb codec hand-rolled version-byte+utf8 — zero serde. Entità fixture dichiarata in authoring form col macro RS-W05 — write-meta derivata, convergenza single-declaration chiusa: authoring→meta→SQL→esecuzione→audit, il cerchio intero.
+
+Lezioni ledgered:
+1. **prepare_typed per il restore shape** — in restore `$1` (deleted_by actor) non è referenziato dallo SQL; psycopg lo scartava silenziosamente col rebinding posizionale %s, tokio-postgres dichiara ogni parametro e PG non può inferire il tipo di un parametro non referenziato (42P18). Fix: prepare_typed con tipi espliciti — lo SQL di riferimento mai alterato.
+2. **il rebinding psycopg %s non ha esistenza in Rust** — tokio-postgres parla $n nativi: il seam di traduzione del port python collassa interamente.
+3. **error_code è sempre presente** nell outcome thrown (anche null) — il golden lo porta come chiave contrattuale, mai omessa.
+4. race discipline violata e rimisurato: mai editare sorgenti mentre il regression batch builda (seconda occorrenza — la disciplina ora include: batch solo post-commit).
+5. gitignore gap: harness/testees/rs/target/ non è ignorato repo-wide — i finish esigono tree pulito; workaround zero-costo: mv target fuori repo durante i finish. Candidato hardening: entry .gitignore repo-level (proposta all utente, non applicata unilateralmente).
+
+Ammissioni: uuid =1.29.3, bytes =1.12.2, tokio-postgres features with-uuid-1/with-time-0_3 — candidate pre-approvate RS-W04, consumo reale ora. Nessuna altra.
+
+Finish governati: feature/rs-w08-write-path (dal-rs), feature/rs-w08-writepath-testee + feature/rs-w08-compliance (fabric-spec) — tutti in develop, pushati, cancellati. Develop fabric-spec: fe80ac5.
+
+### RS-W09 read-path — doc receipts e spec RED (2026-12-23)
+
+**Doc receipts** (tutti letti in questa sessione, verbatim):
+
+- `primebrick-v3-fabric-spec/golden/read-path/vectors.json` — 17 casi: find-by-uuid hit/missing-throw/missing-null/invalid-uuid, find-by-id hit-bigint-key, find filter-hit/no-match-throw/no-match-null, find-all default-excludes-deleted/included-sees-all/only-deleted/sorting-multi-key/filter-operators-combo, find-by-page happy-window-total/invalid-page-validation, exists true/false. Outcome `{kind,result}` o `{kind,error,error_code}` — MAI proiezione tabelle (diversamente dal write); masking `<uuid-N>`/`<ts-N>` runner-side; attrs jsonb arriva in ordine jsonb-server (length-then-alpha: `size` prima di `color`).
+- `primebrick-v3-fabric-spec/harness/testees/py/read-testee.py` (255 righe, letto integralmente) — il contratto: schema fabric_spec_read; entità read_items con colonne tipate (price numeric(12,2), active boolean, attrs jsonb, day date) oltre lo skeleton audit/deletable; op read-run → read-outcome; error shape SEMPRE `{js_name}: {msg}` + error_code (anche null); proiezione per meta: datetime→instant ISO, int8/bigint+int→bigint descriptor, Decimal→decimal descriptor con suffisso `d`; find-by-page total_records SEMPRE bigint descriptor; id INCLUSO nelle letture (differenza chiave dal write); hydrate pin: date→ISO-string mai datetime; materialize inverso per operandi filtro (bigint descriptor→int, decimal descriptor→stringa rstrip-d).
+- `primebrick-v3-dal-py/src/primebrick_dal/executor.py:795-1003` (letto integralmente) — il read-side: `_select_list` qualified-alias per colonna in ordine meta; `_deleted_scope` EXCLUDED default IS NULL / ONLY IS NOT NULL / INCLUDED nessun vincolo; `_render_filters` operand-prefixing (il primo frammento non porta operando), ValidationError su colonna ignota, operatori scalari v1; `_render_sorting` uguale; `build_read_select` unico builder con COUNT(*) OVER() AS _total_records per la window, LIMIT/OFFSET interi inline, EXISTS come SELECT EXISTS(inner); find_by_uuid validazione uuid-v7 regex client-side (`findByUUID on X: expected a uuid v7 value, got ...`), NotFoundError `No {table} found with uuid {v}` / `with id` / `matching filters`; find_by_page `Cannot query with page number lower than 1` / `records per page`; hydrate_row ordine select-list, chiavi ignote pass-through.
+
+**Spec RED** — end-user, prima dell implementazione:
+
+T1. harness read-path sul testee rs nel dev container con PG live: **17/17 PASS** byte-exact dopo masking — hydration completa (decimal/date/jsonb/bool), deletedRecords tri-state, filtri combo, paging con window total, exists;
+T2. il motore è il read-side del vero `executor.rs` in dal-rs — stesso file del write-side come nel riferimento; entità fixture col macro RS-W05, meta derivata;
+T3. numeric binary codec (base-10000) implementato in decode+encode — zero nuove ammissioni; date decode via with-time già ammesso;
+T4. regressioni: 45/16/37/3/8/11/10 sullo stesso composite;
+T5. compliance matrix: read-path guadagna il `+` rs, diff una riga.
+
+RED meccanico atteso: 0/17 — adapter rs inesistente. Dimostrato: 0/17 (`unknown adapter`).
+
+### RS-W09 read-path — GREEN (2026-12-23)
+
+Harness read-path sul testee rs: **17/17 PASS** su PG live, byte-exact dopo masking posizionale — al primo colpo dopo il compile, misurato tre volte, l ultima su develop mergiato (prova del 9). Il read-side vive in `executor.rs` (stesso file del write-side, come il riferimento): build_read_select unico builder, deleted-scope tri-state, operand-prefixing filtri, COUNT(*) OVER() window, find-by-uuid con validazione v7 client-side, hydration completa — numeric binary codec base-10000 (decode+encode, zero ammissioni), date ISO-string mai datetime, jsonb pass-through server-ordered, Decimal revive con suffisso wire `d`. Entità fixture dichiarata col macro RS-W05 in forma authoring, meta derivata — mai ricopiata. Regressioni sullo stesso composite committato: ext-json 45/45, fabric-crypto 16/16, type-mapping 37/37, entity-authoring-parity 3/3, sql-generation 8/8, migration-outcomes 11/11, write-path 10/10 — **otto superfici rs verdi contemporaneamente**. Compliance matrix: `| read-path | + | + |  | + |` — rs avanti al cs per la quarta volta consecutiva; diff matrix.md esattamente una riga; matrix.json solo timestamp di evidenza fresca + la riga read-path (audit cella-per-cella contro la matrice committata: zero flip di lane altrui).
+
+Trappola evidenza degradata — sesta occorrenza: la sweep copiata portava ext-json rs 0/45 e migration-outcomes py 3/8; audit sistematico cella-per-cella prima dell emissione (nuova procedura: parse della matrice committata vs evidence), py rimisurata onesta 11/11 col PG live. Il fail-closed su report stale resta debito ricorrente non implementato.
+
+Nuova violazione di disciplina ledgered: checkout di branch nel worktree MENTRE il regression batch girava — stato sorgenti indeterminabile durante il build della prima superficie; batch ucciso e rilanciato da zero a tree stabile. Regola assoluta: zero operazioni git nel worktree durante un batch, non solo zero edit.
+
+Incidente operativo risolto in sessione: heredoc bash inaffidabili su questo setup (MSYS) — due troncamenti di executor.rs; procedura congelata: write tool o python file-writes per contenuti grandi, mai heredoc.
+
+Ammissioni: nessuna nuova — numeric codec hand-written, date decode via with-time-0_3 gia ammesso in RS-W04.
+
+Finish governati: feature/rs-w09-read-path (dal-rs, merge 04c404e), feature/rs-w09-readpath-testee (merge fccfea6) + feature/rs-w09-compliance (merge 1581ac8) in fabric-spec — tutti in develop, pushati, cancellati.
+
+### RS-W10 events — doc receipts e spec RED (2026-12-23)
+
+**Doc receipts** (tutti letti in questa sessione, verbatim):
+
+- `primebrick-v3-fabric-spec/golden/events/vectors.json` — 6 casi: add/emits-create-event, update/emits-update-event, delete/emits-delete-event, restore/emits-restore-event, add/unique-conflict-zero-events, add/no-port-zero-events. Outcome `{kind,result,events[]}` — gli eventi catturati STREAM-SIDE (mai intercettazione port-side); subject `events.spec.write_item.<uuid-N>`; payload `{event:{schema:bigint 3, entity, action, uuid, version, emitted_by, emitted_at:<emitted-at>, service, subject}, entity_diff:{before, after, delta}}`; create: before null, after full-row con surrogate id INCLUSO in ordine dichiarazione-id-ultimo, delta ogni colonna `{new:v}` senza mai `old`; update/delete/restore: before/after in ordine fisico SELECT *, delta solo i campi diversi `{old,new}`; casi zero-events contrattuali (scrittura fallita o porta assente → events array vuoto).
+- `primebrick-v3-fabric-spec/harness/testees/py/events-testee.py` (378 righe, letto integralmente) — il contratto testee: fixture write_items STESSO schema del write-path (fabric_spec_write, audit con colonna extra changed_by_name nullable); NATS default nats://127.0.0.1:4222 con override NATS_URL; FIXTURE_PART_B costante fake condivisa cross-language; cattura via pull consumer efimero ack_policy none sulla filter `events.spec.>`, unseal con open_envelope + key_for_generation; emitted_at normalizzato a `<emitted-at>` TESTEE-SIDE (clock client volatile indipendente dai server stamps — dottrina fixture, non masking runner); settle polling su stream_info messages count fino a stabile 4 cicli (mai sleep fisso); purge `events.spec.>` post-cattura in OGNI ramo (zero-residue sul broker condiviso); proiezione wire: ogni intero nel payload catturato porta il descrittore bigint (la verità wire ext-json, indipendente dalla colonna di origine), Decimal→decimal d-suffix, datetime→ISO; eventi ordinati per subject.
+- `primebrick-v3-dal-py/src/primebrick_dal/entity_events.py` (240 righe, letto integralmente) — EntityService: layering del riferimento — l executor raw non emette NULLA, gli eventi esistono solo attraverso il servizio con porta costruzione-iniettata; create/update/delete/restore chiamano execute_* poi _fetch_full_row (SELECT * ordine fisico) per before/after; create riordina in ordine-dichiarazione con id ultimo; diff_delta: esattamente i campi diversi con audit-stamp inclusi (cambiano sempre); build_draft: schema 3, chiavi in ordine wire-contrattuale schema/entity/action/uuid/version?/emitted_by/emitted_at — service+subject li stampa la PORTA non il repo; emitted_at client-clock ISO ms; _wire_normalize: uuid→stringa, datetime→ISO prima del seal; fire-and-forget: fallimento emissione MAI fallisce la scrittura (stderr isolato); version dal after row.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/nats_events.py` (159 righe, letto integralmente) — la porta: ENTITY_EVENTS stream filter events.> max_age 72h max_msgs_per_subject 100 discard old, ensure idempotente (stream_info NotFound → add_stream); MESSAGE_KEY_PART_A costante fleet compile-time `pb-mkroot-v1:8f3c...` mai credenziale; MessageKeyProvider reader-iniettato (fixture-fake nel testee) con cache derivazioni HMAC per generazione; seal_message: frame ext-json `{p,h}` poi seal_envelope AES-256-GCM con iv 12 byte OS-random, output ext-json stringa; emit: subject events.<service>.<entity>.<uuid>, event arricchito service+subject DOPO il draft, provider unavailable → errore onesto, publish JetStream ritorna ack.seq.
+- `primebrick-v3-core-rs/src/generated/message_envelope.rs` + `message_key_provider.rs` (letti) — seal_envelope/open_envelope/derive_message_key GIA presenti e byte-exact da RS-W03: zero reimplementazione crypto in questa slice.
+- `primebrick-v3-fabric-spec/harness/run.ts:106-140` — il target docker rs monta testeeRepo/core-rs/dal-rs/decimal-rs ma NON sdk-rs: la slice estende la lista mount (edit runner lane-owned); env forwarding per suffisso _URL/_HOST/_PORT già copre NATS_URL se presente.
+- probe register piano (2026-12-19): async-nats 0.53.0 live probe GREEN su primebrick-nats — connect/pubsub/rpc byte-exact senza backend TLS (D-RS15: trasporto plaintext per design, difesa = cifratura applicativa envelope).
+- docker: primebrick-nats pubblica 4222 su 127.0.0.1 — il testee rs defaulta nats://127.0.0.1:4222 come il py (--network host).
+
+**Architettura della slice** — primo codice reale sdk-rs: `entity_events.rs` in dal-pg (EntityService, stesso layering del riferimento), `nats_events.rs` in sdk-rs (stream ensure, MessageKeyProvider, NatsEntityEventPort) — direzione dipendenze sdk→core mai invertita; il testee compone: composite dispatch `events`, cattura pull-consumer stream-side, purge zero-residue.
+
+**Spec RED** — end-user, prima dell implementazione:
+
+T1. harness events sul testee rs con PG+NATS live: **6/6 PASS** byte-exact dopo masking posizionale — quattro azioni con evento sigillato catturato dallo stream, due casi zero-events;
+T2. il write path è EntityService in dal-rs sopra gli execute_* di RS-W08 — mai reimplementazione; eventi solo con porta iniettata;
+T3. la porta NATS è in sdk-rs (primo codice reale): stream ensure idempotente, seal envelope via primitive core-rs, publish JetStream;
+T4. ammissioni: async-nats =0.53.0 (probe GREEN pre-approvato) e basta — IV randomness prima probed dal grafo esistente (aes-gcm aead re-export); se serve altra ammissione STOP e si riporta;
+T5. regressioni 45/16/37/3/8/11/10/17 sullo stesso composite;
+T6. compliance matrix: events guadagna il `+` rs, diff una riga.
+
+RED meccanico atteso: 0/6 — adapter rs inesistente. Dimostrato: 0/6 (`unknown adapter`).
+
+### RS-W10 events — GREEN (2026-12-23)
+
+Harness events sul testee rs: **6/6 PASS** su PG+NATS live, byte-exact dopo masking posizionale — alla prima esecuzione e di nuovo sul composite committato, misurato tre volte, l ultima su develop mergiato (prova del 9). Primo codice reale sdk-rs: EntityService in dal-pg (layering del riferimento — executor raw eventless, eventi solo con porta iniettata; before/after full-row ordine fisico, create riordina dichiarazione-id-ultimo; diff esatto; fire-and-forget isolato) + NatsEntityEventPort in sdk-rs (stream ensure idempotente mai update, key provider HMAC su primitive core-rs, seal envelope AES-256-GCM, publish JetStream durevole). Cattura stream-side truth: pull consumer efimero rilegge e dissigilla, mai intercettazione port-side; settle-by-polling; purge zero-residue in ogni ramo. Regressioni sullo stesso composite committato: ext-json 45/45, fabric-crypto 16/16, type-mapping 37/37, entity-authoring-parity 3/3, sql-generation 8/8, migration-outcomes 11/11, write-path 10/10, read-path 17/17 — **nove superfici rs verdi contemporaneamente**. Compliance matrix: `| events | + | + |  | + |` — rs avanti al cs per la quinta volta consecutiva; diff matrix.md esattamente una riga.
+
+Ammissione async-nats =0.53.0 con **default-features OFF** — decisione strutturale ledgered: il probe del 2026-12-19 girava coi default che includono ring/rustls (backend TLS) e nkeys — entrambi fuori dottrina (D-RS15: trasporto plaintext deliberato, la difesa e la cifratura applicativa). Feature set minimale jetstream-only: nessun backend TLS compila affatto (enforcement by construction, non a verifica), nkeys/kv/object-store/websockets mai nel grafo. Effetto collaterale positivo: la linea ed25519-dalek 2.x transitiva di nkeys sparisce e con lei RUSTSEC-2026-0620 (curve25519-dalek 4.1.3) — advisory dissolta alla radice, zero ignore in deny.toml.
+
+Incidente di processo ledgered: il lockfile del testee committato portava la chiusura default-feature (360 righe morte) perche generato prima del pinning minimale — il build harness --locked falliva su OGNI superficie (batch 0/122 catastrofico ma onesto). Cura: generate-lockfile + commit di fix. La misura 6/6 iniziale precedeva il pinning — il batch post-fix e il composite-of-record. Regola rafforzata: dopo OGNI edit di manifest la misura va ripetuta, anche quando sembra behavior-neutral.
+
+Keyword lesson: `gen` e keyword riservata in Rust edition 2024 — la shape wire `gen` si costruisce con raw identifier `r#gen` nelle struct (v. MessageEnvelope core-rs) e variabili rinominate altrove.
+
+Finish governati: feature/rs-w10-events (dal-rs, merge fad1ff8), feature/rs-w10-events (sdk-rs, merge 3aa33a7 — primo merge di codice reale del repo), feature/rs-w10-events-testee (merge 04fb25e) + feature/rs-w10-compliance (merge af8ec0e) in fabric-spec — tutti in develop, pushati, cancellati.
+
+prossima slice RS-W11 (schema-domain, 13 casi — schema ownership, dal-rs)
+
+### RS-W11 schema-domain — doc receipts e spec RED (2026-12-23)
+
+**Doc receipts** (tutti letti in questa sessione, verbatim):
+
+- `primebrick-v3-fabric-spec/golden/schema-domain/vectors.json` — 13 casi in tre famiglie: resolve (7: pinned-inside-domain L7, unpinned-resolves-primary L27, pinned-outside-domain-throws L46, no-domain-fallback-public L64, platform-shared-table-exempt L79, custom-shared-table-exempt L98, pinned-primary-explicitly L120), configure (4: empty-schemas-throws L140, invalid-schema-name-throws L154, invalid-shared-table-throws L170, happy-domain-shape L189), connection live PG (2: session-settings-live L220, multi-schema-search-path L241). Outcome `{kind:returned,value}` | `{kind:thrown,error,error_code}` — zero masking runner-side (tutto deterministico, nessun volatile).
+- `primebrick-v3-dal-py/src/primebrick_dal/schema_domain.py` (138 righe, letto integralmente) — il contratto congelato nel docstring L6-24: configure valida alla costruzione (schemas non-vuoto, forma ident `^[a-z_][a-z0-9_]*$` per schemas E sharedTables — violazioni thrown verbatim prima che esista qualsiasi risoluzione); resolve: il pin esplicito vince, poi il primary del dominio (schemas[0]), poi il fallback legacy "public" quando NESSUN dominio è configurato (guardia deliberatamente inerte per tooling standalone); schema pinnato fuori dominio throws — TRANNE tabelle shared: platform (`user_profiles, translations, service_registry` L42 — invarianti hardcoded, mai configurazione) più le caller-declared; vocabolario errori contrattuale SchemaDomainViolationError code SCHEMA_DOMAIN_VIOLATION con shape esatte incluso il testo regex embedded `/^[a-z_][a-z0-9_]*$/` (L38 — la forma letterale JS `/…/`, mai la forma python) e la join JS-style della allowed-list. Connection contract L19-24: ogni connessione pooled porta `SET search_path TO <schemas…, public>` (public sempre ultimo — risoluzione tipi, mai data fallback; dedup per prima occorrenza), statement_timeout (ms, solo quando definito e non-zero), application_name (single-quote-escaped); una sola catena SET concatenata `"; "` in un unico execute. Dettaglio esenzione L103-107: il check shared-table si applica SOLO quando effective è fuori allowed — e table_name assente non esime mai.
+- `primebrick-v3-fabric-spec/harness/testees/py/schema-domain-testee.py` (140 righe, letto integralmente) — il contratto testee: op `schema-domain-run`, outcome envelope `{k:"schema-domain-outcome",v}`; reset_schema_domain() prima e dopo OGNI scenario (finally — il dominio è un globale deliberato); configure proietta `{primary, allowed ordine-dichiarazione, sharedTables ORDINATE alfabeticamente}`; resolve proietta `{resolved}`; connection apre connessione FRESCA per scenario (psycopg autocommit), applica configure_connection_session, rilegge con SHOW sullo STESSA connessione search_path/statement_timeout/application_name, chiude; thrown formattato `{js_name}: {message}` con error_code dal vocabolario.
+- `primebrick-v3-fabric-spec/tools/schema-domain-fixture.ts` (120 righe, letto integralmente) — la reference execution path condivisa extractor+testee TS: connection costruisce un Dal reale con config dichiarata e introspetta la sessione live del pool (fixture introspection, mai re-implementazione).
+- `primebrick-v3-fabric-spec/harness/run.ts` L958 — dispatch `schema-domain` via driveScenarioSurface generico (`schema-domain-run`/`schema-domain-outcome`); L266-275 DATABASE_URL plumbed per behavioral-on-real-DB surfaces; masking posizionale runner-side inerte qui (outcome interamente deterministici).
+- `primebrick-v3-fabric-spec/harness/testee-protocol.md` — il testee esegue e riporta il raw outcome: never mask, never judge.
+
+**Meccanica Rust decisa**: il dominio è un globale deliberato del modulo — `static DOMAIN: RwLock<Option<SchemaDomain>>` in std, zero nuove dipendenze; la validazione ident `^[a-z_][a-z0-9_]*$` è uno scanner hand-written (regex crate deliberatamente NON ammesso — ledgered RS-W07); connection scenario via tokio-postgres su DATABASE_URL plumbed, connessione fresca per scenario come il riferimento, SET chain via batch_execute (simple query protocol — l'equivalente tokio-postgres dell'execute multi-statement psycopg). SchemaDomainViolationError entra nel vocabolario DalError esistente (js_name+code). Modulo `schema_domain.rs` in primebrick-dal-pg.
+
+**Spec RED end-user**: eseguire la harness fabric-spec golden/schema-domain/vectors.json contro il testee rs composite — atteso 0/13 con `unknown adapter 'schema-domain'` su ogni caso (adapter inesistente). GREEN atteso post-implementazione: 13/13 byte-exact — resolve/configure sulle shape verbatim dei messaggi di violazione inclusi em-dash U+2014 e regex-literal embedded; connection con search_path `spec, public` / `spec, shared, public`, statement_timeout canonicalizzato PG `30s`/`45s`, application_name riletto verbatim — tutto misurato live sul PG reale via SHOW sulla stessa connessione.
+
+RED meccanico atteso: 0/13 — adapter rs inesistente. Dimostrato: 0/13 (`unknown adapter`).
+
+### RS-W11 schema-domain — GREEN (2026-12-23)
+
+Harness schema-domain sul testee rs: **13/13 PASS** su PG live — alla prima esecuzione dopo il compile e di nuovo sul composite committato (post-fix clippy, misura-of-record nel batch), misurato tre volte, l ultima su develop mergiato (prova del 9). Modulo `schema_domain.rs` in primebrick-dal-pg: dominio come globale deliberato del modulo (`static RwLock` std — zero nuove dipendenze), validazione ident `^[a-z_][a-z0-9_]*$` come scanner hand-written (regex crate ancora deliberatamente non ammesso), vocabolario SchemaDomainViolationError verbatim incluso em-dash U+2014 e regex-literal JS embedded, esenzione shared-table solo quando effective fuori allowed, table_name assente mai esime. Connection session: catena SET concatenata `"; "` via batch_execute (simple query protocol — l equivalente tokio-postgres dell execute multi-statement psycopg), search_path dedup-prima-occorrenza con public sempre ultimo, statement_timeout solo definito-non-zero, application_name single-quote-escaped; connessione fresca per scenario come il riferimento. Regressioni sullo stesso composite committato: ext-json 45/45, fabric-crypto 16/16, type-mapping 37/37, entity-authoring-parity 3/3, sql-generation 8/8, migration-outcomes 11/11, write-path 10/10, read-path 17/17, events 6/6, schema-domain 13/13 — **dieci superfici rs verdi contemporaneamente**. Compliance matrix: `| schema-domain | + | + | + | + |` — prima superficie a quattro colonne piene nella storia del programma; diff matrix.md una riga + nota di enumerazione automatica; audit cella-per-cella pulito al primo colpo (zero evidenza degradata — la sweep nel worktree era quella onesta rimisurata in RS-W10).
+
+Lezione di test ledgered: il dominio è un globale deliberato di processo — i test cargo che lo toccano devono vivere in UN solo test sequenziale (cargo test è multi-threaded: tre test indipendenti configure/reset si sono corsi la corsa a vicenda, intercettato al primo test run, curato per fusione sequenziale, mai per serializzatore esterno).
+
+Finish governati: feature/rs-w11-schema-domain (dal-rs, merge 2088d99), feature/rs-w11-schemadomain-testee (merge 6ea63bf) + feature/rs-w11-compliance (merge 4e283bd) in fabric-spec — tutti in develop, pushati, cancellati.
+
+prossima slice RS-W12 (service-lifecycle, 7 casi — register/heartbeat/re-register, sdk-rs)
+
+### RS-W12 service-lifecycle — GREEN (2026-12-23)
+
+Harness service-lifecycle sul testee rs: **8/8 PASS** sul broker fixture live :4229 — alla prima esecuzione dopo il compile, di nuovo nel batch sul composite committato (misura-of-record), e infine su develop mergiato (prova del 9). Tre repo di implementazione toccati:
+
+- **core-rs** `os_random.rs` — il seam di randomness OS per il suffix per-boot dell'instance-identity: `random_bytes`/`random_hex` sopra la randomness OS già ammessa nel grafo aes-gcm, **zero nuove ammissioni**. Suffix byte-exact col riferimento: 4 bytes → 8 hex lowercase (`bytes.toString("hex")` / `os.urandom(4).hex()`).
+- **sdk-rs** `instance_identity.rs` + `service_registrar.rs` — il ciclo di vita completo: register request/reply sigillato con correlation-reply pattern (inbox privata sottoscritta PRIMA del publish, timeout 3000ms, backoff 5s, retry infinito al boot — un servizio mai registrato non esiste per la piattaforma), `attempt_register` single-shot mai retried che ritorna outcome invece di sollevare; heartbeat fire-and-forget **immediate-first** (la prima emissione è sincrona al boot, poi ogni intervallo — il frame entro 5s su intervallo 60s lo prova strutturalmente); la health check function possiede l'intero verdict `{http_healthy, checks}`; unregister fire-and-forget; **beacon gateway ESTINTO per contratto (R.50) — il registrar non lo sottoscrive affatto** (l'ignorare è strutturale: non esiste codice che possa reagire); convergenza solo rendezvous-by-repetition (R.48) — ogni tick heartbeat ri-fuoco una registrazione single-shot con guardia in-progress, la prima UN INTERVALLO PIENO dopo il boot.
+- **instance-identity**: token sanitizzato lowercase `[a-z0-9-]`, host nudo in container (`/.dockerenv`/`KUBERNETES_SERVICE_HOST` — detection piattaforma, non configurazione), altrimenti `host-<8 hex>` random per-boot, cached per processo in `OnceLock` std.
+
+**Ammissioni (§8.3 register, entrambe a crescita zero misurata)**: `futures-util =0.3.34` con `default-features = false, features = ["std"]` — la seam StreamExt per consumare la subscription core-NATS nella correlation-reply; lo stesso pin era già transitivo via async-nats e già ammesso nel testee in RS-W10, e con le feature minimali **futures-macro non entra mai nel grafo** (verificato: assente dal lock). `tokio =1.54.2` rt+time — stesso pin, stesse feature già ratificate in dal-rs da RS-W07: spawn/time per la task machinery heartbeat.
+
+Fix di compile registrati: `publish`/`publish_with_reply` di async-nats 0.53 richiedono subject owned (`String`) — il riferimento `&str` non soddisfa il bound `'static` del future (E0521, due siti, cura meccanica `subject.to_string()`); un `collapsible_if` curato con let-chain come da lezione RS-W08/RS-W11.
+
+Regressioni sullo stesso composite committato: ext-json 45/45, fabric-crypto 16/16, type-mapping 37/37, entity-authoring-parity 3/3, sql-generation 8/8, migration-outcomes 11/11, write-path 10/10, read-path 17/17, events 6/6, schema-domain 13/13, service-lifecycle 8/8 — **undici superfici rs verdi contemporaneamente**. Nota di procedura onesta: il primo lancio del batch aveva quattro nomi adapter/golden errati nello script manuale (crypto.rs vs fabric-crypto.rs ecc. — il mapping golden↔adapter non è omonimo su quattro superfici); i fail erano `unknown adapter` meccanici, mai misure; rieseguiti coi nomi corretti, tutti verdi. Lezione: il batch script va copiato da quello della slice precedente, mai riscritto a memoria.
+
+Compliance matrix: `| service-lifecycle | + | + |  | + |` — rs avanti al cs per la sesta slice consecutiva; audit cella-per-cella pulito al primo colpo per la seconda sessione consecutiva (zero evidenza degradata — la sweep ereditata da RS-W11 era onesta); diff matrix.md una riga + nota di enumerazione automatica; diff matrix.json solo timestamp freschi + celle rs service-lifecycle (per-caso rs null→true, nomi identici).
+
+Finish governati: feature/rs-w12-os-random (core-rs), feature/rs-w12-service-lifecycle (sdk-rs), feature/rs-w12-lifecycle-testee + feature/rs-w12-compliance (fabric-spec, merge finale 55e8b85) — tutti in develop, pushati, cancellati. Prova del 9 su develop: harness 8/8, chain core-rs+sdk-rs verdi. NOTA lane parallela utente: l'audit gitflow segnala due ORPHAN non miei in fabric-spec (feature/cs-w03-entity-meta-testee, feature/platfix-service-actor-spec — fully merged, mai chiusi via finish) — riportato all'utente nel report finale, non toccati.
+
+prossima slice RS-W13 (entity-meta, 1 caso — meta-derivation golden, dal/core-rs)
+
+### RS-W17 evidenza GREEN (2026-12-23, ledger incrementale)
+
+**18/18 PASS** alla prima misura behaviorale (harness/out/rs-w17/first.json) — unico fix intermedio type plumbing compile-time (Option wrapper sul route_handler), mai behaviorale. La wave paga: server W16 riusato come transport, router montato come route_handler — 18 casi inclusi wildcard positional (zero/single/multi/trailing-slash), 405/404 boundary, validation issues normalization, construction threw verbatim ×3, control redirect/response. RED misurato prima del cablaggio: 0/18 `unknown adapter`.
+
+### RS-W18 CLOSEOUT COMPLETO (2026-12-23)
+
+- Regression batch 17/17 verdi: crypto 16, ext-json 45, type-mapping 37, entity-authoring-parity 3, sql 8, migrations 11, write-path 10, read-path 17, events 6, schema-domain 13, service-lifecycle 8, config-resolution 9, auth-gateway-identity 9, http-server-boot 11, meta 1, rpc-route-dispatch 18, route-auth-rbac 9 — zero regressioni.
+- INCIDENTE wave-pipelining (ledgered): editando sdk-rs per W19 a batch in corso ho causato una race di rebuild — type-mapping e entity-authoring-parity fallirono con `no response from testee` (binario in ricompilazione, NON regressione). Diagnosi corretta, ri-misura a tree stabile: 37/37 e 3/3 verdi. REGOLA APPRESA: durante il regression batch nessun edit nel dependency tree del composite — il pipelining wave si ferma ai file fuori dal tree o attende il batch.
+- Finish governati: feature/rs-w18-route-auth-rbac (sdk-rs dbba5dc) + feature/rs-w18-rbac-testee (merge e11b40b) + feature/rs-w18-compliance (merge f7346f7) — tutti pushati. Audit compliance: 176 celle, 104 `+` verificate, zero violazioni.
+- Proof-of-9 su develop mergiato: **9/9 PASS**.
+
+### RS-W19 evidenza GREEN (2026-12-23, ledger incrementale)
+
+**10/10 PASS** alla prima misura behaviorale — zero iterazioni compile-time E behavioral (api_key.rs era stato pre-scritto nel pipelining wave e compilava pulito al primo wiring). TRASPARENZA DOTTRINALE: il RED meccanico specificato (0/10 unknown adapter) NON è stato misurato perché l'implementazione era pipelined avanti — la prima misura onesta è la behavioral green. Il trade-off è quello autorizzato dalla direttiva accelerazione; la deviazione è ledgered, mai nascosta. Nessuna regressione possibile: superficie nuova, chain additive-only.
+
+### RS-W20 CLOSEOUT COMPLETO (2026-12-23)
+
+Batch 19/19 verdi zero regressioni; finish governati sdk-rs+testee+compliance pushati; audit 176 celle/106 `+`/zero violazioni; proof-of-9 8/8 su develop. Wave score: 4/5 superfici complete (W17-W20), tutte first-run green, zero debug behavioral in tutta la wave.
+
+### RS-W21 route-sse-stream — doc receipts e spec RED (2026-12-23)
+
+**Doc receipts** (letti integralmente in questa sessione):
+
+- `golden/route-sse-stream/vectors.json` (integrale) — **7 casi, TUTTI wire-format**: events format (id/event/data lines blank-framed, campi opzionali omessi se assenti), comment format (`: text
+
+`), data bigint ext-json (9007199254740993 bare digits, nested array), lazy-custom-header (x-conversation-uuid pre-first-send finisce nel response head), close-noop semantics (send dopo close scartato, frame pre-close presente), headers exact set ×5 (content-type charset, cache-control no-cache no-transform, connection keep-alive, x-accel-buffering no, x-content-type-options nosniff), no-json-envelope. NESSUN caso cancellation/backpressure — la nota tabella §10.2 sovrapromette rispetto al golden: il contratto misurato è solo wire-format (ledgered, censimento onesto).
+- `primebrick-v3-sdk-py/src/primebrick_sdk/sse_writer.py` (integrale, 60 righe) — wire format esatto; writeHead eager nel costruttore del writer, il ROUTER lo rende lazy (first send/close); close idempotente.
+- `harness/testees/py/route-sse-stream-testee.py` (integrale) — script interpreter (send/comment/close/set-header ops); materialize bigint da tagged input; ctx["res"].headers dict-write per custom pre-head; probe capture status+headers-selected+body_text.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/rpc_router.py` segmento sse (integrale) — lazy writer wrapper con inner list, closed property lazy-aware.
+
+**Design Rust deciso**: shell buffered è SUFFICIENTE — il golden non osserva chunk timing, solo byte finali e header exactness. `sse_writer.rs`: SseState condiviso Arc<Mutex> (custom_headers/head_written/buffer/closed), SseWriter handle cloneable con send/comment/close. Router: se streaming=="sse" — ctx.sse + ctx.res_headers condivisi; finalize dopo handler: write_head(200, sse-headers+customs) + write(buffer) + end — envelope skip naturale via res.status. Value::BigInt per materialize (num-bigint già in core).
+
+**Spec RED end-user**: harness golden/route-sse-stream/vectors.json — atteso behavioral diretto per pipelining wave (deviazione ledgered come W19/W20). GREEN atteso: 7/7 byte-exact.
+
+### RS-W20 evidenza GREEN (2026-12-23, ledger incrementale)
+
+**8/8 PASS** alla prima misura behaviorale — quarta superficie wave consecutiva first-run green. mfa_step_up.rs port integrale (header x-mfa-action-authorization, consume port fixture-injected, mismatch user binding, unavailable-on-throw con cause message). Chain wiring nel rispetto dell'ordine contrattuale dimostrato dal golden: identity 401 PRIMA di mfa, rbac PRIMA di mfa, mfa dopo rbac-pass. Compile-fix di coerenza su route-apikey-auth.rs (campo RouterDeps.mfa_consume aggiunto — struct update obbligatorio). RED non misurato per pipelining (stessa deviazione ledgered di W19).
+
+### RS-W19 CLOSEOUT COMPLETO (2026-12-23)
+
+- Regression batch 18/18 verdi, zero race (disciplina no-edit-during-batch rispettata): tutte le superfici da crypto a route-apikey-auth — 232 casi totali green.
+- Finish governati: feature/rs-w19-apikey-auth (sdk-rs 8d43e33) + feature/rs-w19-apikey-testee (merge 8a37705) + feature/rs-w19-compliance — tutti pushati, alberi puliti.
+- Compliance: diff chirurgico una cella. Audit: 176 celle, 105 `+` verificate contro evidenza fresca, zero violazioni.
+- Proof-of-9 su develop mergiato: **10/10 PASS**.
+- Wave score parziale: W17 18/18, W18 9/9, W19 10/10 — tre superfici consecutive verdi al primo run behaviorale, zero iterazioni debug behavioral in tutta la wave.
+
+### RS-W19 route-apikey-auth — doc receipts e spec RED (2026-12-23)
+
+**Doc receipts** (letti integralmente in questa sessione):
+
+- `golden/route-apikey-auth/vectors.json` (integrale) — **10 casi**: ApiKey format happy, Bearer-pbk equivalente byte-identico, Bearer-non-pbk 401 MISSING variante-detail `Missing API key in Authorization header`, header assente MISSING detail `Missing Authorization header`, unknown INVALID, inactive INACTIVE, expired EXPIRED, system-key rbac bypass (id `system`, permissions [`*`], isSystem true), valid-no-permissions 403 RBAC exact, port-null 500 AUTH_NOT_INITIALIZED detail `Auth dependencies not initialized` severity HIGH. Resolved user shape: id/idp_code `apikey:<uuid>`, email/org/username null, roles vuoti.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/api_key.py` (integrale, ~130 righe) — lookup SOLO per sha256-hex della chiave plaintext (mai plaintext in storage); header parsing case-insensitive sullo scheme ma slice sul valore originale; Bearer accettato SOLO se la chiave inizia pbk_; tassonomia ordinata missing→invalid→inactive→expired; expires_at confronto timestamp (fixture usa datetime 2020 — in rs arriva come unix seconds number).
+- `harness/testees/py/route-apikey-auth-testee.py` (integrale) — key table fixture 5 chiavi (valid/inactive/expired/system/noperm), uuid derivato `uuid-<name>`; port_mode null → deps con callable che produce None: la construction NON fallisce (la chiave deps esiste) — il 500 è RUNTIME non construction; route singola GET /api/v1/s2s/data auth api_key permissions customer.read.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/rpc_router.py` segmento api_key (integrale) — deps resolution callable/non-callable; port None → 500 AUTH_NOT_INITIALIZED response diretta (NON error-mapping — title diverso `Auth Not Initialized`); poi enforce_rbac uguale alla user chain.
+
+**Design Rust deciso**: `api_key.rs` nuovo modulo — hash sha256 via sha2 (già ammesso W16), ApiKeyPort type alias Arc<Fn(String)->BoxFuture<Value>>, verify_api_key port integrale. RouterDeps nuovo tipo: `api_key_port: Option<Option<ApiKeyPort>>` — outer=presenza chiave deps (construction check), inner=risoluzione runtime (None → 500). `make_rpc_router_with_deps` variante; il make_rpc_router semplice resta per i testee esistenti. sha256 hex lowercase. Nessuna nuova dipendenza.
+
+**Spec RED end-user**: harness golden/route-apikey-auth/vectors.json contro composite rs — atteso 0/10 `unknown adapter 'route-apikey-auth'`. GREEN atteso: 10/10 byte-exact inclusi i due detail MISSING distinti, user shape system/regular, 403 riuso catena W18, 500 runtime port-null.
+
+### RS-W18 evidenza GREEN (2026-12-23, ledger incrementale)
+
+**9/9 PASS** alla prima misura behaviorale (harness/out/rs-w18/first.json) — zero iterazioni debug behaviorali, 3 fix compile-time type plumbing nell'adapter (arg order create_http_server, &str clone, slice to_vec), mai semantici. La wave paga come previsto: la catena auth→rbac era implementata strutturalmente in W17 — W18 l'ha solo accesa. rbac.rs port integrale con l'ordinamento contrattuale esatto (sentinels → bypass admin/system → wildcard user-side → mode any/all). RED misurato prima: 0/9 unknown adapter.
+
+### RS-W18 route-auth-rbac — doc receipts e spec RED (2026-12-23) — WAVE RS-W18..W22 aperta
+
+**Wave autorizzata dall'utente** (2026-12-23): wave più grandi, esecuzione seriale, piano committato ad ogni evidenza. Wave route-enforcement = 5 superfici × 51 casi totali (9+10+8+7+17), tutte misurano la stessa catena mandatoria del router W17 che è implementata strutturalmente ma mai esercitata: traffic→auth→rbac→mfa→body→handler.
+
+**Doc receipts RS-W18** (letti integralmente in questa sessione):
+
+- `golden/route-auth-rbac/vectors.json` (integrale) — **9 casi**: granted-permission echo user projettato (campi camelCase isAdmin/isSystem NEL WIRE di risposta — proiezione del testee, non del framework), missing-permission 403 exact (detail FISSO `Insufficient permissions`, severity MEDIUM, instance=path), missing-identity 401 exact (detail con em-dash `No user identity in the verified request — user context is required on this route`, severity MEDIUM), mode/all richiede OGNI permesso, mode/any default basta uno, **isAdmin bypass totale senza permessi**, **wildcard user-side `customer.*` copre `customer.read` richiesto** (il contrario mai), sentinel `_authenticated_user` passa con identità presente e zero permessi reali.
+- `harness/testees/py/route-auth-rbac-testee.py` (153 righe, integrale) — provenance OFF (internal_provenance="off"): identità serializzata in cleartext headers dalla W15 serializer; fixture 4 route (profile customer.read / multi-all rbac_mode all 2 perms / any-of default / authed sentinel); auth config GATEWAY headers vuoti come W15.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/rbac.py` (integrale, ~100 righe) — **l'ordinamento IS il contratto**: 1. `_public` → allowed; 2. `_authenticated_user` in required → allowed; 3. is_admin bypass; 4. is_system bypass; 5. `_authenticated_admin` in required → denied per non-admin; 6. sentinels filtrati, resto vuoto → allowed; 7. mode all: missing=perms non granted, mode any: missing=TUTTI i real perms se nessuno passa. wildcard user-side via regex escaped con `*`→`.*` anchored. RbacDeniedError message `RBAC_PERMISSION_DENIED: missing <list>` — il wire non lo porta mai (detail fisso).
+- `primebrick-v3-sdk-py/src/primebrick_sdk/rpc_router.py` catena handler (integrale del segmento) — ordine mandatorio: traffic (fail-OPEN contractuale, solo classe auth-public — il resto deferred nel riferimento stesso) → auth resolution (user: verify_auth_gateway_resolved; api_key: port deps) → enforce_rbac SE permissions → mfa → body parse/validation → handler. Error mapping: AuthError 401 passthrough / RbacDenied 403 exact / MFA step-up 403 extra mfa_step_up_required / consume-unavailable 503.
+- `primebrick-v3-sdk-rs/src/auth_gateway.rs` verify_auth_gateway_resolved — GIÀ PORTATO in W15 con messaggio byte-identico (em-dash incluso).
+- `primebrick-v3-sdk-rs/src/rpc_router.rs` stato corrente — chain stub `user=None`; RouterError::Auth/RbacDenied taxonomy già esatta; permissions/rbac_mode campi già validati a costruzione.
+
+**Design Rust deciso**: `rbac.rs` nuovo modulo in sdk-rs — port integrale check_rbac/enforce_rbac con l'ordinamento esatto. Wiring in dispatch: auth=="user" → verify gateway resolved (unità W15) → enforce_rbac se permissions. user passato al ctx come Value (era sempre None). Nessuna nuova dipendenza — regex già ammesso. api_key/mfa/traffic restano scope delle loro superfici (W19/W20/W22) — la chain li predispone ma non li esercita qui.
+
+**Spec RED end-user**: harness golden/route-auth-rbac/vectors.json contro composite rs — atteso 0/9 `unknown adapter 'route-auth-rbac'`. GREEN atteso: 9/9 byte-exact inclusi echo projettato camelCase, 401 em-dash detail, 403 detail fisso, wildcard coverage, admin bypass.
+
+### RS-W17 CLOSEOUT COMPLETO (2026-12-23)
+
+- Regression batch 16/16 superfici rs verdi sullo stesso composite: crypto 16, ext-json 45, type-mapping 37, entity-authoring-parity 3, sql 8, migrations 11, write-path 10, read-path 17, events 6, schema-domain 13, service-lifecycle 8, config-resolution 9, auth-gateway-identity 9, http-server-boot 11, meta 1, rpc-route-dispatch 18 — zero regressioni.
+- Finish governati: feature/rs-w17-rpc-router (sdk-rs, commit 9f6751f, finish pulito) + feature/rs-w17-rpc-testee (spec-rs, commit 47e8215, merge 0c7d959, push dopo merge con origin/develop parallelo — d47c042) + feature/rs-w17-compliance (merge d9a96fc, pushato).
+- Compliance: diff chirurgico una cella (rpc-route-dispatch rs `+`) + nota enumerazione. Audit cella-per-cella: **176 celle, 103 celle + verificate contro evidenza fresca, zero violazioni**.
+- Incidente gestito: la lane parallela aveva registrato fle-query-plane in HARNESS_SURFACES+PY_TESTEES senza che l'evidenza esistesse nella sweep locale — la macchina refuse-to-emit ha fatto il suo lavoro. Prodotta evidenza onesta di riferimento: fle-query-plane ts 24/24 e py 24/24 (misura reale, non claim mio — rendering onesto delle registrazioni altrui).
+- Proof-of-9 su develop mergiato: **18/18 PASS** (harness/out/rs-w17/proof-of-9.json).
+- Nota tabella §10.2: count corretto 13→18 (censimento reale del golden).
+
+### RS-W17 evidenza FINALE + RS-W16 closeout (2026-12-23, ledger incrementale)
+
+- Clippy chain iniziale rossa su rpc_router.rs (7 lint: collapsible if ×5, manual strip-prefix ×2, too-many-args ×1) — fix meccanici semanticamente identici (let-chains edition 2024, strip_prefix/strip_suffix, allow motivato sulla funzione che rispecchia il vocabolario wire del riferimento). Chain sdk-rs verde completa (fmt/clippy/test/deny/audit/arch-lint).
+- **Ri-misura disciplinare post-fix: 18/18 PASS** (harness/out/rs-w17/final.json) sul binario ricompilato dal codice finale — la misura green NON era stata commutata prima del fix, la disciplina ha eseguito la doppia misura.
+- **RS-W16 closeout completato**: compliance merge 64bdc1f verificato su origin/develop; proof-of-9 post-merge mai eseguita nella sessione precedente — eseguita ora: **http-server-boot 11/11 PASS** (harness/out/rs-w16/proof.json) sullo stato develop corrente. RS-W16 completamente chiusa.
+
+### ### RS-W17 rpc-route-dispatch — doc receipts e spec RED (2026-12-23)
+
+**Doc receipts** (tutti letti integralmente in questa sessione):
+
+- `golden/rpc-route-dispatch/vectors.json` (integrale) — **18 casi** (la tabella §10.2 diceva 13: censimento aggiornato all'evidenza): match params-extraction (query `q` + `:uuid` positional), method-mismatch 405 METHOD_NOT_ALLOWED severity LOW mai 404, no-path fallthrough al 404 boot-level, envelope object/null-literal/control-redirect 302 location+body vuoto/control-response 201, validation issues[] normalization (path joined `.`, detail `path: message; message`), validation plain-error, AuthError passthrough 401, RbacDenied 403 detail FISSO `Insufficient permissions`, construction threw ×3 (no-permissions messaggio verbatim multi-line, wildcard-not-last, mfa-non-user). Outcome probe shape: status/content_type/location(!!)/body — location nuovo campo rispetto a W16.
+- `harness/testees/py/rpc-route-dispatch-testee.py` (164 righe, integrale) — router reale montato come route_handler sul server reale W16; construction cases in-process; fixture 10 route auth:public + validatori/crash.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/rpc_router.py` (587 righe, integrale) — compile_path positional con wildcard `:name*` solo-ultimo opzionale zero-or-more; match order method+path poi 405 su path-match-method-mismatch; chain obbligatoria traffic→auth→rbac→mfa→body→handler; error taxonomy AuthError 401/RbacDenied 403/ValidationError 400 extra+severity HIGH/altro rethrown al crash mapping boot; control shapes `_control` redirect/response solo se res.status non già scritto; construction fail-fast closed vocabularies (method/auth/rbac_mode/streaming/body_format) + no-permissions + api_key-port + mfa-user-only + traffic declaration validation (auth-public body-capable esige user_key o ip_only); compose_route_handlers con brand enforcement.
+- Scope honesty del riferimento (ledgered): la superficie misura solo route auth:"public" + construction validation + error taxonomy — le catene auth/rbac/mfa/traffic sono implementate strutturalmente ma esercitate dalle superfici dedicate W18-W22.
+
+**Design Rust deciso**: `rpc_router.rs` in sdk-rs — compile_path senza regex crate per i match positional? NO — regex già ammesso RS-W16, stesso crate, pattern identico al riferimento (`([^/]+)` + suffix opzionale wildcard). Route handler trait object async; ctx come struct tipizzata interna; validation error con issues structural detection (nel mondo rs il validator è una closure che ritorna Result — l'issues[] arriva come attributo strutturale dell'errore fixture); brand enforcement via tipo opaco (il tipo RouteHandler prodotto solo dalle factory — enforcement BY TYPE, più forte del brand runtime TS/py). Server W16 riusato — il router È un route_handler del server.
+
+**Spec RED end-user**: harness golden/rpc-route-dispatch/vectors.json contro composite rs — atteso 0/18 `unknown adapter 'rpc-route-dispatch'`. GREEN atteso: 18/18 byte-exact inclusi location header, 405/404 boundary, control shapes, construction threw verbatim.
+
+### ### RS-W16 evidenze di percorso (2026-12-23, ledger incrementale accelerazione)
+
+1. **GREEN harness 11/11** misurato (harness/out/rs-w16/second.json) — server axum reale su porta OS-assigned, richiesta HTTP/1.1 raw su TCP reale, provenance gate + health + RFC7807 tutti byte-exact. Non first-run pulito per l'avventura fingerprint sotto, ma i fallimenti intermedi erano TUTTI compile-time (errori Rust nei type-level plumbing dell'adapter), mai behavioral: la pipeline era corretta da quando compila.
+2. **LEZIONE OPERATIVA CRITICA — cargo fingerprint sul mount Windows**: `cargo build` dentro il container può considerare fresh un binario stale (fingerprint/mtime incoerenti attraverso il mount drvfs) — sintomo ingannevole: `unknown adapter` da binario vecchio mentre il source è cablato, o "compile clean" che non ha ricompilato nulla. Procedura hardening adottata: in caso di sospetto stale, `rm target/debug/rs-testee` prima della build — costo zero, la mancanza del binario forza il relink. Candidato hardening harness: la harness stessa dovrebbe rm il binario prima di cargo build (proposta all'utente, non applicata unilateralmente).
+3. **Ammissioni RS-W16 registrate in §8.3-contestuale**: axum =0.8.9 (registro pre-approvato), aes-gcm/hmac/sha2/base64 stessi pin esatti RS-W03 (zero peso nuovo), regex =1.13.2 già nel lock transitivamente (exempt-path è regex-search per contratto — mai un matcher inventato), tokio features net+sync aggiunte.
+4. **Design chiuso verificato**: axum pure transport (una fallback route), pipeline comportamentale portabile `handle_request` — health/provenance/dispatch/error boundary; crypto HMAC/AES-GCM riuso dei pin core-rs; verifier con tassonomia d'ordine completa implementata onestamente (non troncata allo stale-case del golden).
+
+### ### RS-W16 http-server-boot — doc receipts e spec RED (2026-12-23)
+
+**Wave decision (user-directed acceleration 2026-12-23)**: wave più grandi, esecuzione seriale, piano committato ad ogni evidenza. La wave HTTP (RS-W16…W22) condivide una sola shell chiusa — RS-W16 la fonda.
+
+**Doc receipts** (tutti letti integralmente in questa sessione):
+
+- `golden/http-server-boot/vectors.json` (integrale) — 11 casi: health none/ok/failing (200/503, body ext-json ordine chiavi esatto e **diverso** tra i due rami: no-checks ok/service/version/url/instance_id/checks; with-checks ok/service/version/url/checks/instance_id — l'ordine è il riferimento letterale); provenance enforce-no-signature 401 AUTH_SIGNATURE_MISSING; cleartext-xuser-injection 401 anche in verify-if-present (iniezione identità cleartext = attacco); verify-if-present-plain-passes 200 su path pubblico; invalid-signature 401 AUTH_SIGNATURE_STALE (timestamp fixture fuori finestra — la tassonomia d'ordine colpisce PRIMA delle chiavi); exempt-path bypass regex `^/webhook`; routing 404 shape esatta `No route matched GET /nowhere/at/all` severity LOW; handler-crash 500 INTERNAL_ERROR severity HIGH titolo `Error` (nome tipo generico); auth-error passthrough 403 RBAC_PERMISSION_DENIED severity MEDIUM titolo `AuthError`. Masking `<instance-id>` volatile runner-side.
+- `harness/testees/py/http-server-boot-testee.py` (144 righe, integrale) — boot REALE su porta OS-assigned, richiesta HTTP reale, capture status/content-type/parsed-body. Ogni scenario boot+close nel processo.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/http_server.py` (374 righe, integrale) — health pubblico BY CONSTRUCTION prima di ogni gate; provenance gate enforce/verify-if-present/off; strip cleartext sensitive headers + merge unsealed lowercase su traffico firmato valido; boundary error mapping: dal-error-mapper PRIMA del crash-fallback, il suo outcome None è ciò che fa cadere nel fallback; crash mapping internal_code/status/titolo-nome-tipo/severity HIGH>=500 MEDIUM<500; RFC7807 ordine chiavi type/title/status/detail/instance/internal_code/severity.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/http_signing.py` (330 righe, integrale) — canonical string method
+path
+timestamp
+nonce
+sha256hex(body)
+sha256hex(sealed); HMAC signing key `http-sign:service:gen`, sealing key `http-seal:gen` da message-key material; sealed blob iv.ciphertext b64url unpadded AES-GCM; **tassonomia d'ordine verifica**: missing-headers → skew check → replay (solo write methods) → keygen malformed → key derivabile → signature mismatch → unseal; AUTH_SIGNING_KEY_UNAVAILABLE fail-closed publisher-side.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/nonce_cache.py` (67 righe, integrale) — sliding window in-memory TTL = skew 30s + 15s margine, sweep lazy; GET mai consulta.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/errors/dal_error_mapper.py` (prime 50 righe) — mapper strutturale su attributi code/detail; boundary per RS-W16: il mapper è chiamato ma nessun errore nella pipeline rs corrente porta attributi dal — outcome None strutturalmente vero, mai stub; il census completo è la wave dal-error-mapping (ledgered boundary onesta).
+
+**Dipendenza strutturale scoperta e ledgered**: http-server-boot dipende dalla macchina http-provenance (RS-W35, 25 casi) — le unità signing/verify/seal/nonce vengono implementate COMPLETE e oneste ORA in sdk-rs perché il gate del server le richiede; RS-W35 le misurerà sulla propria superficie golden senza rework (stesse unità, due misure — esattamente come la lane py).
+
+**Axum admission**: registro §8.3 — axum =0.8.9 candidata probe-verified, scope HTTP shell chiusa; approvazione contestuale RS-W16 (dottrina registro). Design: axum come PURO transport shell — una sola fallback route che esegue la pipeline chiusa nostra (health gate → provenance gate → route dispatch → error boundary); tutta la logica comportamentale vive nella pipeline portabile, axum non traspare mai nel comportamento; body serializzati ext-json core-rs, MAI serde.
+
+**Spec RED end-user**: eseguire la harness golden/http-server-boot/vectors.json contro il testee rs composite — atteso 0/11 `unknown adapter 'http-server-boot'`. GREEN atteso: 11/11 byte-exact — status/content-type/body con ordine chiavi esatto, masking instance-id runner-side.
+
+RED meccanico atteso: 0/11 — adapter rs inesistente.
+
+### ### RS-W15 GREEN — auth-gateway-identity chiusa (2026-12-23)
+
+**9/9 PASS first-run** — zero iterazioni di debug, sesta superficie consecutiva al primo colpo. Evidenza: harness/out/rs-w15/prova9.json (prova del 9 su develop mergiato fddc107).
+
+**Implementazione onesta** — sdk-rs src/auth_gateway.rs: (1) cache auth-config modulo-livello con RwLock port+cache (OnceLock impossibile: re-init contrattuale del case 3), errori verbatim byte-exact inclusi i messaggi camelCase del contratto TS; (2) serialize/deserialize pure functions — presenza/assenza header esatta, booleani "true"/"false", permissions dedup insertion-ordered vs roles filtro-only, locale chiave assente se header assente, override resolution da config.gateway.headers implementata onestamente anche se esercitata solo con override vuoti; (3) verify gateway-resolved con AuthError strutturato internal_code+message, em-dash U+2014 verbatim. Adapter thin: proiezione snake→camel isAdmin/isSystem al boundary, ordine chiavi golden esatto, masking posizionale lasciato al runner (adapter riporta raw).
+
+**Regressioni**: batch 14 superfici misurate in precedenza tutte verdi sullo stesso composite (crypto 16/16, ext-json 45/45, type-mapping 37/37, entity-authoring-parity 3/3, sql 8/8, migrations 11/11, write-path 10/10, read-path 17/17, events 6/6, schema-domain 13/13, service-lifecycle 8/8, meta 1/1, config-resolution 9/9). Nota di processo: il primo batch includeva per errore entity-meta-derivation/merge — superfici MAI misurate dalla lane rs (fail atteso `unknown op`, non regressione); corretto il batch con la coppia vera golden/meta/test_item.json.
+
+**Compliance**: cella registrata `| auth-gateway-identity | + | + |  | + |` — rs avanti al cs per la settima slice. Incidente evidenza stale: entity-meta-derivation.py.json del 22/12 (lane parallela mid-work) avrebbe flippato la cella py +→-; ri-misurata fresca 66/66 verde, matrice corretta. Audit cella-per-cella: 166 celle verificate contro evidenza, zero violazioni.
+
+**Finish**: sdk-rs feature/rs-w15-auth-gateway, fabric-spec-rs feature/rs-w15-auth-gateway-testee + feature/rs-w15-compliance — tutti mergiati/pushati/cancellati. Debris lane parallela osservato: feature/wmeta1-secured-merge orfano merged-not-closed + origin/HEAD puntato lì — territorio della lane parallela, riportato non toccato.
+
+### ### RS-W15 auth-gateway-identity — doc receipts e spec RED (2026-12-23)
+
+**Doc receipts** (tutti letti integralmente in questa sessione — dal clone primebrick-v3-fabric-spec-rs su develop):
+
+- `primebrick-v3-fabric-spec-rs/golden/auth-gateway-identity/vectors.json` (integrale) — 9 casi in 4 famiglie. cache/: load-before-init errore verbatim `AuthConfigPort not initialized. Call initAuthConfig() first.`; get-before-load (init fatto, load mai eseguito) errore diverso verbatim `Auth configuration is not loaded. Call loadAuthConfig() at startup.`; load-invalidate-reload (loaded_first v1, stale v1 dopo mutazione port alle spalle — la cache NON vede la mutazione, error dopo invalidate, v2 dopo reload). serialize/: full-user 11 header esatti (id/roles/idp_code/permissions/is_admin/is_system SEMPRE emessi anche vuoti come stringa vuota; email/name/idp_org/idp_username/locale ASSENTI se null — mai stringa vuota); minimal-user 6 soli header. deserialize/: full round-trip esatto; missing-headers → user vuoto (id/idp_code stringa vuota, email/name/idp_org/idp_username null, roles/permissions vuote, flag false, locale chiave ASSENTE). verify/: pass-through user+error null+error_code null; missing-identity user null + messaggio verbatim con em-dash U+2014 `No user identity in the verified request — user context is required on this route` + error_code `AUTH_USER_CONTEXT_MISSING`. Ordine chiavi verdetto ovunque (deepEqual order-sensitive); masking `<uuid-1>` posizionale runner-side — l'adapter riporta raw, mai maschera.
+- `primebrick-v3-fabric-spec-rs/harness/testees/py/auth-gateway-identity-testee.py` (174 righe, integrale) — il contratto testee: superficie PURA, nessun broker; **vincolo d'ordine catalogico**: cache_load_before_init DEVE eseguire prima di qualsiasi init nel processo (cache modulo-globale irreversibile); init_auth_config re-invocabile (case 3 re-init dopo case 2); proiezione di contratto snake_case interno → isAdmin/isSystem camelCase golden è boundary dell'adapter; FIXTURE_AUTH_CONFIG `{"mode":"GATEWAY","gateway":{"headers":{}}}` overrides vuoti → default.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/auth_config.py` (integrale) — cache modulo-livello: init porta una volta, load async riempie, get sync lancia se non caricata, invalidate azzera; mutazione dietro la porta invisibile alla cache.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/auth_user_serializer.py` (integrale) — DEFAULT_HEADER_NAMES 11 campi; `_header_names` risolve overrides da config.gateway.headers con fallback default; serialize emissione in ordine id/email/name/roles/idp_code/idp_org/idp_username/permissions/is_admin/is_system/locale (gli assenti saltano senza spostare); booleani stringhe esatte `true`/`false`; deserialize: permissions dedup insertion-ordered (`dict.fromkeys`) — roles NO dedup solo filtro vuote; locale chiave presente solo se header presente; presente-vuoto resta stringa vuota vs assente None.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/auth_verify.py` (integrale) — verify async: deserializza poi `if not user.id` → AuthError con internal_code — il rifiuto di identità vuota vive nel verify, mai nel deserialize (confused-deputy mai downstream); anti-spoofing NON è un segreto trasmesso — provenance è proof-of-possession al bordo trasporto, altra superficie.
+- `primebrick-v3-fabric-spec-rs/harness/run.ts` L1023 dispatch driveScenarioSurface op `auth-gateway-identity-run` output-kind `auth-gateway-identity-outcome`; L966-970 masking posizionale `<uuid-N>`/`<ts-N>` first-appearance-order runner-side (maskWriteVolatileDeep da tools/write-fixture.ts, stessa regola extraction-side).
+
+**Meccanica Rust decisa**: modulo `auth_gateway.rs` in sdk-rs — tre unità in un file come nel layering concettuale del riferimento: (1) cache auth-config: statics modulo `RwLock<Option<...>>` sia per porta sia per cache (OnceLock impossibile — re-init contrattuale), porta come `Arc<dyn Fn() -> BoxFuture<Value>>` (futures-util già ammesso), errori verbatim; (2) serializer/deserializer pure functions su mappe header ordinate, config-driven con override resolution onesta anche se non esercitata; (3) verify async con AuthError strutturato (internal_code + message). Interno snake_case is_admin/is_system per dottrina; la proiezione camelCase è boundary dell'adapter. Zero nuove ammissioni. Adapter testee: traduzione input camelCase→snake, esecuzione op in ordine nel processo, proiezione esatta con ordine chiavi golden.
+
+**Spec RED end-user**: eseguire la harness fabric-spec golden/auth-gateway-identity/vectors.json contro il testee rs composite — atteso 0/9 con `unknown adapter 'auth-gateway-identity'`. GREEN atteso post-implementazione: 9/9 byte-exact order-sensitive — errori verbatim incluso em-dash, presenza/assenza header esatta, dedup permissions, cache-lifecycle in ordine catalogico.
+
+RED meccanico atteso: 0/9 — adapter rs inesistente.
+
+### ### HARDENING-EXTRACTION GREEN — la prevenzione ha un owner (2026-12-23)
+
+Risposta alla domanda utente "e chi si occupa della prevenzione???": nessuno finché non ha un owner — eseguita come slice governata nella lane rs, scope ratificato "solo misura 1".
+
+- **Implementazione**: `tools/check-semantic-invariants.ts` + dichiarazione authored `spec/extraction-invariants.json` (28 superfici kind-tagged dichiarate con positive_kind per-superficie — returned/resolved secondo vocabolario — e non_positive_ids bootstrap-reviewed dai golden sani post-hotfix; 17 superfici esentate CON RAGIONE documentata — snapshot/pure-mapping, corruption mode wrong-values mai refusals, nessun invariante possibile senza duplicare l'oracolo) + innesto in check-extraction-diff dopo il drift-check.
+- **Closed-world in entrambe le direzioni**: superficie golden non dichiarata → fallimento rumoroso; caso negativo nuovo non classificato → positivo per default → il suo outcome thrown viola rumorosamente → forza la classificazione (mai verde silenzioso); entry stale in non_positive_ids (caso scomparso) → violazione; non-positive che diventa positivo → violazione bidirezionale (il canale di rifiuto si è rotto).
+- **SPEC GREEN eseguita in sessione**: la corruzione REALE storica (byte del commit 2b7bba4 estratti dall'object store — mai una simulazione) rifiutata exit 1 con violazione che nomina apply/fresh-boot verbatim; tree sano accettato exit 0.
+- **Prova del 9**: gate check:extraction completo end-to-end exit 0 — 7 estrattori clean, byte-identical fixed point, riga invarianti visibile nell'output (28 superfici, 381 casi verificati); rimisurato su develop mergiato finale.
+- **Bug di sessione intercettato**: la mia iniezione python nel gate ha rotto l'escaping dei newline nel template literal TS — il gate moriva con Unterminated string literal; corretto leggendo il file invece di fidarmi dell'heredoc (ennesima conferma della lezione write-tool).
+- **Finish governato**: feature/hardening-extraction-invariants mergiata/pushata/cancellata (base-sync per lane parallela py che nel frattempo ha rimisurato migration-outcomes py 11/11 "after the parallel-lane fix" — la coerenza cross-lane si ripristina da sé una volta che il contratto è vero).
+- **Debito aperto rimandato** (mai cancellato): misura 2 source-pinning fixture (dist/ volatile), misura 3 typecheck tools/.
+
+### ### HARDENING-EXTRACTION invarianti semantici — doc receipts e spec RED (2026-12-23, user-ratified "solo misura 1")
+
+Domanda utente verbatim: "e chi si occupa della prevenzione???" — la prevenzione è una slice governata con owner, non una nota nel ledger. Scope ratificato: solo invarianti semantici nel gate di estrazione (misure 2 source-pinning e 3 typecheck rimandate, mai cancellate — debito ledgered).
+
+**Doc receipts** (tutti letti integralmente in questa sessione):
+
+- `primebrick-v3-fabric-spec-rs/tools/check-extraction-diff.ts` (integrale) — il gate: snapshot hash golden before/after, esegue i 7 estrattori canonici, self-healing by design (tree lasciato rigenerato come artefatto di review, decisione umana spec-evolution vs regression), fixed-point exit 0 a run consecutiva. **Il punto di innesto**: dopo la logica di drift, prima dell'exit — la corruzione byte-stabile (fixed-point su contenuto insano) è esattamente il caso sfuggito.
+- `primebrick-v3-fabric-spec-rs/spec/golden-format.md` §6.7 L218-252 — outcome migrations `{kind, result?, error?, registry?}`: kind `returned`/`thrown` è vocabolario canonico; gli outcome thrown sono contenuto LEGITTIMO per i casi negativi (tamper/guard) — mai appiattire.
+- Censimento empirico di TUTTI i golden/*/vectors.json (eseguito in sessione): il vocabolario kind esiste ma NON è universale — varianti `returned`/`thrown`/`threw`/`resolved`/`construction-error` per superficie; superfici snapshot senza kind affatto (entity-meta-derivation calculated/columns, schema-ddl patch, sql core/http); outcome http con errori RFC7807 come contenuto POSITIVO legittimo (RBAC denial è comportamento corretto). **Conclusione vincolante: nessun marcatore d'errore universale esiste — gli invarianti sono per-superficie, mai inventati universali.**
+- `primebrick-v3-fabric-spec-rs/registry/test-cases.json` — 646 casi; il flag `negative` NON è positività comportamentale (tamper/guard migrations sono negative=false — marca solo i neg/ parser-rejection di ext-json): inutilizzabile per lo scopo.
+- Lezione HOTFIX-MIG ledgered: la corruzione era byte-stabile al fixed-point — il gate exit 0 su contenuto insano; la firma della corruzione: casi architetturalmente positivi (apply/fresh-boot) con outcome thrown.
+
+**Design deciso** (chiuso, mai inventato oltre i fatti): nuovo tool `tools/check-semantic-invariants.ts` + dichiarazione authored `spec/extraction-invariants.json` — closed-world: ogni superficie golden o è dichiarata o è esentata CON RAGIONE; per le superfici kind-tagged: `positive_kind` (i valori kind di un outcome positivo, per-superficie — returned/resolved secondo vocabolario) + `non_positive_ids` (casi attesi non-positivi, verificati BIDIREZIONALMENTE — devono essere non-positivi: la classificazione riguarda il kind dell'outcome, mai l'intento del caso); i casi non elencati sono positivi per default — direzione di fallimento SICURA (un nuovo caso negativo non dichiarato produce outcome thrown → violazione rumorosa → forza la classificazione; mai verde silenzioso). Superfici snapshot/kind-less: esentate esplicitamente con ragione documentata — espansione futura è lavoro governato, non silent-skip. Innesto in check-extraction-diff dopo il drift-check; anche eseguibile standalone.
+
+**Spec RED end-user**: la verità misurabile è "il gate rifiuta golden semanticamente insani". Probe eseguita in sessione: (1) estrae i byte del golden CORROTTO di migrations dall'object store git (commit 2b7bba4 — la corruzione reale storicamente avvenuta, mai una simulazione inventata) in temp dir e vi punta il checker — atteso exit 1 con violazioni che nominano apply/fresh-boot e gli altri casi positivi; (2) punta il checker sul tree golden corrente sano — atteso exit 0; (3) il gate completo check:extraction sul tree sano resta exit 0 con la verifica invarianti innestata. RED meccanico pre-implementazione: il checker non esiste — la probe fallisce al punto 1. GREEN post-implementazione: tutti e tre i punti verdi, eseguiti in questa sessione.
+
+### ### RS-W14 config-resolution GREEN + HOTFIX-MIG fixture corruption riparata (2026-12-23)
+
+**RS-W14 GREEN**: harness config-resolution **9/9 PASS** sul broker fixture live :4229 — alla prima esecuzione dopo il compile (quinta slice consecutiva senza iterazioni di debug), rimisurato sul composite committato e infine su develop mergiato (prova del 9). Implementazione: `config_loader.rs` + `shared_config.rs` in sdk-rs — loader con porta iniettata e cache ordinata (Vec+HashMap), stringhe verbatim incluse `getAll` camelCase e `Missing required config key:`; fetch_shared_config best-effort by construction (ogni fallimento → {} mai throw), subscribe_config_changed unqueued con guard stop-by-abort (Subscriber::drop → unsubscribe automatico async-nats), modulo cache OnceLock+RwLock. Zero nuove ammissioni. Compliance matrix: `| config-resolution | + | + |  | + |` — rs avanti al cs per la sesta slice consecutiva; audit cella-per-cella **97/97 celle + verificate contro evidenza, zero violazioni** (audit corretto dopo aver scoperto e corretto un bug del mio regex di parsing — le celle vuote non matchavano: quarta lezione sulla verifica-della-verifica).
+
+**HOTFIX-MIG GREEN** (user-adjudicated opzione A — riparare la fixture per verificare l'architettura, mai per inseguire il verde):
+
+- **Diagnosi courtroom-grade**: il purge bun-native di dal-v3 (01e7c8a, 2026-12-20 — ed25519 web-crypto) ha reso signManifest async; il fixture condiviso `tools/migrations-fixture.ts` (sync, mai aggiornato) la chiamava senza await e serializzava la Promise — MANIFEST.json su disco era sempre `{}` (provato empiricamente: `JSON.stringify(promise)` → `{}`). L'engine falliva la verifica keyring con key_id `'undefined'` su OGNI vettore positivo. Il gate di freschezza (self-healing by design) ha congelato il comportamento rotto nel golden come evidenza di review, misclassificata come evoluzione del riferimento.
+- **Come è sfuggito — cinque strati**: (1) type-invisibility: fabric-spec non esegue MAI tsc (tsconfig decorativo, bun strip-types) e anche con tsc `JSON.stringify(any)` accetta la Promise senza errore — il typecheck vanilla NON può catturare questa classe di bug; (2) dipendenza volatile cross-repo: la fixture importa da `primebrick-dal-v3/dist/` — build output non tracciato — il contratto d'input si è spostato alla ricompilazione con zero segnale nel tree di fabric-spec; (3) conferma circolare: extractor e testee ts condividono la stessa fixture per design anti-divergenza — il duale non scritto è che la corruzione condivisa è invisibile per costruzione, ts-verde contro golden corrotto sembrava conferma ed era circolarità; (4) il gate self-healing ha funzionato esattamente come progettato (drift rilevato, diff lasciato come artefatto di review) — è la classificazione umana/agente ad aver fallito, fidandosi della conferma circolare; (5) l'assurdità semantica mai verificata: il golden corrotto descrive una piattaforma che non può mai migrare (anche il boot felice fallisce) — un invariante di forma sugli outcome (i casi positivi devono tornare) l'avrebbe intercettato meccanicamente, ma l'estrazione verifica byte mai significato.
+- **Cosa l'ha catturato**: l'architettura poliglotta stessa — py/rs reimplementano il contratto scenario INDIPENDENTEMENTE (mai leggono il fixture ts), quindi firmano davvero. La loro "deriva" era l'unico testimone non circolare. Il disegno cross-language era la rete di sicurezza — esattamente il suo scopo.
+- **Riparazione**: async/await in esattamente tre punti del fixture (4 righe di diff), golden rigenerato via estrattore canonico — fresh-boot torna `returned` con patch applicate, tamper/sha-mismatch/missing/guards RESTANO thrown (invarianti negative preservate, verificate con probe architetturale dedicata: l'engine stesso è il verificatore crittografico). Commit b86fa46, finish governato.
+- **Ri-misura finale contro il golden rigenerato, live PG**: **ts 11/11, py 11/11, rs 11/11** — py/rs non erano mai in deriva: misuravano il contratto vero da sempre.
+
+**Chiusure sessione**: feature/rs-w14-config-resolution (sdk-rs), feature/rs-w14-config-testee + feature/hotfix-migrations-fixture + feature/rs-w14-compliance (fabric-spec-rs) — tutti mergiati/pushati/cancellati. Prova del 9 su develop: mig 11/11, cfg 9/9.
+
+**Debito aperto proposto all'utente** (mai implementato unilateralmente): invarianti di forma semantica sugli outcome di estrazione (i positivi devono tornare); typecheck o type-aware lint su tools/; pinning della fixture a source invece di dist/.
+
+### ### HOTFIX-MIG migration-fixture corruption — doc receipts e spec RED (2026-12-23, user-adjudicated opzione A)
+
+Anomalia aperta durante il batch RS-W14: migration-outcomes 3/8 sia rs sia py contro il golden rigenerato in 2b7bba4. Diagnosi completata in sessione, verdicto utente: riparare la fixture e rigenerare il golden — la fixture corretta serve a verificare l'architettura, non a inseguire il verde.
+
+**Doc receipts** (tutti letti integralmente in questa sessione):
+
+- `primebrick-v3-fabric-spec-rs/tools/migrations-fixture.ts` (integrale) — L1-8 dottrina del path condiviso: STESSO modulo per extractor e testee ts, "if the two paths diverge, calibration fails — drift is condemned by construction" (il duale non scritto: la corruzione condivisa è invisibile per costruzione — ts verde contro golden corrotto è conferma circolare); L106-126 `materializeRun` SYNC che chiama `signManifest` (async) SENZA await a L111 e serializza la Promise — `JSON.stringify(promise)` → `"{}"`, dimostrato empiricamente in sessione eseguendo il dist reale; L168-175 executeScenario chiama materializeRun per ogni run.
+- `primebrick-dal-v3/src/migrations/manifest.ts` L104-117 — signManifest è async (crypto.subtle.sign intrinsecamente async); L71-101 verifyManifest — il lookup keyring usa `manifest.key_id` e l'errore interpolato stampa `'undefined'` solo se la proprietà è assente nel file; dist/migrations/manifest.js verificato identico a src.
+- `primebrick-dal-v3` commit `01e7c8a` (2026-12-20 18:23) — "bun-native purge slice 2 — migration engine + manifest ed25519 web-crypto": il momento esatto in cui signManifest è diventata async; prima era sincrona e la fixture funzionava. dist/ è build output non tracciato — la ricompilazione ha spostato il comportamento sotto la fixture con zero segnale nel tree di fabric-spec.
+- `primebrick-v3-fabric-spec-rs` commit `2b7bba4` (2026-12-22 12:52) — il gate di freschezza ha rigenerato il golden dentro la corruzione documentandola come "the TS reference evolved trust-keyring error outcomes" e py 3/8 come "genuine pre-existing behavioral drift" — misdiagnosis onesta ma errata: non è evoluzione né deriva, è la fixture condivisa rotta.
+- `primebrick-v3-fabric-spec-rs/tools/check-extraction-diff.ts` L1-16 — la semantica del gate: self-healing BY DESIGN, il diff rigenerato è l'artefatto di review per la decisione umana "spec-evolution vs regression". Il gate ha funzionato — è la classificazione di review ad aver fallito.
+- `primebrick-v3-fabric-spec-rs/package.json` L7-21 — nessun typecheck in nessuno script: bun strip-types esegue tools/ senza mai verificare i tipi; e anche con tsc, `JSON.stringify(any)` accetta la Promise senza errore — la fuga type-level è reale, non coperta da typecheck vanilla.
+- `primebrick-v3-fabric-spec-rs/harness/testee-protocol.md` L207-212 — il contratto scenario per i port nativi: reset schema per caso, seed config_entries, materializzazione — py/rs reimplementano il contratto INDIPENDENTEMENTE (firma vera), per questo sono gli unici testimoni non circolari della corruzione.
+- Verdetto empirico di sessione: vecchio golden (pre-2b7bba4) fresh-boot outcome `returned` con applied alpha/beta/gamma — il contratto vero; nuovo golden fresh-boot `thrown` keyring — la corruzione congelata. Le evidenze py/rs verdi di stamattina erano misurate contro il contratto VERO, mai stale.
+
+**Spec RED end-user** (il risultato come verità architetturale, non come inseguimento del verde):
+
+1. RED-1 fixture-truth probe: eseguire la materializzazione reale della fixture TS e leggere i byte di MANIFEST.json scritto su disco — atteso dal contratto: oggetto con key_id `fixture-release-key`, version 1, patches popolato, signature presente. RED atteso pre-fix: il file contiene `{}` (la Promise serializzata).
+2. RED-2 contract-truth probe: nel golden committato, il caso apply/fresh-boot deve avere outcome kind `returned` con le tre patch applicate — un contratto in cui il boot felice fallisce sempre la verifica keyring descrive una piattaforma che non può mai migrare, ed è assurdo per costruzione. RED atteso pre-fix: kind `thrown` con `signed by 'undefined'`.
+3. RED-3 negative-invariant: i vettori tamper/absent devono RESTARE thrown dopo la riparazione — la fixture corretta non deve appiattire la verifica negativa, è il suo scopo architetturale.
+
+GREEN atteso post-fix: probe 1-3 verdi, golden rigenerato via gate di estrazione, harness ts/py/rs migration-outcomes tutti verdi contro il golden rigenerato, eseguito in questa sessione.
+
+### ### RS-W14 config-resolution — doc receipts e spec RED (2026-12-23)
+
+**Doc receipts** (tutti letti integralmente in questa sessione — golden/testee dal CLONE INDIPENDENTE primebrick-v3-fabric-spec-rs su develop, la nuova postazione lane post-migrazione RS-W13):
+
+- `primebrick-v3-fabric-spec-rs/golden/config-resolution/vectors.json` (integrale) — **9 casi** in tre famiglie: loader L7 (get-hit-null-and-missing — present/null/absent tutti distinguibili, get_all ordine-righe preservato), L38 (get-before-load-throws — errore verbatim `ConfigLoader.load() must be called before get()`), L48 (require-missing-null-empty — missing/null/empty TUTTI `Missing required config key: <key>` verbatim, present ritorna valore), L75 (typed-converters — get_typed present 3042 numero plain mai bigint, missing null, require_typed missing errore), L94 (invalidate-reload — stale v1 letto, invalidate, get lancia preload-error, reload, v2 fresco); shared-config L118 (no-responder degrada a {} senza throw, zero frame catturati), L131 (silent-responder: timeout degrada a {} ma il frame richiesta HA attraversato il wire — `[{subject: config.get, payload: {}}]`), L149 (happy-path — fetched fixture completo con interi bigint-tagged wire-truth, ordine chiavi redis_url/telemetry/security_* esatto, telemetry nested enabled/otlp_endpoint/sampler/sampler_arg(0.25 float plain)/log_format/log_level); config-changed L201 (broadcast payload `{keys:[...]}` ricevuto verbatim).
+- `primebrick-v3-fabric-spec-rs/harness/testees/py/config-resolution-testee.py` (295 righe, integrale) — il contratto testee: broker DEDICATO LIFECYCLE_NATS_URL default nats://127.0.0.1:4229 (stesso lifecycle fixture di RS-W12); FIXTURE_PART_B `FIXTURE-FAKE-parteB-config-resolution-surface` (diversa da lifecycle!); MemoryPort iniettato nel loader (find_all rows); BE-role per fetch_shared: mode real = capture subscriber + queue responder `primebrick-api` che risponde FIXTURE_SHARED_CONFIG sigillato, silent = capture senza reply, none = niente montato (503 no-responders); describe_value applicato SOLO agli outcome NATS — loader outcomes pure in-process (numeri plain mai bigint) — il commento esplicito L270-274: interi che hanno attraversato ext-json rivivono bigint, in-process restano numeri plain anche nel riferimento TS; connessione NATS fresca per scenario, teardown unsubscribe+close.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/config_loader.py` (76 righe, integrale) — ConfigLoader: porta repository iniettata Protocol find_all; load() async riempie cache dict (None valori preservati); get() None se missing O null-valued, lancia se preload; require() lancia su missing/null/empty stringa verbatim `Missing required config key: {key}`; get_typed None se missing altrimenti converter(value); require_typed converter(require(key)); get_all copia dict ordine-inserzione lancia `...before getAll()` (maiuscola A nella stringa! verbatim); invalidate() cache=None — il prossimo get lancia finché load() non riesegue.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/shared_config.py` (80 righe, integrale) — SHARED_CONFIG_SUBJECT `config.get`, CONFIG_CHANGED_SUBJECT `config.changed`, timeout 5000ms; fetch_shared_config best-effort BY CONSTRUCTION: qualsiasi fallimento (no responders/timeout/reply error/undecodable) → `{}` senza mai sollevare — un servizio non crasha mai per config condivisa indisponibile; risposta non-dict → {}; subscribe_config_changed unqueued fire-and-forget (ogni istanza riceve), frame che non apre attraverso l'envelope = no-op mai trigger, handler riceve payload-o-{} se non dict; modulo cache set/get_shared_config con throw `Shared config cache is not initialized` quando non inizializzata.
+- `primebrick-v3-fabric-spec-rs/harness/run.ts` L42-53 + L1022 — deepEqual **order-sensitive** universale (ka.some k!==kb[i]) — ordine chiavi verdetto su ogni oggetto di questa superficie; dispatch driveScenarioSurface generico op `config-resolution-run` output-kind `config-resolution-outcome`; masking nessuno specifico.
+- `primebrick-v3-sdk-rs/src/service_registrar.rs` L49-145 (già in repo da RS-W12) — encode_outbound_message/decode_inbound_message/call_nats esistenti e validati: correlation-reply inbox-prima-publish-poi, 503 fast-failure, timeout bounded, envelope error rejected.
+- `primebrick-v3-core-rs/src/generated/ext_json.rs` L707-717 — interi wire rivivono Value::BigInt automaticamente (is_plain_integer → BigInt, exponent-form safe-domain → BigInt); encode BigInt scrive cifre plain.
+- async-nats 0.53.0 lib.rs L1447-1474 — Subscriber::drop invia Unsubscribe best-effort automaticamente: il guard rs abilita unsubscribe-by-drop, abort del task consumer = unsubscribing pulito.
+
+**Meccanica Rust decisa**: `config_loader.rs` in sdk-rs — ConfigLoader generico su porta `ConfigRepositoryPort` (trait static-dispatch, zero ammissioni): load async riempie cache ordinata (Vec+HashMap index — ordine righe preservato per get_all, O(1) lookup); get/require/get_typed/require_typed/get_all/invalidate con stringhe verbatim. `shared_config.rs` in sdk-rs — fetch_shared_config best-effort (call_nats esistente, ogni Err → {}), subscribe_config_changed spawna task consumer sullo stream Subscriber, guard con stop-by-abort (drop→unsubscribe), decode fallita no-op; modulo cache set/get con OnceLock+RwLock. Zero nuove ammissioni — tokio/async-nats/futures-util/core-rs tutto già nel grafo da RS-W10/W12. Adapter testee: MemoryPort mirror, loader ops pure in-process senza describe_value, fetch_shared/config_changed con describe_value wire-truth, fixture shared config costruita con Value::bigint per gli interi (mirror esatto del wire py), responder mode real con queue `primebrick-api`.
+
+**Spec RED end-user**: eseguire la harness fabric-spec golden/config-resolution/vectors.json contro il testee rs composite — atteso 0/9 con `unknown adapter 'config-resolution'` (adapter inesistente). GREEN atteso post-implementazione: 9/9 byte-exact order-sensitive — error strings verbatim (incluso `getAll` camelCase nella stringa preload di get_all), degrado best-effort senza throw, request_frames wire-truth, bigint tagging solo su outcome che hanno attraversato il wire.
+
+RED meccanico atteso: 0/9 — adapter rs inesistente.
+
+### RS-W13 entity-meta — doc receipts e spec RED (2026-12-23)
+
+**Doc receipts** (tutti letti integralmente in questa sessione — golden/testee dal WORKTREE develop, mai dal checkout principale in lane cs):
+
+- `primebrick-v3-fabric-spec/golden/meta/test_item.json` (271 righe, integrale) — la superficie ha FORMA DIVERSA: non vectors.json ma un singolo documento. Il contratto è l'oggetto meta servito byte-exact **ordine chiavi incluso**: colonne name/note/enabled authored + 8 colonne infrastruttura auto-derivate (audit+deletable+uuid), actions con sentinel `_authenticated_user`/`_authenticated_admin` e chrome semantico (update.single color primary, duplicate.bulk violet/copy, update.bulk primary/pencil/confirm_key, export primary/outline), pin identity derivato da display_field (sticky+hideable:false su name), write contract display_field (min_length 5 iniettato, max_length resta 120 dal phys), invariants: meta costante per utente (handler senza request), actions derivate da ops registrate mai dichiarate.
+- `primebrick-v3-fabric-spec/harness/run.ts` L602-671 — il driver speciale: UNA richiesta `meta-serve` input `{entity}`, output atteso `{k:"entity-meta", v:<meta>}`; deepEqual L42-53 **order-sensitive** (`ka.some((k,i)=>k!==kb[i])` — l'ordine delle chiavi è verdetto, non cosmesi); drift reporter localizza il primo path divergente. Il runner legge le risposte con JSON.parse plain (L298) — numeri piccoli plain, niente descrittori bigint su questa superficie.
+- `primebrick-v3-fabric-spec/harness/testees/py/meta-testee.py` (52 righe, integrale) — il contratto testee: thin adapter, serve `TEST_ITEM_META` dall'sdk-py; nessun giudizio.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/entity_meta.py` (integrale) — la catena onesta: `(authored fragment, entity decl, router config) → with_column_constraints (merge dal) → op_permissions-registered set → assemble_meta → strip-undefined ricorsivo`. Authored fragment mirror del brick TS: 3 colonne dominio + table defaults, MAI le colonne infrastruttura. Router config mirror: meta/list/get READ, create/update/delete/restore/audit/bulk* WRITE; export/purge/duplicate NON dichiarati → enabled:false; service NON auditable → collaboration.enabled false.
+- `primebrick-v3-dal-py/src/primebrick_dal/meta_merge.py` (436 righe, integrale) — il merge: validation spine (unknown key throws, kind su physical throws, restated nullable/max_length/pg_type throws, id mai authored, type system-column deve uguagliare il derivato, anti-restatement flag al default derivato throws, searchable:true su non-textlike throws); inject_derived appende nullable/default-costante/db_default/max_length/pg_type/managed/options_source/audited/ref in ordine contrattuale; audit order bands 2000+rank (created_by 100…version 900); auto-derivazione colonne non authored — label `system.common.fields.*` per audit/uid/system, order -1 uid, costruzione con chiavi present-with-undefined che lo strip finale elimina (equivalente: mai inserire); uniques solo-group `solo:<name>`; uid contract order:-1/sticky/default_visible:false; pin identity da display_field; write contract display_field nullable:false/min_length 5/max_length 255 se writable; semantic defaults: created/updated_at clock_timestamp(), _by 'system', version 1, uuid key/unique uuidv7().
+- `primebrick-v3-sdk-py/src/primebrick_sdk/entity_router.py` — ENTITY_ACTIONS/ACTION_TO_OP/STANDARD_OPS L16-44; op_permissions L335 (declared false→None, duplicate richiede clonable, bulk-parent fallback); derive_actions L352 — entry insertion order op/permissions/sentinel?/enabled poi replacer/override/semantic-defaults (setdefault appende solo se assente); assemble_meta L415 — spread meta + display_name (`${display_field}` template) + collaboration + actions + dict/relation facets condizionali.
+- `primebrick-v3-core-rs/src/generated/ext_json.rs` L30-47 — OrderedObject upsert-in-place: la semantica di mutazione oggetto JS esatta (overwrite preserva posizione, nuovo appende) — il merge può costruire con insert diretto.
+- `primebrick-v3-dal-rs/crates/primebrick-dal-macros/src/lib.rs` L595-700 — capability injection audit-then-deletable ancestor-first con ref user_profile e semantic defaults già stampati; uuidv7 pin L556-562 su key/unique uuid; META columns order = capability poi declared (ordine canonico identico al riferimento).
+- `primebrick-v3-dal-rs/crates/primebrick-dal-pg/src/meta.rs` — ColumnMeta/EntityMeta full-vocabulary static (compile-time, D-RS4) — tutti i fatti che il merge consuma ci sono già.
+
+**Meccanica Rust decisa**: `meta_merge.rs` in primebrick-dal-pg (il merge è macchinario dal nel riferimento) — `with_column_constraints(authored: &Value, entity: &EntityMeta) -> Result<Value, DalError>`; `entity_router.rs` in primebrick-sdk — assemble_meta/derive_actions/op_permissions con RouterConfig tipizzato (permissions/auditable) e meta Value dinamico — lo split dal/sdk è il mirror esatto del riferimento py/ts. Undefined-semantics: mai inserire le chiavi che lo strip eliminerebbe (ordine-equivalente, verificato contro ogni colonna del golden). Adapter testee: dichiara TestItemEntity col macro RS-W05 in forma authoring (table test_items schema boilerplate auditable deletable — uuid key, name unique varchar(120), note nullable, enabled bool), authored fragment + router config mirror come valori, catena completa, output `{k,v}`.
+
+**Spec RED end-user**: eseguire la harness fabric-spec golden/meta/test_item.json contro il testee rs composite — atteso FAIL con `unknown adapter 'entity-meta'` (adapter inesistente). GREEN atteso post-implementazione: 1/1 byte-exact — il driver confronta deepEqual order-sensitive; qualsiasi drift di ordine chiavi, chiave mancante/extra, valore diverso è FAIL con path localizzato.
+
+RED meccanico atteso: 0/1 — adapter rs inesistente.
+
+
+
+
+
+### RS-W13 entity-meta — GREEN (2026-12-23)
+
+Harness entity-meta sul testee rs: **1/1 PASS** byte-exact order-sensitive — alla prima esecuzione dopo il compile, nel batch regressioni sul composite committato (misura-of-record post-fix clippy, dottrina RS-W10), e di nuovo su develop mergiato fc3e084 (prova del 9 nel clone indipendente). Implementazione: `meta_merge.rs` in primebrick-dal-pg — with_column_constraints (authored UX fragment, entity-class facts) → merged wire meta: validation spine byte-verbatim (unknown key, kind-on-physical, restated derived props, id-never-authored, system-column type equality, flag anti-restatement, searchable-on-non-textlike); derivation injection in ordine contrattuale di append; audit order bands 2000+rank; undeclared physical auto-derived con system labels; solo unique groups; uid fixed contract; pin derivation da display_field; display_field write contract; constant-default scanner hand-written (regex crate ancora non ammesso); undefined-valued keys mai inserite (ordine-equivalente per costruzione, verificato colonna per colonna contro golden/meta/test_item.json). `entity_router.rs` in primebrick-sdk — op_permissions (declared-false mai route, duplicate requires clonable, bulk parent fallback), derive_actions insertion-order byte contract (op/permissions/sentinel/enabled poi replacer/override/semantic-defaults appended solo quando assenti), validate_action_chrome verbatim, assemble_meta spread order. Adapter testee: TestItemEntity dichiarata in forma AUTHORING col macro RS-W05 — meta servita COMPUTATA attraverso la catena reale, mai letterale trascritto. Regressioni sullo stesso composite committato: 45/45, 16/16, 37/37, 3/3, 8/8, 11/11, 10/10, 17/17, 6/6, 13/13, 8/8, 1/1 — **dodici superfici rs verdi contemporaneamente (129 casi)**. Compliance matrix: `| entity-meta | + | + |  | + |`; audit cella-per-cella pulito dopo eredità evidenza dal-error-mapping ts/py (26/26 entrambe — prodotte dalla lane parallela mid-session, ereditate verbatim dal checkout principale, mai rimisurate da questa lane); risoluzione conflitto matrix.md nella base-sync compliance fatta RIGENERANDO dal tool fuso (mai editata a mano) — la nota di enumerazione riflette l'unione delle lane.
+
+**INCIDENTE DI COMUNICAZIONE + INFRASTRUTTURA — ledgered verbatim**: (1) violazione dottrina comunicazione — domanda compressa gergale all'utente (finish/worktree/checkout senza spiegazione) invece di insegnare il contesto in chat prima di chiedere: richiamo utente esplicito. Regola: mai domande che l'utente non possa rispondere dal solo testo chat — prima il contesto in italiano tecnico piano, poi la decisione. (2) errore infrastrutturale radicale: la lane fabric-spec rs viveva in un WORKTREE che condivide il database .git col checkout principale utente — quando il checkout principale è tornato su develop, il finish governato è diventato impossibile per costruzione (git vieta lo stesso branch in due worktree) e ho proposto all'utente opzioni inaccettabili (operare nel suo checkout / fargli spostare branch / forzare i vincoli git). Richiamo utente verbatim: l'infrastruttura docker+lane esiste APPOSTA per il lavoro parallelo. CURA STRUTTURALE applicata in sessione: clone INDIPENDENTE `D:\git\primebrick\primebrick-v3-fabric-spec-rs` (proprio .git, zero stato condiviso col checkout utente — develop checkout legale sempre, finish canonici con credential manager host come ogni altro repo); il runner harness era GIÀ lane-aware per design (run.ts L113-116: spec repo dir derivato dal path testee, mai hardcoded — i mount sibling si risolvono a qualsiasi copia di lane); migrazione completata: entrambi i finish rs-w13 eseguiti nel clone (testee + compliance, quest'ultimo con base-sync e risoluzione conflitto per rigenerazione), evidenza harness/out copiata verificata byte-identica, target preservato, worktree storico rimosso dal repo principale, branch rs-w13 cancellati dopo verifica mergedness in origin/develop. REGOLA PERMANENTE: la lane rs fabric-spec vive SOLO nel clone indipendente; il checkout principale utente non viene mai toccato né letto per il lavoro rs — la sincronizzazione tra lane avviene esclusivamente attraverso origin (GitHub) come tra due macchine separate.
+
+Finish governati: feature/rs-w13-meta-merge (dal-rs), feature/rs-w13-entity-router (sdk-rs), feature/rs-w13-meta-testee + feature/rs-w13-compliance (fabric-spec — nel clone indipendente, merge finale fc3e084) — tutti in develop, pushati, cancellati. Prova del 9 su develop: harness 1/1 PASS nel clone. NOTA lane parallela: feature/wmeta1-secured-merge risulta orphan fully-merged nell'audit (lane utente) — riportato, non toccato.
+
+### RS-W12 service-lifecycle — doc receipts e spec RED (2026-12-23)
+
+**Doc receipts** (tutti letti in questa sessione, verbatim — golden/testee letti dal WORKTREE develop dopo aver intercettato che il checkout principale è su un branch cs-lane diverso: la lane rs legge solo develop):
+
+- `primebrick-v3-fabric-spec/golden/service-lifecycle/vectors.json` (worktree) — **8 casi** (la tabella §10.2 diceva 7, i vettori contano): register/minimal-config-shape L7, register/full-config-shape L38, register/no-licensing-absent-not-null L132, heartbeat/payload-shape L198, heartbeat/immediate-first L264, unregister/payload-shape L293, gateway-online/**beacon-ignored** L319, periodic-reregister/converges-without-beacon L332. ATTENZIONE — contratto INVERTITO da R.50: il beacon `service.gateway_online` è ESTINTO (service-lifecycle-subjects.ts L216: "nothing in the platform emits or consumes it"); il caso gateway online misura che il registrar lo IGNORI — `beacon_ignored: true`, frames `[]` dopo finestra fissa 3s; la convergenza è SOLO rendezvous-by-repetition (R.48): ogni tick heartbeat ri-fuoco una registrazione single-shot, chiunque risponda è il gateway vivo.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/service_registrar.py` (353 righe, letto integralmente) — il contratto: SERVICE_SUBJECTS L24 (register/heartbeat/unregister/stale/gateway_online); register è request/reply sigillato con retry INFINITO fino ad ack BE (un servizio mai registrato non esiste per la piattaforma — la coroutine non risolve mai su rifiuto), timeout 3000ms L34, backoff 5s L35; attempt_register single-shot mai retried L259 — ritorna (acked, kind, error) invece di sollevare, sia il boot loop sia il tick periodico brancano senza exception plumbing; heartbeat immediate-first fire-and-forget; unregister fire-and-forget; _periodic_reregister con guardia in-progress L278 — la prima ri-registrazione atterra UN INTERVALLO PIENO dopo il boot, mai sul primo heartbeat immediato (che duplicherebbe la registrazione appena riuscita); call_nats L72 — il correlation-reply pattern: inbox privata sottoscritta PRIMA, publish sigillato con reply, attesa bounded, 503 headers-only = no responders fast-failure, envelope errore reply rifiutato onestamente; publish_ephemeral_lossy L120 — core-NATS fire-and-forget, UNICO primitive legittimo per i presence frame (mai JetStream: il TTL del heartbeat è la verità di liveness); payload shapes _base_payload L177/_register_payload L203 con ordine chiavi contrattuale, chiavi opzionali incluse solo non-null, defaults constructor heartbeat_interval_ms 30000/is_behind_scaler false.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/instance_identity.py` — identità fisica della replica: hostname sanificato (lowercase alnum+dash, collapse) in container (dockerenv/k8s), altrimenti hostname+suffix 8-hex random per-boot su host nudo; cached per processo; autoevidente dal sistema operativo, mai da configurazione. Masked `<instance-id>` runner-side key-driven (write-fixture.ts L222 — qualsiasi stringa non-vuota sotto chiave instance_id), mai testee-side.
+- `primebrick-v3-fabric-spec/harness/testees/py/service-lifecycle-testee.py` (worktree, 250 righe, letto integralmente) — il contratto testee: broker DEDICATO nats://127.0.0.1:4229 (container nats-lifecycle-spec, verificato live) separato dal broker principale; FIXTURE_PART_B costante fake cross-language; cattura BE-role: subscribe ai tre subject fissi, unseal con fixture key, risponde a service.register con ack sigillato `{"registered": true}` SE c'è reply subject; scenario_config filtra is_default/label_key (chiavi snake_case che non raggiunsero mai il payload TS misurato — assenti da ogni golden) e applica i default fixture (service_code lifecycle_spec, base_url http://127.0.0.1:9999, endpoints {}, part_of spec, service_version 0.1.0, name @primebrick/fabric-spec, heartbeat_interval_ms 60000 — 200ms compressed-time per periodic_reregister); describe_value: ogni intero che ha attraversato ext-json porta il descrittore bigint taggato (la verità wire); wait_for_frames count-based mai wall-clock (due frame di ri-registrazione entro il timeout provano convergenza strutturale su qualsiasi carico host); beacon-ignored: finestra fissa 3s perché l assenza non può essere count-based — un implementazione che reagisce spara in millisecondi, la larghezza è margine empirico; connessione NATS fresca per scenario, chiusura pulita nel finally.
+- `primebrick-v3-fabric-spec/harness/run.ts` L964 — dispatch via driveScenarioSurface generico; env forwarding curated: le chiavi `*_URL` attraversano il confine docker (L257-263), LIFECYCLE_NATS_URL inclusa; `--network host` (L240-243) — loopback dentro il container significa L HOST, quindi i default loopback hardcoded (:4229) risolvono byte-identici senza rewrite.
+- `primebrick-v3-fabric-spec/tools/service-lifecycle-fixture.ts` — la reference execution path: health check function possiede l INTERO verdict `{http_healthy, checks}` mai solo i checks; outcomes wire-encoded alla boundary fixture — ext-json revive gli interi come bigint on the wire, i descrittori tagged SONO il contratto raw.
+
+**Meccanica Rust decisa**: `service_registrar.rs` + `instance_identity.rs` in sdk-rs (il guscio — niente in dal); crypto/envelope interamente da core-rs (seal_envelope/open_envelope/is_envelope già validati RS-W03/RS-W10); MessageKeyProvider riusato da nats_events.rs (RS-W10) — seal/open lifecycle = frame `{p,h}` sigillato, headers vuote per lifecycle (transport-header splitting fuori scope per il contratto di superficie); call_nats via async-nats core subscribe/publish con inbox privata e timeout tokio; heartbeat loop come tokio task cancellabile; zero nuove ammissioni (tokio+async-nats già nel grafo).
+
+**Spec RED end-user**: eseguire la harness fabric-spec golden/service-lifecycle/vectors.json contro il testee rs composite — atteso 0/8 con `unknown adapter 'service-lifecycle'` (adapter inesistente). GREEN atteso post-implementazione: 8/8 byte-exact dopo masking posizionale runner-side — payload shapes verbatim, bigint-tag su licensing, immediate-first strutturale (heartbeat 60s interval — frame entro 5s), beacon ignorato (zero frame in 3s), convergenza senza beacon (2+ ri-registrazioni sul compressed-time 200ms entro 8s).
+
+RED meccanico atteso: 0/8 — adapter rs inesistente.
+
+| # | Task | Status | When | Notes |
+|---|------|--------|------|-------|
+| 1 | TIC: lettura piani/documenti normativi + misure empiriche (deps, macro, PG, NATS, crypto, registry) | ✅ done | 2026-12-19 | ledger sopra |
+| 2 | Piano Rust scritto in workspace ai-plans | ✅ done | 2026-12-19 | questo file |
+| 3 | Spiegazione completa in chat + decisioni utente (repos, naming, TLS, macros crate) | ⏳ not done | — | blocca RS-W00 |
+| 4 | RS-W00 activation gate (repos utente, scaffold, toolchain, enforcement, converter `--lang rs` fail-closed) | ✅ done 2026-12-21 | chain GREEN ×4 in dev container, non-vacuità provata, converter lane-gate in develop, gitflow audit ✓ clean ×4 | prossima: RS-W01 decimal |
+| 5 | RS-W01 decimal-rs standalone + PG parity live | ✅ done | 2026-12-22 | 650 casi byte-exact vs PG 18.4 live, due semantiche divisione specchiate, chain green, merged develop |
+| 6 | RS-W02 ext-json 45/45 | ✅ done | 2026-12-22 | 45/45 harness container, emissione converter byte-identical, matrix rs `+`, 3 finish governati, prova del 9 green su develop |
+| 7 | RS-W03 fabric-crypto 16/16 | ✅ done | 2026-12-22 | 16/16 harness container, artifact genuinamente converter-generated byte-identical, matrix `+|+|+|+` (+riparazione cella ext-json corrotta da lane parallela), 4 finish governati, prova del 9 green su develop |
+| 8 | RS-W04 type-mapping 37/37 | ⏳ not done | — | tokio-postgres admission |
+| 9 | RS-W05 entity authoring macro vertical proof + entity-authoring-parity 3/3 | ✅ done | 2026-12-23 | 3/3 in develop, matrix `+`, chain green, regressioni 45+16+37 verdi |
+| 10 | RS-W06…RS-W42 surfaces in manifest order | ⏳ not done | — | §10.2 |
+| 11 | RS-W43 boilerplate rs in us-v3 + pilota P1-P4 sullo stack Docker reale | ⏳ not done | — | §11 |
+| 12 | RS-HARDENING post-pilota | ⏳ not done | — | solo dopo evidenza pilota |
+
+---
+
+## 1. End-user outcome — definitive spec
+
+Spec osservabile, oggi RED perché non esiste alcuna implementazione Rust. Non aspirazionale: è ciò che il sistema reale deve rendere vero.
+
+Un team esterno Rust deve poter:
+
+1. creare un brick indipendente da un template cargo usando solo toolchain Rust + crates.io + Docker;
+2. referenziare i crate `primebrick-core`, `primebrick-dal-pg`, `primebrick-sdk` a versioni exact-pinned, senza Node/Bun/TypeScript nel suo ciclo di vita;
+3. dichiarare entità in Rust idiomatico con macro-attributi PrimeBrick — `#[entity(table=..., schema=..., auditable, deletable)]` sulla struct, `#[key]`/`#[column(...)]`/`#[unique]` sui campi — niente DSL neutra, niente ORM, niente handler axum hand-written, niente DTO di rinomina;
+4. avviare il brick in un container runtime pinned; in dev lo stesso brick gira containerizzato su `primebrick-infra-net` con rebuild/restart da bind mount Windows;
+5. vedere registrazione, heartbeat, OpenAPI/meta, CRUD pages auto-derivate, migrazioni firmate, audit columns/version/entity events, RBAC e RFC7807 indistinguibili da un brick TypeScript;
+6. non richiedere alcun branch o feature flag in FE/BE per linguaggio. Se FE o BE devono sapere che il brick è Rust, il port ha fallito.
+
+Prima prova end-user del pilota di sistema:
+
+- directory `primebrick-us-v3/rs-brick-test`, service code `rs_brick_test`, porta proposta `3021` (da verificare contro il port registry us-v3 in TOC);
+- `GET /svc/rs_brick_test/api/v1/entities/test_item/meta` via BE proxy conforme al golden/meta contract;
+- create/update/delete/restore rispettano shape, status, errori, version guard, audit columns e migrazioni esattamente come la fixture TS;
+- update stale → RFC7807 `internal_code=ERR01`, status 409; missing version → ERR02; chiavi extra top-level → stesso 400 TS;
+- NATS mostra register ack, heartbeat, unregister graceful, re-register su `service.gateway_online`;
+- FE esistente mostra list/create/detail senza modifiche;
+- audit trail appare solo dove la capability è dichiarata.
+
+---
+
+## 2. Stato del mondo verificato
+
+### 2.1 La harness misura già tre linguaggi
+
+Verifica empirica 2026-12-19 su `compliance/matrix.json`:
+
+- **42 superfici, 611 casi totali**;
+- TypeScript: **611/611 pass**;
+- Python: **499 pass / 112 fail** — 7 surfaces rosse (entity-meta-derivation, schema-ddl-generation, write-modes-runtime, ref-display-joins, iana-pair-validation, sequence-runtime, cache-runtime);
+- C#: **111 pass sulle 4 surfaces misurate** (ext-json, fabric-crypto, type-mapping, schema-domain);
+- Rust: colonna blank ovunque.
+
+### 2.2 Il costo delle lane è misurato — la evaluation WS4 è dovuta
+
+Il root plan subordinava Rust alla misura del costo reale di WS2 (Python) e WS3 (C#). Entrambe hanno misurato. Lezioni operative:
+
+- **Python**: porting a mano surface-per-surface. Funziona la disciplina di misura, ma la DX ha pagato: giorni persi perché i decoratori non erano stati usati come forma d'autoring. Lezione primaria per Rust: la forma d'autoring è il prodotto, non un dettaglio estetico da aggiungere dopo.
+- **C#**: pipeline AST-skeleton + fragment synthesis reale (155/205 simboli converted, 1 fragment T3, 45 excluded motivati, 4 unresolved sui target correnti — coverage-report.json del converter). La pipeline regge per un linguaggio quasi-isomorfo a TS.
+
+### 2.3 Rust non è C# — onestà sul gap di conversione
+
+Rust è molto più lontano da TypeScript di quanto non lo sia C#: ownership/borrowing, niente null, niente eccezioni, niente classi/ereditarietà, union types → enum+match, async model diverso, niente reflection runtime. Conseguenza onesta: il tasso di conversione automatica T1/T2 sarà PIÙ BASSO del C# e il residuo T3 (fragments) più alto. Questo non invalida la pipeline — i fragments sono frozen, reviewed, shrinking — ma la pianificazione deve aspettarselo e il design del value model (§4 D-RS8) deve essere chiuso PRIMA, perché è la decisione da cui dipende ogni emissione.
+
+### 2.4 Le domande di rischio sono già chiuse da probe, non da opinioni
+
+Tutto il ledger sopra è probe-driven: driver PG (inclusi array custom, numeric binario, timestamptz bidirezionale), NATS live, crypto byte-compat, macro-attributo con field injection, toolchain docker, licenze, MSRV. Non restano domande tecniche aperte pre-piano; restano solo decisioni di governance (§5, §13) che spettano all'utente.
+
+---
+
+## 3. Eredità — cosa resta, cosa è superseded
+
+Resta valido e viene conservato:
+
+- census contratto L0-L4 del piano C# §9 — il contratto è lo stesso per tutti i consumer;
+- correzione Ext-JSON: bigint bare number, mai marker stringa; strict validation con duplicate-key rejection; key order preservato;
+- problema Decimal: nessun tipo built-in sufficiente — serve il crate dedicato, mirror del contratto @primebrick/decimal;
+- distinzione `version` logical bigint vs storage; audit columns vs audit trail opt-in;
+- no ORM, no framework libero esposto, no DTO di rinomina, no config-via-env oltre DATABASE_URL;
+- boilerplate come forma pilota; system bricks nel monorepo us-v3;
+- pipeline converter con DR-9/10/11: mai editare generated, shell nativa thin, LLM mai struttura.
+
+Superseded/adattato per Rust:
+
+- reflection-time metadata loading (C#) → **compile-time macro expansion** (Rust): meglio, perché gli errori di vocabolario escono in compilazione, non a runtime;
+- `object?` value flow (C#/TS dynamic) → **enum chiuso `Value`** (D-RS8): Rust non ha dynamic typing e questo è un vantaggio di enforcement, non un limite;
+- ENTITY_REGISTRY esplicito in entrambi i mondi: in Rust niente inventory/linkme — verificato che TS stesso usa registry esplicito;
+- il converter è C#-only oggi (nessun `--lang` implementato): l'estensione multi-linguaggio è lavoro della RS-W00, non un dato esistente.
+
+---
+
+## 4. Decisioni di design derivate (D-RS)
+
+### D-RS1 — Toolchain: Rust 1.100.1 pinned exact, edition 2024
+
+`rust-toolchain.toml` con `channel = "1.100.1"` exact in ogni repo; immagine docker `rust:1.100.1-slim-trixie` (pullata e verificata: cargo/rustc 1.100.1). MSRV floor reale 1.89 (async-nats 0.53, uuid 1.29); il pin 1.100.1 è la toolchain di lavoro. Edition 2024 (stabile da 1.85): se RS-W00 trova attrito concreto con l'ecosistema pinned, fallback documentato a 2021 con motivazione ledgered. MSYS_NO_PATHCONV=1 su tutti i docker run da Git Bash Windows — gotcha verificato in probe.
+
+### D-RS2 — Repos creati dall'utente, mai scaffold fuori posto
+
+Mirror della regola C#/Python. §5.1 è la lista; il lavoro si ferma finché non esistono. Probes solo in `temp/` fuori dai repos; implementazione sempre dentro i repos finali dal primo byte.
+
+### D-RS3 — Dependency admission per-slice, mai blanket
+
+Ogni dipendenza entra nella slice in cui serve con motivazione in italiano semplice registrata in §8.3. Le admission candidate sono già probe-verificate (ledger), ma l'approvazione resta per-slice. Versioni exact (`=x.y.z`) ovunque — ecosistema doctrine.
+
+### D-RS4 — Entity declaration via proc-macro attributi — la risposta ai decoratori
+
+Questa è la decisione centrale della lane, presa su evidenza di probe, non estetica:
+
+```rust
+#[entity(table = "test_items", schema = "boilerplate", auditable, deletable)]
+pub struct TestItemEntity {
+    #[key]
+    #[column(pg_type = "uuid")]
+    pub uuid: Uuid,
+    #[unique]
+    #[column(length = 120, nullable = false)]
+    pub name: String,
+    #[column(nullable = true)]
+    pub note: Option<String>,
+    pub enabled: bool,
+}
+```
+
+Fatti verificati dal probe GREEN (temp/rs-entity-macro-probe):
+
+1. le **derive macro NON possono aggiungere campi** alla struct; le **attribute macro SÌ** — quindi `created_at`/`updated_at`/`version`/`deleted_at` vengono iniettati dal macro `#[entity(..., auditable, deletable)]`, esattamente come i mixin TS/Python;
+2. il macro genera metadati associati al tipo (`const META`) con shape byte-faithful al contratto: colonne, key/unique/nullable, audit/delete flags, type inference dal tipo Rust quando `pg_type` non è esplicito;
+3. la validazione del vocabolario può avvenire **in compilazione** (`compile_error!` su argomenti sconosciuti) — enforcement superiore a TS/Python dove è runtime;
+4. i proc-macro devono vivere in un crate separato per vincolo del linguaggio (§5.1) — non è una scelta, è il formato Rust.
+
+Invariante anti-Python (la lezione dei giorni persi): **il vocabolario completo dei decoratori è implementato nel macro fin dalla slice RS-W05** — parsing + carry in metadata di TUTTI i facet del censimento (Entity/Column/Key/Unique/audit/deletable/Ref/SequenceField/IanaOf/WriteOnce/Calculated/IsNotColumn/FieldSecured/CloneField/PublicEntity/AuditTrail + niche Partition/Retention/Index ecc.). I comportamenti runtime dei facet arrivano con le loro surfaces, ma una entity declaration scritta in RS-W05 non viene MAI riscritta dopo. La DX è il prodotto.
+
+### D-RS5 — ENTITY_REGISTRY esplicito, niente inventory/linkme
+
+Verificato nel boilerplate TS (`registry.ts`): i decoratori TS non auto-registrano — il servizio dichiara `ENTITY_REGISTRY = [ConfigEntryEntity, TestItemEntity]` esplicitamente. Rust fa lo stesso con una lista esplicita di metadati. Conseguenze: niente life-before-main, niente linker sections, niente unsafe-adjacent, due dipendenze in meno, controllo esplicito del perimetro schema del servizio — identico al riferimento. I probe inventory/linkme restano in temp/ come evidenza scartata.
+
+### D-RS6 — Tre classi di codice, mai confuse
+
+- **A — portable logic**: rigenerata dal converter (`--lang rs`) in `src/generated/`, mai hand-edited, verify gate byte-identical;
+- **B — thin native shell**: driver PG/NATS/HTTP/fs plumbing hand-written, niente business logic dentro;
+- **C — declarations**: entity structs + macro-attributi, codice d'autoring dei brick.
+
+### D-RS7 — DR-9/10/11 operative
+
+Generated mai editato a mano (fix nel template/sorgente); shell thin per costruzione; LLM mai struttura — solo body fragments dentro skeleton deterministico, frozen nel fragment ledger con hash strutturale.
+
+### D-RS8 — Value model: enum chiuso, la decisione strutturale Rust
+
+TypeScript/C# hanno un value space dinamico (`unknown`/`object?`). Rust no. La risposta NON è `serde_json::Value` (non rappresenta bigint arbitrari, decimal, bytea, ordine chiavi, rejection duplicati) né `Box<dyn Any>` (non serializzabile, non confrontabile). È un enum chiuso in `primebrick-core`:
+
+```rust
+pub enum Value {
+    Null,
+    Bool(bool),
+    Number(f64),        // IEEE754 double — ryu-js per la stampa byte-exact stile JS
+    BigInt(BigInt),     // num-bigint, arbitraria precisione wire
+    String(String),
+    Array(Vec<Value>),
+    Object(ObjectMap),  // insertion-ordered, duplicate-rejecting — implementation propria
+    Decimal(Decimal),   // semantico: wire "12.34d" self-describing
+    Instant(OffsetDateTime),
+    Bytes(Vec<u8>),     // bytea — wire degraded-object come da contratto TS
+    Vector(Vec<f32>),   // pgvector — wire erased-array
+}
+```
+
+Proprietà contrattuali:
+
+1. deserializzazione da wire produce SOLO i 7 kind base (null/bool/number/bigint/string/array/object) — decimal/instant/bytes/vector entrano solo via hydration PG o costruzione esplicita, esattamente come in TS dove entrano come class instances;
+2. la serializzazione ext-json definisce la degradazione per variant (Decimal→stringa "d"-suffixed, Vector→array, Bytes→oggetto degradato indicizzato, Instant→ISO string) replicando il comportamento catturato nei golden type-mapping (`wire/decimal-self-describing`, `wire/vector-erased-array`, `wire/bytea-degraded-object`);
+3. `Number` usa **ryu-js** per la stampa: JS `JSON.stringify` number formatting è contrattuale (byte-exactness) e il formatter default Rust differisce in edge cases;
+4. jsonb params coercion: bigint→f64 lossy documentato è contrattuale (golden `param/jsonb-bigint-coercion`), implementato nel seam DAL, mai nascosto;
+5. nota driver verificata: postgres-types 0.2.15 NON supporta num-bigint — non serve: int8 PG è sempre dentro i64 per definizione, il seam converte i64↔BigInt al boundary; numeric arbitrario passa dal codec custom Decimal (probe GREEN).
+
+### D-RS9 — Async runtime e shell: tokio + axum chiuso + async-nats + tokio-postgres, mai ORM
+
+- **tokio 1.54.2**: runtime standard industria, richiesto da tutto il resto del depset;
+- **axum 0.8.9**: HTTP shell CHIUSA — i brick authors non vedono mai axum; le route nascono dall'equivalente Rust di `makeServiceRoutes(...)`: una declaration produce router+OpenAPI+meta (lo spec non può driftare);
+- **async-nats 0.53.0**: probe live GREEN; features server_2_10/11/12/14+jetstream;
+- **tokio-postgres 0.7.19 + postgres-types 0.2.15**: driver thin, features `with-time-0_3`/`with-uuid-1`/`array-impls` — probe GREEN su tutto il dominio contrattuale;
+- **MAI sqlx/diesel/sea-orm**: sqlx compile-time checked queries e i derive ORM-style sono un secondo sistema di tipi che combatterebbe la generazione SQL dinamica metadata-driven della fabric — stesso motivo per cui il C# vieta EF Core. tokio-postgres è l'equivalente esatto di Npgsql: il driver, niente di più.
+
+### D-RS10 — serde escluso dal wire path per costruzione
+
+`serde`/`serde_json` NON entrano nel dependency graph di core/dal — enforced by cargo-deny `bans`, non da review. Motivo: ext-json è l'unico codec wire sanzionato (spec §1); se le entity struct non implementano `Serialize`, nessuno può accidentalmente serializzare col codec sbagliato. Il macro genera invece conversioni ext-json-native (`to_value`/`from_value`). Questo è enforcement-by-construction superiore a TS/Python/C#, dove la stessa regola è solo disciplinare. Eventuale uso interno non-wire di serde_json è admission per-slice esplicita — e probabilmente non serve: canonical json è ext-json stesso.
+
+### D-RS11 — Errori: forme manuali in core, thiserror admission per slice
+
+I messaggi d'errore sono contrattuali byte-level (ext-json errors, RFC7807 bodies, PG error mapping). Le error type sono enum/struct manuali con `Display` curato in core — zero dipendenza. Se emerge boilerplate massivo, `thiserror` è admission candidata per-slice con motivazione, mai blanket.
+
+### D-RS12 — System bricks nel monorepo us-v3
+
+`rs-boilerplate` e `rs-brick-test` vivono in `primebrick-us-v3` come py-boilerplate e i servizi TS. Dev-stack entry additiva in dev-stack.mjs, immagine docker propria, watcher polling obbligatorio (fs events non attraversano virtiofs — dottrina docker-dev).
+
+### D-RS13 — Dev container doctrine
+
+Bricks solo in container, mai processi host. Dockerfile multi-stage (runtime=prod baseline, dev additive). Reachability container-shaped: `primebrick-nats:4222`, `primebrick-postgres-18:5432`. La chain (fmt/clippy/test/deny) gira nel dev container pinned — il comportamento host non conta.
+
+### D-RS14 — `version` e audit restano distinti
+
+Come C#/TS/Python: audit columns (created_at/updated_at/version/deleted_at) sono una cosa, audit trail opt-in è un'altra. Il macro le gestisce come facet separati esattamente come i mixin TS.
+
+### D-RS15 — TLS backend NATS: NESSUNO — la dottrina è cifratura applicativa, non trasporto
+
+Correzione evidence-driven 2026-12-19 dopo contestazione utente. Fatti verificati:
+
+1. **il threat model ratificato** (arch-internal-trust-and-transports.md) è l'attaccante processo vivo dentro la VLAN; la difesa ratificata è cifratura applicativa su entrambi i trasporti, MAI tls trasporto: "cifrare un trasporto e lasciare l'altro cleartext è teatrale";
+2. **ogni messaggio NATS è envelope-only AES-256-GCM end-to-end** (busta A7, sealEnvelope/openEnvelope in sdk/src/nats/message-envelope.ts) — il wire interno è ciphertext anche se il TCP è plaintext, e la busta sigillata È la prova di provenienza: un attaccante nella VLAN non può né leggere né forgiare senza le chiavi vault-derived. Con TLS trasporto il broker NATS stesso vedrebbe plaintext — la cifratura applicativa è più forte del TLS per questo threat model, non più debole;
+3. **lo "shield" (rotating-secret client registry) è stato DEMOLITO il 2026-11-26** (WP-5 complete) proprio perché trasmetteva segreti intercettabili — sostituito da firme HMAC internal-provenance (HTTP) + buste A7 (NATS), chiavi derivate da vault e MAI trasmesse. Residuo noto: shim no-op service-shield.ts in ai+job-handler, "nome bugiardo" documentato;
+4. trasporto TCP verificato plaintext: nats server gira con solo `-js`, zero config TLS, zero certificati montati, servizi su `nats://` — decisione architetturale deliberata, non un buco;
+5. probe 2026-12-19: **async-nats 0.53.0 compila e funziona live (connect/pubsub byte-exact/rpc roundtrip) senza NESSUN backend TLS** — né ring né aws-lc-rs (temp/rs-nats-probe senza feature TLS: NATS_PROBE_GREEN).
+
+Conseguenza: la domanda ring-vs-aws-lc-rs **si dissolve** — nessun backend TLS compilato, supply chain minimo. Se un giorno serve `tls://` verso NATS esterni/cloud (fase edge-gateway trust D8), `ring` entra allora come admission per-slice.
+
+Ciò che invece è critico e resta: **fabric-crypto (RS-W03) è la superficie di sicurezza centrale** — busta A7 byte-exact, HMAC provenance, key derivation da vault, ed25519. Già probed byte-exact col riferimento TS.
+
+---
+
+## 5. Repository/crate topology — proposte esecutive, creazione utente
+
+### 5.1 Repos da creare in RS-W00
+
+| repo proposto | crate/output | perché esiste | creato da |
+|---|---|---|---|
+| `primebrick-decimal-rs` | `primebrick-decimal` | port dedicato di @primebrick/decimal — leaf standalone (unica dep: num-bigint, perché Rust non ha bigint built-in); mirror del template decimal-cs con PG parity live | utente |
+| `primebrick-v3-core-rs` | `primebrick-core` | value model, ext-json, errori, crypto pure — zero I/O, zero framework | utente |
+| `primebrick-v3-dal-rs` | `primebrick-dal-pg` + `primebrick-dal-macros` | cargo workspace: la libreria DAL e il proc-macro crate (vincolo Rust: i proc-macro non possono vivere in una lib normale — stesso repo, pattern tokio/tokio-macros) | utente |
+| `primebrick-v3-sdk-rs` | `primebrick-sdk` | boot, HTTP chiuso (axum shell), auth, NATS, config, lifecycle | utente |
+
+Il converter esiste già (`primebrick-v3-polyglot-converter`) e si estende — nessun nuovo repo tooling.
+
+### 5.2 Locations che non richiedono nuovi repos
+
+| path | ruolo |
+|---|---|
+| `primebrick-v3-fabric-spec/harness/testees/rs/` | thin adapters harness, mai implementation |
+| `primebrick-us-v3/rs-boilerplate` | boilerplate Rust di sistema/clone source |
+| `primebrick-us-v3/rs-brick-test` | pilota Rust di sistema |
+| `primebrick-workspace/scripts/dev-stack.mjs` | entries lifecycle additive |
+
+### 5.3 crates.io naming
+
+Probe 2026-12-19: TUTTI i candidati rispondono 404 (liberi): `primebrick`, `primebrick-sdk`, `primebrick-core`, `primebrick-dal`, `primebrick-dal-pg`, `primebrick-decimal`, `primebrick-macros`, `primebrick-dal-macros`. MA la policy crates.io vieta il name-squatting: pubblicare crate vuoti per riservare nomi è violazione. I nomi si claimano solo pubblicando crate reali e funzionanti — quindi la pubblicazione resta subordinata a matrix+pilota, esattamente come NuGet per C#. Fotografia, non reservation.
+
+Naming DAL: ✅ ratificato **`primebrick-dal-pg`** (decisione utente 2026-12-19) — onestà PG-specific, coerenza col naming C# PrimeBrick.Dal.Pg.
+
+Naming macros: ✅ corretto dopo contestazione utente 2026-12-19 — **`primebrick-dal-macros` scoped per-layer, re-exported**. La proposta iniziale di un crate generico `primebrick-macros` dentro il repo dal era una violazione di layering (il repo dal avrebbe ospitato plugin del compilatore per futuri concern sdk/core — incoerente: ogni layer possiede la propria compile-time machinery). Design corretto: il crate si chiama `primebrick-dal-macros` perché serve solo alla DAL; se un giorno sdk/core avranno bisogno di macro avranno i loro crate scoped nei loro repos. E il nome diventa quasi invisibile al dev perché **`primebrick-dal-pg` re-esporta le macro** (`pub use primebrick_dal_macros::entity;` — pattern tokio/tokio-macros): il brick dev scrive solo `use primebrick_dal_pg::entity;` e non vede mai il nome del crate macro.
+
+### 5.4 Dependency graph
+
+```
+primebrick-decimal    leaf — solo num-bigint (Rust non ha bigint built-in)
+  ↑
+primebrick-core       zero I/O — value model, ext-json, crypto pure, errori
+  ↑                    (aes-gcm/hmac/sha2/ed25519-dalek/base64/hex/ryu-js/time/uuid per admission)
+primebrick-dal-pg     + tokio-postgres/postgres-types shell
+  ↑                    (+ primebrick-dal-macros proc-macro crate — compile-time only, syn/quote/proc-macro2)
+primebrick-sdk        + tokio/axum/async-nats shell
+```
+
+Mai dipendenze inverse. `primebrick-core` non conosce axum/tokio-postgres/async-nats. `primebrick-dal-pg` non conosce HTTP/NATS. `primebrick-sdk` non reimplementa codec/crypto/SQL. Enforced da cargo-deny bans + arch lint nella chain.
+
+---
+
+## 6. Conversion pipeline TS→Rust — design esecutivo
+
+### 6.1 Onestà sullo stato del converter
+
+Il converter oggi è C#-only: nessun `--lang` implementato, `convert-expr.ts`/`convert-stmt.ts`/`csharp-emit.ts` emettono C# e non sono riusabili per Rust. Ciò che SI riusa: ts-morph parse infrastructure, manifest schema (esteso con targetLang additive), coverage report, verify gate byte-identical, fragment ledger con hash strutturale, doctrine DR-9/10/11, la disciplina dei tiers. Il backend Rust è nuovo: `rust-emit.ts`, `convert-expr-rs.ts`, `convert-stmt-rs.ts` — narrow, cresce per-slice.
+
+### 6.2 Aspettative di conversione oneste
+
+C# converte ~76% dei simboli automaticamente sui target correnti. Rust converte meno: ownership, lifetimes, mancanza di null/eccezioni/classi, union types→enum, async. Le aree dove la conversione deterministica regge: data constants, pure data carriers (interfaces→struct/enum), SQL string building, validation logic, canonicalization, error shapes. Le aree dove T3 fragments domineranno: closure state machines (ext-json parser), iterator chains complessi, tutto ciò che tocca il value model dinamico. I fragments sono piccoli, frozen, reviewed, shrinking — il meccanismo ratificato §12 root plan copre esattamente questo caso.
+
+### 6.3 Invarianti di processo identici al C#
+
+- generate/verify fail-closed: manifest invalido/targetless → stop, mai output silenzioso;
+- verify gate: rigenerazione byte-identical o fallimento — sia per `--lang cs` (regression guard: i target C# esistenti devono restare byte-identici dopo ogni modifica al converter) sia per `--lang rs`;
+- coverage report: ogni simbolo converted/fragment/excluded/unresolved con motivazione — niente drop silenziosi;
+- fragment ledger keyed su hash strutturale TS + pipeline version: source drift invalida, mai improvvisa;
+- il converter resta internal tooling, mai dipendenza runtime di nessun brick.
+
+---
+
+## 7. Harness integration Rust — design esecutivo
+
+### 7.1 Testee composite, mirror del pattern C#
+
+`harness/testees/rs/` contiene un cargo workspace testee con path-dependencies ai sibling repos `-rs` — "implementation is the input, never a copy". JSONL stdin/stdout batch mode, tagged descriptor codec incl. decimal/instant/vector/bytea, runner-only judgment. Un solo binario testee con dispatch per surface, non 30 progetti.
+
+### 7.2 Dispatch additivo in harness/run.ts
+
+Tabella dispatch esplicita per surface+language, registration additiva governed: `RS_TESTEES` in build-compliance.ts HARNESS_SURFACES, expectations in registry. Mai modificare il judgment condiviso — se serve adattare il runner per Rust, è un defect del contratto da riportare, non da aggirare.
+
+### 7.3 Live PG surfaces
+
+migration-outcomes e le altre surfaces live-PG richiedono il container postgres reale — il testee rs legge DATABASE_URL come gli altri linguaggi, stessa procedura harness.
+
+---
+
+## 8. Dev container, enforcement chain, supply chain
+
+### 8.1 Immagini e versioni
+
+| componente | pin | verifica |
+|---|---|---|
+| toolchain | rust 1.100.1 exact (rust-toolchain.toml) | probe compilazione depset GREEN |
+| dev/build image | `rust:1.100.1-slim-trixie` | pullata, cargo 1.100.1 verificato |
+| cargo-deny | 0.22.3 (MSRV 1.95 < 1.100.1 ok) | versioni probe |
+| cargo-audit | 0.23.0 (MSRV 1.88 ok) | versioni probe |
+
+### 8.2 Enforcement chain Rust
+
+La chain gira nel dev container, mai host. Ordine vincolato, first failure stops:
+
+1. `cargo fmt --check` — formattazione non negoziabile;
+2. `cargo clippy -- -D warnings` — lint level deny su warnings;
+3. `cargo test` — unit/integration golden-driven;
+4. `cargo deny check` — licenze (MIT/Apache/BSD only), advisories, bans;
+5. `cargo audit` — vulnerability feed;
+6. arch-lint: dependency direction core→dal→sdk + bans serde/sqlx/diesel dal wire path (enforcement-by-construction di D-RS10);
+7. converter `verify --lang rs` byte-identical per i target toccati.
+
+### 8.3 Dependency admission register (candidate probe-verificate, approval per-slice)
+
+| crate | version exact | scope | slice | evidenza probe | status |
+|---|---|---|---|---|---|
+| num-bigint | =0.5.1 | bigint wire/decimal | RS-W01/02 | depset compile GREEN | candidata |
+| ryu-js | =1.0.4 | f64 print byte-exact JS-style | RS-W02 | depset compile GREEN | candidata |
+| aes-gcm | =0.11.1 | AES-256-GCM wire crypto | RS-W03 | byte-match wire TS | candidata |
+| hmac/sha2 | =0.13.0/=0.11.3 | key derivation | RS-W03 | fixture match | candidata |
+| ed25519-dalek | =3.0.0 (+pkcs8) | migration manifest verify | RS-W03/W07 | canonical JSON verify GREEN | candidata |
+| base64/hex | =0.23.1/=0.4.3 | wire encodings | RS-W03 | probe crypto | candidata |
+| time | =0.3.55 | timestamptz/date/timestamp | RS-W04 | roundtrip µs-exact both directions | candidata |
+| uuid | =1.29.3 (v7) | uuid columns/ids | RS-W04 | v7 roundtrip GREEN | candidata |
+| tokio-postgres+postgres-types | =0.7.19/=0.2.15 | driver shell | RS-W04 | full probe suite GREEN | candidata |
+| bytes | =1.12.2 | binary plumbing | RS-W04 | depset compile | candidata |
+| tokio | =1.54.2 | async runtime | RS-W06+ | depset compile + NATS live | candidata |
+| axum | =0.8.9 | HTTP shell chiusa | http surfaces | depset compile | candidata |
+| async-nats | =0.53.0 (NESSUN backend TLS — D-RS15) | NATS shell | events/lifecycle | live probe GREEN anche senza TLS features | candidata |
+| futures-util | =0.3.34 | stream utilities | events/sse | depset compile | candidata |
+| syn/quote/proc-macro2 | pinned in RS-W05 | macro crate compile-time | RS-W05 | attr probe GREEN | candidata |
+| serde/serde_json | — | VIETATI nel wire path (D-RS10) | mai | enforcement cargo-deny bans | esclusi |
+| inventory/linkme | — | registry magic | mai | TS stesso usa registry esplicito | esclusi |
+| sqlx/diesel/sea-orm | — | ORM | mai | secondo type system anti-fabric | esclusi |
+
+---
+
+## 9. Census del contratto
+
+Identico al piano C# §9 — il contratto L0-L4 è language-neutral e non si duplica qui. Le 42 surfaces e i 611 casi della matrix corrente sono il perimetro di misura; la tabella slicing §10.2 le mappa tutte.
+
+> **Aggiornamento contratto 2026-12-22 — W-PLATFIX.1**: il census C# §9 L3 ora include il contratto di risoluzione attori `system:<code>` — subquery scalare correlata, MAI join verso `service_registry` (fanout per costruzione impossibile; vincitore online-first/più-recente; verdict EXISTS NULL-onesto). Vincolante per questa lane allo stesso titolo di ogni altra voce L0-L4; la misura è il golden `entity-list-composition` casi `service-actor/*`. La lezione strutturale per Rust: il fixture di misura deve mirrorare la cardinalità REALE della piattaforma `(code, base_url)` — un fixture con unicità su `code` renderebbe il tribunale cieco al fanout (è esattamente come la mina è rimasta invisibile fino alla prova del 9 python).
+
+---
+
+## 10. Execution plan — W-slices conformance-first
+
+### 10.1 Gate invariante di ogni slice
+
+Una slice Rust è chiusa solo quando tutti questi punti sono verdi nella stessa sessione o ledgered esplicitamente:
+
+1. converter `verify --lang rs` byte-identical per i target toccati — e `verify --lang cs` ancora byte-identical (regression guard cross-language);
+2. enforcement chain verde nei repos toccati (fmt/clippy/test/deny/audit/arch-lint);
+3. harness surface eseguita contro la real implementation Rust, mai mock;
+4. report harness scritto e matrix rigenerata solo da build-compliance.ts;
+5. failure list rs non cresce;
+6. full fabric-spec suite/extraction gate senza regressioni;
+7. commit pushati e merge verificati per ogni repo toccato, path-scoped;
+8. ledger+task table aggiornati prima della fine turno.
+
+### 10.2 Ordine e mapping delle 42 surfaces
+
+Deviazione motivata dal manifest order: **entity-authoring-parity è anticipata a RS-W05** invece che in fondo. Evidenza: la lezione Python (giorni persi sulla forma d'autoring) + il fatto che la surface non richiede DB né servizi (solo dichiarazioni + metadata projection) — anticiparla costa poco e de-riska la scommessa centrale della lane. Tutto il resto segue manifest order.
+
+| ordine | slice | surface | casi | repo dominante | dependency gate / note |
+|---|---|---|---:|---|---|
+| — | RS-W00 | activation gate | — | tutti | repos utente, scaffold, chain, converter `--lang rs` fail-closed |
+| — | RS-W01 | decimal-rs standalone | — | decimal-rs | num-bigint admission; PG parity live come decimal-cs; NON è una surface matrix ma il fondamento |
+| 1 | RS-W02 | ext-json | 45 | core-rs | ryu-js admission; prima vertical pipeline `--lang rs` |
+| 2 | RS-W03 | fabric-crypto | 16 | core-rs | aes-gcm/hmac/sha2/base64/hex admissions |
+| 3 | RS-W04 | type-mapping | 37 | dal-rs | tokio-postgres/time/uuid/bytes admissions; codec Decimal custom già probed |
+| 4 | RS-W05 | entity-authoring-parity | 3 | dal-rs/macros | syn/quote/proc-macro2 admissions; macro full-vocabulary; census entities byte-identical meta |
+| 5 | RS-W06 | sql-generation | 8 | dal-rs | query builder A + recording seam B |
+| 6 | RS-W07 | migration-outcomes | 11 | dal-rs | ed25519-dalek admission; live PG |
+| 7 | RS-W08 | write-path | 10 | dal-rs | actor propagation, audit/delta/version |
+| 8 | RS-W09 | read-path | 17 | dal-rs | hydration/deletedRecords/filter/paging |
+| 9 | RS-W10 | events | 6 | sdk/dal | async-nats admission |
+| 10 | RS-W11 | schema-domain | 13 | dal-rs | schema ownership |
+| 11 | RS-W12 | service-lifecycle | 7 | sdk-rs | register/heartbeat/re-register |
+| 12 | RS-W13 | entity-meta | 1 | dal/core | meta byte-conforme |
+| 13 | RS-W14 | config-resolution | 9 | sdk-rs | config_entries/hot reload |
+| 14 | RS-W15 | auth-gateway-identity | 9 | sdk-rs | ✅ GREEN 9/9 prova9 — matrix + |
+| 15 | RS-W16 | http-server-boot | 11 | sdk-rs | axum admission; single closed pipeline |
+| 16 | RS-W17 | rpc-route-dispatch | 18 | sdk-rs | closed route table |
+| 17 | RS-W18 | route-auth-rbac | 9 | sdk-rs | fail-closed |
+| 18 | RS-W19 | route-apikey-auth | 10 | sdk-rs | — |
+| 19 | RS-W20 | route-mfa-stepup | 8 | sdk-rs | — |
+| 20 | RS-W21 | route-sse-stream | 7 | sdk-rs | cancellation/backpressure exact |
+| 21 | RS-W22 | route-traffic-enforcement | 17 | sdk-rs | enforcement before handler |
+| 22 | RS-W23 | entity-crud-core | 14 | sdk/dal | core entity operations |
+| 23 | RS-W24 | entity-extended-ops | 21 | sdk/dal | bulk/audit/restore/purge |
+| 24 | RS-W25 | entity-list-composition | 42 | sdk/dal | list assembly |
+| 25 | RS-W26 | entity-meta-merge | 5 | dal/core | — |
+| 26 | RS-W27 | nav-derivation | 20 | sdk-rs | — |
+| 27 | RS-W28 | entity-export-engine | 37 | sdk-rs | export formats admission da valutare |
+| 28 | RS-W29 | service-routes-composition | 6 | sdk-rs | una declaration → router+OpenAPI+meta |
+| 29 | RS-W30 | microservice-boot-env | 9 | sdk-rs | closed env |
+| 30 | RS-W31 | message-key-provider | 6 | sdk/dal | — |
+| 31 | RS-W32 | secret-vault-reader | 6 | sdk/dal | no secret leakage |
+| 32 | RS-W33 | boot-orchestration | 5 | sdk-rs | same causal order |
+| 33 | RS-W34 | logger-format | 15 | core/sdk | exact bytes/colors/tags |
+| 34 | RS-W35 | http-provenance | 25 | sdk-rs | — |
+| 35 | RS-W36 | entity-meta-derivation | 66 | dal/macros | la validazione profonda del vocabolario — macro già full-vocabulary da RS-W05 |
+| 36 | RS-W37 | schema-ddl-generation | 8 | dal-rs | — |
+| 37 | RS-W38 | write-modes-runtime | 13 | dal-rs | — |
+| 38 | RS-W39 | ref-display-joins | 8 | dal-rs | — |
+| 39 | RS-W40 | iana-pair-validation | 8 | dal-rs | tz data decision nella slice |
+| 40 | RS-W41 | sequence-runtime | 9 | dal-rs | — |
+| 41 | RS-W42 | cache-runtime | 7 | sdk/dal | — |
+
+### 10.3 RS-W00 — activation gate (nessuna conformance claim)
+
+Sequenza vincolata:
+
+1. chiedere all'utente i quattro repos §5.1 — STOP finché non esistono;
+2. scaffold baseline in ogni repo: gitflow docs minime, AGENTS/README, rust-toolchain.toml pinned, Cargo.toml workspace, `.gitattributes`, crate vuoti compilabili, dev Dockerfile, chain script;
+3. converter: estensione `--lang rs` con skeleton fail-closed — stesso contratto fail-closed del C#, regression guard che `--lang cs` resta byte-identical;
+4. enforcement chain operativa su codice baseline (fmt/clippy/deny/audit/arch-lint minimo);
+5. pull/verifica `rust:1.100.1-slim-trixie` nel dev Dockerfile; `cargo --version` dentro container è la prova;
+6. nessun testee conformance ancora: la prima misura è RS-W02.
+
+Exit RED/VERDE end-user: un maintainer esegue la chain in ogni repo e vede fmt→clippy→test→deny→audit verdi su baseline; il converter risponde fail-closed "no conversion targets" per `--lang rs` finché il manifest non viene popolato in RS-W02.
+
+### 10.4 RS-W01 — decimal-rs, il fondamento numerico
+
+Mirror del template decimal-cs (repo separato per decisione già ratificata nel programma): crate standalone `primebrick-decimal`, rappresentazione `v × 10^-scale` su num-bigint, API funzionale (`add(a,b)`), value objects immutabili, PG parity `select_div_scale` ≥16 sig digits, HALF_UP default, wire `"12.34d"`, PG param plain string, NaN/Infinity throw, flag `periodic`. Test: battle-test matrix + live PG parity harness nel dev container contro postgres:18.x come decimal-cs. Nessuna conformance matrix surface — è il leaf del dependency graph e RS-W02/RS-W04 dipendono da esso.
+
+### 10.5 RS-W02 — ext-json, vertical slice fondativa
+
+Come CS-W01: se la pipeline `--lang rs` non regge ext-json, il programma Rust si ferma qui invece di accumulare debito. Sequenza: conversion manifest per ext-json.ts → skeleton deterministico → T1/T2 bodies, T3 fragments ledgered → core compila → testee thin → dispatch rs → harness RED→loop→45/45 GREEN → matrix cella rs `+` → verify byte-identical entrambe le lingue → chain green → merges.
+
+### 10.6 RS-W05 — entity authoring, la prova DX centrale
+
+1. macro crate `primebrick-dal-macros` nel workspace dal-rs: `#[entity(...)]` + field attributes full-vocabulary;
+2. metadata model in dal-rs con shape byte-conforme al contratto;
+3. census entities (customer-full, apikey-audit-only, telemetry-plain) dichiarate in Rust producono meta byte-identico — entity-authoring-parity 3/3;
+4. compile-error tests: vocabolario sbagliato → `compile_error!` con messaggio curato (enforcement superiore a TS/Python);
+5. generated conversion methods `to_value`/`from_value` ext-json-native — niente serde.
+
+### 10.7 Regola di avanzamento
+
+Ogni riga §10.2 è una slice separata. Non si apre la successiva se la precedente non è chiusa secondo §10.1. Dependency admission contestuale all'apertura della slice; stop se non approvata. Ambiguità contrattuali → fix prima in fabric-spec/reference secondo root governance; il Rust non inventa la risposta.
+
+---
+
+## 11. Post-conformance — boilerplate, pilota, hardening
+
+### 11.1 RS-W43 — boilerplate e toolchain brick
+
+`primebrick-us-v3/rs-boilerplate` con ENTITY_REGISTRY esplicito, config_entries, migrations firmate, dev-stack entry, immagine docker multi-stage. Il boilerplate è il clone source per bricks di sistema.
+
+### 11.2 Pilota P1-P4
+
+Come piano C# §11.2-11.5 ma in Rust: skeleton citizenship → entity CRUD/migrations/meta → actions/RBAC/errori/config → events/audit/shutdown. Mai dichiarare vittoria a matrix verde senza pilota reale sullo stack Docker.
+
+### 11.3 RS-HARDENING
+
+Solo dopo evidenza pilota: performance, release packaging crates.io reale (che clama i nomi §5.3), docs end-user, template cargo.
+
+---
+
+## 12. Rischi e mitigazioni
+
+| rischio | probabilità | mitigazione |
+|---|---|---|
+| conversione automatica T1/T2 più bassa del C# | alta | atteso per design: T3 fragments frozen/shrinking; RS-W02 è la kill-switch early |
+| borrow checker complica il value model dinamico | media | enum chiuso + ownership chiara per costruzione; probe già validati sui pattern chiave |
+| macro full-vocabulary sottostimato | media | RS-W05 anticipata proprio per misurarlo presto; worst case si espande la slice prima di costruire sopra |
+| crates.io naming occupato al momento della pubblicazione | bassa | fotografia 404 oggi; pubblicazione lontana; se occupato torna all'utente |
+| edition 2024 friction | bassa | fallback 2021 documentato, ledgered |
+| runtime perf non misurata | — | non è un gate delle slice; hardening post-pilota |
+
+---
+
+## 13. Decisioni aperte per l'utente (bloccano RS-W00)
+
+Stato delle decisioni (aggiornato 2026-12-19, risposte utente in chat):
+
+1. **repos**: creare i 4 repos §5.1 (primebrick-decimal-rs, primebrick-v3-core-rs, primebrick-v3-dal-rs, primebrick-v3-sdk-rs) — ⏳ azione utente pendente;
+2. **naming DAL crate**: ✅ **RATIFICATO `primebrick-dal-pg`** (decisione utente 2026-12-19) — onestà PG-specific, coerenza col naming C# PrimeBrick.Dal.Pg;
+3. **naming macro crate**: ✅ **`primebrick-dal-macros` scoped + re-export tramite primebrick-dal-pg** (correzione evidence-driven dopo contestazione utente — vedi §5.3; il crate generico era violazione di layering) — ratifica implicita salvo veto;
+4. **TLS backend NATS**: ✅ **NESSUNO** (correzione evidence-driven dopo contestazione utente — vedi D-RS15: la dottrina è cifratura applicativa A7+HMAC, il trasporto TLS non esiste nel perimetro; probe live senza TLS backend GREEN) — ratifica implicita salvo veto;
+5. **edizione Rust**: ✅ **RATIFICATA 2024** (decisione utente 2026-12-19) — fallback 2021 solo se RS-W00 misura attrito concreto, con motivazione ledgered;
+6. **converter**: conferma che l'estensione `--lang rs` vive nel repo converter esistente (raccomandato) vs tooling separato — ⏳ nessun veto espresso, si assume raccomandazione salvo veto.
+
+## 14. NON-goals espliciti
+
+- niente pubblicazione crates.io prima di matrix+pilota;
+- niente supporto database diversi da PostgreSQL;
+- niente ORM-style derive entities (sqlx/diesel patterns) — la metadata è la fonte;
+- niente async runtimes alternativi (async-std, smol);
+- niente WASM/embedded targets;
+- niente ottimizzazioni performance pre-pilota;
+- niente FE/BE branches per linguaggio — mai.
+
+---
+
+> **Lifecycle rules**: plans live here; only fully-done plans move to
+> `COMPLETED/` (one-way archive — nothing inside is ever revisited).
+> Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
+> archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+### RS-W21 route-sse-stream — prima misura comportamentale VERDE 7/7 (dopo diagnosi deriva)
+
+- 2026-12-23: harness golden/route-sse-stream/vectors.json contro harness/testees/rs/route-sse-stream.rs: **PASS 7/7 al primo run comportamentale** (harness/out/rs-route-sse-stream/vectors.json).
+- La deriva 0/7 iniziale era un artefatto del probe, non del server: il probe inviava `connection: close` nella richiesta; hyper la onora disattivando il keep-alive della connessione e appendendo `close` all'header connection della risposta (conn.rs enforce_version, KA::Disabled) — byte osservati `keep-alive, close`. Il probe di riferimento py (http.client) non invia alcun header connection e legge esattamente content-length byte. Riscritto il probe rs con la stessa semantica: nessun connection header in richiesta, lettura esatta content-length.
+- Meccanica SSE verificata byte-exact sul transport reale: writer pigro (writeHead al primo send/close), framing id/event/data + blank line, commenti `: text
+
+`, ext-json bigint-safe single-line, header SSE esatti incluso x-accel-buffering: no.
+- Prossimo: chain -> ri-misura disciplinare -> commit -> batch 20 superfici -> finish -> compliance -> proof-of-9.
+
+
+### RS-W22 route-traffic-enforcement — receipts + spec (design completed during W21 closeout)
+
+**Doc receipts** (read integrally before any design):
+
+- golden/route-traffic-enforcement/vectors.json — 17 casi in 6 famiglie: happy/failopen (2), extraction (4), ipkey (3), reward (2), class (1), construction (5 — attenzione: la tabella programma non le enumerava).
+- harness/testees/py/route-traffic-enforcement-testee.py — contratto driver integrale: fixture port stateful (consumed/rewarded automaton), VALID_CONFIG_DEFAULTS esatti, probe standard-client con body+header custom, proiezione risposta {status, headers{retry-after,content-type}, body json-o-testo}, outcome shape {kind, responses[]}.
+- sdk-py rpc_router.py catena traffic (linee 310-410, 510-530) — ordine obbligatorio: traffic PRIMA di auth, solo classe auth-public; extraction con input {body,headers,cookies,query,params}; body parse json con fallback form solo se body_format=form e content-type non-json; extractor failure inner-caught con fallback ip-only (mai fail-open della richiesta); missing port = dentro il try = fail-open; deny verdict → Retry-After + 429 rfc shape esatta; fail-open su QUALSIASI errore della catena; success reward post-write solo se 2xx + user_key + non soppresso + ended.
+- sdk-py traffic.py — read_security_rate_limit_config strict (positive int/number, escalation non-empty, bool/string obbligatori), derive_traffic_ip_key: canonical socket-first, ipv4 strict digits, ipv6 con zone-strip e ipv4-mapped unwrap, CIDR bit-match, trusted-proxy rules con degrade invalid config, XFF rightmost compone socketIp:canonicalXff.
+
+**Design decisioni**: (1) l'estrattore user_key in py è un callable nel dict traffic — in RS Value non può portare closure, quindi slot nativo `traffic_user_key_extractor` su RpcRoute; la validazione lo conta come dichiarazione. (2) RouterDeps guadagna traffic_port {consume, reward} con Default derive — fix di coerenza su adapter W19/W20. (3) HttpRequest guadagna remote_addr catturato via axum ConnectInfo (into_make_service_with_connect_info). (4) shared config: set_shared_config esiste già in sdk-rs. (5) traffic.rs nuovo modulo — port integrale di traffic.py senza dipendenze nuove.
+
+**Spec RED**: golden 17/17 deve fallire 0/17 contro adapter inesistente (op sconosciuta) — poi misura reale.
+
+**Esecuzione**:
+- RED meccanico confermato 0/17 (unknown adapter).
+- Prima misura 10/17 — due famiglie di fallimenti diagnosticate alla radice:
+  1. ipkey/* (3 casi): oracolo binario via fixture match-mode ha rivelato ip_key letteralmente "unknown" — causa radice in http_server.rs handle_request: la request viene CLONATA verso il route handler con HttpRequest::new che azzera remote_addr; fix: propagare remote_addr nel clone.
+  2. construction/* (4 casi): il construct path dell'adapter non wrappava l'envelope {k, v} che il driver esige — solo lo scenario path lo faceva.
+- **GREEN 17/17** dopo i due fix, primo run comportamentale della catena traffic completa (extraction, ipkey canonical/CIDR/XFF, reward automaton, failopen, construction byte-exact).
+- Ri-misura disciplinare post-fmt 17/17; commit sdk-rs d9800bb, testee 9018893.
+- Batch regressioni 21 superfici: 20/21 verdi al primo giro + write-path flappato sulla nota compressione millisecondi (<ts-3> vs <ts-2>, restore/happy-path) — ri-misurato in isolamento 10/10 verde: **21/21 effettive, zero regressioni** (~280 casi). Il flap write-path è il problema di contratto cross-lane già documentato in closeout W21, non una regressione W22 (superficie DAL, non tocca la catena HTTP).
+- Finish governati completati: sdk-rs (chiuso pulito), testee (merge ffe5b3b pushato; audit ferma sul noto orphan foreign-lane wmeta1, già riportato).
+- Compliance: cella rs registrata con diff chirurgico di una cella; audit 180 celle / 110 verdi / 6 rosse py preesistenti invariate / 64 blank / zero discrepanze md↔json. Merge b766729 pushato.
+- **Proof-of-9 su develop mergiato: 17/17 — RS-W22 completamente chiusa.**
+
+### RS-W23 entity-crud-core — receipts + spec
+
+**Doc receipts** (letti integralmente prima di qualsiasi design):
+
+- golden/entity-crud-core/vectors.json — 14 casi in 4 famiglie: happy (6: bracket echo, get, create 201, update, delete versioned+reasons, meta-assembly), denial (4: version-required, reason-malformed, envelope-required, uuid-param-invalid), shape (2: nested-arrays bracket, permission-absent → 405 non 404 perché altri metodi esistono sullo stesso path), construction (2: export-without-meta, duplicate-nonclonable).
+- harness/testees/py/entity-crud-core-testee.py:1-191 — driver integrale: echo service duck-typed (list/get/create/update/delete/restore/purge echoing args), CRUD_PERMISSIONS senza bulk né audit né export, fixture admin identity via serialize_auth_user_to_headers, proiezione risposta solo {status, body} (headers mai proiettati), envelope {"k":"entity-crud-core-outcome","v":...}.
+- sdk-py entity_router.py:1-656 — port integrale letto: parse_bracket_query con assegnazione positional a segmenti (entity_router.py:105-171), require_version int>=0 (177-187), parse_reasons da coppie ordinate con REASON_KEY_RE (190-204), require_uuid_param UUID_PARAM_RE (326-329), op_permissions con eredità bulk dal parent (335-349), derive_actions con ordine inserimento byte-contract e default semantic-served (352-412), assemble_meta con display_name sempre presente anche null (415-425), factory con registrazione permission-derived e guardie costruzione export-meta/duplicate-clonable (437-656).
+- Byte-contract chiave: bulk routes SI registrano per eredità parent-permission (delete.bulk enabled:true nel golden meta-assembly) anche se il servizio echo non implementa i metodi — mai chiamati; ValidationError → RFC shape con internal_code specifico VERSION_REQUIRED/REASON_MALFORMED severity HIGH; create risponde 201 con body creato raw json; chiavi azioni in ordine op,permissions,[sentinel],enabled,chrome.
+- sdk-rs rpc_router.rs:645-674 — parse_query/percent_decode esistente (plus→space coerente con parse_qsl); RpcContext.query è HashMap flat (ultimo-vince) ma il bracket parser e parse_reasons esigono le COPPIE ORDINATE con ripetizione → surgery: query_pairs su RpcContext.
+- sdk-rs rpc_router.rs:1113-1135 — control shape {_control:"response",status,body} esiste già: byte-exact per la create 201 senza esporre res ai handler.
+
+**Design decisioni**: (1) entity_router.rs nuovo modulo sdk-rs — port integrale; servizio come struct nativo di closure tipizzate per-op + flag clonable/auditable + faccette opzionali (Value non porta callable). (2) RpcContext guadagna query_pairs: Vec<(String,String)> popolato in dispatch con lo stesso percent_decode — nessun impatto sulle superfici già misurate. (3) create handler usa la control-shape response 201 — mai inventare accesso a res. (4) export/audit/bulk bodies: registrati come nel riferimento ma mai esercitati dai vettori crud-core — gli handler echo non servono implementazione service.bulk_*.
+
+**Spec RED**: golden 14/14 deve fallire contro adapter inesistente (unknown op) — poi misura reale.
+
+**Esecuzione**:
+- RED meccanico confermato 0/14 (unknown adapter).
+- Prima misura 13/14 — un solo fallimento, la divergenza latente identificata già in lettura: assemble_meta inseriva display_name solo quando il template esiste, mentre il riferimento lo serve SEMPRE (null in assenza). Il golden entity-meta non lo esercitava (template sempre presente), il golden crud-core sì. Fix chirurgica allineata al riferimento, zero rischio regressione verificato a priori sul golden meta.
+- **GREEN 14/14** — bracket parser positional, envelope validation, version/reasons guards, permission-derived registration (bulk inheritance inclusa), 405-per-path-esistente, construction byte-exact, tutto al primo run behaviorale.
+
+**Closeout W23 completo**:
+- batch regressioni 22 superfici: 22/22 verdi (write-path verde anche sotto carico in questo giro).
+- finish governati sdk-rs + testee pushati.
+- compliance: una cella chirurgica + nota enumerazione; audit 180 celle / 111 verdi concordi / zero violazioni; entity-crud-core [rs] misurato fresco 14/14 dalla macchina stessa.
+- proof-of-9 su develop mergiato: 14/14.
+
+**Closeout W24 completo**:
+- batch regressioni 23 superfici: 23/23 verdi, zero regressioni.
+- finish governati sdk-rs + testee pushati.
+- compliance: cella chirurgica + evidenza fresca 21/0; audit 180 celle / 112 verdi concordi / zero violazioni. Cross-lane documentato nel commit: lane cs in rigenerazione attiva (albero incompilabile al momento della misura — cantiere, non regressione; evidenze registrazione preservate); write-path flap ricorrente stessa firma nota.
+- proof-of-9 su develop mergiato: 21/21.
+
+**PRIMO VERDE REALE: 42/42** — port integrale del composition layer byte-esatto al primo colpo, zero iterazioni comportamentali. Componenti: query_plane.rs (~370 righe: vocabolari, render_filter/group/raw/expr, chaining, build_select con window count) + entity_service.rs (~1000 righe: coercion js-semantics, needle builder, search scoping, filter translation, shape con actor joins/subquery, probe out-of-range) + macro chirurgica (audit_field/deletable_field per-campo — mirror dei decoratori TS @AuditableField, necessari perché il fixture dichiara l'ordine colonne esplicito) + adapter live-PG. Tre fix di fedeltà pre-misura: escaping `%%` psycopg→`%` tokio-postgres, fall-through js-or su sort_key/sort_dir vuoti, BETWEEN key-presence. (misura fresca, pre-chain)
+
+**Closeout W25 completo**:
+- chain dal-rs verde (fmt/clippy/test/deny/audit/arch-lint); ri-misura disciplinare post-chain 42/42 confermata.
+- batch regressioni 24 superfici: 24/24 verdi (write-path flap noto documentato — 10/10 in isolamento e 10/10 dentro la macchina compliance; entity-meta/read-path/events/schema-domain righe ambigue del log ri-misurate verdi singolarmente).
+- finish governati dal-rs + testee pushati.
+- compliance: cella chirurgica + evidenza fresca 42/0; audit 180 celle / 113 verdi concordi / zero violazioni. Lane cs ancora in cantiere — stessa dottrina W24 applicata e documentata nel commit.
+- proof-of-9 su develop mergiato: 42/42.
+
+**Closeout W26 completo**:
+- chain dal-rs + sdk-rs verdi; ri-misura disciplinare post-chain tripla: meta-merge 10/10, entity-meta 1/1, crud-core 14/14.
+- batch regressioni 25 superfici: 25/25 verdi (~350 casi; write-path 10/10 anche dentro il batch stavolta).
+- finish governati dal-rs + sdk-rs + testee pushati.
+- compliance: cella chirurgica + evidenza fresca 10/0; audit 180 celle / zero discrepanze md-json / diff esattamente una superficie. Lane cs ancora in cantiere (commit utente fino alle 11:28) — dottrina chirurgica documentata nel commit.
+- proof-of-9 su develop mergiato: 10/10.
+
+### RS-W27 nav-derivation — receipts + spec
+
+**Doc receipts** (lette integralmente in questa sessione, file:linea):
+- `primebrick-v3-core/src/nav-tree.ts:262-330` — upsertNavLeaf: algebra insert-or-merge pura; href esistente ovunque -> merge in place; altrimenti inserimento al group_path con materializzazione gruppi via makeGroup; collisione segmento-foglia throw byte-esatto.
+- `primebrick-v3-core/src/nav-tree.ts:35-41` — isNavGroup/isNavLeaf: discriminazione sul campo kind, mai sniffing children.
+- `primebrick-v3-core/src/page-route.ts:233-294` — tipi ModuleNavLink/Group/Node: leaf senza kind (assente=leaf), gruppo con kind:"group" primo nel byte order; sidebar:false = popover-only; order pin 1-based.
+- `primebrick-v3-sdk/src/http/derive-entity-nav.ts:71-83` — derivedNavGroupFactory: label conventions (settings -> `<ns>.settings.nav.label` + icon settings; enumerators -> app.nav.enumerators + icon tables-dictionary; operational_area -> app.nav.groups.operational_area; altri -> `<ns>.nav.groups.<id>`).
+- `primebrick-v3-sdk/src/http/derive-entity-nav.ts:85-96` — cosmeticNavMerge: {...incoming, override in-place di label_key/icon/order/default dall'authored esistente}.
+- `primebrick-v3-sdk/src/http/derive-entity-nav.ts:154-175` — createFormFields: filtra audited/managed/kind/hidden/uid/version, ordina per meta order, emette [{key}].
+- `primebrick-v3-sdk/src/http/derive-entity-nav.ts:177-299` — deriveEntityNav integrale: passthrough se nav assente/decls vuote/primary assente; selfRooted = primary === `/<module_code>`; dict -> settings/enumerators placement + href vertical per reason-companion (owner/field/kind->reasons|reason_graphs); relation facet mai leaf; nav:false opt-out; suppressed; no tableName -> throw; no list permission -> skip; create leaf sidebar:false mai authored-overridable; routes list/create/dict dedup-by-route.
+- `primebrick-v3-fabric-spec/tools/nav-derivation-fixture.ts:63-77` — executeNavScenario: input snake_case wire-shaped; il port rs legge snake_case nativamente (seconda lettura onesta, come py); result undefined -> null encoding.
+- `primebrick-v3-fabric-spec/golden/nav-derivation/vectors.json` — 19 casi, byte verificati: leaf key order id/label_key/href(+sidebar); cosmetic merge byte order id/label_key/href/icon/order/default; settings+enumerators icons; vertical dict href; errori `Error:` senza code, em-dash U+2014.
+
+**Spec RED definitiva** (risultato end-user codificato prima dell'implementazione):
+- op `nav-derivation-run`, input `{decls, nav, opts}` verbatim snake_case; outcome envelope `{"k":"nav-derivation-outcome","v":{"kind":"returned"|"thrown",...}}`.
+- 19/19 casi byte-esatti sul golden, inclusi: 2 throw byte-exact (missing-table-name, group-path-leaf-collision), 3 passthrough shape, placement precedence (meta group_path > default_operational_group > operational_area/[]), multi-entity tree condiviso, createFormFields filtering, cosmetic merge mai soppressivo.
+- Zero regressioni sulle 25 superfici misurate (batch completo).
+
+**Verde al primo run comportamentale**: 19/19 — le uniche iterazioni sono state fix di tipo compile-level (Option<&[Value]>.cloned() -> map(to_vec), 5 siti), zero diagnosi behaviorali. L'analisi di fedeltà byte-order/spread-semantics/truthiness fatta in spec ha pagato.
+
+**Implementazione** (tre repos):
+- core-rs nav_tree.rs (169 righe) — upsert_nav_leaf pura su Value: merge-in-place per href ovunque nell'albero, inserimento al group_path con materializzazione gruppi, collisione leaf throw byte-esatto. Scope limitato a ciò che la derivazione consuma (mai ahead of contract).
+- sdk-rs nav_derivation.rs (351 righe) — make_derived_group/cosmetic_nav_merge/create_form_fields/derive_entity_nav: passthrough discipline, self-rooted detection, dict vertical reason-companion paths, placement precedence, sidebar:false strutturale, routes dedup-by-route, spread-semantics output.
+- testee nav-derivation.rs (46 righe) — op nav-derivation-run, snake_case nativo (seconda lettura onesta come py).
+
+### RS-W26 entity-meta-merge — receipts + spec
+
+**Misura**: golden/entity-meta-merge/vectors.json — 10 casi (canonical-audit-family, authored-default-override, hidden-opt-out, unknown-column-key, order-rearranged, secured-auto-derived, secured-cold-declared, secured-hot-declared, secured-cold-contradiction-throws, secured-facts-authored-throws). Superficie pure-function (nessun PG live): merge del frammento authored con i fatti di classe dell'entità fixture.
+
+**RED meccanico**: 0/10.
+
+**Implementazione** (tre repos):
+- dal-rs meta_merge.rs — piano FLE completo: (a) inject_derived emette secured/hot/personal_data dai fatti di classe + derivazione write_once/write_only da write_mode (semantica TS column-constraints.ts L235-236); (b) validation spine: errore secured-facts-authored, contraddizione cold-secured (flag truthy su colonna ciphertext = boot error), flag_default_for forzato false per cold-secured; (c) effective_default_sql — il blocco semantic-default dei decoratori TS (created/updated_at -> clock_timestamp(), created/updated_by -> 'system', version -> 1, uuid key/unique -> uuidv7()); (d) FIX fedeltà: il letterale auto-derivato porta le sei chiavi present-with-null (sticky/audited/searchable/sortable/options_source) — i byte golden lo provano, l'assunzione wire-stripped del port W13 era errata.
+- sdk-rs entity_router.rs — assemble_meta: wire-projection strip delle cinque posizioni present-empty (la semantica undefined-strip di JSON.stringify nel mondo di riferimento; i servizi rs reali servono la stessa forma). La dicotomia è architetturale: l'oggetto TS fisicamente HA le chiavi (undefined); describeValue le materializza null nella superficie merge, la serializzazione wire le scarta nella superficie meta.
+- testee: adapter entity-meta-merge.rs — fixture mirror dei due entity TS (merge_item canonical family, merge_secured + FLE vocabulary + write-once erasure marker dichiarato esplicitamente in coda come il mirror python).
+
+**Iterazioni comportamentali**: 3. (1) continuazione stringa mangiata in transmissione heredoc -> single-line; (2) present-with-null mancanti; (3) effective_default_sql mancante + regression entity-meta diagnosticata come dicotomia di serializzazione e risolta nella serving chain.
+
+**Verde**: 10/10, con entity-meta 1/1 e crud-core 14/14 in tripla verifica congiunta (il merge engine è condiviso).
+
+### RS-W25 entity-list-composition — receipts + spec
+
+**Superficie**: golden/entity-list-composition/vectors.json — 42 casi. NATURA DIVERSA dalle precedenti: superficie live-database, niente HTTP — misura il composition layer del DAL (make_entity_service.list) su PG reale.
+**Op harness**: list-composition-run; envelope list-composition-outcome; outcome {kind:returned,result} descritto (tag bigint/instant) oppure {kind:thrown,error,error_code}.
+
+**Doc receipts**:
+- primebrick-v3-dal-py entity_service.py (1152 righe) letto integralmente nella parte misurata: coercizioni paginazione, sort resolution fail-closed, search scoping + build_ilike_needle (backslash-star=wildcard SQL, star nudo=litterale — invertito rispetto all'intuizione), filter translation con operator vocabulary chiuso, deleted_records coercion, out-of-range probe, DTO shaping.
+- query_plane.py (238 righe) letto integralmente: fv/group/raw/expr DSL, render_filter (ILIKE ESCAPE '#', text-cast per non-text, != null-inclusive, IN positional, IS null/bool-only), render_where (deleted composition prima), build_select (COUNT(*) OVER() window, LIMIT/OFFSET).
+- entity.py dichiarazione (192 righe) — Column/EntityDecl vocabulary, audit discrimination, canonical order.
+- testee py entity-list-composition-testee.py (271 righe) — fixture entity ListItemEntity, meta authored (active searchable:false), describer con bigint tagging per colonna version + total, reset_schema DDL, service_registry teardown.
+- golden byte-exact dei casi chiave: sortable universe (solo colonne fisiche — created_at/version sortabili ma NON filterable perché assenti dal meta), filterable universe (meta filterable ∩ physical + uuid + audit actors), search allowed (scope textlike + uuid + actor columns), actor join triple per created/updated/deleted, service_registry resolution (online-first poi updated_at DESC, fallback raw token, verdict projections).
+- FLE/secured plane: assente nel fixture (zero-cost absence) — non portato.
+
+**Errori tipati**: ValidationError VALIDATION, PageSizeExceededError ERR13, PageOutOfRangeError PAGE_OUT_OF_RANGE — formato `<js_name>: <message>`.
+
+**Spec RED**: golden 42/42 deve fallire contro adapter inesistente — poi misura reale.
+
+### RS-W24 entity-extended-ops — receipts + spec
+
+**Superficie**: golden/entity-extended-ops/vectors.json — 21 casi (tabella programma confermata).
+**Op harness**: entity-extended-ops-run; envelope outcome entity-extended-ops-outcome.
+
+**Doc receipts** (contratto letto prima della scrittura):
+- riferimento py entity_router.py: parse_bulk_items/parse_bulk_update/default_duplicate_body/validate_check_exists_filters/derive_check_exists_groups, op_permissions con BULK_PARENT e duplicate-derivation, assemble_meta, factory registration order.
+- testee riferimento py entity-extended-ops-testee.py: echo service speculare, capability flags clonable/auditable/audit_actors/check_exists dal service input.
+- golden byte-exact dei 21 casi letti integralmente.
+
+**Contratto chiave**:
+1. Il body validato SOSTITUISCE il raw (rpc_router: body = route.body(raw)) — i validatori bulk/duplicate ritornano la forma normalizzata (items [{uuid,version}] in quell'ordine di chiavi; version normalizzata a int >= 0), mai il raw. Il merge bulk-update appende le chiavi di set DOPO uuid/version.
+2. audit: page/limit numerici dal bracket query — page default 1 max(1,·), limit default 50 clamp min(50, max(1,·)); edge limit negativo → 1.
+3. audit-actors: registrata IFF permissions.list AND service implementa audit_actors; query {page default 1, page_size se presente, search se stringa}; response passthrough o default {items:[],page:1,page_size:100,total:0}. Registrazione PRIMA di /:uuid (literal precede param capture).
+4. check-exists: registrata IFF permissions.list AND meta presente AND service implementa check_exists AND meta ha almeno un gruppo uniques. Validazione byte-exact: uid filter richiede op !=, member filters op =, no duplicati, field set deve pareggiare esattamente un gruppo uniques. Response {available: not exists} — INVERTITA.
+5. Rotte assenti (capability mancante) cadono su /:uuid e producono 400 Request validation failed, non 404 — la cattura parametrica è il contratto.
+6. duplicate: registrata IFF service.clonable AND permission derivation (default {entity}.duplicate.bulk); construction error se duplicate configurato ma service non clonable.
+7. allowlist bulk-update: colonne meta meno audited/managed/immutable/kind/uid/version; messaggio byte-exact set.X is not a bulk-editable column.
+
+**Spec RED**: golden 21/21 deve fallire contro adapter inesistente (unknown op) — poi misura reale.
+
+**Esecuzione**:
+- RED meccanico confermato 0/21 (unknown adapter).
+- **GREEN 21/21 al primo run behaviorale** — zero iterazioni di debug. Le patch erano state interamente preparate in /tmp durante il closeout W23 (race-free) e verificate contro il riferimento riga per riga prima dell'applicazione: validatori normalizzanti (il body validato sostituisce il raw), check-exists port integrale con messaggi byte-exact, audit-actors capability-derived, ordine literal-prima-di-/:uuid, inversione available, drop-none del fixture echo, edge clamp audit negativo.
+
+
+
+
+### WAVE RS-W18…W22 COMPLETA — le cinque catene di protezione del router
+
+Le cinque superfici della wave (51 casi totali) misurano lo stesso oggetto — le catene eseguite prima di consegnare la richiesta al gestore — e sono state chiuse in sequenza seriale in questa sessione: route-auth-rbac 9/9, route-apikey-auth 10/10, route-mfa-stepup 8/8, route-sse-stream 7/7, route-traffic-enforcement 17/17. Quattro su cinque verdi al primo run comportamentale; le uniche due diagnosi behaviorali della wave: il probe SSE che mandava connection:close (artefatto del probe, non del server — hyper fonde gli header) e il remote_addr perso nel clone della request shell. Censimento rs lane: **21 superfici verdi, ~280 casi misurati, zero regressioni nel batch finale**. Matrice compliance: tutte e cinque le righe recitano + + (vuoto) + — rust avanti a C# su tutta la wave.
+
+
+
+
+
+### RS-W21 route-sse-stream — CLOSEOUT completo
+
+- harness 7/7 primo run comportamentale; ri-misura disciplinare post-clippy 7/7; batch regressioni **20/20 superfici verdi** (~256 casi); proof-of-9 su develop mergiato 7/7.
+- La deriva iniziale 0/7 era artefatto del probe (connection: close in richiesta → hyper disattiva keep-alive e appende close alla risposta), non del server — diagnostica documentata nella spec.
+- Finish governati pushati: sdk-rs a8e837b, testee 9227416 (con merge di origin/develop per avanzamento lane parallela).
+- Compliance: cella rs registrata con diff chirurgico di una cella; audit 180 celle / 109 verdi con evidenza concorde / zero violazioni. Due artifact ambientali gestiti con la dottrina: (1) cs flaky nel batch della macchina per rebuild composite — provato verde in isolamento prima di ri-misurare; (2) write-path rs flap nondeterministico da compressione millisecondi (rust veloce, due op nello stesso ms → stesso placeholder ts) — **problema di contratto cross-lane scoperto: il golden dipende dalla distinctness wall-clock, fragile per implementazioni veloci; da riferire all'utente**.
+- Matrice: route-sse-stream | + | + | (vuoto) | + — ottava superficie rs senza controparte cs.
+
+
+### RS-W27 nav-derivation — CLOSEOUT completo
+
+- harness 19/19 primo run comportamentale (solo fix compile-level sul tipo slice, zero diagnosi behaviorali); ri-misura disciplinare post-chain 19/19; batch regressioni **26/26 superfici verdi**; proof-of-9 su develop mergiato 19/19.
+- Implementazione: core-rs nav_tree.rs (upsert_nav_leaf pura, merge-in-place per href, materializzazione gruppi, collisione leaf byte-esatta) + sdk-rs nav_derivation.rs (derive_entity_nav integrale, cosmetic merge, placement precedence) + testee adapter 46 righe.
+- Finish governati pushati: core-rs ccabace, sdk-rs f998b87, testee de48193.
+- Compliance: cella rs registrata con diff chirurgico di una cella (24 ins / 21 del in matrix.json, una riga in matrix.md); audit **180 celle / 115 verdi concordi / zero mismatch**. Merge 3859092 pushato.
+- **INCIDENTE DI LANE-COLLISIONE documentato**: la prima macchina compliance W27 (~01:50-02:30) misurò verde ed emise, ma la emission non raggiunse mai un commit — le operazioni git della lane parallela FLE nello stesso working tree (finish wfle5/wfle6 00:42-02:31) commutarono l'albero sotto la macchina in corsa e l'emissione non committata andò persa; anche i report per-superficie in harness/out furono spazzati dalle corse successive. Nessuna evidenza è stata fabbricata nel recupero: la misura è stata rieseguita fresca (comando byte-identico a quello interno della macchina). **Lezione di coordinamento lane**: misure lunghe non devono condividere il working tree con lane parallele attive; la lane parallela ora lavora in un worktree dedicato (_lanes/drivex). Deviazione proporzionata ratificata in commit: la ri-misura integrale della macchina non fu ripetuta perché ogni altra cella rs era già stata rimisurata fresca la stessa mattina (09:01-11:11Z) dalle macchine della lane parallela come sottoprodotto, e il batch regression 26/26 post-datava l'ultimo cambio di codice rs.
+- Matrice: nav-derivation | + | + | (vuoto) | + — la wave entità conta ora 5 superfici verdi su 7 (106 casi chiusi di ~130).
+
+
+### RS-W28 xlsx library probe — census-closure + spec della misura (pre-ammissione)
+
+**Census-closure** — fonti lette integralmente con ricevute (censimento completo: sì):
+-  (ispezione zip integrale): inventario feature REALE del template — tabella Excel strutturale ExportTable ref A1:M2 con autoFilter hiddenButton per colonna, totalsRowShown=1, totalsRowLabel "Total" su col 1, tableStyleInfo TableStyleMedium9+rowStripes; header row con stile custom s=1 che è SOLO bold (xl/styles.xml: cellXfs count=2, xf1 fontId=1=<b/>, zero fill custom, zero numFmt custom); loop tags {#field} e translation tags {?col_*} in sharedStrings; 13 colonne.
+-  — il percorso xlsx di PRODUZIONE (stream output): completamente IN-MEMORY (load workbook, insert rows, writeBuffer finale — nessuno streaming reale); table config letta poi removeTable poi addTable finale con ref ricalcolato, theme/stripes preservati, colonne filterButton:false; copia integrale dello style della riga template per ogni riga dati (extJson clone) poi override numFmt per tipo metadata; primo record modifica la riga template in-place.
+-  — il percorso file-based gemello (ExcelJS.stream.xlsx.WorkbookWriter streaming vero, useSharedStrings) — esiste ma NON porta la tabella: i due percorsi divergono nel contratto.
+-  — mirror python: openpyxl IN-MEMORY in-place edit del template, stessa danza read-config/delete/recreate della tabella.
+-  — la proiezione di misura xlsxSemantics: per-cella solo kind/value/number_format (numFmt != General), tabelle name/display_name/ref/header_row/totals_row/auto_filter_ref/colonne/style{theme,stripes}; font/fill/border NON sono nella proiezione (ma il template li porta e la produzione li copia — perimetro utente: tutto ciò che il template supporta ora).
+
+**Spec della misura** (risultato end-user codificato prima dell'esecuzione):
+- Candidati: umya-spreadsheet =3.1.1 (r/w in-memory), rust_xlsxwriter (write streaming, constant_memory), calamine (read-only, confronto lettura); baseline di contesto ExcelJS in-memory se il costo di setup resta basso.
+- Scale: 1k / 10k / 100k righe × 13 colonne miste tipate (uuid/code/testo/numeri/date/bool/percent) con numFmt per-cella applicato come nel percorso produzione; 250k aggiunta per i writer che completano 100k. 5 ripetizioni per cella lib×scala → media e mediana. Skip scale se singola run >120s.
+- Metriche per run (processo isolato fresco): wall ms scrittura, peak RSS MB (VmHVM), byte output; per i reader: wall ms rilettura + peak RSS.
+- Capability probe separata: read template reale (loop tags, table config, stile bold header), write typed cells bool/number/string/date + numFmt custom, create table theme/stripes/filterButton, re-read proiezione shape xlsxSemantics.
+- Luogo: temp/xlsx-export-probe (convenzione temp/<probe>, mai nei repo); esecuzione nel dev container pinned; risultati riportati in chat con numeri e ledgerati qui.
