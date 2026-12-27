@@ -10669,3 +10669,40 @@ harness/out preesistente. Albero fabric-spec ripristinato pulito.
 Registrazione matrice BLOCCATA in attesa di decisione utente sul
 checkout cs (territorio lane cs — caso inverso della dottrina: serve
 coordinamento utente).
+
+
+### Registrazione matrice COMPLETATA (2026-12-27 sera) — la cella è verde in develop
+
+Dopo la riparazione cs-lane (checkout pulito, merge batch12 `0a27974`):
+rigenerazione governed completa — **tutte le quattro lane verdi su tutte
+le superfici misurate** (45 superfici × 4 linguaggi). Il diff matrice è
+esattamente una riga: schema-ddl-generation py `-` → `+`. Flip di
+aspettativa in `registry/python-expectations.json` (designed-red → green)
+come da design dell'oracolo: il flip È il record di governance
+dell'atterraggio (precedente W-DERIV.1). compliance-matrix spec 13/13.
+
+**Consegna**: commit registrazione `9f9b452` + finish governato → merge
+`69e5d67` in develop, pushato, branch cancellati. Albero fabric-spec
+pulito. La cella è visibile verde nella matrice su origin/develop.
+
+**Triage fallimenti bun test residui** (tutti preesistenti/foreign,
+ricevute): compliance-matrix 13/13 verde in isolamento è il gate della
+wave; cs-sql 2/4 fail deterministico = territorio cs-lane (compilazione
+sorgenti cs, zero intersezione col nostro diff — mai toccato cs);
+m3-exit-gate §7.3 fail deterministico su colonna TS — byte identici a
+develop nel nostro diff → fallimento identico su develop per costruzione
+(spec staleness preesistente: il manifesto della spec è fermo a 37
+superfici, la matrice ne porta 45); gitflow audit exit=1 = orfani foreign
+preesistenti; fle-mesh-crypto e W-TYPES.1 passano in isolamento (8/8 e
+7/7) = flake da carico parallelo nella batteria completa (timeout ~5000ms).
+
+**Orfani fabric-spec — ownership misurata**: iana-matrix,
+iana-testee-pathfix, iana-testee-repair, cache-runtime-matrix,
+cache-runtime-matrix-json, cache-runtime-py-testee, cache-testee-kind-fix,
+refjoin-matrix = residui di wave PY-LANE (nostro debito di chiusura!);
+cs-w03-entity-meta-testee = cs-lane; platfix-service-actor-spec =
+piattaforma/compliance. Tutti fully merged: la chiusura è cancellazione
+pura. In attesa di autorizzazione utente.
+
+W-DDL è CHIUSA in tutte le sue parti: macchina, spec, tribunale,
+prova del 9, testee in develop, cella verde in matrice.
