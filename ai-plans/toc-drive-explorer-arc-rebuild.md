@@ -756,3 +756,44 @@ D-A è stata posta come se il wiring tree→filtro fosse una questione aperta. N
 
 ## Conseguenza sul piano
 La sezione §4 D-A è sostituita da questa. Le decisioni residue per la ratifica sono D-B, D-C, D-D, D-E.
+
+---
+
+# §20 — APPROFONDIMENTO TIC D-B + D-C (2026-12-27 notte, su correzione utente) — censimento completo: sì
+
+Fonti lette: entity-meta.ts:1073-1130 (FilterCondition + FilterPreset shape), entity-meta.ts:126-150 (ActionColor vocabolario chiuso), cell-styling.ts:1-60 (canale classi esistente, precedente group/entity-row + arbitrary variants), object_entity.ts:12-49, object_version_entity.ts:16-25, files-actions-route.ts:88-294 (inventario azioni), multipart-core.ts:84.
+
+## D-B — il trigger del muto: design chiuso
+
+**La grammatica del trigger NON si inventa: esiste già ed è quella dei filtri.** `FilterCondition {field, op, value}` (entity-meta.ts:1073-1078) è il vocabolario con cui i filter_presets dichiarano condizioni sui campi — wire operators `=`, `!=`, `IN`, `NOT IN`, `ILIKE`… La regola di stile riusa la STESSA forma: il meta dichiara *quale valore di quale campo* scatena il tono con la grammatica che la piattaforma già conosce e valida. Per la valutazione client-side (la riga è già nel browser, zero round-trip) il sottoinsieme sensato è la classe uguaglianza (`=`, `!=`, `IN`, `NOT IN`) — documentato come subset valutabile a client; gli operatori testuali restano leciti ma valutati con semantica dichiarata.
+
+**Forma della dichiarazione** (additiva, opzionale, schema chiuso → si estende prima il tipo in core):
+```
+table.row_style_rules?: readonly {
+  when: readonly FilterCondition[];   // AND-ed, stessa grammatica dei preset
+  tone: RowTone;                       // vocabolario CHIUSO — mai tailwind libero
+}[]
+```
+Prima regola che combacia vince (semantica documentata); zero regole combacianti = riga standard. Per il caso ratificato: `{when: [{field:'scan_state', op:'!=', value:'clean'}], tone:'muted'}` — copre pending+infected+error con una sola regola, e se domani infected merita un tono diverso si aggiunge una regola senza cambiare la macchina.
+
+**Il tono è un vocabolario chiuso — precedente esatto in produzione.** ActionColor (entity-meta.ts:126-131): "A meta may never smuggle a Tailwind class here — the enum IS the contract". La stessa dottrina si applica ai toni riga: enum `RowTone` chiuso (proposta iniziale: `muted` — il bisogno ratificato — più la forma predisposta per estensione additiva: warning/destructive/success/info entrano solo quando un bisogno reale li giustifica, mai per speculazione). Il mapping tono→classi vive in UN solo punto della macchina, come actionColorClass.
+
+**La meccanica CSS (come il muto si disegna).** Il `<tr>` riceve `data-row-tone="muted"` + una classe cascade che raggiunge tutte le celle discendenti in un colpo solo (`[&_td]:` arbitrary variant — il codebase già usa arbitrary variants, cell-styling.ts:31-35 commento `[&>th]`). Per il tono muted: testo `text-muted-foreground` + `italic` in cascade, sfondo INVARIATO (ratifica). Vantaggi rispetto a toccare ogni cella: zero modifiche ai renderer, funziona anche sulle celle custom (lo shield di sicurezza eredita il damping — semanticamente corretto), dark mode gratis perché le utility semantiche sono theme-aware. Gli stati hover/selezione restano sullo sfondo — non interferiscono. Card view: lo stesso tono si applica alla radice della card (pin in apertura slice su CardItem).
+
+**Caveat wire**: i valori riga arrivano ext-json (int come bigint) — la valutazione confronta con coercizione sicura, mai identità di tipo cieca.
+
+## D-C — il write path file: design corretto (la confusione file/cartelle eliminata)
+
+**Verità fisica misurata — rinominare NON muove byte.** L'identità dell'oggetto è `uuid` (object_entity.ts:12-13); il `key` (il percorso logico) è un semplice attributo della riga (:19); le versioni si legano a `object_uuid` (object_version_entity.ts:16) e ognuna porta la propria `physical_key` indipendente (:22-25) — il percorso fisico in storage è deciso all'upload e non dipende dal nome logico. Conseguenza: rinominare o spostare un file è un UPDATE di pura metadata su UNA riga — i byte non si muovono mai, la catena delle versioni segue gratis, costo zero in storage.
+
+**La matrice corretta delle operazioni sul FILE** (cartelle ESCLUSE — sono azioni del tree menu, già ratificate, inventario separato):
+1. **Nascita**: solo upload multipart (esiste già — files_upload_init/complete). Mai un create esposto — allineato alla dottrina utente, nessuna novità.
+2. **Modifica del contenuto: NON ESISTE come concetto.** Il contenuto è immutabile; "modificare" un file significa ricaricarlo — upload alla stessa key = nuova VERSIONE dello stesso oggetto (semantica versioning avalon già ratificata e operativa nel template-sync di blaise). Nessuna operazione di update-content esiste né serve.
+3. **Delete/restore: operazioni canoniche della macchina.** La semantica è identica al soft-delete standard (files-actions-route.ts:324 lo era già) — la macchina le offre gratis, l'override inietta solo lo scope personale. Le RPC files_delete/files_delete_bulk custom muoiono o delegano.
+4. **Rename: custom row action con dialog a input singolo** — NON il form update canonico. Motivo: un file non è un record da editare genericamente (correzione utente esatta) — il form canonico esporrebbe campi che non devono essere editabili e la UX sarebbe sbagliata (l'utente edita il NOME, non un path con gli slash). La custom action è precedente di piattaforma (change_password — row_custom_actions con dialog di input). Dietro: RPC che applica l'update metadata con validazione bytepath (assertValidSegment files-browser.ts:37-51).
+5. **Move: custom row action con dialog folder-picker** — il tree riusato dentro un dialog per scegliere la destinazione. Dietro: stessa RPC di rename (è la stessa operazione fisica — cambio di key — con UX diversa).
+6. **Nessun form update generico sull'entità file** — il contratto CRUD espone delete/restore ma NON update: la mutazione possibile è solo la key e passa solo dalle azioni dedicate validate.
+
+**Stato attuale misurato**: rename/move NON ESISTONO ancora in nessuna forma (inventario azioni completo: files_tree/usage/list/create_folder/upload_*/download_*/delete/delete_bulk/object_security/grant(s)/revoke/share_*/shared_with_me — zero rename/move). Si disegnano da zero, nessuna legacy da conformare.
+
+## Ratifiche residue: D-B design sopra (conferma), D-C design sopra (conferma), poi D-D e D-E ancora da presentare.
