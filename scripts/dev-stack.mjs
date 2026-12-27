@@ -299,27 +299,31 @@ const SERVICES = [
     } },
   // boilerplate — the python clone-source template turned permanent citizen
   // (option B, user decision 2026-12-18, arch-polyglot-python-microservices
-  // §13.67): what you clone IS what runs. The canonical python-citizen
-  // container shape: the brick mounts over /app rw, libraries read-only at /libs.
+  // §13.67): what you clone IS what runs. W-CONV.1 converged geometry (2026-12-27):
+  // the SAME shape as every sibling brick — ONE whole-constellation mount at /ws,
+  // zero bespoke /app+/libs layout, zero PYTHONPATH library injection: the brick's
+  // own bootstrap resolves the sibling product libraries relatively (parents[4],
+  // layout-independent). Internal brick: NO host port publish — traffic enters
+  // through the gateway proxy with instance-pin selection (R4 doctrine); the
+  // advertise is the intra-fabric container-DNS truth. Group prime-bricks-dev:
+  // a lane development instance, never UAT.
   { name: 'boilerplate', dir: resolve(ROOT, 'primebrick-us-v3/py-boilerplate'), port: 3020, optional: true,
     docker: {
       image: 'primebrick-py-boilerplate:dev',
-      container: 'primebrick-py-boilerplate',
+      container: 'boilerplate-py',
       network: 'primebrick-infra-net',
+      group: 'prime-bricks-dev',
       mounts: [
-        [resolve(ROOT, 'primebrick-us-v3/py-boilerplate'), '/app', 'rw'],
-        [resolve(ROOT, 'primebrick-us-v3/scripts'), '/scripts', 'ro'],
-        [resolve(ROOT, 'primebrick-v3-sdk-py', 'src'), '/libs/sdk/src', 'ro'],
-        [resolve(ROOT, 'primebrick-v3-dal-py', 'src'), '/libs/dal/src', 'ro'],
-        [resolve(ROOT, 'primebrick-v3-core-py', 'src'), '/libs/core/src', 'ro'],
+        [ROOT, '/ws', 'rw'],
       ],
       env: {
         DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
-        PYTHONUNBUFFERED: '1', FORCE_COLOR: '1',
+        PRIMEBRICK_ADVERTISE_URL: 'http://boilerplate-py:3020',
+        PYTHONPATH: '/ws/primebrick-us-v3/py-boilerplate/src',
+        PYTHONUNBUFFERED: '1', PYTHONDONTWRITEBYTECODE: '1',
       },
-      workdir: '/app',
-      cmd: 'python /scripts/dev_watch.py -m boilerplate --watch src:db-meta',
-      publish: [3020, 3020],
+      workdir: '/ws/primebrick-us-v3/py-boilerplate',
+      cmd: 'python dev_watch.py -m boilerplate --watch src:db-meta',
     } },
   // rs-boilerplate — the rust clone-source template turned permanent citizen
   // (same fusion doctrine as the python citizen: what you clone IS what runs).
@@ -551,7 +555,7 @@ function dockerRunCommand(svc) {
   // the compose-project label 'prime-bricks' so the dashboard groups the fleet —
   // infra services live in the sibling group 'prime-infra' (be-v3 infra compose).
   // The label is grouping metadata only — no compose manages these containers.
-  parts.push('--label', 'com.docker.compose.project=prime-bricks');
+  parts.push('--label', `com.docker.compose.project=${d.group ?? 'prime-bricks'}`);
   if (d.network) parts.push('--network', d.network);
   if (d.publish) parts.push('-p', `${d.publish[0]}:${d.publish[1]}`);
   for (const [host, cont, mode] of d.mounts ?? []) parts.push('-v', `${toPosix(host)}:${cont}:${mode ?? 'ro'}`);
