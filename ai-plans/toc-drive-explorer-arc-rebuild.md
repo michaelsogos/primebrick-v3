@@ -433,3 +433,28 @@ Vincoli meccanici censiti:
 3. Il tree è lazy per livello (files_tree(prefix) → un livello + has_subfolders) — la paginazione non è il collo che sembra: un livello raramente supera poche centinaia di cartelle; page_size cap della macchina va verificato in slice (PAGE_SIZE_MAX in useEntityList).
 
 Conseguenza: il tree può viaggiare sulla list entità SOLO se le cartelle diventano righe materializzate sempre (write-path: upload/mkdir assicura la catena di marker degli antenati; backfill una tantum dei prefissi esistenti). Verdetto tecnico: fattibile — colonne calcolate coprono parent_path/is_folder/folder_name/has_subfolders; il filtro livello è equality su calcolata, identico in forma al filtro file. MA emenda la semantica P2.3 (cartella persiste anche svuotata — cambio di modello mentale, serve ratifica esplicita utente) e aggiunge complessità write-path. Alternativa legittima per verbatim utente: il tree come "list di dominio logico/business" → RPC — in quel caso la sua implementazione va comunque riscritta SQL (il load-all-in-memory resta un crimine a prescindere). DECISIONE APERTA all'utente con analisi completa in chat.
+
+
+---
+
+# §9 — EMENDAMENTI 2026-12-27 bis (D-C meta machinery censita, D-A correzione ACL/folder rows)
+
+## D-C — il machinery page-meta ESISTE: il modello utente è la forma natura della piattaforma
+
+Censimento chiuso con ricevute:
+1. **Le action sono entity-level** — confermato: `meta.table.row_custom_actions` / `bulk_custom_actions` / `entity_custom_actions` sono authored server-side nella entity meta (es. avalon metas.ts) e consumate dalla ELT (types.ts:135-167). L'entità possiede il comportamento — esattamente il frame utente.
+2. **La meta pagina ESISTE** — `PageRouteProps` (core page-route.ts:169-178): "Archetype-agnostic page props — the metadata a route needs beyond the shared fields", con assi tipizzati per kind: `form` (FormPageDecl — placement+policy per create/detail) ed `explorer` ({scope:"personal"}). **Nessun asse `list` esiste oggi** — le table page non hanno schema di estensione per-kind (fatto di censimento: l'ipotesi utente "potrebbe non esserci perché la list è il default" è confermata).
+3. **La dottrina di separazione esiste verbatim nei tipi**: FormFieldPlacement (page-route.ts:120-124) — "PAGE-domain metadata: it positions a field the ENTITY owns; it never redefines the field's type or validation (those come from meta.columns)". Esattamente la separazione comportamento-entità/assegnazione-pagina che l'utente descrive.
+4. **Precedente di consumo**: EntityFormPage.svelte:46 — `decl.page_props?.form` — l'archetipo legge il proprio asse dalla dichiarazione di route e lo applica.
+
+**Forma candidata per D-C (da pinnare in TOC)**: estendere l'asse `explorer` di PageRouteProps (o rendersi conto che l'assegnazione è concetto trasversale e merita asse proprio) con una dichiarazione di assegnazione action→superficie: le action restano dichiarate entity-level nella meta; la pagina explorer riassegna le operazioni cartella alla superficie tree; la ELT — defaulter per costruzione — non le renderizza più nei suoi canali (row menu, bulk toolbar, first toolbar) perché la composizione gliele filtra; il tree le disegna come kebab menu per-nodo cartella, specchio del row menu. Dettagli aperti TOC: vocabolario esatto della dichiarazione, punto di filtro (composizione vs dentro ELT), interazione col dispatch endpoint/handler consumer-first.
+
+## D-A — CORREZIONE con ricevute: le righe folder NON esistono e l'ACL non le ha mai richieste — la memoria utente è invertita
+
+Ricevute:
+1. Ratifica verbatim 2026-12-20 (feature-drive-file-explorer.md:505): "implementazione obbligata PER-PREFIX (le cartelle sono virtuali, key-prefix simulate ratificate P2: **non esiste entita' cartella a cui attaccare ACL**). Grant percio' agganciabili a object_uuid oppure a (namespace_uuid, prefix) — risoluzione enforcement: unione additiva grants oggetto + grants dei prefix antenati (enumerazione antenati = string-split della key). NULL e' assenza, mai deny".
+2. Implementazione conforme: object_grant_entity.ts — target algebra XOR object_uuid vs (namespace_uuid, prefix) con constraint object_grants_target_xor_chk. La cartella nel sistema ACL è una COPPIA DI STRINGHE, non una riga.
+3. Nessuna entità folder in avalon (20 entità censite in domain/entities — nessuna folder); object_entity.ts non ha colonna type/kind/is_folder.
+4. Come funzionano i file oggi: stato base owner-ALL/tutto-il-resto-NULL (assenza, mai deny); condivisione = grant espliciti additivi; ereditarietà = unione grants oggetto + grants prefix antenati. I file oggi nella stragrande maggioranza non hanno NESSUNA riga grant — sono semplicemente solo-del-proprietario.
+
+**Conseguenza sulla decisione materializzazione**: l'ACL è NEUTRO rispetto alla scelta — non richiede righe folder (mai richieste) e continuerebbe a funzionare invariato anche se le cartelle diventassero righe (il prefix resta una stringa). La decisione materializzazione resta aperta sui propri meriti (tree dentro la macchina entity vs tree RPC) — non è né obbligata né vietata dall'ACL. Nota a margine: se le cartelle diventassero righe, in futuro si potrebbe valutare di agganciare i grant alla riga — ma è redesign di una ratifica, fuori scope.
