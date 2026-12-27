@@ -634,3 +634,37 @@ La E3 originale (separazione census moduli in lancelot module-discovery) e' SUPE
 ## Vincolo utente attivo (2026-12-27 sera, verbatim chat)
 
 Zero codice, zero spec, zero docker start finche' l'utente non allinea e approva — solo TIC/analisi. I finish dei branch lane verso develop aspettano la sua sequenza (stato misurato e riportato: us-v3 +5, fe-v3 +7, sdk +2, core/dal/be +1, workspace +43).
+
+
+---
+
+# §18 — FASE 0 MIGRAZIONE COMPLETATA (2026-12-27 notte) — tutto il lavoro lane in develop
+
+Direttiva utente: "pulisci tutto, committa tutto, pusha tutto, fai il finish di tutte le feature, porta tutto in develop — se devi ripartire riparti da develop". Eseguita integralmente in-sessione.
+
+## Finish eseguiti (procedura canonica docs/gitflow.md cross-lane — integrate in worktree lane, verifica, finish nel checkout develop pulito)
+
+| repo | integrate | verifica pre-finish | finish |
+|---|---|---|---|
+| primebrick-v3-core | pulito (2 incoming docs gitflow) | tsc 6.0.3 exit 0 in container | ✅ merged+pushed+deleted |
+| primebrick-dal-v3 | pulito (8 incoming: uuid-v7 enforcement, release 3.6.8) | tsc exit 0 in container | ✅ |
+| primebrick-be-v3 | pulito (10 file incoming +608) | tsc exit 0 in container | ✅ |
+| primebrick-v3-sdk | pulito (mass-export-detection security-lane) | tsc exit 0 in container | ✅ |
+| primebrick-fe-v3 | pulito (VPAT P7 incoming) | svelte-check 0 errori in container | ✅ |
+| primebrick-us-v3 | 91 file +8987/-71, ZERO conflitti (T7 gia' assorbito in integrate precedente e1c0f04c/a86ed06) | avalon tsc exit 0; lancelot: errori byte-identici a develop (debito preesistente security-lane, il mio unico diff lancelot e' la colonna meta R7.3 dichiarativa — prova non-vacua: file fallenti identici a develop, invarianti al merge) | ✅ |
+| primebrick-workspace | conflitti risolti NELLA feature: dev-stack.mjs theirs (il wiring R7.1f lane-instancing scritto dalla lane in cf8e502/de40c62 muore QUI per costruzione — meccanismo ratificato illegale 2026-12-27 sera; la v1.1 arriva col finish iam-lane, develop non la porta ancora: grep cmdLane=0), hooks-userlevel cancellazione accettata (generazione ritirata EH-2), DECISIONS.md theirs (copia morta — canonica devin-workspace verificata contenere entrambe le voci) | contenuto documentazione | ✅ in ws-share-wt |
+
+Branch lane ricreato fresco off develop col nome canonico feature/drivex-lane (vecchio locale cancellato lossless — interamente mergiato, verificato).
+
+## Guarigioni collaterali eseguite (procedura canonica occupied-checkout: misura, preserva, ripristina)
+
+1. **fe-v3 macchina**: cancellazioni staged fantasma scripts/vpat-scan.mjs + wcag-22-sc-table.json (file NUOVI di develop via P7 — stessa classe dei 30 file bedivere us-v3 ledgered da iam-lane) + fallback en-GB noise di ieri (mtime 2026-12-26 20:17 — nessun processo vivo). Preservato in temp/pb-finish-preserve, ripristinato da HEAD — checkout guarito dirty 0.
+2. **us-v3 macchina**: solo openapi.json rigenerato (il container primebrick-avalon-dev legacy ancora scrive nei mount — morira' con la migrazione UAT iam-lane). Le cancellazioni fantasma bedivere documentate da iam NON risultano piu' presenti (dirty 0 preesistente — riparazione gia' avvenuta per mano altrui).
+3. **ws-share-wt** (checkout develop workspace): 35 file staged stale — misurato: le 31 cancellazioni staged erano di file vivi in develop (zero byte propri), i 4 modificati erano versioni ANTICEDENTI la nascita security-lane (stale, mai lavoro unico — es. arch-security-detection privo della sezione LANE ISOLATION che develop porta). Copia integrale preservata in temp/pb-finish-preserve/ws-share-wt-staged (35 file), reset+ff-only a develop tip. NOTA: era la sporcizia che la compliance-lane aveva ledgered come blocco aperto del proprio finish workspace — ora sciolto per tutti.
+
+## Fatti ledgered onestamente
+
+- Near-miss di processo: la risoluzione dev-stack.mjs --theirs e' stata eseguita un comando PRIMA della verifica no-merges che la giustificava. Esisto corretto per sostanza (il meccanismo R7.1f e' morto per ratifica), processo invertito registrato.
+- L'audit finale workspace mostra branch debris pre-lane (chore/*, feature/drive-explorer-r7, fe-boot-repair ecc.) — territorio condiviso, da valutare nella pulizia FASE 1 solo i miei (drive-explorer-r7/r9).
+- feature/t7-generation-log-surface in us-v3: orfano fully-merged mai chiuso (lo finisharono a mano) — compliance-lane territory, segnalato.
+- feature/security-lane in core/dal/be/sdk: orfani fully-merged — security-lane territory, segnalato.
