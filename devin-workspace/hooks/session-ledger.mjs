@@ -40,9 +40,43 @@ function readStdin() {
 function classifyPath(p) {
   const n = fwd(p);
   if (n.includes("/ai-plans/")) return "plan";
+  // spec BEFORE impl — polyglot spec shapes: language suffixes, tests dirs,
+  // python test_*.py / *_test.py, csharp *Tests.cs. A spec file must never
+  // count as implementation or the gates fire on the spec itself.
   if (/\.(spec|test)\.(ts|js|mts|mjs)$/.test(n) || n.includes("/e2e/") || n.includes("/__tests__/")) return "spec";
-  if (/primebrick-[^/]+\/(?:.*\/)?src\//.test(n) && /\.(ts|svelte|js|mts|mjs)$/.test(n)) return "impl";
+  if (/\/tests?\//.test(n) || /(?:^|\/)test_[^/]*\.py$/.test(n) || /[^/]*_test\.py$/.test(n) || /Tests\.cs$/.test(n)) return "spec";
+  // polyglot impl (2026-12-24 hardening): .py/.rs/.cs join the TS family —
+  // lanes writing python/rust/csharp are inside the perimeter like everyone.
+  if (/primebrick-[^/]+\/(?:.*\/)?src\//.test(n) && /\.(ts|svelte|js|mts|mjs|py|rs|cs)$/.test(n)) return "impl";
   return "other";
+}
+
+/** Extract git repo roots mentioned in a command/path string. Repo roots are
+ *  primebrick-* dirs (or _lanes/<lane>/<repo> nested) that carry a .git —
+ *  verified by filesystem walk, never by shape alone. Bounded work: only runs
+ *  when the primebrick root marker appears at all. */
+function extractRepoMentions(text) {
+  const n = fwd(text ?? "");
+  if (!/git[\/]primebrick[\/]/i.test(n)) return [];
+  const mentions = new Set();
+  const re = /(?:[A-Za-z]:)?[\/]d[\/]git[\/]primebrick[\/]([\w.\-/]+)/gi;
+  let m;
+  while ((m = re.exec(n)) !== null) {
+    const full = `D:/git/primebrick/${m[1]}`.replace(/\/+$/, "");
+    // walk upward from the mentioned path: first existing dir carrying .git
+    // is the repo root (worktrees carry a .git FILE — existsSync covers both)
+    const segments = full.split("/");
+    for (let depth = segments.length; depth >= 4; depth--) {
+      const candidate = segments.slice(0, depth).join("/");
+      try {
+        if (existsSync(candidate) && existsSync(join(candidate, ".git"))) {
+          mentions.add(candidate);
+          break;
+        }
+      } catch { /* unreadable — keep walking */ }
+    }
+  }
+  return [...mentions];
 }
 
 const evt = await readStdin();
@@ -52,8 +86,12 @@ mkdirSync(stateDir, { recursive: true });
 const file = join(stateDir, `${evt.session_id}.json`);
 const ledger = existsSync(file)
   ? JSON.parse(readFileSync(file, "utf8"))
-  : { edits: [], test_runs: [], commits: [], stop_blocks: {} };
+  : { created: ts0(), edits: [], test_runs: [], commits: [], repo_mentions: [], stop_blocks: {} };
 ledger.stop_blocks ??= {};
+ledger.repo_mentions ??= [];
+ledger.created ??= ts0();
+
+function ts0() { return new Date().toISOString(); }
 
 const ts = new Date().toISOString();
 
@@ -79,8 +117,11 @@ if (evt.tool_name === "exec") {
   // per-file in buildbox plus the isolation runner. Same doctrine: command
   // prefilter stays cheap, the proof stays output-shaped (bun prints aligned
   // `NN pass` / `NN fail` lines; the runner prints its machine totals).
-  const mentionsTest = /playwright\s+test|vitest(\s+run)?|bun\s+test\b|bun-test-runner\.mjs/.test(cmd);
-  const testEvidence = /Test Files\s+\d|\d+\s+(passed|failed|flaky)\b|^\s*\d+\s+pass\s*$|^totals: files=\d+/m.test(out);
+  // polyglot detection (2026-12-24 hardening): pytest/cargo/dotnet join the
+  // bun/vitest family — a lane whose tests never register is a lane whose
+  // spec-run obligation can never be discharged, i.e. invisible forever.
+  const mentionsTest = /playwright\s+test|vitest(\s+run)?|bun\s+test\b|bun-test-runner\.mjs|pytest\b|cargo\s+test\b|dotnet\s+test\b/.test(cmd);
+  const testEvidence = /Test Files\s+\d|\d+\s+(passed|failed|flaky)\b|^\s*\d+\s+pass\s*$|^totals: files=\d+|\d+\s+passed\b|Passed:\s*\d+|test result:\s*ok/m.test(out);
   if (mentionsTest && testEvidence) {
     ledger.test_runs.push({ command: cmd.slice(0, 200), success: ok, ts });
   }
@@ -88,6 +129,13 @@ if (evt.tool_name === "exec") {
   const commitEvidence = /\[[\w\/.-]+\s+[0-9a-f]{7,}\]|\d+ files? changed/.test(out);
   if (mentionsCommit && commitEvidence && ok) {
     ledger.commits.push({ command: cmd.slice(0, 120), ts });
+  }
+  // backstop scoping (2026-12-24): the stop-gate filesystem scan must know
+  // WHICH repos this session operates in — exec commands carry the truth
+  // (workdir paths, cd targets, absolute file arguments). Mention extraction
+  // is filesystem-verified inside extractRepoMentions, never shape-only.
+  for (const repo of extractRepoMentions(`${cmd} ${evt.tool_input?.workdir ?? ""}`)) {
+    if (!ledger.repo_mentions.includes(repo)) ledger.repo_mentions.push(repo);
   }
 }
 

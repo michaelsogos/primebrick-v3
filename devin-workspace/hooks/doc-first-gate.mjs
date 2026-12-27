@@ -17,7 +17,7 @@
  * garbage); fail-closed on missing ledger (= no plan edit happened yet —
  * a true violation).
  */
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, appendFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 
 const BACKSLASH = String.fromCharCode(92);
@@ -54,8 +54,11 @@ function block(reason) {
 function classifyPath(p) {
   const n = fwd(p);
   if (n.includes("/ai-plans/")) return "plan";
+  // spec BEFORE impl — polyglot spec shapes (2026-12-24 hardening)
   if (/\.(spec|test)\.(ts|js|mts|mjs)$/.test(n) || n.includes("/e2e/") || n.includes("/__tests__/")) return "spec";
-  if (/primebrick-[^/]+\/(?:.*\/)?src\//.test(n) && /\.(ts|svelte|js|mts|mjs)$/.test(n)) return "impl";
+  if (/\/tests?\//.test(n) || /(?:^|\/)test_[^/]*\.py$/.test(n) || /[^/]*_test\.py$/.test(n) || /Tests\.cs$/.test(n)) return "spec";
+  // polyglot impl — py/rs/cs lanes are inside the perimeter like everyone
+  if (/primebrick-[^/]+\/(?:.*\/)?src\//.test(n) && /\.(ts|svelte|js|mts|mjs|py|rs|cs)$/.test(n)) return "impl";
   return "other";
 }
 
@@ -94,6 +97,20 @@ receipts nel piano governante, poi rifai questo edit identico.`;
 
 if (ledger.doc_first_blocks >= 2) {
   process.stderr.write(`[doc-first-gate] anti-loop aperto dopo 2 blocchi — la violazione resta visibile all'utente\n`);
+  // D — the opening never dies on stderr: append-only escalation log, the
+  // protocol injection carries it in-context every following turn.
+  // Once per session per gate — the nagging is persistent by design anyway.
+  try {
+    if (!ledger.doc_first_escalated) {
+      mkdirSync(join(root, "temp", "hookstate"), { recursive: true });
+      appendFileSync(
+        join(root, "temp", "hookstate", "escalations.jsonl"),
+        JSON.stringify({ class: "doc-first", ts: new Date().toISOString(), session_id: evt.session_id }) + "\n",
+      );
+      ledger.doc_first_escalated = true;
+      try { writeFileSync(file, JSON.stringify(ledger, null, 1)); } catch { /* as below */ }
+    }
+  } catch { /* visibility degradation — never hangs the gate */ }
   pass();
 }
 

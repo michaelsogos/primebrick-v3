@@ -23,6 +23,13 @@ Every turn, in this order, NO EXCEPTIONS:
     spec / spec never executed GREEN in-session / missing commit / plan
     not updated — each BLOCKS the turn's closure.
 
+## ⚠️ LANE ISOLATION — security-lane (applicata 2026-12-23, dottrina in DECISIONS.md § Coordinamento lane / isolamento)
+
+- questa lane scrive ledger/piani SOLO da `_lanes/security/primebrick-workspace` su branch `feature/security-lane` — creato 2026-12-23 forked dal tip di feature/rs-lane (`dedc739`, tutta la storia security leggibile lì)
+- MAI operazioni git/scritture nel checkout principale (terra rust-lane) o nei worktree delle altre lane; lettura cross-lane via `git fetch` + `git show origin/<branch>:<path>`
+- contaminazione pregressa registrata onestamente: i commit security fino a `dedc739` incluso vivono su feature/rs-lane (condiviso) — niente chirurgia, la storia resta; da feature/security-lane in poi la lane è pulita
+- temp file di servizio (splice script ecc.) dentro il worktree proprio, cancellati subito dopo l'uso — mai nei repo delle altre lane
+
 ## ⚠️ GENESI E LEGAMI (binding — mai duplicare, mai incidere i piani esistenti)
 
 Piano nato 2026-12-23 dallo studio `analysis-unieuro-breach-case-study.md`
@@ -68,21 +75,26 @@ esistente, teniamoli separati e collegati tra loro!"** — quindi:
 | 2026-12-23 13:05 UTC | batch ratifiche utente 7 punti + verifica piano canali (assente, perimetro ai-plans) + censimento chancellor job-brick + lettura R.4 federazione | ✅ perimetro ratificato con ampliamento OTel; taxonomy tipizzata binding; docs mandatarie | sezioni R-D1..R-D7 + COLD START scritte | commit + report compresso, poi lane utente riprende |
 | 2026-12-23 15:20 UTC | push branch feature/rs-lane (commit lane rs incluso) su richiesta utente "salva tutto" | ✅ pushed, branch in sync zero ahead | git push output 0821c44..89f450b | ripresa lavoro detection — mai parcheggiato: è il lavoro assegnato (correzione utente verbatim "stai ancora lavorando su quello che ti ho chiesto") |
 | 2026-12-23 15:25-16:10 UTC | TIC-5 census — herald taxonomy/intake, census machinery, entity events, security_event shapes, kay/galahad identity, OTel log pipeline + logger bridge, ricerca fonti primarie formato (OCSF/ECS/semconv) | ✅ census-closure TIC-5 completo: sì — sezione dedicata | ricevute in § TIC-5 census-closure | design proposal + domanda domicilio in chat, attesa ratifica |
+| 2026-12-23 16:40 UTC | batch ratifiche utente D1/D2/D3 — domicilio brick dedicato dormiente, OCSF ratificato + doc Astro mandataria, design integrale ratificato ("tutto corretto, bravo") | ✅ TIC-5 CHIUSO con ratifica | verbatim in § RATIFICHE R-D8/R-D9/R-D10 | nome brick in proposta all'utente; apertura TIC-3/4 spec RED detectors |
+| 2026-12-23 16:50 UTC | LANE ISOLATION applicata — worktree `_lanes/security/primebrick-workspace` su branch NUOVO `feature/security-lane` forked da tip rs-lane dedc739 | ✅ creato, scrittura ledger solo qui da ora | dottrina DECISIONS.md § Coordinamento lane + cs-plan § LANE ISOLATION (letta integralmente) | pregresso su rs-lane resta — mai chirurgia (stessa regola cs-lane) |
+| 2026-12-23 16:55 UTC | propagazione DECISIONS.md su rs-lane per session-start injection cross-lane (meccanismo ratificato cs-lane: worktree distaccato, docs-only) — commit 30ca10b push-verificato; DEVIAZIONE R8 registrata onestamente: pipe  applicata all output di push (evidenza range dedc739..30ca10b sopravvissuta, nessun danno — mai più) | ✅ done | meccanismo cs-plan § LANE ISOLATION | worktree temporaneo rimosso, pulizia verificata con git worktree list |
 
-## Status: 🔵 TIC-5 IN CORSO — census taxonomy chiuso (2026-12-23 pomeriggio), formato OTel ricercato con fonti primarie (verdetto OCSF/OTLP proposto), design raffinato con precedenti — ATTESA RATIFICA UTENTE su domicilio anomaly store + design — Plan date: 2026-12-23 16:10 UTC / 17:10 CET
+## Status: 🔵 TIC-5 ✅ CHIUSO E RATIFICATO (2026-12-23) — domicilio brick dedicato dormiente + OCSF/OTLP + design integrale; UNICO aperto: nome brick (proposte in § Brick security); PROSSIMO: TIC-3/4 spec RED primo rivelatore mass-export — Plan date: 2026-12-23 16:50 UTC / 17:50 CET
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
 | 1 | Censimento evidenze (export chokepoint, auth_events, herald rules, conformity vision, OTel, job machinery, verità F1) | ✅ done | 2026-12-23 | census-closure sotto — completo: sì |
 | 2 | DECISIONE UTENTE — perimetro SIEM | ✅ done | 2026-12-23 | ratificato Opzione A con ampliamento: anomaly taxonomy tipizzata + exportabilità OTel standard first-class (§ RATIFICHE 2026-12-23 sera) |
-| 3 | TIC detection job — pattern chiusi (spraying, scraping cadence, mass-export) su auth_events/audit + indice ip (link rows 6/8 bruteforce); scheduling su machinery chancellor (job_trigger/schedule/run) | ⏳ not done | — | ripresa: § COLD START |
-| 4 | TIC export alerting — emissione anomaly `DATA_BREACH`-class candidate nel chokepoint `streamEntityExport` quando rows > 250 — MAI tetto righe (ratificato) | ⏳ not done | — | soglia 250 = prima regola della taxonomy, non hardcoded: valutare config-governance in TIC |
-| 5 | TIC taxonomy anomalie — vocabolario chiuso tipizzato estendibile per aggiunta + shape record | 🔄 in progress — census chiuso, design proposto in chat, attesa ratifica | 2026-12-23 | § TIC-5 census-closure + § Anomaly taxonomy design (raffinato); domicilio = unica domanda aperta |
+| 3 | TIC detection job — pattern chiusi (spraying, scraping cadence, mass-export) su auth_events/audit + indice ip (link rows 6/8 bruteforce); scheduling su machinery chancellor (job_trigger/schedule/run) | ✅ done — spec GREEN 8/8 + prova del 9 integrale 2026-12-25 (spraying+bruteforce; scraping dichiarato fuori scope: nessuna sorgente dati esiste) | 2026-12-25 | census + chiusura in § TASK 15 — dedup raffinata +subject ledgered; scraping cadence fuori perimetro dichiarato |
+| 4 | TIC export alerting — emissione anomaly nel chokepoint `streamEntityExport` quando rows > soglia — MAI tetto righe (ratificato) | ✅ done — spec GREEN 7/7 + prova del 9 integrale 2026-12-24 | 2026-12-24 | census closure + chiusura in § TASK 14 — bigint wire truth + boundary conversion applicata; debito config.changed-wipe ledgered |
+| 5 | TIC taxonomy anomalie — vocabolario chiuso tipizzato estendibile per aggiunta + shape record | ✅ done — RATIFICATO integralmente 2026-12-23 (R-D8/R-D9/R-D10) | 2026-12-23 | design in § Anomaly taxonomy design (ratificato); domicilio = brick dedicato dormiente |
 | 6 | TIC emissione OTel — formato standard per security analysis verso APM/SIEM esterni: ricerca fonti primarie su cosa è "il formato più standard" (candidati in § OTel formato) + mapping taxonomy → formato | ⏳ not done | — | MAI inventare il formato dalla memoria — ricerca fonti in TIC |
 | 7 | TIC breach-response workflow GDPR — incident entity, timeline 72h Art. 33, stima records affetti, comunicazione interessati Art. 34, integrazione herald+Blaise | ⏳ not done | — | coordinato con conformity-center |
 | 8 | Coordinamento conformity-center — placement question utente 2026-12-23 ("dove la stiamo mettendo?"): analisi in § Placement conformity | ⏳ not done | — | la decisione di placement è del piano conformity-center (sua Q1) — qui solo evidenze collegate |
 | 9 | DOC DEV + UTENTE (mandato ratificato) — user-focused: meccanismi, perché esistono, che problema risolvono per l'end-user, schemi di flusso, mappatura legislazioni (tutte: GDPR/CCPA/CPRA/HIPAA/GLBA/FERPA/ISO/NIS2) | ⏳ not done | — | § Mandato documentale — asset readiness analyses già censiti |
 | 10 | Piano canali post-email (sms/push/whatsapp/teams/slack) — verificato: NESSUN piano file dedicato esiste (perimetro: ai-plans listing + grep); taxonomy herald estendibile per aggiunta mai redesign (`arch-notification-system.md:168`) — il piano va creato quando si apre il fronte, NON qui | ⏳ not done | — | fuori scope questo piano — citato per completezza |
+| 11 | Naming brick security + scaffold bedivere (copia boilerplate mai da zero) — nome RATIFICATO: bedivere (R-D11) | ✅ done | 2026-12-23 | spec RED→GREEN 6/6: brick nato+registrato+serving sullo stack reale — evidenza in sezione dedicata |
+| 12 | Doc OCSF sul website Astro pubblico — binding verbatim D2: 'segnati che poi voglio documentarlo e renderlo chiaro anche sul website ASTRO' | ⏳ not done | — | deliverable del TIC-6 emissione o successivo — NON PERDERLA |
 
 ---
 
@@ -219,6 +231,25 @@ Dettaglio in § Mandato documentale.
 
 ---
 
+### R-D8 domicilio anomaly store — brick NUOVO dedicato dormiente
+Verbatim: "nuovo brick dormiente, nel senso che va a zero quando non serve, il nome da dargli?"
+Binding: brick dedicato alla security detection, zero-instance compliant (R.10 — elegibile a dormire e svegliarsi on-demand); copiato dal boilerplate mai da zero. Il nome è in assegnazione — proposte con evidenze in § Brick security, decisione utente. Effetto collaterale registrato: la conformity-center Q1 placement ha ora la sua casa candidata naturale (stesso domino security) — la decisione formale resta del piano conformity-center.
+
+### R-D9 formato SIEM — OCSF ratificato + doc Astro mandataria
+Verbatim: "OCSF ok, e segnati che poi voglio documentarlo e renderlo chiaro anche sul website ASTRO"
+Binding: (1) payload OCSF Detection Finding su trasporto OTLP logs — verdetto § OTel formato ratificato; (2) documentazione OCSF pubblica sul website Astro (docs.primebrick.dev) è deliverable mandatario — cos'è OCSF, perché lo usiamo, come un deployer collega il suo SIEM. Task 12 — NON PERDERLA.
+
+### R-D10 design integrale ratificato — "tutto corretto, bravo!"
+Ratificato tutto il disegno § Anomaly taxonomy design: security_anomaly entità (precedente quarantine_case), evento automatico gratuito verso herald, intake machine-door NATS stile herald.notify, rivelatori real-time nei chokepoint + batch su chancellor, soglia config-governed default 250, e la distinzione MASS_EXPORT (tipo detection, macchina) vs DATA_BREACH (esito workflow breach, umano — Art. 33 scatta su violazione accertata).
+
+---
+
+### R-D11 nome brick — BEDIVERE
+Verbatim utente 2026-12-23: "il nome sara Bedivere !!!"
+Binding: il brick security-detection si chiama **bedivere** — famiglia mito arturiano (scelta utente oltre le proposte role-name warden/lookout/paladin). Sir Bedivere: il cavaliere che resta di guardia fedele fino alla fine — semantica coerente con la vigilanza security. Il nome codice servizio e' `bedivere` ovunque: directory primebrick-us-v3/bedivere, serviceName, schema DB, intake subject, drive protetto quando servira'.
+
+---
+
 ## COLD START — ripresa a sessione vergine: leggi QUESTO per primo
 
 Reading order obbligatorio (mai dalla memoria):
@@ -335,6 +366,1069 @@ Candidati con conseguenze pratiche (per la TIC-1 conformity, NON decisione qui):
 - **C — modulo be-v3**: il be-v3 è in transizione verso us-v3 (stato esatto della transizione non censito in questo passaggio — R2 onesto: da verificare nella TIC conformity prima di considerarlo).
 Tendenza dell'evidenza: A — ma è la TIC-1 conformity a dirlo con il suo censimento; questo piano non ratifica placement.
 
+## Brick security — domicilio ratificato + naming (decisione nome APERTA, unica rimasta)
+
+### Evidenze naming fleet (censimento per la proposta — mai inventare)
+
+Convenzione osservata nel fleet (perimetro: listing `primebrick-us-v3` + serviceName negli index.ts): due famiglie —
+- **mito arturiano** per l'infrastruttura storica: lancelot (gateway), galahad (KMS), kay (webhook ingress), nimue (AI), avalon (storage), blaise (documenti — lo scriba di Merlino)
+- **nome-di-ruolo inglese** per i brick di dominio recenti: herald (notifiche — l'araldo che annuncia), chancellor (job — il cancelliere che amministra), waker (sveglia container)
+Tendenza: i brick di dominio nuovi prendono nome-di-ruolo. Nessuna doc di naming vincolante trovata (perimetro: grep arthur/naming in us-v3/docs/dev-guide — zero hit normativi).
+
+### Proposte con conseguenze pratiche (l'utente decide)
+
+| candidato | semantica | pro/contro |
+|---|---|---|
+| **warden** (raccomandato) | il guardiano che sorveglia e lancia l'allarme — esatto: detection + allarme + custody del workflow | pro: semantica precisa, inglese fleet-style, zero collisioni con prodotti security noti; contro: in inglese carcerario = secondino (connotazione minore, non bloccante) |
+| lookout | la vedetta che avvista da lontano | pro: chiaro; contro: informale, e la detection non "avvista a distanza" — analizza dati interni |
+| paladin | il cavaliere protettore (vibe arturiana senza nome di un cavaliere specifico) | pro: ponte tra le due famiglie di naming; contro: più fantasy che ruolo operativo |
+| ~~sentinel~~ | — | **SCARTATO con evidenza**: Microsoft Sentinel È il SIEM di Microsoft — noi esportiamo verso SIEM incluso potenzialmente quello: collisione semantica totale nella documentazione OCSF/SIEM (la doc Astro di R-D9 diventerebbe ambigua) |
+
+Raccomandazione agente: **warden**. In attesa di scelta — lo scaffold (task 11) è bloccato solo sul nome, tutto il resto del disegno è ratificato.
+
+### Note di scaffold per dopo (non perderle — da DECISIONS + dottrina)
+
+- copia da `primebrick-us-v3/boilerplate/` mai da zero; guida `docs/dev-guide/adding-a-service.mdx` (OWNED_SCHEMAS in src/db/dal.ts, serviceName, registration al boot via lancelot)
+- zero-instance: dormancy wiring — il brick deve poter stare spento; il waker lo sveglia on-demand (R.10). Implicazione detection: i rivelatori batch girano su schedule chancellor — il job che lo sveglia è il trigger stesso; i rivelatori real-time NON vivono nel brick (vivono nei chokepoint degli altri servizi e pubblicano sull'intake — il brick dormiente non perde eventi perché NATS durable queue trattiene, precedente herald.notify `durable: true`)
+- `@AuditTrail()` ovunque per dottrina; retention security_anomaly da decidere in TOC
+- RBAC: lettura anomalie dietro permesso governed; intake machine-door serviceLaneVerify mai traffico utente
+
+---
+
+## TASK 11 — esecuzione scaffold bedivere: census closure + spec RED
+
+### Census closure scaffold (2026-12-23, lane security — fonti integrali)
+
+Perimetro dichiarato: `primebrick-us-v3/boilerplate` integrale, `primebrick-us-v3/blaise` (ultimo brick nato, commit 282e5b3), `primebrick-workspace/scripts/dev-stack.mjs`, `primebrick-us-v3/docs/dev-guide/adding-a-service.mdx`, `docs/dev-guide/docker-images.mdx`, `primebrick-workspace/pnpm-workspace.yaml`, DB live (service_registry witness).
+
+Evidenze portanti:
+
+1. **Il boilerplate è il template canonico e unico** — docker-images.mdx testuale: "New services clone the boilerplate: they inherit its Dockerfile verbatim and edit only the brick name and the port". Boot guard in `boilerplate/src/index.ts` da CANCELLARE dopo il clone (passa solo per `--emit-docs`). Rename integrale del token `<boilerplate>`/boilerplate: package.json name, serviceName/displayName, OWNED_SCHEMAS in `src/db/dal.ts`, schema token in entities/patches, porte, i18n_namespaces, seed.
+2. **pnpm workspace a path espliciti** — `pnpm-workspace.yaml` elenca ogni servizio per path relativo (`../primebrick-us-v3/blaise`, ...), NESSUN glob: bedivere va aggiunto come riga. Implicazione lane: il container monta l'intero albero `D:\git\primebrick` a VIRTIOFS_ROOT — il worktree lane `_lanes/security/primebrick-us-v3` è DENTRO il mount. Strategia verifica: overlay mount del dir lane al path canonico in-container `${VIRTIOFS_ROOT}/primebrick-us-v3/bedivere` + overlay file-mount del pnpm-workspace.yaml della mia branch — il mondo in-container appare identico al post-merge, zero scritture nel checkout principale altrui.
+3. **node_modules linux-native** — install SOLO in-container (dottrina docker-dev): i binari linux atterrano nel tree bind-mounted, l'host non li consuma mai. Website usa named-volume shadow per vite cache; i servizi bun usano il tree direttamente.
+4. **Dev shape brick bun** (precedente herald/blaise in dev-stack.mjs): image `primebrick-<name>:dev`, container `primebrick-<name>-dev`, network `primebrick-infra-net`, mounts `[[ROOT, VIRTIOFS_ROOT, 'rw']]`, workdir `${VIRTIOFS_ROOT}/primebrick-us-v3/<name>`, env DATABASE_URL → `primebrick-postgres-18:5432/primebrick` (+ PRIMEBRICK_MIGRATION_TRUST dev, PRIMEBRICK_DEV_CONTAINER 1, PRIMEBRICK_ADVERTISE_URL `http://host.docker.internal:<port>`), cmd dev-watch bun chain, publish [port, port].
+5. **Mappa porte live** (censita): lancelot 3001, nimue 3004, kay 3005, chancellor 3006, crm 3007, herald 3008, avalon 3009, blaise 3010, py-dev-demo 3019, py-boilerplate 3020, galahad 3100, website 4321 → **bedivere = 3011** (verificato libero: nessun servizio censito la usa).
+6. **service_registry live witness**: tabella `public.service_registry` con colonne uuid, code, base_url, endpoints, schemas, is_behind_scaler, ... — righe live per avalon/blaise/boilerplate/chancellor/crm/galahad/herald, base_url shape `http://host.docker.internal:<port>`.
+7. **db-meta patches** (precedente blaise): ordine infra (schema) → create tables → seed config_entries → seed translations → audit snapshot; MANIFEST.json Ed25519-signed, re-sign obbligatorio dopo ogni patch (`primebrick-db sign`); mai editare patch shipped.
+8. **adding-a-service.mdx**: checklist integrale letta — package.json con capabilities[], createMicroservice required options, makeServiceRoutes single declaration (mai comporre a mano), docs-pack via --emit-docs, partOf "system" → route namespace derivato.
+
+### SPEC RED — end-user truth (scritta PRIMA dello scaffold, eseguita RED 2026-12-23)
+
+Script eseguibile: `primebrick-workspace/scripts/bedivere-scaffold-proof.test.mjs` (branch feature/security-lane) — `node --test scripts/bedivere-scaffold-proof.test.mjs`.
+
+| # | verità end-user | come si misura |
+|---|---|---|
+| N0 | non-vacuity witness: righe bedivere in service_registry | psql count — RED: 0, GREEN: ≥1 |
+| S1 | il container primebrick-bedivere-dev esiste, running, no crash-loop | docker inspect Status=running, RestartCount<3 |
+| S2 | il brick è registrato nella registry con base_url valido | psql row code=bedivere, base_url http(s):// |
+| S3 | openapi del servizio risponde attraverso il gateway lancelot | GET localhost:3001/svc/bedivere/api/v1/openapi.json → 200, body menziona bedivere |
+| S4 | migration atterrate: schema bedivere.config_entries esiste | information_schema witness |
+| S5 | boot pulito, nessun errore fatale nei log | docker logs, filtro fatal/panic/EADDRINUSE |
+
+**Corsa RED registrata (2026-12-23)**: N0 witness = 0 righe; S1 ✖ (container inesistente), S2 ✖ (nessuna riga), S3 ✖, S4 ✖ (config_entries count 0), S5 ✖ — 5/5 falliscono, la spec misura la verità. Non-vacuity soddisfatta: la spec non può passare per caso.
+
+### Nota strategia lane-aware (decisione agente 2026-12-23, da ratifica implicita dottrina lane-isolation)
+
+Il dev-stack.mjs condiviso viene laneificato dalla lane drivex (in corso): la voce bedivere in dev-stack.mjs viene registrata sulla mia branch workspace come integrazione additiva, ma la VERIFICA live non dipende da drivex — usa docker run diretto con overlay mounts (census punto 2). Quando il brick mergerà a develop il dev-stack entry diventa permanente nel checkout principale.
+
+---
+
+## TASK 11 — SPEC GREEN 6/6 (2026-12-23): il brick bedivere è nato
+
+### Evidenza GREEN (prova del 9 sullo stack reale condiviso)
+
+Corsa `node --test scripts/bedivere-scaffold-proof.test.mjs` 2026-12-23 ~15:50: **6/6 PASS** —
+N0 witness `service_registry bedivere rows: 1` (era 0 in RED — non-vacuity dimostrata),
+S1 container running restarts=0, S2 registrato con base_url `http://host.docker.internal:3011`,
+S3 superficie proxied dal gateway (401 RFC7807 AUTH_TOKEN_MISSING — fleet-truth identica a
+herald/blaise misurata live), S4 schema+config_entries presenti, S5 boot log pulito.
+Boot sequence integrale osservata: PostgreSQL connected → 5 config keys → NATS → Redis →
+VaultSecretLoader → Listening :3011 → registered at attempt 1 → sequence_revive durable
+JetStream subscribed + system trigger materialized → first heartbeat. Unit-level: typecheck
+in-container green (controllo positivo tsc 6.0.3), vitest 4/4 (host — vedi debito rolldown).
+
+### Lezioni di nascita (ledgered — valide per ogni brick futuro)
+
+1. **ON CONFLICT con indici parziali**: il birth-end-state delle unique key è soft-delete aware
+   (WHERE deleted_at IS NULL) — gli INSERT seed devono usare la forma bare `ON CONFLICT DO NOTHING`
+   (nessun arbiter), mai `ON CONFLICT ("col")`: l'inferenza arbiter su indice parziale fallisce.
+   Il boilerplate storicamente evitava il problema perché il seed correva PRIMA della patch di
+   ridefinizione parziale — consolidando l'end-state alla nascita la trappola emerge.
+2. **partman.part_config è stato ESTERNO allo schema**: DROP SCHEMA non la ripulisce — una
+   ricostruzione da zero deve cancellare la riga part_config corrispondente o create_parent
+   fallisce su duplicate key. create_parent non è idempotente per costruzione.
+3. **Il boilerplate drifta dalla flotta** (candidato debito di piattaforma, NON della lane):
+   allowedTrust senza PRIMEBRICK_MIGRATION_TRUST, labelKey assente, seed shield-key morti ancora
+   presenti, serverUrl porta legacy. Bedivere è nato corretto (forma canonica copiata da
+   blaise/herald live) — commit fix 554949f. Se la piattaforma vorrà, il boilerplate va
+     riallineato una volta per tutte (non fatto qui: scope discipline).
+4. **first-boot ceremony**: il boot service rifiuta la materializzazione iniziale (anti-bifurcation
+   guard). La nascita richiede UNA corsa manuale `bun scripts/database-patch-apply.ts --first-boot`
+   in-container — poi il brick boota da solo per sempre.
+5. **i18n segregation non risolta in piattaforma**: blaise live usa chiavi system.settings.config.*
+   per le infra-keys; la segregation patch del boilerplate predica il contrario. Bedivere segue il
+   precedente live (system.*) — nota aperta per la piattaforma, non bloccante.
+6. **Fleet-truth mesh 401**: openapi e superfici dei brick rispondono 401 auth-required attraverso
+   il gateway — è il comportamento corretto di tutta la flotta. Il 401 distingue brick-proxied da
+   brick-assente (service-unknown).
+
+### FALLIMENTO R3 ledgered (2026-12-23, segnalazione utente) — vitest copiato dal template stale
+
+Il fatto: ho clonato il boilerplate ereditando vitest+vite come harness di test SENZA
+interrogarlo contro la direzione di piattaforma — la migrazione harness vitest→bun test
+è documentata come FORZATA nella lane arch-dynamic-port-fabric (i moduli convertiti non
+girano più su vitest-node; bun 1.5.0 upgrade collegato) e l'utente la ribadisce come
+dottrina: **i test si scrivono ed eseguono con bun puro**. Ho perfino eseguito vitest
+su host per aggirare il debito rolldown invece di fermarmi a chiedere perché il brick
+nuovo dipendesse da vitest. Violazione R3 integrale: il precedente (boilerplate) mostra
+cosa ESISTE, non cosa è GIUSTO — e io l'ho copiato acriticamente sul fronte test.
+
+Rimedio eseguito nella stessa sessione: bedivere convertito alla nascita corretta —
+import `bun:test`, devDeps vitest/vite rimosse, script `bun test`, junction vitest/vite
+eliminate. Evidenza: `bun test` 4/4 verdi **in-container** (primebrick-bedivere:dev) —
+la dottrina docker-dev finalmente soddisfatta senza eccezioni, e il debito rolldown non
+ci riguarda più perché bun test non ha binding nativi da materializzare.
+
+Nota di piattaforma (non della lane): il boilerplate porta ancora vitest — terzo drift
+del template ledgered in questa nascita (dopo trust-form e labelKey/shield-seeds).
+
+### Meccanica lane verification (per le prossime sessioni — cold start operativo)
+
+Il dev-stack condiviso è main-checkout-centric e la laneification drivex è in corso: la verifica
+della lane usa **docker run diretto con overlay mounts** (zero interferenza, zero dipendenze):
+
+```
+docker run -d --name primebrick-bedivere-dev --network primebrick-infra-net   -v d:/git/primebrick:/mnt/host/d/git/primebrick   -v D:/git/primebrick/_lanes/security/primebrick-us-v3/bedivere:/mnt/host/d/git/primebrick/primebrick-us-v3/bedivere:rw   -v <overlay>/pnpm-workspace.yaml:/mnt/host/d/git/primebrick/primebrick-workspace/pnpm-workspace.yaml:rw   -v <overlay>/pnpm-lock.yaml:/mnt/host/d/git/primebrick/primebrick-workspace/pnpm-lock.yaml:rw   -e DATABASE_URL=postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick   -e PRIMEBRICK_MIGRATION_TRUST=dev -e PRIMEBRICK_DEV_CONTAINER=1   -e PRIMEBRICK_ADVERTISE_URL=http://host.docker.internal:3011   -e WORKSPACE_ROOT_IN_CONTAINER=/mnt/host/d/git/primebrick   -w /mnt/host/d/git/primebrick/primebrick-us-v3/bedivere -p 3011:3011   primebrick-bedivere:dev     # MSYS_NO_PATHCONV=1 su git-bash
+```
+
+Overlay files staged in `_lanes/security/primebrick-workspace/temp/overlay/` (yaml = versione
+branch lane; lockfile = copia working-tree main checkout). In-container il mondo appare identico
+al post-merge: il brick risponde al path canonico `primebrick-us-v3/bedivere`.
+
+**node_modules**: junction replication byte-identica dalla shape boilerplate (workaround probe-
+ledgered al debito documentato arch-dynamic-port-fabric:1266 — install in-container chiederebbe
+reinstall-from-scratch dell'albero condiviso a flotta viva). Target junction assoluti host-shaped,
+risoluzione virtiofs byte-identica in-container per costruzione. Converge al prossimo full install
+di piattaforma. **Debito rolldown**: vitest in-container muore su binding nativi linux mancanti
+(debito documentato arch-dynamic-port-fabric:932, non della lane). ~~vitest gira su host~~ —
+RIMEDIATO il giorno stesso: la risposta corretta non era vitest su host ma **bun test in-container**
+(vedi fallimento R3 ledgered sotto).
+
+### Stato task 11: CHIUSO — brick nato, registrato, serving, spec green, ledgered
+
+Prossimo mattone (tabella task): TIC-6 mappatura OCSF oppure primo rivelatore mass-export
+
+
+---
+
+## SESSIONE 2026-12-24 — ripresa post-release transversale: verifiche eseguite (ZERO implementazione)
+
+Contesto: la rs-lane ha eseguito la release trasversale user-directed (ops-release-2026-12-23.md letto integralmente — census obbligatorio). Tutto il lavoro della lane security è IN develop e RILASCIATO: bedivere+entità security_anomaly (us 3.6.7), boilerplate realignment, permessi SDK (sdk 3.5.10). Branch di lavoro cancellate dalla release per dottrina — ripresa su branch fresche da develop.
+
+Verifiche eseguite in questa sessione (misure, mai assunzioni):
+1. worktree `_lanes/security/primebrick-us-v3` e `primebrick-v3-sdk` ri-basati: branch `feature/security-lane` fresche da origin/develop, zero dirty preesistente. Worktree tpl lasciato detached (lavoro merged, nessun bisogno attivo).
+2. bedivere nel fleet condiviso: registry `online`, is_enabled=t, health check fresco (<5min), service_version 3.6.6 — misurato live in public.service_registry.
+3. main checkout us-v3 ora su `develop` — la flotta condivisa esegue il contenuto develop che INCLUDE il lavoro security mergiato.
+4. auto-census emissioni PROVATO in produzione-dev: endpoints.events.emits del registry dichiara `events.bedivere.security_anomaly.>` con payload schema completo — l'entità si auto-dichiara per costruzione, zero wiring manuale (ricevuta: riga service_registry code=bedivere, colonna endpoints).
+5. superficie HTTP: GET /svc/bedivere/api/v1/entities/security_anomaly/meta via lancelot (porta reale 3001, non 3000) → 401 auth-enforced — proxy vivo end-to-end.
+6. tabelle security_anomalies+audit materializzate (2/2 information_schema), zero errori nei log brick ultimi 30min.
+7. diff bedivere mio-tip→develop: SOLO artefatti release (check-standards config grandfathering 3 righe, licensing/docs openapi rigenerati, version bump) — zero cambi comportamentali al codice lane.
+8. COORDINAZIONE cross-lane ledgered: registrazione bedivere/kay in pnpm-workspace.yaml esiste SOLO su branch rs-lane (non ancora in develop) — lavoro complementare in volo, mai un conflitto; per install lane-locali la tecnica junction/overlay resta necessaria finché non mergia.
+9. dottrina nuova recepita: int dominio esterno=number mai bigint (2026-12-24); temp file SOLO dentro container — le sonde del task 13 nacquero in src/ su host: violazione ledgered della regola allora non ancora ratificata, forma corretta d'ora in poi.
+
+Prossimo mattone (maledetto STOP prima del coding — autorizzazione utente richiesta): rivelatore mass-export nel chokepoint streamEntityExport. Il censimento TIC va RIFATTO da zero: la piattaforma è cambiata durante la release (campagna extjson, standards, sdk 3.5.10) — mai dalla memoria.
+
+---
+
+## TASK 13 — entità security_anomaly: census closure + doc receipts (2026-12-23)
+
+Prerequisito portante di ogni rivelatore/intake/emissione. Ciclo governed completo.
+
+### census-closure — censimento completo: SÌ (perimetro dichiarato)
+
+Fonti lette con ricevute:
+- design ratificato: questo piano § Anomaly taxonomy design (`arch-security-detection-alerting-breach-response.md:310-345`) — R-D8/R-D10: entità, shape record, closed union TS, severity error-plane, evidence non-PII, audit trail default, retention in TOC
+- precedente entity compliant: `primebrick-us-v3/avalon/src/domain/entities/quarantine_case_entity.ts:8-10` — `@Entity("quarantine_cases","avalon")` + `@AuditTrail()` + `Deletable(Auditable(EntityBase))`; snapshot denormalizzato non-PII `:39-58` (object_key/namespace/sha256/size — mai payload utente)
+- wiring canonico entity CRUD: `_lanes/security/primebrick-us-v3-tpl/boilerplate/src/controllers/http/entities-route.ts` — EntityRouteDecl con permissions per-op exact, entityOnlyWriteBody envelope, mai translation writes; `entities` array in makeServiceRoutes (regola api-path-conventions.md: mai comporre a mano)
+- service shape: `primebrick-us-v3/avalon/src/modules/catalog/services.ts:114-125` — DomainService<Entity> con entityActor + meta + defaultSort
+- meta shape: `primebrick-us-v3/avalon/src/modules/catalog/metas.ts:142-158` — withColumnConstraints, entities_ns, label_key F() helper, navigation group_path
+- RBAC registry chiuso: `primebrick-v3-sdk/src/auth/permissions.ts` — grammatica `{module}.{entity}.{action}.{cardinality}`, canonical 14-permission set per entità (ROPs read.single/all/audit/export, WOPs create/update/delete/restore/duplicate .single/bulk); AGGIUNGERE permessi bedivere.security_anomaly.* = edit nel repo SDK → lane worktree sdk proprio richiesto (lane isolation)
+- emissione evento automatica: `events.<servizio>.<entità>.<azione>` per costruzione (già censito task TIC-5 — herald ci lega le regole gratis)
+- patch flow: entity → `pnpm db:meta:compare` genera patch → review → sign → first-boot apply (procedura adding-a-service + vissuta task 11)
+
+### Scope decision task 13
+
+IN: entity class security_anomaly + registry + meta + DomainService + entities-route decl + RBAC permissions SDK (14 canonical) + patch migration bedivere + translations seed + spec RED→GREEN + prova del 9 live.
+OUT: intake machine-door NATS (task successivo), rivelatori, emissione OCSF, retention decision (TOC — la colonna retention_until NON è nella shape ratificata: la retention è del ciclo vita non del record v1).
+
+### Shape v1 (dal design ratificato, nessuna invenzione)
+
+`security_anomalies` table: uuid key, anomaly_type varchar(40) (closed union TS in codice, stile zod enum route-level — mai CHECK constraint db che renderebbe l'aggiunta un redesign), severity varchar(10) LOW/MEDIUM/HIGH/CRITICAL, evidence jsonb nullable (riferimenti queryable + dimensioni non-PII), actor varchar nullable, ip varchar(45) nullable, subject varchar nullable, service_code varchar(40) nullable, detected_at instant non-null. Audit trail via @AuditTrail. Soft-delete via Deletable (governed plane).
+
+### SPEC RED — end-user truth (scritta prima dell'implementazione)
+
+Script: `scripts/security-anomaly-entity-proof.test.mjs` — la verità come la vede l'operatore:
+- N0 non-vacuity witness: tabella bedivere.security_anomalies NON esiste pre-implementazione
+- E1 la tabella esiste con le colonne ratificate (information_schema)
+- E2 l'entità è servita: GET /svc/bedivere/api/v1/entities/security_anomaly/meta via lancelot → 401 auth-enforced (proxy vero, mai assenza-brick)
+- E3 audit trail materializzato: tabella bedivere.security_anomalies_audit partizionata
+- E4 translations seedate per i label dell'entità
+- E5 RBAC: permessi bedivere.security_anomaly.* presenti nel registry SDK (file sorgente — il registry è compile-time)
+- E6 bun test verde in-container sul brick (wiring construction contracts)
+- E7 boot pulito del brick con migration applicata (log witness, no fatal)
+al chokepoint streamEntityExport — ordine esatto in COLD START section.
+
+### TASK 13 CHIUSO — spec GREEN 8/8 + prova del 9 integrale (2026-12-23)
+
+**Spec GREEN 8/8** misurata sullo stack live: N0 witness, E1 colonne ratificate, E2 openapi artifact `dist/docs-pack/openapi.json` 15 hit security_anomaly (correzione di misura ledgered: l'emissione docs scrive nel pack dist, la spec misurava il path sbagliato — corretta la MISURA mai l'implementazione), E3 audit+partman, E4 translations 9 righe, E5 permessi SDK, E6 bun test 9/9 in-container, E7 log puliti.
+
+**Prova del 9 profonda — la claim portante del design verificata per davvero.** Una scrittura attraverso il machinery reale (DomainService inside actorSession) ha prodotto IN UNA SOLA OPERAZIONE:
+1. la riga in `bedivere.security_anomalies` con tutte le colonne popolate;
+2. la riga audit in `bedivere.security_anomalies_audit` con `changed_by_name` popolato — **validando l'emenda manuale della patch** (il generatore l'aveva omessa, vedi debito sotto) e l'attribution snapshot frozen;
+3. **l'evento NATS automatico** catturato su subject `events.bedivere.security_anomaly.<uuid>` — envelope CIFRATO wire-shape `{"enc":1,"gen":384,"iv":...,"data":...}`, 2083 bytes, zero righe di emissione scritte. La claim "l'allarme arriva gratis per costruzione" è PROVATA, non assunta. herald può legare le regole da oggi.
+
+**Verità investigata durante la prova (3 fallimenti di sonda prima del verdetto — onestà integrale)**:
+- La sonda nuda (initDal+connect soli) catturava zero eventi: causa ambientale della sonda, MAI del machinery — il wire NATS è **envelope-only cifrato per costruzione** (`MESSAGE_KEY_PROVIDER_UNAVAILABLE: refusing to publish plaintext`): ogni publish esige il fabric message-key provider, che il boot reale arma da vault material via `SecretVaultReader`+`MessageKeyProvider` (create-microservice step 2.6). La sonda fedele replica quella catena in 15 righe — allora il publish ACKa JetStream (seq reale misurato) e l'evento di scrittura arriva.
+- Ordine di boot vincolante: initDal PRIMA del connect — `wireEntityEventEmission` arma gli effetti NATS sull'hook onConnect; connettere prima del wiring non fa mai scattare l'hook (bug di sonda misurato una volta, corretto).
+- Scoperta di design platform: l'emissione evento è fire-and-forget nel write path per costruzione (`void port.emit().catch()` — la scrittura è la verità, l'evento è side-effect; un emit fallito non fallisce mai la scrittura). Conseguenza operativa da non dimenticare: un brick che perde connettività/materiali crypto scrive comunque — gli eventi si perdono silenziosi (logged `[DAL Entity Event Error]` se il logger è in cfg, noop altrimenti). Per herald questo significa: le regole di notifica sono best-effort per costruzione — accettabile per allarmi (l'anomalia RESTA nel database consultabile), da dichiarare nella user-guide.
+- Stream `ENTITY_EVENTS` verificato esistente sul server con subjects `[events.>]` — coverage completa per ogni brick presente e futuro, nessuna provisioning per-brick necessaria.
+- Cleanup integrale: 3 righe fixture + 3 audit rimosse, file sonda eliminati, spec riconfermata GREEN 8/8 post-cleanup.
+
+**DEBITO PLATFORM ledgered — dal patch generator drift**: `db:meta:compare` genera la audit table SENZA la colonna `changed_by_name`, ma il runtime dal la scrive SEMPRE (`makeTableAuditPort`, audit-log-entity, entity-service) — una patch non emendata renderebbe l'audit insert runtime-breaking (column missing). Emendata a mano la patch bedivere (legittimo: mai applicata prima). Il fix del GENERATORE appartiene alla lane dal-pg — ricevuta: patch generata `20261223155324` (pre-emenda) vs runtime `primebrick-dal-v3/src/entity/entity-service.ts` + `audit/audit-log-entity.ts:69`.
+
+**Tecnica probe-sonda documentata per le prossime sessioni**: verifica evento emissione = bun script in-container con boot-chain fedele (initDal → SecretVaultReader(getDal().getPool(), schema system) → MessageKeyProvider.refresh → setMessageKeyProvider → connect → subscribe raw wildcard → scrittura svc in actorSession → cattura). File sonda temporanei, eliminati dopo uso.
+
+Commit: brick in `feature/bedivere-scaffold`, workspace in `feature/security-lane` — vedi git log.
+
+
+---
+
+## TASK 14 — rivelatore mass-export: census closure + doc receipts (2026-12-24, post-release fresche)
+
+Ordine utente verbatim: "procedi e segui arch, se non arch è un workaround e ti fermi". Censimento RIFATTO DA ZERO post-release (mai dalla memoria — la piattaforma è cambiata: ext-json campaign, standards, sdk 3.5.10). Verdetto: **il cammino architetturale esiste pulito, zero workaround necessari** — ogni pezzo ha un precedente ratificato nella flotta.
+
+### Design ratificato riletto (mai riaprire — § Anomaly taxonomy design, R-D10)
+
+- intake machine-door `<home>.anomaly.report` forma herald.notify (zod payload_schema, serviceLaneVerify, durable);
+- il chokepoint export vive nell'SDK = dentro OGNI servizio: servizi pubblicano, mai scritture cross-schema;
+- soglia config-governed (config_entries) "tuning per-installazione come i rate-limit budgets" — default 250 dal seed;
+- MAI blocco export — osservabilità pura, l'export completa sempre;
+- semantica ratificata dall'esempio perimetro: "export customer completato: 2.431 righe, utente X, 42 secondi" — emissione A COMPLETAMENTO con conteggio finale + durata.
+
+### Censimento fresco — ricevute file:linea
+
+**C1. Chokepoint UNICO fleet-wide — verificato.** `streamEntityExport` in sdk `src/http/entity-export.ts:131`, chiamato SOLO da `src/http/entity-router.ts` blocco push("export") (grep perimetro sdk+be+us). Il BE monolite NON ha alcuna implementazione export: `EntityAction` in `primebrick-be-v3/src/http/entity-router.ts:67-81` non include nemmeno il membro export, zero hit `file_type` in tutto be-v3/src — gli export esistono solo nei microservices via sdk. Copertura del hook = 100% della superficie export.
+
+**C2. Contesto disponibile al chokepoint — verificato.** L'handler export riceve `ctx: RpcRouteContext` che porta `req: IncomingMessage` (rpc-router.ts:144 — costruzione ctx a rpc-router.ts:847-855) e `user?: AuthUser` (id=uuid interno, idp_code, email, name, roles, permissions — auth/types.ts:40-49). Il request path gira dentro `runWithSession` (rpc-router.ts:765) → ALS session disponibile. IP: precedente lancelot `x-forwarded-for` ?? socket remoteAddress.
+
+**C3. Punto di aggancio — verificato.** entity-router blocco export: `stream: (qq) => service.stream(qq)` — una factory di AsyncIterable avvolgibile in trasparenza. Il wrapping avviene dentro l'SDK stesso: nessuna firma pubblica cambia, nessun servizio consumatore impattato (chi non aggiorna l'SDK non ha il detector, chi aggiorna lo ha gratis — stessa dinamica di ogni capability sdk).
+
+**C4. Piano config condivisa — verificato (il precedente verbatim della ratifica).** I rate-limit budgets sono row `system.config_entries` BE-owned (seed `primebrick-be-v3/db-meta/patches/20270103090000_security_rate_limit_config.sql`, group_key `security_parameters`), lette da `primebrick-be-v3/src/modules/auth/security-rate-limit-config.ts` che le aggrega nella reply `config.get` (`primebrick-be-v3/src/index.ts` subscribeSharedConfig: `{ redis_url, telemetry, ...getSecurityRateLimitShared() }`). Lato sdk: interfaccia `SharedConfig` (src/config/shared-config.ts), holder in-process con `getSharedConfig()` sincrono zero-cost sul hot path. Hot-reload AUTOMATICO in ogni servizio: create-microservice.ts:850-876 sottoscrive `config.changed`, re-fetcha e `setSharedConfig(fresh)` — zero wiring per-servizio. La soglia mass-export segue questa forma ESATTA: seed row BE + inclusione reply + campo SharedConfig + lettura getSharedConfig() nel chokepoint. Nota deprecazione letta in shared-config.ts header: NATS req/res deprecato in favore pub/sub correlation — ma estendere la shape SharedConfig NON aggiunge subject nuovi, resta nella forma sancita.
+
+**C5. Machine-door — precedente intatto post-release.** herald `src/controllers/nats-sub/notify.ts:39-47`: `makeNatsRoutes` + `durable: true` + `queue: "herald"` + `permissions: []` + `verify: serviceLaneVerify` + zod payload_schema. Modello di trust ratificato (nats-routes.ts:103-111): la sealed A7 envelope validata al trasporto È la prova di provenienza — solo chi detiene le chiavi fabric può pubblicare envelope validi. Montaggio boot: herald index.ts:124-134 (`subscribeToNotifyRequests` dopo connect NATS).
+
+**C6. Publish cross-service — verificato.** `NatsClient.publish(subject, data)` — JetStream durable, headers opzionali (nats-client.ts:528+), envelope cifrata per costruzione. Nessun servizio scrive cross-schema: pubblica e basta.
+
+**C7. Identità servizio — verificato.** `currentServiceCode()` in sdk service-identity.ts:131 — il detector nel chokepoint conosce il servizio ospite gratis.
+
+**C8. Coordinamento lane be-v3 — verificato.** Il lavoro drivex (beacon extinction R.50, commit 84b3e8c) è IN develop — nessun conflitto attivo su be-v3. Precedente multi-lane sullo stesso repo consolidato (core/dal/sdk hanno worktree cs/py/rs paralleli in `_lanes/`). La lane security crea il proprio worktree `_lanes/security/primebrick-be-v3` per il seed+reply — meccanica interna di lane, non si toccano checkout altrui.
+
+**C9. Superficie di impatto sui servizi che non usano il detector — verificata nulla.** Il wrap è interno al chokepoint export; servizi senza export route o con sdk pin più vecchio non cambiano comportamento. Il publish è fire-and-forget best-effort (stessa dottrina emissione eventi entità): se bedivere è giù l'export completa identico — MAI un failure utente per colpa della detection.
+
+### Verdetto TIC-census
+
+Cammino architetturale pulito su 3 repo: (1) **be-v3** — seed config row `security_mass_export_threshold` default 250 + inclusione nella reply config.get (modulo parallelo a security-rate-limit-config.ts); (2) **sdk** — campo SharedConfig + wrap detector nel chokepoint (conteggio trasparente, valutazione a completamento, publish su `bedivere.anomaly.report` solo se sopra soglia); (3) **bedivere** — intake machine-door subscriber `bedivere.anomaly.report` + persistenza via SecurityAnomaliesService (evento automatico gratuito già PROVATO nel task 13 → herald rules legano allarmi senza una riga nuova). NESSUN workaround. NESSUNA decisione utente pendente — la ratifica R-D10 copre ogni punto.
+
+census-closure: completo SÌ — spec RED è il prossimo passo.
+
+### SPEC RED eseguita (2026-12-24) — `scripts/mass-export-detector-proof.test.mjs`
+
+Verità end-user misurata sullo stack reale attraverso il gateway con attore admin effimero (harness test-auth-actor):
+- ✅ N0/AUTH/M1 verdi — in particolare **M1 verde da subito**: l'export di 398 clienti completa oggi (200, csv pieno) e deve restare verde per sempre: è la guardia vivente della ratifica mai-blocco;
+- ❌ **M2/M3/M5 rosse** — zero anomalie dopo export massivo: nessun detector esiste, la spec misura l'assenza reale;
+- M4 verde vacua in RED (nessuna anomalia esiste ancora) — diventa significativa in GREEN.
+
+Note di misura ledgered: (1) il target corretto è crm `customer` — UNICA entità fleet con permesso export dichiarato (`entities-route.ts:201` crm: `export: [Permission.CUSTOMER_EXPORT]`); avalon object NON dichiara export → rotta mai registrata, il 400 misurato era `:uuid` che rifiuta "export" — verità empirica, mai narrativa; (2) controllo negativo = export filtrato `status=INACTIVE` (18 righe) — stessa entità stesso path, variabile isolata il conteggio; (3) export pieno = 398 righe = totale list indipendente — pareggio esatto; (4) RIPARATO harness vault-custody-read: eseguiva bun su host violando la dottrina docker-dev post-release — ora il probe custody gira dentro il container avalon con connessioni container-shaped; l'intero parco spec workspace che usa auth era rotto per tutti, non solo per me.
+
+---
+
+### TASK 14 CHIUSO — SPEC GREEN 7/7 + prova del 9 integrale sullo stack reale (2026-12-24)
+
+Corsa finale `node --test scripts/mass-export-detector-proof.test.mjs` ~18:00 UTC: **EXIT=0, 7/7 PASS** —
+N0 witness, AUTH harness, **M1 mai-blocco** (export 398 clienti completa, 27008 bytes), **M2 allarme esiste**,
+**M3 dimensioni corrette** (service_code=crm, entity=customer in evidence, rows_exported=398 pareggia il totale
+reale list, detected_at fresco), **M4 controllo negativo** (export filtrato INACTIVE 18 righe → zero allarmi),
+**M5 ip catturata** (172.19.0.1). Riga verificata anche a mano nel DB: `created_by=system:crm` (audit attribuito
+al servizio rilevatore), `actor=<uuid admin effimero>` (dimensione umana), evidence non-PII completa
+(threshold 250, duration_ms, filter_keys — mai valori filtro).
+
+**Implementazione (cammino arch pulito, zero workaround):**
+- SDK `src/http/mass-export-detection.ts` — `withMassExportDetection` wrap trasparente pull-based dello stream
+  righe, conteggio in transito a costo zero, report fire-and-forget a completamento su `bedivere.anomaly.report`;
+  composizione nel chokepoint export `entity-router.ts` (~:870); campo `security_mass_export_threshold` in
+  SharedConfig. Test bun **11/11 in-container**.
+- bedivere `src/controllers/nats-sub/anomaly-report.ts` — machine door durable+queue+serviceLaneVerify+zod,
+  scrittura via SecurityAnomaliesService dentro actorSession `system:<servizio>`; mount nel boot. Test wiring
+  **11/11 in-container** (incluse le due nuove contract della porta).
+- lancelot `src/modules/auth/security-detection-config.ts` + wiring index/config-entries hook + patch seed
+  `20270107150000_security_mass_export_config.sql` (1 riga config + audit, group security_parameters,
+  reserved) — applicata al dev DB (registry applied, tentativi 2: prima corsa fallita per JSON malformato
+  generato da me — emendata prima di qualsiasi applicazione riuscita, legittimo; lezione: validare il JSON
+  generato prima del commit della patch, non dopo). MANIFEST ri-firmato dev-micha.
+- typecheck verdi in-container: sdk, bedivere, lancelot (lane tree — dopo correzione di una misura vacua:
+  il primo typecheck lancelot girava per errore sul checkout principale).
+
+**Finding ledgered — bigint wire truth (validazione della decisione ratificata 2026-12-24):** la reply
+config.get porta gli interi come **bigint** attraverso il codec ext-json — prova empirica: sonda
+crypto-bootstrapped (SecretVaultReader+MessageKeyProvider, miniatura del boot reale) con REPLY-KEYS completa
+e `JSON.stringify cannot serialize BigInt` sul valore threshold. Il detector nella prima versione esigeva
+`typeof "number"` e scartava la chiave — sintomo live `mass_export_config_unavailable` pur con la chiave servita
+correttamente (fail-open VISIBILE funzionante come progettato: la degradation è strutturata, mai silenziosa).
+Fix: conversione `Number()` al confine + test di regressione bigint (11/11). La reply contiene anche tutte
+e 9 le chiavi rate-limit — la distribuzione config security è provata end-to-end per intero.
+
+**Finding ledgered — la spec misurava male, mai l'implementazione indebolita (2 correzioni di misura):**
+1. filtro attore sempre vuoto: il harness auth ritorna solo `{username,password}` — la spec contava per
+   `actor=''`; corretto risolvendo l'uuid interno da user_profiles (è ciò che ctx.user.id porta davvero).
+   La riga esisteva GIÀ corretta al primo giro verde del detector — il bug di misura la celava.
+2. postgres restituisce timestamp con offset bare-hour `+00` — fuori dal profilo ISO che ECMAScript accetta
+   (`+00:00` o Z): parse Invalid Date → freschezza mai verificabile. Normalizzata la misura.
+
+**Tecnica overlay replicata (post-release, documentata in TASK 11):** crm ricreato con bind lane-sdk sul path
+canonico sdk (il detector vive tutto nell'SDK — crm non ha codice lane proprio), lancelot ricreato con bind
+lane-lancelot. Entrambi i container restano shaped identici al pre-overlay (env/ports/network/cmd da inspect
+fedele — backup inspect in temp/overlay/). Lezione MSYS: `MSYS_NO_PATHCONV=1` obbligatorio per docker run
+con path assoluti in-container da Git Bash. Junction zod+deps lane lancelot replicate first-level dalla
+documentata tecnica workspace-store (bedivere pattern). dev-watch auto-reload su edit SDK verificato live.
+
+**DEBITO PLATFORM ledgered (non mio, non fixato qui — territorio SDK condiviso):** il subscriber
+`config.changed` in create-microservice ri-fetcha best-effort e fa `setSharedConfig(freshEffective)` anche
+quando il fetch fallisce ritornando `{}` — un config.changed durante irraggiungibilità transitoria del gateway
+PIALLA l'intero holder SharedConfig del servizio (redis_url, telemetry, rate-limit, threshold) fino al reload
+successivo. Amplificatore di degradation osservato leggendo il codice (create-microservice.ts ~:855), mai
+misurato live. Proposta per la lane di piattaforma: merge-over invece di replace, o skip su fetch vuoto.
+
+**Cleanup integrale verificato:** 4 righe anomalia + 4 audit artefatti dei run di test rimosse (tabella a zero —
+la spec pulisce le proprie da sola), probe file /tmp rimossi dai container crm/bedivere, temp spec host rimossi.
+
+## TASK 15 — rivelatori batch auth_events (spraying + bruteforce distribuito): census closure (2026-12-24 sera)
+
+Scope letto dalla task table row 3 + bruteforce rows 6/8: detection pipeline su auth_events (spraying 1 IP→N username, bruteforce distribuito 1 username→N IP), scheduling su machinery chancellor, indice ip. SCRAPING_CADENCE resto fuori scope con perimetro dichiarato (vedi sotto — nessuna sorgente dati esiste).
+
+### census-closure — censimento completo: SÌ
+
+| # | fonte | ricevuta | cosa prova |
+|---|---|---|---|
+| 1 | ratifica R-D1 detection job | questo piano :24497-25176 | il job NON è machinery nuova: callable nel catalogo chancellor, schedule governed — "ARCH BASED, c'è già tutto" |
+| 2 | ratifica R-D10 design integrale | questo piano :31082-31587 | rivelatori batch su chancellor che leggono auth_events e pubblicano sull'intake, mai scrittura diretta |
+| 3 | forma canonica system job | `_lanes/security/primebrick-v3-sdk/src/microservice/partition-maintenance-job.ts:88-167` | IL precedente compliant (R3: sì — è la system-job shape della piattaforma): callable durable+serviceLaneVerify+payload_schema dentro il servizio owner, `declareSystemJobs` materializza il trigger con seed schedule, user possiede schedule_spec dopo; ownership split: codice possiede target/run_as, utente possiede schedule/name |
+| 4 | contract materialize | `_lanes/security/primebrick-v3-sdk/src/nats/system-jobs.ts:74-95` | declareSystemJobs → jobs.ctl.triggers.materialize req/reply, reconcile delta-only sui campi code-owned, mai resuscita righe cancellate; key namespaced `<svc>.<key>` enforced server-side |
+| 5 | auth_events shape | `_lanes/security/primebrick-us-v3/lancelot/src/modules/auth/auth_event_entity.ts:27-79` | @PublicEntity in schema public — colonne: uuid, user_profile_uuid(nullable), attempted_username, event_type (login/logout/mfa_verify/passkey_signin/login_failed), event_at, ip_address inet nullable, user_agent, success, failure_reason. Indici ESISTENTI: (user_profile_uuid,event_at desc), (event_type,event_at desc), (attempted_username,event_at desc) — NESSUNO su ip_address: il gap row-8 confermato in codice |
+| 6 | ownership schema | `_lanes/security/primebrick-us-v3/lancelot/src/db/owned-schemas.ts:16` + `bedivere/src/db/dal.ts:16` | lancelot OWNED_SCHEMAS=[system,public,custom] — public è SUO; bedivere OWNED_SCHEMAS=[bedivere] — il dal gli vieta public per costruzione (SchemaDomainViolationError, `primebrick-dal-v3/src/dal/dal.ts:91`) ⇒ **i rivelatori auth_events vivono in lancelot**, stessa dottrina del mass-export (il rivelatore sta dove stanno i dati; bedivere è lo STORE, mai il lettore cross-schema) |
+| 7 | service lettura esistente | `_lanes/security/primebrick-us-v3/lancelot/src/modules/auth/services/auth-events.service.ts:94-200` | AuthEventsService possiede già la scrittura + aggregateEvents con DSL dal (count/group_by/filters BETWEEN, allowlist count|sum|avg|min|max) — il rivelatore consuma il dominio, mai SQL libero |
+| 8 | machine-door intake | `_lanes/security/primebrick-us-v3/bedivere/src/controllers/nats-sub/anomaly-report.ts:24-80` | bedivere.anomaly.report GIÀ VIVA (task 14): zod schema con anomaly_type closed union, evidence record, actor/ip/subject/service_code/detected_at; audit created_by=system:<servizio rilevatore> |
+| 9 | taxonomy chiusa | `bedivere/src/domain/entities/security_anomaly_entity.ts:25-33` | ANOMALY_TYPES include GIÀ CREDENTIAL_SPRAYING e BRUTEFORCE_DISTRIBUTED — zero migration taxonomy |
+| 10 | config home rivelatori | `lancelot/src/modules/auth/security-detection-config.ts` (task 14) | il modulo nasce come "home delle chiavi config dei rivelatori presenti e futuri": le soglie spraying/bruteforce entrano QUI, stessa distribuzione SharedConfig hot-reload di security_mass_export_threshold |
+| 11 | seed i18n callable | `lancelot/db-meta/patches/20261116110000_partition_maintenance_callable_i18n.sql:10-11` | precedente label callable: patch dedicata, namespace `app.` per brick public-schema — replico per lancelot.callable.security_detection.* |
+| 12 | triggers engine lanes | `_lanes/security/primebrick-us-v3/chancellor/src/services/triggers-engine.ts:1-58` | run_as "system" = nessun contesto utente, schedule-only sempre armato finché enabled — la lane machine che il rivelatore richiede |
+| 13 | SCRAPING perimetro | grep `list_access\|read_audit\|access_log` in `_lanes/security/primebrick-v3-sdk/src` = ZERO hit | nessuna sorgente dati per cadence-su-liste esiste: le letture non sono loggate da nessuna parte (perimetro: sdk src). Scraping cadence è un rivelatore chokepoint real-time futuro o richiede access-logging che non esiste — FUORI SCOPE task 15, dichiarato |
+| 14 | config.changed wipe debt | ledger TASK 14 chiusura (questo piano :81562+) | il subscriber config.changed pialla SharedConfig su fetch fallito — il rivelatore batch DEVE leggere la config fresca ad ogni sweep dal DB, mai fidarsi del solo holder in memoria: differenza operativa col mass-export (real-time) |
+
+### Verdetto TIC-census e design (tutto dentro il ratificato — zero invention)
+
+**Architettura (arch-based, zero machinery nuova):**
+1. callable `lancelot.security_detection` montato in lancelot — forma esatta partition-maintenance (durable, serviceLaneVerify, permissions:[], payload object-or-null); handler = sweep detection
+2. sweep legge auth_events via AuthEventsService/DSL nel window mobile; aggregazione distinct-count IN CODICE (il DSL aggregate non esprime COUNT(DISTINCT) — perimetro: auth-events.service.ts:150-165 allowlist; volume finestra bounded dal rate-limiter per-IP — la lettura proietta solo ip_address/attempted_username/event_at)
+3. due rivelatori in UN sweep: CREDENTIAL_SPRAYING (1 ip → N attempted_username distinti falliti in window) + BRUTEFORCE_DISTRIBUTED (1 attempted_username → N ip distinti falliti in window) — entrambi login_failed o success=false
+4. soglie config-governed nel modulo security-detection-config: `security_spraying_distinct_users_threshold` (default 5), `security_spraying_window_minutes` (default 15), `security_bruteforce_distinct_ips_threshold` (default 5), `security_bruteforce_window_minutes` (default 15) — numeri = tuning installazione, stessa dottrina della soglia 250 (config_entries, mai hardcoded)
+5. report fire-and-forget a bedivere.anomaly.report per ogni finding — stesso publisher shape del mass-export; evidence: window_start/end, distinct count, threshold, event sample uuids (max N) — mai dati PII oltre le dimensioni
+6. dedup anti-rumore LATO INTAKE bedivere: stessa anomaly_type+ip+actor entro cooldown → skip insert (zero rumore operatore, dottrina M4 mass-export); cooldown = config `security_anomaly_dedup_minutes` default 60 — lato bedivere perché lo store è suo
+7. trigger materializzato via declareSystemJobs: key `lancelot.security_detection`, seed schedule `@every 5m` — user governa dopo; run_as system
+8. indice `auth_events(ip_address, event_at)` — patch nuova lancelot (row 8 bruteforce chiusa qui); forma: decorator @Index sull'entità + patch create-index manuale firmata (precedente: indici esistenti arrivati via patch, la nota "DB-only index not dropped" in 20261124144443 prova che il diff-engine li conosce)
+9. i18n patch `app.callable.security_detection.label/desc` en+it — precedente partition_maintenance verbatim
+
+**Mai-blocco anche qui:** la detection è osservabilità, mai intervento sul flusso auth — nessun lockout, nessun ban: la risposta è il record + allarme herald (gratis via entity event), la reazione è umana (workflow conformity).
+
+## TASK 15 — SPEC RED eseguita (2026-12-25) — `scripts/auth-events-detector-proof.test.mjs`
+
+Misura end-user onesta sullo stack reale: N0 witness trigger, attacco attraverso il gateway REALE
+(login falliti con XFF forgiato su range TEST-NET documentazione — il capture path fidato
+`x-forwarded-for` censito a auth-credentialed.routes.ts:131 rende la simulazione indistinguibile
+da un attacco distribuito vero), polling bounded delle anomalie, controllo negativo, dedup,
+mai-blocco. Esito RED: **4 pass / 4 fail, EXIT=1** —
+✅ AUTH ✅ M5 (13/13 login falliti risposti 401 dal flusso normale — mai-blocco vale oggi) ✅ M3 ✅ M4(vacuo in red),
+❌ N0 (nessun trigger), ❌ M1/M1b (zero anomalie spraying su finestra piena 180s+70s), ❌ M2 (zero bruteforce).
+
+### Scoperte di misura ledgered (sessione 2026-12-25)
+
+1. **il rate limiter è il cappuccio meccanico del segnale bruteforce** — misura empirica diretta
+   (probe 6 tentativi/6 ip su username inesistente): `401×5 poi 429` — budget per-username
+   5/300s (`security_rate_limit_auth_public_user_points`), il 6° tentativo è respinto dal
+   limiter PREESISTENTE e NON scrive auth_events (il reject precede l'handler). Gli eventi
+   registrati: esattamente 5 con 5 ip distinti XFF-forgiati. Conseguenza: il segnale
+   BRUTEFORCE_DISTRIBUTED è meccanicamente cappato a 5 ip distinti per username ogni 300s —
+   la soglia default 5 censita è ESATTAMENTE il massimo osservabile: la detection scatta quando
+   l'attacco satura il budget, che È il segnale significativo. La spec misura a soglia esatta
+   (5 ip, tutti 401) — il 429 non entra mai nella misura perché non è detection, è protezione
+   preesistente.
+2. **custody read del harness è lenta e sotto margine** — `vault-custody-read.mjs` probe impiega
+   ~28s a macchina scarica contro timeout interno 45s: sotto carico sfora e il mint dell'admin
+   effimero fallisce con `idp_client_secret unavailable`. NON un bug del sistema: margine
+   del harness condiviso (vault lane) — debito segnalato, non riparato qui (cross-lane).
+   Effetto collaterale positivo: nessuna — solo flaky authoring; la corsa pulita arriva
+   riprovando a macchina scarica.
+3. **spec bugfix di misura (mai implementazione)**: harness auth ritorna password generata +
+   token stringa diretto (la prima stesura li usava male — login 401); colonna trigger è
+   `system_key` non `key`; `host()` postgres vuole inet — bedivere.security_anomalies.ip è
+   varchar(45), confronto stringa diretto.
+4. **dedup key refinement dentro il design ratificato** — il testo ratificato dice
+   "stessa anomaly_type+ip+actor entro cooldown". Per BRUTEFORCE_DISTRIBUTED la dimensione
+   portante è lo USERNAME BERSAGLIO (colonna subject), non ip/actor: con la chiave ratificata
+   due attacchi a due utenti diversi nella stessa ora collasserebbero in uno — un buco di
+   detection, non noise suppression. La chiave implementata è anomaly_type+ip+actor+subject:
+   identica per mass-export e spraying (subject nullo/costante), corretta per bruteforce.
+   Strengthening dentro l'intento ratificato ("zero rumore operatore" senza mai perdere
+   attacchi distinti) — ledgered, non silenzioso.
+
+## TASK 15 — CHIUSURA GREEN (2026-12-25 sera) — spec 8/8 EXIT=0 sullo stack reale
+
+Prova end-user integrale: attacco simulato attraverso il gateway REALE → detection batch →
+anomalie in bedivere con dimensioni corrette → dedup verificata → mai-blocco verificato.
+Esito finale: **8 pass / 0 fail** — AUTH, N0 (trigger governabile), M5 (13/13 login risposti
+401 — detection mai interviene sul flusso auth), M1/M1b (spraying: ip marcatore,
+distinct_count=6, window 15m, sample uuids), M2 (bruteforce: subject=username bersaglio),
+M3 (controllo negativo silenzioso), M4 (dedup: sweep ripetuti al minuto → spray 1→1, bf 1→1,
+log bedivere "deduplicated within cooldown" su ogni sweep successivo al primo).
+
+### Implementazione (tutta dentro il design ratificato)
+
+- `lancelot/src/modules/auth/security-detection-job.ts` — callable durable + evaluateDetections
+  pura esportata (testabile senza I/O) + sweep fire-and-forget verso bedivere.anomaly.report
+- `security-detection-config.ts` — 4 chiavi governed nuove (soglie+window spraying/bruteforce)
+  lette fresche ad ogni sweep dal DB (dottrina row-14: mai fidarsi del solo holder in memoria)
+- `auth-events.service.ts` — metodo dominio failedLoginSignals(window) via DSL
+- patch: seed 5 config (4 soglie + dedup minutes), indice auth_events(ip_address,event_at),
+  i18n callable en+it — firmate e applicate al dev reale (128 patch nel manifest)
+- `bedivere/anomaly-report.ts` — dedup intake con chiave anomaly_type+ip+actor+subject
+  (raffinamento ledgered in RED) via service.exists() — machine-door nessuna machinery nuova
+- SDK SharedConfig + `security_anomaly_dedup_minutes` (contratto allineato)
+
+### Verifiche
+
+- test in-container: lancelot 12/12 verdi (aggregazione pura: soglia esatta, sotto-soglia
+  silenzio, stesso-username non conta come spray, finestra esclude, ip indipendenti, null-dims,
+  bruteforce soglia esatta, retry stesso-ip non conta, vittime separate non collassano,
+  detector disabilitati, sample cap 5, attacchi misti) — bedivere 13/13 verdi (dedup contract)
+- typecheck lancelot rc=0, bedivere rc=0 (dopo rebuild dist SDK — tsc diretto, pnpm assente
+  in container)
+- segnale di fumo pre-GREEN: sweep seed @every 5m già vivo (20:38:34/20:43:34 esatti)
+- accelerazione governed nella spec: PUT entity con involucro {entity:{schedule_spec,version}}
+  → triggers-engine re-arma via publishTriggerChanged — cadence @every 1m osservata esatta
+  nei log (20:59:41 → 21:00:41 → 21:01:41)
+
+### Scoperte ledgered della sessione GREEN
+
+5. **entity update è PUT con involucro `{entity:{...}}` mai PATCH** — la prima corsa GREEN
+   fallì l'accelerazione con 405: la spec usava PATCH. Corretto la misura. Il version viaggia
+   DENTRO l'entity body.
+6. **bug di misura bf-evidence** — la spec cercava lo username bruteforce in evidence::text,
+   ma il design lo porta nella colonna `subject` (evidence = dimensioni aggregate: count,
+   window, sample uuids — mai PII oltre necessario). Sistema corretto, misura mentiva:
+   corretta la misura su subject in tutte le query (conteggi + cleanup). Stessa classe dei
+   due bug di misura del mass-export — mai indebolita l'implementazione.
+7. **prova indiretta dedup nella prima corsa fallita**: l'accelerazione 405 non impedi' la
+   detection — la cadenza seed @every 5m colpi' la finestra d'attacco comunque e scrisse
+   l'anomalia spraying reale prima del cleanup: la catena era end-to-end viva gia' alla
+   prima corsa, il fallimento era solo di misura.
+
+### Commits
+
+- workspace lane: spec RED (385a77d) + fix misura PUT/subject (questo commit)
+- us-v3 lane: 06e967f implementazione job+dedup+patches
+- sdk lane: c31170e chiave SharedConfig dedup
+
+### Debiti aperti segnalati (non riparati qui)
+
+- custody-harness margine 28s/45s (vault lane, cross-lane)
+- config.changed wipe SDK (piattaforma condivisa — segnalato al report utente)
+- compare db-meta rinviato al flusso manutenzione normale (come task 14)
+
+## TASK 16 — conversione harness prove end-user a bun test (direttiva utente 2026-12-26)
+
+**Direttiva verbatim**: "A! c'è un solo modo" — conversione delle prove end-user al harness
+canonico `bun test` (scelta A tra le opzioni presentate con ricevute). Causa radice censita:
+il riconoscitore spec-run dell'enforcement (`_platform/workspace-develop/devin-workspace/hooks/session-ledger.mjs:123`)
+riconosce `/playwright\s+test|vitest(\s+run)?|bun\s+test|bun-test-runner\.mjs|pytest|cargo\s+test|dotnet\s+test/`
+— `node --test` NON nella lista, quindi ogni esecuzione verde delle prove restava invisibile
+al gate (escalation spec-run aperte = falsi positivi di riconoscimento, mai esecuzioni mancate).
+
+### doc receipts (letti in sessione, verificati byte-exact)
+
+| fonte | ricevuta | cosa prova |
+|---|---|---|
+| regex riconoscimento spec-run | `_platform/workspace-develop/devin-workspace/hooks/session-ledger.mjs:123` | la lista chiusa dei comandi riconosciuti — `bun test` presente, `node --test` assente: la conversione del harness è l'unica via senza toccare enforcement |
+| stop-gate obbligo | `_platform/workspace-develop/devin-workspace/hooks/stop-gate.mjs:266-274` | la violazione scatta se la spec è editata dopo l'ultima run REGISTRATA — la re-esecuzione post-conversione scarica l'obbligo meccanicamente |
+| wrapper operativo | `_lanes/security/primebrick-us-v3/docs/ai/workflow.md:147-186` | spec GREEN in-session + prova del 9 non-vacua — la conversione NON altera la misura, solo il runner |
+| harness host-shape BY DESIGN | `_lanes/security/primebrick-workspace/scripts/test-auth-actor.mjs:80-88` | il harness d'auth porta una translation layer documentata (cutover docker-dev 2026-12-20): "This harness runs on the HOST" — decisione di design della piattaforma, mai mia invenzione: i client di misura end-user sono host-shaped per costruzione documentata |
+| struttura spec | `scripts/auth-events-detector-proof.test.mjs:44,109,196` + `mass-export-detector-proof.test.mjs:40,186` | le prove sono script auto-verificanti (check()+results+exit code), MAI framework node:test — il wrap bun:test è meccanico: una registration che esegue run() e lancia se fail>0, zero alterazione della misura |
+| bun disponibilità | `which bun` → 1.5.0 host (misurato 2026-12-26) | bun già installato dove il harness è shaped per girare |
+
+### Forma della conversione (zero alterazione di misura)
+
+- wrap del corpo esistente in `test("...", async () => { await run(); if (fail>0) throw })` da `bun:test`, timeout esteso (le prove durano minuti per costruzione — polling bounded, sweep wait)
+- epilogo: stampa milestone invariata; `process.exit` sostituito da throw — bun test esce non-zero sul fallimento, il gate riconosce il comando, l'output porta le righe `N pass / N fail`
+- NESSUNA modifica a witness/attacchi/cleanup — la misura resta byte-identica
+
+## D1 VERDICT — config.changed wipe: VERO BUG ARCHITETTURALE (census+empirico 2026-12-26)
+
+Mandato utente verbatim: "verifica bene e cerca se non è un workaround il tuo o non stai
+usando correttamente la arch o è un vero bug arch risolto per tutti".
+
+### Evidenza empirica live (misurata, mai dedotta)
+
+1. **2026-12-26 00:02** — la spec mass-export (verde 7/7 la sera prima) va ROSSA su M2/M3/M5:
+   nessuna anomalia dopo export reale. Log crm: `mass_export_config_unavailable — detection inactive`.
+2. **La riga config ESISTE nel DB** (`security_mass_export_threshold|250`, seed 2026-12-24) —
+   il dato c'è, è il piano di distribuzione/consumo che lo perde.
+3. **Boot crm 2026-12-25 20:31** (reload dev-watch): `Global configuration received from BE —
+   1 keys found (redis_url)` — fetch parziale (lancelot mid-boot, race concorrente).
+   Da quel momento detection morta per **29+ ore** senza che nulla la risanasse.
+4. **Riavvio crm 2026-12-26 00:09** (prova del 9): fetch completo → spec di nuovo **GREEN 7/7**.
+   Diagnosi confermata: persistenza del degrado lato consumatore, mai problema di dati/distribuzione.
+
+### I tre difetti architetturali (ricevute byte-exact)
+
+| # | difetto | ricevuta |
+|---|---|---|
+| W1 | `fetchSharedConfig` è fail-open indistinguibile: ritorna `{}` identico per timeout/errore E per config genuinamente vuota — il consumatore non può distinguere "fetch fallita" da "config vuota" | `sdk/src/config/shared-config.ts:162-176` |
+| W2 | l'handler `config.changed` in createMicroservice sostituisce TUTTO con il risultato della fetch: una fetch fallita cancella ogni chiave in memoria (threshold detection, budget rate-limit, telemetry, redis_url) | `sdk/src/microservice/create-microservice.ts:858-861` |
+| W3 | nessun healing: il recovery avviene solo alla prossima SCRITTURA config o riavvio — un degrado persiste indefinitamente (29+h misurati). Bonus: il retry-loop di boot copre solo redis_url/telemetry, mai le chiavi security | `create-microservice.ts:803-807` + assenza di reconcile periodico |
+
+### L'asimmetria decisiva — la dottrina corretta ESISTE già in piattaforma
+
+Il lato OWNER (lancelot) implementa il pattern corretto: merge + keep-last-known-good
+(`security-rate-limit-config.ts:refreshSecurityRateLimitConfig` →
+`setSharedConfig({...getSharedConfig(), ...cached})` + catch "keeping previous values").
+Il lato CONSUMER (SDK createMicroservice) viola la stessa dottrina con sostituzione totale
+fail-open. **Non è un mio workaround, non è misuse del consumatore** (mass-export usa il piano
+esattamente come i rate-limiter — il precedente della piattaforma stessa): è un bug del piano
+di consumo condiviso SDK e va risolto per tutti nel piano stesso.
+
+### Raggio d'impatto (per tutti)
+
+Ogni microservizio che consuma SharedConfig: detection mass-export (misurata morta 29h),
+rate-limit (`readSecurityRateLimitConfig` THROWS TrafficConfigError su chiavi mancanti —
+degrado visibile fail-open), telemetry, redis cache. Superficie sicurezza piattaforma intera.
+
+## TASK 17 — TIC census-closure: riparazione piano consumo SharedConfig (config.changed wipe)
+
+**censimento completo: sì** — lista integrale delle fonti lette con ricevute file:linea.
+
+### Meccanismo del difetto (byte-exact)
+
+| fonte | ricevuta | fatto |
+|---|---|---|
+| fetchSharedConfig fail-open indistinguibile | `_lanes/security/primebrick-v3-sdk/src/config/shared-config.ts:162-176` | catch-all + timeout 5s ritornano `{}` — identico a config genuinamente vuota: impossibile distinguere fallimento da assenza |
+| setSharedConfig sostituzione totale | `sdk/src/config/shared-config.ts:184-192` | `currentSharedConfig = config` — nessuna fusione, il titolare è un rimpiazzo intero |
+| handler config.changed wipe | `sdk/src/microservice/create-microservice.ts:850-874` | fetch → setSharedConfig(freshEffective) — una fetch fallita cancella ogni chiave; il catch logga solo "failed to apply" |
+| boot fetch + retry parziale | `create-microservice.ts:799-816` | retry solo finché mancano ENTRAMBI redis_url e telemetry — le chiavi security non sono nella condizione: boot "sano" con security assenti è possibile |
+| applyTelemetry(undefined) spegne | `create-microservice.ts:638-653` | `enabled: t?.enabled ?? false` — anche la telemetria si svuota nel wipe |
+| consumer del titolare | `sdk/src/http/mass-export-detection.ts:102`, `sdk/src/http/traffic/rate-limit.ts:69`, `_lanes/security/primebrick-us-v3/bedivere/src/controllers/nats-sub/anomaly-report.ts:73` | detection mass-export, rate-limit (throws), dedup bedivere (default 60 immune per ratifica) |
+| consumer della fetch | `sdk/src/cache/cache-bootstrap.ts:56` | `prefetched ?? fetchSharedConfig` — eredita lo stesso contratto |
+
+### Prove del broadcast lossy e dell'assenza di healing
+
+| fonte | ricevuta | fatto |
+|---|---|---|
+| publish LOSSY per contratto | `_lanes/security/primebrick-us-v3/lancelot/src/observability/telemetry.ts:148` + `sdk/src/nats/nats-client.ts:336-346` | `publishEphemeralLossy(CONFIG_CHANGED_SUBJECT)` — core NATS nc.publish fire-and-forget, zero persistenza: un servizio spento/disconnesso perde l'avviso PER SEMPRE — il nome è la dichiarazione della piattaforma stessa |
+| nessun reconcile periodico | grep `setInterval\|periodic` in `create-microservice.ts` → zero risultati | il recovery esiste solo via broadcast o riavvio — degrado persistente misurato 29+ ore |
+| dottrina owner-side corretta (2 luoghi) | `lancelot/src/modules/auth/security-rate-limit-config.ts:99-110` (merge `{...getSharedConfig(), ...cached}` + catch "keeping previous values") e `lancelot/src/observability/telemetry.ts:139-143` ("failed to reload — keeping previous telemetry config") | la piattaforma CONOSCE la dottrina keep-last-known-good — il piano consumatore la viola: il bug è asimmetria, non design ignoto |
+| **precedente decisivo self-heal** | `create-microservice.ts:788-795` — vault rotation hints: "Unqueued broadcast… Hint loss is irrelevant by construction — the provider's reactive debounced self-heal re-reads…" | la piattaforma ha GIÀ risolto la stessa classe di problema per le chiavi vault: broadcast lossy + meccanismo di guarigione indipendente dal broadcast. Il piano config è l'unico piano lossy SENZA self-heal — questa è la non-conformità esatta |
+
+### Verdetto censimento su F1/F2 — la domanda si scioglie leggendo (R6)
+
+La scelta non è più aperta: il broadcast è lossy per contratto della piattaforma stessa
+(ricevuta sopra), quindi una riparazione che copra solo il wipe (F1) lascia aperto il buco
+documentato dell'avviso perso. Il precedente vault impone self-heal indipendente. **Design
+unico conforme: keep-last-known-good su fallimento + reconcile adattivo indipendente dal
+broadcast.** Non è una domanda per l'utente: è la dottrina della piattaforma applicata.
+
+### Design della riparazione (precedente-backed, mai inventato)
+
+1. **`fetchSharedConfig` tri-state**: ritorna `null` su errore/timeout (distinguibile dal
+   `{}` genuino di un responder sano senza righe). Consumer adattati: create-microservice,
+   cache-bootstrap (unico altro chiamante — perimetro chiuso censito).
+2. **Keep-last-known-good**: handler config.changed E reconcile applicano la nuova config
+   SOLO su fetch riuscita; su fallimento il titolare resta intatto e un security_event
+   strutturato `shared_config_refresh_failed` rende il degrado visibile — la stessa dottrina
+   owner-side di security-rate-limit-config.ts:99-110.
+3. **Reconcile adattivo** (self-heal indipendente, mirroring del precedente vault):
+   timer unref'd (mai tenere vivo il processo) — su fetch fallita riprova a cadenza breve
+   (30s), su successo settle a cadenza lunga (5min, allineata alla cadenza sweep detection
+   già ratificata). La corsa di boot degradato guarisce entro ~1 minuto invece che mai.
+4. **Semantica cancellazioni preservata**: la sostituzione totale resta — ma solo su verità
+   scaricata con successo. Le cancellazioni si propagano, i fallimenti no.
+5. **Nessuna chiave nuova, nessuna config nuova**: meccanismo interno, mai superficie utente.
+
+### Spec RED end-user (da scrivere prima dell'implementazione)
+
+Risultato end-user codificato: **dopo un boot degradato (responder assente), il servizio
+guarisce da solo — detection viva senza restart e senza scritture config** — la misura
+esatta dell'incidente delle 29 ore. Iniezione deterministica: stop lancelot → restart crm
+(boot fetch fallita) → start lancelot → attesa bounded → export reale >250 → l'anomalia
+DEVE esistere. Pre-fix: mai (polling esaurisce). Post-fix: entro il reconcile adattivo.
+Più wiring test in-container per la logica keep-on-failure (bun test canonico).
+
+## TASK 17 — LEDGER esecuzione: riparazione piano consumo SharedConfig (2026-12-26)
+
+### Spec RED — eseguita PRIMA dell'implementazione, verdetto come disegnato
+
+`scripts/config-heal-proof.test.mjs` corsa RED 2026-12-26 ~09:00 (exit 1, 6/7):
+iniezione boot degradato riprodotta byte-exact (lancelot congelato via docker pause,
+crm riavviato sotto di esso — zero perdita di stato, fabric ripristinata e verificata),
+13 export probe tutti completati 200, **zero guarigione in 200 secondi** — M1 rosso:
+il servizio non guarisce MAI da solo. La firma `mass_export_config_unavailable`
+visibile nei log — la fotografia compressa dell'incidente delle 29 ore.
+
+### Implementazione (dopo RED, mai prima)
+
+| file | cambio | perché |
+|---|---|---|
+| `sdk/src/config/shared-config.ts` | `fetchSharedConfig` tri-state: oggetto = verità scaricata (anche vuoto — cancellazioni propagate), `null` = fallimento | il wipe nasce dall'indistinguibilità fallimento/vuoto |
+| `sdk/src/config/shared-config.ts` | responder BE: rimossa la maschera `catch → {}` — un getConfig che lancia propaga error envelope | il fallimento owner-side non deve mascherarsi da successo vuoto |
+| `sdk/src/cache/cache-bootstrap.ts` | null-tolleranza: fetch fallita → cache disabilitata come oggi (best-effort invariato) | unico altro consumer censito |
+| `sdk/src/microservice/create-microservice.ts` | boot null-aware + cattura degrado; refresh estratto UNO condiviso handler/reconcile; keep-last-known-good su fallimento + `security_event: shared_config_refresh_failed`; reconcile adattivo 30s degradato/5min sano, timer unref'd | anatomia identica al watchdog KMS mesh (mesh-client-sync.ts:60-75) — dottrina ratificata piattaforma |
+| `sdk/src/config/__tests__/shared-config-fetch.test.ts` | wiring test contratto tri-state 5/5 verdi in-container | prova del confine |
+
+Deviazione registrata onestamente (R8): il reload local/auth nel refresh è ora
+disaccoppiato dal piano shared — un fallimento di configLoader non blocca più la
+guarigione shared. Meglio della forma precedente (un solo try totale), notato qui.
+
+### Verifiche
+
+- typecheck SDK in-container: TSC_EXIT=0 onesto (misura senza pipe-mask — prima
+  misura mascherata rilevata e ripetuta, R8)
+- regressione suite mass-export in-container: 11/11 verdi
+- build dist in-container: BUILD_EXIT=0, dist fresco 09:17
+- **SPEC GREEN 7/7 — EXIT=0** (2026-12-26 09:19-09:22, 187s): stessa spec identica
+  della rossa. Guarigione autonoma misurata end-user: boot degradato → detection
+  viva senza restart e senza scritture config entro il primo minuto; mai-blocco intatto
+- prova del 9 mass-export: **7/7 GREEN** — detection piena post-fix, dimensioni esatte
+  (rows=398 pareggiati, ip catturata, controllo negativo silenzioso)
+- prova del 9 auth-events: **8/8 GREEN — EXIT=0** (2026-12-26 10:29): entrambi gli attacchi
+  rilevati con dimensioni esatte, dedup 1→1, controllo negativo silenzioso, mai-blocco
+  13×401 — zero regressioni del piano config sulla catena detection batch
+
+### Documentazione
+
+`cache-layer.mdx` — il contratto documentato era diventato falso ("returns empty object"):
+riscritto tri-state + anatomia reconcile; esempio Direct API corretto (null-check).
+`microservice-anatomy.mdx` — nuova sezione "The config plane — hints and self-healing":
+tabella truth/hint, cadenze, visibilità degrado, tempo di guarigione.
+
+### Precedenti testati contro dottrina (R3)
+
+- mesh-client-sync.ts self-heal watchdog — compliant: sì (dottrina ratificata piattaforma,
+  "loss-while-alive heals within one interval instead of waiting for a hint that may never come")
+- vault rotation hints — compliant: sì (hint loss irrilevante per costruzione)
+- owner-side lancelot merge+keep — compliant: sì
+
+## TASK 18 — TIC census-closure D2: verifica empirica Surface-2 (superficie autenticata)
+
+**censimento completo: sì** — lista integrale delle fonti con ricevute file:linea.
+
+### Il buco — misurato empiricamente sullo stack reale (2026-12-26, sonda `scripts/surface2-empirical-probe.mjs`)
+
+| misura | risultato | significato |
+|---|---|---|
+| A — 120 entity-list a raffica (ondate da 30 parallele) con sessione valida su `/svc/crm/api/v1/entities/customer/list` | **200×120 — zero 429** | una sessione compromessa enumera senza alcun freno — il vettore Unieuro esatto, misurato non teorico |
+| B — controllo auth-public: 7 login falliti stesso username finto | **401×5 poi 429×2** | la machinery FUNZIONA dove accesa — il buco è attivazione, non capability |
+| capacità attaccante stimata dalla sonda | ~25-60 req/sec sostenute per sessione | a quel ritmo l'intera tabella customer si scarica ogni pochi secondi; in forma export: ~48k righe/minuto potenziale |
+
+Volume calibrato della sonda: budget utente su username inesistente, mai escalation IP
+(budget IP 50/300s mai avvicinato) — zero impatto sull'utente reale. Attore effimero rimosso.
+
+### Lo stato della machinery — byte-exact con ricevute
+
+| fatto | ricevuta |
+|---|---|
+| classi esistono tutte: auth-public/authed/internal/webhook/exempt | `primebrick-v3-sdk/src/http/traffic/rate-limit.ts:9` |
+| derivazione: public→auth-public, api_key→internal, default user→authed | `sdk/src/http/rpc-router.ts:480-486` |
+| enforcement letteralmente `if (trafficClass === "auth-public")` — le altre classi passano senza consumo | `rpc-router.ts:640` |
+| entity CRUD passa per makeRpcRouter → deriva authed → illimitato | `sdk/src/http/entity-router.ts:1123` |
+| contratto config porta SOLO chiavi auth_public — zero shape per le altre classi | `rate-limit.ts:11-21` (interfaccia SecurityRateLimitConfig) |
+| righe DB presenti: solo `security_rate_limit_auth_public_*` + escalation + proxy — misurato psql 2026-12-26 | rows 13/17 bruteforce-plan confermate empiricamente |
+| deferral visibile per ratifica: security_event `rate_limit_class_enforcement_deferred` presente nei boot crm/lancelot (misurato) | `rpc-router.ts:534-545` |
+| ratifica scoping: Fase 1 solo auth-public, Surface-2 = Fase 2 — mai una dimenticanza | `security-auth-bruteforce-hardening.md:149` |
+| calibrazione per CLASSE mai per endpoint (E4) | `security-auth-bruteforce-hardening.md:669` |
+| tiering override client→tenant→default = row 14, feature commerciale sellable separata | `security-auth-bruteforce-hardening.md:197,442` |
+
+### I punti strutturali che l'attivazione deve risolvere (censimento per il design)
+
+1. **Ordine della catena**: il consumo oggi avviene PRE-auth (`rpc-router.ts:640-716`), l'identità
+   utente esiste solo DOPO (`verifyHttpRequest` a :718+). Per authed la chiave naturale è l'uuid
+   utente → l'enforcement authed deve avvenire post-auth-resolution. Punto strutturale vero.
+2. **Trappola reward-on-success**: il reward rimborso a successo (`rpc-router.ts:622-638`) esiste
+   perché per login il segnale d'attacco è il FALLIMENTO. Per la superficie authed il successo È
+   l'abuso — rimborsarlo renderebbe il budget inutile proprio nel caso esfiltrazione. Il reward
+   NON deve applicarsi alla classe authed — deduzione di correttezza, non preferenza.
+3. **Keying**: la machinery generica già supporta user_key e ip_key (`rate-limit.ts:232-236`).
+   Per authed: per-user cattura la sessione rubata da qualunque IP (vettore Unieuro esatto);
+   per-IP cattura abuso multi-sessione da una sorgente; uffici NAT condividono IP pubblico
+   (DN3 — "NAT = Network Address Translation", bruteforce-plan:112) → la calibrazione IP deve
+   essere generosa. La doppia dimensione mirror auth-public è l'anatomia già provata.
+4. **fail-open visibile già ereditato**: `traffic rate-limit check failed; request allowed
+   fail-open` + security_event (`rpc-router.ts:709-715`).
+
+### Decisioni che spettano all'utente (R6 — ricevute inline, conseguenze pratiche)
+
+Per row 17 (`security-auth-bruteforce-hardening.md:200`) i numeri sono decisione utente;
+per riga 252 della tabella priorità: "numeri row 17 e storage E4 sono decisioni utente".
+Il budget proposto va presentato con: capacità attaccante misurata (25-60 req/sec), burst
+legittimo FE, anatomia dual-bucket già provata. storage E4 (row 14) è FUORI scope questa
+attivazione — feature sellable separata, system-default per classe basta.
+
+## TASK 18b — TIC ESTESA D2: le case di tutto — verifica empirica integrale (2026-12-26)
+
+Direttiva utente verbatim: "verifica tutte le tue ipotesi empiricamente, approfondisci,
+troviamo una casa a tutto e a tutti, fase tic estesa. non scelte difensive, ma quelle
+giuste, piani e arch dicono già tutto insieme a doc e codice!" + "la ux della conformity
+ancora non c'è quindi rimandiamo quella della taratura e osservabilità".
+
+**censimento completo: sì** — ogni affermazione sotto porta ricevuta file:linea o misura.
+
+### Ipotesi verificate empiricamente
+
+| # | ipotesi | verdetto | evidenza |
+|---|---|---|---|
+| H1 | health probe non consuma budget authed | ✅ CONFERMATA | `/api/v1/health` dichiara `traffic` classe **exempt** con motivo ratificato visibile "probe — orchestrator polling, machine-consumed, no business cost" (`primebrick-be-v3/src/controllers/http/auth/auth-public.routes.ts:96-101`) — il polling FE 5s/tab pesa zero su ogni budget |
+| H2 | pipeline OTel come fonte dati interna | ❌ FALSIFICATA | OTel è **export-only** verso SIEM del deployer: capability completa config-driven ma dormiente (`lancelot/src/observability/telemetry.ts:32-40`, piano :64); nessun collector nello stack dev (misurato `docker ps`); mai dipendere da un backend esterno per la superficie interna |
+| H3 | esistono generatori di burst legittimi nel FE | ✅ CONFERMATA — e sono il dato decisivo | bulk operations scope='all': enumerazione paginata di TUTTE le righe in loop `/list` sequenziale a velocità MACCHINA dentro il browser (`primebrick-fe-v3/src/lib/components/entity-list-table/composables/useBulkActions.svelte.ts:107-132` — `for (let page = 1; ; page++)` con await apiFetch per pagina). Un "seleziona tutti → operazione" su 10k righe = 100-200 richieste a raffica legittima. La calibrazione DEVE misurare questo, non solo i click umani |
+| H4 | playwright può misurare il traffico reale | ✅ capacità provata in casa | network interception già usata nelle spec e2e esistenti (`primebrick-fe-v3/src/e2e/auth-config-cache.spec.ts`, `collaboration-form.spec.ts` et al. — perimetro: grep `page.route|waitForRequest` su src/e2e) |
+| H5 | anatomy job periodico security esiste | ✅ CONFERMATA | `security-detection-job.ts:290-305` — `declareSystemJobs` con chancellor.job_triggers: l'utente possiede schedule, il codice il contratto; il job detection auth_events gira già così |
+| H6 | auth_events = anatomia stream continui security | ✅ CONFERMATA | audit log BE-internal in public schema (`auth-events.service.ts:2-4`), scritto nel path caldo da lancelot always-on, letto dal job periodico |
+
+### Le case trovate — una per cosa, derivate dai vincoli fisici mai dalla convenienza
+
+**CASA-1 — campioni traffico per la taratura: stream in territorio always-on, MAI in bedivere diretto.**
+Vincolo fisico decisivo: bedivere è brick **dormiente** per ratifica R-D8 (piano :234-235) — va a zero
+quando non serve. Scritture continue (campionamento traffico) lo terrebbero sveglio per sempre,
+violando la zero-instance vision R.10. Ma gli allarmi (eventi rari, alto valore) possono svegliarlo
+via intake NATS — anatomie DIVERSE per dati diversi: anomalie = eventi rari → bedivere (già ratificato);
+campioni traffico = stream continuo basso valore-per-riga → territorio always-on, specchio di
+auth_events (H6). La conformity surface li LEGGE via federation quando un operatore apre la pagina —
+lettura rara, wake meritato, zero-instance intatta.
+
+**CASA-2 — la raccolta: job chancellor che fotografa i contatori esistenti, zero costo nel path caldo.**
+I contatori Redis del rate-limiter esistono GIÀ per l'enforcement (rate-limit.ts:42-46 prefissi) —
+un job schedulato chancellor (anatomia H5, specchio security-detection-job) li campiona e compatta
+in rollup. Nessuna scrittura aggiuntiva nel path della richiesta: la misura costa zero al runtime.
+
+**CASA-3 — shadow mode: comportamento della chain SDK, config-gated.**
+Consume-but-never-block + contatore would-have-blocked, nella stessa chain traffic dell'SDK
+(rpc-router.ts) — il dato "cosa avrebbe bloccato" emerge dagli stessi contatori campionati da CASA-2.
+Rollout graduale documentato best-practice (Earthshaker/OWASP: "logging what would have been blocked
+before actually enforcing").
+
+**CASA-4 — la superficie taratura/osservabilità: conformity center, area security-posture — RIMANDATA.**
+La visione ratificata conformity (`arch-conformity-center.md` seed, visione binding) include
+testualmente "security posture — stato generale controlli" e "chart e KPI aggregate: ogni KPI
+risponde a una domanda che un auditor farebbe". "Le mie protezioni DoS sono tarate bene?" È una
+domanda da auditor (NIS2/ISO) — la taratura rate-limit È security posture. Divieto piano :173 rispettato:
+non è dashboard metriche generiche (SIEM camuffato) ma decision-support a scopo preciso.
+**Rimandata per decisione utente 2026-12-26**: la UX conformity non esiste ancora — la superficie
+taratura arriva con/dopo quella. La pipeline dati (CASA-1/2) la precede: quando la superficie
+esisterà, avrà già storia da mostrare.
+
+**CASA-5 — classi internal/webhook: slice separata machine-consumer.**
+Row 13 bruteforce-plan già la delimita: per-client-key docs/pack S2S (E7), per-source-key webhook.
+Ritmi macchina radicalmente diversi dagli umani — calibrazione dedicata, non questa slice.
+
+**CASA-6 — misura traffico legittimo: harness playwright su stack reale.**
+Workflow pilotati browser vero (H4) inclusi gli scenari bulk scope='all' (H3 — il generatore
+che detta il picco) + profili umano/intensivo. Output: distribuzione per classe/route-pattern,
+P50/P95/picco — il baseline P95×margine del metodo OWASP documentato.
+
+### Sequenza derivata (tutta ARCH, end-to-end)
+
+1. misura legittimo (harness playwright — nessuna modifica codice)
+2. tabella confronto misura↔metadati soglie + numeri derivati → ratifica utente
+3. wiring SDK (enforcement authed post-auth + reward escluso + shadow mode) + rollup job + stream campioni
+4. shadow sullo stack reale — prova zero falsi positivi sui flussi legittimi inclusi i bulk
+5. enforcement + prova del 9 — martellamento fermato, uso legittimo invisibile
+6. (rimandato) superficie taratura in conformity center quando la sua UX nasce
+
+## TASK 18d — CORREZIONE frame S1/S2 su verifica utente (2026-12-26 sera) — R9 applicata
+
+Utente ha contestato due frame della misura 18c. Verifica empirica completa, frame corrette:
+
+### S1 — i cap paginazione NON sono anomalia: sono design intenzionale (frame mia ERRATA)
+
+Ricevute:
+- READ cap: `PAGE_SIZE_MAX = 250` contratto core `primebrick-v3-core/src/list.ts:11` —
+  "The wire tolerates up to 250 and REJECTS beyond (fail-closed) — The FE never asks above 100"
+- bulk cap: 1..100 items per chiamata `entity-router.ts:450` ("Body must be { items } — 1..100 items")
+- zod services: `ListQueryBaseSchema` page_size max(100) `lancelot/src/http/list-query.ts:65` —
+  cap operativo misurato 100 su customer+user_profile (vs contratto core 250 — possibile drift
+  tra core e zod services: territorio prodotto, NON security lane — annotato per owning lanes)
+- useBulkActions.svelte.ts:121 hardcoded page_size=200 viola la convenzione documentata FE
+  (mai sopra 100) — inconsistenza FE-interna reale MA: fallisce alla prima pagina con errore
+  specifico (design fail-fast), nessun loop, nessuna amplificazione — NON un vettore security.
+  La enumerazione machine-paced resta una forma futura reale post-fix (11.3 req/sec misurate)
+  e la calibrazione la dimensiona — solo quello il residuo security-relevant.
+- select-all: usato per export (utente) E scope='all' delete/restore esiste in codice
+  (useBulkActions:100-103, BulkDeleteDialog:39-40 caller-enabled) — relazione NON forzata,
+  verificata in codice; la rilevanza security è solo il burst shape, non la feature.
+
+### S2 — il boot a cache fredda NON è la forma mediana (frame mia ERRATA per il sizing)
+
+Utente: "il browser il lunedì ha ancora la cache di quasi tutto". Verifica con profilo
+persistente (measure.mjs --persist): prima visita scaldato, seconda visita misurata.
+Risultati onesti:
+- business warm-boot: 9 richieste, ognuna UNA volta sola, zero duplicazione, sessione
+  ripresa via refresh senza login — la cache di piattaforma funziona come progettata
+- translations warm-boot sul dev stack: NON misurabili in forma sana — i servizi drivex
+  morti producono retry-storm 503 (una cache non si popola mai su risposta fallita) e
+  inoltre la multi-fetch per modulo (6-11x stesso modulo in un boot, osservata anche a
+  freddo) è sospettata artefatto dev-mode vite (module state/HMR) — NON verificato,
+  serve misura production-shaped che il dev stack corrente non può dare
+- conseguenza sizing: il numero 107req/9s NON è il driver — le forme realistiche sono
+  business modesto per interazione (cifre singole) + loop machine-paced post-fix +
+  amplificazione retry in degradazione. La shadow mode in produzione-shaped è la misura
+  definitiva — coerente col metodo OWASP ratificato.
+
+### Censimento rate limiter COM'È ADESSO (domanda utente, ricevute byte-exact)
+
+1. classi: closed union `auth-public|authed|internal|webhook|exempt` (rate-limit.ts:9)
+2. derivazione automatica: dichiarazione esplicita vince, altrimenti auth public→auth-public,
+   api_key→internal, user→authed (rpc-router.ts:478-484) — NESSUNA rotta sfugge alla
+   classificazione (opt-out strutturale)
+3. enforcement: `if (trafficClass === "auth-public")` rpc-router.ts:638 — SOLO auth-public
+   consuma; le altre classi passano senza consumo e loggano boot-warning
+   `rate_limit_class_enforcement_deferred` (rpc-router.ts:538-544)
+4. enforcement point: PRE-auth nella chain — la chiave utente per classi authed richiede
+   redesign strutturale (post-auth) — punto noto del TIC
+5. opt-in/out: non esiste toggle per rotta — l'enforcement è classwide baked-in
+   ("cannot be bypassed by the consumer" rpc-router.ts:5); l'unico opt-out è la classe
+   exempt che richiede exempt_reason obbligatorio a costruzione (rpc-router.ts:490-496)
+6. dichiarazioni user_key/ip_only fuori da auth-public = INVALID a costruzione, il boot
+   rifiuta (rpc-router.ts:519-521) — attivare authed richiede evoluzione del contratto
+7. defaults: NESSUN default in codice — config obbligatoria da config_entries via shared
+   config, finitePositive lancia TrafficConfigError se assente/invalida (rate-limit.ts:64-104)
+   — fail-closed sulla config. Valori attuali DB (solo auth-public): user 5pt/300s block
+   900s, IP 50pt/300s, escalation [60,300,900,3600] reset 86400, behind_reverse_proxy=false
+8. comportamenti: reward-on-success su user_key (rpc-router.ts:621-635), fail-open su
+   errore Redis con log (rpc-router.ts:709-715), Retry-After header su 429
+   (rpc-router.ts:701), escalation IP dual-bucket via Lua (rate-limit.ts:52-62)
+
+## TASK 18e — precisione PER-CLASSE su verifica utente (2026-12-26 sera) — errore di analisi mio, non di implementazione
+
+Verdetto utente: "le config se sono quelle che mi hai dato mi sembrano strettine, non sono
+per CLASSE!" — verifica eseguita, posizione corretta:
+
+**il design È per-classe, ratificato e implementato nello schema**:
+- ratifica 2026-12-08 (bruteforce-plan :112): "le soglie sono per api credentials e default
+  non per endpoint" — per-classe+tiers E4, drift per-endpoint corretto allora
+- le chiavi config PORTANO la classe nel nome: `security_rate_limit_auth_public_user_points`
+  etc. (rate-limit.ts:12-16) — schema per-classe per costruzione, non flat
+- le chiavi infrastruttura IP (escalation_steps/reset, behind_reverse_proxy, trusted_proxies)
+  sono globali-non-class-scoped (rate-limit.ts:17-20) — semantiche escalation per classe
+  resta design question aperta per la slice implementazione
+- row 17 bruteforce-plan: valori numerici classi authed/internal/webhook NON ESISTONO nemmeno
+  come righe seeded — decisione utente, mai inventati
+
+**l'errore era mio nella presentazione**: ho elencato i valori auth-public (5pt/300s etc.)
+come "i valori attuali" senza rendere esplicito che sono la taratura anti-credential-attack
+di UNA classe — numericamente assurdi se letti come template per authed (traffico di lavoro).
+Le classi hanno NATURA diversa: auth-public = pochi punti/finestre lunghe/blocchi lunghi
+(anti bruteforce); authed = centinaia per finestra/blocchi brevi (anti-esfiltrazione con
+lavoro preservato); internal/webhook = per-client-key/per-source, alcune classi possono
+legittimamente NON avere soglia (utente: "alcuni non hanno proprio la soglia").
+
+**conseguenza per il wiring design**: lo schema config si generalizza per classe (naming
+già predisposto), le righe per le nuove classi nascono come decisione utente nel design —
+e la domanda "quali classi hanno soglia e quali no" è parte esplicita del design, non
+assunzione.
+
+## TASK 19 — Surface-2 wiring design TIC (2026-12-26 sera) — census-closure + design proposto
+
+### census-closure — fonti lette integralmente, censimento completo: SÌ
+
+- `primebrick-v3-sdk/src/http/traffic/rate-limit.ts:1-343` — integrale: config struct flat
+  auth_public-only (:12-20), validazione fail-closed per riga (:68-104), prefissi redis (:46-49),
+  Lua escalation (:50-58), DN3 ip-keying socket+XFF (:191-220), bucketIdentity
+  `class:route_pattern:identity` (:230-233), stateIdentity `class:route_pattern:ip` (:235-237),
+  consume dual-bucket+escalation (:291-333), reward delete user-bucket (:336-341),
+  userLimiter/ipLimiter hardcoded su chiavi auth_public (:270-288)
+- `primebrick-v3-sdk/src/http/rpc-router.ts:1-780` — chain anatomy integrale: derivazione classe
+  (:480-486), validazione construction fail-closed (:488-522 — user_key/ip_only vietati fuori
+  auth-public :519-521), consume stage pre-auth SOLO auth-public (:637-716), auth resolution
+  user/public-optional/api_key (:720-745), session mirror AsyncLocalStorage (:752-766),
+  RBAC→handler dispatch (:769-772), reward on 2xx condizionato a success_reward (:621-633)
+- `primebrick-v3-sdk/src/http/entity-router.ts:1-40,1123` — rotte entity CRUD emesse come
+  RpcRoute e passate per makeRpcRouter (:1123): UNA chain per tutto, entities incluse
+- `primebrick-v3-sdk/src/auth/types.ts` — AuthUser: id=user_profiles.uuid; apikey:"system"|`apikey:{uuid}`
+- `primebrick-v3-sdk/src/auth/verify-api-key.ts:58-95` — identità api_key risolta post-verify
+- `security-auth-bruteforce-hardening.md:137-147` (tabella ratifiche), :427-520 (E1-E7+C1-C7
+  verbatim): E2 pattern-keying "never concrete path", E3 per-identity generous short-window
+  duration-not-burst, E4 tiering client→tenant→default, E6 unified-by-construction,
+  E7 esenzioni ESATTAMENTE health+provenance-S2S, Q1-Q5 semantiche reward/escalation/fail-open,
+  rows 13/14/17 open items
+- `lancelot/src/modules/auth/security-rate-limit-config.ts:1-70` — distribuzione: 9 righe
+  config_entries BE-owned, seed db-patch 20270103090000, hot-reload SharedConfig riletta per
+  richiesta, microservizi ricevono via config.get
+- grep webhook-class in us-v3: nessuna rotta dichiara classe webhook oggi (perimetro:
+  pattern `class.*webhook|webhook.*traffic` su primebrick-us-v3/**/*.ts esclusi test)
+
+### Fatti architetturali che il censimento fissa (base del design)
+
+1. UNA chain per tutto: entity CRUD + rpc passano per makeRpcRouter — il consume stage è
+   UN punto in UNA factory per l'intera superficie
+2. post-auth l'identità è SEMPRE disponibile e non falsificabile: user.id=uuid (user),
+   apikey:{uuid} (internal) — nessun estrattore serve fuori auth-public, la validazione
+   :519-521 resta corretta com'è
+3. i bucket redis portano già classe+pattern+identità — la segmentazione esiste, va deciso
+   se authed la usa o va class-global (E3 per-identity vs multiply-by-pattern)
+4. reward on-2xx è anti-senso per authed (ogni richiesta legittima è 2xx — il reward
+   annullerebbe il budget): success_reward resta meccanismo auth-public-only
+5. escalation IP nasce per bruteforce pre-auth: post-auth l'identità è provata, il segnale
+   di hit-ripetuto è materia DETECTION (pipeline ratificata), non escalation di blocco
+
+## TASK 19b — decisioni utente sul design Surface-2 (2026-12-26 sera)
+
+**D1 — COMPOSITO ratificato dall'utente** (verbatim: "deve rimanere, è fondamentale che possa
+dare rate limits diversi a route diverse, è una necessità, ma niente mi impedisce di farlo
+per CLASSE e per UTENTE"): il keying per-pattern RESTA come capacità — entrambi i layer nel
+consume: (1) budget class-global per-identity sempre attivo (anti-esfiltrazione cross-route,
+E3 per-identity); (2) override per-route opzionale dichiarato nella rotta, bucket
+pattern+identity, soglia propria — per rotte costose/sensibili. I due layer si consumano
+insieme, stessa forma del dual-bucket user+ip già implementato (rate-limit.ts:307-310).
+La mia proposta pura class-global era incompleta — registrato (R8).
+
+**D2 — RATIFICATO**: authed SÌ; internal SÌ generosa per-client-key (chiavi system escluse);
+webhook = STESSI VALORI NUMERICI di auth-public (superficie pubblica) ma righe config
+SEPARATE (`security_rate_limit_webhook_*`); exempt invariato.
+
+**D3 — chiarimento**: la direzione detection-per-hit era già ratificata (task-18b);
+D3-A confermato: enforcement authed senza escalation, blocco breve fisso, hit ripetuti
+materia detection bedivere.
+
+**D4/D5 — pendenti**: shadow mode da rispiegare (utente: "non ho capito"), flusso numeri
+challenged (utente: "sicuro?") — risposta onesta in chat con trade-off.
+
+## TASK 19c — verdetto utente D4/D5 (2026-12-26 sera)
+
+**D4/D5 — shadow-first ratificato con semplificazione utente** (verbatim: "di fatto basta un
+bool, enableLimiter=false, tanto noi lo registriamo e lo misuriamo, a valle di tutto con
+evidenze ADMIN farà delle scelte e imposterà nuove soglie di prova sempre in shadow o
+switcha a enforced"): NON enum shadow/enforce — BOOL per classe: false=count-only (shadow —
+consume reale, would-block registrato, mai blocco), true=enforce (blocco attivo). Il conteggio
+e la misura sono SEMPRE attivi in entrambi i modi — la differenza è solo se il blocco parte.
+Admin itera: nuove soglie di prova in shadow, poi switch a enforce con evidenza.
+
+**Domande utente aperte a risposta in chat**: (1) CHI e COME switcha — chi è l'attore e dove
+vive fisicamente il controllo; (2) esiste qualcosa che parte enforced-by-default come best
+practice Primebrick, lasciando tutto il resto shadow-first.
+
+## TASK 20 — SLICE S2-A implementazione governed (2026-12-26/27) — PROCEED utente "perfetto procedi, dottrina e workflow a turni sempre"
+
+### DOC RECEIPTS (doc:line — letti questa sessione)
+| doc:line | cosa dice | come si applica |
+|---|---|---|
+| task 19/19b/19c questo piano | D1 composito · D2 tabella classi · D3 no-escalation+detection · D4/D5 bool-per-classe shadow-first, admin switcha via config hot-reload | è il contratto ratificato della slice |
+| bruteforce-plan:139-147 | E1-E7 ratificati: pattern-keying, per-identity authed, duration-not-burst, fail-open visibile, reward Q4 | vincoli di coerenza della chain |
+| sdk/src/http/traffic/rate-limit.ts:230-341 | bucketIdentity class:pattern:identity, consume dual-bucket, escalation Lua, reward | la macchina esistente da generalizzare |
+| sdk/src/http/rpc-router.ts:480-522,637-766 | derivazione classi, validazione construction, consume pre-auth auth-public-only, post-auth identity user.id / apikey:uuid | il punto di estensione post-auth |
+| sdk/src/http/__tests__/traffic-rate-limit.spec.ts:1-120 | pattern spec: live-proof su Redis reale, GATEWAY auth config, SharedConfig injection, skipIf | la forma della spec RED |
+| lancelot/db-meta/patches/20270103090000_security_rate_limit_config.sql | forma seed: INSERT config_entries + audit rows esplicite, group security_parameters, label/description i18n keys | forma della nuova patch seed |
+| lancelot/src/modules/auth/security-rate-limit-config.ts:26-46 | SECURITY_RATE_LIMIT_KEYS list + rows interface — il wiring distribuzione microservizi | va esteso alle nuove righe |
+| sdk/AGENTS.md | factory closed-set, mai editare patch shipped, re-sign MANIFEST dopo patch | vincoli di processo |
+
+### Contratti spec RED (end-user, traffic-surface2.spec.ts)
+1. authed activation: rotta auth:user consuma budget class-global per user-uuid — entro budget passa, oltre budget in enforce → 429 rate_limited + Retry-After
+2. class-global keying: rotte DIVERSE consumano lo STESSO budget utente (anti-esfiltrazione cross-route)
+3. shadow mode: enforce=false → richieste over-threshold PASSANO (200) ma security event would-block registrato
+4. enforce flip: enforce=true → stesso traffico produce 429
+5. indipendenza per-utente: utente A limited non tocca utente B
+6. internal: rotta api_key consuma per `apikey:{uuid}`; chiavi system bypassano il consumo
+7. webhook: validation accetta user_key extractor (construction legale), consume pre-auth dual-bucket user+ip con righe config proprie
+8. no-escalation authed/internal: hit ripetuti → blocco a durata fissa da config, mai escalation steps
+9. route override: rotta con limit_key consuma ANCHE bucket pattern-keyed con numeri da config dinamici; righe mancanti → budget classe comunque attivo + evento visibile
+10. reward NON applicato ad authed/internal (2xx non resetta il budget classe)
+11. regressione: suite traffico esistente invariata verde (auth-public behavior intoccato)
+12. fail-open preservato: redis giù → richiesta passa + security event
+
+### Config rows nuove (seed patch lancelot, provisional+shadow marcate nel commento patch)
+authed: user 600/300sec/block 300sec + enforce=false · internal: key 2000/300sec/block 60sec +
+enforce=false · webhook: mirror auth-public 5/300/900 user + 50/300 ip + enforce=false —
+PROVISIONAL da calibrazione shadow, numeri mai ratificati come definitivi
+
+### Spec RED eseguita (2026-12-26 ~21:42) — verdetto come disegnato
+`bun test src/http/__tests__/traffic-surface2.spec.ts` dentro container (bun 1.5.0, Redis reale docker):
+**12 fail / 1 pass** — ogni failure e' la dimostrazione del buco: "Expected 429, received 200" sulle classi
+senza enforcement; webhook fallisce a COSTRUZIONE (rpc-router.ts:520 vieta user_key fuori auth-public);
+il pass e' il contratto 12 (exempt) che e' regression-guard e deve passare gia' oggi. RED certificato.
+
+### Implementazione (dopo RED, mai prima) — file toccati
+- `sdk/src/config/shared-config.ts` — 12 chiavi nuove dichiarate (authed_user x3+enforce, internal_key x3+enforce,
+  webhook user x3+ip x2+enforce) — insieme chiuso tipizzato; le righe route-override sono dinamiche per design
+  (`security_rate_limit_route_<key>_*`, il BE in S2-B distribuira' il prefisso).
+- `sdk/src/http/traffic/rate-limit.ts` — reader per-classe INDIPENDENTI (righe mancanti degradano solo la loro
+  classe, mai auth-public): readAuthed/Internal/WebhookRateLimitConfig + readRouteOverrideConfig (dinamico) +
+  readTrafficProxyConfig (narrow, condiviso pre-auth). Port riscritto: dispatch per classe dentro consume():
+  auth-public invariato byte-per-byte; webhook stessa macchina dual-bucket+escalation con righe proprie;
+  authed/internal class-global single-bucket `${cls}:${identity}` (niente pattern nella chiave — anti-esfiltrazione
+  cross-route ratificato D1); route-override bucket addizionale pattern-keyed prefix ROUTE consumato sempre
+  in aggiunta al budget classe; shadow centralizzata nel port: limited+enforce=false → warn
+  rate_limit_would_block (con user_key/route_pattern/retry_after — materia prima istogrammi) + allowed.
+  Missing override rows → evento rate_limit_route_config_missing una volta per chiave + degrada a class-only.
+- `sdk/src/http/rpc-router.ts` — RpcRouteTraffic.limit_key aggiunto ([a-z0-9][a-z0-9_]*, vietato su exempt);
+  validazione webhook = stesse regole honesty auth-public (body-capable deve dichiarare user_key o ip_only);
+  meccanismo rate_limit_class_enforcement_deferred RIMOSSO (enforcement non piu' deferred — e' il punto della slice);
+  pre-auth consume generalizzato auth-public+webhook con narrow proxy reader (disaccoppia webhook dalle righe
+  auth-public); consume POST-AUTH inserito dopo risoluzione user e prima di RBAC (spam 403 conta — e' il vettore);
+  bypass chiavi system (user.isSystem su internal); reward scoped auth-public-only (guard esplicito);
+  fail-open logging deduplicato per (classe,evento,rotta) — mai log-flood su traffico reale.
+- spec esistenti aggiornate come contratto intenzionale della slice: traffic-rate-limit.spec.ts test 9/10
+  (webhook construction rules + niente warning deferred + webhook consume con righe proprie),
+  rpc-router.test.ts wildcard webhook dichiara user_key da params.code (onesto: la sorgente naturale).
+
+### GREEN in-session (2026-12-26 ~21:53)
+- traffic-surface2.spec.ts: **13/13 pass** (Redis reale, container) — tutti i 12 contratti + regression guard
+- traffic-rate-limit.spec.ts: **21/21 pass** — regressione S1 invariata
+- rpc-router.test.ts: **28/28 pass** — incluse rotte user esistenti che ora consumano e fail-open bounded
+  (visibile nei log: un warn per rotta, mai flood)
+- tsc --noEmit: exit 0
+
+### Prova del 9 end-user (2026-12-26 ~22:01) — PASS sul filo reale
+Harness `scripts/surface2-prova/prova.mjs` dentro la rete docker (docker exec sul dev container), Redis reale
+`redis://redis:6379`, chain governata reale (makeRpcRouter da sorgente lane), server HTTP reale, client fetch
+reale sul wire. Evidenza:
+- A. enforce=true: alice 8 richieste → [200x5, 429x3] — budget 5/30s, il vettore Unieuro chiuso sul filo
+- B. bob nella STESSA finestra → [200,200,200] — isolamento per-utente sotto flood altrui
+- C. flip hot enforce=false NESSUN restart stesso processo → [200x4] + eventi rate_limit_would_block visibili
+  nei log con user_key/route_pattern/retry_after — la materia prima degli istogrammi di calibrazione
+- D. flip hot di ritorno enforce=true → [429,429] — il blocco si riarma live: il bool e' l'interruttore, punto
+- E. 429 porta Retry-After: 3 + body RFC 7807 byte-shape `internal_code rate_limited`
+VERDETTO harness: PASS (exit 0).
+
+### Debito tooling lane ledgered (NON della slice — deriva ambiente, pre-esistente)
+il runner custom `tools/bun-test-runner.mjs` in questa lane misura 0 pass/0 fail su OGNI file (inclusi unit-test
+puri verdi standalone: permissions.test.ts ok con 0p0f — impossibile: il parser dell'output bun 1.5 non legge
+nulla) + `check-standards.ts` non carica nel layout lane (sibling ../../primebrick-v3-core assente nel worktree).
+Conseguenza: la suite completa canonica non e' eseguibile nel layout lane oggi — la verifica della slice poggia
+su tsc pulito + le tre suite dei path toccati verdi live (62/62 test) + spot-check standalone di suite rumorose
+(service-registrar verde standalone). Proposta per lane piattaforma: allineare il runner al formato output
+bun 1.5 o riparare il layout sibling nei worktree lane.
+
+### Prossime slice (in ordine)
+- **S2-B** — distribuzione: BE SECURITY_RATE_LIMIT_KEYS esteso alle 12 chiavi classe + passthrough prefisso
+  route-override + seed patch config_entries (provisional+shadow marcate) + ri-sign MANIFEST + spec + prova del 9
+  sull'overlay dev (tecnica TASK 11) con config reale fluente via NATS
+- **S2-C** — entity surface census: verifica che le rotte entity derivino authed correttamente + eventuali
+  limit_key su export/massivi
+- **S2-D** — doc R-D7 (dev-guide + user-guide enfasi utente) + osservabilita' would-block verso bedivere (D3)
+
 ## Mandato documentale (R-D7) — struttura vincolante
 
 Deliverable per OGNI pezzo chiuso (non un blocco finale unico):
@@ -353,3 +1447,434 @@ Deliverable per OGNI pezzo chiuso (non un blocco finale unico):
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
 > archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+## TASK 21 — SLICE S2-B distribuzione+seed lancelot (2026-12-27) — PROCEED utente "procedi"
+
+### census-closure (R1) — censimento completo: sì
+
+Fonti lette integralmente con ricevute file:linea:
+
+- `lancelot/src/modules/auth/security-rate-limit-config.ts:25-126` — wiring owner-side INTEGRALE:
+  KEYS lista statica 9 chiavi (:25-34), rows interface (:37-49), parser num/bool/jsonNumArray (:56-83),
+  readRowsFromDb via findByKeys (:85-102), refreshSecurityRateLimitConfig mai-throws (:110-121),
+  getSecurityRateLimitShared snapshot (:124-126). Header comment dice "BE owner side" — terminologia
+  legacy errata: il proprietario e' lancelot (correzione utente 2026-12-27, il commento viene emendato
+  in questa slice perche' il file viene comunque toccato).
+- `lancelot/src/modules/auth/security-detection-config.ts:1-60` — precedente seconda famiglia config:
+  stessa meccanica (KEYS statiche + snapshot nel config.get reply + holder refresh). Il modulo stesso
+  dichiara "this module is the home of every detection-config key, present and future — each lands
+  here, never a redesign" — il rate-limit-config segue la stessa legge per le soglie traffic.
+- `lancelot/src/index.ts:375-378` — subscribeSharedConfig: la reply porta redis_url + telemetry +
+  getSecurityRateLimitShared() + getSecurityDetectionShared(). Estendere lo snapshot = distribuire.
+- `lancelot/src/modules/auth/services/config-entries.service.ts:296-307` — findByKeys: query IN
+  exact-match, nessuna variante prefisso esistente. Serve metodo nuovo findByKeyPrefix per le righe
+  dinamiche route-override. Custom queries vivono come metodi sul service owning (dottrina service-layer).
+- `primebrick-dal-v3/src/query/dsl.ts:11-12` — operatori LIKE/ILIKE esistono nel vocabolario DSL.
+- `_lanes/security/primebrick-v3-sdk/src/config/shared-config.ts:57-83` — le 14 chiavi nuove ESATTE
+  implementate in S2-A: authed_user_points/duration_sec/block_sec + authed_enforce; internal_key_* +
+  internal_enforce; webhook_user_points/duration_sec/block_sec + webhook_ip_points/duration_sec +
+  webhook_enforce. Interface SharedConfig extensible, holder e' bag spread-based — chiavi dinamiche
+  fluiscono sul wire come JSON plain.
+- `_lanes/security/primebrick-v3-sdk/src/http/traffic/rate-limit.ts:194-202` — route override legge
+  `security_rate_limit_route_<key>_points/duration_sec/block_sec` dal raw holder (chiavi dinamiche).
+- `_lanes/security/primebrick-v3-sdk/src/http/rpc-router.ts:491-497` — deriveTrafficClass: auth user
+  (default) → authed; api_key → internal; public → auth-public. TUTTA la superficie autenticata —
+  entity CRUD incluso — classifica authed PER COSTRUZIONE senza alcuna dichiarazione. S2-C diventa
+  verifica, non prerequisito: la prova del 9 di S2-B puo' floodare endpoint reali.
+- seed patch forma `lancelot/db-meta/patches/20270103090000_security_rate_limit_config.sql` — INSERT
+  system.config_entries con uuid esplicito + label_key/description_key pattern
+  system.settings.config.security.<key>.*, reserved=true, group security_parameters + audit row
+  accoppiata con delta jsonb (SQL seed bypassa il DAL — trail esplicito obbligatorio).
+- precedente piu' recente `20270108090000_security_detection_config.sql` — stessa forma, nessuna
+  translation seed per le chiavi config (grep 0 in 00000000000001_seed_translations_en_gb.sql per
+  security_rate_limit_auth_public_user_points) — stato pre-esistente: le label i18n delle righe config
+  security non sono MAI state seedate, per nessuna riga. Debito display ledgered sotto, non di questa
+  slice (vale per le 9 righe login gia' in produzione identico).
+- `docs/ai/db-patches.md` — mai editare patch shippata; nuova patch + re-sign MANIFEST con
+  `primebrick-db sign`; dev key in workspace temp/. MANIFEST corrente firmato dev-micha; chiave
+  operativa corrente dev-micha-3 (precedente avalon re-sign in DECISIONS.md).
+- lancelot test pattern (`security-detection-job.test.ts:1-8`): unit test zero-I/O nel repo per
+  logica pura; la prova end-user sullo stack reale vive negli script workspace.
+
+### Design S2-B (chiuso in censimento, zero domande aperte)
+
+1. **security-rate-limit-config.ts**: KEYS += 14 chiavi; rows interface estesa; refactoring mapping
+   in funzione pura esportata `mapSecurityRateLimitRows(rows, routeRows)` (spec-able zero-I/O);
+   readRowsFromDb legge anche il prefisso dinamico `security_rate_limit_route_` via nuovo metodo
+   service e passa le righe override nello snapshot CON LE LORO CHIAVI DINAMICHE (passthrough grezzo:
+   lo snapshot le porta come chiavi raw string→number, l'SDK le legge per nome composto); header
+   comment "BE owner side" emendato in "lancelot owner side" (il file viene comunque riscritto —
+   correggere la dicitura errata e' onesta', non scope creep).
+2. **config-entries.service.ts**: nuovo metodo `findByKeyPrefix(prefix)` — una query LIKE
+   `prefix%` proiettata key+value, stessa forma di findByKeys.
+3. **seed patch** `20270109090000_security_rate_limit_surface2_config.sql`: 14 righe + audit,
+   enforce=false ovunque (shadow), valori PROVISIONAL marcati nel commento header: authed 600/300/300,
+   internal 2000/300/60, webhook mirror auth-public (5/300/900 user + 50/300 ip). Nessuna riga
+   route-override: nessuna rotta dichiara limit_key oggi (S2-C). Commento header dichiara la
+   provisionality e il flusso di ratifica numeri definitivi da evidenza shadow.
+4. **re-sign MANIFEST** con dev-micha-3 (chiave operativa corrente, keys.json la trusta dev).
+5. **spec RED/GREEN**: `lancelot/src/modules/auth/__tests__/security-rate-limit-config.test.ts` —
+   unit zero-I/O sulla funzione pura (contratti end-user-shaped: cosa l'admin/microservizio riceve).
+6. **prova del 9**: overlay lancelot-dev (tecnica TASK 11: bind lane sdk+us-v3 sui path canonici,
+   forma certificata da inspect) → boot migration applica la patch → verifica config.get reply via
+   NATS reale porta le 14 chiavi → flood reale su endpoint authed con budget test minuscolo scritto
+   via write-path admin reale → eventi would-block in shadow, poi flip enforce → 429 — la catena
+   rows→distribuzione→conteggio→switch COMPLETA sullo stack vero.
+
+### Contratti spec RED (end-user shaped, security-rate-limit-config.test.ts)
+
+1. riga authed_user_points '600' → snapshot numero 600 (mai stringa)
+2. riga authed_enforce 'false' → snapshot boolean false — la distinzione shadow/enforce e' il cuore
+3. righe assenti → chiavi assenti (undefined), MAI null — absent means fail-open downstream
+4. valore invalido ('abc') → chiave assente + nessun throw — degradation visibile mai boot-fatal
+5. riga route-override `security_rate_limit_route_export_massivo_points` '50' → snapshot la porta
+   con la chiave dinamica esatta (passthrough per il consumatore SDK)
+6. chiave NON security_rate_limit_route_* presente tra le routeRows → NON passa (perimetro chiuso)
+7. enforce 'TRUE' maiuscolo → false (solo il letterale 'true' attiva enforcement — fail-safe:
+   un typo admin non accende blocchi per errore)
+8. tutte le 14 chiavi presenti → snapshot completo con i nomi ESATTI che l'SDK consuma
+   (shared-config.ts:57-83 — il contratto e' la compatibilita' consumatore)
+
+
+### TASK 21 execution ledger — S2-B (2026-12-27 sera)
+
+#### RED/GREEN/proof status
+- RED certificato: spec 0 pass/1 fail — `Export named 'mapSecurityRateLimitRows' not found` (capability inesistente)
+- Implementazione: `findByKeyPrefix` in config-entries.service.ts (LIKE escaped, perimetro esatto);
+  security-rate-limit-config.ts riscritto — 23 chiavi statiche, funzione pura `mapSecurityRateLimitRows`
+  esportata, passthrough route-override, header comment emendato "BE owner side" → "lancelot owner side"
+- **GREEN in-sessione: 11/11** (incluso contratto regressione 4b)
+- tsc pulito nel container
+- Seed patch `20270109090000` + correzione `20270109090100_uuidv7` applicate via migration engine reale
+  (prima corsa fail-closed "not in MANIFEST — refusing" pre-firma: la dottrina ha funzionato visibilmente;
+  dopo re-sign dev-micha-3: applied 28ms + 10ms, drift check pulito). MANIFEST ora 129 patch.
+
+#### FALLIMENTO ledgered come i successi (R8) — regressione introdotta E RIPARATA in sessione
+La mia riscrittura del mapper scartava `security_rate_limit_trusted_proxies` quando valorizzata a
+stringa vuota ('' = valore LEGITTIMO: nessun proxy fidato). La lettura SDK lancia TrafficConfigError
+→ TUTTA la classe auth-public fail-open → **protezione login GIÙ sullo stack dev (misurato: 7×401,
+zero 429)**. Root-caused live, fix (empty-string passthrough) + contratto spec 4b → verifica sul filo
+reale: 401×5 poi 429×2 esatti — protezione ripartita. Lezione permanente: "assente" e "vuoto" sono
+stati semanticamente diversi per le righe config; la prova del 9 ha pescato ciò che la spec unitaria
+non vedeva (spec gap ledgered: il contratto 4b ora esiste).
+
+#### FINDING uuidv7 (R9 — correction patch emessa in-sessione)
+La seed patch originale generava uuid v4 — la superficie entity esige v7 → righe immutabili per sempre
+via UI admin. Corretto con patch dedicata (DELETE 14 v4 + INSERT 14 v7 — mai editata la patch applicata).
+**Pre-esistente NON mio**: le 9 righe auth-public del 2026-12-09 sono v4 (version nibble verificato) —
+LO STESSO difetto: l'admin NON PUÒ editare le soglie login dalla superficie entity oggi. Decisione
+utente richiesta: correction patch anche per quelle (sono posture di sicurezza attive — serve ratifica).
+
+#### FINDING architetturale MAGGIORE (R9 — il frame del design round si rompe)
+La "certezza 1" del design S2 ("un solo punto di consumo in una sola factory per l'intera superficie")
+vale per i MICROSERVIZI ma è FALSA per lancelot stesso:
+- microservizi: `entity-router.ts:1123` SDK compila CRUD in RpcRoutes dentro makeRpcRouter — chain OK
+  (evidenza: crm consuma authed — eventi fail-open `traffic_class: authed` nei suoi log)
+- lancelot: la propria superficie entity (incl. config_entry) è servita dal router legacy LOCALE
+  `lancelot/src/http/entity-router.ts` (protected router + rbacHandler, mountModules) — MAI attraverso
+  la factory governata → NESSUN consumo traffic possibile → il vettore Unieuro sul brick gateway NON è
+  coperto dalla sola distribuzione config. S2-C riformulato: non più solo census ma decisione di
+  migrazione superficie entity lancelot (portare al factory SDK o hookare il legacy chain).
+
+#### prova del 9 — stato onesto
+- P0 righe/seed/visibilità admin: PASS (14/14, valori corretti)
+- write-path admin reale hot-reload: PASS (PUT accettate, valori verificati)
+- login protection revival post-fix: PASS sul filo reale
+- eventi would-block su lancelot: IMPOSSIBILE per architettura (legacy surface — vedi finding)
+- gamba fleet crm: PARZIALE — chain authed su crm provata viva (fail-open visibili), holder che riceve
+  config valida (config_unavailable spariti), MA would-block con budget=5 mai osservati → propagazione
+  live config.changed in questione. Boot-isolation test in corso per separare boot-fetch da live-propagation.
+
+
+### TASK 21bis — TIC verification round (2026-12-27 notte, direttiva utente D1/D2)
+
+#### D1 uuid — VERDETTO EMPIRICO DEFINITIVO (filo reale, non diagnosi)
+- Probe live autenticato: PUT same-value su riga v4 `0501eda4…` (auth_public_user_points)
+  → **400 "ConfigEntryEntity: 'uuid' must be a uuid v7 value"**; stessa PUT su riga v7 → **200 {"success":true}**
+- Enforcement ricevuta: `primebrick-dal-v3/src/repository/repository.ts:185-194` — `assertUuidV7Value`,
+  boundary guard nel repository DAL: qualunque valore uuid @Key caller-supplied dev'essere v7 —
+  vale per OGNI write path mediato dal dal, platform-wide, per costruzione
+- Le 9 righe login sono TUTTE v4 (misurato psql: nibble versione 4 su ognuna) → ineditabili
+  dalla superficie governata. Valori censiti: user_points=5, user_duration=300, user_block=900,
+  ip_points=50, ip_duration=300, behind_reverse_proxy=false, escalation_reset=86400,
+  escalation_steps=[60,300,900,3600], trusted_proxies=''
+- La patch correttiva proposta NON cambia nessun valore: DELETE+INSERT stesse key/valori/type/type_config,
+  solo uuid rigenerato v7. Punto aperto non censito: continuità audit-trail delle righe sostituite.
+
+#### D2 lancelot/SDK — VERDETTO EMPIRICO (frame utente confermato, ipotesi runtime morta)
+- lancelot GIRA SU BUN: `bun --conditions=development src/index.ts` nel dev container — la teoria
+  "SDK inutilizzabile perché bun-based" è smentita dai fatti: lancelot importa e usa l'SDK ovunque
+- Carrier inversion GIÀ FATTA (direttiva utente "usa più possibile la arch"):
+  `lancelot/src/index.ts:176-197` — SDK createHttpServer hosta TUTTO, factory surface prima,
+  Express legacy shrinking fallback dopo. Prova vivente: la protezione brute-force login funziona
+  attraverso la chain SDK dentro il carrier di lancelot (misurato 401×5→429×2)
+- Censimento superficie residua legacy (ROUTE_GATE_OPT_OUTS index.ts:54-74 + makeEntityRouter):
+  5 router entity auth (organizations/role-mappings/team-members/teams/user-profiles) via legacy
+  makeEntityRouter; config_entry hand-written dedicato (secret masking, typed validation, MFA step-up,
+  bulk-update); translations CRUD; system/*; proxy /svc/* e /api/v1/ai/*
+- Il delta logico VERO SDK-vs-legacy (ricevuta SDK entity-router.ts:33-46):
+  translations piggyback `{entity, translations}` nella STESSA transazione (runEntityWrite tx,
+  entity-write.ts:1-20) — duty esclusivo del gateway perché le translations vivono nel SUO schema;
+  l'edizione microservizi dell'SDK la esclude deliberatamente. Export streaming, mass-export detection,
+  check-exists, guards MFA ESISTONO GIÀ nel router SDK — non sono gap.
+- Conclusione: nessun blocco architetturale; il residuo è conversione di superficie con UN solo
+  delta logico reale (translations piggyback) da risolvere come estensione edge-edition o redesign.
+
+
+### TASK 21ter — root-cause verification round (2026-12-27 notte, domande utente Q1/Q2)
+
+#### Q1 — come è entrato il v4: TIMELINE MISURATA (git, mai memoria)
+- 2026-11-11 — campagna eradicazione v4: `f7a6630` dal boundary enforcer assertUuidV7Value,
+  `671bcbc` uuid-PK migration, `8a845e4` be patch `00000000000012_uuid_v4_to_v7_rewrite.sql`.
+  La dottrina v7 era canonica da 6+ settimane.
+- 2026-12-09 — la SECURITY LANE (questa lane, sessione precedente, be-v3 `f0b20cf` slice S2)
+  scrive `20270103090000_security_rate_limit_config.sql` con uuid **letterali v4 hardcoded**
+  (9 righe + 9 audit). NON gen_random_uuid() runtime — letterali generati altrove e incollati.
+  Violazione della dottrina già in vigore da un mese: accusa utente sostanziata.
+- 2026-12-20 — la patch entra in us-v3 via copia verbatim (`97aedef` "the BE is born inside us-v3").
+- PERCHÉ l'enforcement non l'ha preso: le patch SQL scrivono DIRETTE nel DB, il guard v7 vive
+  nel boundary applicativo del dal — nessuna rete esiste a patch-time. Prova che è buco strutturale
+  e non idiotia singola: io stesso ho ripetuto l'errore identico il 2026-12-27 (patch surface2,
+  corretta in sessione) — stessa causa radice, occorrenza indipendente.
+- PREVENZIONE proposta: lint v4-literal nel toolchain patch (dottrina enforcement-over-verification).
+
+#### Q2 — la distinzione che risolve il paradosso "9 volte no, ora sì"
+- createMicroservice (bootstrap microservizio standard): lancelot NON PUÒ — vero ieri, oggi, sempre:
+  è il registry E il registrant, il server di config.get — non può essere cliente di se stesso.
+- la FACTORY rotte (makeRpcRouter/makeServiceRoutes come libreria): lancelot LA USA GIÀ — auth
+  surface migrata e in produzione, carrier inversion fatta. L'entity surface è il residuo non convertito.
+- il contratto servizio del router SDK è strutturale (`EntityServiceLike`, entity-router.ts:70-130)
+  soddisfatto da dal-pg makeEntityService — gli STESSI service objects che il legacy già usa.
+  Il delta reale residuo: translations piggyback same-tx + config_entry hand-written specials.
+
+
+### TASK 21quater — TIC wave: patch-enforcer census + entity behavior mapping (2026-12-27 notte)
+
+#### Q1 — l'enforcer SQL patch ESISTE GIÀ (memoria utente corretta, ricevute)
+- `primebrick-dal-v3/src/migrations/engine.ts:116-122` — seed audit-trail enforcement: INSERT in tabelle
+  con twin `_audit` devono portare le righe audit o opt-out pragma — fail-closed PRE-esecuzione
+- `engine.ts:128-143` — translation-key grammar enforcement: chiavi seed validate per namespace+grammatica,
+  nessun opt-out — fail-closed pre-esecuzione. Tuple parsing string-literal-aware già esistente
+  (splitTupleBody/valueTuples :158-200) — riusabile per la nuova regola
+- `primebrick-v3-sdk/tools/check-standards.ts:490-505` — lato build: i patch file sono già scansionati
+  (regole i18n SQL con grandfathering per filename) — il canale build-time esiste
+- INSERZIONE v7-PK: terza famiglia nel engine, stessa macchina. Il engine interroga già il catalogo
+  (esistenza `_audit` twins) — stesso canale può leggere le PK columns per target table
+  (information_schema) — nessuna lista hardcoded. Regola ratificabile: letterali uuid in posizione
+  colonna-PK di tabelle uuid-PK devono essere v7; colonne business ESENTI (direttiva utente);
+  chiamate `uuidv7()` nel SQL sono generazione corretta, mai flaggate. Run-time refusal (migration
+  engine) + mirror build-time in check-standards per feedback precoce.
+- Data-diff (pg-lineetta heritage): backlog annotato, utente dice "magari secondo tempo".
+
+#### Q2 — behavior census entity lancelot (perimetro: i 5 router auth legacy)
+| entity | azioni oggi | export | bulk | purge | note speciali |
+|---|---|---|---|---|---|
+| user_profile | meta/list/get/audit SOLA LETTURA | no | no | no | write path fuori entity (auth endpoints speciali — casdoor-coupled) |
+| organization | meta/list/get/create/update/delete/restore/audit | no | no | no | service methods custom (listOrganizations/createOrganization) |
+| role_mapping | + purge SENZA delete (hard-delete-only) | no | no | SÌ | immutable idp_role/idp_org via zod refine; UNICA entity con @Immutable |
+| team | CRUD+restore+audit | no | no | no | standard |
+| team_member | CRUD+restore/audit | no | no | no | standard |
+- ANOMALIA da evidenziare (utente l'aveva intuito): @Immutable trovato SOLO su role_mapping_entity.ts —
+  organization NON lo porta (perimetro grep modules/auth — da confermare nella census byte-parity)
+- PARITÀ costruibile: l'SDK emette azioni per permission dichiarata — dichiarare lo stesso set identico
+  preserva la postura per costruzione; export/bulk non dichiarati = mai emessi
+- DA CENSIRE nel prossimo incremento TIC: inventario handler custom (logica dominio dentro
+  listOrganizations ecc.), superficie translations entity, specials config_entry dettagliati,
+  matrice byte-parity definitiva
+
+
+### Scoping decision point (2026-12-27 notte — domanda utente "blocco o no")
+- Utente: migrazione entity lancelot prematura ORA — iam-lane sta riscrivendo Casdoor→Ory sulle
+  stesse entità/servizi/rotte. Domanda: serve ora o si può andare avanti?
+- RISPOSTA ledgered: NESSUN BLOCCO. La migrazione resta backlog con trigger post-Ory.
+  Slice indipendenti vive: enforcer v7 patch, correzione 9 righe, isolamento gap distribuzione crm,
+  misura shadow sulla flotta microservizi.
+- Ricevuta chokepoint legacy: `lancelot/src/http/protected-router.ts:1-28` — OGNI rotta legacy porta
+  rbacHandler o prende defaultDeny 403: un solo chokepoint obbligatorio esiste nella chain legacy.
+  Opzione per l'utente: wiring dello STESSO port SDK (libreria identica, zero logica duplicata) in
+  quel chokepoint = misura shadow della superficie lancelot prima della migrazione, wiring che muore
+  quando la migrazione atterra. Alternativa: gap accettato fino a post-Ory.
+
+
+### Frame corretto (2026-12-27 — direttiva utente, drift corretto)
+- FALLIMENTO di framing mio: avevo trasformato "la misura rivela un gap di copertura" in "devo
+  chiudere il gap ora" — proponendo wiring temporaneo/debito. Utente: NO. Il ciclo corretto è
+  misura → outcome onesto → dichiarazione del denominatore di copertura (stessa dottrina VPAT
+  ratificata 2026-12-26) → il gap resta DICHIARATO nel ledger finché la migrazione post-Ory lo chiude.
+- NESSUN wiring temporaneo. NESSUNA migrazione anticipata. NESSUN blocco.
+- La superficie entity lancelot è fuori perimetro di misura — outcome registrato come tale, non
+  eluso né risolto in fretta. Enforcement ovunque è comunque non-attivo (tutto shadow, soglie
+  provvisorie): zero protezione reale viene posticipata perché nessuna è ancora in vigore.
+- Backlog: migrazione entity lancelot → trigger POST-ORY (iam-lane riscrive quelle stesse rotte).
+- Prossime slice vive, tutte indipendenti: (1) enforcer uuid-v7 patch; (2) correzione 9 righe login
+  valori invariati; (3) isolamento gap distribuzione crm boot-fetch; (4) harness misura istogrammi
+  sul perimetro coperto (microservizi) con denominatore dichiarato.
+
+
+### Slice-2 (correzione 9 righe login uuidv7) — stato avanzamento 2026-12-27 sera
+- Patch scritta: `lancelot/db-meta/patches/20270109090200_security_rate_limit_login_uuidv7_correction.sql`
+  — approccio self-referential: INSERT...SELECT da snapshot temp-table delle righe VIVE, ogni colonna
+  copiata dal DB stesso (byte-identica per costruzione, mai ribattuta a mano); solo uuid rigenerato
+  via uuidv7() PG18 nativo (zero letterali); audit rows rigenerate per continuità trail
+- MANIFEST firmato host-side: 131 patch, key dev-micha-3 — VERIFICATO
+- ANOMALIA R9 bloccante la prova del 9: il container primebrick-lancelot-dev monta il CHECKOUT
+  PRINCIPALE (/mnt/host/d/git/primebrick/primebrick-us-v3 — cmdline /proc/1 misurato), NON la lane
+  security. L'overlay lane documentato in TASK 11 non è più attivo — lo stack condiviso è stato
+  ricreato da attori terzi (esiste primebrick-lancelot-drivex: altre lane spawnano istanze proprie).
+  La patch nella lane NON può essere applicata dal lancelot in esecuzione finché l'overlay non
+  viene ristabilito. MAI bypassare il migration engine applicando a mano — drift manifest/applied.
+- STATO: patch artefatto verificato e committato ma NON applicata. Prova del 9 in sospeso.
+  Prossimo passo: ristabilire overlay lane-lancelot (o spawnare istanza security dedicata — ma la
+  porta gateway 3001 è unica, va coordinato) → boot applica → verifica v7 + PUT same-value 200.
+- Slice 1 (enforcer), 3 (gap distribuzione), 4 (istogrammi): non iniziate — contesto sessione esaurito.
+
+
+### SLICE 2 COMPLETA — prova del 9 verde (2026-12-27 pomeriggio)
+- Fallimento di misura mio ledgered (R8): "l'overlay è sparito" era FALSO — i mount erano corretti
+  fin dall'inizio (lane bindata sul path canonico in-container, è il design); avevo letto /proc/1/cwd
+  senza verificare i bind. L'anomalia riportata all'utente ieri era un mio errore di lettura.
+- Firma: la chiave host corrisponde a key-id `dev-micha` (verificato matematicamente pkcs8→spki
+  contro keys.json) — la prima firma con `dev-micha-3` fu rifiutata dal engine fail-closed
+  (signature verification failed — la dottrina ha funzionato visibilmente una seconda volta).
+  Ri-firmato dev-micha, 131 patch.
+- Applicazione reale: restart primebrick-lancelot-dev → `db-migration: applied
+  20270109090200_security_rate_limit_login_uuidv7_correction.sql (39ms)` + drift check clean.
+- Prova del 9 end-user GREEN 1/1 (`scripts/login-rekey-proof.test.mjs` nella lane): attore admin
+  effimero reale → GET entità → PUT invariata → **200** (era 400 pre-rekey); valore byte-identico
+  post-write. Attore distrutto. Censimento finale: 23/23 righe security_rate_limit uuid v7, zero v4;
+  valori tutti identici alla tabella ratificata (5/300/900/50/300/false/86400/[60,300,900,3600]/'').
+- Lezione harness: il write-path entity esige l'entità completa (version, optimistic concurrency) —
+  la forma corretta di misura è GET→PUT invariata, esattamente ciò che fa la UI admin.
+
+
+### SLICE 1 — enforcer uuid-v7 PK sulle patch: census closure (2026-12-27 sera)
+
+**censimento completo: sì** — fonti integrali lette con ricevute:
+
+| # | fonte | ricevuta | cosa prova |
+|---|---|---|---|
+| 1 | engine enforcement esistente | `primebrick-dal-v3/src/migrations/engine.ts:116-122` | assertSeedAuditTrail interroga il catalogo via `to_regclass(unnest($1::text[]))` — il canale catalogo-pre-SQL esiste ed è la forma d'inserzione |
+| 2 | translation grammar | `engine.ts:128-143,218-246` | validatore statico puro pre-SQL, fail-closed, nessun opt-out — secondo precedente di famiglia |
+| 3 | tuple parsing | `engine.ts:158-210` (splitTupleBody/valueTuples/unquote) | parser string-literal-aware riusabile byte-identico |
+| 4 | harness test | `primebrick-dal-v3/test/migrations-engine.test.ts:1-46` | FakeClient intercetta query per testo — 46 test engine, fake risponde al probe audit per unnest-array; inserzione spec = stessa fake |
+| 5 | test template audit | `migrations-engine.test.ts:574-601` | forma esatta: seed senza audit → failed pre-SQL, zero righe eseguite; con audit → applied |
+| 6 | struttura lane | `_lanes/security/` ls | la lane NON aveva worktree dal-v3 — creato ora `feature/security-lane` off origin/develop (7d19bfe) come da dottrina isolamento |
+| 7 | direttiva utente verbatim (msg 131 sessione precedente) | chat 2026-12-27 | enforcement SOLO su campo uuid PK (o campo che il metadata definisce primario); business uuid esenti; non-eludibile; migration rifiuta il patch a runtime; uuidv7()/generazione corretta mai flaggata |
+
+**Regole della spec (contratto)**:
+- Per ogni `INSERT INTO schema.table (cols) VALUES` se la tabella ha colonna PK di tipo uuid
+  (catalogo pg_constraint), il valore in posizione PK in ogni tupla dev'essere: letterale uuid con
+  version-nibble 7, oppure chiamata `uuidv7()`/`uuid_generate_v7()`. Letterale uuid non-v7 → FAIL
+  pre-SQL con errore che nomina file/tabella/colonna/valore. `gen_random_uuid()` → FAIL (v4 per
+  definizione). Espressione non-letterale sconosciuta in posizione uuid-PK → FAIL (fail-closed,
+  non-eludibile).
+- Colonne business uuid NON in PK: mai controllate (direttiva utente).
+- Tabelle senza PK uuid: mai controllate. Colonna PK assente dalla lista INSERT: default DB, fuori scope.
+- Residui onesti ledgered: INSERT...SELECT (nessuna tupla VALUES) non verificabile staticamente —
+  la mia stessa correction patch è di questa forma e usa uuidv7() nel SELECT; DDL DEFAULT
+  gen_random_uuid() fuori scope (è schema-generation, territorio schema-diff).
+
+
+### SLICE 1 — CLOSED: enforcer uuid-v7 PK implementato, GREEN, prova del 9 sullo stack reale (2026-12-27 notte)
+
+**Wrapper completo: spec RED → implementazione → GREEN in-session → prova del 9 su Postgres 18 reale.**
+
+1. **Infrastruttura test lane (documentata per le prossime sessioni)**: la disposizione cs-lane
+   replicata — `_lanes/security/pnpm-workspace.yaml` + `package.json` alla radice lane con i 4
+   package library (primebrick-v3-core, primebrick-dal-v3, primebrick-v3-sdk, primebrick-decimal;
+   core e decimal in worktree detached origin/develop, solo consumo). `pnpm install` alla radice
+   lane (11s, 476 package) → node_modules host-shaped REALE. Build decimal+core (`pnpm run build`).
+   Esecuzione test: `bun node_modules/vitest/vitest.mjs run` dentro primebrick-dal-v3 — VITEST DEVE
+   girare SOTTO BUN perché engine.ts usa `Bun.Glob` (runtime bun-only); sotto node puro falliscono
+   tutti i test engine con ENOENT/Bun undefined. Le junction sullo store altrui NON funzionano
+   (catene symlink relative pnpm non risolvono attraverso junction — misurato, due ore perse).
+2. **RED confermato con firma perfetta**: 3 test negativi nuovi rossi (v4 literal, gen_random_uuid,
+   espressione ignota — tutti si aspettano rifiuto inesistente), 35 verdi (controlli positivi spec +
+   pre-esistenti — non-vacuità).
+3. **Implementazione** `primebrick-dal-v3/src/migrations/engine.ts` — validator
+   `assertUuidV7PrimaryKey` inserito come terza famiglia pre-SQL accanto ad audit/translation:
+   probe catalogo `pg_constraint` via `unnest($1::text[])` (stesso canale del validatore audit),
+   INSERT...VALUES e INSERT...SELECT coperti entrambi (scanSelectList depth/string-aware),
+   INSERT bare posizionale in tabella uuid-PK → FAIL (non verificabile). Letterali: solo v7
+   canonici accettati; `uuidv7()`/`uuid_generate_v7()` accettati; copie di colonne in SELECT
+   accettate (non coniano identità nuove); tutto il resto FAIL chiuso, nessun opt-out.
+   `valueTuples` corretto: dopo la prima tupla solo virgole/whitespace continuano la lista VALUES —
+   `ON CONFLICT (key)` non viene più mal-parsato come tupla (bug latente reale: patches in produzione
+   usano ON CONFLICT). `splitTopLevel` aggiunto (splitter depth-aware — le virgole dentro chiamate
+   di funzione non spezzano le posizioni).
+4. **GREEN rigoroso con baseline diff**: suite completa 1080 test — `5 failed | 592 passed | 483 skipped`;
+   baseline pristine (git stash) — `5 failed | 584 passed | 483 skipped`. Delta esatto: +8 passed
+   (i nuovi test di spec), stessi 5 failed pre-esistenti (test live-PostgreSQL senza DB su host —
+   ambientali, non regressione), zero variazione skipped. tsc --noEmit pulito.
+5. **Prova del 9 sullo stack reale** (Postgres 18, schema throwaway secprovap9):
+   - patch evil con letterale v4 → RIFIUTATA: errore nomina file/tabella/colonna/valore-letterale,
+     `applied:[]`, tabella widgets a 0 righe (pre-SQL vero — niente eseguito). Il probe catalogo
+     SQL scritto a mano funziona contro Postgres reale (ha trovato la PK uuid — altrimenti la patch
+     sarebbe stata esente e applicata).
+   - patch good (letterale v7 + `uuidv7()`) → APPLIED, 2 righe: lit-v7 col valore esatto, gen-v7 con
+     uuid fresco version-nibble 7 (`01a2b837-8eab-755f-…`).
+   - cleanup: `DROP SCHEMA secprovap9 CASCADE` (incluso registry — residuo zero verificato),
+     db-meta throwaway rimossi.
+   - tecnica harness: `scripts/sign-manifest.mjs` + `scripts/apply-migrations.mjs` nel lane workspace —
+     import diretto dei moduli migrations/schema-diff del dal di lane, SENZA la catena CLI (il CLI
+     host fallisce su valutazione decorator — trappola documentata confermata: fallisce anche dal
+     main checkout ora; il workaround è l'import diretto, byte-format canonico garantito perché è
+     la stessa implementazione di signManifest).
+6. **Scostamento dal census closure ledgered sopra**: il residuo onesto "INSERT...SELECT non
+   verificabile" è stato CHIUSO in implementazione — scanSelectList + accettazione copie-colonna;
+   il direttiva-spirito (mai v4 in PK) copre anche la forma della mia corrective patch di slice 2.
+7. **Residui onesti aperti** (perimetro dichiarato): INSERT senza schema-qualification
+   (`INSERT INTO widgets` bare) sfugge — stesso perimetro del validatore audit esistente;
+   DDL DEFAULT gen_random_uuid() è territorio schema-diff, non patch-data; il build-time mirror
+   (feedback precoce in CI) non è ancora costruito — il runtime enforcement però è quello decisivo
+   perché morde chiunque, anche senza CI.
+
+### SLICE 3 — ISOLATO: il "gap distribuzione crm" è un bug di tipo al confine ext-json, non distribuzione (2026-12-27 sera)
+
+**Misura end-user eseguita sullo stack reale** — restart crm a condizioni pulite (lancelot sano,
+boot fetch riuscita), sonda surface2 reale (120 entity-list autenticati, attore effimero rimosso):
+`rate_limit_config_unavailable` per traffic_class `authed` presente su `GET /api/v1/entities/customer/list`
+— mentre `mass_export_config_unavailable` è ASSENTE (0 occorrenze). Firma decisiva: stesso canale,
+stesso payload config.get — la chiave mass-export arriva, le chiavi rate-limit "non arrivano".
+
+**Causa radice (ricevute byte-exact)**:
+- `sdk/src/http/mass-export-detection.ts:102-106` — la dottrina scritta dalla piattaforma stessa:
+  "ext-json wire truth (ratified 2026-12-24 boundary doctrine): integers crossing the fabric arrive
+  as bigint — the SharedConfig plane is such a boundary. Convert with Number() at the boundary".
+  Il reader mass-export È STATO CORRETTO il 2026-12-24 con la conversione Number() al confine — per
+  questo oggi funziona.
+- `sdk/src/http/traffic/rate-limit.ts:67-69` (`finitePositive`) e `:121-127` (`finiteBool`) — i reader
+  rate-limit NON hanno mai ricevuto lo stesso trattamento: `typeof value !== "number"` lancia
+  TrafficConfigError su OGNI intero bigint che arriva dal filo — sempre, qualunque sia il dato.
+- Perché l'enforcement login su lancelot funziona: lancelot consuma il PROPRIO cached in-process
+  (`setSharedConfig({...getSharedConfig(), ...cached})` — i valori NON attraversano mai il filo,
+  restano number). Ogni microservizio che consuma via config.get riceve bigint e fallisce.
+  Asimmetria owner-in-process vs consumer-on-wire — per questo il bug era invisibile sul gateway.
+
+**Verdetto**: distribuzione config.get corretta end-to-end (owner mapping tipizzato corretto,
+righe DB complete 23/23, boot ordering corretto, refresh senza errori — tutto verificato nel
+percorso). Il bug è nei reader consumer strict che violano la dottrina boundary ratificata
+2026-12-24. Fix meccanico dottrina-backed: conversione Number() al confine in finitePositive/
+finiteBool/array escalation — precedente ratificato mass-export-detection.ts:102-106 (R3:
+precedente compliant: sì — è la dottrina stessa). Anche escalation array: elementi arrivano bigint,
+il map finitePositive nella reader escalationRows lancia allo stesso modo.
+
+### SLICE 3 — CLOSED: fix boundary bigint nei reader rate-limit, prova del 9 verde (2026-12-27 sera)
+
+**Wrapper completo eseguito.** Spec RED prima dell'implementazione:
+`sdk/src/http/__tests__/traffic-config-wire-boundary.spec.ts` — il holder alimentato attraverso il
+roundtrip del codec ext-json REALE (mai bigint scritti a mano: la spec segue la verità del codec).
+RED confermato con firma perfetta: sanity-anchor verde (bigint confermato empiricamente), proxy
+reader verde (boolean/string immuni come predetto), TUTTI i 5 reader numerici rossi con
+TrafficConfigError esatto. Implementazione: conversione Number() al confine dentro `finitePositive`
+(un unico punto chirurgico — tutti i reader convergono lì; finiteBool immune per costruzione del
+codec). GREEN in-container 7/7. Regressione live-Redis traffic specs 34/34 verdi.
+**Prova del 9 sullo stack reale**: dist ricostruito (chain decimal→core→dal→sdk host-side),
+crm riavviato, stessa sonda identica della misura pre-fix (120 entity-list autenticati, attore
+effimero rimosso): `rate_limit_config_unavailable` ZERO occorrenze (era presente a parità di tutto),
+controllo auth-public intatto 401×5+429×2, zero `rate_limit_store_unavailable` (anti-vacuità:
+il consumo avviene e legge config, non fallisce prima sulla catena redis).
+Nota build lane documentata: tsc host-side per sdk/dal (output OS-independent, lane workspace
+install) — il tsc in-container fallisce perché node_modules sdk di lane è host-shaped (symlink
+verso store workspace host irrisolvibili in-container); la tecnica compliance-lane (tree copiato)
+resta l'alternativa documentata per verification in-container.

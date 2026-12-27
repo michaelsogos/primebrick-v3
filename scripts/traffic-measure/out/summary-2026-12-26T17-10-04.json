@@ -1,0 +1,113 @@
+{
+  "run": "2026-12-26T17-10-04",
+  "profile": "human",
+  "totals": {
+    "all_events": 5153,
+    "api_requests": 116,
+    "scenarios": {
+      "s0_boot_login": 100,
+      "s1_list_navigation": 16
+    }
+  },
+  "peak_windows": {
+    "10s": {
+      "count": 112,
+      "per_sec": 11.2
+    },
+    "60s": {
+      "count": 116,
+      "per_sec": 1.93
+    },
+    "300s": {
+      "count": 116,
+      "per_sec": 0.39
+    }
+  },
+  "top_paths": [
+    {
+      "path": "/api/v1/health",
+      "count": 12,
+      "peak_10s": 1.1
+    },
+    {
+      "path": "/api/v1/system/translations/chancellor/it-IT",
+      "count": 12,
+      "peak_10s": 1.2
+    },
+    {
+      "path": "/api/v1/system/translations/boilerplate/it-IT",
+      "count": 11,
+      "peak_10s": 1.1
+    },
+    {
+      "path": "/api/v1/system/translations/crm_drivex/it-IT",
+      "count": 10,
+      "peak_10s": 1
+    },
+    {
+      "path": "/api/v1/system/translations/galahad_drivex/it-IT",
+      "count": 9,
+      "peak_10s": 0.9
+    },
+    {
+      "path": "/api/v1/system/translations/avalon/it-IT",
+      "count": 8,
+      "peak_10s": 0.8
+    },
+    {
+      "path": "/api/v1/system/translations/crm/it-IT",
+      "count": 7,
+      "peak_10s": 0.7
+    },
+    {
+      "path": "/api/v1/system/translations/kay/it-IT",
+      "count": 6,
+      "peak_10s": 0.6
+    },
+    {
+      "path": "/api/v1/system/translations/galahad/it-IT",
+      "count": 5,
+      "peak_10s": 0.5
+    },
+    {
+      "path": "/api/v1/system/translations/herald/it-IT",
+      "count": 4,
+      "peak_10s": 0.4
+    },
+    {
+      "path": "/api/v1/modules",
+      "count": 3,
+      "peak_10s": 0.3
+    },
+    {
+      "path": "/api/v1/system/translations/bedivere/it-IT",
+      "count": 3,
+      "peak_10s": 0.3
+    },
+    {
+      "path": "/api/v1/system/translations/custom/it-IT",
+      "count": 2,
+      "peak_10s": 0.2
+    },
+    {
+      "path": "/api/v1/system/translations/app/it-IT",
+      "count": 2,
+      "peak_10s": 0.2
+    },
+    {
+      "path": "/api/v1/system/translations/system/it-IT",
+      "count": 2,
+      "peak_10s": 0.2
+    }
+  ],
+  "failures": [
+    {
+      "scenario": "s4_detail_edit_save",
+      "error": "Error: nessuna riga lista"
+    },
+    {
+      "scenario": "s5_bulk_export_all",
+      "error": "Error: bulk toggle non visibile"
+    }
+  ]
+}
