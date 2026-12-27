@@ -2290,3 +2290,16 @@ Stato: W1 iniziata — pull protocol module.
 - meccanica user-context nella pull: internalFetch firma e sigilla gli header sensibili (x-user-*) nel blob proof-of-possession — blaise li ri-serializza dal contesto ricevuto via NATS sealed envelope; il owner deserializza esattamente come traffico gateway. DA CENSIRE: come il subscriber NATS riceve/estrae il contesto utente serializzato oggi (verify-nats.ts + generate-document.ts).
 
 **Blocco contestuale onesto**: sessione esaurita prima di poter leggere la barrel export integralmente (29+ match templatePath/csv) — scrivere il renderer senza quella lettura sarebbe il pattern fallimento ripetuto. W2 implementazione parte a sessione fresca con: lettura integrale export/index.ts + generate-document.ts + verify-nats, POI export-renderer.ts in blaise, POI worker integration.
+
+### P8-W2 IMPLEMENTATA (2026-12-27) — export rendering dentro Blaise, boot reale verificato
+
+**Implementato** (us-v3 commit e4b29be, branch feature/p8-export-document-channel):
+- blaise/src/services/export-renderer.ts NUOVO: la meta Blaise della coreografia — pull diretto dal owner via internalFetch con user headers serializzati negli header sigillati, consumo lazy NDJSON nel contratto async-iterable del motore export, materializzazione template in temp in-container (mkdtemp+rm in finally), buffering solo dell artefatto finito.
+- generation-worker.ts: dispatch due motori una pipeline — payload kind:entity_export -> export renderer; altro -> typst. Delivery/log/notifica/custodia condivisi, parametrizzati bytes/mime/extension. Owner base_url risolto da service_registry mesh census.
+- service_registry_ref_entity.ts: proiezione allargata con base_url (tabella public esterna, read-only, nessuna patch).
+
+**Decisione di design ledgered**: il contesto utente serializzato (x-user-*) viaggia nel payload della generation request e PERSISTE in generation_requests.payload — necessario perche il rendering e asincrono e i microservizi non possono ri-risolvere utenti (gateway-resolved mode esiste apposta). Semantica point-in-time: il documento e la risposta alla richiesta COSI COM ERA FATTA — audit-onesto. Dentro il perimetro di fiducia dello schema blaise.
+
+**Verifica eseguita**: blaise-dev (container corsia, src lane montati live) hot-reload + boot pulito: migrazioni ok, registered al gateway, subscribed, zero errori import/sintassi (log 16:39:02).
+
+**Debito onesto**: (1) roundtrip funzionale end-to-end NON eseguito — serve crm che serve la sdk di corsia (oggi crm-dev monta l sdk security-lane): questione topologia dev-stack, mai re-label manuale; (2) typecheck TS completo ancora debito; (3) risoluzione template export per entita e custody boot-deposit sono W4.
