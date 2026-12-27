@@ -111,3 +111,39 @@ Da valutare nel design come decisione esplicita.
 3. Domanda di ownership posta all'utente per lavoro che era evidentemente della lane — il
    coordinamento scritto riguarda conflitti tra lane, non la domanda "di chi è" quando la
    risposta è ovvia. Gitflow è legge: feature → finish → integrate, niente inventioni.
+
+## FORENSI 2026-12-27 ~16:00 — meccanismo vero dei file mancanti (misurato, non ipotizzato)
+
+Domanda utente: perché mancano i file — branch indietro o cancellazione deliberata?
+Risposta misurata: NESSUNA DELLE DUE. Terzo meccanismo, strutturale.
+
+Evidenze (tutte read-only su primebrick-us-v3 macchina):
+1. `git worktree list`: tutte le lane sono LINKED worktrees dello stesso gitdir
+   (`_lanes/compliance|drivex|py|security/primebrick-us-v3`) — refs e branch-reflog CONDIVISI,
+   index/HEAD-reflog privati per worktree.
+2. Puntatori: HEAD == develop == origin/develop == ls-remote tip == 2455e0d. Branch NON indietro.
+3. `.git/logs/HEAD` del checkout macchina: zero operazioni dopo il merge cache-runtime di
+   ieri 19:32 (2429732). I merge P6 (c58c85e) e P7 (2455e0d) NON compaiono — non eseguiti qui.
+4. Branch-reflog condiviso: i merge P6/P7 compaiono alle 20:00 ieri e 12:00:25 oggi.
+5. Attribuzione: `.git/worktrees/*/logs/HEAD` — 7 hit per p6/p7 SOLO in
+   `_lanes/compliance/primebrick-us-v3`, zero altrove → i finish P6/P7 eseguiti legittimamente
+   nel worktree della compliance-lane, che ha mosso il ref condiviso develop.
+6. Index machine tree == tree di 2429732 ESATTO (8d0afdc…) — indice congelato all'ultima
+   operazione locale, zero byte di editing locale.
+7. `bedivere/fe/src/` non esiste proprio come directory → i file non sono mai stati
+   materializzati qui: mai esistiti, mai cancellati.
+8. Precheck riparazione: staged-additions = 0; staged-modified 13/13 byte-identiche alla
+   versione pre-merge (nessun contenuto unico); unstaged non-docs = 0 (solo docs rigenerati);
+   untracked bedivere/docs/user-guide/ non collide con HEAD (HEAD non traccia nulla lì).
+
+VERDETTO: le "cancellazioni staged" sono un artefatto ottico: l'indice è due merge indietro
+rispetto al puntatore condiviso che gli è avanzato sotto i piedi. Nessuno ha cancellato nulla,
+nessuno ha operato nel checkout macchina — il decadimento è STRUTTURALE (ogni finish in
+qualunque lane muove develop per tutti i worktree linkati). Conferma la necessità dell'
+auto-allineamento R-N2: il checkout macchina decade per costruzione, il sync al punto d'uso
+è la risposta corretta. La mia ricostruzione precedente ("integrate lasciato a metà nel
+checkout macchina") era SBAGLIATA nel meccanismo — corretta qui con ricevute.
+
+Riparazione proposta (in attesa di vai utente): `git reset --hard HEAD` nel checkout macchina.
+Non muove refs, non tocca altri worktree (impossibile per costruzione), scarta: entries fantasma
+(intenzionale), 92 modifiche docs rigenerabili a boot. Untracked non toccati e senza collisioni.
