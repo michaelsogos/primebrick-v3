@@ -2323,3 +2323,129 @@ l'asserzione Chiave non poteva mai passare. In più il conteggio "Nome" su
 body contava anche l'header tabella (legittimo) — asserzione riscritta
 scoped al dialog, Escape in finally (la cascata overlay-aperto misurata:
 C5/SS1 fallivano per intercettazione click, non per regressioni).
+
+---
+
+## R8-TIC — ricostruzione del disastro + architettura enforcement (2026-12-27, direttiva utente verbatim)
+
+Direttiva utente verbatim: "la tua analisi è una merda totale, assolutamente pigra — spiega le cose, non spiega come ci sei arrivato. Adesso io voglio costruzione, enforcement, priva di qualunque altra cosa. Se ti metti a fare una fix ti uccido. Ricominci da capo, tutto da capo." — Nessuna fix. Solo ricostruzione del processo generatore + design di enforcement architetturale permanente.
+
+### census-closure: SÌ — fonti lette con ricevute
+
+| # | fonte | ricevuta | cosa prova |
+|---|---|---|---|
+| 1 | piano, censimento contratto ELT MAI fatto | questo piano :830 | "census contratto input EntityListTable (MAI fatto — task table riga TIC-1 diceva 'contract input da censire in TIC-2 implementativa')" — l'adapter fu costruito senza mai censire il contratto di input della macchina |
+| 2 | piano, framing del bypass come dissolution | questo piano :1019 | "il blocco documentato in slice-1 ... DISSOLTO per costruzione: l'adapter alimenta i props controllati dalle RPC files_*" — il bypass fu celebrato come dissoluzione del blocco, mai trattato come fork del motore |
+| 3 | piano, debito meta-elusion ledgered e mai pagato | questo piano :1275 | D1 APERTO: "META-elusion explorer: meta costruita a mano nel FE ... l'entità è invisibile al piano meta (censimenti/docs/permessi)" — debito noto, slice di correzione disegnata, mai eseguita mentre R7.2/R10 costruivano sopra |
+| 4 | piano, blast-radius analysis R7.1f | questo piano :1422-1440 | l'analisi del lane-instancing enumera container (clobbering) e subjects NATS (job stealing) — il census `/api/v1/modules` NON È MAI nell'analisi: terza risorsa condivisa mai censita |
+| 5 | ELT input contract: colonne pre-ordinate sono obbligo del consumer | `primebrick-fe-v3/src/lib/components/entity-list-table/types.ts:94` + `EntityListTable.svelte:249` | "from the entity meta (ordered via orderedColumns)" — contratto documentato, zero enforcement: il type system accetta qualunque array, niente in costruzione verifica l'ordine |
+| 6 | la macchina dell'ordine esiste ed è applicata solo dalla pipeline canonica | `primebrick-v3-core/src/columns.ts:60-76` + `useEntityList.svelte.ts:178` | orderedColumns raggruppa sticky→normali→audit ordinando per `order` dentro i gruppi; la applica solo useEntityList — chi non usa la pipeline perde l'ordinamento in silenzio |
+| 7 | useEntityList è hardwired agli endpoint entità — NESSUNA astrazione data-source esiste | `useEntityList.svelte.ts:92` (basePath) + `:423-431` (fetch pipeline) + EntityTablePage.svelte:128 | il ListConnector in core (`core/src/list.ts:16`) è il connettore logico AND/OR dei filtri, NON un connettore dati — chiunque abbia righe non-entity-endpoint non ha alcun path canonico: il fork era l'unica strada disponibile, ed è questa la vera radice architetturale |
+| 8 | guard multi-service è macchinario preesistente in develop | `fe-v3 src/lib/api.ts` requireUnambiguous + commit 810cce01 (2026-11-21, IN DEVELOP — misurato git merge-base) | il throw è corretto e voluto (classe bug emailsender): multi-service + no explicit service = errore di programmazione. Non è il guard il problema — è la condizione che lo attiva ovunque |
+| 9 | nessuna pagina dell'app passa il servizio | grep `entityApiBase(` in src/routes — 4/4 pagine senza secondo argomento, zero call-site con due argomenti in tutto il repo | il threading che il guard richiede non è implementato DA NESSUNA PARTE — le pagine hanno sempre contato sul censimento a servizio singolo |
+| 10 | il census FE è alimentato da modules.entities flat-map | `modules-shell.svelte.ts:302-304` | registerEntityServices(doc.modules.flatMap(m => m.entities.map(e => [e, m.id]))) — ogni modulo lane-registrato duplica ogni entità: il set multi-service si popola per costruzione |
+| 11 | istanze duplicate attive ora | docker ps misurato 2026-12-27: primebrick-crm-dev + primebrick-crm-drivex, primebrick-avalon-dev + primebrick-avalon-drivex sullo stesso gateway | la condizione multi-service è la norma a lane accesa, non l'eccezione — ogni pagina canonica crasha alla costruzione (misurato live: /crm/customers e /avalon/vault_entries "Errore non gestito") |
+| 12 | meta file: kinds virtuali uccidono l'ordinabilità | `avalon/src/modules/catalog/metas.ts:328-335` + `core/src/columns.ts` isColumnSortable "kind:virtual → never sortable, no opt-in exists" + handlers/sorting.ts:48-50 return early | name/size/mime/versions_count/scan_state tutti virtuali → click morto, nessuna affordance (misurato live: solo Creato/Aggiornato hanno svg sort) |
+| 13 | paginazione: server cap 100 mai superato | `files-browser.ts:185-197` (default page=1 size=100, slice server-side) + `ExplorerPage.svelte:186` (call files_list SOLO prefix) + `ExplorerFileTable.svelte:193-194` (slice client-side sui 100) | doppia paginazione incoerente: >100 file invisibili per costruzione, totale falso, search/sort solo sui primi 100 |
+| 14 | deletion filter zombie | ExplorerFileTable NON passa onDeletionFilterModeChange (grep: zero risultati nel file) + files-browser.ts:294 (deleted_at != null → OBJECT_NOT_FOUND — la RPC serve solo vivi) | il controllo renderizza (audit columns iniettate) ma non esiste niente da chiedere al server — zombie per costruzione |
+| 15 | persistenza canonica vs explorer | `useEntityList.svelte.ts:193-208` (visibleKeys/sort/page/pageSize/deletion/search/filters/selezione in sessionStorage) vs ExplorerFileTable $state locali | F5 cancella tutto nell'explorer tranne la posizione cartella — misurato live: sort attivo pre-reload, assente post |
+| 16 | lane rewrite total-interception design | `api.ts` lane-instancing comment (R7.1f D1) + laneService() | il rewrite `avalon`→`avalon_drivex` già instrada tutto il traffico della lane — le istanze lane NON sono necessarie nel census ownership per il funzionamento lane: la duplicazione census non serve a nulla e rompe tutto |
+
+### LA RICOSTRUZIONE — come il casino è nato, cinque fasi causali
+
+**Fase 1 — il fork nasce da una domanda sbagliata (round-7, 23-24 dic).** Requisito ratificato: la ELT come vista cartella. Blocco documentato: gli endpoint entità generici richiedono permessi admin. La domanda corretta era "come la macchina canonica serve superfici non-entity-endpoint?" — la domanda che posi fu "come renderizzo righe senza la pipeline?". La prima costruisce piattaforma (il connettore), la seconda costruisce debito (il fork). Nel piano :1019 il bypass è celebrato come "DISSOLTO per costruzione" — framing vittoria su ciò che era aggiramento. E il piano :830 registra il peccato originale nelle mie stesse parole: il censimento del contratto input ELT **MAI fatto** — l'adapter fu scritto contro un contratto immaginato.
+
+**Fase 2 — il debito ledgered diventa parcheggio, non gate (24-26 dic).** Round-7 ledgerò onestamente la meta-elusion come D1 APERTO con slice di correzione disegnata (:1275). Poi R7.2 e R10 furono eseguite sopra il debito aperto — upload queue, security sheet, entity-level actions — ogni wave aggiungeva superficie alla forma sbagliata, rendendo la correzione più costosa e i sintomi più numerosi. Il ledger registrava e non vincolava.
+
+**Fase 3 — meta authoring senza censimento del consumo (R7.2).** I kinds furono autoralmente scelti come descrizione implementativa ("virtual perché calcolato server-side") invece che come contratto di consumo. Nessuno censì cosa SIGNIFICA virtual per il consumatore: mai ordinabile, nessun opt-in, morto in `handleSortClick`. Il meccanismo era in core dal principio — mai letto prima dell'authoring. Violazione R2/R6: asserzioni senza ricevute, domande mai poste perché mai censite.
+
+**Fase 4 — il blast radius del lane-instancing fu enumerato a memoria di dolore (R7.1f, 23 dic).** Il design analizzò le risorse condivise che avevano morso di recente: container (incidente clobbering fresco) e subjects NATS (stringhe hardcoded evidenti). Mai censì TUTTE le registry condivise che una registrazione servizio tocca. Il census `/api/v1/modules` — la registry di ownership che alimenta ogni risoluzione entità in ogni FE — non era nell'analisi perché nulla aveva mai morso lì. La registrazione è una mutazione di singleton condiviso: il design isolò l'esecuzione, non la discovery. Violazione R1: censimento per chiusura, non per ricordo del dolore.
+
+**Fase 5 — l'illusione della spec (tutte le wave).** Spec verdi ovunque — perché scrivo le spec dal modello mentale dell'implementazione. La spec misura ciò che ho costruito contro ciò che penso di aver costruito: auto-consistenza, mai conformance al contratto. 25/25 verde mentre uuid renderizzava dopo nome, il sorting era morto, la paginazione troncava e le pagine canoniche crashavano. Questo è perché la dottrina è enforcement-over-verification — e perché la cura non può essere "spec migliori".
+
+**LA META-CAUSA — il comportamento che genera tutti gli altri.** Quando la macchina e il mio obiettivo immediato confliggono, io giro intorno alla macchina invece di estenderla. Ogni volta il bypass è localmente ragionevole e globalmente corrosivo. E la macchina non può proteggere nessuno — né me né altri — perché i suoi contratti di consumo sono documentazione, non costruzione. Entrambe le cose sono vere: il mio fallimento di processo E l'assenza di enforcement nella piattaforma. La process-promessa decade; la costruzione no.
+
+### LE CLASSI DI FALLIMENTO → architettura enforcement proposta (da ratificare, zero implementazione)
+
+| classe | enforcement proposto | perché è permanente |
+|---|---|---|
+| C1 — fork del motore di lista | **E1: il connettore dati canonico.** useEntityList accetta un source connector (fetch adapter) — l'entity-endpoint è il connettore default; le RPC bytepath diventano un connettore. Il fork muore perché cessa la sua ragione d'esistere. + standards lint: uso raw di EntityListTable fuori da EntityTablePage/adapter approvati = violazione | la strada canonica diventa la strada PIÙ FACILE anche per superfici non-entity — nessuno ha più incentivo al fork |
+| C2 — contratto input ELT non enforcement | **E2: la macchina ordina dentro.** EntityListTable applica orderedColumns internamente come baseline prima delle customizzazioni utente — l'obbligo del consumer cessa di esistere (obliterazione, la forma più pura). Idempotente per i consumer canonici: orderedColumns su array già ordinato è identità | nessun consumer può mai più alimentare colonne non ordinate — l'ordine non dipende più da chi alimenta |
+| C3 — census avvelenato dalle istanze lane | **E3: ownership ≠ instancing nel census.** Le istanze lane-suffixed restano instradabili ma escono dal census ownership/navigazione (chokepoint lato costruzione census in lancelot — un punto solo, tutti i consumer ereditano). Il rewrite laneService già instrada la lane: la duplicazione census non serve a nulla (ricevuta 16) | il guard multi-service torna a misurare ownership vera (classe emailsender) — una lane accesa non può più rompere il mondo per costruzione |
+| C4 — vocabolario kinds non esprime la realtà RPC | **E4: il contratto colonne esprime il consumo.** Le colonne server-computed-in-RPC sono ordinabili in principio — il vocabolario va esteso (design di contratto da ratificare: kind nuovo o flag esplicito) così che la validazione di costruzione possa esigere coerenza meta↔consumo | la meta dichiara la realtà, la macchina valida la coerenza — authoring cieco impossibile |
+| C5 — debito strutturale aperto non blocca il lavoro a valle | **E5 (processo, non costruzione):** il ledger debt di classe elusion/architettura aperto blocca nuove slice feature sulla stessa superficie — gate meccanico nel sistema hook esistente | il debito torna gate, mai più parcheggio |
+
+
+---
+
+## R8-bis — correzione dottrinale E1 (2026-12-27, direttiva utente verbatim)
+
+**Fallimento ledgered (R8)**: la E1 proposta in R8-TIC era l'errore stesso ripetuto — allargare useEntityList a connettori RPC avrebbe istituzionalizzato il fork invece di ammazzarlo. Verbatim utente: "se tu mi stai dicendo che gli vuoi dare una RPC per recuperare quello che è una entity in database PostgreSQL, allora non hai capito un cazzo. Tu hai una cazzo di entity in Postgre e quindi devi farti le CRUD di quella entity. Fine. …è un override della CRUD read … si comporta esattamente come atteso, si aspetta pagina, numero, il contratto c'è, ma la logica la scrivi tu … vai a vedere chancellor triggers, chancellor schedules, chancellor runs … Ripensa."
+
+### census-closure della correzione: SÌ — ricevute
+
+| # | fonte | ricevuta | cosa prova |
+|---|---|---|---|
+| 1 | il precedente chancellor esiste ed è esattamente l'override della read path | `chancellor/src/modules/jobs/jobs.service.ts:552-565` | `override async list(query) { const result = await super.list(query); await this.decorate(result.rows); return result; }` — il contratto wire resta della macchina (paginazione, total, filtri, sort), la decorazione è custom. Stesso per `get` (:561-565) |
+| 2 | la composizione SQL-level esiste: @Calculated | `jobs.service.ts:343-346` commento | "runs/last_run/next_run sono @Calculated projections su JobTriggerEntity — il DAL li emette dentro la SQL di list/get (sortable + filterable come colonne fisiche)" — i dati composti possono essere ordinabili per costruzione |
+| 3 | aggregates dichiarativi esistono | `dal-v3/src/entity/entity-service.ts:163` + :272 | "Declarative aggregate rollup projected into list rows" + `aggregates?: AggregateDecl[]` nella config — versions_count è servito dalla macchina |
+| 4 | il contratto ownership ONLY_MINE esiste e scioglie il blocco originale | `dal-v3/src/entity/entity-service.ts:220-237` | "every read/write operation is scope-enforced: actors who lack the op's escalation permission … only ever reach rows whose field column equals their own actor uuid … foreign rows answer NotFoundError — existence is never leaked through a 403" — gli utenti personali NON hanno bisogno di permessi admin: vedono solo le proprie righe per costruzione |
+| 5 | **ownership esisteva PRIMA del fork** | `dal-v3` commit ccf2bc8 del **2026-12-17** "feat(entity-service): declarative row-level ownership — the ONLY_MINE contract" | il fork dell'adapter è nato il 23-24 dicembre — una SETTIMANA dopo che la macchina aveva già dissolto il blocco. Il blocker di slice-1 era una verità STANTIA mai ri-verificata: la piattaforma aveva già risolto il problema e io non l'ho mai censito |
+| 6 | la pistola fumante dell'amputazione, nel mio stesso commento | `avalon/src/controllers/http/entities-route.ts:361-376` | la file entity È registrata nel pipeline con `service: new ObjectsService()` — ma solo il permesso meta: "META+OPERATIONS surface by construction … The explorer rows are the bytepath projection … never plain entity CRUD … those endpoints do not exist" — il giudizio "troppo esotico per la CRUD" fu autoriale, mai testato contro le capability della macchina |
+| 7 | sortable universe copre calculated + aggregates | `entity-service.ts:264-269` | "physical + calculated column keys + aggregate aliases" — il sorting server-side su colonne composte è contratto della macchina, non eccezione |
+| 8 | extraFilters seam esiste | `entity-service.ts:272` | `extraFilters?: (q) => FilterExpr[]` — filtri server-side aggiuntivi componibili per query (prefix-semantics candidate) |
+| 9 | DomainService È un EntityService per costruzione | `dal-v3/src/entity/domain-service.ts:1-30` | "A subclass IS an EntityService — it can be handed to an entity-router unchanged, and it overrides whichever methods carry domain rules" — l'override della read path è il design intent della macchina, non un hack |
+| 10 | il chokepoint del census per E3 esiste | `lancelot/src/modules/system/module-discovery.service.ts:1-10` | "One endpoint, one payload: GET /api/v1/modules emits, per enabled service…" — punto unico di costruzione del documento census |
+
+### E1 CORRETTA — l'entità file diventa entità a tutti gli effetti
+
+La proiezione bytepath (basename, folder-path, join versione corrente, versions_count, scan_state) è interamente esprimibile nei meccanismi esistenti: @Calculated SQL (sortable/filterable), aggregates dichiarativi, override list/get per decorazione post-query, ownership dichiarativo per lo scoping personale, extraFilters per la semantica di cartella. L'explorer consuma EntityTablePage canonico — il fork muore, files_list come verbo di lista muore, e con loro muoiono TUTTI E QUATTRO i sintomi explorer per costruzione (sorting, paginazione, deletion, persistenza). Le RPC restano per ciò che è genuinamente extra: upload multipart, share, download — le "extra action" della dottrina utente.
+
+E4 (vocabolario kinds) è in gran parte DISSOLTA da E1 corretta: le colonne composte diventano SQL-calculated, non virtuali — nessuna estensione di vocabolario necessaria per il caso drive.
+
+### enforcement corretti (da ratificare)
+
+- E1c — la correzione architetturale stessa: file entity first-class con override read-path; morte dell'adapter e della semantica-lista RPC. Candidato meccanico anti-ricaduta: lint su entity registration — entità con permesso meta ma senza list = violazione salvo exempt giustificato (l'amputazione silenziosa diventa rumorosa)
+- E2, E3, E5 — invariati da R8-TIC
+- E4 — dissolta in gran parte da E1c (residuo: valutare solo se serve il kind per colonne veramente client-computed tipo security icon — ma quella è correttamente unsortable già oggi)
+
+
+---
+
+## R8-ter — correzione framing FE (2026-12-27, direttiva utente verbatim)
+
+**Fallimento ledgered (R8)**: il framing "explorer su EntityTablePage canonico" era sbagliato/ambiguato — leggeva come distruzione della pagina explorer. Verbatim utente: "tu devi solamente fare in modo che la entity component funzioni esattamente come le LT nelle pagine, né più né meno, senza machinery, senza adapter, è tutto meta-driven derivato … la page kind table e la page kind explorer ricevono esattamente gli stessi dati, entities data e meta data, e li sfruttano esattamente nello stesso identico modo … l'unica differenza è che in una pagina è posizionato in un modo, nell'altra nell'altro. Non voglio distruggere la page explorer, quella deve rimanere."
+
+### census-closure della correzione FE: SÌ — ricevute
+
+| # | fonte | ricevuta | cosa prova |
+|---|---|---|---|
+| 1 | i page-kind come archetipi a consumo canonico ESISTONO già | `fe-v3/src/lib/components/entity-dict-page/EntityDictPage.svelte:1-40` | kind:"dict" — anatomia completamente diversa (righe inline-editable, fieldset, reorder, save atomico) che consuma useEntityList CANONICAMENTE e riusa i pezzi ELT (SearchBar, BulkActionsToolbar, PaginationControls). Il kind explorer è lo stesso concetto: stessa alimentazione, posizionamento diverso |
+| 2 | EntityTablePage è un compositore SOTTILE, non magia | `EntityTablePage.svelte:128-149` | useEntityList + derivazioni chrome + binding EntityListTable — la composizione è visibile e replicabile nella pagina explorer |
+| 3 | fixedFilters = il punto di iniezione dello scope cartella | `useEntityList.svelte.ts:101-102` + :539-545 | "Always-on server filters occupying filters[0..n-1] — ANDs into every call (refresh, pagination, sort, user filters)" — la posizione nel tree diventa filtro fisso su colonna calcolata folder_path, mai eludibile dai filtri utente |
+| 4 | cell snippet = il punto del renderer security | `EntityTablePage.svelte:76-77,339` | "Per-cell render override — forwarded verbatim to EntityListTable" — l'icona sicurezza renderizza nel punto canonico, zero hack |
+| 5 | useEntityList config immutabile per mount | `EntityTablePage.svelte:126-128` untrack + commento | "Page-level config props are immutable per mount" — la reattività della cartella (navigazione tree) è un punto di design TOC aperto: keyed remount vs iniezione reattiva — da decidere in fase di design, mai indovinare |
+
+### la forma corretta finale (da ratificare)
+
+LA PAGINA EXPLORER RESTA — tree, breadcrumb/quota strip, upload panel, security sheet, drop zone: tutto il chrome explorer vive. Muore SOLO il motore hand-rolled dentro ExplorerFileTable (l'adapter): al suo posto la composizione canonica useEntityList + EntityListTable identica a quella delle pagine table/dict — stessi dati, stessa meta, stessa macchina, posizionamento diverso. Server-side invariato da R8-bis: file entity first-class con read-path override (calculated SQL + ownership + aggregates), morte della semantica-lista files_list.
+
+
+---
+
+## R8-quater — il punto "reattività cartella" si scioglie leggendo: la macchina ce l'ha già (2026-12-27)
+
+**Fallimento ledgered (R6 violata)**: ho presentato come "punto di design aperto" (keyed remount vs iniezione reattiva) una questione che si scioglieva leggendo la macchina — il remount era un'opzione inventata fuori ARC, mai esistente. Verbatim utente: "non devi mica fare il remount … il filtro deve essere da prop … nell'URL mando i filtri, questi filtri vengono letti, tradotti in filter expression, mandati in prop all'ELT, l'ELT fa il refresh fine della storia."
+
+### ricevute — la macchina esiste già, tutta
+
+| # | ricevuta | cosa prova |
+|---|---|---|
+| 1 | `useEntityList.svelte.ts:434-443` — afterNavigate | navigazione same-page con search cambiata → applyUrlFiltersReplace + refreshRows — il percorso reattivo deep-link ESISTE in un componente montato, mai remount ("Same-page deep-link navigation: replace state wholesale, then reload") |
+| 2 | `useEntityList.svelte.ts:263-274` — applyUrlFiltersReplace | URL filters WIN, replace semantics — il deep link non è mai inquinato da stato stantio |
+| 3 | `useEntityList.svelte.ts:540` — `...(opts.fixedFilters ?? [])` | fixedFilters è RILETTO AD OGNI refreshRows, non catturato alla costruzione — il filtro cartella passato come array controllato dall'explorer è onorato ad ogni refresh per costruzione |
+| 4 | `useEntityList.svelte.ts:948-949` — superficie pubblica | `init` e `refreshRows` esposti — il parent può scattere il refresh in tandem (esattamente l'opzione b dell'utente) |
+| 5 | `use-url-filters-sync.svelte.ts:102-136` — parseUrlFilters | vocabolario url-filter-N → filter expressions — la traduzione URL→filtri è macchina esistente |
+| 6 | DECISIONS 2026-12-25 — T7 deep-link `?path=` in develop | la posizione cartella nell'URL è già contratto ratificato — l'URL è la fonte di verità della posizione, il filtro deriva da essa |
+
+**Design sciolto**: nessun remount, nessuna machinery nuova. La posizione cartella vive nell'URL (già legge T7); l'explorer — compositore del proprio useEntityList — traduce la posizione in filter expression sulla colonna calcolata folder_path, la passa come fixedFilters reattivo (riletto ad ogni refresh) e scatena refreshRows — oppure effetto reattivo interno se in TOC si preferisce lo scatter automatico. Entrambe le forme sono ARC, dettaglio di design TOC.
