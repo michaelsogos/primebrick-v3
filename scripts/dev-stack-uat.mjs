@@ -24,7 +24,7 @@
  * wherever the invoker sits).
  */
 
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -273,7 +273,7 @@ function ensureLibraryChain(root, log) {
   }
 }
 
-function buildBrick(root, brick, key, log) {
+async function buildBrick(root, brick, key, log) {
   const tag = imageTag(brick, key);
   if (!brickNeedsBuild(brick, key)) {
     log(`  ${brick.padEnd(12)} immagine ${tag} gia' presente — ricostruzione saltata`);
@@ -283,41 +283,49 @@ function buildBrick(root, brick, key, log) {
   // Il deploy scrive centinaia di pacchetti con rename tmp→finale per ciascuno:
   // attraverso virtiofs quella danza perde contro il locking Windows (EACCES
   // misurato su exceljs, cs-lane Parte tmpfs come precedente ratificato).
-  // L'artefatto nasce in tmpfs — filesystem nativo del container, zero gare —
-  // e torna sull'host come copia sequenziale di file completi, mai rename.
+  // L'artefatto nasce in tmpfs — filesystem nativo del container, zero gare.
   const vroot = virtiofsRoot(root);
   const hostOut = join(root, 'temp', 'deploy-out', brick);
   spawnSync('node', ['-e', `require('node:fs').rmSync(${JSON.stringify(hostOut)}, { recursive: true, force: true })`], { windowsHide: true });
+  spawnSync('node', ['-e', `require('node:fs').rmSync(${JSON.stringify(join(root, 'temp', 'deploy-out', brick + '.tar'))}, { force: true })`], { windowsHide: true });
   // Il contesto docker NON puo' essere camminato dal client Windows: l'albero
   // pnpm e' symlink-denso e fsutil su NTFS lo rifiuta ("invalid file request"
   // misurato su @types/node 2026-12-27 — i symlink sono sani, e' la lettura
   // Windows il problema). La forma CI-fidele: il tar del contesto nasce nel
-  // container Linux (semantica symlink nativa, identica al runner CI) e il
-  // build host lo legge da stdin — buildkit riceve voci tar pulite.
-  const tarName = `${brick}.tar`;
-  const dep = spawnSync('docker', [
+  // container Linux (semantica symlink nativa, identica al runner CI) e fluisce
+  // in STREAMING sulla stdout del container direttamente nello stdin di
+  // docker build — il byte-stream attraversa l'API docker, mai virtiofs.
+  // Misura del perche': un tar di 948MB scritto su file attraverso il bind
+  // mount virtiofs e' emerso corrotto ("invalid tar header", nimue 2026-12-28)
+  // mentre i tar piccoli passavano — la scrittura grossa via virtiofs non e'
+  // affidabile, lo streaming si. Igiene stdout: TUTTO il rumore del deploy
+  // va su stderr (1>&2) perche' un solo byte estraneo sulla stdout corrompe
+  // il flusso tar; tar stesso scrive solo il contenuto, errori su stderr.
+  const dep = spawn('docker', [
     'run', '--rm',
     '--network', 'primebrick-infra-net',
     '-v', `${root}:${vroot}:rw`,
     '--tmpfs', `${vroot}/temp/deploy-out:rw,exec,size=2g`,
-    '-v', `${join(root, 'temp', 'deploy-out')}:/mnt/deploy-out-host:rw`,
     '-w', `${vroot}/primebrick-us-v3`,
     '-e', `npm_config_store_dir=${vroot}/.pnpm-store`,
     '-e', 'DATABASE_URL=postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
     'primebrick-buildbox:dev',
-    'sh', '-c', `node scripts/deploy-service.mjs ${brick} && cp ${brick}/Dockerfile ${vroot}/temp/deploy-out/${brick}/Dockerfile && mkdir -p /mnt/deploy-out-host && tar -C ${vroot}/temp/deploy-out/${brick} -cf /mnt/deploy-out-host/${tarName} .`,
-  ], { stdio: 'inherit', windowsHide: true });
-  if (dep.status !== 0) throw new Error(`${brick}: deploy-service.mjs fallito (rc ${dep.status}) — output sopra`);
-  const tarPath = join(root, 'temp', 'deploy-out', tarName);
-  if (!existsSync(tarPath)) {
-    throw new Error(`${brick}: contesto atteso in ${tarPath} non trovato dopo deploy-service`);
-  }
+    'sh', '-c', `node scripts/deploy-service.mjs ${brick} 1>&2 && cp ${brick}/Dockerfile ${vroot}/temp/deploy-out/${brick}/Dockerfile && tar -C ${vroot}/temp/deploy-out/${brick} -cf - .`,
+  ], { stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true });
   log(`  ${brick.padEnd(12)} docker build ${tag}…`);
-  const b = spawnSync('docker', ['build', '--target', 'runtime', '-t', tag, '-'], {
-    input: readFileSync(tarPath), stdio: ['pipe', 'inherit', 'inherit'], windowsHide: true,
+  const b = spawn('docker', ['build', '--target', 'runtime', '-t', tag, '-'], {
+    stdio: ['pipe', 'inherit', 'inherit'], windowsHide: true,
   });
-  if (b.status !== 0) throw new Error(`${brick}: docker build fallito (rc ${b.status})`);
-  spawnSync('node', ['-e', `require('node:fs').rmSync(${JSON.stringify(tarPath)}, { force: true })`], { windowsHide: true });
+  dep.stdout.pipe(b.stdin);
+  // Se il build muore prima del tempo lo stdin si chiude e il produttore
+  // resterebbe bloccato in scrittura: lo uccidiamo noi — l'errore e' gia' contato.
+  b.on('close', () => { if (dep.exitCode === null) dep.kill(); });
+  const [depRc, buildRc] = await Promise.all([
+    new Promise((res) => dep.on('close', res)),
+    new Promise((res) => b.on('close', res)),
+  ]);
+  if (depRc !== 0) throw new Error(`${brick}: deploy-service.mjs fallito (rc ${depRc}) — output sopra`);
+  if (buildRc !== 0) throw new Error(`${brick}: docker build fallito (rc ${buildRc})`);
   return { brick, tag, built: true };
 }
 
@@ -437,15 +445,29 @@ export async function cmdUatStart(brickNames) {
       ensureLibraryChain(root, log);
     }
     const tags = new Map();
+    const failures = [];
+    // Un brick che fallisce non deve bloccare la flotta: la frattura va riparata,
+    // ma gli altri brick nel frattempo nascono — la spec misura chi manca e il
+    // rilancio successivo riprova solo quelli (la cache salta i gia' costruiti).
     for (const name of targets) {
-      const r = buildBrick(root, name, key, log);
-      tags.set(name, r.tag);
+      try {
+        const r = await buildBrick(root, name, key, log);
+        tags.set(name, r.tag);
+      } catch (err) {
+        failures.push(name);
+        console.error(`  ✕ ${name}: ${String(err.message || err).split('\n')[0]} — continuo con gli altri brick`);
+      }
     }
 
     console.log('== fase 4/4: riconciliazione container UAT ==');
     for (const name of targets) {
+      if (!tags.has(name)) continue;
       const brick = BRICKS.find((b) => b.name === name);
       reconcileBrick(brick, tags.get(name), log);
+    }
+    if (failures.length) {
+      console.error(`\n${failures.length} brick falliti in questa corsa: ${failures.join(', ')} — la frattura va riparata, poi rilancia`);
+      process.exitCode = 1;
     }
   } finally {
     restoreBuildNoise(root, log);
