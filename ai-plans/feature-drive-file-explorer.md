@@ -2181,3 +2181,31 @@ portano annotazione SUPERSEDED inline — questa sezione e' l'unica fonte vincol
   NON ratificato, resta in attesa decisione)
 - tree-node drop mirato per-cartella (content-pane drop e' la ratifica; drop su nodo tree =
   possibile evoluzione, mai promessa)
+
+## R7.2 — Ledger implementazione (sessione 2026-12-27)
+
+- **Server committato** (us-v3, 62→63 patch firmate): multipart-only browser byte
+  leg (upload_init/upload_part/upload_complete/upload_abort), declared_mime
+  threading + sniff-first resolution, cap D4 admin-per-disco (init-time 413 +
+  ingest funnel), files_object_security read-model, fileMeta completa
+  (name basename, hidden scan_state/visibility, security icon virtual, versions_count),
+  files_list payload esteso. Spec MP1-MP6 verdi (MP5 era falso positivo della
+  fixture: uuid mancante + asserzione naive su 'internal' — riparata sul 4xx+codice).
+- **Trappola immutabilità patch misurata e risolta**: la v1 della patch multipart
+  era stata applicata dal heartbeat watch prima dell'edit visibility — il
+  guardiano sha256 ha rifiutato il boot (corretto). Rimedio dottrinale: file
+  ripristinato byte-esatto (hash verificato), delta su patch nuova. Lezione:
+  in lane watch una patch firmata è shipped dal primo heartbeat — mai editare
+  dopo la firma, neppure "prima del restart".
+- **FE implementato** (fe-v3): ExplorerBreadcrumb (strip + quota compatta, bigint
+  boundary convertito al parse — misurato il pageerror Math.min(bigint)),
+  useUploadQueue (part_upload_url server-authored verbatim, XHR per progress
+  events, concurrency limiter 4, abort best-effort), ExplorerUploadPanel
+  (launcher byte-weighted in fondo al tree), ExplorerSecuritySheet registrato
+  nel sheet-manager (3 edit canonici), shadow rows + icone shield per scan_state,
+  mime humanized, drop zone con velo, sessionStorage con precedenza deep-link,
+  tree auto-expansion. svelte-check 0 errori.
+- **Bug contratto misurato in corsa**: il server legge query param 'part', il
+  client mandava 'part_number' — allineato; il client ora usa il template URL
+  server-authored (lane-agnostic per costruzione).
+
