@@ -401,3 +401,35 @@ Spec RED per la slice centrale (S+F), definitiva, end-user — GREEN quando TUTT
 - Il contratto deep-link T7 — si conserva, non si reimplementa.
 - La meta law R7.3 (name pinned identità) — già corretta, resta.
 - La sessione spec drive-ux-r72 (25/25 verde) — va aggiornata dove misurava il comportamento del fork, mai cancellata: le asserzioni UX vere restano, quelle che misuravano il meccanismo hand-rolled vengono riscritte contro la macchina canonica.
+
+
+---
+
+# §8 — EMENDAMENTI 2026-12-27 (risposte utente D-A/D-B/D-C + censimenti di verifica)
+
+## D-B CORRETTO — il sistema di stati riga ESISTE, il mio censimento era sbagliato (fallimento ledgered, R1/R4 violate)
+
+Censimento corretto con ricevute — la macchina degli stati riga:
+- `isRowDeleted` è già una funzione per-riga iniettata nella catena: EntityListTable.svelte:387 la definisce (utility su deleted_at), :870 la passa; TableBody.svelte:192 la valuta per riga; TableRow.svelte:40-42 riceve rowSelected/rowDeleted/rowFocused come booleani di stato.
+- Gli stati diventano attributi e famiglie di classi: `data-state="selected"` (TableRow.svelte:111), `data-focused-row-index` (:110), e per le righe eliminate le famiglie rose/destructive di `utils/cell-styling.ts`: entityListDestructiveChromeCellClass (:69), entityListDestructiveBandStickyInteractionClass, entityListDestructiveScrollInteractionClass — ognuna con rampa completa base/hover/selected/selected+hover in light+dark, per zona (chrome/sticky/scroll). Le famiglie normali: entityListGray* e entityListDefaultScrollInteractionClass.
+- Quindi la presentazione di stato è SEMPRE background-channel (deleted/selected/hover) — esattamente come ha detto l'utente.
+
+**La forma corretta dell'estensione (direttiva utente verbatim)**: lo stato muted/disabled è ORTOGONALE — non gioca sullo sfondo (canale degli stati esistenti) ma sul testo/font: corsivo, grigiatura, colore testo attenuato. Si compone con tutti gli altri stati senza interferire. Forma candidata da pinnare in slice: predicato per-riga iniettato (parallello a isRowDeleted — es. prop `isRowMuted` o meta-dichiarato) + applicazione text-level nelle celle (o classe sul tr che ereditano le td). Il trattamento shadow dell'explorer diventa: scan_state != 'clean' → muted. La grafica esatta si studia insieme all'utente (sua offerta verbatim).
+
+## D-C — machinery bulk custom VERIFICATO esistente (ricevute)
+
+- `meta.table.bulk_custom_actions` — dichiarazione in meta (core entity-meta.ts:1230);
+- dispatch endpoint via `meta.actions` entity_op-declared (types.ts:140-142);
+- `bulkCustomActionHandlers` — handler consumer-first consultati PRIMA del dispatch endpoint (types.ts:155-159 — testuale: "consumers whose operations are not entity CRUD declare the action in meta and own the gesture");
+- specchio entity-level: `entityLevelCustomActionHandlers` (types.ts:163-167).
+
+**Leaning utente ratificato-da-confirmare**: le azioni cartella (rinomina/cancella ricorsive) NON sono bulk action da ELT — agiscono su cartelle, non su file selezionati → stanno nel TREE come azioni di contesto sul nodo cartella → endpoint RPC dedicati. La semantica interna resta "bulk update/delete precostituito" (riscrittura prefissi position-exact — attenzione al boundary esatto della cartella, verbatim utente: mai matchare una cartella omonima a livello diverso) ma il canale è RPC perché il gesto non nasce dalla selezione ELT.
+
+## D-A — tree: analisi di fattibilità entity-list (richiesta utente "verifichiamolo bene")
+
+Vincoli meccanici censiti:
+1. Le cartelle NON sono righe oggi — solo le cartelle vuote hanno marker (`<prefix>/.folder`, files-browser.ts:249-265); quelle piene esistono solo come segmenti di prefisso nelle key dei file (P2.3 ratificato: "Folder model = virtual prefixes in the object key").
+2. La list entità elenca RIGHE — senza materializzazione non esiste nulla da filtrare "solo cartelle".
+3. Il tree è lazy per livello (files_tree(prefix) → un livello + has_subfolders) — la paginazione non è il collo che sembra: un livello raramente supera poche centinaia di cartelle; page_size cap della macchina va verificato in slice (PAGE_SIZE_MAX in useEntityList).
+
+Conseguenza: il tree può viaggiare sulla list entità SOLO se le cartelle diventano righe materializzate sempre (write-path: upload/mkdir assicura la catena di marker degli antenati; backfill una tantum dei prefissi esistenti). Verdetto tecnico: fattibile — colonne calcolate coprono parent_path/is_folder/folder_name/has_subfolders; il filtro livello è equality su calcolata, identico in forma al filtro file. MA emenda la semantica P2.3 (cartella persiste anche svuotata — cambio di modello mentale, serve ratifica esplicita utente) e aggiunge complessità write-path. Alternativa legittima per verbatim utente: il tree come "list di dominio logico/business" → RPC — in quel caso la sua implementazione va comunque riscritta SQL (il load-all-in-memory resta un crimine a prescindere). DECISIONE APERTA all'utente con analisi completa in chat.
