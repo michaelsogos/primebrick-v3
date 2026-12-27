@@ -458,3 +458,27 @@ Ricevute:
 4. Come funzionano i file oggi: stato base owner-ALL/tutto-il-resto-NULL (assenza, mai deny); condivisione = grant espliciti additivi; ereditarietà = unione grants oggetto + grants prefix antenati. I file oggi nella stragrande maggioranza non hanno NESSUNA riga grant — sono semplicemente solo-del-proprietario.
 
 **Conseguenza sulla decisione materializzazione**: l'ACL è NEUTRO rispetto alla scelta — non richiede righe folder (mai richieste) e continuerebbe a funzionare invariato anche se le cartelle diventassero righe (il prefix resta una stringa). La decisione materializzazione resta aperta sui propri meriti (tree dentro la macchina entity vs tree RPC) — non è né obbligata né vietata dall'ACL. Nota a margine: se le cartelle diventassero righe, in futuro si potrebbe valutare di agganciare i grant alla riga — ma è redesign di una ratifica, fuori scope.
+
+
+---
+
+# §10 — ANOMALIA R9 + correzione dottrina TIC (2026-12-27, pushback utente)
+
+## Correzione dottrinale BINDING — TIC chiude TUTTO, TOC non sceglie mai
+
+Verbatim utente: "la dottrina dice: tutto in fase tic, toc non fa scelte, toc è ignorante, toc è esecutore, toc è un manovale. La tic serve ad analizzare tutto fino al dettaglio dell'unghia". La frase "i dettagli aperti li pinna il TOC" è VIETATA — ogni dettaglio di design (vocabolari, punti di filtro, punti di inserimento, dialetti SQL) si chiude in TIC, qui, con l'utente o con censimento completo. Questo documento viene ristrutturato di conseguenza: le voci "pin in apertura slice" sono debito TIC da chiudere, non rinvii legittimi.
+
+## ANOMALIA D-A — la "rettifica folder rows" NON ESISTE in nessun artefatto censito (perimetro dichiarato per R4)
+
+L'utente ricorda una rettifica recente: righe folder tipate in PostgreSQL nella stessa tabella dei file, necessarie per portare le ACL di cartella, con ereditarietà automatica ai file dello stesso path. Censimento eseguito:
+
+- feature-drive-file-explorer.md copia lane (2451 linee, tutte le sezioni) E versione origin/develop (1114 linee) — nessuna rettifica folder-rows: la sola dottrina ACL è quella 2026-12-20 per-prefix (:505)
+- arch-object-storage.md su TUTTI i branch remoti del workspace (develop, compliance, cs, drivex, iam, py, rs, security…) — stessa dottrina, nessuna rettifica
+- feature-drive-and-vault-user-spaces.md — F5 ratificato: "cartelle SIMULATE = prefissi nella key, nessuna entità folder" (:141)
+- codice avalon lane + develop: object_entity senza colonna type; object_grant_entity XOR object_uuid/(namespace_uuid,prefix); object-acl.ts risoluzione per-prefix a access-time ("resolved AT ACCESS TIME against the live key (never copied)"); 20 entità censite, nessuna folder
+
+**Cosa ESISTE che corrisponde parzialmente alla descrizione utente**: i marker `.folder` — righe nella tabella objects (PostgreSQL, stessa tabella dei file) che salvano il path della cartella senza file reale, dichiarate folder via `metadata.folder_marker=true` (files-browser.ts:249-265, shape verificata 50/50 righe in dev, leak fix ledgered drive-plan :923). MA: esistono SOLO per cartelle vuote create via mkdir, e NON portano ACL — i grant si agganciano alla stringa (namespace, prefix), mai alla riga marker.
+
+**Fatto che resta (R9)**: l'ereditarietà ACL che l'utente descrive — i file ereditano i diritti della cartella padre — è GIÀ il comportamento implementato, ma per matematica di stringhe sui prefix (object-acl.ts ancestorPrefixes: 'a/b/c.pdf' → ['', 'a/', 'a/b/']), non per righe. Il comportamento funzionale è identico a quello che ricorda; la meccanica no.
+
+**Ipotesi onesta**: o la rettifica fu discussa verbalmente in una sessione e mai ledgerata (violazione di quella sessione), o la memoria fonde il meccanismo marker + il design ACL. In entrambi i casi la decisione D-A sul tavolo è INVARIATA ma rafforzata in un senso: il design che l'utente ricorda è sostanzialmente identico all'opzione materializzazione proposta per il tree-in-machine — se la ratifica, quella memoria diventa verità.
