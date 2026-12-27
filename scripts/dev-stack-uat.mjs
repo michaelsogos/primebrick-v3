@@ -174,9 +174,34 @@ function imageTag(brick, key) {
   return `primebrick-${brick}:uat-${key}`;
 }
 
+const LIB_CHAIN = ['primebrick-decimal', 'primebrick-v3-core', 'primebrick-dal-v3', 'primebrick-v3-sdk'];
+
+function brickNeedsBuild(brick, key) {
+  return docker(['image', 'inspect', imageTag(brick, key)], { allowFail: true }) === null;
+}
+
+function ensureLibraryChain(root, log) {
+  const vroot = virtiofsRoot(root);
+  for (const repo of LIB_CHAIN) {
+    log(`  chain ${repo.padEnd(22)} build libreria…`);
+    const r = spawnSync('docker', [
+      'run', '--rm',
+      '--network', 'primebrick-infra-net',
+      '-v', `${root}:${vroot}:rw`,
+      '-w', `${vroot}/${repo}`,
+      '-e', `npm_config_store_dir=${vroot}/.pnpm-store`,
+      'primebrick-buildbox:dev',
+      'pnpm', 'run', 'build',
+    ], { stdio: 'inherit', windowsHide: true });
+    if (r.status !== 0) {
+      throw new Error(`chain ${repo}: build libreria fallito (rc ${r.status}) — develop non compila i suoi mattoni base, la UAT non puo' partire. E' esattamente il problema che questa pipeline esiste per impedire: develop va riparato prima.`);
+    }
+  }
+}
+
 function buildBrick(root, brick, key, log) {
   const tag = imageTag(brick, key);
-  if (docker(['image', 'inspect', tag], { allowFail: true }) !== null) {
+  if (!brickNeedsBuild(brick, key)) {
     log(`  ${brick.padEnd(12)} immagine ${tag} gia' presente — ricostruzione saltata`);
     return { brick, tag, built: false };
   }
@@ -285,18 +310,46 @@ export async function cmdUatStart(brickNames) {
 
   const key = constellationKey(root);
   console.log(`== fase 3/4: build immagini production-shape (chiave costellazione ${key}) ==`);
-  const tags = new Map();
-  for (const name of targets) {
-    const r = buildBrick(root, name, key, log);
-    tags.set(name, r.tag);
-  }
+  try {
+    const missing = targets.filter((name) => brickNeedsBuild(name, key));
+    if (missing.length > 0) {
+      console.log('  catena librerie condivise (decimal → core → dal → sdk) — il brick compila contro il dist, non contro il sorgente:');
+      ensureLibraryChain(root, log);
+    }
+    const tags = new Map();
+    for (const name of targets) {
+      const r = buildBrick(root, name, key, log);
+      tags.set(name, r.tag);
+    }
 
-  console.log('== fase 4/4: riconciliazione container UAT ==');
-  for (const name of targets) {
-    const brick = BRICKS.find((b) => b.name === name);
-    reconcileBrick(brick, tags.get(name), log);
+    console.log('== fase 4/4: riconciliazione container UAT ==');
+    for (const name of targets) {
+      const brick = BRICKS.find((b) => b.name === name);
+      reconcileBrick(brick, tags.get(name), log);
+    }
+  } finally {
+    restoreBuildNoise(root, log);
   }
   console.log('\nUAT allineata. Verifica end-user: docker ps, gruppo prime-bricks — browser su http://localhost:3001');
+}
+
+// Il build del brick rigenera i docs dentro l'albero macchina montato rw — effetto
+// collaterale ereditato dal machinery pre-esistente, mai lavoro di lane. La pipeline
+// ripulisce cio' che lei stessa ha sporcato: il preflight garantisce che alla partenza
+// i checkout erano puliti, quindi ogni modifica tracked apparsa durante la corsa e'
+// per costruzione rumore del build stesso. Mai `git clean`: dist/ e' gitignored e deve
+// sopravvivere — e' il motivo per cui la catena librerie esiste.
+function restoreBuildNoise(root, log) {
+  for (const repo of UAT_REPOS) {
+    const repoPath = join(root, repo);
+    const dirty = git(repoPath, ['status', '--porcelain']);
+    if (!dirty) continue;
+    git(repoPath, ['checkout', '--', '.']);
+    const stillDirty = git(repoPath, ['status', '--porcelain']);
+    const tracked = stillDirty.split('\n').filter((l) => l && !l.startsWith('??')).length;
+    if (tracked > 0) log(`  ATTENZIONE ${repo}: ${tracked} file tracked ancora sporchi dopo il ripristino — indagare`);
+    else log(`  ${repo.padEnd(22)} rumore di build ripristinato — checkout pulito`);
+  }
 }
 
 // ─── uat stop ───────────────────────────────────────────────────────────────

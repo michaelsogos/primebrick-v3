@@ -679,3 +679,45 @@ CORREZIONI APPLICATE in questa sessione:
 
 Stato spec: 3/20 (A1, C1, C2 verdi). I rossi restanti attendono la pipeline end-to-end,
 bloccata dalla sporcizia checkout macchina (feature, non bug).
+
+
+## PRIMA CORSA END-TO-END DELLA PIPELINE (2026-12-27 notte) — la pipeline fa il suo lavoro: develop era rotto due volte
+
+Pulizia checkout autorizzata dall utente (nessun altro ci lavora): forensics ha misurato
+che la sporcizia us-v3 era detrito di operazioni interrotte — regressioni parziali di
+contenuto committato (file security cancellati dal working tree ma presenti in HEAD,
+zero commit non pushati, direzione dei diff tutta a sottrazione). reset --hard HEAD
+sicuro per costruzione. decimal: node-compile-cache/ rimossa; la riga .gitignore
+resta debito aperto (cache rigenerabile, tornera — da fissare nel repo decimal).
+
+La pipeline al primo lancio ha catturato TRE fratture reali, tutte riparate o strutturate:
+
+1. FRATTURA INTEGRAZIONE develop: lancelot non compilava — security-detection-job.ts
+   importa ANOMALY_REPORT_SUBJECT dal sdk, ma il dist macchina del sdk era stantio
+   (pre-merge security). NON develop rotto nel sorgente: e' la classe dist-vs-src —
+   il brick compila contro il DIST della libreria, e nessuno garantiva la freschezza.
+   CURA STRUTTURALE nella pipeline: fase chain-build (decimal → core → dal → sdk)
+   prima dei brick quando almeno un brick richiede build. Il compile del brick
+   contro dist fresco e' ora garantito per costruzione.
+2. FRATTURA standards sdk: shared-config-fetch.test.ts suppression senza motivazione
+   (introdotta da 3e016fa config-plane fix). Riparata in develop per gitflow:
+   feature/fix-standards-suppression-reason → bb6b9a7 pushato.
+3. FRATTURA standards lancelot: entity-router-bulk-extjson.spec.ts usa JSON.stringify
+   VOLONTARIAMENTE — misura la trappola wire-format del FE. ext-json e' governance
+   non-esentabile inline: cura corretta via allowPaths in lancelot/.devin/check-standards.json
+   (la via dei diff rivedibili). Verificato empiricamente: check-standards clean.
+   feature/fix-extjson-wire-trap-exemption → d86448a merged in develop.
+
+4. SCOPERTA architetturale: la pipeline stessa sporca — il build del brick rigenera
+   i docs nell albero macchina montato rw (malattia ereditata dal machinery
+   pre-esistente: generate:docs scrive nel tree). Cura implementata: restoreBuildNoise
+   in finally — la pipeline ripulisce cio che lei stessa sporca; sicuro per costruzione
+   perche il preflight garantisce partenza pulita. Mai git clean: dist/ deve sopravvivere.
+   Verificato alla seconda corsa: tutti e 4 i repo libreria ripristinati puliti.
+
+Lezione di metodo: il loop preflight-rifiuto/build-sporca e' la conferma misurata che
+la finestra rw del build e' l ultima superficie della malattia zero-mount. La dottrina
+finale resta: i container UAT non montano niente; il build e' l unico scrivente e la
+pipeline ne assorbe il costo ripristinando.
+
+Stato: quarta corsa in corso con catena calda, attesa GREEN dei build brick.
