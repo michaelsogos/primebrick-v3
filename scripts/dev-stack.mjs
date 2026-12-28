@@ -756,6 +756,19 @@ async function cmdStatus() {
       console.log(`    ${pad(name, 24)} ${rest.join(' ')}`);
     }
   } catch { /* docker assente: la sezione lane e' best-effort */ }
+  // prime-infra — il substrato permanente della macchina (compose family in
+  // primebrick-workspace/infra/, casa canonica ratificata 2026-12-28). Lo
+  // status lo vede sempre: l'infrastruttura che non si vede si scorda.
+  // Stesso meccanismo dockerLines della sezione lane — una sola via.
+  try {
+    const infra = dockerLines('ps', '-a', '--filter', 'label=com.docker.compose.project=prime-infra', '--format', '{{.Names}}\t{{.Status}}');
+    console.log('  infra (substrato — docker compose -f primebrick-workspace/infra/docker-compose.postgres.yml):');
+    if (!infra.length) console.log('    (nessun container infra — famiglia mai avviata su questa macchina)');
+    for (const line of infra) {
+      const [name, ...rest] = line.split('\t');
+      console.log(`    ${pad(name, 24)} ${rest.join(' ')}`);
+    }
+  } catch { /* docker assente: la sezione infra e' best-effort */ }
 }
 
 /**

@@ -1,0 +1,20 @@
+{
+  "identities": [
+    {
+      "name": "primebrick_storage",
+      "credentials": [
+        {
+          "accessKey": "PRIMEBRICKDEVS3ACCESS",
+          "secretKey": "primebrick_dev_s3_secret_change_me_in_production"
+        }
+      ],
+      "actions": [
+        "Admin",
+        "Read",
+        "List",
+        "Tagging",
+        "Write"
+      ]
+    }
+  ]
+}
