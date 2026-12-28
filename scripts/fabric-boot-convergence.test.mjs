@@ -20,6 +20,7 @@
  */
 import { test, beforeAll, afterAll } from 'bun:test';
 import assert from 'node:assert';
+import { randomBytes } from 'node:crypto';
 import { mintEphemeralUserActor, loginActor, destroyEphemeralActor } from './test-auth-actor.mjs';
 
 const GATEWAY = process.env.GATEWAY_URL ?? 'http://127.0.0.1:3001';
@@ -39,7 +40,7 @@ function psql(db, sql) {
 
 function dockerExec(container, scriptPath, args = [], timeoutMs = 60_000) {
   const r = Bun.spawnSync({
-    cmd: ['docker', 'exec', container, 'bun', scriptPath, ...args],
+    cmd: ['docker', 'exec', container, 'bun', '--conditions=development', scriptPath, ...args],
     stdout: 'pipe', stderr: 'pipe', timeout: timeoutMs,
     env: { ...process.env, MSYS_NO_PATHCONV: '1' },
   });
@@ -82,20 +83,26 @@ function ensureE2eMailPosture() {
   domains.add('e2e.local');
   const value = [...domains].join(',');
   psql('primebrick',
-    `INSERT INTO system.config_entries (key, value) VALUES ('outbound_domain_whitelist', '${value}')
-     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
+    `UPDATE system.config_entries SET value = '${value}' WHERE key = 'outbound_domain_whitelist' AND deleted_at IS NULL;
+     INSERT INTO system.config_entries (key, value) SELECT 'outbound_domain_whitelist', '${value}'
+     WHERE NOT EXISTS (SELECT 1 FROM system.config_entries WHERE key = 'outbound_domain_whitelist' AND deleted_at IS NULL)`);
   return value;
 }
 
 let actor;
 beforeAll(async () => {
-  actor = await mintEphemeralUserActor({ prefix: 'e2e-bootconv' });
-  actor = await loginActor(actor);
-  actor.pin = `crm-${LANE}`;
+  const minted = await mintEphemeralUserActor(`e2e-bootconv-${randomBytes(3).toString('hex')}`);
+  const token = await loginActor(minted);
+  actor = {
+    username: minted.username,
+    email: minted.email,
+    cookie: `access_token=${token}`,
+    pin: `crm-${LANE}`,
+  };
 }, 180_000);
 
 afterAll(async () => {
-  if (actor?.username) await destroyEphemeralActor(actor).catch(() => {});
+  if (actor?.username) await destroyEphemeralActor(actor.username).catch(() => {});
 });
 
 test('M1 — verità mail end-user: la notifica document-ready raggiunge il richiedente e2e (sent)', async () => {
