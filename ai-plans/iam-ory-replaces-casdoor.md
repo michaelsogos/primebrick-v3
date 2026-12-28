@@ -1639,3 +1639,100 @@ alias-death gia' ledgered in arch-prime-infra — fuori scope qui.
 Residuo 2 CHIUSO. Prossimo: residuo 3 — la catena di login orchestrata
 misurata come sequenza unica (verify password -> ispeziona fattori ->
 step-up -> consent accept -> token).
+
+
+## DOC RECEIPTS — residuo 3: catena login orchestrata (2026-12-28, pre-implementazione)
+
+- **design orchestrazione** (cosa deve essere misurato):
+  ai-plans/iam-fe-lancelot-contract.md:40-44 — "verify -> inspect factors ->
+  demand step-up -> only then tell hydra authenticated"; pending state keyed
+  by kratos flow id + hydra login_challenge.
+- **semantica endpoint** (il contratto che la catena alimenta):
+  iam-fe-lancelot-contract.md:31 (login = kratos API flow server-side,
+  factor inspection, poi hydra accept), :34 (mfa/verify = aal2 step-up con
+  la sessione pendente, poi completion hydra).
+- **definizione residuo**: iam-ory-replaces-casdoor.md:1509.
+- **hydra login accept — semantica acr/amr e TTL challenge**
+  (ory.com/docs/network/hydra/reference/api/accept-o-auth-2-login-request):
+  acr/amr valorizzano la authentication session; login_challenge valido per
+  ttl.login_consent_request (default 30 minuti); challenge scaduta -> 401
+  request_unauthorized, sconosciuta -> 404; con skip=true i valori
+  acr/amr/context vanno reinviati (hydra non riusa quelli precedenti).
+  Il TTL hydra di 30min e' il tetto naturale entro cui il nostro pending-
+  login TTL ratificato di 5 minuti (piu' stretto) vive comodamente.
+- **hydra HandledLoginRequest campi** (github.com/ory/hydra
+  flow/consent_types.go): subject required, acr, amr, remember, remember_for,
+  identity_provider_session_id (propagazione logout).
+- **kratos step-up** — receipt doc gia' in piano (§B: ory.com/docs/kratos/
+  mfa step-up-authentication) + meccanica misurata live in
+  measure-mfa-login-final.mjs: password login fresco -> aal1; flow step-up
+  aal2 con X-Session-Token -> totp -> STESSA sessione promossa,
+  amr [password,totp]; TOTP errato -> errore di flow, nessuna promozione.
+- **danza OIDC server-to-server misurata**:
+  scripts/ory-iam-probe/measure-server-side-oidc.mjs — cookie jar in
+  memoria server, login_challenge accept via admin API, consent accept,
+  code, token 200 con access+refresh+id_token.
+- **lacuna dichiarata**: la propagazione di acr/amr dentro id_token e
+  introspection NON e' confermata dalle doc lette — la sonda la MISURA
+  e ledgere' il fatto qualunque esso sia; se serve iniezione manuale via
+  consent session claims, quello diventa input di design del contratto.
+- **continuita' di soggetto**: la proprieta' critica da misurare e' che
+  il sub del token hydra sia l'identity id kratos verificata — il token
+  deve appartenere allo stesso principale autenticato, mai a un surrogate.
+
+
+## RESIDUO 3 CHIUSO — catena di login orchestrata misurata come sequenza unica (2026-12-28, spec 11/11 GREEN)
+
+Spec login-chain.spec.mjs 11/11 GREEN eseguita in sessione. La frase di
+design (verify -> inspect -> step-up -> only then hydra) e' eseguibile come
+operazione continua end-to-end. Fatti misurati:
+
+1. **La catena completa funziona**: hydra dance start -> kratos verify ->
+   flow-driven inspection -> step-up TOTP -> hydra accept -> consent ->
+   token. Totale misurato 315ms per il percorso MFA completo; la gamba
+   dominante e' kratos verify ~225ms (costo bcrypt — e' la spesa di
+   sicurezza della password, per costruzione); tutte le altre gambe sono
+   singole-decine di ms. Login interattivo comodo.
+2. **Continuita' di soggetto — la proprieta' critica**: il sub del token
+   hydra (introspection) E' l'identity id kratos verificata, su entrambi
+   i percorsi (password-only e MFA). Mai un surrogate.
+3. **acr/amr propagano automaticamente nell'id_token** — misurato:
+   id_token porta acr urn:primebrick:aal2 e amr [password,totp] senza
+   nessuna iniezione manuale. NON propagano in introspection (ABSENT).
+   INPUT DI DESIGN per il contratto (residuo 1): chi consuma assurance
+   legge l'id_token; se serve assurance in introspection (edge/downstream),
+   Lancelot la inietta nei session claims del consent accept — decidere
+   nell'authoring del contratto.
+4. **Postura di sicurezza kratos misurata — la machinery e' d'accordo col
+   design**: su identita' MFA-enrolled, la risposta di login aal1 NON
+   espone l'identita' (session.identity null) e whoami risponde 403.
+   Kratos stesso tratta aal1-su-MFA come non-ancora-autenticato.
+5. **L'ispezione dei fattori corretta e' FLOW-DRIVEN, mai admin-lookup**:
+   la creazione del flow aal2 col session token rivela nei node groups
+   quali secondi fattori la sessione puo' usare ([] per password-only,
+   [totp] per MFA) — zero lookup admin nel percorso caldo, verita' per
+   costruzione, e lo STESSO flow e' poi il flow di step-up (una chiamata
+   risparmiata). L'identity id per il subject hydra arriva embedded nella
+   risposta di completamento aal2 (per MFA) o nel login response (per
+   password-only).
+6. **Reject-on-abort funziona** (200): password errata, step-up abbandonato
+   o TOTP errato muoiono senza token E con la transazione OIDC chiusa
+   pulitamente — nessun challenge penzolante.
+7. webauthn esiste come chiave-contenitore schema in qualunque identita'
+   (identifiers=[email] anche con zero passkey): la key-presence non puo'
+   ispezionare passkey — irrilevante perche' l'ispezione flow-driven le
+   copre comunque. Ledgered come fatto di forma.
+
+### Incident ledger onesto (R8) — i bug erano miei, mai del design
+
+La prima stesura assumeva: ispezione via admin GET credentials (rotta per
+il container webauthn sempre-presente), identity embedded sempre disponibile
+(falso su MFA), enrollment TOTP fidato senza verifica (window-flake). Tre
+diagnosi misurate dopo, la machinery emersa (flow-driven inspection) e'
+MIGLIORE dell'assunta — piu' semplice, zero admin nel hot path, e validata
+dalla postura di kratos stessa. Il design del contratto si scrivera' su
+questi fatti, non sulle assunzioni iniziali.
+
+Tutti e tre i residui dell'audit TIC sono ora chiusi a misura. Resta il
+residuo 1 — l'authoring del contratto di frontiera — che e' scrittura su
+fatti misurati, non misura: prossimo mattone.
