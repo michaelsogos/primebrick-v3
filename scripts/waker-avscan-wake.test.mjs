@@ -74,7 +74,7 @@ beforeAll(async () => {
   const minted = await mintEphemeralUserActor(`e2e-wake-${randomBytes(3).toString('hex')}`, { email: OPERATOR_INBOX });
   // grant PRIMA del login — la sessione porta lo snapshot permissionale del
   // momento del login (dottrina P8, misurata: login pre-grant = 403 stabile).
-  await grantFieldsecurity(minted.username, ['avalon.download']);
+  await grantFieldsecurity(minted.username, ['customer.export', 'customer.read.all', 'avalon.download']);  // tripletta P8 — allineamento alla forma provata verde oggi
   const token = await loginActor(minted);
   const uuid = psql(`SELECT uuid FROM public.user_profiles WHERE idp_username = '${minted.username}'`);
   assert.ok(uuid?.length > 30, `user uuid risolto per ${minted.username}`);
