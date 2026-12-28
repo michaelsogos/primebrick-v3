@@ -145,3 +145,64 @@ confermata — e' dottrina dell'utente, decide lui.
 lancelot muoiono come duplicati (be-v3 col repo stesso quando verra' buttato; lancelot con
 commit di rimozione in us-v3, verificando i riferimenti doc). Conseguenza naturale: dev-stack
 e infra co-locati — l'integrazione start/stop diventa economica (Q2 quasi sciolta).
+
+## TOC — brick 1 dmz-proxy ESEGUITO (2026-12-28 notte) — spec 8/8 GREEN
+
+Ricevute di esecuzione:
+- infra family migrata in `primebrick-workspace/infra/` (compose + 4 support
+  dirs, byte-identici), header compose dichiara la casa canonica. Merge
+  workspace develop `85cb11a`, merge us-v3 develop `7817c9a`.
+- dmz-proxy nato governed: immagine propria digest-pinned (oven/bun:1.5.0-alpine),
+  codice nell'immagine (zero mount — il bind su C:/Users/Micha morto per
+  costruzione), cert self-signed coniato al primo boot nel volume
+  primebrick_dmzproxy_certs (mai in git, mai host-mounted), restart
+  unless-stopped, porte 5433/4223/6380 su IP Tailscale — comportamento
+  verbatim. `.gitattributes` nato: *.sh eol=lf (l'entrypoint posix non si
+  rompe ai checkout Windows).
+- verifica empirica end-to-end prima della cancellazione: TLS 1.3 handshake
+  su 5433, redis +PONG e NATS INFO banner attraverso i rebait (dati veri ai
+  servizi veri). Poi cancellazione pre-autorizzata eseguita: container
+  primebrick-pg-proxy rimosso, cartella C:/Users/Micha/primebrick-pg-proxy
+  eliminata (inventario preliminare: 4 file, tutti conservati o rigenerabili).
+- us-v3: duplicati lancelot/infra morti (compose + support dirs — ai-llm/vault
+  restano, brick separati); puntatori ripuntati: provision-avscan.mjs,
+  prime-infra-scan.test.mjs (10/10 PASS contro la casa nuova — la spec drift
+  avscan ora verifica la verita' workspace), 3 dev-guide docs.
+- AGENTS.md radice emendato: "will cease to exist" estinto, workspace =
+  machine operational kit ratificato; brick indipendenti ma lo sviluppo
+  richiede il dev-stack completo.
+- conflitto di merge con security-lane (v1.5 lane section) risolto
+  convergendo sul loro helper dockerLines — un meccanismo solo per le
+  sezioni docker dello status; la sezione infra usa quello.
+- misura finale: spec scripts/prime-infra-dmz-proxy.spec.mjs 8/8 GREEN dal
+  checkout macchina (RED iniziale 0/8).
+
+Stato finale: dmz-proxy UP per dottrina (infrastruttura permanente, stato
+designed = running come postgres/nats/redis; il "stoppa pure" utente era
+permesso di migrazione, non istruzione di stato finale).
+
+### debito onesto aperto (brick futuri, non dimenticare)
+1. DECISIONS.md in devin-workspace: le decisioni di oggi (workspace permanente,
+   casa infra, full-devstack) non sono ancora ledgered li' — devin-workspace
+   non era nella lane. Fast-follow.
+2. ory stack (hydra/kratos/oathkeeper/polis/ory-echo) vive in
+   scripts/ory-iam-probe/docker-compose.yml — probe-compose diventato
+   permanente senza mai essere promosso. Brick dedicato.
+3. rename dottrina per gli altri container infra NON e' gratis:
+   primebrick-postgres-18 e' l'indirizzo di rete nei URL dei consumatori
+   (dev-stack-uat.mjs:95 ecc.) — serve migrazione coordinata degli URL.
+   Nota: i consumer DENTRO infra-net usano i nomi servizio compose (postgres,
+   nats — vedi env avscan), che restano stabili: il costo e' solo per i
+   consumer che risolvono il nome-container.
+4. dmz-proxy non e' su primebrick-infra-net (copia verbatim della forma
+   manuale: rebait via host.docker.internal). La forma pulita — join
+   infra-net + rebait per nome servizio — e' un brick futuro.
+5. il compose file si chiama ancora docker-compose.postgres.yml ma contiene
+   tutta l'infrastruttura — nome fuorviante ereditato.
+6. be-v3: il repo morto resta al suo posto con la sua copia infra (ormai
+   duplicato di terza mano) — la morte del repo e' atto a se' (utente:
+   commentare il salvabile e buttare). I commenti operativi del compose sono
+   stati preservati nella migrazione.
+7. primebrick-nats unhealthy nel docker ps — stato preesistente, non di
+   questo brick.
+
