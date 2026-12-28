@@ -48,7 +48,7 @@ const docker = (args) => {
 // RAM cost) — its rename is a cold docker-rename, the transitional alias
 // lands at the next natural compose-up.
 const SERVICES = [
-  { bare: 'vault-dev', legacy: 'primebrick-vault-dev', vault: true },
+  { bare: 'vault', legacy: 'primebrick-vault-dev', vault: true },
   { bare: 'postgres', legacy: 'primebrick-postgres-18' },
   { bare: 'nats', legacy: 'primebrick-nats' },
   { bare: 'redis', legacy: 'primebrick-redis' },
