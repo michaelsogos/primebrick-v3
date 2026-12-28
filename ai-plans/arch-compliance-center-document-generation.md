@@ -2692,3 +2692,42 @@ Semantica direct-download ratificata: "se il file nei prossimi cinque secondi e'
 ### P9 — ratifica finale config shape (2026-12-28 sera, verbatim BINDING)
 
 Verbatim utente: "Va benissimo quello che c'e' adesso — document_delivery_mode email-link/mail-attachment/frontend-download. Era quello che volevo, era quello. Non mi ricordavo che fosse uno solo in tre. E' quello, devi tenere quello." — la config enum singola RESTA invariata, nessun refactor ortogonale. DESIGN CHIUSO su tutti i punti: la slice P9 entra in esecuzione governed (spec RED → impl → GREEN → prova del 9).
+
+### P9-TOC — CENSUS-CLOSURE tecnica implementativa (2026-12-28 sera) — censimento completo: SI'
+
+**Ricevute nav/access:**
+- `sdk/src/http/derive-entity-nav.ts:30-38` — placement precedence: authored leaf per href vince > meta navigation.group_path > derivazione strutturale
+- `blaise/src/modules/generation-log/generation-log.meta.ts:1-38` — meta generation_log esiste: colonne status/delivery/metriche + file_path type:"ref" entity:"file" deep-link cella (T7)
+- `avalon/src/nav-declaration.ts:87-89` — avalon self-rooted: route_prefixes ["/avalon"], access "access.avalon" — NON access.system. Il personale vive nel tree self-rooted del brick
+- `lancelot/src/modules/system/module-discovery.service.ts:12-31` — access filtering server-side deny-first: "NOTHING on this axis — access grants are always explicit role grants"; leaf con key non derivabile = open, mai il contrario
+- LIVE role_mappings (2 righe): administrators = [access.system.*, access.crm.*, access.avalon.*]; test-role = solo permessi entity. NESSUN ruolo base con chiavi personali esiste in dev — la superficie personale avalon stessa e' admin-only in dev oggi (gap piattaforma trasversale, la questione T7 "seed ruolo base" era trasversale non locale)
+- `sdk/src/service/nav-declaration.ts:26-29` — access leaf keys derivate dalle route, mai dichiarabili
+
+**Ricevute FE:**
+- `fe-v3/src/lib/errors/app-errors.ts:177-191` — pushNotification(NotificationInput): impact NONE→toast success verde, LOW→info. Toast "esportazione avviata" = impact NONE con messageKey i18n — il machinery esiste, mai toast a mano
+- `fe-v3/src/lib/components/explorer-page/ExplorerPage.svelte:73-82` — deep-link ?path=Downloads/foo.pdf in develop: precedence ratificata, la pagina legge searchParams
+- ExplorerPage.svelte e' territorio drivex ATTIVO (edit in tempo reale misurati) — il click-tracking NON puo' vivere li: shell-level obbligatorio per isolamento lane
+- `fe-v3/src/lib/api.ts:567,585` — config entries leggibili via /svc/{code}/api/v1/entities/config_entry/list MA richiedono modules.config.read.single (blaise config-route.ts:70-74) — un utente base non la possiede: il disclaimer dinamico serve una via autenticata-senza-permesso
+
+**Ricevute backend:**
+- `blaise/src/services/delivery-notifier.ts:93` — files_link oggi = frontend_url + /avalon/files/personal generico, zero deep-link zero tracking
+- template document_ready porta gia' la variabile files_link — cambia il valore, mai il template
+- sdk entity-router.ts:893-912 — POST export pubblica generation_uuid (P8, in develop): il dialog deve solo chiamarlo
+- generation_log_entity.ts — nessuna colonna tracking/apertura oggi: serve tracking_token + opened_at (patch db-meta blaise + sign)
+
+### P9 — DESIGN VINCOLATO slice (post-censimento, da ratifiche utente — mai nuove domande)
+
+**W1 — rewiring dialog export (fe-v3 lane):** useExport passa a POST (generation_uuid in risposta); dialog perde i tre animali preview (html-copy, browser-pdf, email-html — non-op ratificato); disclaimer dinamico in testa al dialog letto da document_delivery_mode; alla conferma: chiusura + pushNotification impact NONE "esportazione avviata". Modo fe-download: fuori scope servibile (loud skip backend invariato) — il disclaimer lo racconta comunque dinamico.
+**W2 — esposizione delivery mode autenticata:** endpoint lettura senza permesso admin (auth user, zero permission array — precedente meta) nel surface blaise, consumato dal dialog all'apertura.
+**W3 — pagina richieste personale:** leaf nav blaise in area personale con ownership scoping (gia' implementato), stati pipeline + opened + metriche. Placement: sezione personale self-rooted del modulo — la forma esatta (prefisso /system vs personale) si fissa in implementazione seguendo il precedente avalon; access key derivata per costruzione. SEED RUOLO BASE: fuori scope slice — gap piattaforma trasversale ledgered per iam (in dev oggi anche I Miei File sono admin-only). La spec prova con grant esplicito della chiave (precedente T7 admin escalation).
+**W4 — click tracking:** generation_logs + tracking_token uuid random (unguessable, mai il row uuid v7 time-ordered) + opened_at instant; delivery-notifier costruisce files_link = frontend/avalon/files/personal?path=Downloads/<file>&oc=<token>; fe shell (mai explorer — isolamento drivex) intercetta oc al landing, POST record a blaise, strip param; blaise action endpoint auth user: marca opened_at SOLO se il token esiste E l'attore e' l'owner della riga (link inoltrato = inutile per costruzione, il file e' nel drive dell'owner).
+**W5 — mail deep-link:** il valore files_link cambia (path+token), template invariato.
+**W6 — i18n en-GB+it-IT** di ogni stringa nuova (copy-tone doctrine: mai jargon implementativo).
+
+**SPEC RED end-user (misure, browser+HTTP+DB veri, zero mock):**
+- M1 journey export: attore base con grant — dialog mostra disclaimer coerente con email-link; conferma → POST 202 generation_uuid + toast success visibile; NESSUN download browser parte
+- M2 la riga generation_log nasce queued visibile in pagina richieste dell'attore (ownership: SOLO le sue) e avanza a done con file_path + metriche bytes/duration popolate
+- M3 la mail reale all'inbox operatore porta link con ?path=Downloads/…&oc= — deep-link mai generico
+- M4 click simulato autenticato come owner: GET pagina con oc → opened_at popolato in DB, stato aperto in pagina; click con token inesistente o attore non-owner → nessuna scrittura (forgery impossible)
+- M5 regressione morte preview: il dialog non espone piu' i pulsanti preview/html/email — superficie rimossa
+- M6 regressione P8: export completo funziona end-to-end (file in Downloads scan-clean)
