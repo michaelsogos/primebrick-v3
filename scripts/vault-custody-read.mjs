@@ -95,7 +95,7 @@ export async function resolveVaultProbeTarget() {
  * @param {string[]} keys — vault keys (global scope)
  * @returns {Promise<Map<string, string>>} key → plaintext, missing keys absent
  */
-export async function readVaultSecretsThroughCustody(keys, { timeoutMs = 150000 } = {}) {
+export async function readVaultSecretsThroughCustody(keys, { timeoutMs = 320000 } = {}) {
   // docker-dev doctrine (post-release 2026-12-23): node_modules is linux-native
   // everywhere, the Windows host NEVER executes — the probe runs inside a dev
   // container (sdk linked, linux bindings present). Connection strings are
@@ -131,7 +131,7 @@ export async function readVaultSecretsThroughCustody(keys, { timeoutMs = 150000 
     'sh', '-c', `cd "${target.workdir}" && exec bun --conditions=development -e "$1"`, 'probe', probeBody,
   ], {
     encoding: 'utf8',
-    timeout: timeoutMs, // virtiofs wall measured 2026-12-26: trivial redis probe alone >10s under parallel-lane load; the full chain legitimately needs minutes. 45s was wishful.
+    timeout: timeoutMs, // distribution measured 2026-12-28 under 3-lane parallel load: 39s/47s/58s for the full chain — 150s dies in load peaks (status=143 systematic), 320s covers the measured tail. Fast-path is 101ms when the fabric is idle: the variance IS the environment, never the chain.
   });
   if (probe.status !== 0) {
     console.error(`[vault-custody-read] probe failed in ${target.container} status=${probe.status} signal=${probe.signal ?? '-'} stderr=${(probe.stderr ?? '').slice(-300)}`);
