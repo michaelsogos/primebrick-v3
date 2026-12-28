@@ -3358,3 +3358,41 @@ Container supersato boilerplate-rs ritirato.
 **Spec GREEN finale: 26/27 — sezione F 7/7.** Unico RED residuo: B1.bedivere (container UAT assente — territorio iam-lane, preesistente alla wave, mai toccato).
 
 **Nota merge per il reintegrate**: dev-stack.mjs fix ordinamento potenzialmente identico a quello py-lane (stessa code motion — merge automatico se byte-identici); dev-stack-uat.mjs cmdLane riscritto — la py-lane innesta il template python nel registry LANE_TEMPLATES + la riga impl python nella entry boilerplate (hunks disgiunti); il coordinamento e' scritto in arch-devstack-uat-naming.md sezione COORDINAMENTO POLYGLOT.
+
+## RS-W49 — browser citizenship: exec ledger (2026-12-28 midday)
+
+**Spec `rust-brick-citizenship.spec.ts` creata in fe-v3 (branch feature/rs-brick-citizenship,
+committata e pushata). Esecuzioni reali misurate, mai simulate:**
+
+- **T1 VERDE** — nav leaf tradotta it-IT nel browser reale, pin attivo.
+- **T2 VERDE** (serial warm run) — la lista meta-driven renderizza 25 righe reali dal brick
+  rust attraverso il pin x-pb-instance-pin (misura T2-DOM: tr[data-row-index]=25).
+  FALSO MITO SFATATO: i rossi T2 iniziali erano timing da vite freddo (census DOM a 6s = 0
+  righe, screenshot a 11s = righe piene), NON divergenza wire — meta 200, list 200, parse
+  ext-json pulito (25 righe, total bigint). In isolamento --grep il server dev condiviso
+  (vite lane drivex, instabile e in churn) resta sotto il budget 5s: la serialità T1→T2
+  scalda la trasformazione moduli e il budget rientra.
+- **T3 BLOCCATO — meccanismo misurato byte-level, NON un difetto rust**:
+  1. la registration rust nel service_registry è CORRETTA — routes derivate presenti:
+     list + create con page_props.form.fields = [name, note, enabled] (la nav_derivation
+     sdk-rs funziona end-to-end, verificato nel payload endpoints.nav reale);
+  2. MA il census `/api/v1/modules` serve 39 entries con duplicazione massiva: 7 voci
+     boilerplate — 5 da registration python STALE (routes:9, create fields=12 incluse le
+     colonne estese py: secret_note, customer_uuid…) + 2 rust (routes:2, create fields=3);
+  3. il page-resolver FE fa first-match per route (`page-resolver.ts:98`) → pesca SEMPRE
+     la create python (#22 prima di #32 rust);
+  4. la meta è pinnata rust (3 colonne) → build-entity-form-schema throw su drift
+     placement/colonne (9 dei 12 campi python assenti nella meta rust) → form vuoto.
+  Questa è la SECONDA manifestazione indipendente in un giorno del debito C9 (campagna
+  fabric, replication-correctness): la duplicazione multi-istanza nel census include righe
+  stale/offline e non deduplica per modulo — R.2 violato in pratica.
+- **Fatto notevole**: il pin funziona e onestamente ESPONE la divergenza invece di mascherarla
+  — senza pin il form renderebbe a intermittenza (lotteria round-robin), col pin il drift è
+  deterministico e diagnosticabile. Il pin è capacità architetturale permanente ratificata.
+- Churn flotta misurato e spiegato: la sezione R della devstack-uat.spec condivisa fa
+  rm -f + recreate + teardown del container rs-boilerplate-rs come fixture — ogni esecuzione
+  altrui uccide il brick di lane (eventi docker catturati live: kill/die/destroy a ~20s dal
+  boot, sonda psql parallela in polling). Namespace docker condiviso per design R.1 — il
+  brick si ricrea in 3s a cache calda, ma le spec browser in volo subiscono 502 pin onesti.
+- Fork aperto per il checkpoint: il fix del census è territorio lancelot/platform
+  (dedupe per modulo + politica stale) — vedere report utente di questo turno.
