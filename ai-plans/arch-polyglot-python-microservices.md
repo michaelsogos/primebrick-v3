@@ -8411,6 +8411,39 @@ FE dialog/meta facets (fuori lane); golden tribunal extraction dell'engine.
 
 ## W-REL.1 — python release loop 3.0.0 + pip pubblico (2026-12-28, ratifiche utente — in corso)
 
+### W-REL.1 execution log 1 — machinery in develop (2026-12-28 sera)
+
+- spec RED misurata 0/5 → implementazione → **GREEN 5/5**
+  (`us-v3/scripts/py-release-loop.spec.mjs` — version-sync comportamentale
+  in scratch repo, auto-detect gitflow, workflow contract ×3, catena in
+  ordine dipendenza, metadata production-grade)
+- in develop byte-verificato su origin: core-py `6089e3f`, dal-py `e01ab69`,
+  sdk-py `2b32d7c`, sdk TS `cb18733` (gitflow auto-detection + chain polyglot)
+- version-sync.mjs ×3: symbolic-ref (rev-parse fallisce su unborn HEAD —
+  misurato); smoke test scratch: 0.1.0 → 9.9.9 su release/9.9.9 verde
+- workflows release.yml ×3: tag trigger, OIDC id-token, invariant tag==pyproject
+  enforced in CI, publish action sha-pinnata (7245906, release/v1 del 2026-10-20)
+- release-chain.ts: parseVersionFile polyglot condiviso, buildRepo python =
+  governance+compileall (conformance resta matrice locale per dottrina utente),
+  chain order core-py→dal-py→sdk-py dopo le lib TS. **La prima release di un
+  repo è manuale per design della catena** (release-chain.ts preflight:
+  "the first release of a repo is manual") — le 3.0.0 si eseguono col percorso
+  manuale, la catena governa ogni treno successivo
+- wheel build VERIFICATO localmente: primebrick_core-0.1.0-py3-none-any.whl
+  contiene il package corretto, METADATA production-valid (MIT, classifiers,
+  project urls, requires-python)
+- suite pre-commit: core-py OK, sdk-py 2 errori import ambientali (baseline
+  identica), dal-py 9 errori FLE ambientali (baseline identica) — zero
+  regressione per costruzione (zero file src/ toccati)
+- README sdk-py era un copy-paste STALE del dal (entity.py/sqlgen.py — file
+  che non esistono nell'sdk!): corretto con contenuto vero; dal rinnovato;
+  core-py creato ex-novo (mancava — il build PyPI sarebbe fallito senza)
+- errore corretto in corso d'opera: regex spec case-sensitive su "Verify" —
+  misura riparata, non contenuto
+
+**Prossimo passo**: PyPI trusted publishers (azione utente interattiva) →
+esecuzione prima release 3.0.0 ×3 → prova del 9: pip install da venv pulito.
+
 ### Ratifiche utente verbatim (2026-12-28 sera)
 
 - "siamo un prodotto open source, aperto. Siamo alla terza reincarnazione,
