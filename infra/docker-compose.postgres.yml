@@ -1,0 +1,303 @@
+# Local PostgreSQL 18 — Docker Desktop (Windows) or Docker Engine (WSL2).
+#
+# If you see "dockerDesktopLinuxEngine" / "Impossibile trovare il file":
+#   start Docker Desktop and wait until it is fully running, then retry.
+#   Or run this compose from a WSL shell if Docker is only installed there.
+#
+# CANONICAL HOME: primebrick-workspace/infra/ — the workspace repo is the
+#   operational kit of the machine (user-ratified 2026-12-28: the workspace
+#   STAYS; bricks are independent but developing requires the full dev-stack).
+#   The copies once living in be-v3 (dead repo) and us-v3/lancelot (verbatim
+#   birth copy) are retired — this file is the ONE truth of the infra family.
+# From workspace repo root:
+#   docker compose -f infra/docker-compose.postgres.yml up -d
+# Stop:
+#   docker compose -f infra/docker-compose.postgres.yml down
+#
+# Persistence: data lives in Docker named volume "primebrick_pg18_data" (see below).
+#   Survives: container stop/start, compose down (without -v), PC reboot.
+#   Wiped by:  compose down -v, docker volume rm primebrick_pg18_data, Docker reset
+#             "Remove all data", or pruning volumes intentionally.
+#
+# PG 18+ image: mount must be /var/lib/postgresql (not …/data). If you first ran
+# an older compose that used …/data, remove the volume once then recreate:
+#   docker compose -f infra/docker-compose.postgres.yml down -v
+#   docker compose -f infra/docker-compose.postgres.yml up -d
+#
+# DBeaver "Connection refused" on localhost:5432:
+#   1) docker ps -a  → STATUS must be "Up". If Exited: docker logs primebrick-postgres-18
+#   2) docker port primebrick-postgres-18  → must list 127.0.0.1:…->5432/tcp
+#   3) Another app may own 5432 on Windows (local PostgreSQL). Stop it or set PG_HOST_PORT=5433
+#      in .env (repo root or this folder), recreate: compose down && compose up -d
+#   4) In DBeaver use host 127.0.0.1 (not "localhost").
+
+# Project group in Docker Desktop — user directive 2026-12-19: infra family = prime-infra.
+name: prime-infra
+
+services:
+  postgres:
+    # Custom image: pgvector/pgvector:0.8.5-pg18-bookworm + pg_partman compiled from source.
+    # See infra/postgres-custom/Dockerfile for build details.
+    # Volume compatible with the previous postgres:18-bookworm image (same base, same layout).
+    build:
+      context: ./postgres-custom
+      dockerfile: Dockerfile
+    container_name: primebrick-postgres-18
+    environment:
+      POSTGRES_USER: primebrick
+      POSTGRES_PASSWORD: primebrick_dev
+      POSTGRES_DB: primebrick
+    ports:
+      # Bind only on loopback; avoids some IPv6/localhost quirks on Windows.
+      # Override port: create .env with PG_HOST_PORT=5433 (if 5432 is already taken).
+      - "127.0.0.1:${PG_HOST_PORT:-5432}:5432"
+    volumes:
+      # PG 18+ requires this path so data lives in a versioned subdir (see postgres Docker README).
+      - primebrick_pg18_data:/var/lib/postgresql
+
+    # pg_partman_bgw must be preloaded at startup. pgvector does not require
+    # preloading (it's a normal extension). Extensions are activated per-DB
+    # via CREATE EXTENSION in the init patch.
+    command: >
+      postgres
+      -c shared_preload_libraries=pg_partman_bgw
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U primebrick -d primebrick"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - primebrick-infra-net
+
+  casdoor:
+    image: casbin/casdoor:3.118.0
+    container_name: primebrick-casdoor
+    environment:
+      driverName: postgres
+      # Indichiamo a Casdoor il DB target 'casdoor'
+      dataSourceName: "user=primebrick password=primebrick_dev host=postgres port=5432 sslmode=disable dbname=casdoor"
+      runmode: dev
+      httpport: "8000"
+      # Redis per Casdoor session storage. Uses the dockerized Redis service
+      # (Docker network name "redis"). The admin can point Primebrick BE to a
+      # different Redis via the `redis_url` config key in auth_configurations,
+      # but Casdoor always uses this one (Casdoor cannot be reconfigured at
+      # runtime — restart required to change redisEndpoint).
+      redisEndpoint: "redis:6379"
+    ports:
+      - "127.0.0.1:${CASDOOR_HOST_PORT:-8000}:8000"
+    volumes:
+      # Named volume for Casdoor static data (uploaded files, configs).
+      # Survives container restarts.
+      - primebrick_casdoor_data:/data
+      # Bind-mount app.conf from host so custom edits (origin=, originFrontend=)
+      # survive image upgrades. Env vars in this compose file still override
+      # DB-related keys at runtime.
+      - ./casdoor-conf/app.conf:/conf/app.conf
+    # Casdoor will create the database automatically if it doesn't exist
+    entrypoint: /bin/sh -c "./server --createDatabase=true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8000/.well-known/openid-configuration || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - primebrick-infra-net
+
+  nats:
+    image: nats:2.14.3
+    container_name: primebrick-nats
+    command: "-js"
+    ports:
+      # Bind only on loopback; avoids some IPv6/localhost quirks on Windows.
+      - "127.0.0.1:${NATS_HOST_PORT:-4222}:4222"
+      - "127.0.0.1:${NATS_MONITORING_PORT:-8222}:8222"
+    volumes:
+      - primebrick_nats_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8222/varz || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - primebrick-infra-net
+
+  redis:
+    # Redis 8.8.0 — tri-licensed (RSALv2 / SSPLv1 / AGPLv3).
+    # Used by:
+    #   - Casdoor: session storage (redisEndpoint env var, always points here)
+    #   - Primebrick BE: cache layer (redis_url in auth_configurations, admin-configurable)
+    #
+    # The BE's redis_url defaults to "redis://redis:6379" (this service) but the
+    # admin can change it to an external Redis instance via the config API.
+    # If redis_url is empty, the BE cache is disabled (best-effort — the system
+    # is fully valid without it). Casdoor always uses this service regardless.
+    #
+    # License note: Redis 8+ is AGPLv3 (OSI-approved, network copyleft). For
+    # self-hosted internal use this is fine. Users who prefer BSD-licensed
+    # alternatives can swap this image to valkey/valkey:9.1.0 (Linux Foundation,
+    # BSD-3-Clause, wire-compatible).
+    image: redis:8.8.0-trixie
+    container_name: primebrick-redis
+    command: redis-server --appendonly yes
+    ports:
+      # Bind only on loopback; avoids some IPv6/localhost quirks on Windows.
+      - "127.0.0.1:${REDIS_HOST_PORT:-6379}:6379"
+    volumes:
+      - primebrick_redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep PONG || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - primebrick-infra-net
+
+  # SeaweedFS object storage — shape A (single all-in-one container).
+  # Probe-proven in arch-object-storage T1.b: 74 MiB footprint, byte-exact
+  # crash recovery. The growth env vars are BINDING: the default growth
+  # policy batches 7 volumes across distinct nodes, impossible on a single
+  # volume server — without these the master cannot allocate volumes.
+  # Filer metadata lives in the platform PostgreSQL `seaweedfs` database
+  # (created by init-db/02 on fresh volumes; on existing volumes create it
+  # once manually: CREATE DATABASE seaweedfs OWNER primebrick;).
+  # The S3 endpoint is consumed ONLY by the Primebrick storage microservice
+  # — never expose it to clients; all byte traffic flows through the BE.
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.56
+    container_name: primebrick-seaweedfs
+    command: "server -filer -s3 -ip=seaweedfs -dir=/data -volume.max=30 -master.volumeSizeLimitMB=20 -s3.port=8333 -s3.ip.bind=0.0.0.0 -s3.config=/etc/seaweedfs/s3.json"
+    ports:
+      - "127.0.0.1:${S3_HOST_PORT:-8333}:8333"
+      - "127.0.0.1:${SEAWEED_MASTER_HOST_PORT:-9333}:9333"
+      - "127.0.0.1:${SEAWEED_FILER_HOST_PORT:-8888}:8888"
+    environment:
+      WEED_MASTER_VOLUME_GROWTH_COPY_1: 1
+      WEED_MASTER_VOLUME_GROWTH_COPY_2: 2
+      WEED_MASTER_VOLUME_GROWTH_COPY_OTHER: 1
+    volumes:
+      - primebrick_seaweedfs_data:/data
+      - ./seaweedfs-conf/filer.toml:/etc/seaweedfs/filer.toml:ro
+      - ./seaweedfs-conf/s3-config.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8333/healthz >/dev/null || curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1:8333/ | grep -q 403"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - primebrick-infra-net
+
+  # ── scan substrate (arch-object-storage S4.5 + arch-service-tiering Parte G) ──
+  # User directive 2026-12-19: "prime-avscan come lo è seaweed è prime-infra".
+  # Both services live and die WITH the infra group — an infra restart with the
+  # canonical command brings the waker back by construction, nobody needs to
+  # know a separate provisioning script exists.
+  # IMAGES are built by primebrick-us-v3/scripts/provision-avscan.mjs (host-side
+  # bun bundle over workspace deps — compose cannot reproduce that build).
+  waker:
+    image: primebrick-waker:dev
+    container_name: primebrick-waker
+    # substrate infra — same doctrine as postgres/nats: its lifetime is the
+    # docker daemon's. The ONLY docker.sock holder in the platform (the ACL
+    # is hardcoded in the image: it can start stopped containers, nothing else).
+    restart: unless-stopped
+    environment:
+      WAKER_NATS_URL: nats://nats:4222
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - primebrick-infra-net
+
+  avscan:
+    image: primebrick-avscan:dev
+    container_name: primebrick-avscan
+    # ephemeral BY DESIGN (arch-object-storage.md:985): compose up starts it
+    # once per infra boot — it drains any scan backlog persisted in JetStream
+    # (exactly the crash-recovery case) and self-exits after the idle window.
+    # restart "no" is load-bearing: after exit it stays stopped-but-existing,
+    # which is the only state the waker can start. Never daemon-revived.
+    restart: "no"
+    environment:
+      # PG touch sanctioned for the fabric crypto seam ONLY (vault key
+      # material read) — the worker is domain-PG-free by construction.
+      AVSCAN_DATABASE_URL: postgres://primebrick:primebrick_dev@postgres:5432/primebrick
+      AVSCAN_NATS_URL: nats://nats:4222
+      AVSCAN_SEAWEEDFS_S3_ENDPOINT: http://seaweedfs:8333
+      # DRIFT WARNING: must match infra/seaweedfs-conf/s3-config.json (the one
+      # true source — provision-avscan.mjs doctrine). prime-infra-scan.test.mjs
+      # asserts equality mechanically — a drifted edit turns the spec red.
+      AVSCAN_SEAWEEDFS_ACCESS_KEY: PRIMEBRICKDEVS3ACCESS
+      AVSCAN_SEAWEEDFS_SECRET_KEY: primebrick_dev_s3_secret_change_me_in_production
+    volumes:
+      - primebrick-clamav-db:/var/lib/clamav
+    networks:
+      - primebrick-infra-net
+
+  dmz-proxy:
+    # DMZ publication point of the dev-machine-as-production simulation —
+    # PERMANENT infrastructure (arch-prime-infra.md; doctrine in iam-ory plan:
+    # topological role, never to be eliminated). Publishes postgres (5433,
+    # TLS-terminating sniffing relay), NATS (4223 plain rebait) and redis
+    # (6380 plain rebait) on the machine Tailscale IP ONLY — never on
+    # loopback/lan. Installer/production-shape consumers connect through it
+    # exactly as production would reach remote TLS infra.
+    # Renamed per ARC doctrine 2026-12-28: bare name, the primebrick- prefix
+    # dies because the compose project group already carries it.
+    build:
+      context: ./dmz-proxy
+      dockerfile: Dockerfile
+    container_name: dmz-proxy
+    restart: unless-stopped
+    ports:
+      - "${DMZ_BIND_IP:-100.119.98.96}:5433:5433"
+      - "${DMZ_BIND_IP:-100.119.98.96}:4223:4223"
+      - "${DMZ_BIND_IP:-100.119.98.96}:6380:6380"
+    volumes:
+      # self-signed pair minted at first boot by the entrypoint — never in
+      # git, never host-mounted (doctrine: encrypted channel, no CA verify).
+      - primebrick_dmzproxy_certs:/certs
+    # NOT on primebrick-infra-net — verbatim migration of the original manual
+    # shape: the proxy reaches services through host.docker.internal exactly
+    # like the hand-run container it replaces. Joining infra-net and rebating
+    # directly by service name is the cleaner shape, ledgered as a later
+    # brick in arch-prime-infra (behavior-preserving migration first).
+
+volumes:
+  primebrick_pg18_data:
+    # Fixed name so the volume is easy to spot and is not tied to the compose project prefix.
+    name: primebrick_pg18_data
+  primebrick_casdoor_data:
+    # Named volume for Casdoor persistence across container restarts.
+    name: primebrick_casdoor_data
+  primebrick_nats_data:
+    # Named volume for NATS JetStream persistence across container restarts.
+    name: primebrick_nats_data
+  primebrick_redis_data:
+    # Named volume for Redis AOF persistence across container restarts.
+    name: primebrick_redis_data
+  primebrick_seaweedfs_data:
+    # Named volume for SeaweedFS object bytes persistence across container restarts.
+    name: primebrick_seaweedfs_data
+  primebrick-clamav-db:
+    # ClamAV signature DB — explicit name: the volume predates the compose
+    # membership (provisioned 2026-12-15) and must be REUSED, never orphaned
+    # into a project-prefixed clone (a fresh volume means minutes of virus-
+    # signature re-download on first boot).
+    name: primebrick-clamav-db
+
+  primebrick_dmzproxy_certs:
+    # dmz-proxy self-signed TLS pair — minted once at first boot, stable
+    # across restarts, regenerable by simply removing the volume.
+    name: primebrick_dmzproxy_certs
+
+networks:
+  primebrick-infra-net:
+    name: primebrick-infra-net
+    driver: bridge
