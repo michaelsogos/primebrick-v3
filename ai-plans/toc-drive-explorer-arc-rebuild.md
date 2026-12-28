@@ -1383,3 +1383,95 @@ dichiarazione dell'istanza UAT (pick deterministico per instance_id) — che res
 folder-open finché il brick avalon UAT non verrà ricostruito (nav-declaration
 è in develop ma il brick in corsa dichiara al boot). Convergenza naturale al
 prossimo rebuild avalon — non blocca nulla, il cammino dell'utente è pinnato.
+
+## 2026-12-28 — CENSUS PROGRESS BAR — TERZA ITERAZIONE, quella corretta (utente ha indicato il posto)
+
+Correzione utente verbatim: i meter sono nella pagina impostazioni AI di nimue —
+"in alto c'è il meter per la GPU ranking e in basso c'è il meter per la cache
+occupied size… proprio quella che serve a noi". E ordine: nessuna modifica —
+il census serve a lui per decidere. Questa iterazione è READ-ONLY.
+
+### Doc receipts (census-closure — R1)
+
+Piani letti:
+- `ai-plans/ai-machine-gpu-info-and-rank.md` (279 righe, INTEGRALMENTE) — la
+  pagina /system/settings/ai: machine capabilities strip con GPU identity +
+  StatCard KPI + machine rank gauge; metodologia misura WebGPU validata;
+  power_level agnostico persistito in DB.
+- `ai-plans/feature-affidability-rank-test-scores.md:92-115` — la nascita di
+  ScoreGauge: "Display as donut gauges on /ai" — 3 donut per model card
+  (POWER, AFFIDABILITY/SPEED, RANK), scala rosso→verde, CTA dropdown test scores.
+- `ai-plans/feature-ai-model-power-level-indicator-plan.md:7-23` — PowerLevelBars
+  a 5 barre verticali (antenato sostituito dai donut, stessa pagina).
+- `ai-plans/feature-reliable-download-shard-resume.md:106-114` — ratifica gradiente
+  per le barre download chat-panel (specie diversa, già censita).
+- `ai-plans/ai-download-speed-meter.md:1-95` — RealtimeMeter (oscilloscopio, specie diversa).
+
+Sorgenti letti (verità di codice, machine checkout = develop):
+- `primebrick-v3-ui/src/lib/components/ai/StorageBreakdownBar.svelte` (INTEGRALE,
+  84 righe) — IL METER CACHE: sopra la barra "X usati di Y quota" SINISTRA +
+  percentuale DESTRA; la barra stacked a segmenti colorati per categoria
+  (catalogati #38bdf8, orfani #f59e0b, altra cache #a78bfa, altro storage #a1a1aa)
+  proporzionali alla quota; sotto la legenda pallino-colore + label + bytes per
+  segmento + CTA opzionale a destra. Variant compact per popover.
+  `data-testid="storage-breakdown-bar"`.
+- `primebrick-v3-ui/src/lib/components/ai/RankMeter.svelte` (INTEGRALE, 55 righe) —
+  barra lineare sottile h-[3px] + score numerico sopra o sotto (score_below per
+  coppie impilate speculari — il design le prevede), colore continuo red→green
+  interpolato (rankColor in ai/index.js), label micro uppercase.
+- `primebrick-v3-ui/src/lib/components/ai/ScoreGauge.svelte:1-80` — donut SVG con
+  numero al centro, scala colore rosso→verde per soglie, label sotto.
+  Usato: machine rank (striscia machine capabilities, top pagina) + 3 per model
+  card (power/speed/rank) con popover di spiegazione.
+- `primebrick-v3-ui/src/lib/components/ai/ModelCacheSection.svelte:1-60,204-284` —
+  la sezione cache della pagina: usa StorageBreakdownBar + righe per-modello con
+  RankMeter a destra. Struttura documentata nell'header: error, progress+refresh,
+  fieldset censiti, fieldset orfani.
+- `primebrick-us-v3/nimue/fe/src/AiSettingsPage.svelte:24-27,503-587` — la pagina:
+  importa ModelCacheSection + ScoreGauge da '@primebrick/ui' — tutto canonico.
+- `primebrick-us-v3/nimue/fe/src/machine-capabilities-section.svelte:95-195` — la
+  striscia machine in alto: GPU identity sinistra, StatCard KPI centro
+  (bandwidth/GFLOPS/VRAM/RAM/cores), ScoreGauge machine rank destra.
+- `primebrick-us-v3/nimue/src/nav-declaration.ts:46` — route /system/nimue/console.
+
+Verifica browser tentata: pagina raggiunta (titolo "Impostazioni AI · Primebrick",
+breadcrumb corretta) ma il brick nimue UAT è UNHEALTHY da ~90 minuti
+(JetStream "no responders", failing streak 174 — preesistente, NON causato dal
+rebuild lancelot: container up da prima) — il chunk remoto non renderizza.
+ANOMALIA da riportare all'utente, territorio non-drivex: non tocco nulla.
+
+### CENSIMENTO CORRETTO — la famiglia meter canonica in @primebrick/ui
+
+LA PIATTAFORMA HA UNA FAMIGLIA METER CANONICA nella libreria ui condivisa —
+il primo censimento ("in ui non esiste alcun componente progress, zero") era
+FALSO, smentito dai file stessi:
+
+1. **StorageBreakdownBar** — il meter spazio-occupato. È esattamente la specie
+   della quota drive: used/quota, percentuale, segmenti, legenda. Dettagli sopra
+   (testo+pc), sotto (legenda+bytes+CTA), sinistra (label), destra (% e CTA).
+   CANONICO e riusabile — vive in ui, props piene, nessun accoppiamento nimue.
+2. **RankMeter** — meter lineare score 0-5, thin bar + numero, interpolation
+   continua red→green, forma impilabile a coppie speculari per design.
+3. **ScoreGauge** — donut score 0-5 con centro numerico, per rank/power/speed
+   dei modelli e machine rank della striscia GPU.
+
+Relazione vera tra loro: NON sono una copiata dall'altra — sono tre specie per
+tre forme di dato (breakdown categorico / score lineare / score circolare),
+ma SONO una famiglia canonica coesa nella stessa libreria. La memoria utente
+"una copiata dall'altra, molto simili": la coppia che più vi si avvicina per
+anatomia è RankMeter↔ScoreGauge (stessa scala 0-5, stessa interpolazione
+rosso→verde, stessa semantica score — uno lineare l'altro circolare). Per lo
+scopo drivex (quota disco) la reference è StorageBreakdownBar — è letteralmente
+lo stesso dato: byte usati su byte totali, con breakdown per categoria.
+
+### Confronto con la quota strip della breadcrumb (lane, ExplorerBreadcrumb:184-190)
+
+La mia strip: mini-barra nuda h-1 + "11.5 MB di 10.00 GB" — zero legenda, zero
+segmenti, zero breakdown. StorageBreakdownBar canonico farebbe tutto questo
+per costruzione, più l'onestà per-categoria (in un drive: file personali /
+condivisi / orfani / altro). VERDETTO che sottopongo all'utente: convergenza
+della quota strip su StorageBreakdownBar — ma NESSUNA modifica è stata fatta:
+la decisione è sua, come ordinato.
+
+censimento completo: sì (perimetro: v3-ui/src/lib components+composables,
+fe-v3/src, us-v3 */fe + nimue intero, piani citati con ricevute sopra)
