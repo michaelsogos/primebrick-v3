@@ -3520,3 +3520,59 @@ Misura decisiva: la rotta serve live (200 `{"available":true/false"}`, validazio
 
 Misura del flake T4/T3 che si spostava tra run: la riga seminata ERA nel payload lista 200 in prima posizione (`has-seed:true` misurato nel corpo) ma il rendering dev-mode completava a t+5.7s dal goto — 700ms oltre il budget unico di 5s. La dottrina (`e2e-browser-session.md`) assegna 5s per PASSO: il boot del grafo moduli (fresco per ogni contesto browser, non-bundled vite) e il render data-driven sono DUE passi che il test misurava in uno. Applicato il gate di idratazione documentato (sidebar links = boot witness) prima delle asserzioni di rendering in T4/T5/T7 — ogni passo ora rientra nel suo budget. Mai gonfiato alcun timeout: diagnosticato, strutturato, verificato.
 
+## RS-W51 — TIC census-closure: il debito rs-lane INTEGRALE, tutto subito (2026-12-28 sera, direttiva utente verbatim "Non si lascia indietro niente. Tutto subito. Fase TIC")
+
+Dottrina riletta integralmente prima di agire (`primebrick-us-v3/docs/ai/workflow.md` — wrapper meccanico :157-180, TIC empirico obbligatorio :108-135, divieto "verify in TOC" :128-131, gitflow gate :183-194). Censimento eseguito su misure fresche di sessione, mai memoria.
+
+### Inventario debito misurato — cinque voci, ognuna con ricevute
+
+| # | debito | misura fresca (2026-12-28 sera) | severità |
+|---|---|---|---|
+| D1 | **port derivazione seq-bound in meta_merge.rs** — rs è il laggard che blocca la pubblicazione della matrice entity-meta-merge (nota cross-lane ratificata in DECISIONS 2026-12-28) | `meta_merge.rs` zero emissione seq (grep: solo 2 commenti orfani); golden avanzato 10→16 casi sulla branch `feature/entity-meta-merge-seq` NON ancora mergiata in develop; port python mergiato OGGI in dal-py `0e40ad4` (44 righe) | ALTA — blocca la pubblicazione conformance di campagna |
+| D2 | **openapi check-exists mai documentata — drift del riferimento TS** | `primebrick-v3-sdk/src/http/openapi.ts` su develop: zero occorrenze check-exists in `entityCrudSpec` (:165-261) mentre il registrar `src/http/check-exists.ts` la registra live. La doc canonica dichiara il contratto violato: `openapi-generation.mdx` — "a route that exists but isn't documented — or vice versa — is impossible by construction" + "ops list must match the ops the entity router actually registers" | MEDIA — runtime impattato zero (il FE chiama la rotta per contratto), consumatori codegen/documentazione vedono superficie incompleta; violazione dottrinale nel riferimento |
+| D3 | **doppio MessageKeyProvider in sdk-rs** | `nats_events.rs:45-46` porta una struct propria semplificata pre-contratto mentre `message_key_provider.rs` è il port fedele RS-W31 usato dal boot | BASSA — convergenza interna, comportamento attuale corretto |
+| D4 | **righe fantasma `rs_boilerplate` nel registry** | misura live: 5 righe offline col codice morto pre-ratifica + 5 righe offline boilerplate ciclo-vita normale + 2 online (py+rs). Inerti per la pubblicazione (la cura census drivex filtra offline) — igiene, non correttezza | BASSA — inerti, ma sporcano il censimento operativo |
+| D5 | **sonde diagnostiche in T3 citizenship spec** | 2 occorrenze (T3-NET console probe + T3-CENSUS evaluate probe) — erano strumento di caccia al difetto census, ora il difetto è curato: convertire in asserzioni o rimuovere | BASSA — igiene spec |
+
+Non-debito verificato e depennato: `RS_MEASURED_SURFACES` NON è più stale (42 superfici incluse entity-meta-merge, compliance-matrix.spec.ts:63) — il debito storico segnalato a line 1697 è stato pagato nelle wave successive. Misura, mai memoria.
+
+### D1 — design completo del port (TIC: il TOC è trascrizione)
+
+**Ricevute riferimento TS** (`primebrick-dal-v3/src/meta/column-constraints.ts`):
+- emissione :185-194 — `phys.seqBound !== undefined` → `format:"sequence"`, `system_generated:true`, `seq: {...(col.seq ?? {}), uuid, name}` — la metà surface authored (modes/default_mode/allow_create) mergia SOTTO l'identità bound derivata;
+- guardie :683-704 — authored `format` su colonna sequence → throw; authored `seq.uuid`/`seq.name` → throw; contratto sequence senza binding → throw;
+- guardia :327-331 — authored `system_generated` → throw sempre (deriva dal binding);
+- messaggi verbatim nel diff python (byte-exact obbligatorio per la golden).
+
+**Ricevute rust esistenti** — il lavoro è piccolo perché i pezzi ci sono tutti:
+- modello fisico: `ColumnMeta.sequence: Option<SequenceMeta>` (`meta.rs:47`) — il binding è già nel modello;
+- helper deterministico: `sequence_bound_uuid(seed)` (`meta_derivation.rs:54`) — esiste già;
+- precedente di risoluzione write-path: `executor.rs:206-214` — `bound_name = format!("{}.{}", meta.table, c.name)`, uuid da helper — byte-specchio del precedente python `executor.py:245-252` citato nel diff;
+- punto di inserimento emissione: `meta_merge.rs` dopo l'emissione ref/secured (:373-396) — stessa posizione logica del riferimento;
+- punto di inserimento guardie: la sezione restated-props esistente in meta_merge.rs (verificare la posizione esatta in TOC — NO: verificata ora in TIC, vedi sotto).
+
+**Verifica TIC aggiuntiva eseguita** — la golden: i 6 casi nuovi (`merge/seq-bound-derived`, `merge/seq-surface-config-merges`, `merge/seq-format-authored-throws`, `merge/seq-identity-authored-throws`, `merge/seq-without-binding-throws`, `merge/system-generated-authored-throws`) vivono su `origin/feature/entity-meta-merge-seq` con la fixture `MergeSeqEntity` — NON in develop. Passo zero della wave: integrare quella branch nel worktree fabric-spec di lane (territorio condiviso, la branch py è pronta e misurata verde ts+py 16/16 dal tribunale — nota DECISIONS).
+
+**Sequenza esecuzione D1** (TOC, trascrizione):
+1. integrate fixture branch → golden harness rs RED misurato onesto sui 6 casi seq (spec RED pre-esistente per costruzione — la golden è la spec);
+2. port emissione + 4 guardie in meta_merge.rs specchio byte-exact dei messaggi TS;
+3. golden GREEN 16/16 rs in sessione + chain dal-rs;
+4. aggiornamento count matrice 10→16 in compliance-matrix.spec.ts (se la spec lo esige — verificare il meccanismo count: RS_MEASURED_CASE_COUNTS entity-meta-merge: 10);
+5. prova del 9: la matrice conformance eseguita — rs verde sulla superficie.
+
+### D2 — design della cura openapi (la questione territorio è l'unica aperta)
+
+**La cura tecnica è piccola e misurata**: aggiungere in `entityCrudSpec` l'emissione condizionale `check_exists` — stessa condizione di derivazione del registrar (permissions.list AND uniques presenti, ricevuta `check-exists.ts` registration machinery) — con `ops` esteso di una voce. Effetto: la spec torna per costruzione uguale alle rotte registrate, come la doc dichiara. Poi il port rust specchia (la cross-proof T6 resta verde perché crm e boilerplate typescript emettono lo stesso path).
+
+**Questione territorio — l'unico punto che richiede ratifica**: il riferimento TS (`primebrick-v3-sdk`) non è territorio rs-lane. Opzioni: (a) la rs-lane implementa nel riferimento sotto direttiva utente "tutto subito" — con spec RED prima, verifica sui brick live typescript + port rs nella stessa wave; (b) coordinamento scritto e attesa lane proprietaria — contraddice la direttiva. Raccomandazione: (a), perché la cura è piccola, la verifica è interamente misurabile, e il debito è della piattaforma intera.
+
+### D3/D4/D5 — igiene, design in una riga ciascuno
+
+- D3: convergere nats_events.rs sul provider fedele (cancellare la struct duplicata, importare message_key_provider) — spec: service-lifecycle golden resta verde + grep unicità strutturale;
+- D4: pulizia operativa delle 5 righe orfane `rs_boilerplate` (delete mirato, mai il ciclo-vitale boilerplate offline che è storia legittima) — spec: query registry zero righe col codice morto; la questione reaping automatico è piattaforma, fuori scope wave, segnalata;
+- D5: T3 probes → rimozione (la caccia è chiusa, le asserzioni restano quelle comportamentali) — spec: suite 7/7 verde invariata.
+
+### Dipendenze e ordine proposto
+
+D1 prima (sblocca la campagna, è il debito tecnico vero) → D2 subito dopo (richiede la ratifica territorio) → D3/D4/D5 in coda nella stessa wave. Censimento completo: **sì** — ogni voce ha ricevute file:linea fresche di sessione.
+
