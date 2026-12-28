@@ -74,9 +74,12 @@ export const BRICKS = [
   { name: 'galahad', port: 3100 },
   // laneOnly entries — development fixtures/bricks, never UAT citizens: the UAT
   // pipeline excludes them by construction (filter on laneOnly), cmdLane accepts
-  // them. `dir` is relative to the LANE root (_lanes/<slug>) — lane-only bricks
-  // do not live in primebrick-us-v3. `image` is explicit per the cross-lane
-  // design (naming collisions resolve by declaration, never implicit convention).
+  // them. `dir` is relative to the LANE ROOT (_lanes/<slug>) — the generalized
+  // semantics covers both shapes: bricks living in us-v3 declare the prefix,
+  // lane-repo bricks declare their own path. `image` is explicit per the
+  // cross-lane design (naming collisions resolve by declaration — the python
+  // boilerplate image would collide with the TS one — never implicit convention).
+  { name: 'boilerplate', port: 3020, laneOnly: true, dir: 'primebrick-us-v3/py-boilerplate', image: 'primebrick-py-boilerplate:dev' },
   { name: 'cs-dev-demo', port: 3022, laneOnly: true, dir: 'primebrick-v3-sdk-cs/fixtures/cs-dev-demo', image: 'primebrick-cs-dev-demo:dev' },
 ];
 
@@ -503,7 +506,7 @@ function restoreBuildNoise(root, log) {
 // ─── uat stop ───────────────────────────────────────────────────────────────
 
 export async function cmdUatStop(brickNames) {
-  const targets = brickNames.length ? brickNames : BRICKS.map((b) => b.name);
+  const targets = brickNames.length ? brickNames : BRICKS.filter((b) => !b.laneOnly).map((b) => b.name);
   for (const name of targets) {
     const ins = containerShape(name);
     if (!ins) { console.log(`  ${name.padEnd(12)} assente — niente da fermare`); continue; }
@@ -550,6 +553,7 @@ const LANGUAGE_PROFILES = {
         cmd: `bun ${usv3}/scripts/dev-watch.mjs --cwd ${usv3}/${brick.name} --watch ${watchRoots} -- bun --conditions=development src/index.ts`,
         workdir: `${usv3}/${brick.name}`,
         extraDockerArgs: [],
+        extraEnv: [],
       };
     },
   },
@@ -563,6 +567,22 @@ const LANGUAGE_PROFILES = {
         cmd: 'dotnet watch run --non-interactive',
         workdir: `${vroot}/${brickDirRel}`,
         extraDockerArgs: ['-v', 'primebrick-nuget-cache:/nuget-cache'],
+        extraEnv: [],
+      };
+    },
+  },
+  // python — extracted byte-faithful from the py-lane implementation merged in
+  // develop (7ab8d03): dev_watch.py with os.pathsep-separated roots carrying the
+  // python lib sources (lib edits hot-restart), PYTHONPATH only the brick src —
+  // the libs resolve at runtime from the constellation root (W-CONV.1 proven
+  // converged entry, spec mirror 16/16 green on their lane).
+  python: {
+    boot({ vroot, brickDirRel, brick }) {
+      return {
+        cmd: `python dev_watch.py -m ${brick.name} --watch src:db-meta:${vroot}/primebrick-v3-sdk-py/src:${vroot}/primebrick-v3-dal-py/src:${vroot}/primebrick-v3-core-py/src`,
+        workdir: `${vroot}/${brickDirRel}`,
+        extraDockerArgs: [],
+        extraEnv: [`PYTHONPATH=${vroot}/${brickDirRel}/src`],
       };
     },
   },
@@ -624,9 +644,10 @@ export async function cmdLane(brickName, slug) {
     '-e', `PRIMEBRICK_ADVERTISE_URL=http://${container}:${brick.port}`,
     '-e', `WORKSPACE_ROOT_IN_CONTAINER=${vroot}`,
     '-e', 'FORCE_COLOR=1',
+    ...boot.extraEnv.flatMap((kv) => ['-e', kv]),
     '-w', boot.workdir,
     image, 'sh', '-c', cmd,
   ]);
-  console.log(`${container} creato nel gruppo ${GROUP_DEV} — service code ${brickName} puro (multi-istanza), advertise http://${container}:${brick.port}`);
+  console.log(`${container} creato nel gruppo ${GROUP_DEV} (${lang}) — service code ${brickName} puro (multi-istanza), advertise http://${container}:${brick.port}`);
   console.log(`log: dev-stack logs ${container} --follow`);
 }

@@ -1454,3 +1454,19 @@ dentro questa base, il loro ingresso python diventa una entry di profilo +
 entry BRICKS invece che una wave intera); la rs-lane innesta il profilo rust.
 Conflitti di merge attesi minimi: le regioni toccate sono il blocco intercept
 di dev-stack.mjs e la sezione cmdLane/BRICKS di dev-stack-uat.mjs.
+
+
+**Merge collisione py-lane risolta (2026-12-28 notte)** — durante l'implementazione
+la py-lane ha mergiato in develop `feature/lane-python-entry` (bb05002 ordinamento+
+dispatch python, a6a5b3a logs/stop docker-aware): stessa cura in parallelo, collisione
+prevista dal design. Integrate eseguito, risoluzione: dev-stack.mjs interamente alla
+loro versione (miglioramento stretto — stessa fix piu' la superficie docker-aware che
+chiude un residuo ledgered); dev-stack-uat.mjs convergente nella struttura generalizzata
+LANGUAGE_PROFILES col profilo python estratto byte-faithful dalla loro implementazione
+(dir semantics unificata lane-root-relative — superset: i brick in us-v3 dichiarano il
+prefisso). Due regressioni di fusione misurate e riparate in sessione: variabile `dir`
+morta residua (rimossa) e log finale che riferiva la loro variabile `python` (ora `lang`).
+VERIFICA INCROCIATA decisiva: la spec py-lane lane-command.spec.mjs (portata dal merge)
+passa 15/15 sul machinery fuso — boot python reale, health intra-fabric, registrazione
+a codice puro, logs/stop docker-aware — e la spec cs L1-L5 verde. La convergenza e'
+empirica nei due sensi, non argomentata.
