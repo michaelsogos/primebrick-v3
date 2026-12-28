@@ -1470,3 +1470,120 @@ VERIFICA INCROCIATA decisiva: la spec py-lane lane-command.spec.mjs (portata dal
 passa 15/15 sul machinery fuso — boot python reale, health intra-fabric, registrazione
 a codice puro, logs/stop docker-aware — e la spec cs L1-L5 verde. La convergenza e'
 empirica nei due sensi, non argomentata.
+
+
+## ENDGAME incremento-3 — TIC census-closure (2026-12-28) — seam query alias + famiglie misurate
+
+Censimento completo: si. R9 FRAME CORRECTION ledgered: il frame ereditato dal riassunto
+sessione ("catch e' la famiglia piu' grande") e' SBAGLIATO — il censimento completo dei
+48 membri irrisolti (coverage-report detail esteso a 4000 char in sessione, prima troncato
+a 400) dimostra che .catch e' primo-bloccante di UN solo metodo (bulkAbort); le famiglie
+vere per primo-bloccante: (a) seam query `this.db.query/q.query/db.query` ~15 membri,
+(b) parametri `options` 9 membri + altri parametri tipati 4, (c) bare module-fn calls 4,
+(d) return types 3, (e) misc 4. Lezione: la conversione tutto-o-niente per metodo fallisce
+al PRIMO costrutto non supportato — il censimento per primo-bloccante misura l'ordine di
+sblocco, non la copertura latente (catch resta dentro i corpi di insert/update come
+bloccante latente che emergera' a valle).
+
+DOC RECEIPTS (letti/misurati in sessione):
+1. reference `primebrick-dal-v3/src/repository/repository.ts:512` — `private readonly db:
+   Queryable` — il tipo e' l'alias reference, mai il driver diretto.
+2. `converter/src/convert-expr.ts:2759-2767` — la seam query/connect/release dell'inc-1
+   esiste ma interroga solo `getSymbol()`/type-text/union-constituents.
+3. `converter/src/convert-expr.ts:4332-4340` — seamTypeNamesInUnion: i membri del
+   Pick-union sono object anonimi `__type` — mai nomi seam.
+4. PROBE empirica in sessione (testbox, ts-morph sul reference): `db` type — getSymbol()
+   (none), getAliasSymbol() "Queryable", isUnion true, membri Pick<...> sym __type.
+   Il nome vive SOLO nell'alias-symbol: la seam non scatta per costruzione.
+5. coverage-report.json target repository — 48 unresolved members censiti integralmente
+   (detail esteso, lista completa nel ledger sessione).
+6. reference repository.ts:584/730/1676/1681/2460/3891/4055/4219/4353/4598 — 11 siti
+   .catch in tre forme: fire-and-forget voidata, fire-and-forget nuda (audit chain),
+   awaited swallow `await x.catch(() => {})`.
+7. `converter/src/convert-expr.ts:3402-3403` — IR kind "await" esistente; nessun handling
+   void-operator censito.
+
+DESIGN incremento-3 (bounded, failure-driven):
+- M1 SEAM ALIAS FIX: la rilevazione seam consulta anche `getType().getAliasSymbol()` —
+  fix chirurgico di una riga-concetto, sblocca il primo-bloccante di ~15 metodi.
+  Atteso: i corpi sbloccati rivelano i bloccanti a valle (misura failure-driven).
+- M2 CATCH FAMILY (le tre forme censite): awaited-swallow `await x.catch(() => {})` ->
+  `try { await x; } catch { }` (mirror semanticamente esatto); fire-and-forget ->
+  continuazione OnlyOnFaulted con err bound a t.Exception — la lambda converte col
+  macchinario esistente. Bounded: solo quando il receiver e' Promise surface.
+- Iterazione failure-driven sui bloccanti a valle misurati dopo M1 — la wave si ampia
+  solo su evidenza, mai su invenzione.
+
+SPEC RED (prima dell'implementazione): (1) compile-probe posizioni/RAW non regrediscono;
+(2) metodi seam-family escono dagli stub misurato sul generato (regioni metodo-delimitate,
+lezione spec-bug inc-2); (3) le forme catch mirror-asserite quando i corpi sbloccano.
+PROVA DEL 9 end-user: probe compile + chain dal-cs verdi, blast radius censito sul generato.
+
+
+### 2026-12-28 — round-15 wave-G increment-3 CLOSEOUT: seam query alias + catch family — 13 metodi sbloccati, frontiera compile misurata
+
+**Currency misurata (il risultato end-user):** unresolved members 48 → 35
+(coverage-report detail esteso — censimento completo mai troncato); spec
+incremento 4/4 GREEN in sessione (count/sequenceSet convertiti, bulkAbort col
+mirror try/catch esatto, zero .catch verbatim nel file). Probe compile:
+4 → 58 RAW — REGRESSIONE ONESTA LEDGERED, non nascosta: i corpi appena
+convertiti portano massa reale al confine wire-shape — gli stub compilavano
+perche' vuoti. La frontiera e' censita per famiglie (il materiale inc-4+):
+CS0103 x12 SequenceEntity/SequenceCounterEntity (dichiarazioni entita' native
+MANCANTI nel mirror — slice governata separata classe C, non macchinario
+converter — le entita' non sono target di conversione per D-CS6), CS1503 x16
+(object→SequenceRowSpecRaw hydration, ActorFrame→WriteOptions, List→array
+params), CS0266/CS0029 x12 (cast wire-boundary assenti), CS1061 x4 (row.first/
+row.last duck-typed su object — hydration ExtJsonObject mancante in quella
+posizione), CS0183 x2 (typeof-validation su frame statically-typed — tensione
+semantica profonda: la validazione e' reale nel reference duck-typed, morta
+nel mirror tipizzato — questione di design frame), CS0173 x2, CS0403 x2,
+CS860x x6. 58/58 in Repository.cs, regione 342-695 (la massa sequence+query).
+
+**Meccanismi implementati (due, evidence-driven):**
+1. M1 SEAM ALIAS FIX — una riga-concetto: la rilevazione seam query/connect/
+   release consulta anche getType().getAliasSymbol(). Probe empirico decisivo
+   pre-implementazione: `this.db` tipato Queryable — getSymbol() (none),
+   getAliasSymbol() "Queryable", union members anonymous Pick __type. Il nome
+   vive SOLO nell'alias symbol: la seam inc-1 era cieca alla forma receiver
+   dominante del reference per costruzione. Blast: 13 metodi sbloccati.
+2. M2 CATCH FAMILY — statement-position bounded: awaited-swallow
+   `await X.catch(() => {})` → try { await X; } catch { } (mirror esatto —
+   rollback compensation); fire-and-forget → ContinueWith OnlyOnFaulted con
+   err bound a t.Exception! (lambda IR esistente, pushScope/popScope pattern
+   ratificato). Posizioni non-statement cadono loud — mai inventate.
+
+**R9 FRAME CORRECTION ledgered:** il frame ereditato ("catch e' la famiglia
+piu' grande") era SBAGLIATO — censimento completo: catch primo-bloccante di
+UN metodo, seam query ~15. La conversione tutto-o-niente fallisce al primo
+costrutto — il censimento per primo-bloccante misura ordine di sblocco, mai
+copertura latente (catch resta latente dentro insert/update).
+
+**LEZIONI LEDGERED:**
+- Spec-bug mio corretto in volata: l'asserzione count negava il verbatim
+  lowercase — ma il verbatim IS il mirror ratificato MG2 per i membri seam
+  (la shell Queryable.cs porta query verbatim per costruzione). La spec
+  contraddiceva la dottrina — corretta sul contratto vero.
+- CONTAMINAZIONE DI MISURA autoindotta: probe compile e suite completa NON
+  devono mai correre in parallelo — condividono il csproj (probe disarma/
+  ripristina esclusioni). Il +1 fail suite (152/7 vs baseline 149/6) e'
+  l'artifact della race — DalTypes chain-gate verde in isolamento (18.8s
+  chain reale), mai regressione di prodotto. Strumento: chain-gate test in
+  suite parallela + probe manuale = misura contaminata.
+- Nota non-vacuita' onesta: spec test-4 (zero .catch verbatim) verde
+  vacuamente in RED (i corpi erano stub) — resta gate valido in GREEN.
+  Shape-B fire-and-forget implementata ma non ancora esercitata end-to-end:
+  i siti audit-chain vivono dentro insert/update bloccati su options-params
+  — emergera' con quella famiglia.
+
+**Verifiche:** typecheck pulito; spec inc-3 4/4; adiacenze 14/14 (equality/
+structural/element-access/method-placement); verbatim-failopen 3/3 (il
+contratto round-13 regge con M2); suite 152 pass — fail solo oracle
+disegnati-rossi + artifact race documentato; blast radius CHIRURGICO
+(Repository.cs +169/-14 unico file modificato, QueryBuilder byte-identico,
+core/sdk/decimal zero diff); chain dal-cs verde sul tree (esclusioni
+intatte — il rosso probe e' censimento cantiere, mai gate).
+
+**Instrumentazione ratificata:** coverage detail cap 400 → 4000 con
+motivazione in codice — il censimento 48-membri non entrava in 400 char;
+senza il detail completo la R9 correction era impossibile.
