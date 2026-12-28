@@ -2274,3 +2274,52 @@ Questa e' la misura del non-linearita' comportamentale verbatim utente: 600/5min
 opposti — il burst enumerazione browser-driven (legittimo, macchina-veloce per costruzione)
 entra in un budget da 5 minuti ma sfora un budget da 1 minuto. La granularita' della
 finestra E' il trade-off, non il rate medio. Dato definitivo nella tabella comparison.
+
+### TASK 22 — CHIUSURA: tabella definitiva 120/1min + numeria propagazione (2026-12-28 sera, SPEC GREEN 10/10)
+
+TABELLA DEFINITIVA — shadow authed 120/60s, finestra osservazione 300s, would-block empirico
+da eventi nativi rate_limit_would_block (artifact: bedivere/tools/traffic-histogram/out/curves-comparison.json):
+
+| curva | req osservate | consumi | norm 300s | would-block | primo blocco | dopo req | eventi tot |
+|---|---|---|---|---|---|---|---|
+| user_x1 realistico | 232 | 284 | 355 | SI | 152.1s | 122 | 56 |
+| user_x2 | 360 | 370 | 463 | SI | 76.4s | 122 | 91 |
+| user_x3 | 579 | 590 | 738 | SI | 194.4s | 464 | 58 |
+| user_x4 | 800 | 800 | 1000 | SI | 42.7s | 121 | 327 |
+| smartbot | 253 | 279 | 310 | SI | 197.5s | 185 | 35 |
+| bot puro | 4777 | 4775 | 5306 | SI | 8.1s | 129 | 2328 |
+
+VERDETTO COMPORTAMENTALE: **120/1min blocca TUTTI, umano realistico incluso** — la non-
+linearita' predetta dall'utente e' misurata: rate medio linearmente equivalente a 600/5min
+(2 req/s) ma esito opposto, perche' l'enumerazione bulk-export legittima e' intrinsecamente
+a velocita' macchina (100 req in 6-7s — il browser spara le pagine appena tornano i dati).
+La finestra da 1 minuto punisce la burstiness, non la malizia. x3 sopravvive 464 richieste
+solo per fortuna di fase dei burst sui confini di finestra — la differenza tra bloccato e
+non bloccato e' lotteria di allineamento, non comportamento. Confronto 600/5min (stessa
+misura, normalizzato): x1 355 PASS, x2 463 PASS, smartbot 310 PASS, x3 738 BLOCK, x4 1000
+BLOCK, bot 5306 BLOCK istantaneo — la finestra da 5 minuti assorbe i burst legittimi.
+Implicazione per il tuning: ne' 600/5min ne' 120/1min separano smartbot da umano — ma
+600/5min non punisce l'umano realistico, 120/1min si'. Lo smartbot viene beccato a 120/1min
+solo perche' i suoi burst export sono a velocita' macchina — un bot adattivo che pagaia
+l'enumerazione a passo umano resta invisibile a QUALUNQUE soglia di volume: il muro e'
+cieco per costruzione in quella banda, serve la detection comportamentale.
+
+NUMERIA PROPAGAZIONE (punto due — esperimento controllato, artifact out/propagation-lag.json):
+metodo delete-and-consume sul bucket redis dell'attore sonda, TTL chiave fresca come
+oracolo della config in uso (TTL~finestra attiva), doppio flip duration 60→55→60 via
+write-path canonica PUT entity. Risultato: **lag 3 secondi in entrambe le direzioni**
+(primo campione gia' applicato a t+3s — lag reale tra 0 e 3s). Il fast-path broadcast
+config.changed e' VIVO e funzionante — il reconcile 5min non puo' spiegare 3s.
+
+RETTIFICA R8/R9 — L'ANOMALIA NON E' MAI ESISTITA: il "ritardo di propagazione 5-10 minuti"
+ledgerato sopra era artefatto di misura, non fatto di piattaforma. Catena dell'errore:
+(1) le scritture delle 16:49 propagarono probabilmente in secondi come oggi; (2) i probe
+sequenziali delle 16:50-16:55 fallirono per il race scoperto dopo — raffica a ~2req/s che
+scivola oltre il confine dei 60s senza mai superare 120 in una finestra; (3) il probe delle
+17:03 riusci' per varianza di carico, non perche' la config fosse "finalmente arrivata";
+(4) il TTL 57s delle 17:00 provava la config viva in quel momento, non QUANDO era arrivata.
+Nessuna evidenza positiva di fallimento propagazione e' mai esistita. Lezione ledgered:
+un'anomalia architetturale non si dichiara senza esperimento controllato — il frame muore,
+il fatto resta. RESTA VERO come fatto di codice (non come causa di incident): lancelot non
+ha refresh periodico della snapshot security (boot manuale, refresh solo boot+scrittura) —
+robustness note per il futuro, non anomalia.
