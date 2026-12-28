@@ -45,6 +45,1061 @@ Every turn, in this order, NO EXCEPTIONS:
 16. PINNING: these rules live in this plan, re-read every turn, because
     chat memory is labile. The plan is the pin.
 
+# ⭐ RATIFIED DOCTRINE — the current truth, fossilized (2026-12-26 evening)
+
+Ratified in user confrontation, first round. These are BINDING constraints
+for every design and implementation decision in this lane.
+
+> ⚠️ **FOSSILIZATION RULE (user directive 2026-12-26 evening):** this plan
+> carries ONLY the latest truth. Anything superseded is rewritten in place
+> or explicitly marked ❌ SUPERSEDED with pointer to current truth — never
+> left as confusing parallel versions.
+
+## R-IAM-1 — Lancelot NEVER validates user tokens, in NO deployment configuration
+
+User verbatim: "lancerot non fa più quello che fa adesso, fa meno" — agreed.
+The only token Lancelot ever verifies is the **frontier token** (the edge
+attestation proving the request came through the approved edge). On top of
+that verification Lancelot does its real work: extract claims, resolve
+(IdP sub → internal UUID, roles → permissions via `role_mappings`), produce
+the sealed+signed AuthUser package for the mesh. Authentication and
+resolution are TWO DIFFERENT THINGS, separated forever: if Lancelot ever
+validates user tokens again we have two partial authenticators ("un piede
+in due scarpe") and the edge component becomes pointless.
+
+**❌ SUPERSEDED — the "passthrough family" is DEAD:** the agent had proposed
+a fallback where an edge unable to sign tokens passes the user token through
+and Lancelot validates it via the IdP JWKS (what happens today with Casdoor).
+The user killed this: the answer for an incapable edge is NEVER "Lancelot
+validates the user token" — it is "the supplied Oathkeeper stays installed".
+No passthrough mode exists in the design. Ever.
+
+## R-IAM-2 — No valid deployment without an authentication terminator
+
+Every valid deployment has exactly ONE authentication terminator in the
+request path in front of Lancelot:
+
+| Customer situation | What installs | Who terminates authentication |
+|---|---|---|
+| Brings a capable edge (Kong, Traefik, Tyk, Gravitee, APIM, Apigee, AWS/GCP/Azure gateways) | Oathkeeper NOT installed (BYO gateway) | Their edge — emits the frontier token |
+| Brings nothing, or only a WAF/Front Door (not an auth terminator) | Oathkeeper ALWAYS installed (supplied module) | Our Oathkeeper |
+
+A WAF / Azure Front Door alone is a network appliance, NOT an authentication
+terminator — it can coexist in front of everything without changing anything.
+This is rule 12 of the turn protocol made stricter and explicit.
+
+## R-IAM-3 — The frontier contract is a STANDARD, never Oathkeeper-specific
+
+The edge→Lancelot contract MUST be expressible as pure configuration
+(issuer, JWKS URL, claims mapping) — never a mechanism only Oathkeeper can
+produce. Verified facts:
+
+- Oathkeeper's `id_token` mutator transforms any authenticated credential
+  into a signed **RS256 JWT**, public key exposed at
+  `/.well-known/jwks.json` — pure OIDC standard, nothing proprietary
+  (Ory docs, verified 2026-12-26).
+- Lancelot ALREADY owns the exact verification machine: `verifyAccessToken`
+  does JWKS discovery from the configured issuer, verifies
+  signature/expiry/issuer/audience (`primebrick-v3-sdk/src/auth/oidc-verifier.ts:85-93`),
+  issuer is pure configuration — the same code that today validates Casdoor
+  tokens tomorrow validates the frontier token, whoever mints it.
+- Proof test of the constraint: swapping Oathkeeper for APIM/Kong/any
+  capable edge MUST be a configuration change, never a code change. If a
+  need ever appears that only Oathkeeper can satisfy, the design has failed
+  and gets redone.
+
+## R-IAM-4 — Oathkeeper is a replaceable module like everything else
+
+Oathkeeper is the SUPPLIED/reference implementation of the edge role, never
+an architectural invariant. Keycloak replaces Kratos+Hydra+Polis functionally,
+and the customer edge replaces Oathkeeper when capable — otherwise the
+supplied Oathkeeper stays. Verified structural fact: even the Keycloak
+ecosystem treats edge and IdP as separate roles — Keycloak's own edge proxy
+(Gatekeeper/Louketo) was EOL'd in November 2020, they redirect to
+oauth2-proxy. Keycloak does NOT provide a frontier component. Polis plays on
+the LOGIN plane (how enterprise users sign in — SAML/OIDC normalization +
+SCIM provisioning), NOT the traffic plane — it does not help with the edge
+attestation question at all.
+
+## R-IAM-5 — Bricks are zero-impact BY CONSTRUCTION
+
+Verified on code: bricks never receive any user JWT — the internal
+Lancelot→brick transport carries per-service HMAC-signed provenance headers
++ AES-256-GCM sealed identity blob, verified in five gates before routing
+(presence, ±30s freshness, anti-replay nonce, per-service vault-derived
+HMAC, GCM integrity — plus cleartext `x-user-*` injection stripping).
+This chain is IdP-agnostic by construction: the migration changes NOTHING
+brick-side. Receipts: `primebrick-v3-sdk/src/auth/http-signing.ts:256-303`,
+`src/auth/edge-verification.ts:37-46`, `src/http/http-server.ts:164-172`,
+`src/microservice/create-microservice.ts:1102` (default enforce).
+
+## R-IAM-6 — Container topology: separate containers, one process each
+
+Answer to the user question (2026-12-26 evening): the Ory components run as
+SEPARATE Docker containers, one process per container — never crammed into
+a single container. Rationale: (a) one-process-per-container is the Docker
+best practice; (b) modular lifecycle IS the product doctrine — every
+component is independently present/absent per deployment (BYO replacements),
+and independent containers are exactly that modularity made physical;
+(c) they share the `primebrick-infra-net` network and the supplied
+PostgreSQL server (logical databases per component), matching the platform
+infra shape — redis/nats/seaweedfs/postgres already run as separate
+containers on that network (measured live 2026-12-26: `primebrick-redis`
+redis:8.8.0-trixie, `primebrick-nats` nats:2.14.3, `primebrick-seaweedfs`
+chrislusf/seaweedfs:4.56, `primebrick-postgres-18` prime-infra-postgres,
+`primebrick-casdoor` casbin/casdoor:3.118.0).
+
+## R-IAM-8 — TUTTA la comunicazione transazionale la invia PrimeBrick, in OGNI modo di deploy (ratificato 2026-12-27)
+
+Verbatim utente: "SE ANCHE FOSSE OKTA LE MAIL LE INVIO IO E TRANSACTIONAL
+COMM!!!". Binding, senza eccezioni e senza distinzioni di deployment:
+
+1. NESSUN IdP — supplied Ory, Keycloak on-prem, Okta/Entra cloud — invia
+   MAI una mail agli utenti per conto del prodotto. L'IdP non è un mailer,
+   mai. Al massimo (modo supplied) segnala un evento a noi; nei modi BYO
+   non segnala nemmeno — gli eventi di prodotto nascono nel prodotto.
+2. TUTTA la posta transazionale esce da herald con template/i18n/branding/
+   audit PrimeBrick: inviti, onboarding, magic link, OTP di invito, alert,
+   notifiche, codici di verifica/recupero del piano credenziali supplied.
+3. Conseguenza architetturale vincolante: il prodotto NON entra mai in
+   flussi dove l'IdP spedirebbe mail ai nostri utenti — provisioning negli
+   IdP esterni è silenzioso (API/SCIM), la superficie di onboarding è
+   sempre nostra. Le mail di sicurezza del piano credenziali esistono solo
+   nel modo supplied, e lì il courier HTTP di kratos le consegna a noi.
+4. ERRORE CORRETTO (ledgered, R8): l'analisi precedente aveva concesso
+   che in modo cloud "le mail di famiglia B sono dell'IdP e va bene così" —
+   FALSO come frame: non esiste mail di prodotto che appartenga all'IdP
+   in nessun modo. Ciò che avviene dentro l'IdP aziendale del cliente
+   (reset password dei dipendenti interni presso il LORO IdP) non è
+   comunicazione transazionale del prodotto — è interna al cliente e fuori
+   dal perimetro PrimeBrick per costruzione.
+
+## R-IAM-7 — MCP audience: facade injection + Lancelot intrinsic enforcement (ratified 2026-12-26 night)
+
+User directive: "non si lascia indietro niente e nessuno… c'è solo il perfetto,
+sempre e comunque" — one quality level everywhere, decisions NOW not in a
+mythical future. And: "se Oathkeeper non riesce a fare la validazione AUD…
+facciamola noi, in lancelot SEMPRE… se poi domani lo fa authkeeper lo
+disattiveremo con bool in config o lo teniamo come doppio controllo — pur
+mantenendo lancelot GATEWAY ONLY".
+
+**The ratified design, fossilized:**
+
+1. **The OAuth facade stays in Lancelot** (as today): MCP clients hit
+   Lancelot's OAuth endpoints, never Hydra directly. The facade SEES the
+   `resource` parameter before anyone can ignore it, stores it in the
+   transaction (mechanism already existing: `lancelot/src/modules/mcp/oauth/oauth-transaction.service.ts`),
+   and at consent-accept injects `grant_access_token_audience` with the
+   correct per-resource audience, rejecting unknown resources.
+   **Multi-resource is fully correct TODAY** — no Hydra upgrade, no license,
+   no future dependency. (This corrects the agent's earlier lazy claim
+   "multi-resource requires upgrade" — wrong: nothing is traded away.)
+
+2. **Audience-resource enforcement in Lancelot is INTRINSIC and always-on** —
+   classified correctly as AUTHORIZATION ("was this token meant for this
+   surface?"), not authentication. The MCP spec itself puts the MUST on the
+   resource server, which is us. It lives in Lancelot because the edge is
+   replaceable (R-IAM-3/R-IAM-4): enforcement in the edge could silently
+   vanish when a customer swaps gateways — in Lancelot it is invariant
+   across edge, Hydra version, license. If the edge also covers it one day:
+   config boolean or double-check (user verbatim). Quality enterprise for
+   everyone, always — no tiering.
+
+3. **The boundary that never moves**: cryptographic validation of user
+   tokens (signature, expiry, issuer) = authentication = edge only, NEVER
+   Lancelot (R-IAM-1 intact). Semantic authorization on edge-attested
+   claims (audience-resource match, scopes, RBAC) = Lancelot, forever.
+   The frontier token MUST carry the original token's audience claim —
+   Oathkeeper's mutator copies claims natively; the frontier contract
+   includes it (R-IAM-3 covers the mechanism).
+
+**MCP research ledger (verified 2026-12-26 night, sources):**
+
+- Empirical third-party spike on the EXACT version we install (Hydra
+  v26.2.0, Aug 2026, `kljensen/yelukerest` issue #271): RFC 8707 `resource`
+  param silently ignored in OSS v26.2.0 ("no adapter can make it bind"),
+  but Hydra's native audience mechanism works end-to-end — verdict GO —
+  provided the client audience allowlist contains the MCP resource URL
+  (or refresh breaks). Real-world note: claude.ai observed NOT sending
+  `resource` at all — client behavior is inconsistent by measurement.
+- fosite (Hydra's engine) merged RFC 8707 support 2026-05-25 (commit
+  54bfd0b, external contribution motivated by the MCP spec) — AFTER the
+  OSS v26.2.0 cut (March 2026). OEL ships it since 26.4.7 (Oct 2026).
+  OSS will get it eventually — timing unknown, decisions are made on
+  today's facts.
+- `oidc.dynamic_client_registration.default_audience` config NOT present
+  in v26.2.0 nor master config schema (verified spec/config.json both
+  tags) — OEL-only convenience. Irrelevant: the facade injects audience
+  at registration proxying, mechanism already ours.
+- MCP spec (2026-07-28) verified: clients MUST send `resource`, servers
+  MUST validate tokens were issued for them, token passthrough forbidden.
+- Our current custom implementation already ships consent+PKCE-S256+DCR+
+  RFC 9728/8414 metadata but has NO resource/audience binding anywhere
+  (grep-verified) — migration to Hydra loses NOTHING on this front; the
+  audience design above is a net gain over both today's state and stock
+  OSS Hydra.
+- Access token strategy consequence: tokens MUST be JWT (`strategies.access_token=jwt`)
+  for audience to be inspectable — probe config decision, fossilized here.
+
+## PROBE 3.5 LEDGER — dockerization Ory suite (2026-12-26, spec 15/15 GREEN)
+
+Status: DONE in one session. Compose + configs: `scripts/ory-iam-probe/`.
+Spec: `probe.spec.mjs` 15/15 GREEN. Project name `prime-ory` (NOT prime-infra:
+compose-down lifecycle collision with be-v3 infra compose would be a shared-infra
+kill switch — topology membership via shared external network primebrick-infra-net).
+
+**Probe findings — measured, all valuable for the installer/task-4:**
+
+1. **hydra serve.tls needs `enabled: true`** — undocumented in the reference
+   config yaml (`internal/config/config.yaml`) but required by code
+   (`cmd/server/handler.go`: `if cfg.TLS.Enabled`). Without it hydra silently
+   serves plain HTTP even with valid key/cert configured.
+2. **hydra SILENTLY degrades to HTTP when the TLS key is unreadable** — no
+   fatal, only a generic "HTTPS is disabled" warning. Installer must verify
+   the handshake, never trust config presence.
+3. **Ory images run as uid 65532 (nonroot)** — mounted secrets/keys MUST be
+   world-readable or owned accordingly (tls.key 0600 root = invisible to hydra;
+   volume writes fail for keygen unless run as root + chmod).
+4. **hydra non-dev REFUSES http issuer** (fatal at boot); **kratos does NOT
+   enforce https** on base_url — asymmetric posture, measured.
+5. **Production TLS shape confirmed in-repo**: `serve.tls.allow_termination_from`
+   (CIDR whitelist) — "Hydra serves http instead of https when this option is
+   set" — the documented edge-terminates-TLS deployment. Non-dev everywhere,
+   zero --dev. Probe currently self-terminates TLS (no edge yet).
+6. **kratos v26 config renames**: `default_browser_url` → `default_browser_return_url`
+   (required key); `log.sensitive_redaction` removed. Strict config validation
+   at boot (fails fast — good).
+7. **oathkeeper config**: `authorizers` plural (not authorizer). Readiness =
+   `rules_loaded` checker — empty rules file = permanent 503. First real rule
+   `probe-frontier-echo` in place (anonymous → id_token mutator, upstream
+   placeholder :4499) — the frontier-spike seed.
+8. **hydra health endpoints live under /admin prefix internally** but answer on
+   both paths; admin+public BOTH become TLS when serve.tls.enabled — spec must
+   speak https to admin too.
+9. **polis = zero-friction**: boots with env-only config (DB_URL/EXTERNAL_URL/
+   NEXTAUTH_*), self-migrates postgres store, health answers version. Embeds
+   Next.js 16.2.0. API_KEYS admin auth, NEXTAUTH_ADMIN_CREDENTIALS for UI.
+10. Migration scale: hydra 224 migrations, kratos 338 — first-boot time cost
+    seconds, no failure on supplied PG 18.
+11. MSYS path trap hit again despite being ledgered (docker exec absolute
+    paths) — MSYS_NO_PATHCONV=1 on EVERY docker invocation, no exceptions.
+
+**Prova del 9 (end-user surface)**: discovery doc with real endpoints, JWKS
+with live RSA keys, kratos admin API answering, polis health version payload,
+oathkeeper actively denying unmatched requests — all verified over the wire.
+
+**Startup/config inventory for the installer** (user question — measured):
+- hydra: config file strongly preferable to env (tls nested keys); needs
+  secrets.system+cookie, issuer https, strategies.access_token=jwt (R-IAM-7),
+  serve.tls or allow_termination_from depending on edge presence.
+- kratos: config file mandatory-shaped (identity schema file mount, courier
+  smtp, selfservice ui URLs — the future login/consent app URLs are config
+  obligations even before the app exists).
+- oathkeeper: keygen one-shot pattern (credentials generate RS256) + shared
+  volume; access rules as mounted json repos; id_token mutator jwks file.
+- polis: env-only, self-migrating, needs NEXTAUTH_SECRET + API_KEYS;
+  OPENID_RSA keys optional for boot (embedded OIDC provider keys — needed
+  when SAML→OIDC bridge used, evaluate in the polis slice).
+
+## FRONTIER SPIKE LEDGER (2026-12-26 evening, spec 12/12 GREEN)
+
+The R-IAM chain measured end-to-end on our own stack, spec `frontier.spec.mjs`
+12/12 GREEN: machine client → hydra token (audience-bound) → oathkeeper
+validates via JWKS offline → substitutes frontier JWT → echo upstream receives
+ONLY the frontier attestation carrying aud+scp+sub. Denial without token and
+with forged token verified; passthrough mathematically excluded.
+
+**Measured truths that close open design questions:**
+
+1. **audience NOT auto-bound for client_credentials** even with client
+   allowlist configured (`aud=[]` measured). BUT explicit `audience` param at
+   /oauth2/token binds correctly, and non-allowlisted audience is REJECTED
+   with invalid_request — the invalid_target semantics exist natively in OSS
+   v26.2.0. The facade injection design (R-IAM-7) is fully viable with native
+   mechanisms, zero workarounds.
+2. **frontier token claim propagation works via template**: jwt authenticator
+   copies ALL user-token claims into session.Extra
+   (`pipeline/authn/authenticator_jwt.go` — `session.Extra = claims`); the
+   id_token mutator `claims` template re-emits them. Frontier token now
+   carries aud+scp+sub — R-IAM-7 point 3 contract proven.
+3. **hydra TLS reverted to plain-http internal** — production truth: hydra
+   never terminates TLS in real deployments (edge does); the slice-1 self-TLS
+   experiment closed as detour (findings stay valid: enabled flag, silent
+   degradation, nonroot uid). probe.spec.mjs checks back to http, still 15/15.
+4. **jwt authenticator config**: jwks_urls + trusted_issuers; offline JWKS
+   validation (no per-request introspection — the production-efficient shape).
+5. **echo upstream**: bun 1.5.0-alpine fleet pin, 25-line echo.ts — the
+   terminal consumer pattern for all future chain probes.
+
+## PRIME-INFRA MIGRATION + RELIABILITY LEDGER (2026-12-26 night)
+
+User ratification (verbatim anger, correct): the Ory suite belongs in project
+prime-infra — casdoor IS service casdoor of project prime-infra (label-verified
+on postgres/redis/nats/casdoor), Ory replaces it THERE. The agent's prime-ory
+project choice was an override of the user's explicit instruction — corrected.
+Lifecycle discipline fossilized in the compose header: NEVER bare compose down
+in any prime-infra file; per-service stop/rm/up only (same discipline the
+existing infra files already live by).
+
+Migration executed: daemons renamed to infra-citizen names (primebrick-hydra,
+primebrick-kratos, primebrick-oathkeeper, primebrick-polis — casdoor naming
+convention), one-shot scaffolding keeps primebrick-ory-* prefix, echo stays
+scaffolding. LESSON measured: renaming containers breaks INTERNAL references
+— oathkeeper jwks_url pointed at the old hydra name, frontier spec dropped to
+7/12 with 401s. Any rename must grep for internal consumers, not just labels.
+
+**Reliability measured (user question — do restarts break keys?)**:
+- hydra JWKS kids IDENTICAL across full container recreation AND restart
+  (81dba788…/87647ed0… before = after): hydra stores signing keys in its
+  postgres database — containers are disposable, keys are not. Tokens issued
+  before a restart remain valid after. NO surprise rotations.
+- oathkeeper frontier key persists in the named volume across restarts
+  (keygen test -f guard never regenerates) — BUT volumes are project-scoped:
+  the project rename created fresh volumes (one-time migration artifact,
+  no consumers existed — noted for the installer: project naming is
+  forever, choose once).
+- Both specs re-GREEN post-migration in this session: probe 15/15, frontier 12/12.
+
+## TLS DOCTRINE LEDGER (2026-12-26 night — user verbatim, ratified)
+
+**Mesh TLS posture — user doctrine, ratified verbatim**: encrypted channel
+everywhere (TLS 1.3+), NO certificate-authority verification, NO mTLS — like
+"connect with sslmode=require": the channel is encrypted, the server cert is
+self-signed and accepted, identity protection is handled by other means
+(passwords, secrets, network posture). PrimeBrick is the enterprise product
+in every deployment size — no TLS-less tier. The postgres-native-TLS campaign
+exists in the user's roadmap (not yet written as a plan — his words).
+
+**pg-proxy is PERMANENT infrastructure, never to be eliminated** — corrected
+the agent's earlier reading ("lab device to be removed"). Its role is
+TOPOLOGICAL, not just TLS termination: it is the DMZ publication point of
+the dev-machine-as-production simulation. Topology ratified verbatim: this
+Windows machine is dev/UAT; `devian` is the production-test server where the
+installer is installed/tested; Tailscale is the VNet connecting them; devian
+may cross machine-to-machine ONLY via TLS. The proxy (project prime-infra,
+service pg-proxy, bound on the Tailscale IP 100.119.98.96) IS the public
+exposure of postgres (5433 TLS-terminating sniffing relay), redis (6380 plain
+rebait), NATS (4223 plain rebait) — installer BYO tests connect through it
+exactly as production would connect to remote TLS infra. When postgres goes
+TLS-native, the proxy becomes plain rebait for postgres too (same shape as
+NATS/Redis today — TLS terminated at the service itself) and STAYS as the
+publication point.
+
+**Measured for the Ory TLS slice**: 100.119.98.96:5433 REACHABLE from inside
+primebrick-hydra (nc probe 2026-12-26) — the production-shape measurement
+(Ory → TLS → proxy → postgres) is executable today with zero new infra.
+Current Ory DSNs are sslmode=disable (probe initial state).
+
+**redis-tls plan cross-read receipts** (ai-plans/redis-tls-password-best-
+practice.md, same workspace): redis TLS+password doctrine ratified
+2026-12-26, no mTLS, tls-auth-clients no measured requirement, casdoor
+CANNOT talk TLS redis (measured — irrelevant post-migration since Ory
+replaces casdoor), secret placement doctrine: only env var is DATABASE_URL,
+everything else lives in config_entries.
+
+## TLS POSTURE SLICE LEDGER (2026-12-26 late night — tls-posture.spec 10/10 + regressions green)
+
+**Result**: PostgreSQL terminates TLS natively (cert self-signed in PGDATA
+volume, ssl=on persisted via ALTER SYSTEM in the volume — survives recreation
+by construction). Dual-accept migration posture measured: pg_hba `host all
+all all scram-sha-256` already covers plain+TLS — zero consumer breakage.
+Ory suite migrated: hydra/kratos sslmode=require, polis sslmode=no-verify.
+Database testimony (pg_stat_ssl): hydra/kratos/polis sessions TLSv1.3
+TLS_AES_256_GCM_SHA384. Full recreation re-verified: probe 15/15,
+frontier 12/12, tls-posture 10/10 in this session.
+
+**MEASURED — the node-postgres CA trap (user predicted it verbatim)**:
+node-postgres diverges from libpq sslmode semantics — `require`/`prefer`/
+`verify-ca` are ALIASES FOR verify-full (security warning printed by
+pg-connection-string itself, measured in-container). Doctrine posture
+(encrypted channel, no CA verification) = `sslmode=no-verify` producing
+ssl:{rejectUnauthorized:false}. Go components (hydra/kratos, pgx) follow
+libpq semantics — require is correct there. This split is PERMANENT
+installer knowledge: the sslmode value depends on the CLIENT DRIVER, not
+on the doctrine — same posture, different spelling per driver.
+
+**Polis lazy pooling**: connections exist only during activity, idle-close
+in seconds — pg_stat_ssl capture needs the boot-migration window (spec
+choreography: restart + poll), ledgered in the spec itself.
+
+**INCIDENTS — agent failures, ledgered with equal prominence (R8)**:
+1. RESTART OF SHARED INFRA DURING OTHER LANES' WORK — the postgres restart
+   for ssl enablement (a) was unnecessary in form: ssl is reloadable since
+   PG10, SELECT pg_reload_conf() would have sufficed — not verified
+   beforehand; (b) coincided with a Docker Desktop control-plane hang that
+   stopped ALL lanes for ~30 minutes. User ratification verbatim: work on
+   Ory only, NEVER restart machines in use. RULE: shared-infra mutations
+   require zero-restart methods or explicit scheduling — never during
+   active multi-lane work.
+2. `docker compose rm -f --stop` in a mixed daemon/one-shot compose file
+   removes the DAEMONS TOO, not just the exited workers — the Ory suite
+   was fully recreated as consequence. Data safe by construction (volumes+
+   db) but the lesson stands: one-shot cleanup is per-service `compose rm
+   <service>` never blanket rm. RULE fossilized here.
+3. Docker Desktop recovery happened without agent diagnosis (user-side or
+   self-heal) — the CLI hang root cause remains UNCERTAIN, not censited.
+
+## R-IAM-9 — The merged browser-plane architecture (RATIFIED user directive 2026-12-27)
+
+User verbatim: "la UX e' nostra non si discute, ma sfruttiamo lo standard
+oidc che prevede perfettamente che la page non debba necessariamente
+essere hosted da idp — la regola e' che tutto il sistema deve essere
+protetto server side perche' in qualsiasi caso il FE e' la superficie
+attaccabile e quindi fonte insicura, questo per design (CSRF e' provato
+che e' una tecnica che non funziona) — noi dobbiamo usare il nostro FE
+interfacciato con lancelot che esegue per noi i processi OIDC standard
+in modo che tramite config la superficie IDP possa cambiare".
+
+**The ratified shape:**
+
+1. FE talks ONLY to Lancelot, product contract, ONE shape in every mode.
+   The browser never speaks any IdP protocol — not kratos flows, not
+   OIDC redirects as a client.
+2. Lancelot is the confidential server-side executor of the identity
+   processes. The FE is the attackable surface by design — everything
+   security-bearing executes server-side (BFF doctrine).
+3. SUPPLIED mode driver: Lancelot drives kratos SERVER-SIDE through the
+   API flows (no cookies, no CSRF — MEASURED 2026-12-27 probe:
+   GET /self-service/login/api 200, password login 200 returns
+   session_token `ory_st_…` len 39, NO cookie set, whoami with Bearer
+   session_token 200 — the full server-driven path exists and works).
+   The session material never reaches the browser as JS-visible data;
+   the browser carries an httpOnly cookie whose exact content shape is
+   probe-design work (candidate: the kratos session token itself, so the
+   edge whoami validates it directly and revocation stays instant).
+4. BYO mode driver: Lancelot is the OIDC confidential client — authorize
+   URL built from CONFIG issuer, code exchange server-side with vault
+   client secret, tokens never touch the browser. Same FE contract.
+   The one redirect to the customer IdP page is inherent to federation
+   and correct there (the user authenticates AT their IdP by design).
+5. IdP surface swappable BY CONFIG: the per-mode driver is the adapter
+   boundary — each driver fully exploits its own IdP natively (kratos
+   API flows / OIDC standard), no fake common wire protocol. The product
+   contract above the drivers is uniform; below them each mode is native.
+6. Kratos/hydra public APIs are NEVER edge-exposed: browser traffic
+   reaches identity components only through Lancelot (rate-limited,
+   keyed — the bruteforce campaign plane stays in front).
+   Server-to-server paths (oathkeeper whoami validation, admin API for
+   invitations/provisioning) stay inside the network.
+
+**SUPERSEDED before ratification**: the rebate analysis (browser speaks
+kratos-native through transparent Lancelot proxy, ledgered earlier same
+day) — viable but architecturally inferior: it would couple the FE to
+the kratos flow protocol and depend on browser-side CSRF. The merged
+design replaces it entirely. Honest ledger: the rebate was never built,
+no code dies.
+
+**Open implementation measures for probe (task-4 design inputs)**:
+MFA/aal2 upgrade through API flows; WebAuthn ceremony pass-through
+(server-issued challenge, browser navigator.credentials, assertion
+return — the pattern already proven today in webauthn.service.ts
+against Casdoor); exact browser-cookie content shape; edge validation
+shape in BYO mode (who validates the Lancelot-issued session — the
+frontier contract R-IAM-3 must stay satisfied); hydra's exact role in
+the browser plane in supplied mode (possibly none — kratos session
+direct, hydra stays machine-plane R-IAM-7 — TO MEASURE, not assume).
+
+## R-IAM-9 REFINEMENT — ONE OIDC machinery everywhere, not two drivers (user directive 2026-12-27, MEASURED)
+
+User verbatim: "se per connettermi a keycloak o entra devo usare client
+OIDC riservato, per quale cazzo di motivo non lo posso fare anche con
+KRATOS/HYDRA". Answer measured: NO REASON — you can. The earlier
+two-driver framing (kratos API flows for supplied vs OIDC for BYO) was
+wrong: hydra IS a certified OIDC issuer, and the full authorization-code
+dance is executable ENTIRELY server-to-server.
+
+MEASURED 2026-12-27 on the probe (measure-server-side-oidc.mjs), zero
+browser participation:
+1. create web client (authorization_code + refresh_token): 201
+2. GET /oauth2/auth server-side: 302 to login URL, login_challenge
+   present; hydra carries state in ONE cookie — held in server memory
+   for the duration of the single login operation, never in a browser
+3. PUT admin/oauth2/auth/requests/login/accept (subject, amr, acr): 200
+4. follow redirect: consent_challenge present
+5. PUT consent/accept with session claims (id_token/access_token extra):
+   200, authorization code obtained
+6. POST /oauth2/token: 200 — access_token + refresh_token + id_token
+   (1281 chars), expires_in 3599
+
+The correct division of labour this makes visible:
+- HYDRA issues tokens and knows NOTHING about users — by design. The
+  proof of authentication enters through the login challenge, accepted
+  via ADMIN api server-side. No browser redirect is required in supplied
+  mode: Lancelot executes the whole dance.
+- KRATOS remains the credential store and the authentication proof: in
+  supplied mode Lancelot verifies the user credentials against kratos
+  FIRST (API flow / mechanisms still being measured for MFA+WebAuthn),
+  THEN tells hydra "subject X authenticated with amr/aal" via the
+  challenge accept. This is hydra's reference architecture, minus the
+  browser redirects.
+- BYO mode: identical OIDC client machinery, issuer = customer IdP;
+  the only difference is WHERE credentials are typed — their pages,
+  inherent to federation, not a UX cost.
+
+Consequences:
+- ONE token model in every mode: hydra-issued (or issuer-config) access
+  token + refresh; edge validation uniform via JWKS per-issuer config
+  (R-IAM-3 frontier contract untouched).
+- The adapter count answer stands but shrinks further: not even two
+  drivers — ONE protocol machinery + the irreducible per-mode
+  authentication-step glue (kratos-verify in supplied, external-IdP
+  pages in BYO).
+- Probe artifact noted: issuer configured https://localhost:4444 while
+  the probe speaks plain http internally — redirect follows needed a
+  scheme rewrite. Production config is consistent; installer must pin
+  issuer correctly.
+
+OPEN measures (unchanged + sharpened): revocation semantics of the
+browser session (offline-JWKS access tokens outlive logout — candidates:
+short expiry + refresh rotation, or edge introspection stateful); exact
+cookie content shape; ordering/claims of the kratos-verify → challenge
+accept glue incl. AAL2/MFA placement; WebAuthn ceremony pass-through.
+
+## MEASUREMENT — MFA through API flows + hydra revocation cascade (2026-12-27, probe live, commit 8dc515c)
+
+Ledgered late — measurement executed before commit 8dc515c, ledger gap
+closed in the WebAuthn session. All byte-per-byte on kratos v26.2.0.
+
+MFA/TOTP:
+- Enrollment via settings API flow: secret extractable as base32 (len 32)
+  from the node of type `text` with id `totp_secret_key` at
+  `attributes.text.text`; QR available as base64 img node. Our pages can
+  render both with own design — full UX ownership preserved.
+- Password login on an MFA-enrolled identity COMPLETES AT AAL1 — kratos
+  does NOT force the second factor. The MFA mandate is product policy
+  (same shape as the email-verification flag today): Lancelot glue
+  orchestrates the step-up before telling hydra "authenticated".
+- aal2 flow creation WITHOUT a session -> 401 session_aal1_required by
+  design; creating one with a session already aal2 -> 400 already logged
+  in. Both logical, both measured.
+- STEP-UP GREEN: aal2 flow + existing session + TOTP submit -> the SAME
+  session upgraded to aal2, amr [password, totp] — not a new session.
+- The enrollment session itself becomes aal2 (enrollment verifies a TOTP
+  code) — UX design must remember this.
+- Consequence: today's hand-rolled MFA machinery (challenge tokens,
+  redis parking, mirrored secrets) has a measured native replacement.
+
+Hydra revocation cascade:
+- Revoking the refresh token CASCADES: the access token of the same
+  grant becomes inactive at introspection. Instant logout is achievable.
+- Introspection cost ~5-10ms/call — cacheable in redis with short TTL,
+  matching the product's existing stateful-cached paradigm (profiles,
+  role mapping, API keys already work this way).
+- Offline JWKS validation cannot see logout until natural expiry — the
+  core trade-off for the pending edge-validation-mode decision. Numbers
+  now on the table.
+
+Measure bugs honestly ledgered (mine, not design): hydra requires a
+`state` param of minimum length (short -> invalid_state); the step-up
+submit must present the existing session; the admin API has no TOTP
+credential import field — enrollment via settings flow is the production
+path anyway. Probe config gained totp/lookup_secret/webauthn methods
+(were absent — reason the first TOTP inspection showed no nodes).
+
+## MEASUREMENT — WebAuthn ceremony pass-through, end-to-end GREEN (2026-12-27, probe live)
+
+The last big open measure — closure proof for R-IAM-9's riskiest surface.
+Measured with a SOFTWARE AUTHENTICATOR standing in for the browser's
+navigator.credentials (CBOR-encoded attestation, ES256 keys, correct
+clientDataJSON), all flows driven ENTIRELY server-side by a cookie-jar
+HTTP client. Script: measure-webauthn-passthrough.mjs.
+
+HARD FACT 1 — API-variant flows carry NO webauthn nodes. The settings
+API flow groups are [default, profile, password, lookup_secret, totp];
+the BROWSER-variant settings flow additionally carries the `webauthn`
+group. Same for login. WebAuthn is browser-flow-only in kratos v26 —
+architecturally significant: the webauthn slice of the FE<->Lancelot
+contract will be server-driven BROWSER-flow relays (cookie jar + CSRF
+echo held in server memory, never in the browser — the same machinery
+as the hydra dance). NOT a violation of R-IAM-9: the user's CSRF critique
+targeted tokens-in-browser as defense; here nothing security-bearing
+ever reaches the browser — the CSRF token is an internal server-side
+mechanic of the relay.
+
+HARD FACT 2 — the challenge is self-contained standard JSON. The
+`webauthn_register_trigger` node's value IS the full
+PublicKeyCredentialCreationOptions (rp, user, challenge b64url,
+pubKeyCredParams, timeout, authenticatorSelection). Perfectly
+transferable: Lancelot extracts -> FE feeds navigator.credentials ->
+assertion JSON returns -> Lancelot submits. The relay payload is pure
+JSON both ways.
+
+Measured enrollment green:
+1. settings browser flow server-driven: 200, csrf + trigger present
+2. software-authenticator attestation submitted (webauthn_register field
+   = {id, rawId, type, response{attestationObject, clientDataJSON}} all
+   base64url): state success — passkey enrolled
+
+Measured passwordless sign-in green (passwordless: true config required):
+3. submit identifier+method=webauthn WITHOUT webauthn_login -> 422 by
+   design (BrowserLocationChangeRequired — kratos has now persisted the
+   challenge inside the flow internal context)
+4. re-fetch MUST use /self-service/login/flows?id=<id> — the /browser
+   endpoint CREATES A NEW FLOW (measure bug of mine, honestly ledgered);
+   the re-fetched flow carries webauthn_login_trigger WITH the challenge
+   (and a hidden identifier node)
+5. assertion submitted ({id, rawId, type, response{authenticatorData,
+   clientDataJSON, signature}} + identifier field — required, omitting
+   it -> 400 "Property identifier is missing"): 200, ory_kratos_session
+   cookie set
+6. whoami with the passkey session: 200, correct identity, amr
+   [webauthn]
+
+The challenge dance is a two-step state machine inside one flow —
+identifier first, then ceremony. For Lancelot this is a single endpoint
+pair in the product contract; the FE sees only: "here is a challenge
+JSON, give me an assertion JSON". Pattern continuity proven: exactly the
+shape the product already runs today against Casdoor.
+
+## MEASUREMENT — refresh rotation + reuse detection (2026-12-27, probe live, D4 evidence)
+
+measure-refresh-rotation.mjs + measure-reuse-detection.mjs on hydra v26.2.0:
+- rotation returns a NEW RT; the old RT is dead on first reuse attempt (400
+  invalid_grant); the predecessor AT dies at rotation; normal rotation never
+  harms the fresh AT
+- REUSE DETECTION: presenting a used RT revokes the ENTIRE grant chain at
+  introspection instantly (separation measured clean: AT2 live before the
+  reuse attempt, dead after) — stolen-token detonation, inherited free
+- fosite source cross-check (flow_refresh.go:109-111): RT expiry resets to
+  now+lifespan at every refresh — the TTL is SLIDING by construction. User
+  policy D4 implementable exactly as ratified: AT 1h, RT 24h sliding.
+
+## R-IAM-10 — Edge validation = introspection stateful SYNCED, never offline-only (RATIFIED user directive 2026-12-27)
+
+User verbatim: "se sono 10ms o 30ms, accetto l'overhead, preferisco
+sicurezza massima, subito synced". The validation-mode fork is CLOSED:
+browser-plane access tokens are validated at the edge by hydra
+introspection, live, per-request — no offline-JWKS-only validation where
+revocation stays invisible until natural expiry. The offline trade-off
+is rejected by the user, not by measurement.
+
+MEASURED numbers behind the ratification (measure-introspection-cost.mjs,
+hydra v26.2.0 probe):
+- sequential per-request pattern, 200 warm calls: min 4.2ms, p50 5.3ms,
+  p95 8.2ms, p99 14.6ms, max 17.8ms, mean 5.7ms — inside the user's
+  accepted envelope
+- burst 20 parallel: wall 171ms, effective 8.6ms/call — hydra holds
+- REVOCATION PROPAGATION: 34ms from revoke call to introspection
+  inactive (the first poll already saw it dead) — "subito synced" is not
+  approximate, it is measured-instant. Combined with the cascade fact
+  (revoking the refresh token kills the access token of the same grant),
+  logout is architecturally instant end-to-end.
+- redis caching of introspection is NOT part of this ratification —
+  synced means live per-request. Any future cache proposal must come
+  with honest staleness numbers and is a separate decision.
+
+Oathkeeper alignment note: oathkeeper ships an oauth2_introspection
+authenticator — the supplied edge implements R-IAM-10 natively; the
+frontier contract (R-IAM-3) is untouched since validation happens once
+at the edge, never per-brick.
+
+## MEASUREMENT — courier HTTP payload byte-exact + infra fixes (2026-12-27, probe live)
+
+Courier (measure-courier-payload.mjs, user-initiated recovery — case (b)
+of the census, the pipe where courier is the ONLY extraction channel):
+- kratos v26 config shape is courier.http.request_config {url, method,
+  headers, body} — the naive courier.http.{uri,auth} shape is REJECTED
+  at boot with a schema error (measure bug of mine, honestly ledgered;
+  exact shape read from embedx/config.schema.json)
+- the POST arrives with our custom auth header intact; payload (default
+  jsonnet template) carries: recipient, to, subject, body (kratos-rendered
+  plaintext, ignorable), template_type ("recovery_code_valid" — the
+  discriminator herald switches on), and the RAW MATERIAL IN THE CLEAR:
+  recovery_code "139025", recovery_url, verification_code, verification_url.
+  Herald can render the entire envelope with own templates/i18n/branding
+  and never use kratos's rendered body — the design assumption of the
+  courier receipts section is now byte-proven.
+- the default template extracts a FIXED field subset; widening (identity
+  traits, per-template extras) is a jsonnet template decision at config
+  time (file/base64 URI) — flagged for the task-4 design, not blocking.
+
+INFRASTRUCTURE DISCOVERIES (R9 — the M2 anomaly forced the stop):
+- kratos serve requires --watch-courier or messages queue in the DB and
+  are NEVER dispatched — no error, silent black hole. Installer-critical
+  knowledge, now in the probe compose and fossilized here.
+- sslmode drift CLOSED: the two migrate one-shots (hydra/kratos) were
+  sslmode=disable while daemons run sslmode=require — aligned, verified
+  green (kratos-migrate rerun: "Migrations already up to date" +
+  SUCCESS over the encrypted channel; pg server ssl=on measured live).
+  No plaintext postgres channel exists anywhere in the probe anymore.
+
+## TASK 4 DESIGN OPENED — FE↔Lancelot contract (2026-12-27, TIC, design-only)
+
+Design artifact: `ai-plans/iam-fe-lancelot-contract.md` — endpoint-by-endpoint
+mapping of today's surface (census receipts) onto the measured machinery.
+Keystone finding: today's contract is ALREADY product-shaped (no endpoint
+leaks IdP protocol shapes) — the migration is an ENGINE SWAP behind a
+surviving contract, not a rewrite. Dies: both PG mirrors (passkeys,
+mfa factors), mfa_challenge_token substrate, ceremony-cookie replay,
+sync machinery. Open decision points D1-D4 listed at the bottom of the
+design doc, pending user ratification. User directive active: TIC only —
+STOP and warn before any product-code phase (TOC).
+
+## DESIGN ANALYSIS — anti-lock-in: why the wire facade is the wrong tool + the SPA-runtime fork (2026-12-27, user question, PENDING DECISION)
+
+User: "il facade/adapter serve per non cadere nel lock-in — se domani
+kratos non c'e', se ci danno keycloak o entra cloud?"
+
+Census-based answer, three layers:
+
+1. THE WIRE FACADE DOES NOT PROTECT — IdPs differ in WHAT CAN BE DRIVEN,
+   not just in wire format. Kratos headless flow-JSON has no equivalent in
+   Keycloak (browser login there = OIDC redirect to its pages, themes) nor
+   in cloud (Entra/Okta = OIDC redirect, always). A facade hiding kratos
+   flows behind generic endpoints cannot be re-implemented on top of an
+   IdP that has no drivable flow API — the adapter would be a lie. What
+   is portable across IdPs is PROTOCOL: OIDC is the one thing every IdP
+   on earth speaks (keycloak, entra, okta, hydra itself).
+2. WHERE THE ADAPTER LEGITIMATELY LIVES — the admin/management plane:
+   createUser/setPassword/suspend/provisioning — already the architecture
+   today (casdoor-api-client.ts IS that adapter; doctrine "PrimeBrick
+   governs the IAM, sync before local write"). Kratos admin API, keycloak
+   admin REST, entra graph = three implementations of one port. That port
+   is ours, small, and honest. NOT the login wire protocol.
+3. PRODUCT-OWNED SURFACES are already lock-in-free: invitations,
+   onboarding, RBAC, orgs, api keys, audit — never depend on any IdP
+   (R-IAM-8 family).
+
+THE FORK THIS OPENS (browser-plane runtime, machine plane is ratified
+R-IAM-7 and unaffected):
+
+- OPTION A — dual runtime: supplied mode = SPA speaks kratos flows
+  through the rebate, cookie session, edge whoami (stateful, instant
+  revocation); BYO mode = SPA gains a second runtime, OIDC redirect,
+  which must be built anyway because BYO is ratified. Cost: two browser
+  runtimes. Gain: today's UX continuity (form login, no redirect dance),
+  instant logout.
+- OPTION B — uniform OIDC everywhere, BFF-shaped: SPA speaks ONLY OIDC
+  authorization-code+PKCE in every mode. Supplied: hydra is the issuer,
+  login/consent pages are ours playing kratos flows inside the challenge;
+  Lancelot does code exchange server-side and sets tokens in httpOnly
+  cookie (BFF pattern — JS never sees tokens, today's doctrine intact).
+  BYO keycloak/entra: SAME SPA contract, different issuer — hydra may
+  still normalize in front (polis federates SAML/OIDC upstream), or the
+  customer IdP directly when the whole Ory stack is replaced. Edge
+  validates hydra JWT offline JWKS (already measured frontier spec) —
+  stateless. Cost: redirect dance UX, logout = revoke refresh + short
+  access expiry (not instant); more moving parts (hydra login/consent
+  challenges). Gain: SPA never speaks any IdP-specific protocol — the
+  strongest anti-lock-in posture possible; the swap becomes issuer
+  config, not code.
+- IN BOTH options the kratos-flow login/settings PAGES exist only in
+  supplied mode (in BYO mode credentials are managed at the customer
+  IdP — those pages simply do not exist there) — that part of kratos
+  coupling is irreducible AND harmless, because it is per-mode by
+  definition.
+
+Receipts: hydra OSS certified code+PKCE+refresh+DCR (plan module table);
+login/consent challenge machinery inherent to hydra since v1; frontier
+spec measured hydra JWT offline JWKS validation; kratos session whoami
+measured probe; doctrine "JS never sees tokens" auth-session census.
+
+## DESIGN ANALYSIS — kratos rebate through Lancelot vs direct edge exposure (2026-12-27, user question, PENDING RATIFICATION)
+
+User question: "serve che browser chiami kratos? non possiamo far fare al
+lancelot il rebate proxy? non si espone kratos anche se e' previsto perche'
+non e' sotto lancelot rate limiter!!!"
+
+Verdict analysis with receipts — the rebate is viable AND required:
+
+1. VIABILITY — nothing in kratos browser flows requires direct exposure:
+   flows are pure cookie+JSON HTTP (measured probe: login/registration/
+   whoami/logout all AJAX-JSON with cookie jar, zero server-side redirects
+   needed — IDENTITY FLOWS TIC LEDGER). Cookies are host-only HttpOnly
+   (measured: no Domain attribute) — they rebind transparently to whatever
+   host the browser sees, a transparent proxy adds nothing but forwarding.
+   Action URLs inside flow JSON are generated from serve.public.base_url
+   config (probe kratos.yml:7-9) — pointing base_url at the external
+   rebate path makes emitted URLs browser-correct by configuration.
+   OPEN MEASURE for probe: base_url path-prefix support + return_to
+   validation through the rebate (small, measurable).
+2. NECESSITY — the user catch is architecturally decisive: login is THE
+   brute-force surface and the keyed rate-limiting machinery lives in
+   Lancelot (auth-credentialed.routes.ts:1-30 — traffic keying table
+   ratified 2026-12-09 in the bruteforce campaign: per-username keys,
+   ip_only for identity-less endpoints). Edge-exposed kratos would bypass
+   ALL of it — unacceptable under one-quality-level doctrine.
+3. REBATE vs FACADE — the distinction that keeps exploitation clean:
+   rebate = byte-transparent forwarding of the kratos flow protocol
+   (browser speaks native kratos JSON, zero payload reshaping) with our
+   security plane in front; facade = recreating /api/v1/auth/login-shaped
+   endpoints re-servering the flows = trap 1 of the exploitation census.
+   The rebate is the GOOD pattern.
+4. CONSISTENCY — same shape as R-IAM-7 hydra facade (MCP clients never
+   hit hydra directly). Generalized doctrine candidate: NO Ory public API
+   is ever edge-exposed; browser/machine traffic reaches Ory ONLY through
+   Lancelot; oathkeeper<->kratos whoami validation and all admin API
+   usage stay server-to-server inside the network, never browser-path.
+5. WebAuthn RP-id unaffected: ceremonies bind to the domain the BROWSER
+   sees (Lancelot's), configured in kratos webauthn rp settings — proxy
+   topology irrelevant to the ceremony.
+
+## TIC CENSUS — full auth-surface mapping Casdoor→Ory (2026-12-27, user-commissioned)
+
+### Topology measure (R9 anomaly resolved)
+
+- `primebrick-lancelot-dev` serves port 3001 LIVE (docker ps measured) —
+  lancelot (us-v3 brick) IS the gateway today; be-v3 is the extraction
+  origin. auth-session.service.ts byte-near-identical in both (599 lines,
+  1 import-line diff). Census target = lancelot paths, valid for both.
+- us-v3 arch doc confirms shape: FE -> gateway only, bricks behind /svc
+  proxy, GATEWAY-RESOLVED headers (primebrick-us-v3/docs/dev-guide/architecture.mdx).
+
+### A. Today's surface — the complete inventory (receipts: lancelot/src)
+
+1. BROWSER SESSION (cookie-only end-to-end, census already ledgered):
+   POST /auth/login (password grant proxied to Casdoor, MFA branch,
+   email-verification enforcement auth-session.service.ts:168-172, sets
+   httpOnly cookies), POST /auth/refresh (refresh grant proxied :281-283),
+   POST /auth/logout, GET/PATCH /auth/me, preferences CRUD,
+   change-password, mcp-oauth-consent, dismiss-auth-method-enforcer.
+2. MFA — HYBRID hand-rolled+Casdoor: enroll begin/finish proxy Casdoor
+   /api/mfa/setup/* (casdoor-api-client.ts:790-952); factor MIRROR in our
+   PG user_mfa_factor with encrypted TOTP secret copy (mfa.service.ts:286-296);
+   mfa_challenge_token = OUR signed JWT with vault secret
+   (mfa-challenge-token.ts, vault key mfa_challenge_signing_secret);
+   Casdoor tokens stashed in redis keyed by jti TTL 5min pending verify;
+   step-up initiate/verify for sensitive ops (mfa-step-up.middleware.ts).
+3. WEBAUTHN — fully proxied to Casdoor: signup/signin begin/finish replay
+   Casdoor ceremony cookies (webauthn.service.ts:410-504); after signin
+   finish OAuth authorization-code exchange; user_passkeys PG MIRROR table
+   exists because Casdoor bytea lookup is broken on PG (documented);
+   sync-passkeys endpoint = reconciliation machinery for that mirror.
+4. INVITATIONS — 100% ours (already censused): token SHA-256 our DB,
+   OTP ours, magic link fragment, complete-onboarding writes password
+   to Casdoor as final step.
+5. USERS/ORGS/ROLES — dual-write: users CRUD/suspend/reactivate/
+   change-password sync to Casdoor /api/add-user|update-user|set-password|
+   delete-user; organizations sync /api/*-organization; roles /api/*-role
+   with role.users membership driving the JWT roles claim.
+6. MCP OAUTH — hand-rolled server delegating to Casdoor: our endpoints
+   /.well-known/oauth-authorization-server + oauth-protected-resource,
+   /mcp/oauth/authorize|token|register|callback; token endpoint proxies
+   Casdoor /api/login/oauth/access_token with our oidc client credentials
+   (oauth-public.routes.ts:261-337); consent ours; DCR ours
+   (mcp_oauth_client_entity PG); transaction state in redis.
+7. VALIDATION/RESOLUTION per request (already censused): JWT offline JWKS
+   then STATEFUL user resolution redis/PG/JIT; role_mappings redis 5min;
+   api keys = OUR PG entity (api_key_entity) + redis cache — never Casdoor.
+8. SECURITY PLANE ours: auth_events, login-alert, traffic keying/rate
+   limiting (security-auth-bruteforce-hardening campaign), check-email/
+   check-username public endpoints, password-policy.
+
+### B. Ory capability receipts (docs, 2026-12-27)
+
+- MFA native: TOTP/WebAuthn/lookup secrets/SMS/email-code; AAL1/AAL2 in
+  session with authentication_methods array; STEP-UP native doc
+  (ory.com/docs/kratos/mfa/overview — network/kratos/mfa/step-up-authentication)
+  + probe config already carries privileged_session_max_age: 15m.
+- Import: PATCH /admin/identities batch up to 1000 pre-hashed; credentials
+  import covers passwords (cleartext or hashed BCrypt $2a$ PHC), TOTP,
+  WebAuthn, passkeys, lookup secrets, social sign-in
+  (ory.com/docs/kratos/manage-identities/import-user-accounts-identities).
+- Password migration hook exists (UsePasswordMigrationHook field,
+  kratos identity/handler.go) + documented transition-period pattern;
+  sessions NOT importable (docs migrate-to-ory/migrate-identities).
+- MEASURED in dev casdoor DB: password_type per-user, bcrypt format
+  $2a$10$... byte-standard (189 plaintext rows = E2E users, dev-only).
+
+### C. Mapping + exploitation verdict (the user question)
+
+Rows: see chat report 2026-12-27. Verdict summary ledgered:
+- WELL-EXPLOITED rows: MFA (kratos deletes our hand-rolled challenge/
+  step-up machinery), WebAuthn (ceremony proxy + PG mirror both die),
+  MCP OAuth (hydra certified replaces hand-rolled, R-IAM-7 facade),
+  password migration (native bcrypt import, zero resets),
+  invitations (stay ours + admin extraction measured).
+- FORCING-RISKS catalogued (how NOT to use Ory): replicating password-
+  grant credential-proxying through Lancelot; recreating /auth/refresh
+  for browser sessions (kratos sessions have lifespan, no refresh grant);
+  keeping a passkey mirror table; wrapping every kratos flow behind
+  adaptation layers recreating today's API verbatim.
+- STAYS-OURS rows (correct division): orgs/RBAC/permissions/api keys/
+  invitations machine/security plane/preferences — never IdP concerns.
+
+### small drift note (parked, not today's scope)
+
+compose migrate one-shots still carry sslmode=disable + hydra env DSN
+duplicate (daemons use config-file sslmode=require, tls-posture spec
+10/10 attests runtime posture) — align in the installer task.
+
+## MEASUREMENT — admin-driven secret extraction (2026-12-27, probe live)
+
+Kratos v26.2.0 measured (measure-admin-driven.mjs):
+- POST /admin/identities -> 201 active, verifiable address status PENDING
+  — compare self-service registration where status was SENT: admin-driven
+  creation is SILENT, zero mail fired, kratos knows nothing about delivery
+- POST /admin/recovery/code -> 201 with FULL EXTRACTION in response body:
+  recovery_code (6-digit OTP), recovery_link (URL carrying the flow id,
+  host part = OUR ui_url from config), expires_at. PrimeBrick logic calls,
+  receives the material, renders in herald, sends. Kratos generates and
+  later verifies — never sends, never knows the mail existed.
+- POST /admin/recovery/link -> 404 "disabled by system administrator" —
+  the link-only variant is config-gated in v26; exact key non censited,
+  irrelevant for the architecture: the code variant is the measured path
+  and matches the OTP-shaped onboarding PrimeBrick already runs today.
+- TWO extraction pipes therefore exist, one per initiator: (a) product-
+  initiated (invitation, onboarding, admin reset) = admin API response,
+  courier never involved; (b) user-initiated (self-service forgot-password
+  click inside a kratos flow) = generation happens inside the flow state
+  machine and the ONLY extraction pipe is the courier — hence the HTTP
+  courier channel is not optional but is precisely the extraction pipe
+  for case (b). Both pipes terminate in herald; envelope always ours.
+
+## TIC CENSUS — the three questions DISSOLVED (2026-12-27, user-corrected)
+
+User: questions were ignorant, answers already in the code. Census with
+receipts — all three questions dissolved, no user decision needed:
+
+**Q1 stateful validation — already the design, always was**:
+- lancelot auth-session flow: JWT signature verified offline JWKS
+  (sdk oidc-verifier.ts:1-15 STANDALONE-only) BUT every request then
+  resolves the user STATEFULLY: user.service.ts:496-545 resolveInternalUuid
+  = redis cache first (getCachePort, idpCodeCacheKey, TTL) -> DB SELECT
+  user_profiles -> JIT provisioning insert. Role mappings redis-cached
+  5min (sdk-auth-ports.ts:38-39, ROLE_MAPPINGS_TTL_MS). ApiKey cache
+  shared sdk api-key-cache.ts:10 (5min TTL). User verbatim confirmation:
+  "se non validi whoami non si va avanti, attenzione a redis cache,
+  tutto gia' cosi'". Kratos whoami-statefulness = SAME SHAPE, zero
+  paradigm change. The edge-whoami becomes one more cached resolution
+  in an architecture already built of cached stateful resolutions.
+
+**Q2 no public registration — invitation-only, always was**:
+- auth-invitation.router.ts:1-20 + invitation.service.ts:1-15 — full
+  onboarding machinery: admin-created invitation, SHA-256 hashed token
+  (never raw), email via NATS/herald magic link, welcome page uses URL
+  fragment #token (never leaks via Referer/logs), OTP 6-digit 5min
+  10-attempts proves email ownership, complete-onboarding sets password
+  in Casdoor, status machine COMPLETED/revoke/resend. Public endpoints
+  return booleans only, never PII. Kratos public-registration flow is
+  NOT the product shape — mapping question for tasks 5/7: admin-created
+  identity + onboarding, kratos recovery/code flows are the candidate
+  machinery, exact mapping is design work not probe measurement.
+
+**Q3 email-verification enforcement — already a config flag, enforced**:
+- sdk-auth-ports.ts:80 loads enable_email_verification_check from
+  config_entries; auth-session.service.ts:168-172 enforces AT LOGIN:
+  flag on + claims.emailVerified===false -> 401 email_not_verified.
+  Our-policy-already; kratos mapping = same semantics, policy stays ours.
+
+**METHOD FAILURE ledgered (R2/R6, second in 24h)**: questions posed to
+the user whose answers were in the censitable code. Rule reinforced in
+practice: before ANY question about current-system behavior, census the
+current system. The probe measures ORY; behavior questions about
+PrimeBrick are answered in PrimeBrick code, never asked.
+
+## IDENTITY FLOWS TIC LEDGER — measurement batch 1 (2026-12-27)
+
+**Measured live against kratos v26.2.0** (scripts measure-identity.mjs +
+measure-identity2.mjs — exploratory assets, NOT specs):
+- registration AJAX browser flow: 200, identity created state=active,
+  NO session issued (response = identity + continue_with redirect only)
+- login correct: 200 + ory_kratos_session cookie (HttpOnly|Secure|
+  SameSite=Lax, Max-Age 86399 = 24h); session_token ABSENT (API-flow
+  only); session aal1; whoami with cookie 200 carrying identity traits +
+  authentication_methods + expires_at; logout 204 then whoami 401
+- anti-enumeration measured: wrong-password vs nonexistent-user login
+  responses byte-identical (400, error id 4000006). CONTRAST: duplicate
+  registration leaks existence (400 id 4000007 "account exists already")
+- verification: email sent at registration (courier blackhole), identity
+  verified:false, but login WORKS unverified — kratos does not enforce
+  verification before login by default
+- probe-own bug found+fixed during measurement: naive cookie jar split
+  on every '=' truncated base64 cookie values -> false CSRF violations;
+  fixed to first-'=' split. Lesson: cookie values may contain '='.
+
+**TIC FAILURE ledgered (R2 violation, user-caught)**: the first analysis
+claimed "the browser SPA today uses bearer tokens (Casdoor JWT)" —
+FALSE, never censited. Corrected census with receipts:
+- lancelot/src/controllers/http/auth/auth-session.router.ts:4 — login =
+  "Casdoor OAuth password grant, sets cookies"
+- lancelot/src/modules/auth/services/auth-session.service.ts:543-548 —
+  setAuthCookies writes access_token/refresh as httpOnly sameSite=lax
+  cookies; JS never sees tokens
+- lancelot/src/modules/auth/auth.middleware.ts:106-108 — cookie token
+  injected as Bearer header internally when Authorization absent
+- VERDICT: the browser contract today is COOKIE-ONLY end to end; the
+  JWT exists inside the cookie value, invisible to the browser. User
+  verbatim: "non abbiamo mai usato jwt bearer! solo cookie!"
+- CONSEQUENCE: ARCH point 1 as originally posed was malformed — the
+  kratos cookie-session model is the NATURAL continuation of today's
+  contract, not a regression. Hydra/OAuth plane is for MCP + machine
+  clients, not for the browser SPA.
+
+## DOC RECEIPTS — cross-IdP portability of the email-signal pattern (2026-12-27)
+
+- github.com/keycloak/keycloak/pull/56479 (open 2026-12-21, target KC
+  27.0.0) — the EmailSender SPI is INTERNAL today ("implementing the
+  internal SPI emailSender ... may change without notice"); a PR opened
+  THIS WEEK proposes making it a supported extension point. Verdict:
+  delegating email delivery out of Keycloak = custom Java plugin inside
+  the customer's server on an officially-unsupported SPI today.
+- github.com/p2-inc/keycloak-transactional-email — community extension
+  exists: routes email sends to external providers passing RAW variable
+  data, per-email-type per-realm routing, fallback to SMTP. Proof the
+  pattern is implementable — as a plugin, not native.
+- medium/visarsoft — industry practice confirms: companies implement
+  custom EmailTemplateProvider in Java to make Keycloak "just notify
+  the event" and delegate the send to their backend.
+- CONSEQUENCE for the plan (design input, not yet ratified): emails
+  split in two families — (A) product-domain (invitations, onboarding,
+  alerts, notifications): born in PrimeBrick product logic, herald-owned
+  in EVERY mode, never touch the IdP; (B) security-protocol (verify/
+  recovery/login codes): born inside whoever holds credentials. Kratos
+  HTTP courier = native implementation of family B delegation in
+  supplied mode ONLY. BYO Keycloak: family B delegation possible but
+  plugin-priced. Cloud IdP: family B does not exist for us at all —
+  the surface is the IdP's own, and no customer expects otherwise.
+
+## DOC RECEIPTS — courier/headless boundary (2026-12-27)
+
+- ory.com/docs/kratos/emails-sms/sending-emails-smtp — courier has TWO
+  delivery strategies: smtp (any relay URI) and `delivery_strategy: http`
+  — kratos POSTs every email to ANY configurable URL; body built by a
+  Jsonnet template (self-hosted loads from file://); auth header
+  configurable (api_key type). Integrations documented for
+  SendGrid/Brevo/SparkPost HTTP APIs — but the URL is arbitrary.
+- same page #payload — the ctx object (kratos courier/http_channel.go
+  httpDataModel): recipient, subject, body (rendered plaintext),
+  html_body, template_type (recovery_valid/verification_code_valid/
+  login_code_valid/registration_code_valid/verifiable_address_changed/
+  authenticator_key_added...), template_data (RAW per-template variables
+  — code/link/identity), message_type, request_headers.
+- ory.com/docs/kratos/concepts/email-sms — built-in templates exist for
+  all security messages; overridable per-template in config
+  (base64:// or file:// in self-hosted); template rendering is Go
+  text/template + html/template. The template_type table documents
+  exactly which event fires which email and what gates it
+  (notify_unknown_recipients flags = the anti-enumeration controls).
+- CONSEQUENCE (design input, not yet ratified): herald can own the
+  envelope entirely — kratos HTTP courier -> our ingress -> herald
+  renders from template_type + template_data with OUR templates/i18n/
+  branding/audit. Kratos keeps ONLY the security-intrinsic decisions
+  (when a code/token must go out, its secrecy, expiry, single-use).
+
+## DOC RECEIPTS — identity flows slice (2026-12-27)
+
+- ory.com/docs/kratos/self-service/flows/user-registration — "There are two
+  Registration Flow types: browser (server-side AND client-side/AJAX) and API";
+  DANGER verbatim: "Never use API flows to implement Browser applications!
+  ... opens up several potential attack vectors, including Login and other
+  CSRF attacks"; AJAX init = GET /self-service/registration/browser with
+  Accept: application/json -> 200 + flow JSON + csrf_token Set-Cookie;
+  REQUIREMENT verbatim: "Ory and your UI must be hosted on the same top
+  level domain" (ory.bar.com + app.bar.com works; not-bar.com does not).
+- ory.com/docs/kratos/self-service/flows/user-login — same dual structure;
+  methods supported password/oidc/passkey/code/webauthn(legacy); AJAX login
+  init returns flow nodes with hidden csrf_token input; login form POSTs to
+  ui.action ?flow=<id>.
+- scripts/ory-iam-probe/kratos/kratos.yml — password method enabled,
+  haveibeenpwned off, courier smtp blackhole, CORS origin localhost:4499,
+  ui URLs all :4499 placeholders, identity schema file mount.
+- scripts/ory-iam-probe/kratos/identity.schema.json — email identifier +
+  recovery/verification via email; name.first/last traits; additionalProps
+  false.
+- scripts/ory-iam-probe/docker-compose.yml — kratos public 4433, admin 4434
+  published on host.
+
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|
@@ -53,6 +1108,12 @@ Every turn, in this order, NO EXCEPTIONS:
 | primebrick-v3-sdk/docs/dev-guide/authentication.mdx:3 | STANDALONE and GATEWAY-RESOLVED modes | Oathkeeper gateway doctrine |
 | primebrick-v3-sdk/src/auth/permissions.ts:1-30 | RBAC registry, role_mappings, sentinels | Keto rejected |
 | lancelot/docs/dev-guide/rbac.mdx | permission grammar, fieldsecurity family | Keto rejected |
+| primebrick-v3-sdk/src/auth/http-signing.ts:256-303 | five-gate internal provenance verification | R-IAM-5 bricks zero-impact |
+| primebrick-v3-sdk/src/auth/oidc-verifier.ts:85-93 | JWKS discovery, sig/exp/iss/aud verification, issuer = config | R-IAM-3 frontier contract standard |
+| primebrick-v3-sdk/src/auth/edge-verification.ts:37-46 | cleartext x-user-* stripping anti-injection | R-IAM-5 |
+| arch-edge-gateway-trust.md:51-61 | backend MUST verify frontline cryptographically; APIM yes, Kong yes, bare Front Door no | R-IAM-2 terminator matrix |
+| ai-plans/PLAN-CONVENTIONS.md (docs/dev-guide/docker-images.mdx in us-v3) | exact pins + digest doctrine, enforced by docker-image-doctrine.test.mjs | Ory probe images pinned exact |
+| ws scripts/object-storage-probe/compose.seaweedfs.yml | precedent: probe composes live in workspace scripts/<probe>/ | ory probe home |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
@@ -61,15 +1122,24 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-26 | census Lancelot auth endpoints | parity Hydra/Kratos full | endpoint list in body | design |
 | 2026-12-26 | census RBAC SDK+docs | Keto not needed | 14 perms/entity + fieldsecurity | Keto out |
 | 2026-12-26 | census SAML/SCIM | none exists | grep empty | Polis in |
+| 2026-12-26 eve | user confrontation round 1 | doctrine ratified R-IAM-1..5 | chat verbatim in sections | fossilized in plan |
+| 2026-12-26 eve | version research (github releases + docker hub + ory docs) | versions pinned, OSS/OEL split discovered | table below | probe pins |
+| 2026-12-26 eve | live infra measurement `docker ps` | primebrick-infra-net + pg18/redis/nats/seaweedfs/casdoor running separate containers | docker ps output | R-IAM-6 topology |
+| 2026-12-27 | MFA through API flows + step-up + revocation cascade (commit 8dc515c) | all green — native replacement for hand-rolled MFA; instant logout achievable | measurement sections in plan | validation-mode decision inputs |
+| 2026-12-27 | WebAuthn pass-through end-to-end (measure-webauthn-passthrough.mjs) | GREEN — enrollment + passwordless sign-in server-driven, browser-flow relay shape proven | measurement section in plan | cookie/validation-mode decision |
+| 2026-12-27 | introspection latency + revocation propagation (measure-introspection-cost.mjs) | p50 5.3ms p95 8.2ms p99 14.6ms; revocation visible in 34ms | measurement in R-IAM-10 section | R-IAM-10 ratified — decision closed |
+| 2026-12-27 | courier HTTP payload capture (measure-courier-payload.mjs) | byte-exact payload, raw code in the clear, template_type discriminator — herald owns envelope | measurement section in plan | task-4 design input |
+| 2026-12-27 | sslmode drift cleanup + --watch-courier fix | migrate one-shots sslmode=require verified green; courier dispatches | measurement section in plan | installer knowledge fossilized |
 
-## Status: 🔵 TIC — Plan date: 2026-12-26 11:04 CET
+## Status: 🔵 TIC — Plan date: 2026-12-26 11:04 CET — updated 2026-12-26 evening: doctrine ratified + docker probe task active
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
 | 1 | Candidate census + license matrix gate | ✅ done | 2026-12-26 | body table |
 | 2 | Doctrine: PrimeBrick governs IAM, lazy reverse sync, tenancy | ✅ done | 2026-12-26 | Michael decisions |
 | 3 | Module verdicts Kratos/Hydra/Polis/Oathkeeper in, Keto/Talos out | ✅ done | 2026-12-26 | body |
-| 4 | Header contract Oathkeeper→Lancelot/bricks, TLS termination, rate limiting, public routes | ⏳ not done | — | TIC design |
+| 3.5 | **Docker probe: mount the Ory suite containers (kratos/hydra/oathkeeper/polis), pinned exact, on primebrick-infra-net with logical DBs on supplied PG** — parallel, zero interference, before ANY design task (user directive 2026-12-26 eve: "non inizierei dal task 4, perché comprende modifiche di codice — incomincerei a montare veramente direttamente solamente i Docker") | 🔄 in progress | 2026-12-26 eve | spec RED → compose → GREEN → prova del 9 |
+| 4 | Header contract edge→Lancelot/bricks per R-IAM-1/2/3, TLS termination, rate limiting, public routes | ⏳ not done | — | TIC design AFTER probe |
 | 5 | Kratos identity schema: same email two orgs = two identities, per-org MFA/config | ⏳ not done | — | TIC design |
 | 6 | E2E spec impact census: every spec touching Casdoor, all bricks | ⏳ not done | — | before TOC |
 | 7 | Migration Casdoor→Kratos (users, credentials, WebAuthn, roles) | ⏳ not done | — | |
@@ -127,7 +1197,47 @@ fail-closed.
    Kratos OSS has NO B2B organizations/multi-tenancy (Enterprise only) —
    so organizations stay PrimeBrick's, as today. This is accepted.
 
-## Ory suite, module by module (all Apache-2.0, Go)
+## Ory suite, module by module (all Apache-2.0 — Go except Polis)
+
+> ❌ CORRECTION fossilized 2026-12-26 eve: the original header said "all Go"
+> — inaccurate: **Ory Polis (formerly BoxyHQ Jackson) is TypeScript/Node.js**
+> (verified: github.com/ory/polis README + boxyhq/jackson docker image).
+> Kratos/Hydra/Oathkeeper are Go. License Apache-2.0 everywhere — the gate
+> result is unchanged.
+
+### Versions pinned for the probe (researched 2026-12-26 eve)
+
+| Component | OSS version | Released | Docker image | Notes |
+|---|---|---|---|---|
+| Kratos | **v26.2.0** | 2026-03-20 | `oryd/kratos:v26.2.0` | latest OSS on GitHub/Docker Hub |
+| Hydra | **v26.2.0** | 2026-03-20 | `oryd/hydra:v26.2.0` | latest OSS |
+| Oathkeeper | **v26.2.0** | 2026-03-20 | `oryd/oathkeeper:v26.2.0` | latest OSS (distroless variant exists) |
+| Polis | **26.2.0** | 2026-03-20 | `boxyhq/jackson:26.2.0` | OSS image still published under boxyhq — `oryd/polis` does NOT exist on Docker Hub (verified) |
+
+**⚠️ OSS/OEL SPLIT — strategic discovery (2026-12-26 eve, verified on
+ory.com docs + changelog):** Ory now ships two lines. OSS (GitHub/Docker
+Hub `oryd/*`, `boxyhq/jackson`) is at **v26.2.0 (March 2026)**; the Ory
+Enterprise License line (private registry, frequent releases) is at
+**26.4.33 (2026-12-18)**. New features land in OEL/Ory Network first or
+exclusively. What this means for us, verified against changelogs:
+
+- Everything we need for the CORE scope IS in OSS v26.2.0: Kratos identity/
+  MFA/passkeys/sessions, Hydra full certified OAuth2+OIDC server (code+PKCE,
+  refresh, client_credentials, DCR, introspection, revocation — present
+  since v2.x), Oathkeeper full authenticator/authorizer/mutator pipeline
+  incl. `id_token` mutator, Polis core SAML SSO + SCIM directory sync.
+- OEL-only, NOT blocking now: post-quantum signing, DPoP, Hydra MCP
+  resource indicators RFC 8707 (v26.4.7 — relevant later for MCP but the
+  plan already keeps Lancelot's own MCP metadata endpoints), Polis identity
+  federation/branding/YugabyteDB/FIPS.
+- Open question parked for user decision when relevant: stay pure-OSS,
+  or evaluate OEL for production. NOT needed for the probe.
+
+DB support (needed for the probe): Kratos/Hydra support PostgreSQL —
+logical databases on the supplied pg18 server. Polis supports Postgres
+`DB_URL` natively (its own compose uses `postgres:18.4` — same major as
+ours, verified in repo ory/polis docker-compose.yml). Oathkeeper is
+stateless, no DB.
 
 ### Kratos — WANTED
 Identity, credentials, sessions, login, recovery, email/phone verification,
@@ -239,7 +1349,62 @@ to each other. Swap matrix:
 | Kratos | Replaced by Keycloak (identity, MFA, WebAuthn, organizations). |
 | Hydra | Replaced by Keycloak (OAuth2/OIDC server). |
 | Polis | Stays or goes: Keycloak federates SAML/OIDC/SCIM itself; Polis only if we want one B2B surface regardless of IdP. |
-| Oathkeeper | STAYS. Authenticates via generic bearer/JWT/introspection against Keycloak, mutates the same identity headers. It does not care who issued the token. |
+| Oathkeeper | ❌ SUPERSEDED 2026-12-26 eve — replaced by R-IAM-2/R-IAM-4: if the customer brings a CAPABLE edge (signs the frontier token per R-IAM-3), Oathkeeper is NOT installed; otherwise the supplied Oathkeeper stays and validates Keycloak tokens via standard JWKS. Keycloak itself never provides the edge (its own Gatekeeper/Louketo EOL'd Nov 2020 — verified). |
 | PrimeBrick | Unchanged: government, RBAC, field security, ACL, orgs. Adapter swaps underneath. |
 
-Same logic for Entra ID / AWS IAM / GCP via Polis + Oathkeeper.
+Same logic for Entra ID / AWS IAM / GCP via Polis + a capable edge.
+
+## SIDE-TASK — censimento disco pre-TOC (2026-12-27, TIC, solo misura)
+
+Lezione di disciplina ledgered onestamente (R8): una domanda su una colonna
+della UI drive (territorio drivex-lane) è stata indagata da questa sessione
+invece di essere fermata a vista come fuori-lane — errore riconosciuto,
+la risposta corretta era il rinvio alla lane proprietaria. Regola: territorio
+di lane terze si legge solo se il compito della propria lane lo richiede.
+
+Censimento misurato (nessuna cancellazione eseguita — tutto in attesa di
+ratifica utente):
+
+C: — docker_data.vhdx 62.64GB (docker stesso dichiara ~40GB reclaimable al
+suo interno: images 12.1 + volumes 11.8 + build-cache 15.8); devin\cli\
+sessions.db 32.57GB live + sessions-backup-20261026.db 8GB; devin\Partitions\
+vscode-browser 20GB; Temp\wsl-crashes 16.85GB; probe relics in Temp
+(tjs-probe 1.67, vitest-env-probe 0.52, csv-lib-audit 0.3).
+
+D: — rust targets ~12GB (fabric-spec-rs 5.3, sdk-rs 4.97, dal-rs 1.09,
+decimal-rs 0.31, core-rs 0.26 — ricompilabili ma ore di rebuild, rs-lane
+ATTIVA); .pnpm-store 7.77GB; workspace\primebrick-fe-v3 nested 7.34GB
+(checkout debris su branch feature/nav-virtual-groups-red-specs, ultimo
+commit 17-dic, node_modules on-host contro dottrina docker); workspace\temp
+5.57GB; workspace\node_modules 2.53GB; temp root 2.65GB; ws-share-wt 2.12GB
+(non identificato).
+
+Docker containers relic candidati: probe-wake-chancellor (exited 4gg),
+herald-jobpin/pin-lane (exited), docs-dev (exited 1), galahad machine-fleet
+(exited), decimal-pg (exited), one-shot ory migrate/certgen/pg-init/keygen
+(exited, minuscoli). Immagini superseded: bun 1.1/1.3.4/1.4.2, postgres
+16.10/18-bookworm, casdoor 3.75, redis 7-alpine, rust 1.89-slim, mistral.rs
+x2, us-ai-contract-proof 1GB, bun15-probe 859MB, probe-chancellor.
+
+## PULIZIA GRUPPO A — eseguita e verificata (2026-12-27)
+
+Cancellazioni ratificate dall'utente ("partiamo dal gruppo A, procedi"),
+eseguite con misura prima/dopo:
+
+- wsl-crashes eliminato (16.85GB di dump WSL), probe relics Temp eliminati
+  (tjs-probe 1.67, vitest-env-probe 0.52, csv-lib-audit 0.3) → C: da 123GB
+  liberi a 143GB liberi (+20GB misurato su host)
+- docker builder prune: 15.95GB liberati DENTRO il vhdx (build cache
+  23.16→7.2GB) — non visibile su host finche' il vhdx non viene compattato
+  (già segnalato all'utente: serve Optimize-VHD a docker fermo)
+- 11 container reliquia rimossi: probe-wake-chancellor, herald-jobpin/pin-lane,
+  docs-dev, galahad machine-fleet, decimal-pg, 5 one-shot ory (migrate/certgen/
+  pg-init/keygen) — containers 44→33, running intatti 32/32
+- 9 immagini superate rimosse: bun 1.1.0/1.3.4/1.4.2 x2, postgres 16.10/18-bookworm,
+  casdoor 3.75, redis 7-alpine, rust 1.89-slim — images 82→73
+- prova del 9 sanita': probe iam (kratos/hydra/polis/oathkeeper) Up, infra
+  (postgres/redis/casdoor/seaweedfs) Up healthy — zero impatto sul vivo
+
+Restano in attesa di decisione: classe B (nested fe-v3, rust targets, temp
+workspace, volumi orfani), classe C (sessions.db devin, vscode-browser) e la
+compattazione vhdx finale.

@@ -229,6 +229,27 @@ const SERVICES = [
       cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/blaise --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
       publish: [3010, 3010],
     } },
+  // bedivere — security detection and anomaly custody, docker-dev ONLY
+  // (security lane, arch-security-detection-alerting-breach-response task 11).
+  // Same converged shape as the fleet: one bind mount of the whole tree.
+  // Dormant-capable per zero-instance vision — detectors publish to durable
+  // NATS queues; asleep bedivere loses nothing.
+  { name: 'bedivere', dir: resolve(ROOT, 'primebrick-us-v3/bedivere'),   port: 3011,
+    docker: {
+      image: 'primebrick-bedivere:dev',
+      container: 'primebrick-bedivere-dev',
+      network: 'primebrick-infra-net',
+      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
+      env: {
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        PRIMEBRICK_MIGRATION_TRUST: 'dev',
+        PRIMEBRICK_DEV_CONTAINER: '1',
+        PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3011',
+      },
+      workdir: `${VIRTIOFS_ROOT}/primebrick-us-v3/bedivere`,
+      cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/bedivere --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
+      publish: [3011, 3011],
+    } },
   // kms — memory-mesh key custody, FIRST TypeScript brick on the docker-dev
   // standard (feature-field-security-fle T1, user directive 2026-12-18: the
   // container is the ONLY way of working — host-process dev does not exist).
@@ -278,27 +299,58 @@ const SERVICES = [
     } },
   // boilerplate — the python clone-source template turned permanent citizen
   // (option B, user decision 2026-12-18, arch-polyglot-python-microservices
-  // §13.67): what you clone IS what runs. The canonical python-citizen
-  // container shape: the brick mounts over /app rw, libraries read-only at /libs.
+  // §13.67): what you clone IS what runs. W-CONV.1 converged geometry (2026-12-27):
+  // the SAME shape as every sibling brick — ONE whole-constellation mount at /ws,
+  // zero bespoke /app+/libs layout, zero PYTHONPATH library injection: the brick's
+  // own bootstrap resolves the sibling product libraries relatively (parents[4],
+  // layout-independent). Internal brick: NO host port publish — traffic enters
+  // through the gateway proxy with instance-pin selection (R4 doctrine); the
+  // advertise is the intra-fabric container-DNS truth. Group prime-bricks-dev:
+  // a lane development instance, never UAT.
   { name: 'boilerplate', dir: resolve(ROOT, 'primebrick-us-v3/py-boilerplate'), port: 3020, optional: true,
     docker: {
       image: 'primebrick-py-boilerplate:dev',
-      container: 'primebrick-py-boilerplate',
+      container: 'boilerplate-py',
       network: 'primebrick-infra-net',
+      group: 'prime-bricks-dev',
       mounts: [
-        [resolve(ROOT, 'primebrick-us-v3/py-boilerplate'), '/app', 'rw'],
-        [resolve(ROOT, 'primebrick-us-v3/scripts'), '/scripts', 'ro'],
-        [resolve(ROOT, 'primebrick-v3-sdk-py', 'src'), '/libs/sdk/src', 'ro'],
-        [resolve(ROOT, 'primebrick-v3-dal-py', 'src'), '/libs/dal/src', 'ro'],
-        [resolve(ROOT, 'primebrick-v3-core-py', 'src'), '/libs/core/src', 'ro'],
+        [ROOT, '/ws', 'rw'],
       ],
       env: {
         DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
-        PYTHONUNBUFFERED: '1', FORCE_COLOR: '1',
+        PRIMEBRICK_ADVERTISE_URL: 'http://boilerplate-py:3020',
+        PYTHONPATH: '/ws/primebrick-us-v3/py-boilerplate/src',
+        PYTHONUNBUFFERED: '1', PYTHONDONTWRITEBYTECODE: '1',
       },
-      workdir: '/app',
-      cmd: 'python /scripts/dev_watch.py -m boilerplate --watch src:db-meta',
-      publish: [3020, 3020],
+      workdir: '/ws/primebrick-us-v3/py-boilerplate',
+      cmd: 'python dev_watch.py -m boilerplate --watch src:db-meta',
+    } },
+  // rs-boilerplate — the rust clone-source template turned permanent citizen
+  // (same fusion doctrine as the python citizen: what you clone IS what runs).
+  // The compiled-language dev loop: whole-workspace /ws mount (the brick's
+  // cargo path deps reach the sibling rs repos byte-identically to the host
+  // layout), the target dir overlaid as a named volume (cargo's small-file
+  // IO over a virtiofs bind mount would dominate the dev loop), the lane's
+  // shared cargo registry volumes, and the polling watcher (fs events do not
+  // propagate through Windows bind mounts — lane doctrine since W22).
+  { name: 'rs-boilerplate', dir: resolve(ROOT, 'primebrick-us-v3/rs-boilerplate'), port: 3021, optional: true,
+    docker: {
+      image: 'primebrick-rs-boilerplate:dev',
+      container: 'primebrick-rs-boilerplate',
+      network: 'primebrick-infra-net',
+      mounts: [
+        [ROOT, '/ws', 'rw'],
+        ['primebrick-rs-boilerplate-target', '/ws/primebrick-us-v3/rs-boilerplate/target', 'rw'],
+        ['primebrick-rs-cargo-registry', '/usr/local/cargo/registry', 'rw'],
+        ['primebrick-rs-cargo-git', '/usr/local/cargo/git', 'rw'],
+      ],
+      env: {
+        NODE_ENV: 'production',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
+      },
+      workdir: '/ws/primebrick-us-v3/rs-boilerplate',
+      cmd: 'bash scripts/dev-watch.sh',
+      publish: [3021, 3021],
     } },
   // website — the product site dev server, docker-dev ONLY (user decision
   // 2026-12-21: "sostituzione secca" — port 4321 belongs to the container,
@@ -487,6 +539,9 @@ function dockerContainerRunning(name) {
       { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], timeout: 10000, windowsHide: true }).trim() === 'true';
   } catch { return false; }
 }
+function dockerContainerExists(name) {
+  try { execFileSync('docker', ['inspect', name], { stdio: 'pipe', timeout: 10000, windowsHide: true }); return true; } catch { return false; }
+}
 function dockerRmForce(name) {
   try { execFileSync('docker', ['rm', '-f', name], { stdio: 'pipe', timeout: 15000, windowsHide: true }); return true; } catch { return false; }
 }
@@ -503,7 +558,7 @@ function dockerRunCommand(svc) {
   // the compose-project label 'prime-bricks' so the dashboard groups the fleet —
   // infra services live in the sibling group 'prime-infra' (be-v3 infra compose).
   // The label is grouping metadata only — no compose manages these containers.
-  parts.push('--label', 'com.docker.compose.project=prime-bricks');
+  parts.push('--label', `com.docker.compose.project=${d.group ?? 'prime-bricks'}`);
   if (d.network) parts.push('--network', d.network);
   if (d.publish) parts.push('-p', `${d.publish[0]}:${d.publish[1]}`);
   for (const [host, cont, mode] of d.mounts ?? []) parts.push('-v', `${toPosix(host)}:${cont}:${mode ?? 'ro'}`);
@@ -739,6 +794,13 @@ async function cmdStatus() {
     const who = ownerP ? ` (${ownerP.name}: ${ownerP.cmd.slice(0, 60)})` : '';
     console.log(`  ${pad(s.name, 12)} :${s.port}  ${pad(tag, 34)}${who}`);
   }
+  // v1.2 — la sezione spec-env: le fixture di misura sono visibili sempre,
+  // anche da spente — l'ambiente che non si vede e' l'ambiente che si scorda.
+  try {
+    const { specEnvStatus } = await import('./dev-stack-uat.mjs');
+    console.log('  spec-env (fixture misura — dev-stack start/stop spec-env):');
+    for (const line of specEnvStatus()) console.log(line);
+  } catch { /* il modulo spec-env e' best-effort nello status legacy */ }
 }
 
 /**
@@ -864,6 +926,77 @@ function ensureTee() {
 const [cmd = 'status', ...rawArgs] = process.argv.slice(2);
 const flags = new Set(rawArgs.filter((a) => a.startsWith('--')));
 const args = rawArgs.filter((a) => !a.startsWith('--'));
+
+// ── v1.1 dispatch (arch-devstack-uat-naming DESIGN v1.1) — intercepts BEFORE
+// the legacy service validation: the lane command's second argument is a lane
+// SLUG, never a service name — validating it against SERVICES killed every
+// invocation with "unknown service(s)" before the command could even start
+// (measured dead-on-arrival 2026-12-28: `lane herald drivex` — the documented
+// example — never reached cmdLane). Doctrine: bare `start` acts on NOTHING —
+// it teaches. The UAT pipeline is explicit-only (`--uat`); lane instances are
+// a dedicated command; machine-dev brick shape is dead (machine checkouts are
+// the develop photocopy serving UAT only — development lives in lanes).
+if (cmd === 'lane') {
+  const { cmdLane } = await import('./dev-stack-uat.mjs');
+  await cmdLane(args[0], args[1]);
+  process.exit(0);
+}
+// v1.2 — spec-env: le fixture di supporto alle spec (nats-lifecycle oggi,
+// estensibile per dati). Intercettato prima della validazione servizi perche'
+// 'spec-env' non e' un brick — e' l'ambiente di misura governato.
+if (args[0] === 'spec-env' && (cmd === 'start' || cmd === 'stop' || cmd === 'restart')) {
+  const { cmdSpecEnvStart, cmdSpecEnvStop } = await import('./dev-stack-uat.mjs');
+  if (cmd === 'stop') await cmdSpecEnvStop();
+  else await cmdSpecEnvStart();
+  process.exit(0);
+}
+if (flags.has('--uat')) {
+  const { cmdUatStart, cmdUatStop } = await import('./dev-stack-uat.mjs');
+  if (cmd === 'stop') await cmdUatStop(args);
+  else if (cmd === 'start' || cmd === 'restart') await cmdUatStart(args);
+  else { console.error(`--uat non si applica a '${cmd}' — vale per start/stop/restart`); process.exit(1); }
+  process.exit(0);
+}
+if ((cmd === 'start' || cmd === 'restart') && args.length === 0) {
+  const { printGuidance } = await import('./dev-stack-uat.mjs');
+  printGuidance();
+  process.exit(0);
+}
+if ((cmd === 'start' || cmd === 'restart') && args.some((a) => SERVICES.find((s) => s.name === a)?.docker)) {
+  const dead = args.filter((a) => SERVICES.find((s) => s.name === a)?.docker);
+  console.error(`RIFIUTO — la forma machine-dev dei brick e' morta (arch-devstack-uat-naming v1.1): ${dead.join(', ')}`);
+  console.error('i checkout macchina servono solo la UAT. Per la UAT: dev-stack start --uat — per lo sviluppo: dev-stack lane <brick> <slug>');
+  process.exit(2);
+}
+
+// Docker-aware surface for lane/UAT containers — they are NOT in the SERVICES
+// table (the lane command mints `<brick>-<slug>` names at runtime), so the
+// legacy validation would kill even the remedy cmdLane itself teaches
+// (`dev-stack logs <container>` measured dead 2026-12-28 — same dead-door class
+// as the lane command). Container names are extracted and served straight from
+// docker; what remains falls through to the legacy validation as before.
+if ((cmd === 'logs' || cmd === 'stop') && args.length) {
+  const ctr = args.filter((a) => !SERVICES.some((s) => s.name === a) && dockerContainerExists(a));
+  if (ctr.length) {
+    for (const c of ctr) {
+      if (cmd === 'logs') {
+        const dargs = flags.has('--follow') ? ['logs', '-f', c] : ['logs', '--tail', '80', c];
+        try { execFileSync('docker', dargs, { stdio: 'inherit', windowsHide: true }); }
+        catch { console.error(`docker logs ${c} fallito`); process.exit(1); }
+      } else {
+        try {
+          execFileSync('docker', ['stop', c], { stdio: 'pipe', timeout: 30000, windowsHide: true });
+          console.log(`${c} fermato`);
+        } catch { console.error(`docker stop ${c} fallito`); process.exit(1); }
+      }
+    }
+    for (const c of ctr) args.splice(args.indexOf(c), 1);
+    if (args.length === 0) process.exit(0);
+  }
+}
+
+// Legacy service validation — AFTER the v1.1 intercepts: it governs only the
+// legacy commands (status/stop/logs/reap and the pid-mode service table).
 // bare commands skip `optional` entries (opt-in services like python dev
 // fixtures/bricks) — they run only when named explicitly.
 const names = args.length ? SERVICES.filter((s) => args.includes(s.name)) : SERVICES.filter((s) => !s.optional);
