@@ -203,13 +203,13 @@ export async function grantFieldsecurity(username, permissions) {
   // 3. link the actor to the granter role
   await linkUserToRole(cfg, FLE_GRANT_ROLE, `${cfg.org}/${username}`);
   // 4. flush the BE role-mapping cache so the expansion sees the new row now
-  spawnSync('docker', ['exec', 'primebrick-redis', 'redis-cli', 'del', 'be:role_mappings:all'], { encoding: 'utf8', timeout: 10000 });
+  spawnSync('docker', ['exec', 'redis', 'redis-cli', 'del', 'be:role_mappings:all'], { encoding: 'utf8', timeout: 10000 });
 }
 
 /** Remove every trace of the granter role (mapping row + Casdoor role users). */
 export async function revokeFieldsecurityGrants() {
   psql(`DELETE FROM public.role_mappings WHERE idp_role = '${FLE_GRANT_ROLE}'`);
-  spawnSync('docker', ['exec', 'primebrick-redis', 'redis-cli', 'del', 'be:role_mappings:all'], { encoding: 'utf8', timeout: 10000 });
+  spawnSync('docker', ['exec', 'redis', 'redis-cli', 'del', 'be:role_mappings:all'], { encoding: 'utf8', timeout: 10000 });
 }
 
 /**
