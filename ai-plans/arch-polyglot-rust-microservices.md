@@ -3102,6 +3102,83 @@ Ingresso: probe diretti intra-fabric via bin fabric-http dentro il dev instance 
 | W46-TIC | census + fattibilità + mandato utente | ✅ questa sessione |
 | W46-TOC | design v1.2 completo → approvazione utente, poi spec RED → implementazione → GREEN → prova del 9 (boilerplate cargo bootato dalla via unica) | ⏳ attende il via |
 
+
+## RS-W48 — v1.3: profilo rust nel machinery polyglot convergente (2026-12-28 notte)
+
+**Mandato utente verbatim**: "Fai un integrate develop, perché è stata fatta una piccola modifica
+ulteriore per sistemare ancora alcune cose in giro 1.2. Fai l'integrate develop, verifica i
+conflitti, verifica se va tutto bene, se tu aggiungi o togli, se l'uti aggiunto o tolto.
+Fai la 1.3, mettila subito in develop."
+
+### Doc receipts (gate doc-first)
+
+- `scripts/dev-stack-uat.mjs@origin/develop:588-595` — il commento di design v1.2 dichiara
+  esplicitamente: "One entry per language, owned by its lane ... python/rust profiles are
+  plugged in by their own lanes: adding one entry here is the whole job". La v1.3 rust è
+  il plug-in atteso dalla convergenza, non un'invenzione di lane.
+- `scripts/dev-stack-uat.mjs@origin/develop:597-604` — `detectLanguage`: `Cargo.toml` nella
+  dir del brick → `'rust'`; il rifiuto con guida esiste già (`:676-680`) per il profilo mancante.
+- `scripts/dev-stack-uat.mjs@origin/develop:652-721` — cmdLane convergente: container
+  `${brickName}-${slug}`, advertise `http://${container}:${brick.port}`, dir resolution
+  `brick.dir ?? primebrick-us-v3/<name>` relativa alla lane root, image esplicita per-entry,
+  contratto `profile.boot({ vroot, brickDirRel, brick })` → `{ cmd, workdir, extraDockerArgs, extraEnv }`.
+- `scripts/dev-stack-uat.mjs@origin/develop:88-89` — la tabella BRICKS modella le implementazioni
+  come entry separate per dir: `boilerplate` (python, dir py-boilerplate) e `cs-dev-demo`.
+  La multi-implementazione si esprime per-entry, mai per-flag: il rust segue la stessa forma.
+- `scripts/devstack-uat.spec.mjs@origin/develop:255-374` — la sezione L (cs-lane) è il pattern
+  canonico di misura lane: boot reale → sonda fabric positiva con polling → hot reload byte-exact
+  restore → cleanup. La sezione rust segue la stessa forma.
+- `scripts/dev-stack.mjs@origin/develop:926-952` — il fix di ordinamento è atterrato in develop
+  per mano iam/cs indipendente (byte-equivalente al mio RS-W47): il mio apporto sul file è
+  interamente subsumed — risoluzione: theirs wholesale.
+- RS-W47 ledger (questo piano, sopra): la forma cargo provata — `bash scripts/dev-watch.sh`,
+  volumi target-per-istanza + cargo registry/git condivisi, `NODE_ENV=production` obbligatorio
+  per il bind 0.0.0.0, immagine `primebrick-rs-boilerplate:dev` con bash.
+
+### Censimento merge — cosa loro hanno aggiunto/tolto, cosa io aggiungo/tolgo
+
+**Loro (develop v1.2) aggiungono rispetto alla mia RS-W47**: LANGUAGE_PROFILES registry con
+detectLanguage automatico (zero flag manuali — il mio `--impl` muore, superato); entry per-dir
+con `image` esplicita; spec-env governato; logs/stop docker-aware; profili ts/cs/python.
+**Tolgono/superano della mia**: LANE_TEMPLATES parallelo (mio — muore, sostituito dal registry),
+la voce multi-impl `boilerplate` (mia — muore, il modello per-entry la sostituisce onestamente:
+`rs-boilerplate` come handle del brick, service code `boilerplate` puro invariato nel register).
+**Io aggiungo (v1.3)**: profilo `rust` nel registry + entry laneOnly `rs-boilerplate` + estensione
+del contratto boot col nome container (il volume target cargo è per-istanza — fingerprint cargo
+includono i path sorgente: due lane che condividono un target si invalidano i rebuild a vicenda)
++ sezione spec rust end-user. **Io tolgo**: nulla di loro — la v1.3 è plug-in puro.
+
+censimento completo: sì
+
+
+### RS-W48 execution ledger (2026-12-28 notte)
+
+**Integrate develop eseguito** — 4 conflitti, risoluzione documentata: dev-stack.mjs theirs
+wholesale (il fix ordinamento iam/cs e' byte-equivalente al mio e piu' completo — subsumption
+onesta), piano devstack theirs + nota coordinamento aggiornata alla convergenza reale,
+dev-stack-uat.mjs theirs + plug-in v1.3, spec theirs + sezione R.
+
+**Il merge come plug-in puro misurato**: diff origin/develop..HEAD su scripts = +33 righe
+machinery (entry + profilo + estensione contratto boot), +114 spec (sezione R), zero righe
+tolte al lavoro altrui. dev-stack.mjs zero diff — nessuna perdita.
+
+**Prima spec run: 30/31** — tutto verde incluso B1.bedivere (flotta completata da altri,
+il rosso preesistente sparito), sezione L cs verde sul machinery mergiato, R1/R2/R3/R5/R6
+verdi al primo colpo: boot governato rust, forma dottrinale misurata (un bind lane-root,
+tre volumi cargo con target per-istanza, zero porte host, NODE_ENV=production, advertise
+corretto), health 200 intra-fabric `"service":"boilerplate"` puro, riga registry online.
+
+**R4 rosso — anatomia di un falso negativo di misura**: il dev-loop era VIVO (prova manuale:
+`change detected` -> rebuild 1.33s -> restart entro ~25s dall'edit) ma la misura era cieca —
+docker cli scrive lo stderr del container sul PROPRIO stderr e execFileSync cattura solo
+stdout; il watcher echoa con >&2 per contratto. Fix: spawnSync con stream concatenati.
+Lezione ledgered: una misura di log e' una misura di stream, non di contenuto.
+
+**Bonus verificato**: la cache cargo calda copiata tra volumi (boilerplate-rs-target ->
+rs-boilerplate-rs-target) ha reso il primo boot 1.69s invece di minuti — i fingerprint
+cargo sono path-keyed in-container e il path virtiofs e' invariante per nome container.
+Container supersato boilerplate-rs ritirato.
+
 ## RS-W47 — dev-stack: la parte rust del comando lane (2026-12-28) — census-closure + design
 
 **Mandato utente verbatim**: "È stato deciso che Python si occupa della parte di Python, C Sharp della parte C Sharp e tu Rust ti occupi della parte di Rust. Tutti e tre state collaborando, ognuno nella propria feature lane, al contributo per DevStack 1.1. Quando è finito, dopo che l'hai testato e sei sicuro che funziona, lo porti in develop — come tutti gli altri — così poi facciamo un reintegrate di tutto e per tutti. E comunque mi sembrava che fosse già fatto — verifica bene."

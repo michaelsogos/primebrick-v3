@@ -27,7 +27,7 @@
  * Run: node scripts/devstack-uat.spec.mjs
  */
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 
 const CHECKS = [];
 let failures = 0;
@@ -437,9 +437,13 @@ check('R4: hot reload is real — editing the mounted rust source rebuilds insid
   const fs = await import('node:fs');
   const original = fs.readFileSync(RS_SERVICE_ROUTES, 'utf8');
   const countBuilds = () => {
-    try {
-      return (docker(['logs', LANE_RS_CONTAINER]).match(/\[dev-watch\] cargo build/g) ?? []).length;
-    } catch { return -1; }
+    // docker cli writes the container's stderr to its OWN stderr, which
+    // execFileSync never captures — the watcher echoes its lines with >&2,
+    // so a stdout-only count reads zero forever (measured: the dev-loop was
+    // alive, the measurement was blind). spawnSync captures both streams.
+    const r = spawnSync('docker', ['logs', LANE_RS_CONTAINER], { encoding: 'utf8', timeout: 20000 });
+    if (r.error) return -1;
+    return (((r.stdout ?? '') + (r.stderr ?? '')).match(/\[dev-watch\] cargo build/g) ?? []).length;
   };
   const before = countBuilds();
   if (before < 0) return 'container logs unreadable';
