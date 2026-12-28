@@ -11595,3 +11595,13 @@ rifiuto machine-dev, superficie status, exports del modulo uat.
 4. Spec RED→GREEN in lane-command.spec: righe fossili assenti da status + sezione lane presente
    + rifiuto rs-boilerplate pinned + regressioni esistenti intatte.
 
+### W-1.5 execution ledger (2026-12-28 mattina)
+
+| passo | evidenza |
+|---|---|
+| implementazione | 75 righe fossili rimosse da SERVICES (py-dev-demo, boilerplate python, rs-boilerplate — geometria /ws stantia, irraggiungibili da v1.1); rifiuto machine-dev reso name-based su tavola BRICKS + superstiti .docker TS; sezione lane-aware in status via label com.docker.compose.project=prime-bricks-dev; helper dockerLines aggiunto |
+| ERRORE MIO — misura RED contaminata | ho lanciato la spec RED in background e nel frattempo editavo il machinery nello stesso worktree: la spec ha misurato un bersaglio in movimento (crash nella finestra di syntax-error intermedia). RED resta provato dalle misure dirette pre-intervento: status su machinery develop mostrava righe py-dev-demo/rs-boilerplate/boilerplate-legacy presenti e zero sezione lane. Lezione: mai parallelizzare la misura RED con l'implementazione sullo stesso albero — RED prima, implementazione dopo, sequenziale |
+| errore trasporto escape | 3 occorrenze (split newline, tab nel format) — la malattia nota dei doppi backslash attraverso heredoc annidati; riparate post-hoc con chr(92); helper dockerLines mancante scoperto a vista — aggiunto |
+| smoke post-fix | `start rs-boilerplate` → RIFIUTO dottrinale corretto SENZA entry fossile (name-based funziona); status: righe fossili assenti, sezione lane presente |
+| nota — filtro label | prima versione filtrava primebrick.group= (label inventata mai esistita) — corretto a com.docker.compose.project=prime-bricks-dev che e' la label reale applicata da cmdLane (dev-stack-uat.mjs:736) |
+
