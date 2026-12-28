@@ -1840,3 +1840,19 @@ Perimetro: catena pin end-to-end HTTP+NATS, macchinario propagazione uscente esi
 - M5 fail per harness, non feature: il submit unpinned round-robin finisce sulla UAT crm pre-P8 (405). Fix: retry onesto mesh mista + misura solo zero-affinity (completion unpinned nondeterministica nella mesh mista per costruzione, D7.8).
 - deployment chiuso: lancelot UAT ricostruito (immagine uat-c5f983046ea8) e ricreato dalla pipeline governata — il gateway condiviso inoltra il pin.
 - evento infrastrutturale ~11:49 UTC: l'utente sta rimodellando l'infra verso prime-infra compose — postgres rinominato `postgres` (alias legacy primebrick-postgres-18 preservato sulla rete, mattoni riconnettono), spec adattata. Lavoro in corso dell'utente sotto i piedi — coordinamento a run finita.
+
+### S7b — incidente infrastrutturale prime-infra reshape (2026-12-28 11:49 UTC)
+
+Durante la certificazione, il reshape prime-infra in corso (lavoro utente) ha ricreato postgres/lancelot: postgres ora si chiama `postgres` (alias legacy primebrick-postgres-18 preservato sulla rete — i brick riconnettono) ma **docker exec host-side richiede il nome nuovo** — sweep harness lane committato. Danno collaterale misurato: stato jetstream corrotto/inconsistente post-churn — stream HERALD sparito, consumer in errore fetch, boot herald con union-merge degradato (stream ricreato con solo herald.notify). Riparazione chirurgica lane-local: subject-set HERALD ripristinato via jetstream admin (herald.notify+herald.send.email), herald rimbalzato, boot pulito. **Nota per la mesh**: il boot-time union-merge dei subject stream è read-modify-write — corsa potenziale tra registrazioni concorrenti, da censire come tema fabric a sé (non pin-chain). Scoperta collaterale importante: la catena pinned funziona anche a jetstream degradato perché il percorso affinity è core — la durablezza resta questione del canale canonico.
+
+### S7c — ★ GREEN CERTIFICATO 6/6 (run pinchain-green6, 2026-12-28 12:0x UTC, EXIT=0, 68s)
+
+Verdetto integrale misurato sul vivo dopo riparazione infra:
+- flusso pinned submit accettato [345ms]
+- M2 completion end-user intatta [2.5s]
+- M1 routing evidence: subject affinity portò il kick [1.1ms] — la propagazione pin brick→brick ESISTE ed è misurata
+- M3 attribuzione lane nei log blaise-compliance [217ms]
+- M4 fallback canonico onesto: herald senza istanza compliance ricevette la notifica via canale canonico, mail in sender_log [333ms]
+- M5 controllo negativo unpinned: zero osservazioni affinity sempre [12.9s] — la produzione non cambia mai
+
+La slice ARC propagazione pin (NATS work-trigger plane) è certificata. Restano aperti per slice successive, censiti: (a) propagazione sul piano HTTP interno brick→brick (internalFetch — census D7.x lo ispezionò, non è in questa slice); (b) durablezza dei trigger riscritti — il percorso affinity è core, mai cross-stream; la semantica è ratificata ma l'architetto del cloud deve conoscerla; (c) boot-time union-merge stream race (scoperta collaterale churn); (d) policy-plane per classi di traffico dichiarate dall'architetto (la visione utente — la primitiva ora esiste).
