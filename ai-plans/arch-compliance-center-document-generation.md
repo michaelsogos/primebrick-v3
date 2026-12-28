@@ -2747,3 +2747,17 @@ Verbatim utente: "Va benissimo quello che c'e' adesso — document_delivery_mode
 **GREEN2 misura intermedia**: 5 pass / 2 fail — M1+M5 dialog rewired PASS (disclaimer dinamico + toast + zero download + zero preview, browser reale), M2 ownership+metriche PASS, M4 click tracking PASS (landing browser reale scrive opened_at!), M6 pipeline scan-clean PASS; fail solo M3 (entity-encoding harness, fixato) + hook cleanup (bounded, fixato).
 
 **Rumore harness pre-esistente ledgered** (non P9): `idp_client_secret unavailable in config AND vault custody` — destroyEphemeralActor casdoor cleanup parziale in questo fabric; vault-custody-read probe SIGTERM; dangling-process kills. Non blocca la misura ma sporca l'evidenza — territorio proprietario harness.
+
+### P9 — SPEC GREEN CERTIFICATO (2026-12-28 notte, run GREEN3)
+
+**6 pass / 0 fail — tutte le misure end-user verdi sullo stack reale** (browser playwright reale, lane vite 5174, pipeline mesh completa, traffic pinnato instance-pin):
+
+- M1+M5 PASS: dialog rewired — disclaimer dinamico email-link, toast "esportazione avviata" standard pushNotification, ZERO download browser, ZERO animali preview (CTA html sparito), dialog si chiude dopo conferma.
+- M2 PASS: riga generation_log nata con owner=attore, avanza a done, bytes+duration_ms popolati, file_path Downloads/..., lista API ownership-scoped visibile all'owner.
+- M3 PASS: mail reale in sender_log porta deep-link `frontend/avalon/files/personal?path=Downloads/<file>&oc=<uuid>` — entity-decoded measure (herald HTML-escape anti-XSS corretto).
+- M4 PASS: landing browser reale autenticato con oc scrive opened_at (bolla finale consegna); token inesistente → existence-hiding 404, mai oracle.
+- M6 PASS: file export in Downloads scan-clean — pipeline P8 intatta sotto il rewiring.
+
+**Debito scoperto ledgered (NON P9, pre-esistente alla pubblicazione P8)**: `crm-customer-fieldsecurity-audit.spec.ts` usa il GET export sincrono morto (405 EXPORT_CHANNEL_MIGRATED) — spec da riscrivere sul canale asincrono, rossa su develop da prima di P9.
+
+**Resta per la chiusura P9**: prova del 9 utente + integrate/publish. Pagina richieste personale: leaf entity-derived ESISTE a /system/blaise/generation_requests (verificato nel registry nav) con ownership server-side corretta; il placement personale self-rooted fuori dall'area admin e il default-access per ogni utente base restano questione strutturale di piattaforma ledgered (R4 enrollment validator + derivazione chiavi — mai forzare in P9).
