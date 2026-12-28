@@ -54,9 +54,42 @@ function psql(db, sql) {
   return r.stdout.toString().trim();
 }
 
+// Instance-pin lane doctrine (arch-dynamic-port-fabric S7 — la test door
+// ratificata): il traffico di una lane si pinna alla propria istanza, il
+// round-robin e' solo per traffico di produzione non pinnato. Il pin HTTP
+// attiva nel brick il pin-chain: ogni publish NATS della richiesta continua
+// l'affinity e la pipeline resta in-lane per costruzione. Senza pin la spec
+// misurerebbe meta' il brick canonico (vecchio codice) — un falso rosso/verde.
+const LANE_PINS = {};
+function lanePinFor(code) {
+  if (LANE_PINS[code]) return LANE_PINS[code];
+  const row = psql('primebrick',
+    `SELECT instance_id FROM public.service_registry WHERE code = '${code}' AND status = 'online' AND base_url LIKE '%compliance%' ORDER BY updated_at DESC LIMIT 1`);
+  if (!row) throw new Error(`no online ${code} lane instance in the registry — the lane brick must be up before the spec runs`);
+  LANE_PINS[code] = row;
+  return row;
+}
+
+/** Playwright door: ogni fetch del browser verso /svc/crm|blaise porta il pin
+ *  dell'istanza lane — il click export, il disclaimer, il tracking oc e la
+ *  lista richieste misurano il codice della lane, mai il canonico. */
+async function pinLaneTraffic(target) {
+  for (const code of ['crm', 'blaise']) {
+    const pin = lanePinFor(code);
+    await target.route(`**/svc/${code}/**`, async (route) => {
+      const headers = { ...route.request().headers(), 'x-pb-instance-pin': pin };
+      await route.continue({ headers });
+    });
+  }
+}
+
 async function api(path, { method = 'GET', cookie, body } = {}) {
   const headers = {};
   if (cookie) headers.Cookie = cookie;
+  // stesso pinning delle chiamate browser: le verifiche dirette misurano la lane
+  for (const code of ['crm', 'blaise']) {
+    if (path.startsWith(`/svc/${code}/`)) headers['x-pb-instance-pin'] = lanePinFor(code);
+  }
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const res = await fetch(`${GW}${path}`, {
     method, headers,
@@ -139,36 +172,55 @@ test('M0 — setup attore e browser journey', { timeout: 120_000 }, async () => 
   ctx = await browser.newContext();
   page = await ctx.newPage();
   page.setDefaultTimeout(20_000);
+  await pinLaneTraffic(page);
 });
 
 test('M1+M5 — dialog rewired: disclaimer dinamico, toast avviata, zero download, zero anteprime', { timeout: 180_000 }, async () => {
     await loginViaForm(page, actor);
+    // Capture meta prima del goto — hydration gate doctrine (e2e-browser-session):
+    // una sidebar nav link monta solo dopo onMount + module-nav fetch.
     await page.goto(`${FE_BASE}/crm/customers`, { waitUntil: 'domcontentloaded' });
-    // la lista customer renderizza righe vere
-    const firstRowCheckbox = page.locator('[data-testid^="row-checkbox"], tbody input[type="checkbox"]').first();
-    await firstRowCheckbox.waitFor({ timeout: 30_000 });
-    await firstRowCheckbox.click();
-    // apri il dialog export dal bottone toolbar
-    const exportTrigger = page.locator('[data-testid="export-button"], [data-testid="bulk-action-export"], button:has-text("Export")').first();
-    await exportTrigger.click();
-    // M5 — morte anteprime: nessun pulsante preview/html/email nella superficie
-    const previewButtons = page.locator('[data-testid="export-preview"], button:has-text("Preview"), button:has-text("Anteprima")');
-    assert.equal(await previewButtons.count(), 0, 'i pulsanti anteprima devono essere spariti dal dialog export');
-    // disclaimer dinamico: il dialog DICE come avverra' la consegna (mail-link oggi)
-    const dialog = page.locator('[role="dialog"], [data-testid="export-dialog"]').first();
-    await dialog.waitFor({ timeout: 10_000 });
-    const dialogText = await dialog.textContent();
-    assert.match(dialogText ?? '', /mail|email/i, 'il dialog deve portare il disclaimer di consegna dinamico (email-link oggi)');
-    // conferma export: il browser NON scarica, la toast di successo appare
+    await page.locator("[data-sidebar='content'] a[href]").first().waitFor({ timeout: 30_000 });
+    await page.locator('table tbody tr').first().waitFor({ timeout: 30_000 });
+    // Flip toolbar in bulk mode — retry dentro il poll finche' il CTA export monta
+    // (evidence, mai sleeps: il click puo' racare l'hydration su tab riusata).
+    const exportCta = page.getByTestId('entity-bulk-export');
+    const toggle = page.getByTestId('bulk-actions-toggle');
+    const deadline1 = Date.now() + 30_000;
+    for (;;) {
+      if ((await exportCta.count()) === 0) await toggle.click().catch(() => {});
+      if ((await exportCta.count()) > 0) break;
+      if (Date.now() > deadline1) throw new Error('entity-bulk-export mai montato');
+      await new Promise((r) => setTimeout(r, 700));
+    }
+    // M5 — morte anteprime: il CTA html non esiste piu' nella toolbar, mai
+    const htmlCta = page.getByTestId('entity-bulk-export-html');
+    assert.equal(await htmlCta.count(), 0, 'il CTA export-html deve essere sparito — non-op ratificato');
+    // Apri il dialog export
+    await exportCta.click();
+    const dialog = page.locator('[data-slot="dialog-content"]');
+    await dialog.waitFor({ timeout: 15_000 });
+    // Disclaimer dinamico: il testid dedicato porta il copy della modalita' attiva
+    const disclaimer = dialog.getByTestId('export-delivery-disclaimer');
+    await disclaimer.waitFor({ timeout: 15_000 });
+    const disclaimerText = await disclaimer.textContent();
+    assert.match(disclaimerText ?? '', /mail|email/i, `il disclaimer deve raccontare la consegna via mail (email-link oggi) — misurato: ${disclaimerText}`);
+    // M5 superficie dialog: nessun pulsante preview/html/email
+    const previewButtons = dialog.locator('button:has-text("Preview"), button:has-text("Anteprima"), button:has-text("Copy"), button:has-text("Copia")');
+    assert.equal(await previewButtons.count(), 0, 'nessun animale preview deve vivere nel dialog');
+    // Conferma export xlsx: il browser NON scarica, la toast di successo appare
     let downloadFired = false;
     page.on('download', () => { downloadFired = true; });
-    const confirmButton = dialog.locator('[data-testid="export-confirm"], button:has-text("Export"), button:has-text("Esporta")').last();
+    const confirmButton = dialog.getByTestId('export-confirm-xlsx');
+    await confirmButton.waitFor({ timeout: 5_000 });
     await confirmButton.click();
     // toast success "esportazione avviata" — machinery pushNotification impact NONE
     const toast = page.locator('[data-testid*="toast"], [role="status"], .toast, li[data-sonner-toast]').filter({ hasText: /avviat|started|export/i }).first();
     await toast.waitFor({ timeout: 10_000 });
     await new Promise((r) => setTimeout(r, 1500));
     assert.equal(downloadFired, false, 'nessun download browser deve partire — il file arriva via pipeline');
+    // il dialog si chiude dopo la conferma — la richiesta non blocca
+    await dialog.waitFor({ state: 'hidden', timeout: 10_000 }).catch(() => {});
   });
 
   test('M2 — pagina richieste ownership-scoped: riga nata, avanza a done con metriche', { timeout: 300_000 }, async () => {
@@ -208,7 +260,7 @@ test('M1+M5 — dialog rewired: disclaimer dinamico, toast avviata, zero downloa
     const token = psql('primebrick', `SELECT tracking_token FROM blaise.generation_logs WHERE uuid = '${logRowUuid}'`);
     assert.ok(token && token.length === 36, `tracking_token unguessable presente sulla riga: ${token}`);
     // forgery 1: token inesistente — nessuna scrittura
-    const forge = await api('/svc/blaise/api/v1/actions/document-opened', {
+    const forge = await api('/svc/blaise/api/v1/actions/mark_document_opened', {
       method: 'POST', cookie, body: { token: '00000000-0000-0000-0000-000000000000' },
     });
     assert.ok([404, 422, 403, 400].includes(forge.status), `token inesistente non deve scrivere: ${forge.status}`);
