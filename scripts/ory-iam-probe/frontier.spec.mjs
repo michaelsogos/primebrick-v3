@@ -76,7 +76,7 @@ function safeJson(t) { try { return JSON.parse(t); } catch { return null; } }
 // --------------------------------------------------------------- the spec
 
 check('echo upstream container primebrick-ory-echo running', () => {
-  const state = sh('docker', ['inspect', '--format', '{{.State.Status}}', 'primebrick-ory-echo']);
+  const state = sh('docker', ['inspect', '--format', '{{.State.Status}}', 'echo']);
   return state === 'running' ? 'ok' : `FAIL — state '${state}'`;
 });
 
@@ -182,7 +182,7 @@ check('frontier token signature verifies against oathkeeper public key (math pro
   const authz = e.json?.headers?.authorization;
   if (!authz) return 'FAIL — no authorization header in echo';
   const frontier = authz.replace(/^bearer\s+/i, '');
-  const jwksRaw = sh('docker', ['exec', 'primebrick-oathkeeper', 'cat', '/keys/jwks.json']);
+  const jwksRaw = sh('docker', ['exec', 'oathkeeper', 'cat', '/keys/jwks.json']);
   const jwks = JSON.parse(jwksRaw);
   const { header, payload } = decodeJwt(frontier);
   const jwk = jwks.keys.find((k) => k.kid === header.kid) || jwks.keys[0];

@@ -33,6 +33,16 @@ authenticators:
         - http://primebrick-hydra:4444/.well-known/jwks.json
       trusted_issuers:
         - https://localhost:4444/
+  # Browser-plane authentication (R-IAM-10): the browser carries the credential
+  # in the httpOnly access_token cookie, never an Authorization header. The edge
+  # validates LIVE per-request through hydra introspection — synced, never
+  # offline-only, no cache: revocation must be visible on the very next request.
+  oauth2_introspection:
+    enabled: true
+    config:
+      introspection_url: http://primebrick-hydra:4445/admin/oauth2/introspect
+      token_from:
+        cookie: access_token
 
 authorizers:
   allow:

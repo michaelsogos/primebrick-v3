@@ -25,5 +25,32 @@
         "handler": "id_token"
       }
     ]
+  },
+  {
+    "id": "probe-browser-plane",
+    "description": "browser-plane chain — the cookie-borne credential is introspected LIVE at the edge (R-IAM-10), the upstream receives only the frontier id_token",
+    "upstream": {
+      "url": "http://primebrick-ory-echo:8080/",
+      "preserve_host": false
+    },
+    "match": {
+      "url": "http://localhost:4455/browser<.*>",
+      "methods": [
+        "GET"
+      ]
+    },
+    "authenticators": [
+      {
+        "handler": "oauth2_introspection"
+      }
+    ],
+    "authorizer": {
+      "handler": "allow"
+    },
+    "mutators": [
+      {
+        "handler": "id_token"
+      }
+    ]
   }
 ]

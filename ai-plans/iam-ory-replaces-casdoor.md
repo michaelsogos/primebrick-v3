@@ -1546,3 +1546,96 @@ Prossimo passo autorizzato (procedi utente): esecuzione dei tre residui TIC
 del task 4 — ordine pianificato: misura browser-at-edge (residuo 2) e catena
 login orchestrata (residuo 3) prima dell'authoring del contratto (residuo 1),
 cosi' il contratto si scrive su fatti misurati e non su ipotesi.
+
+
+## RESIDUO 2 — misura browser-at-edge (2026-12-28, TIC, PROCEED utente)
+
+### DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| questo piano R-IAM-10 (:667-695) | edge validation = introspection stateful SYNCED live per-request, mai offline-only; nessuna cache senza decisione separata | la config del browser-plane edge DEVE essere introspection live senza cache — e' la dottrina sotto misura |
+| questo piano R-IAM-9 (:442-500) punto 6 | browser traffic reaches identity components only through Lancelot, rate-limited | il browser passa il bordo verso Lancelot — la rotta /browser misura esattamente quel transito |
+| questo piano R-IAM-3 (:91-110) | frontier contract = pure configuration (issuer, JWKS, claims), RS256 standard | il mutator id_token e' gia' quello della frontier spike, riusato nella rotta browser |
+| ory.com/docs/oathkeeper/pipeline/authn (verificato live 2026-12-28) | oauth2_introspection authenticator: introspection_url required; token_from supporta header/query/cookie — "The cookie (case sensitive) that must contain a Bearer token"; target_audience esiste; cache opzionale | token_from.cookie e' supportato NATIVAMENTE — la domanda del residuo 2 ha risposta documentale positiva, la misura prova la catena reale |
+| scripts/ory-iam-probe/measure-introspection-cost.mjs:22-25 | introspection = POST /admin/oauth2/introspect form-encoded, admin port 4445, zero auth dentro la rete | endpoint esatto per la config oathkeeper: http://primebrick-hydra:4445/admin/oauth2/introspect |
+| scripts/ory-iam-probe/frontier.spec.mjs:1-80 | pattern spec: positive evidence, token una sola volta, check concatenati | la nuova spec segue lo stesso pattern |
+| ai-plans/iam-fe-lancelot-contract.md D1 | cookie access_token+refresh_token httpOnly come oggi (auth-session.service.ts:539-562) | il nome cookie della misura e' quello di produzione: access_token |
+| questo piano TLS POSTURE incidents (:400-441) | mai restart blanket, per-service only; lavoro su ory permesso | il reload config di oathkeeper e' per-service docker restart oathkeeper, mai altro |
+
+### SPEC DESIGN — browser-edge.spec.mjs (RED prima dell'implementazione)
+
+Risultato end-user codificato: un chiamante browser-like che porta SOLO il
+cookie access_token (mai header Authorization) attraversa il bordo come il
+client macchina — validazione live, sostituzione frontier JWT, revoca
+immediata. Check: (1) config dichiara introspection+cookie no-cache;
+(2) access rule browser-plane esiste; (3) cookie valido -> 200 attraverso
+il bordo; (4) upstream riceve il frontier JWT firmato; (5) il token originale
+MAI in upstream Authorization; (6) senza cookie -> denied; (7) cookie
+spazzatura -> denied; (8) revoca hydra -> richiesta successiva denied
+immediata (proprieta' R-IAM-10 edge-side); (9) latenza catena sotto soglia
+sanity 150ms p50 con numeri veri stampati; (10) FATTO misurato non-gate:
+il cookie originale raggiunge l'upstream o no + forma claims del frontier
+token via introspection (input per il contratto, residuo 1).
+
+RED per costruzione pre-implementazione: oauth2_introspection non configurato,
+nessuna regola browser — ogni check fallisce.
+
+
+## RESIDUO 2 CHIUSO — browser-at-edge misurato, R-IAM-10 edge-side CONFERMATO (2026-12-28, spec 10/10 GREEN)
+
+Spec browser-edge.spec.mjs 10/10 GREEN eseguita in sessione, stabile al
+doppio giro. Risultati:
+
+1. **token_from.cookie funziona nativamente**: il chiamante che porta SOLO
+   il cookie access_token attraversa il bordo — 200, upstream riceve il
+   frontier JWT firmato (iss=http://localhost:4455/), mai il token utente
+   (passthrough escluso per misura). La domanda del residuo e' RISPOSTA:
+   il browser-plane al bordo fornito esiste e regge.
+2. **Revoca istantanea al bordo — la proprieta' R-IAM-10 edge-side**:
+   revocato il token, la richiesta immediatamente successiva con lo stesso
+   cookie muore 401. Nessuna cache configurata, live per-request.
+3. **Latenza catena misurata**: p50 10-12ms, max 24ms su 30 richieste
+   sequenziali attraverso il bordo — contro i 5.7ms nativi hydra: il bordo
+   aggiunge ~5ms (proxy+introspection+firma frontier). Dentro la busta
+   accettata dall'utente.
+4. **Negativi verdi**: senza cookie 401/403, cookie spazzatura 401/403.
+
+### FATTI MISURATI — input vincolanti per il contratto (residuo 1)
+
+- **il cookie originale PASSA il bordo e raggiunge l'upstream** (oathkeeper
+  inoltra gli header cosi' come arrivano; la mutazione sostituisce solo
+  Authorization). Non e' un fallimento di sicurezza — Lancelot non valida
+  mai token utente (R-IAM-1) quindi il cookie a valle e' inerte — ma e'
+  sporco: la credenziale viaggia oltre il necessario. Il contratto deve
+  decidere se il bordo la spoglia (design input aperto, authoring residuo 1).
+- **la catena introspection alimenta il template claims identico al jwt
+  offline**: il frontier token porta aud+scp+sub+exp+iat+iss+jti+nbf —
+  la propagazione audience R-IAM-7.3 funziona ANCHE via introspection,
+  stessa configurazione del mutatore, zero adattamenti.
+
+### Bug della sonda, ledgered onestamente (R8, miei non del design)
+
+- la revoca in hydra v26 e' operazione dell'endpoint PUBBLICO
+  (/oauth2/revoke) con autenticazione del client proprietario (RFC 7009);
+  il path admin /admin/oauth2/revoke risponde 404. La prima stesura del
+  check 8 usava il path admin — falso fallimento, corretto, poi verde.
+
+### DRIFT scoperto e riparato nella stessa sessione (R9 — anomalia fermata)
+
+La regressione frontier e' scesa a 10/12 e probe.spec a 5/15 DURANTE la
+verifica finale — STOP e diagnosi: NON la mia modifica. La campagna rename
+di prime-infra ha rinominato i container in forma nuda (echo, hydra,
+kratos, oathkeeper, polis, postgres) e le spec di sonda referenziavano
+ancora i nomi prefissati nei comandi docker CLI (inspect/exec/restart) —
+nessuno le aveva rilanciate dalla campagna. Il comportamento del bordo era
+intatto (i 10 check comportamentali frontier erano verdi anche prima).
+Riparato: nomi docker CLI allineati alla verita' nuda in frontier.spec,
+probe.spec, tls-posture.spec — batteria intera di nuovo verde:
+frontier 12/12, probe 15/15, tls-posture 10/10, browser-edge 10/10.
+I riferimenti di RETE via alias transitori primebrick-* NON sono stati
+toccati: funzionano per costruzione e la loro migrazione e' il mattone
+alias-death gia' ledgered in arch-prime-infra — fuori scope qui.
+
+Residuo 2 CHIUSO. Prossimo: residuo 3 — la catena di login orchestrata
+misurata come sequenza unica (verify password -> ispeziona fattori ->
+step-up -> consent accept -> token).
