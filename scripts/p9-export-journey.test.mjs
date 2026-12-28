@@ -171,7 +171,7 @@ let page = null;
 test('M0 — setup attore e browser journey', { timeout: 120_000 }, async () => {
   actor = await mintEphemeralUserActor(`e2e-p9-exp-${runTag}`, { email: OPERATOR_INBOX });
   await grantFieldsecurity(actor.username, [
-    'customer.export', 'customer.read.all', 'access.crm.*', 'access.avalon.*', 'access.system.blaise.*',
+    'customer.export', 'customer.read.all', 'access.crm.*', 'access.avalon.*', 'access.blaise.*',
   ]);
   cookie = `access_token=${await loginActor({ username: actor.username, password: actor.password })}`;
   ctx = await browser.newContext();

@@ -147,7 +147,7 @@ test('M0 — setup attore e browser', { timeout: 120_000 }, async () => {
     'customer.export', 'customer.read.all', 'access.crm.*', 'access.avalon.*',
     // la chiave derivata della leaf personale richieste — la grant esplicita
     // supplisce il seed ruolo base (gap piattaforma trasversale ledgered)
-    'access.system.blaise.requests',
+    'access.blaise.requests',
     // render_template_preview e' read-level sui template herald
     'email_template.read.single',
   ]);
