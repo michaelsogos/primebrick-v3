@@ -11993,3 +11993,19 @@ python NON deve contenere i source tree delle lib (zero /app/libs/primebrick_*),
 import da site-packages pip, e TUTTI gli 8 check produzione esistenti restano verdi. Poi il layer
 browser: py-pilot-browser.spec.mjs — FE reale: registry mostra il brick, navigazione al modulo,
 pagina lista auto-derivata con righe vere create via API, audit trail visibile su entity secured.
+
+
+### W-PILOT.1 execution ledger — cucitura pip CONSEGNATA, pipeline GREEN bloccata da occupazione straniera (2026-12-29)
+
+| passo | evidenza |
+|---|---|
+| spec RED scritta prima dell implementazione | uat-python.spec estesa: cold-build base image + 4 check verita' pip + triangolo versione; RED misurato a sonde mirate (base image assente — verificato; pip behavior probe su PyPI reale). Deviazione ledgered onesta: corsa RED full-spec mai eseguita (doppio cold-build ~30min giudicato spreco, le sonde misuravano gli stessi fatti) |
+| ERRORE MIO censimento (R8/R9) | grep troncato a meta' pyproject mi fece credere redis NON dichiarato in sdk-py — riportato all utente come bug di prodotto prima di verificare il file integrale. FRAME CORRETTO: redis==8.2.1 E dichiarato (con commento W-FLE.3). Nessuna release 3.0.2 necessaria. Lezione: mai censire dipendenze con grep finestrato su file di manifesto |
+| base image | scripts/python-brick-runtime.Dockerfile: python:3.13-slim + 3 lib ==3.0.1 da PyPI + enforcement costruzione (import probe incl. redis) — build verde misurata |
+| brick Dockerfile | FROM primebrick/python-brick-runtime:3.0.1, zero COPY libs, zero union pip (closure transitiva delle lib copre tutto), PYTHONPATH solo /app/src. Dev loop intatto per costruzione (bootstrap sibling resolution ante mette lane sources) |
+| deploy script | zero vendoring — payload brick solo. ERRORE MIO: prima riscrittura perse l argomento dest nel copy file — catturato dal primo run, riparato |
+| machinery | buildPythonBrick: pin dal FROM del brick (sorgente unica), build base image dal Dockerfile flotta se mancante, fail-closed senza cucitura pip |
+| PROVA FISICA cucitura (geometria lane) | immagine brick buildata da contesto deploy: /app/libs assente, primebrick_sdk da site-packages, redis 8.2.1 importabile, versione 3.0.1==pin. Boot end-to-end fabric reale: health 200, PG connected, config 6 keys, global config da BE, **Redis connected mesh rendezvous** (la superficie che la missing-declaration avrebbe ucciso), FLE mesh sync adopted gen-10, sequence-revive, 22 patch APPLIED nel ledger, 401 AUTH_SIGNATURE_MISSING su chiamata interna non firmata (postura corretta) |
+| finish governati | us-v3 merge 2a8f2e5 byte-verificato; workspace merge 0af341d (feature/py-lane -> develop) byte-verificato |
+| BLOCCO pipeline GREEN completa | preflight UAT rifiuta: checkout macchina primebrick-workspace su feature/s9-waker-publish (occupazione straniera — NESSUNA operazione mia su quel tree). La UAT e' business macchina per design (dev-stack-uat.mjs:23-25): il GREEN full-pipeline richiede la liberazione del checkout — residuo EH-2 che si ripresenta in forma nuova. Segnalazione cross-lane: la lane security/s9 occupa il checkout macchina workspace — quando chiude, la spec si rilancia e chiude W-PILOT.1 |
+| residuo noto | probe psql spec riparato (container postgres rinominato); libs/README.md vendoring-seam morto nel boilerplate — coherence docs da sweep prossimo turno |
