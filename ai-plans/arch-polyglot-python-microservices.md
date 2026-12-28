@@ -8409,6 +8409,94 @@ vocabolario oggi si amministra solo via SQL); anti-orphan ERR14 (blocco
 cancellazione righe vocabolario che svuoterebbero un path attivo del grafo);
 FE dialog/meta facets (fuori lane); golden tribunal extraction dell'engine.
 
+## W-REL.1 — python release loop 3.0.0 + pip pubblico (2026-12-28, ratifiche utente — in corso)
+
+### Ratifiche utente verbatim (2026-12-28 sera)
+
+- "siamo un prodotto open source, aperto. Siamo alla terza reincarnazione,
+  tutti i repo hanno il v3 per un motivo, perché le 2 e le 1 non sono mai
+  uscite. Siamo alla terza, siamo pronti per uscire con la terza release.
+  Di partenza è quello." → prima release python = **3.0.0 allineata**
+- "certo che servono le pipe, sennò perché te l'ho chiesto?" → distribuzione
+  **pip pubblica** obbligatoria, postura produzione sempre
+- allarme superfici: DOPO la distribuzione — una cosa alla volta
+- registrato in DECISIONS.md develop (merge feature/py-lane-decisions-release-py)
+
+### census-closure — ricevute
+
+1. **Nomi PyPI TUTTI liberi** (misurato HTTP 404 su /pypi/<name>/json):
+   primebrick-core, primebrick-dal, primebrick-sdk + varianti -py — la scelta
+   è libera, i pyproject portano già i nomi specchio npm (primebrick-core/dal/sdk)
+2. **pyproject publishable-shaped**: build-system setuptools pinnato,
+   readme/license/urls presenti, src-layout corretto (`core-py/pyproject.toml`);
+   LICENSE file presente in tutti e tre i repo; licenza MIT = stessa delle
+   lib npm (`primebrick-v3-sdk/package.json` license MIT)
+3. **gitflow.ts è GIÀ polyglot-aware**: `primebrick-v3-sdk/tools/gitflow.ts:201-216` —
+   il sentinel version parsing supporta pyproject.toml via regex
+   (`^version\s*=\s*"([^"]+)"`) dal 2026-12-17 (commento in codice: la close
+   governata era impossibile in C#/Python prima). MA: la selezione del file
+   avviene via `git config primebrick.versionfile` (:198) con default
+   package.json — **non configurato in nessun clone python** (misurato:
+   NON-CONFIGURATO ×3). Config per-clone è fragile — la dottrina enforcement
+   esige auto-detection, mai setup umano ripetuto.
+4. **version:auto TS** = `scripts/version-sync.mjs`: legge la versione dal
+   branch release/X.Y.Z e sincronizza i sentinel — il contratto operatore è
+   "run version:auto on the branch, commit the bump" (gitflow.ts:221)
+5. **release-chain.ts è pnpm-hardwired**: `buildRepo` usa `pnpm build` (:139,157),
+   `version:auto` via pnpm (:169), artifacts TS-shaped (:63-66). I repo python
+   (zero package.json) richiedono una strategia per-linguaggio. DEFAULT_REPOS
+   (:48-56) non include né python né cs — saremmo i primi polyglot nella catena.
+6. **CI python = zero**: nessun `.github/workflows/` in nessuno dei tre repo
+   (misurato). Precedente TS (`primebrick-v3-sdk/.github/workflows/ci.yml`):
+   tag-triggered X.Y.Z, **OIDC trusted publishing** (nessun token in secrets —
+   commento file: "GitHub Actions generates an OIDC token that NPM verifies
+   against the Trusted Publisher configuration"), invariant tag==version
+   verificato in CI prima del publish. PyPI supporta lo stesso meccanismo
+   OIDC nativamente, incl. "pending publishers" per progetti mai pubblicati.
+7. **Prima release = bootstrap**: main indietro 28/101/132 commit — il primo
+   finish release/3.0.0 porta main al pari e tagga; il machinery è idempotente
+   per costruzione (gitflow.ts:226-228).
+8. **Dipendenza utente hard**: l'account PyPI del prodotto e la configurazione
+   dei trusted publishers sono atti interattivi web (email-verified account,
+   pending publisher per repo+workflow+environment) — non automatizzabili
+   senza credenziali. Il disegno: OIDC dal giorno zero, mai token.
+
+censimento completo: sì.
+
+### Design W-REL.1 — quattro pezzi governed
+
+**A. version-sync python** — `scripts/version-sync.mjs` per repo (stessa forma
+TS, parsing pyproject): legge release/X.Y.Z dal branch, scrive `version` in
+pyproject.toml, fail-closed se il branch non è release/hotfix.
+
+**B. gitflow auto-detection versionfile** (transversal, additivo-safe):
+fallback chain in gitflow.ts — config esplicita vince; in assenza: pyproject.toml
+se package.json non esiste al branch tip. Nessun comportamento cambia per i
+repo TS/configurati. Spec: caso python + caso TS invariato.
+
+**C. CI publish workflow ×3** — `.github/workflows/release.yml` per repo:
+trigger tag X.Y.Z → checkout → verify invariant (tag==pyproject version) →
+build sdist+wheel (`python -m build`) → publish via `pypa/gh-action-pypi-publish`
+OIDC (permissions id-token: write). Actions digest/version-pinned per dottrina
+supply-chain. Nessun test in CI publish: la conformità è misura locale per
+decisione utente (MAI CI conformance) — la pipeline pubblica ciò che la
+catena ha verificato localmente.
+
+**D. release-chain per-linguaggio** — strategia python: build = `python -m
+compileall` + unittest suite + governance spec (mirroring repo AGENTS.md);
+version:auto = version-sync.mjs; skip-docs-artifacts (nessun machinery
+generated-docs nei repo python). Ordine catena: core-py → dal-py → sdk-py
+(dipendenza interna), dopo le lib TS.
+
+**Esecuzione prima release (dopo A-D in develop):**
+1. utente configura PyPI: account prodotto + pending trusted publisher ×3
+   (repo GitHub + workflow release.yml + environment opzionale) — guidato,
+   ~10 minuti di web UI
+2. release/3.0.0 branches ×3, version-sync, finish governed → main al pari,
+   tag 3.0.0 pushati
+3. CI pubblica su PyPI — prova del 9 esterna: `pip install primebrick-dal`
+   in venv pulito, import + uso — l'esperienza dell'autore esterno misurata
+
 ## W-ALARM.1 — fase 3 esplorazione: allarme superfici + il giro release mancante (2026-12-28, censimento chiuso — design proposto)
 
 ### census-closure — fonti lette con ricevute
