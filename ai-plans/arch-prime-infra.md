@@ -263,3 +263,27 @@ tecnica separata dal rename.
   cartella locale dopo migrazione dei createRequire. Procedura in tre atti,
   nessuno irreversibile fino all'ultimo.
 
+## MORTE be-v3 ESEGUITA (2026-12-28 notte) — ordine utente diretto
+
+Sequenza eseguita, ogni atto verificato:
+1. due-diligence: checkout pulito, zero non-committato; UNO stash locale
+   (2026-11-24, WIP ext-json-strict-codec, 7+ file) — unico oggetto
+   irreversibile. Preservato sul remoto come branch
+   `feature/archive-stash-extjson-wip` (push sha daa6999, il gate gitflow
+   ha richiesto il prefisso feature/). Zero perdita possibile.
+2. worktree `_lanes/drivex/primebrick-be-v3` trovato registrato (detached
+   ecc0098 = tip develop, PULITO — zero lavoro dentro): rimosso con
+   `git worktree remove` + pulizia node_modules orfani. La drivex-lane non
+   perde un byte — il suo lavoro e' in git; deve solo smettere di
+   typecheckare un repo morto (avviso in DECISIONS.md).
+3. DECISIONS.md: voce di morte scritta nella casa canonica — ogni lane la
+   legge al prossimo turno: mai piu' commit/typecheck/pipeline su be-v3.
+4. checkout principale cancellato. Remote integro (main/develop/archive):
+   la storia e' immutabile la', l'archivio GitHub read-only resta atto
+   utente quando vorra'.
+
+Debito noto ereditato (non bloccante, ledgered): 8+ script workspace/scripts
+con createRequire su be-v3/package.json falliranno alla prossima esecuzione
+— la cura e' ripuntarli (mattone a se', la maggior parte sono proof-test
+fossili; fallimento rumoroso mai silenzioso).
+
