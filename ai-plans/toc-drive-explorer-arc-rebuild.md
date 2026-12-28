@@ -1110,3 +1110,130 @@ dell'utente), non territorio drivex, segnalata.
 
 **Doc**: fe-v3/docs/ai/dev-server.md — sezione lane coherence PB_LANE (contratto
 del comportamento nuovo, porta diagnostica /__lane-pin inclusa).
+
+### §30 E5 batch visivo — DOC RECEIPTS + census progress bar (2026-12-28)
+
+**Mandato utente verbatim**: (1) icona cella 24→16 (troppo grossa); (2) icona header centrata
+come le celle; (3) shield: stroke bianco + fill nel colore dichiarato invece di tutto stroke
+colorato; (4) breadcrumb info illeggibile → nero pieno; (5) census progress bar in tutta l'arc
+con verdetto arc/non-arc, confronto con quella della breadcrumb (sospetto invenzione lane);
+(6) PROMESSA PENDENTE: folder del tree colorate con fill invece di stroke — mai consegnata;
+(7) sidebar nav "Spazio personale" icona sbagliata (folder-open) → folder-user come tree e
+breadcrumb; (8) tree panel sfondo bianco si confonde → grigio uguale al bordo (effetto
+panel-side cloud drive), alternativa grigio chiaro toolbar se non piace.
+
+Ricevute implementazione (census-closure):
+- fe `TableCell.svelte:405-416` — icon-only rendering: size 24 hardcoded, justify-center
+- fe `EntityListTableHeaderRow.svelte:95-96,128-130,174-175` — icona header size 14 dentro
+  span inline-flex items-center gap-1, mai centrata; tre punti (sortable/non/sorting)
+- fe `ExplorerBreadcrumb.svelte:126-178` — text-info su List/Page/separatori; mini barra
+  quota hand-rolled :184-190 (h-1.5 w-20 bg-muted + barTone width percent)
+- ui `tree-view/tree-view-folder.svelte:94-96` — glyph default Folder/FolderOpen vendored
+  lucide static, size-5, stroke-only; roots explorer passano snippet icon custom
+- fe `ExplorerPage.svelte:518-572` — aside explorer-tree bg assente (bianco); roots usano
+  DynamicIcon folder-users/folder-user size 20
+- us-v3 `avalon/src/nav-declaration.ts:108` — icon "folder-open" per files_personal (il
+  difetto sidebar)
+- ui `dynamic-icon/DynamicIcon.svelte` — prop filled esiste GIA' (fill=currentColor) e
+  suffisso :filled; stroke resta currentColor — per stroke bianco serve CSS stroke property
+  (presentation attributes perdono contro CSS inline)
+- fe `TableCell.svelte` colorCssFromToken per colori icona — macchina esistente
+
+**CENSUS PROGRESS BAR** (perimetro: v3-ui src/lib, fe-v3 src, us-v3 */fe — dichiarato):
+1. `ScoreGauge` ui/ai/ScoreGauge.svelte — DONUT SVG canonico esportato (index.ts:240):
+   ring con valore numerico centrale, label sotto, scala colore red→green. Usato da nimue
+   AiSettingsPage per power/test/speed/rank. ARC ma: è un donut gauge, NON una barra
+   lineare, e vive nel dominio AI — mai generalizzato
+2. Speed rubric gradient bar nimue `AiSettingsPage.svelte:545-580` — barra gradiente
+   hand-rolled nella pagina: numeri scala sopra, soglie sotto, marker posizione. Complessa
+   con dettagli intorno MA hand-rolled, non componente condiviso
+3. brain_progress nimue `AgenticPage.svelte:392-393` — mini barra CSS hand-rolled
+4. password-strength fe `ui/password/password-strength.svelte:36-47` — meter segmentato
+   hand-rolled locale
+5. realtime-meter fe `ui/realtime-meter` — canvas oscilloscopio, altra specie (non barra)
+6. loading-bar fe `ui/loading-bar` — indeterminata, no percentuale (spinner-bar)
+7. ExplorerUploadPanel lane `:81-84,:120-123` — barre byte-weighted hand-rolled (totale+per-file)
+8. ExplorerBreadcrumb quota lane `:184-190` — mini barra hand-rolled
+VERDETTO: NESSUN primitivo progress lineare canonico esiste nella piattaforma — convergenza
+zero, ogni caso hand-rolled. Le "due arc complesse" che l'utente ricorda = i gauge nimue
+(ScoreGauge donut + rubriche gradiente) — complesse ma NON progress bar e NON la stessa cosa
+(donut vs lineare, componente vs hand-rolled). Il sospetto utente sulla barra breadcrumb e'
+CONFERMATO: invenzione lane — ma non esiste alternativa arc da usare, il primitivo manca.
+Questione aperta per l'utente: creare il primitivo Progress canonico? (report in chat)
+
+Censimento completo: si — per il perimetro batch visivo + progress bar.
+
+## 2026-12-28 — E5: coerenza modules discovery (ricevute pre-implementazione)
+
+Scoperta durante il batch visivo: la sidebar non può mostrare `folder-user`
+perché `GET /api/v1/modules` è incoerente per costruzione nel dev fabric.
+
+Ricevute empiriche:
+- R1: `service_registry` contiene TRE righe `code=avalon`: lane (online,
+  nav `folder-user`), UAT condivisa (online, nav `folder-open`), morta
+  host.docker.internal (**offline**, nav `folder-open`).
+- R2: il payload servito contiene il modulo avalon **TRE VOLTE** — uno per
+  riga, senza dedupe né filtro sullo stato online. In qualunque topologia a
+  repliche (produzione inclusa) il documento duplicherebbe ogni modulo:
+  bug di piattaforma latente, non solo artefatto di lane.
+- R3: il FE renderizza la prima occorrenza → `folder-open` stantio,
+  indipendentemente dalla verità della lane.
+- R4: il filtro esistente è solo `is_enabled` (decisione admin), MAI lo
+  stato vitale dell'istanza — una riga offline continua a pubblicare nav.
+- R5: `/api/v1/modules` è servito dal gateway stesso (lancelot
+  `index.ts:137`), non instradato a un'istanza — il pin di istanza E4 non
+  lo raggiunge perché l'aggregazione è a livello registry.
+- R6: invocation point unico — threading del pin costa una riga nel
+  controller più il parametro nel service.
+
+Design (additivo, fail-closed, produzione invariante):
+- D1: il discovery filtra le righe `status='online'` — un'istanza morta non
+  pubblica MAI dichiarazioni. In produzione: corretto per costruzione.
+- D2: dedupe per `code` — un modulo una sola volta nel documento. In
+  produzione le repliche sono identiche: qualunque riga va bene, ma ne
+  serve una. Ordine deterministico.
+- D3: pin-aware — se la richiesta porta `x-pb-instance-pin` e quel'istanza
+  è tra le righe online del suo code, la SUA dichiarazione vince per quel
+  modulo. Estensione naturale della semantica E4: il pin significa "sono
+  il client della lane, dammi la vista della lane". Client di produzione
+  non lo mandano mai — comportamento invariato.
+- D4: il plugin vite lane-pin estende il pin a `/api/v1/modules` (solo
+  lane, `.env.local`, mai altri checkout).
+
+## 2026-12-28 — Batch visivo E5 completato + riparazione pin (ledger sessione)
+
+### Implementato e provato nel browser (cammino reale, pin attivo)
+- Scudo security 24→16px; anatomia invertita con `icon_filled`: fill nel
+  colore token, stroke bianco (verbatim utente). Contratto: `badge.icon_filled?`
+  in core entity-meta, rendering in TableCell, meta avalon aggiornata.
+- Header colonna icon-only centrata orizzontalmente (offset misurato 0px).
+- Breadcrumb explorer nero pieno (text-foreground), mai più info.
+- Tree: folder piene amber nella primitiva vendored + roots coerenti;
+  pannello tree con sfondo bg-border (effetto panel-side, rgb 226,232,240).
+- Sidebar nav: `folder-user` dichiarato in avalon nav-declaration —
+  SERVIZIO BLOCCATO a valle: vedi decisione aperta modules sotto.
+- Spec laboratorio GREEN 9/9; browser proof su cammino reale con pin attivo.
+
+### Riparazione critica: pin morto per rename container fabric
+- Sintomo: browser flaky — meta alternava forma nuova/stantia (5/5).
+- Causa: la fabric ha ricreato postgres col nome `postgres` (era
+  `primebrick-postgres-18`); il plugin vite aveva il nome hardcoded →
+  docker exec falliva → pins:{} → degradazione silenziosa a unpinned.
+- Fix: scoperta dinamica del container via `docker ps --filter name=postgres`.
+- Prova: 10/10 forma nuova dopo la fix, pins:{avalon:a84b02be44e7}.
+- LEZIONE: la degradazione unpinned è silenziosa per design — il diagnostico
+  `/__lane-pin` va controllato a ogni sessione prima di misurare il browser.
+
+### E5 modules discovery — piattaforma (decisione aperta per l'utente)
+- Bug trovato: `/api/v1/modules` emette il modulo avalon 3 VOLTE (una per
+  riga registry, incluse righe offline) — in qualunque topologia a repliche
+  il launcher duplicherebbe i moduli. Righe offline pubblicano nav stantia.
+- Implementato lane-side: filtro online||is_reserved + dedupe per code +
+  pin-aware (multi-value comma-joined) in module-discovery.service.ts +
+  threading in index.ts + plugin vite esteso a /api/v1/modules.
+- BLOCCO: il gateway di bordo è la UAT condivisa (contratto enforced porta
+  3001 — dev-stack-uat.mjs), esegue codice develop baked. La fix lane gira
+  solo quando mergiata in develop + rebuild immagine UAT. Fino ad allora la
+  sidebar serve la prima riga registry (folder-open UAT).
+- Typecheck miei file pulito; wire verification post-integrazione (la spec
+  E5 in workspace/temp resta rossa finché la UAT non esegue il codice nuovo).
