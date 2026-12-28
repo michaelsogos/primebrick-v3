@@ -97,7 +97,7 @@ export const BRICKS = [
 const NETWORK = 'primebrick-infra-net';
 const GROUP_UAT = 'prime-bricks';
 const GROUP_DEV = 'prime-bricks-dev';
-const DB_URL = 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick';
+const DB_URL = 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick';
 
 function docker(args, { allowFail = false } = {}) {
   try {
@@ -344,7 +344,7 @@ async function buildBrick(root, brick, key, log) {
     '--tmpfs', `${vroot}/temp/deploy-out:rw,exec,size=2g`,
     '-w', `${vroot}/primebrick-us-v3`,
     '-e', `npm_config_store_dir=${vroot}/.pnpm-store`,
-    '-e', 'DATABASE_URL=postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+    '-e', 'DATABASE_URL=postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
     'primebrick-buildbox:dev',
     'sh', '-c', `node scripts/deploy-service.mjs ${brick} 1>&2 && cp ${brick}/Dockerfile ${vroot}/temp/deploy-out/${brick}/Dockerfile && tar -C ${vroot}/temp/deploy-out/${brick} -cf - .`,
   ], { stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true });

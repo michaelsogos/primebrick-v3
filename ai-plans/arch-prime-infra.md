@@ -287,3 +287,58 @@ con createRequire su be-v3/package.json falliranno alla prossima esecuzione
 — la cura e' ripuntarli (mattone a se', la maggior parte sono proof-test
 fossili; fallimento rumoroso mai silenzioso).
 
+
+## Ledger 2026-12-28 — BRICK 2: il rename della famiglia (eseguito, spec 12 servizi)
+
+Mandato utente verbatim: "comincia a rinominarli, fallo uno alla volta, verifica,
+capisci se hai fatto qualche cazzata e poi passa al prossimo brick finche' non li
+hai fatti tutti". Metodo: ricreazione singola per servizio con alias transitorio
+del nome legacy (verificato empiricamente il 2026-12-28 — il container risponde
+a entrambi i nomi, i consumatori non si accorgono di nulla).
+
+### Eseguito — un mattone alla volta, verifica a ogni passo
+
+| servizio | downtime misurato | verifica |
+|---|---|---|
+| redis | 2.4s | 62452 chiavi sopravvissute, PONG, doppio DNS |
+| postgres | ~3s | 78 connessioni cadute, 40 rientrate DA SOLE in 30s, tutti i brick healthy |
+| nats | ~2s | banner INFO, brick riattaccati al broker da soli |
+| seaweedfs | ~3s | healthy, S3 200, -ip=seaweedfs gia' service-name-safe |
+| casdoor | ~4s | OIDC discovery risponde, gia' cittadino modello (host=postgres, redis:6379) |
+| waker+avscan | ~2s | entrambi su, env gia' a nomi servizio |
+| ory stack (hydra/kratos/oathkeeper/polis/echo + 5 one-shot) | ~3s | tutti running, doppio DNS, SANs gia' dual-form nel certgen |
+
+### Riparazioni oneste nel percorso
+
+- **nats healthcheck rimosso**: misurato che l'immagine e' distroless pura
+  (export: solo nats-server + conf, zero shell) — la sonda wget non poteva
+  MAI eseguire, l'unhealthy cronico era un difetto di nascita della sonda,
+  mai del servizio. Commento nel compose.
+- **vault.yml: membership di rete DICHIARATA** — prima era un
+  `docker network connect` manuale invisibile a qualunque recreate.
+- **dev-stack.mjs + dev-stack-uat.mjs**: 11 riferimenti DATABASE_URL migrati
+  da primebrick-postgres-18 al nome servizio — i brick nascono puliti.
+
+### Decisioni e sospesi
+
+- **vault-dev NON rinominato — STOP-and-ask all'utente**: il file stesso
+  documenta che la ricreazione in dev-mode distrugge la KEK e ogni DEK
+  wrappato diventa indecifrabile PER SEMPRE (crypto-shredding dei dati FLE
+  dev). La security-lane lavora attivamente su FLE in queste ore. Il file e'
+  migrato in workspace/infra pronto (rename + rete dichiarata + alias):
+  manca solo il compose-up, in attesa di ratifica.
+- **ai-llm rinominato a freddo** (docker rename — spento da 8 giorni, costo
+  zero): l'alias atterra al prossimo compose-up naturale. Anomalia preesistente
+  ledgered: il blocco networks del servizio e' COMMENTATO nel compose — nimue
+  non lo raggiungerebbe comunque. Territorio della lane nimue, non di questo brick.
+- **nomi immagini NON rinominati** (primebrick-waker:dev, primebrick-avscan:dev,
+  primebrick/mistral.rs): sono artifact di build referenziati da
+  provision-avscan.mjs in us-v3 — mattone a se' stante.
+- **ory stack resta nel compose del probe** che lo ha partorito: la promozione
+  nel canone e' il brick dedicato gia' ledgered. Il rename pero' e' fatto.
+
+### Spec
+
+`prime-infra-rename.spec.mjs` — 12 servizi x (esistenza nudo, morte legacy,
+doppio DNS) + protocolli veri (SELECT 1, PONG, OIDC) + render compose doppio
++ template puliti + PROVA DEL 9 lancelot healthy/gateway 200.
