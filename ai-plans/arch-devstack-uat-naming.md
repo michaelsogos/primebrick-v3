@@ -839,3 +839,58 @@ SCOPERTE DOTTRINALI ledgered:
    pre-rinomina, gli artefatti licensing risolvevano contro un importer inesistente.
 7. PROVA kay COMPLETA VERDE: catena intera — build, gates, licensing, deploy tmpfs,
    tar, docker build, reconcile — container kay creato e vivo.
+
+## COORDINAMENTO POLYGLOT — l'interfaccia per-linguaggio del comando lane (rs-lane, 2026-12-28 notte)
+
+> Scritto dalla rs-lane per la py-lane e la cs-lane — direttiva utente 2026-12-28:
+> ogni lane contribuisce la parte del proprio linguaggio nella propria feature
+> lane, poi tutto converge in develop per il reintegrate. Questa e' la forma
+> implementata dalla rs-lane in RS-W47: chi arriva dopo innesta la propria parte
+> nello stesso punto, mai in uno nuovo.
+
+### L'architettura in tre punti (file: scripts/dev-stack-uat.mjs)
+
+1. **`LANE_TEMPLATES` — il registry dei bootstrap per-linguaggio.** Ogni
+   linguaggio e' un template con interfaccia `build(ctx) → { image, cmd,
+   mounts, env, requires }` dove ctx = `{ brick, vroot, usv3, dir, container,
+   laneRoot, impl }`. Il template produce SOLO le parti specifiche del
+   linguaggio; la dottrina condivisa (network, gruppo, env standard, bind
+   lane-root-only, zero porte host) e' assemblata da cmdLane uniformemente.
+   Oggi: `typescript` (estratto byte-fedele, invariato per i 10 brick) e
+   `cargo` (rs-lane). **La riga `python` e' territorio py-lane** — la loro
+   forma provata e' gia' censita in dev-stack.mjs SERVICES:300-327. Se il
+   linguaggio selezionato manca dal registry, il rifiuto e' esplicito e punta
+   alla lane proprietaria.
+2. **`impls` nella entry BRICKS — UN brick logico, N implementazioni.**
+   `{ name:'boilerplate', port:3020, laneOnly:true, impls:[{ lang, dir, image }] }`.
+   La selezione: le implementazioni il cui `dir` esiste nella lane; zero →
+   rifiuto con guida; una → auto-selezionata; piu' di una → rifiuto che chiede
+   `--impl=<lang>` (flag aggiuntivo, il dispatcher ora passa flags a cmdLane).
+   **La riga `{ lang:'python', dir:'py-boilerplate', image:'primebrick-py-boilerplate:dev' }`
+   e' territorio py-lane**: la aggiungono nella loro wave — un hunk disgiunto,
+   merge automatico. Attenzione misurata: la lane rs contiene TUTTE E TRE le
+   dir boilerplate (boilerplate/py-boilerplate/rs-boilerplate) perche' la
+   costellazione si clona intera — quando entrambe le righe impl esisteranno,
+   `--impl` diventa obbligatorio in quella lane. E' il comportamento corretto:
+   esplicito mai magico.
+3. **`laneOnly: true`** — la pipeline UAT bare filtra le entry laneOnly in
+   start e stop; nominarle esplicitamente con --uat rifiuta con rimedio
+   stampato (la production-shape polyglot non esiste ancora).
+
+### Il fix di ordinamento — attenzione merge
+
+il blocco dispatch v1.1 in dev-stack.mjs e' stato spostato PRIMA della
+validazione SERVICES (dead-on-arrival misurato indipendentemente da entrambe
+le lane). La py-lane sta implementando lo stesso fix nella loro wave: se le
+due versioni sono byte-identiche nel contenuto il merge e' automatico; la
+versione rs e' in `feature/rs-w44-instance-pin` del workspace repo per
+confronto diretto.
+
+### Superfici note aperte (fuori scope RS-W47, per chi le raccoglie)
+
+- `dev-stack logs/stop` sui container lane non passano per SERVICES — censito
+  dalla py-lane come verifica residua, irrisolto.
+- `dev-stack doctor` pubblicizzato nella guidance ma assente nel dispatcher —
+  censito dalla cs-lane.
+- il comando `add brick` (registrazione governata di brick nuovi, v1.2) resta
+  design nel piano rs RS-W46 — nessuna lane lo sta implementando ora.

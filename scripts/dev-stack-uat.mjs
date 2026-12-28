@@ -72,6 +72,23 @@ export const BRICKS = [
   { name: 'blaise', port: 3010 },
   { name: 'bedivere', port: 3011 },
   { name: 'galahad', port: 3100 },
+  // Polyglot lane-only citizens: ONE logical brick (pure service code, one
+  // canonical internal port), N interchangeable language implementations in
+  // `impls` — the lane directory decides which one boots. laneOnly: the UAT
+  // pipeline is pnpm-deploy production-shape = typescript-only today; these
+  // entries are excluded from it by construction. Port truth: measured live
+  // in boilerplate.config_entries (http_port=3020 — the shared config row of
+  // the service code, identical for every implementation; container-network
+  // isolation makes the same internal port collision-free across instances).
+  {
+    name: 'boilerplate', port: 3020, laneOnly: true,
+    impls: [
+      // rust implementation — rs-lane contribution (RS-W47). The python
+      // implementation line is py-lane territory: it lands with their wave
+      // (same shape — lang 'python', dir 'py-boilerplate').
+      { lang: 'cargo', dir: 'rs-boilerplate', image: 'primebrick-rs-boilerplate:dev' },
+    ],
+  },
 ];
 
 const NETWORK = 'primebrick-infra-net';
@@ -413,11 +430,17 @@ function reconcileBrick(brick, tag, log) {
 export async function cmdUatStart(brickNames) {
   const root = machineRoot();
   const log = (s) => console.log(s);
-  const targets = brickNames.length ? brickNames : BRICKS.map((b) => b.name);
+  const targets = brickNames.length ? brickNames : BRICKS.filter((b) => !b.laneOnly).map((b) => b.name);
   const unknown = targets.filter((t) => !BRICKS.some((b) => b.name === t));
   if (unknown.length) {
     console.error(`brick sconosciuti: ${unknown.join(', ')} — noti: ${BRICKS.map((b) => b.name).join(', ')}`);
     process.exit(1);
+  }
+  const laneOnlyNamed = targets.filter((t) => BRICKS.find((b) => b.name === t)?.laneOnly);
+  if (laneOnlyNamed.length) {
+    console.error(`RIFIUTO — lane-only, la pipeline UAT production-shape e' typescript-only oggi: ${laneOnlyNamed.join(', ')}`);
+    console.error('Per lo sviluppo: dev-stack lane <brick> <slug>');
+    process.exit(2);
   }
 
   console.log('== UAT pipeline — fase 1/4: preflight checkout macchina ==');
@@ -497,7 +520,7 @@ function restoreBuildNoise(root, log) {
 // ─── uat stop ───────────────────────────────────────────────────────────────
 
 export async function cmdUatStop(brickNames) {
-  const targets = brickNames.length ? brickNames : BRICKS.map((b) => b.name);
+  const targets = brickNames.length ? brickNames : BRICKS.filter((b) => !b.laneOnly).map((b) => b.name);
   for (const name of targets) {
     const ins = containerShape(name);
     if (!ins) { console.log(`  ${name.padEnd(12)} assente — niente da fermare`); continue; }
@@ -515,9 +538,58 @@ function virtiofsRoot(hostPath) {
   return '/mnt/host/' + posix.replace(/^([A-Za-z]):/, (m, d) => d.toLowerCase() + '/').replace(/\//, '');
 }
 
-export async function cmdLane(brickName, slug) {
+// ── language boot templates — the per-language bootstrap truth, extracted
+// byte-faithful from the measured legacy entries (dev-stack.mjs SERVICES:
+// python W-CONV / rust P1-proven / TS universal). The template yields ONLY the
+// language-specific parts; the shared doctrine (network, group, standard env,
+// lane-root-only bind, zero host ports) is assembled by cmdLane uniformly.
+// Territory: cargo = rs-lane (RS-W47), python = py-lane (lands with their
+// wave — same shape), typescript = the original v1.1 form.
+const LANE_TEMPLATES = {
+  typescript: {
+    build(ctx) {
+      const watchRoots = `src,db-meta,${ctx.vroot}/primebrick-v3-sdk/src,${ctx.vroot}/primebrick-dal-v3/src,${ctx.vroot}/primebrick-v3-core/src,${ctx.vroot}/primebrick-decimal/src`;
+      return {
+        image: `primebrick-${ctx.brick.name}:dev`,
+        cmd: `bun ${ctx.usv3}/scripts/dev-watch.mjs --cwd ${ctx.usv3}/${ctx.dir} --watch ${watchRoots} -- bun --conditions=development src/index.ts`,
+        mounts: [],
+        env: {},
+        requires: [],
+      };
+    },
+  },
+  cargo: {
+    // The compiled-language dev loop (legacy P1-proven entry): the target dir
+    // is overlaid as a PER-INSTANCE named volume — cargo small-file IO over a
+    // virtiofs bind dominates the loop (measured), and cargo's target-dir lock
+    // would serialize parallel replicas on a shared one. Registry/git caches
+    // are content-addressed: shared lane-wide by construction. NODE_ENV=
+    // production is mandatory, not a posture choice: the brick binds 0.0.0.0
+    // only under it (sdk-rs http_server.rs) — loopback inside a container is
+    // unreachable from the fabric by construction.
+    build(ctx) {
+      return {
+        // the image is the impl's explicit declaration, never a convention —
+        // brick.name would collide across implementations of one logical
+        // brick (measured 2026-12-28: primebrick-boilerplate:dev is the TS
+        // image — selecting it boots the wrong toolchain in silence).
+        image: ctx.impl?.image ?? `primebrick-${ctx.dir}:dev`,
+        cmd: 'bash scripts/dev-watch.sh',
+        mounts: [
+          [`${ctx.container}-target`, `${ctx.usv3}/${ctx.dir}/target`],
+          ['primebrick-rs-cargo-registry', '/usr/local/cargo/registry'],
+          ['primebrick-rs-cargo-git', '/usr/local/cargo/git'],
+        ],
+        env: { NODE_ENV: 'production' },
+        requires: ['primebrick-v3-sdk-rs', 'primebrick-v3-dal-rs', 'primebrick-v3-core-rs'],
+      };
+    },
+  },
+};
+
+export async function cmdLane(brickName, slug, flags = new Set()) {
   if (!brickName || !slug) {
-    console.error('uso: dev-stack lane <brick> <slug> — es. dev-stack lane herald drivex');
+    console.error('uso: dev-stack lane <brick> <slug> [--impl=<lang>] — es. dev-stack lane herald drivex');
     process.exit(1);
   }
   const brick = BRICKS.find((b) => b.name === brickName);
@@ -528,27 +600,74 @@ export async function cmdLane(brickName, slug) {
   const root = machineRoot();
   const laneRoot = join(root, '_lanes', slug).replace(/\\/g, '/');
   const vroot = virtiofsRoot(laneRoot);
-  if (!existsSync(join(laneRoot, 'primebrick-us-v3', brickName))) {
-    console.error(`RIFIUTO — la lane ${slug} non contiene primebrick-us-v3/${brickName} in ${laneRoot}.`);
+  const usv3 = `${vroot}/primebrick-us-v3`;
+  const container = `${brickName}-${slug}`;
+
+  // ── implementation resolution — ONE logical brick, N language
+  // implementations (the polyglot truth): the lane directory decides which
+  // one boots. Impl-less entries are the original typescript bricks.
+  let lang = 'typescript';
+  let dir = brickName;
+  let impl = null;
+  if (brick.impls) {
+    const present = brick.impls.filter((i) => existsSync(join(laneRoot, 'primebrick-us-v3', i.dir)));
+    const want = [...flags].find((f) => f.startsWith('--impl='))?.split('=')[1];
+    let chosen = null;
+    if (want) {
+      chosen = present.find((i) => i.lang === want) ?? null;
+      if (!chosen) {
+        console.error(`RIFIUTO — implementazione '${want}' assente nella lane ${slug} (presenti: ${present.map((i) => `${i.lang}@${i.dir}`).join(', ') || 'nessuna'}).`);
+        process.exit(2);
+      }
+    } else if (present.length === 1) {
+      chosen = present[0];
+    } else if (present.length === 0) {
+      console.error(`RIFIUTO — la lane ${slug} non contiene nessuna implementazione di '${brickName}' in ${laneRoot}/primebrick-us-v3.`);
+      console.error(`implementazioni censite: ${brick.impls.map((i) => `${i.lang} → ${i.dir}`).join(' | ')} — clona il repo mancante dentro la lane e rilancia.`);
+      process.exit(2);
+    } else {
+      console.error(`RIFIUTO — piu' implementazioni di '${brickName}' presenti nella lane: ${present.map((i) => `${i.lang}@${i.dir}`).join(', ')}.`);
+      console.error('scegli: dev-stack lane ' + brickName + ' ' + slug + ' --impl=<lang>');
+      process.exit(2);
+    }
+    lang = chosen.lang;
+    dir = chosen.dir;
+    impl = chosen;
+  }
+  const template = LANE_TEMPLATES[lang];
+  if (!template) {
+    console.error(`RIFIUTO — il bootstrap '${lang}' non e' ancora implementato nel dev-stack: il territorio e' della lane proprietaria del linguaggio (contributo in corso — vedi coordinamento in arch-devstack-uat-naming).`);
+    process.exit(2);
+  }
+  if (!existsSync(join(laneRoot, 'primebrick-us-v3', dir))) {
+    console.error(`RIFIUTO — la lane ${slug} non contiene primebrick-us-v3/${dir} in ${laneRoot}.`);
     console.error('La costellazione della lane deve essere completa: clona i repo mancanti dentro la lane e rilancia.');
     process.exit(2);
   }
-  const container = `${brickName}-${slug}`;
-  const image = `primebrick-${brickName}:dev`;
-  if (!docker(['image', 'inspect', image], { allowFail: true })) {
-    console.error(`immagine dev '${image}' mancante — buildala: docker build --target dev -t ${image} ${join(root, 'primebrick-us-v3', brickName)}`);
+
+  const ctx = { brick, vroot, usv3, dir, container, laneRoot, impl };
+  const tpl = template.build(ctx);
+  const missing = (tpl.requires ?? []).filter((r) => !existsSync(join(laneRoot, r)));
+  if (missing.length) {
+    console.error(`RIFIUTO — la costellazione della lane ${slug} e' incompleta: manca ${missing.join(', ')} in ${laneRoot}.`);
+    console.error('le path-deps del brick raggiungono i sibling — clona i repo mancanti dentro la lane e rilancia.');
+    process.exit(2);
+  }
+
+  if (!docker(['image', 'inspect', tpl.image], { allowFail: true })) {
+    console.error(`immagine dev '${tpl.image}' mancante — buildala: docker build --target dev -t ${tpl.image} ${join(laneRoot, 'primebrick-us-v3', dir)}`);
     process.exit(2);
   }
   docker(['rm', '-f', container], { allowFail: true });
-  const usv3 = `${vroot}/primebrick-us-v3`;
-  const watchRoots = `src,db-meta,${vroot}/primebrick-v3-sdk/src,${vroot}/primebrick-dal-v3/src,${vroot}/primebrick-v3-core/src,${vroot}/primebrick-decimal/src`;
-  const cmd = `bun ${usv3}/scripts/dev-watch.mjs --cwd ${usv3}/${brickName} --watch ${watchRoots} -- bun --conditions=development src/index.ts`;
-  docker([
+  const dockerArgs = [
     'run', '-d', '--name', container,
     '--restart', 'unless-stopped',
     '--label', `com.docker.compose.project=${GROUP_DEV}`,
     '--network', NETWORK,
     '-v', `${laneRoot}:${vroot}:rw`,
+  ];
+  for (const [volSrc, volDst] of tpl.mounts ?? []) dockerArgs.push('-v', `${volSrc}:${volDst}:rw`);
+  dockerArgs.push(
     '-e', `DATABASE_URL=${DB_URL}`,
     '-e', 'PRIMEBRICK_MIGRATION_TRUST=dev',
     '-e', 'PRIMEBRICK_DEV_CONTAINER=1',
@@ -560,9 +679,11 @@ export async function cmdLane(brickName, slug) {
     '-e', `PRIMEBRICK_ADVERTISE_URL=http://${container}:${brick.port}`,
     '-e', `WORKSPACE_ROOT_IN_CONTAINER=${vroot}`,
     '-e', 'FORCE_COLOR=1',
-    '-w', `${usv3}/${brickName}`,
-    image, 'sh', '-c', cmd,
-  ]);
-  console.log(`${container} creato nel gruppo ${GROUP_DEV} — service code ${brickName} puro (multi-istanza), advertise http://${container}:${brick.port}`);
+  );
+  for (const [k, val] of Object.entries(tpl.env ?? {})) dockerArgs.push('-e', `${k}=${val}`);
+  dockerArgs.push('-w', `${usv3}/${dir}`, tpl.image, 'sh', '-c', tpl.cmd);
+  docker(dockerArgs);
+  const implNote = brick.impls ? ` [implementazione ${lang} @ ${dir}]` : '';
+  console.log(`${container} creato nel gruppo ${GROUP_DEV}${implNote} — service code ${brickName} puro (multi-istanza), advertise http://${container}:${brick.port}`);
   console.log(`log: dev-stack logs ${container} --follow`);
 }

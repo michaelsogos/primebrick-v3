@@ -251,7 +251,131 @@ check('E1: the gateway answers HTTP on localhost:3001 (any status < 500 — auth
   }
 });
 
+
+// ─── F. lane command reachability + rust citizen end-state (RS-W47) ────────
+// What this codifies — the result AS THE USER SEES IT: `dev-stack lane`
+// is a live command (never again "unknown service(s)"), and the rust
+// boilerplate instance born from it is a fabric citizen with the pure
+// service code, the governed mount/env shape, zero host ports.
+
+check('F1: `dev-stack lane boilerplate` (missing slug) reaches cmdLane — usage, never unknown-service death', () => {
+  // One-arg invocation is the discriminator: zero-args passes vacuously even
+  // in RED (the validation only fires when args exist) — measured in the
+  // RED capture 2026-12-28. With an argument present, RED dies at the
+  // SERVICES validation; GREEN reaches cmdLane, which complains about the
+  // missing slug with the usage line.
+  let out = '';
+  try {
+    out = execFileSync('node', ['scripts/dev-stack.mjs', 'lane', 'boilerplate'], {
+      encoding: 'utf8', timeout: 20000, cwd: new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'),
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+  } catch (e) {
+    out = `${e.stdout ?? ''}${e.stderr ?? ''}`;
+  }
+  if (/unknown service\(s\)/.test(out)) return 'cmdLane dead-on-arrival: the SERVICES validation still eats the lane command';
+  if (!/dev-stack lane <brick> <slug>/.test(out)) return 'usage line missing — got: ' + out.slice(0, 120);
+  return true;
+});
+
+check('F2: `dev-stack lane <unknown> xx` refuses with the brick census, never reaches docker', () => {
+  const before = containers().sort().join('\n');
+  let out = '';
+  try {
+    execFileSync('node', ['scripts/dev-stack.mjs', 'lane', 'nonexistent-brick-xyz', 'xx'], {
+      encoding: 'utf8', timeout: 20000, cwd: new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'),
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+  } catch (e) {
+    out = `${e.stdout ?? ''}${e.stderr ?? ''}`;
+  }
+  if (!/brick sconosciuto/.test(out)) return 'unknown-brick refusal missing — got: ' + out.slice(0, 120);
+  if (!/boilerplate/.test(out)) return 'the census does not list boilerplate — the rust citizen is not registered';
+  const after = containers().sort().join('\n');
+  if (before !== after) return 'side effects under a refusing command';
+  return true;
+});
+
+check('F3: lane container boilerplate-rs exists in group prime-bricks-dev (anchor — vacuity-guarded)', () => {
+  if (!containers().includes('boilerplate-rs')) return 'no container named boilerplate-rs — the governed creation never ran';
+  if (groupOf('boilerplate-rs') !== GROUP_DEV) return 'wrong/missing group label';
+  return true;
+});
+
+function laneRustGuard() {
+  if (!containers().includes('boilerplate-rs')) return 'vacuous pass refused: boilerplate-rs absent';
+  return null;
+}
+
+check('F4: boilerplate-rs env — advertise fabric truth, NODE_ENV=production (bind 0.0.0.0), never PRIMEBRICK_LANE', () => {
+  const v = laneRustGuard();
+  if (v) return v;
+  const ins = inspect('boilerplate-rs');
+  const env = Object.fromEntries((ins.Config?.Env ?? []).map((l) => l.split('=')));
+  if (env.PRIMEBRICK_ADVERTISE_URL !== 'http://boilerplate-rs:3020') return 'advertise: ' + (env.PRIMEBRICK_ADVERTISE_URL ?? 'MISSING');
+  if (env.NODE_ENV !== 'production') return 'NODE_ENV missing — the brick would bind loopback and die unreachable (http_server.rs:511)';
+  if ('PRIMEBRICK_LANE' in env) return 'PRIMEBRICK_LANE present — service-code suffixing is illegal doctrine';
+  return true;
+});
+
+check('F5: boilerplate-rs shape — lane-root-only bind, target+cargo volumes, zero host ports, impl-declared image', () => {
+  const v = laneRustGuard();
+  if (v) return v;
+  const ins = inspect('boilerplate-rs');
+  // the image is the impl's explicit declaration — measured failure class
+  // 2026-12-28: a brick.name-derived convention silently booted the TS
+  // toolchain image (primebrick-boilerplate:dev) and the brick died in a
+  // restart loop with "bash: not found".
+  if ((ins.Config?.Image ?? '') !== 'primebrick-rs-boilerplate:dev') return 'wrong image: ' + (ins.Config?.Image ?? 'MISSING');
+  const mounts = ins.Mounts ?? [];
+  const binds = mounts.filter((m) => m.Type === 'bind');
+  if (binds.length !== 1) return 'expected exactly ONE bind (the lane root) — got ' + binds.length;
+  const src = (binds[0].Source ?? '').replace(/\\/g, '/');
+  if (!/_lanes\/rs$/.test(src)) return 'the bind is not the rs lane root: ' + src;
+  const vols = mounts.filter((m) => m.Type === 'volume').map((m) => m.Name + '->' + m.Destination);
+  for (const want of ['boilerplate-rs-target', 'primebrick-rs-cargo-registry', 'primebrick-rs-cargo-git']) {
+    if (!vols.some((x) => x.startsWith(want + '->'))) return 'missing volume ' + want + ' — got: ' + vols.join(', ');
+  }
+  const ports = ins.HostConfig?.PortBindings ?? {};
+  const published = Object.keys(ports).filter((k) => Array.isArray(ports[k]) && ports[k].length);
+  if (published.length) return 'host ports published: ' + published.join(',');
+  return true;
+});
+
+check('F6: fabric reachability — wget http://boilerplate-rs:3020/health from inside the UAT fabric answers', () => {
+  const v = laneRustGuard();
+  if (v) return v;
+  const ins = inspect('boilerplate-rs');
+  if (!ins.State?.Running) return 'container not running';
+  let out = '';
+  try {
+    out = docker(['exec', 'lancelot', 'wget', '-q', '-O', '-', '-T', '8', 'http://boilerplate-rs:3020/health']);
+  } catch (e) {
+    return 'fabric probe failed: ' + (e.message ?? '').slice(0, 160);
+  }
+  if (!out || out.length < 2) return 'empty health body';
+  return true;
+});
+
+check('F7: registry carries an online row code=boilerplate base_url=http://boilerplate-rs:3020 — pure service code citizenship', async () => {
+  const v = laneRustGuard();
+  if (v) return v;
+  let rows;
+  try {
+    const out = docker(['exec', 'primebrick-postgres-18', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-t', '-A', '-F', '|',
+      '-c', "select base_url, status from public.service_registry where code = 'boilerplate' and deleted_at is null;"]);
+    rows = out.split('\n').filter(Boolean);
+  } catch (e) {
+    return 'registry unreadable: ' + e.message;
+  }
+  const mine = rows.filter((l) => l.startsWith('http://boilerplate-rs:3020|'));
+  if (!mine.length) return 'no registry row for http://boilerplate-rs:3020 — got: ' + rows.join('; ');
+  if (!mine.some((l) => l.endsWith('|online'))) return 'row present but not online: ' + mine.join('; ');
+  return true;
+});
+
 // ─── runner ────────────────────────────────────────────────────────────────
+
 
 for (const [name, fn] of CHECKS) {
   try {
