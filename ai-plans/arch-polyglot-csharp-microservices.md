@@ -1768,6 +1768,53 @@ solo Repository.cs cambia, tutto il resto byte-identico.
 
 
 
+
+### 2026-12-28 — round-15 wave-G increment-6 TIC: ammissione moduli write-path — le foglie prima, il cluster FLE dopo
+
+**census-closure** (ricevute file:linea, lette in questa sessione post-integrate):
+
+- conversion-manifest.json — 20 target (17 cs + 3 rs), formato
+  source/targetFile/memberSemantics/symbols verificato; nessun target menziona
+  i moduli write-path — mai esclusi, mai menzionati (ricevuta: manifest
+  integrale, 20 target contati).
+- repository.ts:60 sha256Hex da schema-diff/patch-naming; :82-88
+  partitionSecuredKeys/sealSecuredValues/writeExtRow/readExtRow/
+  openSealedValues da crypto/field-write-path; :89 ramIndexWriteThrough da
+  query/ram-index; :91 assertSecuredUniqueValues da query/secured-uniqueness;
+  :92 FleCustody errors da crypto/field-key-custody; :93 calculateDelta(+WithForcedFields)
+  da audit/delta-calculator; :94 entityApiName da entity/entity-registry.
+- Grafo dipendenze misurato (grep import per modulo, sessione corrente):
+  entity-registry (66r) foglia — solo meta types; delta-calculator (57r)
+  foglia — zero import interni; patch-naming (85r) — types schema-snapshot +
+  Bun.CryptoHasher nativo; field-key-custody (79r) foglia types/ports;
+  field-seal (94r) — node:crypto createCipheriv/Decipheriv/randomBytes
+  NATIVO PURO; field-write-path (189r) → field-seal+custody;
+  field-read-path (107r) → field-seal+custody; ram-index (505r!) → custody+
+  read-path; secured-uniqueness (163r) → custody+read-path+ram-index.
+  Chiusura transitiva COMPLETA: 9 moduli, non 4 — la stima iniziale era
+  censita incompleta (correzione onesta ledgered).
+- Precedente nativi runtime RATIFICATO nella pratica: types/uuid.ts:49
+  crypto.getRandomValues → DalUuid.cs:63 Guid.CreateVersion7() — il mirror
+  BCL e' la dottrina per primitive runtime (sha256→SHA256, AES-GCM→AesGcm,
+  randomUUID→Guid.NewGuid stessa classe). Precedente compliant: si' (R3).
+- spec-env doctrine aggiornata (integrate develop): lifecycle fixture broker
+  dev-stack governed mai manuale — fabric-spec docs/ai/conformance-environment.md.
+- Frontiera non-modulo misurata nel coverage post-inc-5: update body
+  Promise-literal return; resolveBulkMatchColumns items.findIndex;
+  crypto.randomUUID x3 (mirror Guid — stessa classe precedente);
+  uniqueConflictGroups TypeAliasDeclaration; extractExpectedVersions new Array.
+
+**Design** — ordine di ammissione per dipendenza, foglie prima:
+inc-6a: entity-registry + delta-calculator + patch-naming (sha256 nativo =
+mirror BCL inline, il caso piu' semplice del cluster) — sbloccano
+emitEntityEvent, delete/restore bodies, materializeExprSequence.
+inc-6b (valutato dopo 6a, forse inc-7): il cluster FLE — custody types,
+field-seal AES-GCM mirror, write/read-path, ram-index 505 righe,
+secured-uniqueness — il lavoro nativo vero.
+Nessuna decisione utente: ammissione meccanica ratificata nel turno
+precedente. Lo spec end-user di 6a: delete/restore bodies codice reale
+nel mirror + entityApiName/sha256Hex risolti, misurato non-vacuo.
+
 ### 2026-12-28 — round-15 wave-G increment-5 CLOSEOUT: the matchBy chain end-to-end — spec 6/6 GREEN in sessione
 
 **End-user deliverable**: `resolveSelectorProps` e `resolveMatchConditions` —
