@@ -3148,7 +3148,7 @@ Ingresso: probe diretti intra-fabric via bin fabric-http dentro il dev instance 
 | W47-1 | spec RED sezione F catturata (20/27 — F2/F4/F5/F6/F7 red, F1 vacua corretta) | ✅ questa sessione |
 | W47-2 | implementazione: ordinamento + impls + template cargo + laneOnly + dev-watch.sh | ✅ questa sessione |
 | W47-3 | spec GREEN in sessione + prova del 9 boot reale | ✅ 26/27, sezione F 7/7 |
-| W47-4 | coordinamento scritto + ledger + commit/push | ⏳ in chiusura |
+| W47-4 | coordinamento scritto + ledger + commit/push | ✅ — 3 repo pushati; finish in develop proposto all utente |
 
 ### RS-W47 execution ledger (2026-12-28 notte)
 
