@@ -262,6 +262,76 @@ test("B2.7 unittest command with empty output → NOT registered (mention is not
   assert.equal((readLedger(root).test_runs ?? []).length, 0, "silent output carries no execution evidence");
 });
 
+// ═══ B2.8-B2.11 — plain-script spec execution detection (2026-12-28,
+// escalation coal-estimate anatomy): the iam-lane canonical spec form is
+// direct execution of .spec.mjs audit scripts (`node probe.spec.mjs` —
+// measured in scripts/ory-iam-probe/probe.spec.mjs:3-5), a workspace-wide
+// transversal pattern (devstack/lane-command/infra specs in cs/compliance
+// lanes). Verdict shapes measured: probe family prints `N/N GREEN` summary
+// (probe.spec.mjs:162), enforcement audits print `name: PASS x/y`,
+// node --test prints the TAP summary `ℹ pass N`. ALL of these were blind:
+// no mention regex alternative covers plain node execution of spec files,
+// and `node --test` itself matched nothing — proven empirically: dozens of
+// real node --test runs of this very suite never registered in the live
+// session ledger.
+
+test("B2.8 plain node execution of a .spec.mjs audit script with 'N/N GREEN' output → test_run recorded", () => {
+  const root = mkRoot();
+  writeLedger(root, baseLedger());
+  runHook(LEDGER, {
+    session_id: "sess-test", tool_name: "exec",
+    tool_input: { command: 'cd "D:/git/primebrick/_lanes/iam/primebrick-workspace" && node scripts/ory-iam-probe/probe.spec.mjs' },
+    tool_response: { output: "ok 1 — hydra healthy\n...\n15/15 GREEN\n", success: true },
+  }, { DEVIN_PROJECT_DIR: root });
+  assert.equal((readLedger(root).test_runs ?? []).length, 1, "plain-script spec execution must register");
+});
+
+test("B2.9 node --test execution with TAP summary 'ℹ pass N' → test_run recorded", () => {
+  const root = mkRoot();
+  writeLedger(root, baseLedger());
+  runHook(LEDGER, {
+    session_id: "sess-test", tool_name: "exec",
+    tool_input: { command: "node --test enforcement-hardening.spec.mjs" },
+    tool_response: { output: "✔ B1.1 ...\nℹ tests 25\nℹ pass 25\nℹ fail 0\n", success: true },
+  }, { DEVIN_PROJECT_DIR: root });
+  assert.equal((readLedger(root).test_runs ?? []).length, 1, "node --test execution must register");
+});
+
+test("B2.10 red spec run '5/15 GREEN-shape partial' + success=false → recorded with success=false", () => {
+  const root = mkRoot();
+  writeLedger(root, baseLedger());
+  runHook(LEDGER, {
+    session_id: "sess-test", tool_name: "exec",
+    tool_input: { command: "node scripts/ory-iam-probe/probe.spec.mjs" },
+    tool_response: { output: "FAIL 7 — kratos whoami\n...\n5/15 GREEN\n", success: false },
+  }, { DEVIN_PROJECT_DIR: root });
+  const runs = readLedger(root).test_runs ?? [];
+  assert.equal(runs.length, 1, "a red spec run is still a spec execution");
+  assert.equal(runs[0].success, false, "the red verdict must be carried");
+});
+
+test("B2.12 quoted spec-file path (Windows paths with spaces are quoted in real commands) → test_run recorded — regression: the first amendment excluded the quote character", () => {
+  const root = mkRoot();
+  writeLedger(root, baseLedger());
+  runHook(LEDGER, {
+    session_id: "sess-test", tool_name: "exec",
+    tool_input: { command: 'node "D:/git/primebrick/temp/probe-mini.spec.mjs"' },
+    tool_response: { output: "ok 1 — probe\n1/1 GREEN\n", success: true },
+  }, { DEVIN_PROJECT_DIR: root });
+  assert.equal((readLedger(root).test_runs ?? []).length, 1, "quoted spec paths must register");
+});
+
+test("B2.11 plain-script spec mention with empty output → NOT registered (guard: mention is not execution)", () => {
+  const root = mkRoot();
+  writeLedger(root, baseLedger());
+  runHook(LEDGER, {
+    session_id: "sess-test", tool_name: "exec",
+    tool_input: { command: "node scripts/ory-iam-probe/probe.spec.mjs" },
+    tool_response: { output: "", success: true },
+  }, { DEVIN_PROJECT_DIR: root });
+  assert.equal((readLedger(root).test_runs ?? []).length, 0, "silent output carries no execution evidence");
+});
+
 // ═══ B3 — stop-gate filesystem backstop ═══
 
 test("B3.1 shell-written impl file (zero ledger edits) in a mentioned repo → stop BLOCKS spec-first", () => {
