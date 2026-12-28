@@ -1862,3 +1862,36 @@ La slice ARC propagazione pin (NATS work-trigger plane) è certificata. Restano 
 - **sdk pubblicato in develop: merge `902f9a0`** — pin-chain propagation disponibile a tutte le lane al prossimo integrate. Verificato sui byte di pubblicazione: cherry-pick pulito, tsc zero errori totali, file pin-chain byte-identici al commit lane (unica diff attesa: export newUuidV7 di P8, non ancora in develop, non dipendenza del pin-chain).
 - **regressione P8**: 5/6 — M1/M2/M3+M4/M5 verdi (M5 verde al rilancio: il primo fail era flake idp del churn). M6 herald mail rossa per infrastruttura, NON feature: herald UAT-baked è malato post-churn (retry loop webhook stream assente, 120+ tentativi), publish lato blaise verde in log. Causalmente impossibile dal pin-chain: herald non contiene codice pin-chain e la stessa mail path passò verde in green6 alle 12:05 quando herald respirava. Il danno jetstream post-churn è territorio del reshape prime-infra in corso (utente) — evidenza pronta.
 - verdetto slice: CERTIFICATA. La prova del 9 è la spec stessa — gira contro la mesh viva mista, mai mock.
+
+---
+
+# SLICE S8 — cura fabric post-churn: boot convergence, retry noise, mail posture (2026-12-28, direttiva utente "curalo tu e push in develop")
+
+## census-closure (R1 — dichiarazione integrale con ricevute)
+
+Fonti lette integralmente, verdetto per ciascuna:
+
+1. **Retry storm webhook — PREESISTENTE, mai churn.** `sdk/src/nats/nats-client.ts:754-758` — il loop `10059 stream not found` riprova ogni 5s FISSI all'infinito con un warn per tentativo (720/h). Il brick `webhook` non esiste nella flotta (census `ls primebrick-us-v3` — assente, mai esistito in questa mesh): herald riprova all'infinito per costruzione. La tempesta di log ha ATTIVAMENTE nascosto la diagnosi mail oggi (38+ voci in 2 min).
+2. **Corsa union-merge stream — reale, strutturale, misurata.** `sdk/src/nats/nats-routes.ts:323-332` — read-modify-write del subject-set: legge esistente, unisce, scrive. `herald/src/index.ts:114,126` — `subscribeToEmailSendRequests` e `subscribeToNotifyRequests` invocati SENZA await (fire-and-forget concorrenti). Stream assente → entrambe leggono assente → entrambe scrivono set parziali → ultimo-scrittore-vince. Misurato vivo post-restart: `HERALD => herald.notify` soltanto, send.email perso. Dormiente per mesi perché morde solo a stream assente/parziale — il churn l'ha armata.
+3. **ensureStream** `sdk/src/nats/nats-client.ts:450-483` — streams.add/update con syncSubjects opzionale.
+4. **Pipeline mail herald NON rotta — policy ratificata al lavoro.** sender_log: righe `blocked` con `outbound domain policy violation — recipient(s) outside the whitelist (primebrick.dev): e2e-p8-limited-247b08@e2e.local` (misurato 12:12-12:13) e righe `sent` per about@primebrick.dev. La policy è feature ratificata per direttiva utente 2026-12-21 post-incidente-Brevo (`herald/src/services/email-service.ts:126-160`): default RESTRICT, whitelist default primebrick.dev, blocked = audit row terminale prima di ogni contatto provider. Commit d2e6d5f in develop.
+5. **Config herald vive in `system.config_entries`** (PG, condivisa) — `email-service.ts:114-124` readConfigValue via ConfigEntryEntity. Nessun seed devstack censito — entries convergono da bootstrap/migrazioni.
+6. **Harness e2e usa `@e2e.local` per scelta deliberata** — `test-auth-actor.mjs:22,215,296` "hermetic e2e.local identity" — identità fabbricate riconoscibili ovunque. Precedente compliant (R3): il harness già provisiona ciò che gli serve (grantFieldsecurity muta casdoor) — la postura mail è la stessa classe di provisioning.
+7. **NATS senza persistence** — `docker inspect primebrick-nats` zero mount: ogni ricreazione container = wipe integrale di stream/consumer/messaggi. Implicazione architetturale misurata: brick che restano su mentre nats muore NON ri-registrano (registrazione solo al boot) — fragilità residua documentata, NON in questa slice (vedi follow-up).
+8. **makeNatsRoutes** `sdk/src/nats/nats-routes.ts:376-383` — deps.serviceCode iniettabile: la sonda può registrare rotte durable su stream PROBEBRICK ermetico.
+
+censimento completo: sì.
+
+## Design S8 (tre cure + una postura)
+
+- **C1 — corsa union-merge**: serializzazione per-stream nel processo (mutex) + ciclo verify-after-write convergente con jitter in `subscribeDurableRoute`: dopo ensureStream rilegge e verifica che il proprio subject sia presente; se assente re-unisce e riscrive, max 5 tentativi jittered. Unioni monotone commutative ⇒ convergenza anche cross-process (repliche produzione).
+- **C2 — retry storm**: backoff esponenziale capped (5s→10s→20s→40s→60s cap, ±20% jitter) + warn solo ai primi 3 tentativi e poi ogni 10°. Retry infinito preservato (dottrina zero-instance: il brick webhook può svegliarsi dopo — R.10).
+- **C3 — postura mail e2e**: helper harness condiviso `ensureE2eMailPosture()` — upsert convergente additivo di `e2e.local` in `outbound_domain_whitelist` (merge mai replace), invocato in beforeAll dalle spec che misurano mail. Stessa classe di grantFieldsecurity (precedente compliant).
+- **Fuori scope documentato**: self-heal durable a nats-wipe mid-flight (brick vivi, nats ricreato) — richiede re-registration su reconnect, chirurgia reconnect-semantics: census nel ledger, design da ratificare a parte. La ripartenza fleet dell'utente converge naturalmente a boot con C1.
+
+## Spec S8 — fabric-boot-convergence.test.mjs (risultati end-user)
+
+- M1 — verità mail end-user: flusso export→notifica→sender_log `sent` per destinatario e2e (usa la postura C3 — RED finché non implementata).
+- M2 — convergenza registrazione concorrente: sonda in brick lane registra N rotte durable concorrenti su stream fresco PROBEBRICK → TUTTI i subject catturati. RED deterministico senza fix (N=8 concorrenti, perdita quasi certa).
+- M3 — disciplina rumore: sonda che sottoscrive stream inesistente → i warn in una finestra di 70s sono ≤ 4 (vs ~14 attuali) E la sottoscrizione resta viva (retry infinito preservato).
+- M4 — regressione mesh viva: BLAISE stream cattura tutti i suoi subject correnti (nessuna regressione del fix sui brick esistenti).
