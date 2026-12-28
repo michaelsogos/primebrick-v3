@@ -2391,6 +2391,48 @@ disegnano su questa superficie reale, va letta prima del design.
   questione di ordinamento da riaffrontare al momento del flip (dipende
   da se l'utente usa il dev interattivamente — da chiedere allora, non ora).
 
+### E2.1 STOP DISCIPLINATO — scoperta R-IAM-1 e reversal errore issuer (2026-12-29)
+
+**SEQUENZA ONESTA degli eventi (errori inclusi, stessa prominenza):**
+1. Ho applicato la correzione issuer http://hydra:4444/ basandomi sul frame
+   "lancelot valida via JWT-discovery come oggi" — sbagliato.
+2. MISURA: hydra NON boota con issuer http in non-dev — fatto di piattaforma
+   ("issuer URL scheme must be HTTPS unless development mode is enabled").
+   La mia correzione era fisicamente impossibile.
+3. RILETTURA del contratto edge (iam-edge-lancelot-contract.md) — il frame
+   vero era ratificato da sempre e io l'avevo trascurato:
+   - R-IAM-1 keystone (:25-27): Lancelot NON valida MAI token utente —
+     valida solo l'ATTESTAZIONE DI FRONTIERA (JWT mintato dall'edge).
+   - BROWSER-USER class (:100, :107-113): il cookie e' estratto dall'edge e
+     validato via INTROSPEZIONE LIVE (R-IAM-10: la revoca utente deve
+     mordere istantaneamente) — MAI discovery-at-issuer. La questione
+     risoluzione issuer che mi bloccava NON ESISTE nell'architettura vera:
+     nessuno risolve mai l'issuer internamente.
+   - MACHINE-BEARER: validazione offline JWKS — territorio E3.
+4. REVERT COMPLETO della correzione issuer + probeFix (git checkout, mai
+   committata) — hydra tornato Up, well-known 200 host-side. L'issuer
+   https://localhost:4444/ originale era corretto per il mondo introspezione:
+   e' una claim-string, mai risolta internamente.
+
+**FORK ARCHITETTURALE EMERSO E RISOLTO PER DERIVAZIONE (censimento chiuso):**
+la validazione di sessione in E2.1 — spec check 4 (/auth/me col cookie):
+in dev non esiste edge nel browser-path oggi, quindi la validazione deve
+avvenire in lancelot perche' la verifica end-to-end sia possibile.
+Risoluzione derivata, NON domanda: introspezione engine-aware in lancelot —
+(a) costo piccolo, (b) usa la STESSA primitiva ratificata per l'edge
+(introspezione, mai un meccanismo estraneo), (c) non viola l'intento di
+sicurezza R-IAM-1 (il token e' verificato davvero), (d) ritirabile senza
+costo quando E3 portera' la frontiera — la questione topologia-dev
+finale si riapre a E3 con evidenza. Alternative scartate: anticipare la
+frontiera ora (scope explosion fuori E2.1), descoping check 4 (login non
+verificabile end-to-end = spec castrata). TRASPARENZA: l'end-state e' che
+lancelot valida SOLO attestazioni di frontiera — il path introspezione
+e' marcato dev-topology nel codice.
+
+**STATO AVANZAMENTO**: implementazione non ancora iniziata — il turno si
+chiude qui per disciplina turno-per-turno: la scoperta architetturale
+meritava il suo report dedicato. Prossimo turno: implementazione pura.
+
 ### E2.1 IMPLEMENTATION RECEIPTS + anomalia issuer (2026-12-29, wrapper step 3 gate)
 
 **Fonti implementazione lette questo turno (ricevute):**
