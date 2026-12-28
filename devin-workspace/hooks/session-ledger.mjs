@@ -120,8 +120,20 @@ if (evt.tool_name === "exec") {
   // polyglot detection (2026-12-24 hardening): pytest/cargo/dotnet join the
   // bun/vitest family — a lane whose tests never register is a lane whose
   // spec-run obligation can never be discharged, i.e. invisible forever.
-  const mentionsTest = /playwright\s+test|vitest(\s+run)?|bun\s+test\b|bun-test-runner\.mjs|pytest\b|cargo\s+test\b|dotnet\s+test\b/.test(cmd);
-  const testEvidence = /Test Files\s+\d|\d+\s+(passed|failed|flaky)\b|^\s*\d+\s+pass\s*$|^totals: files=\d+|\d+\s+passed\b|Passed:\s*\d+|test result:\s*ok/m.test(out);
+  // unittest detection (2026-12-28, escalation carefree-crowberry anatomy):
+  // the py-lane canonical harness is stdlib `python -m unittest discover`
+  // (zero-dep doctrine — pytest absent from every python repo, admitted only
+  // as future need). vitest stays because fe-v3 tests canonically with it
+  // (alive on host, measured 2026-12-28); in TS libs/services vitest is
+  // legacy debt in extinction — harness legitimacy is the standards
+  // toolchain's plane, the ledger measures executions, never judges them.
+  const mentionsTest = /playwright\s+test|vitest(\s+run)?|bun\s+test\b|bun-test-runner\.mjs|pytest\b|python3?\s+-m\s+unittest\b|cargo\s+test\b|dotnet\s+test\b/.test(cmd);
+  // unittest verdict anatomy (measured live in container): everything on
+  // stderr, completion line `Ran N test(s) in Xs` — singular AND plural —
+  // printed only when the run completes; OK/FAILED follows on the next
+  // lines. The Ran line alone is execution proof; the green/red truth
+  // stays in the entry's success flag (nonzero exit on failure).
+  const testEvidence = /Test Files\s+\d|\d+\s+(passed|failed|flaky)\b|^\s*\d+\s+pass\s*$|^totals: files=\d+|\d+\s+passed\b|Passed:\s*\d+|test result:\s*ok|^Ran\s+\d+\s+tests?\s+in\s/m.test(out);
   if (mentionsTest && testEvidence) {
     ledger.test_runs.push({ command: cmd.slice(0, 200), success: ok, ts });
   }

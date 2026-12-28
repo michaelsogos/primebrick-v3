@@ -166,6 +166,63 @@ test("B2.3 exec commands carrying repo paths → repo_mentions recorded for back
   );
 });
 
+// ═══ B2.4-B2.7 — stdlib unittest detection (2026-12-28, escalation
+// carefree-crowberry anatomy): the py-lane canonical harness is
+// `python -m unittest discover` per doctrine stdlib-first (zero-dep —
+// pytest is absent from every python repo and admitted only as a future
+// need). unittest writes the verdict to stderr: `Ran N test(s) in Xs`
+// then OK/FAILED — measured live in container. The lane habitually
+// redirects 2>&1 and docker merges streams, so the exec output carries it.
+
+test("B2.4 docker exec python -m unittest with 'Ran N tests / OK' output → test_run recorded", () => {
+  const root = mkRoot();
+  writeLedger(root, baseLedger());
+  const evt = {
+    session_id: "sess-test", tool_name: "exec",
+    tool_input: { command: "MSYS_NO_PATHCONV=1 docker exec primebrick-py-boilerplate python -m unittest discover -s /app/tests" },
+    tool_response: { output: "...\n----------------------------------------------------------------------\nRan 175 tests in 12.341s\n\nOK\n", success: true },
+  };
+  runHook(LEDGER, evt, { DEVIN_PROJECT_DIR: root });
+  const ledger = readLedger(root);
+  assert.equal((ledger.test_runs ?? []).length, 1, "unittest output must register a test run");
+});
+
+test("B2.5 docker run shape + singular 'Ran 1 test' + FAILED verdict → registered with success=false", () => {
+  const root = mkRoot();
+  writeLedger(root, baseLedger());
+  const evt = {
+    session_id: "sess-test", tool_name: "exec",
+    tool_input: { command: "docker run --rm primebrick-py-boilerplate:dev python -m unittest discover /app/tests" },
+    tool_response: { output: "F\n----------------------------------------------------------------------\nRan 1 test in 0.001s\n\nFAILED (failures=1)\n", success: false },
+  };
+  runHook(LEDGER, evt, { DEVIN_PROJECT_DIR: root });
+  const runs = readLedger(root).test_runs ?? [];
+  assert.equal(runs.length, 1, "failing unittest run must still register — execution is the obligation");
+  assert.equal(runs[0].success, false, "the red verdict must survive in the ledger entry");
+});
+
+test("B2.6 unittest command with pre-collection crash output (no Ran line) → NOT registered", () => {
+  const root = mkRoot();
+  writeLedger(root, baseLedger());
+  runHook(LEDGER, {
+    session_id: "sess-test", tool_name: "exec",
+    tool_input: { command: "docker exec primebrick-py-boilerplate python -m unittest discover -s /app/tests" },
+    tool_response: { output: "Traceback (most recent call last):\n  File \"<frozen runpy>\", line 198, in _run_module_as_main\nModuleNotFoundError: No module named 'primebrick_dal'\n", success: false },
+  }, { DEVIN_PROJECT_DIR: root });
+  assert.equal((readLedger(root).test_runs ?? []).length, 0, "a crash before collection is not a spec execution");
+});
+
+test("B2.7 unittest command with empty output → NOT registered (mention is not execution)", () => {
+  const root = mkRoot();
+  writeLedger(root, baseLedger());
+  runHook(LEDGER, {
+    session_id: "sess-test", tool_name: "exec",
+    tool_input: { command: "docker exec primebrick-py-boilerplate python -m unittest discover -s /app/tests" },
+    tool_response: { output: "", success: true },
+  }, { DEVIN_PROJECT_DIR: root });
+  assert.equal((readLedger(root).test_runs ?? []).length, 0, "silent output carries no execution evidence");
+});
+
 // ═══ B3 — stop-gate filesystem backstop ═══
 
 test("B3.1 shell-written impl file (zero ledger edits) in a mentioned repo → stop BLOCKS spec-first", () => {
