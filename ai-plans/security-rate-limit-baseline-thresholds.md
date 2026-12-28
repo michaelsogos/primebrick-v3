@@ -119,3 +119,22 @@ duration_sec in artifact + traffic_type h3 nel denominator + propose.mjs (deriva
 scala lineare alla finestra 300s x headroom 3 dichiarato con rationale, ratio consumo/richieste
 come prova di onesta' — se diverge da 1 la proposta si marca anomala da sola). Smoke derivazione
 verificato su artifact sintetico prima del run reale.
+
+## SLICE 5 FULL-SCALE GREEN — la prima calibrazione misurata della piattaforma (2026-12-28)
+
+SPEC GREEN 6/6 eseguita in sessione. MISURA REALE: 4409 richieste autenticate in 270s — loop h3
+sequenziale concurrency 1, round-trip median 53ms p90 89ms max 321ms, TUTTE 200, zero errori, zero 429
+(enforcement authed non esiste — misura fotografa traffico mai il muro, come previsto in TIC).
+Ratio consumo/richieste 1:1 esatto — la scala lineare e' onesta. Attore harness-cal-pbkqxe distrutto.
+
+PROPOSTA DERIVATA (provisional-pending-ratification): authed user 14700/300s — formula dichiarata:
+4409 eventi x (300/270) x headroom 3 = 14700 arrotondato. Headroom x3 rationale: hardware produzione
+piu' veloce di virtiofs dev, tab multipli stesso utente, mix rotte oltre list (budget di classe).
+EVIDENZA DECISIVA: il provisional attuale 600/300s avrebbe bloccato questo utente legittimo dopo
+~37 secondi di enumerazione a velocita' macchina — 24x troppo stretto. Due export bulk back-to-back
+in 5 minuti bastano a falsare il budget attuale. La misura dimostra che i numeri mai ratificati
+erano sbagliati per costruzione — esattamente cio' per cui la calibrazione esisteva.
+
+DEBITO DICHIARATO nella proposta: internal/webhook/auth-public non misurate in questa corsa —
+i loro numeri restano provisional non ratificati. Onesta' del modello: il loop continuo 4.5 minuti
+e' il caso estremo (operatore che enumera senza pausa) — il budget copre il confine, non il tipico.
