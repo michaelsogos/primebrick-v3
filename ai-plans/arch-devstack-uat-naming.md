@@ -987,3 +987,40 @@ valutare con la lane arch-dynamic-port-fabric.
 (container mai nato) e D1 (righe registry avalon/galahad). avalon ora
 registrato (auto-rimediato), galahad in attesa del rebuild col manifest
 firmato.
+
+## CHIUSURA 2026-12-28 — SPEC 20/20 GREEN
+
+**Verdetto finale misurato: 20/20 GREEN.** Ultima corsa mirata
+bedivere+herald+avalon (`uat-e46ff48a600f`): tutti nati healthy.
+
+Strati finali della cipolla bedivere (dopo bigint/snapshot/zod):
+4. handler ctx annotati a mano incompatibili con RpcRouteContext — cura
+   canonica: export tipato `: RpcRoute[]` (pattern herald) + narrow per cast
+   esplicito al consumo (il framework tiene body: unknown per onesta' — il
+   validatore gira a runtime). LEZIONE di verifica: `tsc | head && echo PASS`
+   e' un falso positivo — il rc si perde nella pipe; catturare rc prima.
+5. docs user-guide mai committate — la build le rigenera untracked e sporca
+   il checkout a ogni giro. Cura: committate come tutto il resto della
+   flotta — rigenerazione byte-identica, sporco impossibile.
+
+**Healthcheck stantie** — census listener-vs-probe su tutta la flotta:
+herald probe 3003/listen 3008, avalon probe 3008/listen 3009 — unici due
+disallineati, corretti in Dockerfile. Micro-nota residua: le EXPOSE degli
+stage intermedi restano nel metadata immagine (cosmetica docker ps,
+zero impatto funzionale — EXPOSE e' documentazione, non publish).
+
+**nimue unhealthy e' AMBIENTALE non migrazione**: llm_base_url punta al
+server LLM dell'host Windows (host.docker.internal:8080, Qwen3-4B) —
+spento. host.docker.internal e' la forma CORRETTA per servizio host-nativo;
+il brick si dichiara degrado onestamente. Quando il modello riparte, torna
+verde da solo. Da valutare in futuro se l'LLM entra nella fabric come
+container infra — conversazione architetturale di altra lane.
+
+**Debito operativo ancora aperto (ledgered, non bloccante)**:
+- chiave costellazione troppo sensibile (ogni merge develop invalida tutte
+  le immagini) — candidato per-brick scoping
+- be_base_url resta host.docker.internal:3001 — funziona perche' lancelot
+  pubblica, ma non e' forma fabric canonica — stessa cura avalon_base_url,
+  da concordare con lane arch-dynamic-port-fabric
+- template boot deposit fatale a boot in blaise — degradare invece di
+  morire e' design question della compliance-lane
