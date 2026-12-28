@@ -43,7 +43,7 @@ function docker(args, allowFail = false) {
   return (r.stdout ?? "").trim();
 }
 function psql(sql) {
-  const r = spawnSync("docker", ["exec", "primebrick-postgres-18", "psql", "-U", "primebrick", "-d", "primebrick", "-tA", "-c", sql], { encoding: "utf8", timeout: 20000 });
+  const r = spawnSync("docker", ["exec", "postgres", "psql", "-U", "primebrick", "-d", "primebrick", "-tA", "-c", sql], { encoding: "utf8", timeout: 20000 });
   return (r.stdout ?? "").trim();
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -79,6 +79,14 @@ console.log(`dev-stack under test: ${DEV_STACK}`);
 for (const img of docker(["images", "--format", "{{.Repository}}:{{.Tag}}"], true).split("\n").filter((i) => i.startsWith("primebrick-boilerplate:uat-"))) {
   docker(["rmi", "-f", img], true);
   console.log(`immagine ${img} rimossa — cold build forzato: il build path e' sempre misurato`);
+}
+// W-PILOT.1: anche la base image va giu' — la pipeline DEVE ricostruirla come
+// dipendenza del brick build (il brick e' FROM python-brick-runtime). Se la
+// machinery non la ricostruisce, la pipeline fallisce e la spec e' rossa:
+// il cammino base-image e' sempre esercitato, mai ereditato.
+for (const img of docker(["images", "--format", "{{.Repository}}:{{.Tag}}"], true).split("\n").filter((i) => i.startsWith("primebrick/python-brick-runtime:"))) {
+  docker(["rmi", "-f", img], true);
+  console.log(`base image ${img} rimossa — la pipeline la ricostruisce o muore`);
 }
 
 await check("dev-stack start --uat boilerplate → pipeline exit 0 con fasi visibili", async () => {
@@ -137,10 +145,31 @@ await check("registrazione: riga online codice PURO, instance=identita' parlante
   assert.equal(url, `http://${CONTAINER}:3020`, `base_url ${url} — atteso http://boilerplate:3020`);
 });
 
-await check("l'artefatto e' onesto: le lib vendored nel container sono byte-presenti (zero mount = zero finzione)", async () => {
+await check("artefatto cucitura-pip: ZERO source tree primebrick in /app/libs — l'autore esterno non ha i sorgenti, installa da pip", async () => {
   const probe = docker(["exec", CONTAINER, "python", "-c",
-    "import os; print(os.path.isfile('/app/libs/sdk/src/primebrick_sdk/create_microservice.py'), os.path.isfile('/app/libs/dal/src/primebrick_dal/executor.py'), os.path.isfile('/app/libs/core/src/primebrick_core/ext_json.py'))"], true);
-  assert.equal(probe, "True True True", `lib vendored assenti nell'immagine: ${probe} — il vendoring non ha portato le sorgenti dentro l'artefatto`);
+    "import os; print(os.path.isdir('/app/libs'), os.path.exists('/app/libs/sdk/src/primebrick_sdk/create_microservice.py') if os.path.isdir('/app/libs') else False)"], true);
+  assert.equal(probe, "False False", `source tree lib ancora presenti: ${probe} — la cucitura pip esige lib da PyPI, mai vendored`);
+});
+
+await check("le lib risolvono da site-packages pip nel container — il brick importa il package pubblico, non una copia", async () => {
+  const probe = docker(["exec", CONTAINER, "python", "-c",
+    "import primebrick_sdk; print(primebrick_sdk.__file__)"], true);
+  assert.ok(probe.includes("site-packages"), `primebrick_sdk risolve fuori site-packages: ${probe}`);
+});
+
+await check("SUFFICIENZA pip (la promessa open-source): redis importabile nel container — la classe di bug 3.0.0 non si ripete", async () => {
+  const probe = docker(["exec", CONTAINER, "python", "-c", "import redis; print(redis.__version__)"], true);
+  assert.ok(probe.length > 0 && probe[0] >= "0" && probe[0] <= "9", `redis non importabile: ${probe} — pip install primebrick-sdk NON basta a un autore esterno`);
+});
+
+await check("versione pip nel container == pin della base image (triangolo di verita')", async () => {
+  const inContainer = docker(["exec", CONTAINER, "python", "-c",
+    "from importlib.metadata import version; print(version('primebrick-sdk'))"], true);
+  const { readFileSync } = await import("node:fs");
+  const dockerfile = readFileSync(resolve(HERE, "python-brick-runtime.Dockerfile"), "utf8");
+  const pin = dockerfile.match(/primebrick-sdk==([\d.]+)/)?.[1];
+  assert.ok(pin, "pin primebrick-sdk assente nella base image Dockerfile");
+  assert.equal(inContainer, pin, `container serve ${inContainer}, la base image pinna ${pin}`);
 });
 
 await check("migrazioni — verita' database: le patch del brick risultano APPLIED nel ledger, nessuna failed (il risultato end-user, mai il meccanismo)", async () => {

@@ -381,6 +381,24 @@ async function buildPythonBrick(root, brick, dir, key, log) {
     throw new Error(`${brick}: dir '${dir}' fuori primebrick-us-v3 — la build UAT python vendora solo brick us-v3 (contratto deploy-python-service.mjs)`);
   }
   const service = dir.slice(USV3_PREFIX.length);
+  // cucitura pip (W-PILOT.1): il brick e' FROM primebrick/python-brick-runtime:<pin>
+  // — la base image e' la DIPENDENZA di costruzione. Il pin si legge dal FROM
+  // dichiarato nel Dockerfile del brick (sorgente di verita' unica lato brick);
+  // se l'immagine manca la si costruisce dal Dockerfile di flotta — self-relative
+  // a questo script, stessa geometria in machine e lane. Il buildkit risolve
+  // il resto. Se il build fallisce la pipeline muore qui, mai a meta' brick.
+  const brickDockerfile = join(root, dir, 'Dockerfile');
+  const fromMatch = readFileSync(brickDockerfile, 'utf8').match(/^FROM primebrick\/python-brick-runtime:([\d.]+)/m);
+  if (!fromMatch) {
+    throw new Error(`${brick}: il Dockerfile non dichiara FROM primebrick/python-brick-runtime:<versione> — la cucitura pip e' la forma prod ratificata (W-PILOT.1)`);
+  }
+  const baseTag = `primebrick/python-brick-runtime:${fromMatch[1]}`;
+  if (!docker(['image', 'inspect', baseTag], { allowFail: true })) {
+    log(`  ${brick.padEnd(12)} base image ${baseTag} mancante — build dal Dockerfile di flotta…`);
+    const selfDir = dirname(fileURLToPath(import.meta.url));
+    const bb = spawnSync('docker', ['build', '-f', join(selfDir, 'python-brick-runtime.Dockerfile'), '-t', baseTag, selfDir], { encoding: 'utf8', timeout: 600000, windowsHide: true });
+    if (bb.status !== 0) throw new Error(`${brick}: build base image fallita — ${(bb.stderr ?? bb.stdout ?? '').slice(-300)}`);
+  }
   log(`  ${brick.padEnd(12)} build artefatto vendored python (${service})…`);
   const vroot = virtiofsRoot(root);
   const hostOut = join(root, 'temp', 'deploy-out', service);
