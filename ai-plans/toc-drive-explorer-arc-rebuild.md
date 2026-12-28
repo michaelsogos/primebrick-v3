@@ -1506,3 +1506,45 @@ Perimetro: checkout macchina su develop di primebrick-fe-v3, primebrick-us-v3 (t
 Nata in R7.2 come invenzione non ratificata nel rendering (la posizione destra era nel perimetro breadcrumb ma la forma mini-bar nuda mai ticchettata); il piano stesso la registra come "LA MIA INVENZIONE lane" (:1325) e il commento codice ammette "the full segmented breakdown lives on the future disk surface" — direzione ora cambiata per decisione utente: la breakdown piena la vuole QUI.
 
 ### Stato: TIC COMPLETO posto in chat, in attesa di ratifica. Nessuna riga implementata.
+
+## 2026-12-28 — RATIFICA quota breakdown completa + strip toolbar + tree bg — design e ricevute
+
+### Ratifiche utente verbatim (due messaggi, stesso turno)
+1. **D1 SÌ**: generalizzare via prop — "devi fare in modo che quelle componenti possano funzionare anche per più casistiche e quindi via prop".
+2. **D2 = strip cresce in altezza** + anatomia a parti opzionabili: ogni parte intorno allo stack (sopra-sx, sopra-dx, sotto-sx, sotto-dx, sx/dx inline della barra) è opzionabile via prop — default TUTTO acceso/visibile, opt-out per ridurre. La barra stessa mai opzionale. Explorer: tutto completo "così com'è adesso" (l'anatomia intera della pagina AI).
+3. **D3 CORRETTA**: 10/5/1 sono soglie di ALERTING (mail: 10 avviso, 5 reminder, 1 bloccato/finale) — il monitoring è binario: segmenti BLU (file correnti un blu, cronologia un altro blu; somma = occupato; bianco = disponibile); quando lo spazio residuo arriva alla prima soglia (≤10%) ENTRAMBI i segmenti diventano ROSSI — un rosso più scuro e uno più chiaro che replicano i due blu. **Ambra: MAI ratificata — invenzione mia confermata** (verifica onesta: piano zero hit ambra per quota — gli hit :997/:1020/:1211 sono badge security e folder tree, altro dominio; codice `ExplorerBreadcrumb.svelte:110-112` text-amber-600 inventato nella strip; le soglie server `policies.ts:145-155` sono legittime perché alerting, è il mapping a colori ambra il non-ratificato).
+4. **Tree bg**: la prova bg-border è bocciata — usare il grigio toolbar.
+5. **Strip breadcrumb+barra**: stesso grigio toolbar — "sta diventando una toolbar, la prima linea della pagina, ha bisogno del suo spazio e del suo colore".
+
+### Ricevute doc/codice per il design
+- `ui toolbar/toolbar.svelte:1-30` docblock — **la primitiva Toolbar canonica ESISTE in @primebrick/ui**: slot `left` documentato testualmente per "(search, counters, breadcrumb…)", `center` overlay, groups/divider/refresh/primary; chrome: card `border-border/60 bg-muted/30 px-2.5 py-1` oppure bare `bg-muted/30 px-3 py-1.5` (:96-99). **Il grigio toolbar canonico = `bg-muted/30`**. La strip diventa la Toolbar primitiva stessa — arc puro, zero invenzione di colore.
+- `BulkActionsToolbar.svelte:131` — stesso `bg-muted/30` — conferma il vocabolario.
+- `ExplorerPage.svelte:518` — tree attuale `bg-border` (l'esperimento bocciato) → `bg-muted/30`.
+- `policies.ts:148-155` — warnLevel: notice ≤10% residuo (config `warn_remaining_pct_notice`), warning ≤5, critical ≤1 — la strip usa `warn_level !== 'none'` per il rosso: le soglie restano configurabili server-side, zero costanti hardcoded nel FE.
+- `files-browser.ts:414-423` — wire serve già live_bytes+history_bytes+warn_level.
+- StorageBreakdownBar anatomia :50-81 (misurata integrale): top-row [used-text sx | % dx], barra stacked, bottom-row [legenda sx | legendAction dx].
+
+### DESIGN ratificato
+**A. StorageBreakdownBar generalizzato (ui)**: props `segments: [{key,label,bytes,color}]` (label già risolte dal chiamante — il componente non conosce più alcun dominio), `used_text` composto dal chiamante, percentuale interna (matematica neutra), opt-out booleani `show_used_text/show_percentage/show_legend` default true + snippet `leading`/`trailing` inline alla barra + `legendAction` (bottom-dx, esistente). `compact` invariato. ModelCacheSection+ModelCachePanel adattati internamente nella stessa mozione — stesse props verso nimue/fe, visual pixel-identico (i 4 segmenti AI stessi colori/label).
+**B. ExplorerBreadcrumb strip**: diventa la Toolbar primitiva bare (`bg-muted/30`), left=breadcrumb (tronca con ellipsis), zona quota destra 20% (fallback 70/30 se 20 illeggibile — misura browser decide, regola utente). Quota = breakdown completa: seg1 file correnti #2563eb, seg2 cronologia #93c5fd; rossi mirror #b91c1c/#fca5a5 quando warn_level≠'none'; used_text "X di Y"; legenda 2 segmenti; label i18n nuove chiavi avalon.
+**C. Tree bg** `bg-muted/30` (:518).
+
+---
+
+## Q1 quota breakdown — IMPLEMENTATA + GREEN (2026-12-28 pomeriggio)
+
+**Implementazione (tutto ratificato msg 50/53, zero invenzioni)**:
+- `primebrick-v3-ui` `StorageBreakdownBar.svelte` generalizzata: segmenti come prop `{key,label,bytes,color}`, used_text composto dal chiamante, anatomia opt-out via prop (`show_used_text`/`show_percentage`/`show_legend` default ON, `leading`/`trailing`/`legendAction` snippet, la barra MAI opzionale). `compact` preservato. Filtro bytes>0 IDENTICO all'originale (develop:48 — prova costruzionale regressione: stesso filtro, stessa matematica width, stesse classi, consumatori passano le stesse costanti colori/chiavi/byte — diff misurato).
+- Consumatori AI adattati (ModelCacheSection + ModelCachePanel): stessi 4 segmenti/colori/chiavi — output identico per costruzione. Typecheck ui 0 errori, build dist exit 0.
+- `ExplorerBreadcrumb.svelte` riscritta: Toolbar canonica + breakdown completa, 2 segmenti blu (#2563eb correnti / #93c5fd cronologia), rosso mirror (#b91c1c/#fca5a5) quando warn_level != none, ambra rimossa. Zona quota w-[20%] min-w-[240px] (80/20 ratificato).
+- `ExplorerPage.svelte:518` tree bg `bg-border` → `bg-muted/30`.
+- Patch `20270128140000_q1_quota_breakdown_translations.sql` — MANIFEST ri-firmato dev-micha (67 patch). Boot iniziale DEGRADED (patch non in manifest, fail-closed corretto) → firmato → migrazione applicata boot-time (66ms), 4 righe in avalon.translations.
+
+**Spec GREEN 9/9 in sessione** (`spec-q1-quota-breakdown.test.mjs`, 156s): W1 wire live+history+warn_level / T1 chiavi en-GB+it-IT / D1 componente canonico / D2 due blu / D3 legenda 2 voci / D4 testo+percentuale / D5 strip===tree stesso grigio computato / D7 rosso mirror ermetico (override cap 30B + cleanup).
+- Fix di sessione: testid `storage-breakdown-bar` spostato dalla riga interna al ROOT del componente (la spec misurava il parent della riga barra, non il componente — correzione nella semantica del testid, spec immutata).
+
+**Prova del 9 browser** (admin effimero, cammino reale, semi reali — file in 2 versioni): zone_text "62 B di 10 GB 0% File correnti · 36 B Cronologia versioni · 26 B" — somma esatta 36+26=62, italiano servito dalle chiavi seedate. root_rows 3 (anatomia completa). strip 79px cresciuta in altezza come ratificato. strip_bg === tree_bg oklab identico. Evidenze: `temp/q1-proof-strip-closeup.png`, `temp/q1-proof-explorer-full.png`.
+
+**Onesta' residua**:
+- I segmenti colorati nella barra sono proporzionali alla quota: a uso reale (MB su 10GB) sono sotto-pixel e la barra appare quasi vuota — matematica onesta ratificata, numeri e legenda restano il contenuto informativo. Da segnalare all'utente.
+- Regressione visiva popover cache NON eseguibile: nimue UAT morto (connection refused anche interno — peggiorato da unhealthy a down; preesistente, non lane). La prova regressione e' costruzionale (diff) + typecheck; la pagina impostazioni AI nimue e' comunque remote bundle vendored pre-build — impossibile da regredire a runtime ora.

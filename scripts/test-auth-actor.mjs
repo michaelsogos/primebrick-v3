@@ -25,9 +25,20 @@ const ADMIN_ROLE = 'administrators';
 // RBAC denial proof is real because nothing in its expansion covers storage.*.
 const USER_ROLE = 'test-role';
 
-// ── psql over the dev container (same seam the S4.1 spec already uses) ──────
+// ── psql over the dev container ─────────────────────────────────────────────
+// The infra container names are fleet-volatile (measured 2026-12-28:
+// `primebrick-postgres-18` retired, `postgres` serving — same for redis) —
+// resolve the live one by name match, never hardcode. Env override wins.
+function resolveContainer(envVar, needle) {
+  if (process.env[envVar]) return process.env[envVar];
+  const r = spawnSync('docker', ['ps', '--format', '{{.Names}}'], { encoding: 'utf8', timeout: 10000 });
+  const names = (r.stdout ?? '').split('\n').filter(Boolean);
+  const found = names.find((n) => n === needle) ?? names.find((n) => n.includes(needle)) ?? names.find((n) => n.endsWith(needle));
+  if (!found) throw new Error(`[test-auth] no running container matching '${needle}' in the fleet`);
+  return found;
+}
 function psql(sql) {
-  const result = spawnSync('docker', ['exec', '-i', 'primebrick-postgres-18', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-v', 'ON_ERROR_STOP=1', '-qAt'], {
+  const result = spawnSync('docker', ['exec', '-i', resolveContainer('PG_CONTAINER', 'postgres'), 'psql', '-U', 'primebrick', '-d', 'primebrick', '-v', 'ON_ERROR_STOP=1', '-qAt'], {
     input: sql,
     encoding: 'utf8',
     timeout: 15000,
@@ -196,13 +207,13 @@ export async function grantFieldsecurity(username, permissions) {
   // 3. link the actor to the granter role
   await linkUserToRole(cfg, FLE_GRANT_ROLE, `${cfg.org}/${username}`);
   // 4. flush the BE role-mapping cache so the expansion sees the new row now
-  spawnSync('docker', ['exec', 'primebrick-redis', 'redis-cli', 'del', 'be:role_mappings:all'], { encoding: 'utf8', timeout: 10000 });
+  spawnSync('docker', ['exec', resolveContainer('REDIS_CONTAINER', 'redis'), 'redis-cli', 'del', 'be:role_mappings:all'], { encoding: 'utf8', timeout: 10000 });
 }
 
 /** Remove every trace of the granter role (mapping row + Casdoor role users). */
 export async function revokeFieldsecurityGrants() {
   psql(`DELETE FROM public.role_mappings WHERE idp_role = '${FLE_GRANT_ROLE}'`);
-  spawnSync('docker', ['exec', 'primebrick-redis', 'redis-cli', 'del', 'be:role_mappings:all'], { encoding: 'utf8', timeout: 10000 });
+  spawnSync('docker', ['exec', resolveContainer('REDIS_CONTAINER', 'redis'), 'redis-cli', 'del', 'be:role_mappings:all'], { encoding: 'utf8', timeout: 10000 });
 }
 
 /**
