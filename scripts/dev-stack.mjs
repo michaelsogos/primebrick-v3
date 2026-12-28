@@ -474,9 +474,10 @@ function dockerContainerExists(name) {
   try { execFileSync('docker', ['inspect', name], { stdio: 'pipe', timeout: 10000, windowsHide: true }); return true; } catch { return false; }
 }
 function dockerLines(...args) {
-  const r = spawnSync('docker', args, { encoding: 'utf8' });
-  if (r.status !== 0) return [];
-  return r.stdout.trim().split('\n').filter(Boolean);
+  try {
+    const out = execFileSync('docker', args, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], timeout: 10000, windowsHide: true });
+    return out.trim().split('\n').filter(Boolean);
+  } catch { return []; }
 }
 
 function dockerRmForce(name) {
