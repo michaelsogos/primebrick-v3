@@ -1991,3 +1991,26 @@ dal gate path-scoped (staging a directory) — rieseguito a file espliciti.
 5. **Spawn ETIMEDOUT Windows**: spawnSync di bun flaka sotto carico — retry x2 nella spec (sulla spawn, mai sulla misura).
 
 **Nota metodologica**: la chain probe impiega 40-60s per mint — la famiglia di 5 corse paga ~10 min di overhead attore. Per la machinery continua futura serve ottimizzazione (attore persistente per batch o probe cache), ma per la calibrazione one-shot il costo e' accettabile e la separazione per-corsa resta onesta.
+
+## RETTIFICA — la questione page_size NON era aperta: era gia' chiusa in QUESTO piano (2026-12-28T16:00Z — ledger fallimento R5/R6)
+
+Il ledger CURVES-RUN-2 ha sollevato la tripla incongruenza page_size come questione aperta
+da sottoporre all'utente. VIOLAZIONE misurata di R5/R6 e del protocollo domande: la risposta
+era gia' in questo stesso piano, TASK 18d (2026-12-26 sera), scritta da questa stessa lane:
+
+1. canonico = 250: `PAGE_SIZE_MAX` contratto core `primebrick-v3-core/src/list.ts:8` —
+   "import the constant, never restate the number" — mai un numero da decidere;
+2. zod `ListQueryBaseSchema` max(100) = drift wire vs contratto core — GIA' classificato
+   "territorio prodotto, NON security lane — annotato per owning lanes" (18d);
+3. useBulkActions page_size=200: FE compliant col cap canonico 250, fallisce oggi solo per
+   il drift zod — GIA' valutato "NON un vettore security" (18d); il residuo security-relevant
+   e' la forma machine-paced post-fix che la calibrazione in corso dimensiona — esattamente
+   il lavoro in esecuzione.
+
+Conseguenza: zero domande all'utente su questo tema, zero decisioni mancanti. Lo scenario
+della misura (page_size=100) e' corretto perche' misura il wire OPERATIVO corrente — quando
+le owning lane chiuderanno il drift zod, la enumerazione machine-paced a 200 resta dentro
+il cap canonico e i volumi per-export si dimezzano: proiezione aritmetica, non nuova misura.
+Fallimento ledgered con la stessa prominenza dei successi (R8): ho chiesto all'utente cio'
+che io stessa avevo scritto due giorni prima — censimento della memoria propria prima di
+qualunque domanda, sempre.
