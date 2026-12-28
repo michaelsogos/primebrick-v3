@@ -44,7 +44,14 @@ function classifyPath(p) {
   // python test_*.py / *_test.py, csharp *Tests.cs. A spec file must never
   // count as implementation or the gates fire on the spec itself.
   if (/\.(spec|test)\.(ts|js|mts|mjs)$/.test(n) || n.includes("/e2e/") || n.includes("/__tests__/")) return "spec";
-  if (/\/tests?\//.test(n) || /(?:^|\/)test_[^/]*\.py$/.test(n) || /[^/]*_test\.py$/.test(n) || /Tests\.cs$/.test(n)) return "spec";
+  if (/\/tests?\//.test(n) || /Tests\.cs$/.test(n)) return "spec";
+  // python name shapes (2026-12-28, user-ratified option B): test_*.py /
+  // *_test.py mean test-ness only OUTSIDE src/. Inside src/ the prefix is
+  // domain naming in our world — the boilerplate demo entities are literally
+  // named test_item/test_customer and their meta/RPC modules are production
+  // wiring (service_routes.py imports them). Census measured zero python
+  // test files outside tests/ dirs in the entire workspace.
+  if (!n.includes("/src/") && (/(?:^|\/)test_[^/]*\.py$/.test(n) || /[^/]*_test\.py$/.test(n))) return "spec";
   // polyglot impl (2026-12-24 hardening): .py/.rs/.cs join the TS family —
   // lanes writing python/rust/csharp are inside the perimeter like everyone.
   if (/primebrick-[^/]+\/(?:.*\/)?src\//.test(n) && /\.(ts|svelte|js|mts|mjs|py|rs|cs)$/.test(n)) return "impl";
