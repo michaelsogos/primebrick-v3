@@ -551,9 +551,13 @@ function dockerRunCommand(svc) {
   const toPosix = (p) => p.replace(/\\/g, '/');
   // persist entries keep their container after exit — scale-to-zero services
   // must exist in the stopped state or the waker has nothing to start.
+  // --hostname = il nome container (instance-pin fabric, dottrina 2026-12-28):
+  // l'identity sdk legge os.hostname() mai configurazione — il provisioner porta
+  // il nome parlante: stabile a ricreazione, significativo, allineato al DNS che
+  // docker gia' risolve. Senza, docker assegna il container-id random hex.
   const parts = d.persist
-    ? ['docker', 'run', '--name', d.container]
-    : ['docker', 'run', '--rm', '--name', d.container];
+    ? ['docker', 'run', '--name', d.container, '--hostname', d.container]
+    : ['docker', 'run', '--rm', '--name', d.container, '--hostname', d.container];
   // Docker Desktop grouping (user directive 2026-12-19): brick containers carry
   // the compose-project label 'prime-bricks' so the dashboard groups the fleet —
   // infra services live in the sibling group 'prime-infra' (be-v3 infra compose).
