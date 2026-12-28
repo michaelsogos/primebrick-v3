@@ -96,3 +96,26 @@ rimasto su HEAD distaccato. Riparato con push HEAD:develop diretto — consegna 
 (resolveVaultProbeTarget presente, fossile primebrick-avalon-dev estinto, spec file presente). Lezione: verificare sempre
 il ref prima del push, mai fidarsi della catena checkout+merge+push cieca. Worktree temporaneo rimosso.
 Utente notificato per la diffusione alle lane: le lane integrano develop e la ereditano — gitflow, mai coordinamento.
+
+## SLICE 5 FULL-SCALE — calibrazione H3 vera (2026-12-28, sessione corrente)
+
+Doc receipts: arch-security-detection-alerting-breach-response.md:1106 H3 — loop paginato SEQUENZIALE
+await-per-pagina a velocita' macchina in useBulkActions.svelte.ts:107-132, 100-200 richieste per
+enumerazione bulk su 10k righe — la calibrazione DEVE misurare questo; :1364 — soglie provisional
+(authed user 600/300sec) "da calibrazione shadow, numeri mai ratificati"; H1 — health exempt zero budget.
+
+CORREZIONE DI FORMA ledgered onestamente: la scala-spec usava ondate parallele (25 concurrent) — NON
+la forma del fenomeno reale. H3 e' sequenziale: concurrency 1, rate emergente = round-trip fabric.
+La forma h3 e' implementata come burstH3() con round_trip_ms min/median/p90/max misurati nel report.
+Le ondate parallele restano come shape "waves" (default) per stress-test, mai spacciate per H3.
+
+Spec spec-calibration.mjs scritta PRIMA: C1 forma h3 veritiera (shape+concurrency 1 nel report),
+C2 scala finestra enforcement >=240s, C3 consumo reale osservato (>100 risposte 200 + eventi),
+C4 proposta numerica derivata con formula+denominator+status provisional-pending-ratification,
+C5 attore distrutto. RED BASELINE catturato in sessione: 3 pass / 3 fail — forma h3 assente,
+propose.mjs assente, piu' bug arg-parsing scoperto nel crash (token separati --in valore vs --in=valore:
+fix copiando il parser di harness.mjs — R8 ledger). Implementazione: burstH3 + SHAPE arg +
+duration_sec in artifact + traffic_type h3 nel denominator + propose.mjs (derivazione dichiarata:
+scala lineare alla finestra 300s x headroom 3 dichiarato con rationale, ratio consumo/richieste
+come prova di onesta' — se diverge da 1 la proposta si marca anomala da sola). Smoke derivazione
+verificato su artifact sintetico prima del run reale.
