@@ -539,6 +539,9 @@ function dockerContainerRunning(name) {
       { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], timeout: 10000, windowsHide: true }).trim() === 'true';
   } catch { return false; }
 }
+function dockerContainerExists(name) {
+  try { execFileSync('docker', ['inspect', name], { stdio: 'pipe', timeout: 10000, windowsHide: true }); return true; } catch { return false; }
+}
 function dockerRmForce(name) {
   try { execFileSync('docker', ['rm', '-f', name], { stdio: 'pipe', timeout: 15000, windowsHide: true }); return true; } catch { return false; }
 }
@@ -916,20 +919,16 @@ function ensureTee() {
 const [cmd = 'status', ...rawArgs] = process.argv.slice(2);
 const flags = new Set(rawArgs.filter((a) => a.startsWith('--')));
 const args = rawArgs.filter((a) => !a.startsWith('--'));
-// bare commands skip `optional` entries (opt-in services like python dev
-// fixtures/bricks) — they run only when named explicitly.
-const names = args.length ? SERVICES.filter((s) => args.includes(s.name)) : SERVICES.filter((s) => !s.optional);
-if (args.length && names.length !== args.length) {
-  console.error(`unknown service(s): ${args.filter((a) => !SERVICES.some((s) => s.name === a)).join(', ')}`);
-  console.error(`known: ${SERVICES.map((s) => s.name).join(', ')}`);
-  process.exit(1);
-}
 
-// ── v1.1 dispatch (arch-devstack-uat-naming DESIGN v1.1) — intercepts before
-// the legacy machinery. Doctrine: bare `start` acts on NOTHING — it teaches.
-// The UAT pipeline is explicit-only (`--uat`); lane instances are a dedicated
-// command; machine-dev brick shape is dead (machine checkouts are the develop
-// photocopy serving UAT only — development lives in lanes).
+// ── v1.1 dispatch (arch-devstack-uat-naming DESIGN v1.1) — intercepts BEFORE
+// the legacy service validation: the lane command's second argument is a lane
+// SLUG, never a service name — validating it against SERVICES killed every
+// invocation with "unknown service(s)" before the command could even start
+// (measured dead-on-arrival 2026-12-28: `lane herald drivex` — the documented
+// example — never reached cmdLane). Doctrine: bare `start` acts on NOTHING —
+// it teaches. The UAT pipeline is explicit-only (`--uat`); lane instances are
+// a dedicated command; machine-dev brick shape is dead (machine checkouts are
+// the develop photocopy serving UAT only — development lives in lanes).
 if (cmd === 'lane') {
   const { cmdLane } = await import('./dev-stack-uat.mjs');
   await cmdLane(args[0], args[1]);
@@ -952,6 +951,43 @@ if ((cmd === 'start' || cmd === 'restart') && args.some((a) => SERVICES.find((s)
   console.error(`RIFIUTO — la forma machine-dev dei brick e' morta (arch-devstack-uat-naming v1.1): ${dead.join(', ')}`);
   console.error('i checkout macchina servono solo la UAT. Per la UAT: dev-stack start --uat — per lo sviluppo: dev-stack lane <brick> <slug>');
   process.exit(2);
+}
+
+// Docker-aware surface for lane/UAT containers — they are NOT in the SERVICES
+// table (the lane command mints `<brick>-<slug>` names at runtime), so the
+// legacy validation would kill even the remedy cmdLane itself teaches
+// (`dev-stack logs <container>` measured dead 2026-12-28 — same dead-door class
+// as the lane command). Container names are extracted and served straight from
+// docker; what remains falls through to the legacy validation as before.
+if ((cmd === 'logs' || cmd === 'stop') && args.length) {
+  const ctr = args.filter((a) => !SERVICES.some((s) => s.name === a) && dockerContainerExists(a));
+  if (ctr.length) {
+    for (const c of ctr) {
+      if (cmd === 'logs') {
+        const dargs = flags.has('--follow') ? ['logs', '-f', c] : ['logs', '--tail', '80', c];
+        try { execFileSync('docker', dargs, { stdio: 'inherit', windowsHide: true }); }
+        catch { console.error(`docker logs ${c} fallito`); process.exit(1); }
+      } else {
+        try {
+          execFileSync('docker', ['stop', c], { stdio: 'pipe', timeout: 30000, windowsHide: true });
+          console.log(`${c} fermato`);
+        } catch { console.error(`docker stop ${c} fallito`); process.exit(1); }
+      }
+    }
+    for (const c of ctr) args.splice(args.indexOf(c), 1);
+    if (args.length === 0) process.exit(0);
+  }
+}
+
+// Legacy service validation — AFTER the v1.1 intercepts: it governs only the
+// legacy commands (status/stop/logs/reap and the pid-mode service table).
+// bare commands skip `optional` entries (opt-in services like python dev
+// fixtures/bricks) — they run only when named explicitly.
+const names = args.length ? SERVICES.filter((s) => args.includes(s.name)) : SERVICES.filter((s) => !s.optional);
+if (args.length && names.length !== args.length) {
+  console.error(`unknown service(s): ${args.filter((a) => !SERVICES.some((s) => s.name === a)).join(', ')}`);
+  console.error(`known: ${SERVICES.map((s) => s.name).join(', ')}`);
+  process.exit(1);
 }
 
 if (cmd === 'status') { await cmdStatus(); process.exit(0); }

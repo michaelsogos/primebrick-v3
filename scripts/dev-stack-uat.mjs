@@ -72,6 +72,14 @@ export const BRICKS = [
   { name: 'blaise', port: 3010 },
   { name: 'bedivere', port: 3011 },
   { name: 'galahad', port: 3100 },
+  // Lane-only citizens — never UAT (the clone-source is not fleet, mirroring
+  // the TS boilerplate absence). They exist so `dev-stack lane` is polyglot:
+  // dir/image are DECLARED because convention cannot carry them — the python
+  // brick directory is py-boilerplate while its service code is boilerplate,
+  // and its image is primebrick-py-boilerplate:dev (the bare pattern would
+  // collide with the TS boilerplate image). Language is auto-detected from
+  // pyproject.toml in the brick dir — never a hand-maintained flag.
+  { name: 'boilerplate', port: 3020, laneOnly: true, dir: 'py-boilerplate', image: 'primebrick-py-boilerplate:dev' },
 ];
 
 const NETWORK = 'primebrick-infra-net';
@@ -413,7 +421,7 @@ function reconcileBrick(brick, tag, log) {
 export async function cmdUatStart(brickNames) {
   const root = machineRoot();
   const log = (s) => console.log(s);
-  const targets = brickNames.length ? brickNames : BRICKS.map((b) => b.name);
+  const targets = brickNames.length ? brickNames : BRICKS.filter((b) => !b.laneOnly).map((b) => b.name);
   const unknown = targets.filter((t) => !BRICKS.some((b) => b.name === t));
   if (unknown.length) {
     console.error(`brick sconosciuti: ${unknown.join(', ')} — noti: ${BRICKS.map((b) => b.name).join(', ')}`);
@@ -497,7 +505,7 @@ function restoreBuildNoise(root, log) {
 // ─── uat stop ───────────────────────────────────────────────────────────────
 
 export async function cmdUatStop(brickNames) {
-  const targets = brickNames.length ? brickNames : BRICKS.map((b) => b.name);
+  const targets = brickNames.length ? brickNames : BRICKS.filter((b) => !b.laneOnly).map((b) => b.name);
   for (const name of targets) {
     const ins = containerShape(name);
     if (!ins) { console.log(`  ${name.padEnd(12)} assente — niente da fermare`); continue; }
@@ -525,24 +533,46 @@ export async function cmdLane(brickName, slug) {
     console.error(`brick sconosciuto '${brickName}' — noti: ${BRICKS.map((b) => b.name).join(', ')}`);
     process.exit(1);
   }
+  // Language is auto-detected, never a hand-maintained flag: pyproject.toml
+  // in the brick directory means python, anything else is the TS shape.
+  // `dir` is declared in the table when directory and service code diverge
+  // (py-boilerplate serves as 'boilerplate') — convention alone cannot carry it.
+  const dir = brick.dir ?? brickName;
   const root = machineRoot();
   const laneRoot = join(root, '_lanes', slug).replace(/\\/g, '/');
   const vroot = virtiofsRoot(laneRoot);
-  if (!existsSync(join(laneRoot, 'primebrick-us-v3', brickName))) {
-    console.error(`RIFIUTO — la lane ${slug} non contiene primebrick-us-v3/${brickName} in ${laneRoot}.`);
+  const brickHostDir = join(laneRoot, 'primebrick-us-v3', dir);
+  if (!existsSync(brickHostDir)) {
+    console.error(`RIFIUTO — la lane ${slug} non contiene primebrick-us-v3/${dir} in ${laneRoot}.`);
     console.error('La costellazione della lane deve essere completa: clona i repo mancanti dentro la lane e rilancia.');
     process.exit(2);
   }
+  const python = existsSync(join(brickHostDir, 'pyproject.toml'));
   const container = `${brickName}-${slug}`;
-  const image = `primebrick-${brickName}:dev`;
+  const image = brick.image ?? `primebrick-${brickName}:dev`;
   if (!docker(['image', 'inspect', image], { allowFail: true })) {
-    console.error(`immagine dev '${image}' mancante — buildala: docker build --target dev -t ${image} ${join(root, 'primebrick-us-v3', brickName)}`);
+    console.error(`immagine dev '${image}' mancante — buildala: docker build --target dev -t ${image} ${join(root, 'primebrick-us-v3', dir)}`);
     process.exit(2);
   }
   docker(['rm', '-f', container], { allowFail: true });
   const usv3 = `${vroot}/primebrick-us-v3`;
-  const watchRoots = `src,db-meta,${vroot}/primebrick-v3-sdk/src,${vroot}/primebrick-dal-v3/src,${vroot}/primebrick-v3-core/src,${vroot}/primebrick-decimal/src`;
-  const cmd = `bun ${usv3}/scripts/dev-watch.mjs --cwd ${usv3}/${brickName} --watch ${watchRoots} -- bun --conditions=development src/index.ts`;
+  // Per-language shapes — same geometry (one bind mount at the byte-identical
+  // virtiofs path, zero published ports), different watcher and import seam:
+  // TS: dev-watch.mjs comma-separated roots plus the vendored lib chain.
+  // python: dev_watch.py os.pathsep-separated roots (posix ':' inside the
+  // container) including the python lib sources so lib edits hot-restart too;
+  // the libs are resolved at runtime by the brick's __main__ bootstrap from
+  // the constellation root — PYTHONPATH carries ONLY the brick src, mirroring
+  // the proven converged entry (W-CONV.1, spec mirror 16/16 green).
+  const shape = python
+    ? {
+        cmd: `python dev_watch.py -m ${brickName} --watch src:db-meta:${vroot}/primebrick-v3-sdk-py/src:${vroot}/primebrick-v3-dal-py/src:${vroot}/primebrick-v3-core-py/src`,
+        env: [`PYTHONPATH=${usv3}/${dir}/src`],
+      }
+    : {
+        cmd: `bun ${usv3}/scripts/dev-watch.mjs --cwd ${usv3}/${brickName} --watch src,db-meta,${vroot}/primebrick-v3-sdk/src,${vroot}/primebrick-dal-v3/src,${vroot}/primebrick-v3-core/src,${vroot}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
+        env: [],
+      };
   docker([
     'run', '-d', '--name', container,
     '--restart', 'unless-stopped',
@@ -560,9 +590,10 @@ export async function cmdLane(brickName, slug) {
     '-e', `PRIMEBRICK_ADVERTISE_URL=http://${container}:${brick.port}`,
     '-e', `WORKSPACE_ROOT_IN_CONTAINER=${vroot}`,
     '-e', 'FORCE_COLOR=1',
-    '-w', `${usv3}/${brickName}`,
-    image, 'sh', '-c', cmd,
+    ...shape.env.flatMap((kv) => ['-e', kv]),
+    '-w', `${usv3}/${dir}`,
+    image, 'sh', '-c', shape.cmd,
   ]);
-  console.log(`${container} creato nel gruppo ${GROUP_DEV} — service code ${brickName} puro (multi-istanza), advertise http://${container}:${brick.port}`);
+  console.log(`${container} creato nel gruppo ${GROUP_DEV} (${python ? 'python' : 'typescript'}) — service code ${brickName} puro (multi-istanza), advertise http://${container}:${brick.port}`);
   console.log(`log: dev-stack logs ${container} --follow`);
 }
