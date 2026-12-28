@@ -25,8 +25,8 @@
 #   docker compose -f infra/docker-compose.postgres.yml up -d
 #
 # DBeaver "Connection refused" on localhost:5432:
-#   1) docker ps -a  → STATUS must be "Up". If Exited: docker logs primebrick-postgres-18
-#   2) docker port primebrick-postgres-18  → must list 127.0.0.1:…->5432/tcp
+#   1) docker ps -a  → STATUS must be "Up". If Exited: docker logs postgres
+#   2) docker port postgres  → must list 127.0.0.1:…->5432/tcp
 #   3) Another app may own 5432 on Windows (local PostgreSQL). Stop it or set PG_HOST_PORT=5433
 #      in .env (repo root or this folder), recreate: compose down && compose up -d
 #   4) In DBeaver use host 127.0.0.1 (not "localhost").
@@ -42,7 +42,7 @@ services:
     build:
       context: ./postgres-custom
       dockerfile: Dockerfile
-    container_name: primebrick-postgres-18
+    container_name: postgres
     environment:
       POSTGRES_USER: primebrick
       POSTGRES_PASSWORD: primebrick_dev
@@ -68,11 +68,15 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - primebrick-infra-net
+      primebrick-infra-net:
+        aliases:
+          # transitional alias (arch-prime-infra rename brick) — the legacy
+          # name keeps resolving while consumers migrate; dies at grep-clean.
+          - primebrick-postgres-18
 
   casdoor:
     image: casbin/casdoor:3.118.0
-    container_name: primebrick-casdoor
+    container_name: casdoor
     environment:
       driverName: postgres
       # Indichiamo a Casdoor il DB target 'casdoor'
@@ -106,11 +110,15 @@ services:
       timeout: 5s
       retries: 10
     networks:
-      - primebrick-infra-net
+      primebrick-infra-net:
+        aliases:
+          # transitional alias (arch-prime-infra rename brick) — the legacy
+          # name keeps resolving while consumers migrate; dies at grep-clean.
+          - primebrick-casdoor
 
   nats:
     image: nats:2.14.3
-    container_name: primebrick-nats
+    container_name: nats
     command: "-js"
     ports:
       # Bind only on loopback; avoids some IPv6/localhost quirks on Windows.
@@ -118,13 +126,18 @@ services:
       - "127.0.0.1:${NATS_MONITORING_PORT:-8222}:8222"
     volumes:
       - primebrick_nats_data:/data
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8222/varz || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
+    # NO healthcheck — measured 2026-12-28: the image is pure distroless
+    # (export shows literally nats-server + conf, zero shell/wget), so any
+    # in-container probe is impossible BY CONSTRUCTION — the old wget probe
+    # could never execute and the container reported unhealthy forever while
+    # serving perfectly. Service truth is proven by the consumers: every
+    # brick holds a permanent connection to this broker.
     networks:
-      - primebrick-infra-net
+      primebrick-infra-net:
+        aliases:
+          # transitional alias (arch-prime-infra rename brick) — the legacy
+          # name keeps resolving while consumers migrate; dies at grep-clean.
+          - primebrick-nats
 
   redis:
     # Redis 8.8.0 — tri-licensed (RSALv2 / SSPLv1 / AGPLv3).
@@ -142,7 +155,7 @@ services:
     # alternatives can swap this image to valkey/valkey:9.1.0 (Linux Foundation,
     # BSD-3-Clause, wire-compatible).
     image: redis:8.8.0-trixie
-    container_name: primebrick-redis
+    container_name: redis
     command: redis-server --appendonly yes
     ports:
       # Bind only on loopback; avoids some IPv6/localhost quirks on Windows.
@@ -155,7 +168,11 @@ services:
       timeout: 5s
       retries: 10
     networks:
-      - primebrick-infra-net
+      primebrick-infra-net:
+        aliases:
+          # transitional alias (arch-prime-infra rename brick) — keeps the
+          # legacy name resolving while consumers migrate; dies at grep-clean.
+          - primebrick-redis
 
   # SeaweedFS object storage — shape A (single all-in-one container).
   # Probe-proven in arch-object-storage T1.b: 74 MiB footprint, byte-exact
@@ -169,7 +186,7 @@ services:
   # — never expose it to clients; all byte traffic flows through the BE.
   seaweedfs:
     image: chrislusf/seaweedfs:4.56
-    container_name: primebrick-seaweedfs
+    container_name: seaweedfs
     command: "server -filer -s3 -ip=seaweedfs -dir=/data -volume.max=30 -master.volumeSizeLimitMB=20 -s3.port=8333 -s3.ip.bind=0.0.0.0 -s3.config=/etc/seaweedfs/s3.json"
     ports:
       - "127.0.0.1:${S3_HOST_PORT:-8333}:8333"
@@ -192,7 +209,11 @@ services:
       postgres:
         condition: service_healthy
     networks:
-      - primebrick-infra-net
+      primebrick-infra-net:
+        aliases:
+          # transitional alias (arch-prime-infra rename brick) — the legacy
+          # name keeps resolving while consumers migrate; dies at grep-clean.
+          - primebrick-seaweedfs
 
   # ── scan substrate (arch-object-storage S4.5 + arch-service-tiering Parte G) ──
   # User directive 2026-12-19: "prime-avscan come lo è seaweed è prime-infra".
@@ -203,7 +224,7 @@ services:
   # bun bundle over workspace deps — compose cannot reproduce that build).
   waker:
     image: primebrick-waker:dev
-    container_name: primebrick-waker
+    container_name: waker
     # substrate infra — same doctrine as postgres/nats: its lifetime is the
     # docker daemon's. The ONLY docker.sock holder in the platform (the ACL
     # is hardcoded in the image: it can start stopped containers, nothing else).
@@ -213,11 +234,14 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
-      - primebrick-infra-net
+      primebrick-infra-net:
+        aliases:
+          # transitional alias (arch-prime-infra rename brick)
+          - primebrick-waker
 
   avscan:
     image: primebrick-avscan:dev
-    container_name: primebrick-avscan
+    container_name: avscan
     # ephemeral BY DESIGN (arch-object-storage.md:985): compose up starts it
     # once per infra boot — it drains any scan backlog persisted in JetStream
     # (exactly the crash-recovery case) and self-exits after the idle window.
@@ -238,7 +262,10 @@ services:
     volumes:
       - primebrick-clamav-db:/var/lib/clamav
     networks:
-      - primebrick-infra-net
+      primebrick-infra-net:
+        aliases:
+          # transitional alias (arch-prime-infra rename brick)
+          - primebrick-avscan
 
   dmz-proxy:
     # DMZ publication point of the dev-machine-as-production simulation —
