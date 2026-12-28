@@ -1834,6 +1834,56 @@ mai inventata). Spec RED end-user: csproj senza le due esclusioni +
 chain green + costrutti mirrorati presenti, negativa sui verbatim.
 
 
+### 2026-12-28 — round-15 wave-G increment-6b CLOSEOUT: compile-closure write-modules — EntityRegistry + DeltaCalculator DENTRO il perimetro compile, spec 6/6 GREEN in sessione
+
+**End-user deliverable**: le esclusioni csproj per EntityRegistry.cs e
+DeltaCalculator.cs sono RIMOSSE (5→3 esclusioni, restano Repository/
+ColumnPgIo/PatchNaming) — i due file compilano dentro il perimetro reale:
+build 0 errori misurata, chain green, spec 6/6 GREEN in sessione. Il mirror
+ora porta: lo storage ENTITY_SERVICES come Dictionary statico tipizzato
+(esatto behavioral mirror del Map module-level), ctor.Name type-directed,
+BigintToNumber corpo reale completo — recursion inclusa con method-group
+qualificato nella Select, la precision-guard Math.Abs/2^53-1 mirrorata
+byte-exact, la plainness-fold del constructor-idiom nel type-test
+ExtJsonObject, e il literal del set() che materializza il carrier GIUSTO
+(RegisteredEntityService, mai piu' il cfg-frame per collisione strutturale).
+
+**Sei fix di macchinario, tutti failure-driven da censimento compile
+misurato** (mai inventati — ognuno risponde a un errore CS contato):
+1. Map-storage emission — parseMapInitializer sul core depth-scanning
+   condiviso col WeakMap (refactor una-tabella), emissione static readonly
+   Dictionary, coverage row gemella in generate-core.
+2. .name constructor-receiver — gate esteso alla prova checker-nativa
+   getConstructSignatures (sonda byte-exact: EntityClass import-ref risolve
+   1 construct signature — il gate testuale Function/typeof non scattava mai).
+3. Math.abs + Number.MAX_SAFE_INTEGER — il primo constant-member libraria
+   della superficie: 2^53-1 letterale double, byte-exact lo stesso IEEE.
+4. plainness idiom — x.constructor === Object folds nel type-test
+   ExtJsonObject (nel dominio wire ESISTE una sola shape plain-object).
+5. method-group value position — identifier di funzione interna come valore
+   (val.map(bigintToNumber)) qualificato PascalCase owner — con gate
+   SYMBOL-EXACT anti-shadowing: la regressione QueryDsl CS0428 x2 (parametro
+   field che shadowa la funzione Field) misurata e richiusa in-wave.
+6. interface-carrier contextual object-literal — il checker stampa il NOME
+   dell'interfaccia alla posizione contestuale, mai la shape — il lookup
+   per nome nel registry interfaceNames (stessa dottrina verbatim-by-design
+   del mapType uppercase passthrough).
+
+**Numeri onesti**: spec RED misurato 4fail/2pass (chain non-vacua: verde con
+esclusioni, significativa solo post-chiusura); cascata compile CS0103/CS1061
+/CS0029 censita e uccisa in tre round failure-driven; blast radius chirurgico
+— solo i due file target net-changed nei rigenerati (QueryDsl net-zero dopo
+il fix shadowing); verify byte-identica GREEN. Esclusioni compile 5→3 —
+il debito perimetro si riduce nella direzione dell'endgame. Restano fuori:
+PatchNaming.cs (SchemaMetaDiffV2 — la schema-snapshot web mai ammessa,
+frontiera ledgered in inc-6a) — candidato inc-6c.
+
+**Verifiche finali**: suite completa 176 pass / 6 fail su 182 — i 6 fail sono
+esattamente gli oracle disegnati-rossi nominali (compile-closure x3,
+sql-generation x3), zero regressioni prodotto; verify byte-identica GREEN;
+chain green (misurata dentro la spec). Spec inc-6b 6/6 GREEN in sessione.
+
+
 ### 2026-12-28 — round-15 wave-G increment-6a CLOSEOUT: ammissione moduli foglia write-path — spec 5/5 GREEN in sessione, zero regressioni prodotto
 
 **End-user deliverable**: entity-registry + delta-calculator + patch-naming
