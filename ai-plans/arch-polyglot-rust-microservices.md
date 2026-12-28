@@ -3103,6 +3103,42 @@ Ingresso: probe diretti intra-fabric via bin fabric-http dentro il dev instance 
 | W46-TOC | design v1.2 completo → approvazione utente, poi spec RED → implementazione → GREEN → prova del 9 (boilerplate cargo bootato dalla via unica) | ⏳ attende il via |
 
 
+
+## RS-W45/P2 ripresa — doc receipts sessione 2026-12-28 (implementazione entity CRUD)
+
+| fonte | ricevuta | fatto usato |
+|---|---|---|
+| doc canonica pipeline | us-v3 `lancelot/docs/dev-guide/entity-crud-pipeline.mdx:17` | action set canonico: list/get/create/update/delete/purge/restore/audit/duplicate/bulk/export/meta |
+| doc read path | entity-crud-pipeline.mdx:57-62 | `GET /list` con bracket-notation query — MAI POST body; il FE costruisce la pagina da `GET /meta` |
+| doc write envelope | entity-crud-pipeline.mdx:35-38 | la rotta entity US riceve solo `{entity}` — translations sono privilegio gateway |
+| router rust create | sdk-rs `src/entity_router.rs:1608-1638` | create = `POST {base}` bare, envelope-validated, ritorna 201 + created json |
+| router rust update | entity_router.rs:1640-1672 | update = `PUT {base}/:uuid`, body `{entity}` |
+| router rust delete | entity_router.rs:1674-1692 | delete = `DELETE {base}/:uuid?version=N` — version in query obbligatoria, reasons opzionali |
+| router rust list/get | entity_router.rs:1281,1570 | `GET {base}/list`, `GET {base}/:uuid` |
+| openapi servito live | probe spec baseline | path osservati: `/meta,/list,/{uuid},bare,/bulk-*` — coerente col canonico: il router rust e' GIUSTO |
+| spec P2 baseline | scripts/entity-crud-rs.test.mjs eseguita 2026-12-28 | 4/8 — verdi 1/4/7/8; rossi: 2 (tabella ledger inventata), 3 (path /create inventato), 5+6 (firma POST rotta) |
+| bug fabric-http | rs-boilerplate `src/bin/fabric-http.rs:88` | request line hardcoded `GET` mai il parametro method; il body parametro accettato e MAI trasmesso — firma POST+body vs ricezione GET+vuoto = AUTH_SIGNATURE_INVALID garantito. GET passava perche' coincidevano |
+| ledger migration reale | psql live 2026-12-28 | tabella `boilerplate.primebrick_database_patches`, colonna `patch_name` (nessuna `description`, nessuna `migration_ledger`); righe test_items rust applied presenti |
+| schema condiviso polyglot | psql live 2026-12-28 | `boilerplate.test_items` esiste anche per mano python (patch 20261215*) — le implementazioni dello stesso brick logico convergono sullo stesso schema/fisica: semantica corretta, il census P2 la assume |
+
+censimento completo: sì — perimetro: contratto canonico rotte, router rust, probe bin, verita' PG live.
+
+### RS-W45/P2 execution ledger — chiusura wave (2026-12-28)
+
+| passo | evidenza |
+|---|---|
+| fix probe bin fabric-http | request line ora porta il method reale + body trasmesso sulla wire quando presente (era: GET hardcoded, body mai inviato — firma/ricezione divergevano per costruzione su ogni write) |
+| fix attore spec | header `x-user-is-admin: "true"` — il RBAC valuta il booleano `is_admin` dell'oggetto utente (auth_gateway.rs:93-160), mai un claim di ruolo; booleans in wire come stringhe esatte true/false |
+| fix veicolo sonda | container `rs-boilerplate-rs` (era `boilerplate-rs`), porta 3020 (era 3021 eredita' machine-dev) |
+| fix path canonici spec | create `POST {base}` bare, update `PUT {base}/:uuid`, delete `DELETE {base}/:uuid?version=N` — la spec aveva `/create` inventato; il router rust era gia' conforme al canonico |
+| fix ledger query spec | tabella `primebrick_database_patches`, colonna `patch_name` (misurate live) |
+| spec GREEN | `node scripts/entity-crud-rs.test.mjs` → **8/8 PASS** eseguita in sessione, due volte (seconda su container fresco ricreato dalla via governata) |
+| container ricreato | flotta trovata vuota (container rimossi da attore esterno durante la sessione); `dev-stack lane rs-boilerplate rs` → boot 3.3s incrementale, dal connected, serving — la via governata ripaga il disastro |
+| prova del 9 HTTP/PG | coperta dalla spec stessa per costruzione (probe machine-visible sul tessuto reale: PG diretto checks 1/2/6/8, HTTP fabric checks 3/4/5/7) |
+| prova del 9 browser | **residuo aperto** — richiede FE servito + login Casdoor utente reale: territorio typescript/credenziali fuori lane. Tutto cio' che il browser consuma (nav registry check 7, meta check 4, list/create/update/delete check 5) e' verde; il rendering FE e' language-neutral |
+
+stato wave: **spec GREEN 8/8** — la P2 e' chiusa sul versante machine-visible; resta la verifica browser end-user finale (utente o sessione con credenziali).
+
 ## RS-W48 — v1.3: profilo rust nel machinery polyglot convergente (2026-12-28 notte)
 
 **Mandato utente verbatim**: "Fai un integrate develop, perché è stata fatta una piccola modifica
