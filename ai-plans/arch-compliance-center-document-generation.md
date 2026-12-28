@@ -2606,3 +2606,13 @@ hanno già fatto gli altri per non andare in overlap, pubblichi in develop quest
 | spec GREEN | 5/5 in sessione — live: blaise-compliance ricreato via lane command porta Config.Hostname=blaise-compliance, hostname in-container parlante, riga service_registry instance_id='blaise-compliance' status=online MISURATA |
 | prova del 9 | la riga registry e' la verita' end-user del mesh: il pin subject pin.blaise-compliance.<subject> e' ora indirizzabile con nome umano stabile — drift flotta legacy misurato onesto: 10 container prime-bricks migrano alla prossima riconciliazione per convergence-guard |
 | pubblicazione | branch dedicato feature/devstack-instance-identity → develop (pattern dominante misurato nei merge develop: devstack-14-python, rs-w44, uat-python-entry) |
+
+## 2026-12-28 — devstack instance-identity PUBBLICATO in develop (merge 0831622)
+
+| passo | evidenza |
+|---|---|
+| publish gitflow | branch dedicato feature/devstack-instance-identity off origin/develop, cherry-pick 88606a4, spec ri-eseguita GREEN 5/5 sui byte esatti di pubblicazione, finish --no-ff in develop da ws-share-wt (terra neutra) → merge 0831622 pushato origin develop (075c20e..0831622, RC=0 reale misurato) |
+| incidente processo onesto | primo tentativo push respinto non-ff: develop locale nel repo era stantio (10d70d6) e PIPESTATUS mascherato da tail — mai pubblicato nulla di rotto; ripetuto con procedura corretta (ff-only + merge + RC reale) |
+| cleanup | worktree temporaneo rimosso, branch feature chiuso (gitflow canonico), lane re-integrata con develop (8a096c1) |
+| cosa ricevono le altre lane integrando | i tre siti creazione --hostname=allineato, convergence guard, spec scripts/dev-stack-instance-identity.spec.mjs, ledger questa voce |
+| migrazione flotta | i 10 container legacy (avalon herald bedivere galahad blaise crm chancellor kay + altri) migrano alla PRIMA riconciliazione naturale (start --uat / lane recreate) per convergence-guard — zero chirurgia, misura drift onesta nella spec |
