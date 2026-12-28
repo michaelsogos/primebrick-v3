@@ -86,3 +86,13 @@ in mano all'utente: la versione canonica va in develop (offerta utente registrat
    canonico richiede suffisso /list (405→200) — doc entity-crud-pipeline.mdx:57-62.
 4. La misura spec-scale e' piccola per costruzione — la calibrazione full-scale e' la slice 5 vera,
    ora sbloccata end-to-end.
+
+## CONSEGNA IN DEVELOP ESEGUITA — vault-custody-read canonico (2026-12-28, direttiva utente gitflow)
+
+Integrate develop nella feature (merge pulito, develop era avanzato: devstack 1.5 + instance-identity), spec riverificata
+GREEN 5/5 post-integrate, finish con worktree temporaneo + merge --no-ff + push. INCIDENTE ledgered: il checkout -B develop
+nel worktree non ha spostato il branch (meccanica detached) — primo push "Everything up-to-date" vuoto, merge commit
+rimasto su HEAD distaccato. Riparato con push HEAD:develop diretto — consegna dd7f109 verificata su origin/develop
+(resolveVaultProbeTarget presente, fossile primebrick-avalon-dev estinto, spec file presente). Lezione: verificare sempre
+il ref prima del push, mai fidarsi della catena checkout+merge+push cieca. Worktree temporaneo rimosso.
+Utente notificato per la diffusione alle lane: le lane integrano develop e la ereditano — gitflow, mai coordinamento.
