@@ -11717,3 +11717,73 @@ cosi' il drift cross-lane si riconosce come tale e non come regressione.
 
 | regressione uat-python | RISOLTA — non era regressione della wave: drift contratto cross-lane, vedi postscript sotto. Rimisura deterministico-rossa due volte, poi diagnosi corretta e spec aggiornate: uat-python **8/8** cold-build reale, lane-command **18/18** |
 
+---
+
+## W-SEQDER.1 — seq derivation gap closure (2026-12-28, apertura)
+
+### TIC census-closure
+
+Fonti lette (ricevute file:linea):
+
+| fonte | fatto censito |
+|---|---|
+| piano :10861 | il debito verbatim: write_once deriva nella meta servita, seq NO — catena end-user bloccata |
+| primebrick-dal-v3/src/meta/column-constraints.ts:185-194 | emissione reference: phys.seqBound presente → format:"sequence" + system_generated:true + seq:{...authored, uuid, name} — meta' authored (modes/default_mode/allow_create) fonde SOTTO l'identita' derivata |
+| column-constraints.ts:683-704 | tre guardie costruzione byte-exact: format authored su colonna seq → throw; seq.uuid/name authored → throw; format:"sequence"/seq senza binding classe → throw |
+| column-constraints.ts:327-331 | guardia system_generated authored → throw (derivato mai dichiarato) |
+| primebrick-dal-v3/src/meta/entity-decorators.ts:910-918 | sequenceBoundUuid: sha256("primebrick.sequence\|<seed>") formattato v5-style (version nibble 5, variant bits (h[16]&0x3)\|0x8) — schema privato deterministico |
+| entity-decorators.ts:922-928 | SequenceBound = SequenceDecl + {uuid, name}; name = "<table>.<field>", uuid = sequenceBoundUuid(name) |
+| primebrick-v3-core/src/entity-meta.ts:650-661 | contratto servito system_generated: campo visibile disabilitato create+update, ghost preview next-value, payload omesso, transazione alloca; mai required per non-nullabilita' fisica |
+| entity-meta.ts:841-868 | contratto servito seq{}: uuid/name DERIVED (authoring throws), modes/default_mode/allow_create AUTHORED; wire: mai stringa letterale, solo direttiva risolta in transazione |
+| dal-py meta_merge.py:207-209 | il precedente write_once nel merge python — inject_derived emette write_once/ref/secured/iana ma NESSUN blocco sequence: il gap esatto |
+| dal-py meta_derivation.py:58-63 | sequence_bound_uuid python — verificato byte-parity col reference (stesso slicing, version 5, variant bits) — gia' corretto, riusabile |
+| dal-py executor.py:245-252 | la write-path RISOLVE gia' seq_bound (name <table>.<field>, uuid deterministico) — il runtime allocate funziona (W-SEQNOW.1, spec 9 contratti); manca solo la meta servita |
+| sdk-py entity_meta.py:123 | la catena served-meta passa per with_column_constraints di meta_merge — UN solo punto di implementazione serve tutto il fabric |
+| fabric-spec tools/meta-merge-fixture.ts:1-100 | anatomia fixture: classi TS decorate + executeMergeScenario puro (no live PG) + FRAG builders canonici |
+| fabric-spec tools/extract-entity-meta-merge.ts:15-100 | i casi sono scenario (entity key + authored fragment); golden = extraction output mai hand-edit |
+| fabric-spec golden/entity-meta-merge/vectors.json | MISURATO: 10 casi, ZERO coprono seq (audit-family, default-override, hidden, unknown-key, order, secured×5) — il contratto language-neutral non copre la derivazione seq |
+| fabric-spec harness/testees/py/entity-meta-merge-testee.py:1-40 | il testee python mirror-a le fixture entity nel vocabolario dichiarativo nativo — estendibile col mirror seq |
+| fabric-spec harness/run.ts:1104 | driver scenario-surface meta-merge-run/meta-merge-outcome — wiring gia' presente, nessun harness-work nuovo |
+| fabric-spec docs/ai/conformance-environment.md:1-60 | dottrina esecuzione: testee py in container primebrick-py-boilerplate:dev, mai host python; matrix senza celle blank |
+| us-v3 py-boilerplate entities.py:36-125 | test_item NON porta sequence-bound columns; il boilerplate TS nemmeno (grep vuoto) — il python sarebbe il primo portatore |
+| us-v3 py-boilerplate tests/test_seqnow_plane_dx.py:92-107 | la spec seqnow dichiara entity scratch seqnow_invoices — write-path misurata in isolamento, mai through served-meta chain: conferma esatta del gap |
+
+censimento completo: si — perimetro: reference TS emissione+guardie+uuid, stato python merge/executor/served-chain,
+contratto fabric-spec golden+fixture+testee+harness, dottrina ambiente conformance, stato boilerplate entrambe le lingue.
+
+### Design (formato grande — contratto + port + end-user in una wave)
+
+**Livello contratto (fabric-spec, machine constellation — la harness esige il sibling layout):**
+1. `meta-merge-fixture.ts`: nuova fixture entity `merge_seq` — famiglia canonica audit+deletable +
+   colonna varchar sequence-bound `@SequenceField({pattern, step, start})` (lunghezza coerente col rendering).
+2. `extract-entity-meta-merge.ts`: 6 casi nuovi —
+   a. `merge/seq-bound-derived` — colonna seq omessa dal fragment: il merge emette format/system_generated/seq.uuid/name derivati
+   b. `merge/seq-surface-config-merges` — authored seq.modes/default_mode/allow_create fondono sotto l'identita' derivata
+   c. `merge/seq-format-authored-throws` — authoring format su colonna bound → errore costruzione byte-exact
+   d. `merge/seq-identity-authored-throws` — authoring seq.uuid/name → errore byte-exact
+   e. `merge/seq-without-binding-throws` — format:"sequence" su colonna non-bound → errore byte-exact
+   f. `merge/system-generated-authored-throws` — authoring system_generated → errore byte-exact
+3. Re-extract governed (oracle TS byte-verde per costruzione — extraction legge il reference).
+
+**Livello port (dal-py, lane):**
+4. `meta_merge.py` inject_derived: blocco seq-bound mirror byte-exact — emissione + 4 guardie;
+   uuid/name computati come executor.py:245-252 gia' fa (riuso sequence_bound_uuid, mai duplicazione logica:
+   la resolution <table>.<field> e' la stessa formula).
+5. Testee python: mirror `merge_seq` nel vocabolario nativo; harness misura py — RED onesto prima, GREEN dopo il port.
+
+**Livello end-user (us-v3 boilerplate, lane):**
+6. Patch db additive: colonna nullable varchar su test_items (demo sequence-bound — il boilerplate e' testbed
+   per costruzione; TS non la porta, il python apre la dimostrazione).
+7. entities.py: binding sequence sulla colonna + authoring meta fragment coerente.
+8. Spec RED→GREEN `py-boilerplate-seq-meta.spec.mjs` in us-v3/scripts — catena end-user reale:
+   GET meta servita porta format:"sequence"+system_generated+seq.uuid deterministico byte-atteso;
+   POST create omettendo il campo → riga con numero governato allocato (sequenza reale nel db);
+   POST con letterale raw → rifiuto typed; update omettendo → valore intoccato.
+9. Prova del 9: sull'istanza dev reale, la catena come la vede il consumatore.
+
+**Regressione**: suite dal-py (139), sdk-py, boilerplate (239), fabric suite extraction byte-identical,
+matrix registration governed (compliance:update).
+
+**Ordine**: spec RED end-user scritta ORA (misura lo stato target, fallisce onesta) → implementazione
+contratto+port+boilerplate → GREEN ai due livelli → prova del 9 → ledger + finish governati.
+
