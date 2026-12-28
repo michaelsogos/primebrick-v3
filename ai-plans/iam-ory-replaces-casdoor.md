@@ -1138,7 +1138,7 @@ FALSE, never censited. Corrected census with receipts:
 | 1 | Candidate census + license matrix gate | ✅ done | 2026-12-26 | body table |
 | 2 | Doctrine: PrimeBrick governs IAM, lazy reverse sync, tenancy | ✅ done | 2026-12-26 | Michael decisions |
 | 3 | Module verdicts Kratos/Hydra/Polis/Oathkeeper in, Keto/Talos out | ✅ done | 2026-12-26 | body |
-| 3.5 | **Docker probe: mount the Ory suite containers (kratos/hydra/oathkeeper/polis), pinned exact, on primebrick-infra-net with logical DBs on supplied PG** — parallel, zero interference, before ANY design task (user directive 2026-12-26 eve: "non inizierei dal task 4, perché comprende modifiche di codice — incomincerei a montare veramente direttamente solamente i Docker") | 🔄 in progress | 2026-12-26 eve | spec RED → compose → GREEN → prova del 9 |
+| 3.5 | **Docker probe: mount the Ory suite containers (kratos/hydra/oathkeeper/polis), pinned exact, on primebrick-infra-net with logical DBs on supplied PG** — parallel, zero interference, before ANY design task (user directive 2026-12-26 eve: "non inizierei dal task 4, perché comprende modifiche di codice — incomincerei a montare veramente direttamente solamente i Docker") | ✅ done | 2026-12-26/27 | probe.spec 15/15 + frontier 12/12 + tls-posture 10/10, migrazione prime-infra eseguita, restart-reliability misurata |
 | 4 | Header contract edge→Lancelot/bricks per R-IAM-1/2/3, TLS termination, rate limiting, public routes | ⏳ not done | — | TIC design AFTER probe |
 | 5 | Kratos identity schema: same email two orgs = two identities, per-org MFA/config | ⏳ not done | — | TIC design |
 | 6 | E2E spec impact census: every spec touching Casdoor, all bricks | ⏳ not done | — | before TOC |
@@ -1443,3 +1443,85 @@ completo endpoint-per-endpoint con D1-D4 ratificati; misure probe verdi
 (MFA, WebAuthn, introspection p50 5.3ms, courier byte-exact, refresh rotation
 + reuse detection, admin extraction). Direttiva utente attiva scritta nel
 piano: TIC only — STOP and warn before any product-code phase (TOC).
+
+
+## TIC CLOSURE AUDIT — task 4 (2026-12-28, commissionato dall'utente dopo lo skim-incident)
+
+Metodo: rilettura integrale delle sezioni ratificate (R-IAM-1..10, design doc
+iam-fe-lancelot-contract.md, tutti i ledger di misura). Ogni riga porta la
+ricevuta interna al piano (sezione) o file:line. Zero memoria.
+
+### A. CHIUSO — design ratificato + misura verde, niente da riaprire
+
+1. Dottrina R-IAM-1..10 — tutta ratificata, nessuna sotto-questione aperta
+   nei testi. In particolare: niente passthrough family mai (R-IAM-1);
+   terminator unico davanti a Lancelot (R-IAM-2); frontier contract = pura
+   configurazione issuer/JWKS/claims (R-IAM-3); oathkeeper modulo sostituibile
+   (R-IAM-4); brick zero-impact per costruzione (R-IAM-5); browser parla SOLO
+   con Lancelot, mai alcun protocollo IdP, rebate mai nato (R-IAM-9);
+   UNA machinery OIDC in ogni modo, danza server-to-server misurata
+   (R-IAM-9 refinement); edge validation = introspection live synced, mai
+   offline-only (R-IAM-10, p50 5.3ms, revoca 34ms misurati).
+2. Contratto FE<->Lancelot — completo endpoint-per-endpoint nel design doc,
+   D1-D4 ratificati (due cookie come oggi; pending-login 5min configurabile
+   via config_entries; passkey identifier-first FORZATO dalla machinery kratos;
+   AT 1h / RT 24h sliding con reuse detection a detonazione misurata).
+3. Piano mail — R-IAM-8 chiude tutto: punto 3 nomina esplicitamente il
+   courier HTTP kratos come pipe di consegna a noi; punto 4 corregge il frame
+   famiglia-B-in-cloud (cio' che avviene dentro l'IdP del cliente e' interno
+   al cliente, mai mail di prodotto). I due marker "design input not yet
+   ratified" (sezioni doc-receipts email 2026-12-27) sono residui stantii:
+   la sostanza era gia' ratificata la notte prima in R-IAM-8. NESSUNA
+   decisione mail aperta.
+4. Misure probe tutte verdi: frontier chain machine-plane 12/12 (token hydra
+   -> oathkeeper JWKS -> frontier JWT aud+scp+sub -> echo); danza OIDC
+   server-side completa; MFA enroll+step-up aal2 nativo; WebAuthn pass-through
+   end-to-end; refresh rotation + reuse-detection detonation; courier payload
+   byte-exact; admin extraction a due pipe; TLS posture 10/10; persistenza
+   chiavi hydra/oathkeeper attraverso restart misurata.
+5. TLS termination: postgres TLS nativo misurato; hydra non termina mai TLS
+   in produzione (lo fa il bordo) — verita' di produzione acquisita. Design
+   chiuso, resta esecuzione.
+6. Rate limiting placement: il piano brute-force resta in Lancelot davanti
+   a tutto (R-IAM-9.6), ed e' nostro gia' oggi (census A.8) — non si muove
+   nulla. Chiuso in sostanza dottrinale.
+
+### B. RESIDUI VERI — tre, tutti LAVORO da TIC, ZERO decisioni utente
+
+1. **L'artefatto del frontier contract non e' ancora scritto** — il task 4
+   si chiama "header contract": il meccanismo e' misurato ma il contratto
+   come documento vincolante non esiste: (a) claim set esatto del frontier
+   token oltre il minimo aud+scp+sub (la iniezione claims al consent-accept
+   e' misurata — QUALI claims vanno iniettati e' da fissare per iscritto);
+   (b) la tabella access-rule di oathkeeper: quali rotte passano il bordo
+   senza autenticazione (login/recovery/check-email/check-username/well-known,
+   webhook Kay) e quali classi di traffico machine (API key = validate da
+   Lancelot/mesh, quindi passthrough anonimo al bordo). I dati stanno tutti
+   nel census A e nel design doc — e' derivazione meccanica, authoring,
+   non decisione.
+2. **Browser-at-edge mai misurato**: il browser porta la credenziale nel
+   cookie httpOnly (D1), non in un header Authorization. Oathkeeper deve
+   estrarla dal cookie e validarla con introspection live (R-IAM-10).
+   L'authenticator oauth2_introspection esiste in oathkeeper (nota ledger)
+   e il costo introspection e' misurato hydra-side — ma la catena edge-side
+   (estrazione da cookie + introspection per-request attraverso oathkeeper)
+   non e' mai stata misurata. TIC vieta "verify in TOC": va misurato ora.
+3. **La catena di login orchestrata mai misurata come sequenza unica**:
+   i pezzi sono tutti verdi separatamente (password API flow, step-up aal2,
+   consent-accept con claims, emissione token) ma la colla dichiarata nel
+   design doc 1.1 — verify password -> ispeziona fattori -> step-up -> solo
+   allora "authenticated" a hydra -> token — non e' mai stata eseguita come
+   una transazione continua server-side. La composizione e' verificabile in
+   TIC con una sonda: va misurata prima del TOC.
+
+### C. VERDETTO
+
+TIC del task 4 NON chiuso: tre residui, tutti eseguibili in TIC senza
+alcuna decisione utente (sonde + authoring, zero codice prodotto — dentro
+la direttiva attiva "TIC only"). Chiusi questi tre, il piano e' pronto
+per la richiesta PROCEED al TOC.
+
+Igiene ledger eseguita nello stesso commit: task 3.5 in tabella era marcato
+"in progress" ma e' chiuso de facto (spec 15/15, migrazione prime-infra
+eseguita, affidabilita' restart misurata — evidenze nelle sezioni ledger);
+riga allineata a done.
