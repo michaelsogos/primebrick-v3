@@ -8690,3 +8690,58 @@ esempi DEVONO girare, i riferimenti strutturali DEVONO matchare il codice
 verbatim. Una pagina non verificata da esecuzione è debito tecnico
 dichiarato in frontmatter.
 
+
+### W-REL.2 — prima release ESEGUITA: saga sha256 + incident anatomy (2026-12-28 pomeriggio)
+
+**Esito**: le tre lib sono state rilasciate e pubblicate. Il percorso ha
+prodotto quattro incidenti reali, tutti diagnosticati a misura e chiusi.
+
+**Incidente 1 — actions/checkout@v4 non supporta repo sha256.**
+I repo python sono nati sha256 su GitHub (public preview dal 2026-12-01,
+i repo creati a meta' dicembre — object ids a 64 hex misurati in ls-remote).
+Le prime CI 3.0.0 morivano TUTTE al primo step (Checkout). Misura upstream:
+il fix `git init --object-format` (actions/checkout PR #2439, merged
+2026-06-01) NON e' mai entrato nel tag v4 (compare v4...fix = diverged,
+behind 3). Fix: pin sha `3d3c42e5aac5ba805825da76410c181273ba90b1` (v7.0.1)
+nei tre release.yml, spec py-release-loop estesa (check sha-pin + divieto v1-4).
+LEZIONE CROSS-LANE CRITICA: i repo cs sono probabilmente sha256 anche loro —
+ogni lane che rilascia deve verificare il pin checkout PRIMA del primo tag.
+
+**Incidente 2 — pre-push hook: null-OID sha1-only bloccava le deletions.**
+`tools/githooks/pre-push` confrontava lo zero OID a 40 zeri (sha1); in repo
+sha256 git emette 64 zeri, il skip-deletion non scattava MAI e la deletion
+di un tag moriva dentro la logica di versione ("cannot read version").
+Branch deletions sopravvivevano solo perche' refs/heads/release/* esce nel
+primo case-arm. Fix in sdk develop: check `^0+$` hash-agnostic, verificato
+empiricamente con entrambe le lunghezze (feature/hook-sha256-zero-oid).
+
+**Incidente 3 — ghost tag resurrection (meccanismo non spiegato, R8-onesto).**
+Dopo `git tag -d` locale + deletion origin riuscita (ls-remote 0 verificato),
+il tag locale e' ricomparso al vecchio sha prima del finish successivo —
+in tutti e tre i repo. Candidati scartati: fetch (remote senza tag non puo'
+ricrearlo), worktree-sharing (refs/tags e' condiviso). Non riprodotto dopo
+la seconda cancellazione. Se ricorre: forensics dedicata. Workaround meccanico:
+`git tag -l | xargs -r git tag -d` prima di ogni re-release.
+
+**Incidente 4 — dipendenze inter-package mai dichiarate (il vero bug di prodotto).**
+La prova del 9 in docker pulito ha catturato cio' che nessuna verifica statica
+vedeva: `pip install primebrick-sdk` completava ma l'import moriva
+ModuleNotFoundError — i pyproject portavano solo pin esterni, pip non
+risolveva la catena. Fix: primebrick-core==3.0.1 in dal, core+dal in sdk
+(dottrina pin esatti, treno allineato). Spec estesa (check INTER-DEPS 6/6).
+**PyPI immutabilita' filename misurata: i file 3.0.0 pubblicati non sono
+sostituibili nemmeno cancellandoli — la versione DEVE avanzare. La prima
+release pubblica di prodotto e' quindi 3.0.1** (3.0.0 resta su PyPI con
+metadata deps rotta — da valutare yank, azione utente web).
+
+**Debiti aperti registrati:**
+- RULESET ASSENTI sui tre repo python (misurato 0 via API): la protezione
+  tag-immutable/main-append-only documentata in gitflow.md:213 copre solo
+  i 7 repo TS-era. Va estesa — azione admin GitHub.
+- gitflow finish: il dirty-check corre DOPO il checkout sulla base
+  (gitflow.ts:247-248) — un abort lascia il checkout mutato a meta'.
+  Segnalazione per chi possiede il tool.
+- 3.0.0 su PyPI con deps rotta: yank o no — decisione utente.
+- inter-pin lockstep: ogni release futura deve muovere i pin inter-package
+  in sincronia — il machinery version-sync non lo fa ancora (copre solo
+  il campo version): debito di design per la catena.
