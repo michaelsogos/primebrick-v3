@@ -1769,6 +1769,71 @@ solo Repository.cs cambia, tutto il resto byte-identico.
 
 
 
+### 2026-12-28 — round-15 wave-G increment-6b TIC: compile-closure write-modules — i tre gap piccoli, schema-snapshot resta frontiera
+
+**Integrate develop eseguito in sessione**: workspace lane 5 behind (hook
+unittest-detection + decisions python-release, zero impatto perimetro),
+fabric-spec 5 behind (rs-lane entity-meta-merge golden 10→16 seq-bound —
+lato conformance testee, non converter), sdk reference 7 behind allineato
+(uuid-v7.ts nuovo, non consumato). Converter/dal-cs gia' 0. Merge pushati.
+
+**census-closure** (ricevute file:linea, lette in questa sessione):
+
+- generate-core.ts:1560-1610 — la deterministic-data table dei moduleConsts:
+  catena initializerKind con precedenti NewExpression per Set (literal-only)
+  e WeakMap (registration-store seam — STESSA FAMIGLIA di ENTITY_SERVICES).
+  ENTITY_SERVICES cade nel ramo finale unresolved "const initializer kind
+  'NewExpression' outside the deterministic-data table" — censito in
+  coverage-report.json simbolo per simbolo.
+- skeleton-emit.ts:30-53 — parseWeakMapInitializer: shape bounded esatta
+  `new WeakMap<K,V>()` con depth-scanning condiviso emission/coverage (una
+  tabella sola, la dottrina anti-due-tabelle). skeleton-emit.ts:324-333 —
+  emissione registration-store: private static readonly Dictionary<keyCs,
+  valCs> con typeNodeToCs sui type-text. IL PRECEDENTE ESATTO per il gap 1.
+  Verdetto R3: precedente compliant si' — la weak/strong difference e'
+  irrilevante per chiavi eterne e per Map plain non serve nemmeno quella.
+- entity-registry.ts:35 (dal-v3) — `const ENTITY_SERVICES = new Map<string,
+  RegisteredEntityService>()` module-level mutable; RegisteredEntityService
+  gia' convertito carrier (coverage-report: converted wire-shape). I siti
+  consumo nel mirror emettono gia' EntityRegistry.EntityServices corretto —
+  manca SOLO lo storage.
+- convert-expr.ts:1381-1390 — il mapping `.name` esiste gia' ma il gate e'
+  testuale: "Function" | ^typeof | "Type". Sonda empirica sessione corrente
+  (testbox, setup progetto identico al converter): il receiver ctor in
+  entityApiName stampa come import-ref `import("...entity-decorators")
+  .EntityClass` — il gate testuale non scatta mai. Ma la risoluzione
+  strutturale checker-nativa risponde: getConstructSignatures().length === 1
+  (sonda byte-exact). Fix type-directed: il gate si estende alla prova
+  costruttore, mai testuale.
+- convert-expr.ts:2187-2240 — la catena Math.trunc/floor/min/max mirrorata a
+  System.Math.* — Math.abs semplicemente assente dalla tabella: il fix e'
+  in-famiglia puro (System.Math.Abs, IEEE identico). Dentro bigintToNumber
+  l'operando e' Number(val) double — dominio esatto.
+- schema-snapshot.ts:20-93 — SchemaMetaDiffV2: web strutturale grosso
+  (records annidati, 6 famiglie mismatch, LikelyRename/RenameAmbiguity
+  cross-module da schema-rename-heuristics). patchSlugFromDiff e' comunque
+  scheletro (destructured-lambda blocker censito in inc-6a) — la chiusura
+  tipo non sblocca il corpo. VERDETTO SCOPING: gap 4 resta frontiera
+  compile, ledgered onestamente — inc-6b chiude i gap 1-3 = EntityRegistry.cs
+  + DeltaCalculator.cs nel perimetro compile (esclusioni 5→3).
+- bigintToNumber corpo intero letto (delta-calculator.ts:9-27): recursion,
+  typeof bigint, Number(), MAX_SAFE_INTEGER (altro membro libreria da
+  verificare failure-driven), Array.isArray/map, val.constructor === Object
+  (idioma exotic — misura failure-driven decidere'). Il metodo e' function
+  declaration module-local — la machinery internal-methods esiste (precedente
+  repository helpers) ma la conversione muore al primo costrutto non
+  supportato tutto-o-niente.
+
+censimento completo: si'.
+
+**Design inc-6b** — tre fix failure-driven, una spec end-user:
+F1 Map-storage emission (precedente WeakMap esteso a new Map<K,V>() plain);
+F2 .name constructor-receiver gate strutturale (getConstructSignatures);
+F3 Math.abs mirror (+ la cascata failure-driven che emerge — misurata,
+mai inventata). Spec RED end-user: csproj senza le due esclusioni +
+chain green + costrutti mirrorati presenti, negativa sui verbatim.
+
+
 ### 2026-12-28 — round-15 wave-G increment-6a CLOSEOUT: ammissione moduli foglia write-path — spec 5/5 GREEN in sessione, zero regressioni prodotto
 
 **End-user deliverable**: entity-registry + delta-calculator + patch-naming
