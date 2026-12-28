@@ -146,3 +146,30 @@ quando arriverà. Spiegazione utente consegnata in chat.
 Anatomie già misurate diverse dalla #1: vivacious-fish ha 35 test_runs
 registrati EPPURE escalata spec-run — causa diversa, TIC propria. Le classi
 push/commit delle altre richiedono forensics per-sessione.
+
+## Ledger esecuzione — escalation #1 spec-run (2026-12-28, sessione regular-hammer)
+
+**CHIUSA — causa radice riparata e misurata live.**
+
+- RED genuino misurato pre-implementazione: B2.4/B2.5 FAIL, B2.6/B2.7 PASS
+  (guardie negative), baseline pre-esistente 14/14 verde — non-vacuità ok.
+- Implementazione: 2 alternative regex in session-ledger.mjs + spec B2.4-B2.7
+  (emendamento tracciato, branch feature/enf-unittest-detection off develop
+  nel clone di servizio, merge --no-ff fbdf1ee, push develop 71cdb8b).
+- GREEN 18/18 attraverso la junction (spec end-user sul dispiegato).
+- Prova del 9 live: corsa unittest REALE in container (probe 3 test) registrata
+  nel ledger di sessione regular-hammer — entry 16:00:37Z con success=true.
+  Suite brick completa 239/239 OK misurata in container (23.7s).
+- Integrazione: durante la wave s9-waker ha pushato su develop (file disgiunti:
+  scripts/dev-stack, waker test, piano port-fabric) — merge onesto, zero overlap.
+
+**Limiti misurati riportati all'utente (non scope, non riparati):**
+1. Comandi test lunghi backgrounded dall'exec tool (>10s idle): la corsa
+   full-suite 23s NON si registra — l'evento PostToolUse scatta quando il
+   comando va in background, output ancora assente. Classe temporale, non regex.
+2. Falsi positivi evidence-coincidence preesistenti: un grep su file spec
+   registrato come test_run (output conteneva letteralmente "113 passed"
+   nel testo della spec). Classe coincidenza-firma, preesistente.
+3. Drift preesistente misurato durante la wave: hooks-userlevel/ risorto su
+   develop (merge propagation da drivex-lane, un file) — B6 audit FAIL;
+   checkout macchina su feature/s9-waker-publish (A6 FAIL, residuo noto).
