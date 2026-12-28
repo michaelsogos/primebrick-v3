@@ -2241,3 +2241,36 @@ Censimento dei refresh path con ricevute:
   disegnato: flip duration innocuo (60→55), stesso attore con delete chiave redis + 1 consume
   ogni 30s, TTL della chiave fresca rivela quando il brick applica (60 vs 55 inconfondibili).
   Misura end-to-end del lag in condizioni controllate — materia per l'insight report.
+
+### TASK 22 — RETTIFICA timeline propagazione (R9 applicata, 2026-12-28 sera — il frame muore, il fatto resta)
+
+L'audit trail system.config_entries_audit misura la verita': le scritture del flip sono
+avvenute alle **16:49:42Z** (points 600→120 v8→v9, duration 300→60 v1→v2, un secondo
+l'una dall'altra) — NON alle ~16:21 come ledgerato sopra. La mia memoria aveva confuso lo
+smoke FALLITO delle 16:20 circa (bulk-update 400 — mai scritto niente) con lo smoke
+riuscito. Evidenza audit: `changed_at 2026-12-28 16:49:42.541+00 / .592+00`.
+
+Timeline corretta: flip 16:49:42 → probe spec falliti ~16:50-16:55 (propagazione non
+ancora avvenuta — SECONDI/minuti dopo la scrittura, fallimento atteso) → config viva in
+crm alle ~17:00 (TTL 57s) → eventi would-block 17:03. **Ritardo reale: 5-10 minuti — il
+worst case esatto del reconcile healthy cadence 5min disegnato in TASK 17.** Il self-heal
+ha funzionato come progettato; resta l'evidenza che il fast-path broadcast NON ha
+propagato in secondi — il sistema e' andato in degraded-mode lento per costruzione.
+La domanda aperta si restringe: perche' il broadcast config.changed non e' arrivato a crm
+(o e' arrivato e il handler ha fallito silenzioso)? L'esperimento controllato la misura:
+se ogni flip impiega ~5min il broadcast e' rotto/perso sempre; se secondi, il caso 16:49
+era un fault transiente. La lezione R8/R9: ledgerare gli orari dagli audit trail, mai
+dalla memoria della sessione — la compressione temporale inganna.
+
+### TASK 22 — evidenza preliminare X1 (ledger in corsa, dato definitivo alla fine della spec)
+
+Anteprima harvest corsa user_x1 (post-fix enumerazione onesta — burst veri misurati
+100 richieste in 6-7s a velocita' macchina, esattamente lo scenario browser dichiarato):
+**l'umano realistico X1 SUPERa la soglia 120/1min**: primo would-block a 152s dall'inizio
+della sessione, dopo 122 richieste emesse — durante il secondo burst bulk-export legittimo.
+56 eventi would-block totali nella corsa, retry_after 148s al primo blocco.
+Questa e' la misura del non-linearita' comportamentale verbatim utente: 600/5min e
+120/1min sono linearmente equivalenti come rate medio (2 req/s) ma comportamentalmente
+opposti — il burst enumerazione browser-driven (legittimo, macchina-veloce per costruzione)
+entra in un budget da 5 minuti ma sfora un budget da 1 minuto. La granularita' della
+finestra E' il trade-off, non il rate medio. Dato definitivo nella tabella comparison.
