@@ -971,3 +971,68 @@ uuid -1 (macchina, invariato) / security order 0 + sticky / name order 1 + stick
 **Lezioni/sessione (R8)**:
 - Login fabric: il rate limiter pubblico chiava sul peer-IP; il bucket loopback host era mai-refillato 7+ min (congestione multi-lane misurata, config: ip 50pt/300s). Misura spostata sulla posizione fabric (docker exec nel brick lane → lancelot:3001, bucket vergine per posizione) — endpoint reale, credenziali vere, JWT identico per costruzione; browser proof via cookie-injection della sessione genuina server-issued (mini token-server effimero una-sola-erogazione, mai token in conversazione). Pattern riusabile ledgered per le notti di congestione.
 - dev-micha-3 private key ASSENTE su questa macchina (solo dev-micha + dev-rust-bricks in ~/.primebrick/keys) — la firma con dev-micha e' legittima perche' key_id trusted in keys.json; chi ha generato dev-micha-3 altrove ne detiene la chiave.
+
+---
+
+## §27 E3b+E3c — breadcrumb Unix-style + badge-icona canonica + header security (2026-12-28, mandate utente verbatim)
+
+Mandato utente (turno unico, tre pezzi): (1) breadcrumb explorer brutta — diventi path stile Unix: slash iniziale, icona folder-user, label tradotta, slash finali, separatori slash, stessa grammatica visiva della breadcrumb in alto ma colore INFO invece di muted; (2) la colonna-icona sicurezza era invenzione di lane — convergerla in arc estendendo il meccanismo BADGE esistente (icona+colore per valore, label_key opzionale: badge con icona+label a sinistra dentro la pill; senza label = icona nuda colorata centrata, "l'icona funge da badge fine a se stessa"); dimensione icona provare 24 invece di 16; (3) header colonna security senza caption di testo — opzione shield vuoto come glyph, colonna hideable:false come name.
+
+### doc receipts (censimento chiuso)
+
+| fonte | ricevuta | fatto usato |
+|---|---|---|
+| contratto badge core | core `src/entity-meta.ts:1000-1018` | `badge.values[x] = {label_key (oggi REQUIRED), label_text?, color?}` — color cosmetic mai semantic, default zinc-300 |
+| MetaColumn label/hideable/icon | core `entity-meta.ts:543-545,591-592,909-912` | label_key REQUIRED string; `hideable?: false` = non nascondibile dal picker (gia' macchina); `icon?` documentato "form labels — NOT a table-cell icon" (ma header ELT lo rende gia': drift doc/comportamento da sanare nella doc) |
+| type aperto per costruzione | core `entity-meta.ts:546-549` | il campo type e' intenzionalmente aperto a custom renderer consumer — security_icon era dentro il contratto ma resta dialetto privato: convergere |
+| rendering badge TableCell | fe `table/TableCell.svelte:401-427` | branch `column.badge?.values && value` — pill con label risolta (label_text ?? t(label_key) ?? raw-mono), colori via badgeClassesFromToken inline-style; multi-value array branch stessa risoluzione |
+| pill+icona gia' fisicamente possibile | fe `TableCell.svelte:459` (nats_subject) | `<Badge class="gap-1"><DynamicIcon size={12}/><span>…` — icona dentro pill e' anatomia gia' usata, zero novita' fisica |
+| badgeClassesFromToken | ui `src/lib/colors/badge.ts:94-130` | token semantici (primary/secondary/accent/destructive/muted/**info**) theme-aware via var(--color-*) + palette Tailwind completa famiglia-shade (bare family → 500) |
+| colorCssFromToken esiste gia' | ui `colors/badge.ts` docblock export | "For icon/text style=color use where a Tailwind class can't be generated from option data" — la macchina ha GIA' il risolutore per icone colorate da token: zero invenzione |
+| info nel theme | fe `src/app.css:59,798` | `--color-info` definito (199 89% 48%) — il colore info chiesto e' token di piattaforma |
+| breadcrumb top grammar | fe `components/AppPageBreadcrumb.svelte:63-66,113-115` | separatori sono SPAN TESTO `/` (non chevron), trailing slash SEMPRE renderizzato dopo l'ultimo segmento (commento :24), icone size 14 opacity-70, gap-1.5/gap-1 — la grammatica che l'utente vuole replicata esiste gia' |
+| primitive breadcrumb | fe `ui/breadcrumb/breadcrumb-separator.svelte:24-30` | default ChevronRight ma accetta children override (come fa AppPageBreadcrumb); `breadcrumb-list` default `text-muted-foreground` — il muted da sostituire |
+| ExplorerBreadcrumb attuale | fe `explorer-page/ExplorerBreadcrumb.svelte` intero | root = solo testo label tradotta, chevron default, nessuna icona, nessuna slash leading/trailing; quota strip destra invariata fuori scope |
+| tree root icons | fe `explorer-page/ExplorerPage.svelte:532,560` | folder-users (shared) / folder-user (personal) size 20 — l'icona root breadcrumb e' la stessa del tree per identita' visiva |
+| security adapter lane | fe `ExplorerFileTable.svelte:295-310` | snippet custom scan_state→shield-{check,x,question-mark,ellipsis} size 16 colori text-emerald-500/red-500/zinc-400/amber-500 — DA RIMUOVERE nella convergenza |
+| meta security col | us-v3 `avalon/src/modules/catalog/metas.ts:322-330` | type security_icon kind virtual order 0 sticky sortable false — commento confessa "the machine never knows what a shield is" |
+| scan_state servito | us-v3 `avalon/src/services/files-browser.ts:199-228` | composizione riga: scan_state dal current_version servito per riga — il mirror `security: scanState` e' UNA riga allo stesso punto di composizione |
+| fileScanStateBadge | us-v3 `metas.ts:288-295` | clean emerald-300 / pending amber-300 / infected red-300 / error zinc-400 — i valori canonici esistenti |
+| ELT header rendering | fe `components/EntityListTableHeaderRow.svelte:101,135` | header rende `{#if col.icon}<DynamicIcon size 14/>}{$t(col.label_key)}` sempre testo; actions column header = icon-only button w-10 (il precedente citato dall'utente) |
+| picker hideable enforcement | fe `entity-list-table/utils.ts:114`, `composables/useSheetPanels.svelte.ts:61` | `hideable === false` gia' enforced dalla macchina — il cambio e' solo meta |
+| row chrome height | fe `EntityListTable.svelte:376` | rowChromeH h-6 (24px) — l'icona 24px riempie esattamente il chrome row: verifica empirica browser decidera' |
+| lucide nomi verificati | node_modules `@lucide/svelte/dist/icons` listing | shield, shield-check, shield-x, shield-question-mark, shield-ellipsis, folder-user, folder-users TUTTI presenti nel package installato |
+| withColumnConstraints home | dal-v3 `src/meta/column-constraints.ts` | casa degli invarianti di costruzione meta — la validazione badge-icon vive qui |
+| nessun value_field/derivation colonne | grep core entity-meta.ts — assente | nessun meccanismo di derivazione valore per colonne virtuali: il server serve il valore, mai il client che lo deriva (il mirror server-side e' la forma onesta) |
+| espressioni nel meta | censimento badge: per-value STATIC maps risolte in FE | la risposta alla domanda utente: il badge e' GIA' esattamente il pattern "valore fisso verificato nel frontend" — nessun motore di espressioni esiste ne' serve |
+
+censimento completo: sì — perimetro: contratto core badge/column, rendering TableCell+header+picker, grammatica breadcrumb top+explorer, composizione righe files-browser, token colore ui, icone lucide installate.
+
+### decisione type badge esteso vs type separato (domanda delegata dall'utente — risposta con ricevute)
+
+**UN SOLO TYPE badge esteso** — il ragionamento dell'utente e' confermato dal censimento: la risoluzione per-valore (label_text ?? t(label_key) ?? raw) + colori via token e' TUTTA la logica del badge (TableCell.svelte:401-427); un type icon separato la duplicherebbe intera contro la sua stessa dottrina ("non creare modi diversi di fare le stesse identiche cose"). L'estensione e' additiva pura: `icon?: string` per valore + label_key opzionale con invariante "almeno uno tra label_key/label_text/icon" enforced in withColumnConstraints — ogni badge esistente invariata per costruzione.
+
+### design ratificabile (implementazione dopo spec RED)
+
+1. **core**: badge value shape +`icon?: string`; label_key da required a optional con invariante documentato + enforcement costruzione
+2. **fe TableCell**: scalar+multi branch — icona presente + label presente → pill con icona size 12 a sinistra della label (anatomia nats_subject); icona presente + label assente → NESSUNA pill: DynamicIcon nuda colorata via colorCssFromToken(color), centrata orizzontalmente nella cella, size 24 canonico icon-only
+3. **header**: nuova proprieta' additiva `header_label_hidden?: boolean` su MetaColumn — visual suppression del caption (label resta sr-only per a11y + picker + tooltip); security dichiara icon:"shield" (glyph vuoto neutro come da verbatim)
+4. **avalon**: security col → type badge + badge fileSecurityBadge icon-only (clean shield-check emerald-500 / pending shield-ellipsis amber-500 / infected shield-x red-500 / error shield-question-mark zinc-400) + hideable:false + icon shield; files-browser serve `security: scanState` mirror (:228); scan_state verbose badge gains icons inside pills (la forma completa esercitata)
+5. **ExplorerFileTable**: rimozione snippet security custom — la cella torna macchina pura; lo shadow-row wrapping resta
+6. **ExplorerBreadcrumb**: riscrittura grammatica AppPageBreadcrumb — leading slash statico, icona root folder-user/folder-users size 14, label tradotta, segments cliccabili, trailing slash sempre, TUTTO text-info invece di muted-foreground; quota strip invariata
+
+### §28 E3b+E3c GREEN + prova del 9 — COMPLETATA (2026-12-28)
+
+**Spec lab GREEN 7/7** (`elt-badge-icon-breadcrumb.test.ts`): pill icona+label a sinistra, icon-only nuda colorata centrata size 24 senza pill, colore dichiarato fedele (sonda serializzazione DOM, mai hex hardcoded), header sr-only, breadcrumb slash leading/trailing/info.
+**Spec wire GREEN 8/8** (`spec-e3bc-badge-breadcrumb.test.mjs`, pin lane live): security type badge order 0 sticky hideable:false header_label_hidden icon shield, tutti i valori icon-only; scan_state forma completa label+icona; righe files_list security mirror di scan_state.
+**Suite fe completa 808/811** — i 3 rossi sono il debito preesistente ledgered (nimue/ai, resumable-fetch), zero regressioni. svelte-check 0 errori. core/dal tsc 0 errori. avalon tsc 0 errori dopo rebuild dist core+dal (la catena dist serviva il typecheck del brick — cs-lane lesson applicata).
+
+**Prova del 9 browser (admin reale, cammino pinnato)**: header security caption SPARITA (larghezza colonna 72px→40px esatti), glyph shield vuoto presente, label sr-only per a11y; cella shield-check 24px color oklch emerald-500, NESSUNA pill, centrata; catena checkbox→security→Nome sticky; breadcrumb `/`+icona folder-user+`Spazio personale`+`/` text-info; scan_state pill "Verificato sicuro" con icona dentro a sinistra (forma completa). Evidenza temp/e3bc-proof-badge-icon-breadcrumb.png.
+
+**Misura onesta — il pin nel cammino browser**: il gateway instrada il traffico non-pinnato sulla flotta condivisa (UAT avalon online accanto alla lane): prima misura browser serviva meta stantia develop — RILEVATO e corretto con micro-proxy effimero selettivo (inietta x-pb-instance-pin solo su /svc/avalon, semantica per-servizio esatta). Pattern ledgered: la prova end-user di lane richiede il pin ANCHE nel cammino browser quando la UAT e' online.
+
+**Documentazione** (mandato utente esplicito): core dev-guide entity-meta.mdx contratto badge due forme + header_label_hidden; fe docs/ai entity-meta-schema.md rendering + suppression.
+
+**Decisione delegata risolta**: UN SOLO type badge esteso — la risoluzione per-valore e' tutta la logica (TableCell.svelte:401-427 pre-esistente), un type separato la duplicava contro la dottrina dell'utente stesso. Vocabolario scan chiuso ai 4 stati del CHECK DB (patch 20261215000000:68) — nessuno scanning inventato (errore mio in bozza, corretto in corsa).
+
+**Debito noto**: DynamicIcon risolve le icone asincrono (import.meta.glob) — le spec devono waitFor; in produzione il pop-in e' il comportamento piattaforma esistente, non regressione. extract-docs churn (api.json/licensing) NON committato: rigenerazione rumore estranea al diff, il make-docs di flusso develop la sincronizzera'.
