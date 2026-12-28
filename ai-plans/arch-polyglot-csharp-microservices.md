@@ -1588,6 +1588,180 @@ intatte — il rosso probe e' censimento cantiere, mai gate).
 motivazione in codice — il censimento 48-membri non entrava in 400 char;
 senza il detail completo la R9 correction era impossibile.
 
+## ENDGAME incremento-4 — TIC census-closure (2026-12-28) — famiglia options write-path: la firma intersezione-unione
+
+Censimento completo: si. Mandato: direttiva utente "procedi" (2026-12-28) con
+richiamo esplicito al protocollo integrale turno-per-turno — wrapper doc-first,
+spec RED, prova del 9, ledger. Slice ratificata nella raccomandazione del
+turno precedente: la famiglia options dei metodi write (insert/update/delete).
+
+DOC RECEIPTS (letti in sessione, mai memoria):
+1. piano inc-3 closeout :1523-1590 — la frontiera conversione censita, la nota
+   shape-B catch latente dentro insert/update ("emergera' con quella famiglia").
+2. reference types/types.ts:156-215 — WriteOptions<TEntity> integrale: audit/
+   events/eventActor/logger/tableName/onConflict/conflictKeys/reasons/returning.
+   types.ts:226-237 — MatchByOptions<TEntity>: UN solo campo opzionale matchBy
+   di tipo `(keyof TEntity & string) | ReadonlyArray<keyof TEntity & string>`.
+3. reference repository.ts:2157-2161 — firma add: `options: WriteOptions<TEntity>
+   | AuditableWriteOptions<TEntity>` (unione semplice); :3475-3479 update e
+   :3924-3928 delete: `options: (WriteOptions | AuditableWriteOptions) &
+   MatchByOptions<TEntity>` (INTERSEZIONE con unione dentro parentesi).
+4. reference repository.ts:2162-2215 — corpo add: module-fn bare (quoteIdent,
+   findPkColumn, isAuditableEntity, assertWriteActor, getColumnName),
+   `(options as AuditableWriteOptions).actor` downcast read, withSeqTx(options)
+   pass-through, Object.keys().some() con meta.columns chain.
+5. converter convert-class.ts:44-64 — il collapse union-assignability ESISTE
+   GIA' (round-15 W-B): due membri, direzione isAssignableTo checker-provata,
+   null/undefined mai collassano. Per questo add HA skeleton: la sua unione
+   semplice collassa a WriteOptions<TEntity> correttamente (ogni A e' un W
+   strutturale — la verita' di dominio).
+6. converter transpile.ts:811-826 — resolveTypeViaChecker risolve solo NOMI di
+   simbolo; le intersezioni sono anonime per costruzione → null → il fallimento
+   loud risale. Per questo update/delete NON HANNO skeleton: la firma
+   intersezione-unione non converge in nessun percorso esistente.
+7. converter convert-stmt.ts:21-175 — typeNodeToCs: nessuna regola union
+   generale oltre null/undefined-trimming ("multi-unions stay loud"), nessuna
+   regola intersezione in posizione parametro.
+8. converter generate-core.ts:225-258 + transpile.ts:166-172 — il machinery
+   flattened-carrier per intersezioni ESISTE scan-side (famiglia round-15 W-B
+   SequenceRowSpecRaw Omit-intersection, internalTypeAliases). Mai esteso a
+   intersezioni INLINE in posizione parametro di metodo.
+9. mirror DalTypes.cs:342-383/386-428 — WriteOptions<TEntity> e
+   AuditableWriteOptions<TEntity> ESISTONO completi nel mondo mirror (tutti i
+   campi wire convertiti). Repository.cs:760-770 — add skeleton presente con
+   `WriteOptions<TEntity> options`; update/delete/restore/hardDelete/*Many
+   ASSENTI — nemmeno skeleton.
+10. COVERAGE FRESCO in sessione (testbox ricostruito: reference allineati al
+    tip develop + rebuild dist chain-order — vedi episodio sotto): 34 membri
+    irrisolti. LA FAMIGLIA MISURATA: update/delete/restore/hardDelete/addMany/
+    deleteMany/hardDeleteMany/restoreMany/updateMany — NOVE membri, tutti
+    primo-bloccante `parameter 'options' of X` a livello FIRMA. Piu' tre membri
+    matchBy-family (resolveSelectorProps/resolveMatchConditions/
+    resolveBulkMatchColumns — `parameter 'matchBy'` — la STESSA forma di tipo
+    keyof-union del campo che l'intersezione aggiunge). add non e' nella
+    famiglia firma: il suo blocco e' body-level (bare call partitionSecuredKeys
+    — famiglia cross-modulo separata, NON in questo incremento).
+11. spec inc-3 test/endgame-incr3-seam-catch.test.ts:1-82 — il pattern spec
+    endgame: generate() reale, methodRegion delimitata, asserzioni sul mirror
+    semantico. Pattern da riusare identico.
+
+EPISODIO LEDGERED (R8 — il fallimento come i successi): i primi build di
+ricostruzione reference sono stati lanciati con l'immagine testbox il cui
+ENTRYPOINT mangia i comandi (attende il bind /hostws e muore) — i build non
+hanno mai girato e il guardiano dist-completeness del testbox (src=160 vs
+dist=159 in sdk) ha IMPEDITO una misura su input stantii, exit 1 onesto.
+Rifatti con primebrick-buildbox:dev — chain order decimal(skip, src immutato)
+→ core → dal-v3 → sdk, tutti puliti. Lezione: l'entrypoint delle immagini
+lane e' parte del contratto — mai assumere che `docker run img cmd` esegua cmd.
+
+DESIGN incremento-4 (bounded, evidence-driven):
+- M1 UNIONE-IN-INTERSEZIONE in posizione firma: la forma reference
+  `(W | A) & M<TEntity>` — applicare il collapse union-assignability ESISTENTE
+  dentro i membri dell'intersezione (W|A → W per IS-A checker-provato), poi
+  la flattened-carrier emission scan-side per l'intersezione risultante
+  W & M<TEntity>. La carrier e' la verita' strutturale: tutti i campi di
+  WriteOptions piu' matchBy opzionale. MAI invenzione: il flattening di
+  intersezione e' dottrina ratificata scan-side, il collapse union e' gia'
+  atterrato — questa wave li COMPONE nel punto in cui la forma reference li
+  combina, nient'altro.
+- M2 il campo matchBy nella carrier: `(keyof TEntity & string) |
+  ReadonlyArray<keyof TEntity & string>` — keyof TEntity & string cancella a
+  stringa a runtime (verita' di dominio: i property key sono stringhe SQL-named
+  — il collapse PropertyKey→string di convert-stmt.ts:111 e' la stessa
+  dottrina). La piccola unione stringa|array-di-stringhe: PROBE empirico
+  obbligatorio sul consumo reale nei corpi (resolveMatchConditions normalizza
+  via `as string | readonly string[]` cast — misura prima, mai design a memoria).
+  I tre metodi matchBy-family si sbloccano con la stessa conversione di tipo.
+- Fuori perimetro inc-4 (ledgered): le famiglie bare-call cross-modulo
+  (partitionSecuredKeys/entityApiName/sha256Hex/assertSecuredUniqueValues —
+  sbloccano il CORPO di add/update una volta le firme vive), i type-fallback
+  residui, Promise.all, String({}), new Array<> generico, Object.assign,
+  return-type family. Il completamento dei CORPI write e' la misura end-user
+  finale della famiglia ma dipende dai bare-call — il perimetro onesto di
+  questa wave e': FIRME write vive nel mirror + tipi matchBy convertiti.
+
+SPEC RED (prima dell'implementazione): test/endgame-incr4-write-options.test.ts
+— (1) update/delete ESISTONO nel mirror con firma non-stub (oggi assenti
+entrambi: RED per costruzione); (2) la firma porta la carrier flattened con
+matchBy presente; (3) i tre metodi matchBy-family escono dagli stub di firma;
+(4) nessun tipo unione-crimine sopravvive verbatim (il testo `WriteOptions |
+AuditableWriteOptions` mai emesso); boundary: count/findByUUID restano verdi
+(regression guard). PROVA DEL 9: il file Generated/Repository.cs rigenerato
+reale — le firme write come le vedrebbe un consumatore C#.
+
+
+
+### 2026-12-28 — round-15 wave-G increment-4 CLOSEOUT: write-path options signatures — 16 metodi write nel mirror, zero regressione compile
+
+**Currency misurata (il risultato end-user):** metodi nel mirror Repository.cs
+72 -> 88 (+16 — la famiglia write completa: update/delete/restore/hardDelete
+con la coppia forwarding-overload TResult=TEntity esatta, clone, e la famiglia
+*Many bulk); scheletri onesti 12 -> 24 (+12 — i corpi write restano loud sui
+bloccanti censiti, mai silenzio). Spec incremento 6/6 GREEN in sessione.
+Probe compile: 58 RAW / 29 UNIQ — IDENTICO al pre-wave: zero errori nelle
+regioni aggiunte (metodi 1085-1205, carriers 1240-1405 — verifica per-linea
+sul probe log); gli errori restano confinati alla massa inc-3 (342-695) piu'
+l'outlier :1870, censimento invariato per famiglie. NOTA ONESTA: il conteggio
+unresolved coverage resta nominalmente 34 — ma la morte e' MIGRATA dal livello
+firma (membro inesistente) al livello corpo (scheletro onesto esistente): la
+spec della wave era esattamente questa ("a skeleton that exists and tells the
+truth beats a method that does not exist at all").
+
+**Meccanismi implementati (tre, evidence-driven):**
+1. M1 INTERSECTION FLATTENING — analyzeInlineIntersection condiviso convert-
+   class/generate-core: membri parentesizzati unwrap, union interne collapse
+   via isAssignableTo checker-proven (la dottrina union-collapse ratificata
+   applicata DENTRO l'intersezione, mai una regola nuova), gate object-shaped
+   (alias TypeLiteral o interface) — fuori shape cade loud come prima.
+   annotationToCs ritorna il carrier name deterministico (concatenazione
+   member names in ordine sorgente — mai improvvisato).
+2. M2 PRIMITIVE-UNION ERASURE — matchBy `string | readonly string[] |
+   undefined` -> object? in posizione parametro. CONVERGENZA MISURATA: la
+   stessa cancellazione esisteva gia' ratificata in mapDalMemberType per i
+   campi keyof one-or-many ("behavioral mirror exact" nel commento della
+   regola) — due analisi indipendenti convergono sulla stessa cancellazione:
+   il consumo reference e' sempre discriminazione runtime typeof, mai statica.
+3. SCAN-SIDE CARRIER SYNTHESIS — generate-core: walk class-method params,
+   intersection annotations demand-gated su preScanText (i csType parametri
+   erano gia' nello scan — wiring zero nuovo), risoluzione membri via import
+   chain, emissione convertInlineIntersectionCarrier (support-emit) col merge
+   lossless dei field set per nome. I carrier materializzati:
+   WriteOptionsMatchByOptions, WriteOptionsBulkOptions,
+   WriteOptionsMatchByOptionsBulkOptions — matchBy object? nei carrier,
+   batchSize/conflictKeys/reasons/returning field-per-field lossless.
+
+**IL BUG REALE trovato failure-driven:** la prima implementazione non
+produceva nulla — il simbolo di un tipo IMPORTATO risolve all'ImportSpecifier
+locale, mai alla dichiarazione reale: il gate object-shaped falliva sempre.
+Riparazione col precedente esistente esatto (generate-core:330 / convert-
+expr:2864): getAliasedSymbol() ?? sym in entrambi i siti. Lezione: la
+risoluzione cross-modulo passa SEMPRE per la catena alias — mai fidarsi del
+simbolo bare del type-name.
+
+**R9 ESCAPE TRAPS colpite di nuovo (la classe documentata):** i 
+ dentro
+stringhe JS inserite via python-heredoc sono collassati a newline reali
+(Unterminated string literal al typecheck) — riparati byte-level, poi
+typecheck verde. La prassi placeholder resta la forma corretta.
+
+**Verifiche:** typecheck pulito; spec inc-4 6/6 GREEN in sessione (incluso
+regression-guard delle superfici convertite); suite completa 159 pass / 6
+fail — i 6 sono esattamente gli oracle disegnati-rossi nominali (compile-
+closure x3 + batch-13 finish-line x3), zero regressioni; verify byte-identica
+GREEN everywhere; blast radius chirurgico — Repository.cs +291/-0 unico file
+modificato, core-cs/sdk-cs zero diff; probe compile mai in parallelo alla
+suite (la lezione inc-3 applicata).
+
+**Frontiera aggiornata per inc-5+ (censimento failure-level migrato):**
+i corpi write muoiono ora su — type-fallback cast matchBy interni (x4:
+update/delete/restore/hardDelete — la stessa unione primitiva in posizione
+CAST dentro il corpo, estensione naturale di M2), type-fallback object-literal
+annotation nei matchBy helpers (x3 — `{ propertyKey: string; ...}` shape
+interne), crypto.randomUUID bare (x3 — deleteMany/hardDeleteMany/restoreMany),
+Promise-object-literal returns (x2 — addMany/updateMany), clone generic
+constraint shape, bare module-fn cross-manifest (add — questione governance
+perimetrale ledgered al TIC, fuori scope macchinario).
+
 
 ## DEV-STACK v1.5 — TIC census-closure (2026-12-28) — integrate v1.2-1.4 verificato + superficie end-user
 
