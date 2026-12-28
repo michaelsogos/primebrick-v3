@@ -11606,4 +11606,14 @@ rifiuto machine-dev, superficie status, exports del modulo uat.
 | nota — filtro label | prima versione filtrava primebrick.group= (label inventata mai esistita) — corretto a com.docker.compose.project=prime-bricks-dev che e' la label reale applicata da cmdLane (dev-stack-uat.mjs:736) |
 | ERRORE MIO — regex vacua, due volte | (1) il check 17 prima versione usava /rs-boilerpla/ nudo: falso positivo sulla sezione lane onesta (rs-boilerplate-rs della rs-lane viva). (2) la correzione perimetrata cercava il nome INTERO ma la tabella legacy tronca a pad(12): pattern mai matchante = check vacuo. (3) la forma new RegExp con stringa escape e' risultata corrotta nel trasporto ('\\s' misto a '\s' — il secondo collassa a 's' in JS stringa): mai matchante di nuovo. Lezione permanente: regex nei check SEMPRE come literal /.../ mai costruttore stringa, e OGNI regex di assenza va provata contro la riga reale catturata prima di fidarsi — fatto: il literal verificato matcha il fossile e non la lane row |
 | prima misura GREEN | 17/18 — l'unico FAIL era artefatto temporale: la spec misurava check 18 mentre il bug spawnSync era ancora nel file (mia parallelizzazione incauta di nuovo — stessa lezione della RED contaminata) |
+| spec GREEN finale | lane-command.spec **18/18** in corsa unica pulita (regex literal byte-verificato: matcha la riga fossile, non matcha la lane row — prova diretta su righe reali catturate) |
+| regressione suite | devstack-uat.spec **37/37 GREEN** sulla copia wave |
+| prova del 9 | `lane boilerplate py` boot fresco → healthy; health intra-fabric ok:true service:boilerplate puro; status: zero righe fossili + `boilerplate-py Up (healthy)` visibile nella sezione lane — la macchina onesta |
+| finish governato | merge `075c20e` in origin/develop — byte-verificato: zero entry fossili (il solo match e' il commento di memoria), rifiuto name-based presente, sezione lane presente, 4 check W-1.5 nella spec; branch wave cancellato origin+locale, worktree rimosso, scratch pulito. Nota cross-lane: nel frattempo e' entrato anche il merge instance-identity (0831622, altra lane) — integrate eseguito, zero conflitti |
+
+**W-1.5 CHIUSA** — i tre fossili machine-dev polyglot non esistono piu' in develop; il rifiuto dottrinale
+non dipende piu' dalla configurazione morta; lo status mostra le istanze lane reali di tutta la
+costellazione. Residuo aperto noto: le entry TS legacy (lancelot/herald/...) sono la stessa classe
+fossile ma la loro purga cambia la superficie status dell'intera flotta — decisione cross-lane,
+segnalata nel report utente, non territorio py-lane.
 
