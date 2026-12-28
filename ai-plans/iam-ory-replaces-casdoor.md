@@ -1787,3 +1787,41 @@ e' JSON dentro YAML dentro go-template — tre layer di quoting; ogni edit
 futuro deve validare la forma renderizzata staticamente prima del restart
 (esattamente la prova del 9 che ha poi chiuso la misura).
 
+
+## RESIDUO 1 CHIUSO — contratto di frontiera authored (2026-12-28)
+
+Artefatto: ai-plans/iam-edge-lancelot-contract.md — il contratto edge<->
+Lancelot completo, scritto interamente su fatti misurati:
+
+1. **claims esatti del frontier token** — tabella per-claim con ricevute:
+   iss/sub/aud/scp/exp/iat/nbf/jti sempre presenti; acr/amr condizionali
+   (presenti se e solo se l'autenticazione utente ha prodotto assurance),
+   iniettati da Lancelot al consent accept — l'unico punto di iniezione
+   della catena, occupato esattamente dall'orchestratore che conosce la
+   verita' dell'autenticazione. Pipe end-to-end misurata verde (EDGE PIPE).
+2. **tabella delle classi di traffico** — quattro classi con trattamento
+   edge esatto: browser-user (cookie -> introspection live R-IAM-10),
+   machine-bearer (JWT offline JWKS), api-key (passthrough anonimo by
+   design — validazione in-service via auth.apikey.byHash NATS, PG+redis,
+   mai Casdoor mai hydra — la domanda aperta del residuo risolta dal
+   censimento: kay dichiara auth:"api_key" sulla rotta webhook), public
+   (tabella esatta dal censimento).
+3. **tabella delle rotte pubbliche** — le 25 rotte esplicite auth:"public"
+   censite, con due correzioni oneste ledgered: check-email/check-username
+   NON pubbliche (rbacHandler USER_PROFILE_READ_ALL — il censimento
+   precedente era errato), webhook kay NON anonimi (classe api-key).
+   Le 44 rotte senza campo auth: NON pubbliche — autenticate, classe
+   browser/machine a seconda del chiamante.
+4. **decisione cookie-passthrough** — il confine di sicurezza e' R-IAM-1
+   (inerte a valle, ratificato); lo strip e' igiene deploy-time del
+   terminatore, prescritto come SHOULD con la deviazione di sonda ledgered
+   onestamente (oathkeeper non lo spoglia, nessun meccanismo nativo).
+5. **meta' a valle del contratto** — cosa Lancelot valida: solo
+   l'attestazione frontier, mai token utente; acr/amr letti dal token
+   senza introspection per operazioni step-up-sensitive.
+
+Zero punti aperti bloccanti. I tre residui dell'audit TIC sono tutti
+chiusi: il TIC del task 4 e' COMPLETO — la prossima mossa e' la richiesta
+formale di PROCEED all'utente per entrare in fase di esecuzione (TOC),
+che e' una decisione utente esplicita per la direttiva attiva.
+
