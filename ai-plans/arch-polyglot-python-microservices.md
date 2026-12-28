@@ -11291,3 +11291,28 @@ Verifiche residue per la chiusura (la validità python non è solo boot):
   warning sequence-revive "relation boilerplate.sequences does not exist" — lo schema di
   dominio del boilerplate non e' seedato nel db dev condiviso; il brick e' funzionale
   (health/pin/registry verdi). Da valutare in wave separata se seedare.
+
+## W-LANE.1 — CONSEGNATA IN DEVELOP (2026-12-28 notte) — chiusura
+
+Finish governati eseguiti: workspace repo (merge in develop, branch cancellato local+remote)
+e us-v3 (idem). Verifiche byte su origin/develop: dockerContainerExists presente in
+dev-stack.mjs, laneOnly in dev-stack-uat.mjs, lane-command.spec.mjs presente, spec mirror
+col cammino `lane boilerplate py` in us-v3. Scratch clones eliminati, ws-lane1 worktree
+rimosso, zero branch residui su entrambi gli origin. Copia lane workspace integrata con
+develop (lezione incidente W-CONV.2 applicata in chiusura, non dopo). Worktree us-v3
+riposizionato detached sulla nuova punta develop — correzione alla lezione ledgered prima:
+detached è la forma INHERENTE del worktree di lane (develop è occupato dal checkout
+macchina), la disciplina vera è MAI committare da detached — si brancha PRIMA.
+L'istanza boilerplate-py resta running come sviluppo attivo dell'utente.
+
+**Cosa la wave consegna a TUTTE le lane in develop** (il punto della domanda utente):
+1. `dev-stack lane <brick> <slug>` RAGGIUNGIBILE — era dead-on-arrival per tutti (fix
+   ordinamento intercept prima della validazione). Ora il comando documentato funziona.
+2. Dispatch per linguaggio in cmdLane — auto-rilevamento pyproject.toml. Le lane cs/rs
+   che vorranno entrare trovano il punto di estensione pronto (la loro forma la decidono
+   loro, per direttiva utente).
+3. logs/stop docker-aware per container fuori tabella — il rimedio insegnato funziona.
+4. lane-command.spec.mjs — la porta non torna mai più verde per caso: la spec esercita
+   il comando, non solo le forme.
+5. Tabella BRICKS con laneOnly: boilerplate python presente per lane, escluso da UAT
+   per costruzione.
