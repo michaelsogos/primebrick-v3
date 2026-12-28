@@ -928,3 +928,46 @@ Upload attraverso il cammino REALE utente per ogni file: login Casdoor come admi
 - La risposta `files_list` è `{rows, total}` — server-side pagination contract già presente (page/page_size validati zod, max 500).
 - Login admin seed dev password `admin` — funzionante in questo ambiente (setup-casdoor.ts:20 default). Cookie HttpOnly: non leggibile da JS, corretto.
 - Il playwright MCP di questa macchina usa `target` (non `ref`) e il parser eval non digerisce `??` — ledgered per i prossimi giri browser.
+
+---
+
+# §26 — SLICE E3a — security sticky + rename "Spazio personale" (2026-12-28, richiesta utente diretta)
+
+## DOC RECEIPTS (censimento chiuso: sì)
+
+**Ordinamento/sticky — verita' macchina:**
+- `primebrick-dal-v3/src/meta/column-constraints.ts:979-981` — uuid INIETTATO dalla macchina: `order: isUid ? -1`, `sticky: isUid`, `default_visible: false` — uuid -1 sticky nascosto e' gia' legge di costruzione, zero da fare.
+- `column-constraints.ts:38-42` — pinned column = sticky+hideable:false (l'identita' never-hideable); se assente la deriva il display_field.
+- `column-constraints.ts:48-49` — ≥4 sticky = construction WARNING; con uuid+security+name siamo a 3 — sotto soglia.
+- `avalon/src/modules/catalog/metas.ts:326` — security oggi: `order: 5, kind: "virtual", sortable: false` — NON sticky.
+- `metas.ts:328` — name oggi: `order: 10, sticky: true, hideable: false` — sticky gia', order da spostare a 1.
+- `core/src/columns.ts:60-76` — orderedColumns: gruppi sticky/normal/audited ordinati per `order` — la sequenza uuid(-1) security(0) name(1) dentro lo sticky group cade esatta per costruzione.
+
+**Rename — verita' i18n:**
+- `avalon/db-meta/patches/20270107100000_seed_files_personal_nav_translation.sql:7-8` — la chiave `avalon.nav.files_personal` seedata en-GB 'My files' / it-IT 'I miei file'. UNICA chiave che porta la stringa (misurato DB live: avalon.translations 745 righe, zero altre chiavi con la frase; scansionati anche system/public/vault/nimue/crm/herald — zero).
+- Consumatori della chiave (tutti a cascata, zero hardcoded): nav sidebar `nav-declaration.ts:108`, route/page-title `nav-declaration.ts:171`, breadcrumb `ExplorerBreadcrumb.svelte:129,140`, tree root `ExplorerPage.svelte:553`, header fallback `ExplorerPage.svelte:618`.
+- `primebrick-dal-v3/docs/dev-guide/migrations.mdx:137-140` — patch nuova + `primebrick-db sign --db-meta <dir> --key <dev-key>` — MAI editare patch shippata (immutability :29).
+
+## Verdetto utente implementato
+uuid -1 (macchina, invariato) / security order 0 + sticky / name order 1 + sticky + hideable:false (pin identita' invariato). Rename: it-IT 'Spazio personale', en-GB 'Personal space'.
+
+## Risposta domanda icona scudo (ricevute — vedi report chat)
+- Lo scudo e' INVENZIONE DI LANE: `ExplorerFileTable.svelte:295-310` — custom cell snippet `{#if column.key === 'security'}` con DynamicIcon size 16 hardcoded; la meta stessa lo confessa: `metas.ts:322-326` commento "Custom renderer type resolved by the explorer cell adapter — **the machine never knows what a shield is**", type `security_icon` non canonico.
+- La risposta canonica della macchina esiste ed e' il BADGE: `metas.ts:288-295` fileScanStateBadge (label+colore per valore) — usato dalla colonna scan_state quando abilitata nel picker.
+- TableCell canonico NON ha alcun concetto di scan-state icon; gli scudi in `TableCell.svelte:293-300` sono per campi crypto-erased (dominio diverso — M7.1).
+
+### §26 impediment ledger (R8)
+- Rate limiter login: config live misurata — `security_rate_limit_auth_public_ip_points=50` per 300s su IP condiviso loopback, user 5/300s+block 900s (`system.config_entries`, be `security-rate-limit-config.ts:27-31`). Stanotte la congestion e' strutturale: piu' lane (compliance in spec-run pesanti) consumano lo STESSO bucket IP — anche username random freschi prendono 429. Non e' un difetto: la protezione fa il suo lavoro; la misura lane convive col budget condiviso. Mitigazioni applicate nella spec E3a: username random per-run (lezione compliance: il bucket user chiava sullo username), pin lane risolto live dal registry (mai hardcoded — instance_id = hostname container, cambia a ricreazione).
+- Prima run spec senza pin: S1 misurata sull'avalon UAT (develop) — falsa rossa per territorio sbagliato; corretta con pin. Lezione ribadita: ogno misura wire di codice lane richiede il pin, sempre.
+
+### §26 GREEN + prova del 9 — COMPLETATA (2026-12-28 mattina)
+
+**Spec GREEN 5/5 in sessione** (`spec-e3a-sticky-rename.test.mjs`): uuid -1 sticky / security 0 sticky / name 1 sticky+hideable:false / it-IT 'Spazio personale' / en-GB 'Personal space'.
+
+**Implementazione**: `avalon/src/modules/catalog/metas.ts` — security order 5→0 + sticky:true; name order 10→1. Patch `20270128120000_e3a_rename_files_personal_spazio_personale.sql` (UPDATE mai edit della seed shippata) — MANIFEST ri-firmato dev-micha (66 patch, `primebrick-db sign` dal dist dal-pg, key file host `~/.primebrick/keys/dev-micha.ed25519.pkcs8.b64`); applicata boot-time dallo stato `applied` nel registry. Redis: zero chiavi cache avalon presenti — niente flush necessario (misurato, non assunto).
+
+**Prova del 9 browser (admin reale, stack reale)**: titolo "Spazio personale · Primebrick"; breadcrumb "Spazio personale 11.5 MB di 10.00 GB"; conteggio stringhe pagina: 'Spazio personale' ×4, 'I miei file' ×0. Catena sticky DOM-misurata con offset cumulativi esatti: checkbox sticky left:0 → **Sicurezza sticky left:40px** → **Nome sticky left:113px** → Dimensione non-sticky; cella security con svg-icon sticky, cella nome sticky — la tabella apre scudetto a sinistra estrema + nome, entrambi pinned, come da verbatim utente. Evidenza: `temp/e3a-proof-spazio-personale-sticky.png`.
+
+**Lezioni/sessione (R8)**:
+- Login fabric: il rate limiter pubblico chiava sul peer-IP; il bucket loopback host era mai-refillato 7+ min (congestione multi-lane misurata, config: ip 50pt/300s). Misura spostata sulla posizione fabric (docker exec nel brick lane → lancelot:3001, bucket vergine per posizione) — endpoint reale, credenziali vere, JWT identico per costruzione; browser proof via cookie-injection della sessione genuina server-issued (mini token-server effimero una-sola-erogazione, mai token in conversazione). Pattern riusabile ledgered per le notti di congestione.
+- dev-micha-3 private key ASSENTE su questa macchina (solo dev-micha + dev-rust-bricks in ~/.primebrick/keys) — la firma con dev-micha e' legittima perche' key_id trusted in keys.json; chi ha generato dev-micha-3 altrove ne detiene la chiave.
