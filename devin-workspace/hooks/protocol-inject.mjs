@@ -161,6 +161,30 @@ function escalationsBlock() {
   }
 }
 
+// SURFACE ALERTS (W-ALARM.3, user-ratified 2026-12-28: "quanta visibilita'
+// entrambi") — the conformance-drift alarm state is injected EVERY session
+// of EVERY lane: when a contract surface evolves in fabric-spec and awaits
+// cross-language alignment, no lane can miss it — "non ce lo si deve
+// perdere" is the verbatim requirement this block implements. Reads the
+// machine-maintained registry; silent degradation if absent.
+function surfaceAlertsBlock() {
+  try {
+    const root = fwd(process.env.DEVIN_PROJECT_DIR ?? "D:/git/primebrick");
+    const p = join(root, "primebrick-v3-fabric-spec", "registry", "surface-alerts.json");
+    const data = JSON.parse(readFileSync(p, "utf8"));
+    const open = (data.alerts ?? []).filter((a) => a.status === "awaiting-alignment");
+    if (open.length === 0) return "";
+    const list = open
+      .map((a) => `- ${a.surface} — awaiting-alignment dal ${a.first_detected_at}${(a.cases_added ?? []).length ? `, ${a.cases_added.length} casi canonici nuovi` : ""}`)
+      .join("\n");
+    return `\n\n⚠️ ALLARMI SUPERFICI CONTRATTUALI — ${open.length} superficie/i evolute in fabric-spec attendono allineamento cross-linguaggio (py/cs/rs).
+La release chain TypeScript e' MORTA finche' restano aperti (override solo umano, ledgered). La presa in carico e' orchestrata dall'utente — se la tua lane e' ingaggiata, i casi canonici mancanti sono nel registry fabric-spec:
+${list}`;
+  } catch {
+    return "";
+  }
+}
+
 // HOOK INTEGRITY (C-stratum, 2026-12-24) — git-as-truth: the enforcement
 // files are versioned in the workspace repo; drift in the hooks subtree is
 // surfaced every turn until committed or reverted. Silent tampering dies of
@@ -203,6 +227,6 @@ if (name !== "UserPromptSubmit" && name !== "PostCompaction") process.exit(0);
 
 const suffix = name === "PostCompaction" ? "\n[re-iniettato dopo compaction — la memoria decade, il protocollo no]" : "";
 process.stdout.write(JSON.stringify({
-  hookSpecificOutput: { hookEventName: name, additionalContext: PROTOCOLLO + decisionsBlock() + selfRulesBlock() + hotPlansBlock() + escalationsBlock() + (await integrityBlock()) + suffix },
+  hookSpecificOutput: { hookEventName: name, additionalContext: PROTOCOLLO + decisionsBlock() + selfRulesBlock() + hotPlansBlock() + surfaceAlertsBlock() + escalationsBlock() + (await integrityBlock()) + suffix },
 }));
 process.exit(0);
