@@ -2391,6 +2391,54 @@ disegnano su questa superficie reale, va letta prima del design.
   questione di ordinamento da riaffrontare al momento del flip (dipende
   da se l'utente usa il dev interattivamente — da chiedere allora, non ora).
 
+### E2.1 IMPLEMENTATION RECEIPTS + anomalia issuer (2026-12-29, wrapper step 3 gate)
+
+**Fonti implementazione lette questo turno (ricevute):**
+- login-chain.spec.mjs:60-330 — coreografia misurata completa: cookie jar
+  server-side, rawFetch redirect:manual, kratosPasswordLogin (POST
+  /self-service/login/api poi ?flow= con method/identifier/password),
+  inspectFactors (admin API, totp-key discriminator), 7 leg con reject a
+  ogni abort, consent accept con grant_scope openid+offline_access.
+- seed-product-clients.mjs:9-56 — segreti client generati UNA volta in
+  .ory-dev-secrets.json gitignored, stabili tra rerun. primebrick-login:
+  authorization_code, client_secret_post.
+- auth.middleware.ts:100-112 — il middleware inietta il cookie come Bearer
+  per l'SDK: oggi solo req.cookies.access_token. Punto esatto del rename.
+- sdk/auth/verify-http.ts:22 — SESSION_COOKIE="access_token" hardcoded in
+  SDK. Perimetro: serve browser-originated edge requests. In lancelot il
+  middleware copre tutte le route — il rename SDK-level e' territorio E3
+  (ledgered boundary, non bloccante: /auth/me passa dal middleware).
+- sdk/auth/oidc-verifier.ts:43-48 — validazione via discovery at-issuer:
+  {issuer}/.well-known/openid-configuration. Nessun override jwks —
+  l'issuer DEVE essere network-coerente per il validatore.
+- sdk-auth-ports.ts:46-76 — DomainAuthConfigPort mappa rows DB → AuthConfig:
+  oidc.issuer_url/client_id/audience da system.config_entries, vault-first
+  con db-fallback per i segreti legacy. DESIGN: engine=ory ⇒ la stessa
+  mappa alimenta oidc.* dalla famiglia auth.ory_* — verifyAuth IGNARO.
+- cookie-serialize.ts:60-83 — authCookies() scrive i TRE header con nomi
+  hardcoded; i nomi diventano parametro (trasporto puro, engine risolto
+  dal chiamante).
+- hydra.yml:17-18 — ANOMALIA: issuer https://localhost:4444/ — falso in
+  scheme (TLS assente per costruzione, commento del file stesso) e in
+  host (localhost irrisolvibile dalla rete interna). Innoxia per sonde
+  host-side grazie a probeFix, BLOCCANTE per la validazione in-network.
+
+**RISOLUZIONE ANOMALIA (R9 — meccanicamente forzata, zero dimensioni di
+preferenza):** issuer dev = http://hydra:4444/ — la verita' di rete. La
+danza server-side e' interamente interna per costruzione (il browser non
+tocca MAI hydra nell'architettura target — contract ratificato); le sonde
+host-side riscrivono hydra→localhost nel probeFix condiviso (una funzione,
+stessa classe di rewriting che gia' esiste). Produzione: issuer = URL
+pubblico edge, territorio installer (fuori scope). Alternativa scartata:
+override jwks in SDK — piu' superficie, zero beneficio in dev.
+
+**Segreti dev:** config rows in system.config_entries valutate da script
+environment-setup della lane che legge .ory-dev-secrets.json (dev-class,
+DB dev usa-e-getta — stessa classe dei segreti casdoor dev committati nei
+seed). Custodia vault produzione: territorio installer/E6 — ledgered.
+
+CENSIMENTO IMPLEMENTAZIONE COMPLETO: si.
+
 ### E2.1 LEDGER — spec RED scritta e verificata (2026-12-29, turno wrapper step 2)
 
 **Design di fetta chiuso in questo turno (ricevute inline):**
