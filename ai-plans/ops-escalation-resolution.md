@@ -173,3 +173,65 @@ push/commit delle altre richiedono forensics per-sessione.
 3. Drift preesistente misurato durante la wave: hooks-userlevel/ risorto su
    develop (merge propagation da drivex-lane, un file) — B6 audit FAIL;
    checkout macchina su feature/s9-waker-publish (A6 FAIL, residuo noto).
+
+## Parte B-bis — classificatore spec: file test_*.py in src/ sono produzione (ratifica utente 2026-12-28, opzione B)
+
+### census-closure
+
+Fonti lette integralmente prima del design:
+- `devin-workspace/hooks/session-ledger.mjs:40-52` — classifyPath: linea 47 classifica
+  spec QUALUNQUE file test_*.py / *_test.py ovunque nel filesystem, prima del check impl
+  (linea 50) che non può mai vincere su quei nomi dentro src/
+- perimetro completo `find /d/git/primebrick -name "test_*.py" -not -path "*/tests/*"`
+  (maxdepth 6, esclusi node_modules/__pycache__/.git): gli UNICI file sono i 5 moduli
+  di produzione del boilerplate (test_item_meta, test_customer_meta, test_actions,
+  services/test_items, services/test_customers) — presenti in entrambi i checkout
+  (lane py + checkout macchina us-v3)
+- `src/boilerplate/test_actions.py:1-9` — docstring: superficie RPC demo del boilerplate,
+  produzione servita a runtime
+- `src/boilerplate/service_routes.py:31-32` — importa TEST_ITEM_META/TEST_CUSTOMER_META
+  per servirli: i meta sono wiring di produzione
+- `tests/` py-boilerplate: 25+ file spec reali, TUTTI già dentro tests/ — zero file
+  da spostare fisicamente, la disciplina-cartella è già la realtà misurata
+censimento completo: sì
+
+### design (ratifica opzione B)
+
+La regex python `test_*.py` / `*_test.py` resta per i file FUORI da src/ (script,
+harness), ma dentro `/src/` i nomi test_* sono entità di dominio nel nostro mondo
+(l'entità demo si chiama test_item — il modulo riflette l'entità, non la test-ness).
+Fix: i pattern-python-nome non si applicano a percorsi sotto `/src/`; la regola
+directory `/tests?/` (già prima alternativa, invariata) copre tutti i test reali.
+Conseguenza corretta: i 5 moduli diventano classificazione impl — gli edit su di essi
+cadono sotto spec-first come ogni produzione, e spec-run misura le spec vere in tests/.
+
+### Spec RED (estende enforcement-hardening.spec.mjs)
+- B4.1 edit di `py-boilerplate/src/boilerplate/test_item_meta.py` → classificato impl, NON spec
+- B4.2 edit di `py-boilerplate/tests/test_entities_authoring.py` → classificato spec (regressione: la regola directory regge)
+- B4.3 edit di `scripts/test_probe.py` fuori src e fuori tests → spec (la forma-nome python sopravvive fuori src)
+- B4.4 edit src .ts ordinario → impl (controllo negativo invariato)
+
+### Ledger esecuzione B-bis (2026-12-28, sessione regular-hammer) — CHIUSA
+
+- RED genuino: 21 test, solo B1.4 rosso — le guardie B1.5/B1.6 verdi, zero
+  regressioni sulle famiglie esistenti (incluso il blocco unittest B2.4-2.7).
+- INCIDENTE di wave ledgered (R8): la prima stesura dei test e' avvenuta su
+  copia STANTIA del file spec nel worktree — la lane ops non aveva integrato
+  develop e i byte unittest-wave erano solo nel clone di servizio. Conteggio
+  test anomalo (17 vs 21 attesi) ha rivelato la deriva prima del deploy —
+  zero danno, recovery via INTEGRATE DEVELOP dottrinale. Lezione: il conteggio
+  test e' un segnale di drift, mai arrotondarlo narrativamente.
+- Scoperta strutturale: il classificatore esiste in TRE copie deliberate e
+  documentate (session-ledger, doc-first-gate, stop-gate — "self-contained,
+  shared imports would rot them apart"). Il primo GREEN mancato (B1.4 rosso
+  dopo la copia) ha rivelato che la spec misura il GATE, non il ledger —
+  emendamento applicato byte-aligned alle tre copie.
+- GREEN 21/21 attraverso la junction. Prova del 9 live: eventi edit realistici
+  attraverso l'hook vero — test_item_meta.py → impl, test_items.py → impl,
+  tests/test_entities_authoring.py → spec.
+- Merge develop 5f2c00f (branch feature/enf-testname-classification, --no-ff,
+  push, cleanup). Regression audit consolidation invariata: 11/13 con i soli
+  fallimenti preesistenti noti (B6 hooks-userlevel risorta, B8c cascata A6).
+- Conseguenza operativa per le lane py: edit dei moduli entita test_item/
+  test_customer ora contano come implementazione — spec-first e spec-run si
+  applicano correttamente alla produzione, le spec vere stanno in tests/.
