@@ -353,16 +353,38 @@ export async function mintEphemeralUserActor(actorName, opts = {}) {
  * suitable for `Authorization: Bearer`.
  */
 export async function loginActor({ username, password }) {
-  const res = await fetch(`${BE_BASE}/api/v1/auth/login`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ username, password }),
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!res.ok) {
-    const body = await res.text().catch(() => '');
-    throw new Error(`[test-auth] login failed with ${res.status}: ${body.slice(0, 300)}`);
+  // Rate-limit calibration (direttiva utente 2026-12-28): the auth-public budget
+  // is dual-bucket — per-user AND per-IP (system.config_entries measured:
+  // ip 50pts/300s, user 5pts/300s, escalation block up to 42min) — and the IP
+  // is the machine-shared NAT identity 172.19.0.1, so EVERY lane's logins draw
+  // from one budget. A 429 is therefore fabric contention, never a product
+  // verdict: the calibrated harness answers with patience, not a crashed run.
+  // Retry budget is deliberately small — a spec that cannot log in after a
+  // full sliding window is measuring a hot machine and should fail honestly.
+  const MAX_ATTEMPTS = 4;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    const res = await fetch(`${BE_BASE}/api/v1/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      if (res.status === 429 && attempt < MAX_ATTEMPTS) {
+        // 70s step: longer than the refill cadence, short of the 300s window;
+        // the escalation penalty makes hammering suicidal, patience is the fix.
+        console.warn(`[test-auth] login 429 (attempt ${attempt}/${MAX_ATTEMPTS}) — fabric budget contention, waiting 70s before retry`);
+        await new Promise((r) => setTimeout(r, 70_000));
+        continue;
+      }
+      throw new Error(`[test-auth] login failed with ${res.status}: ${body.slice(0, 300)}`);
+    }
+    return extractAccessToken(res);
   }
+  throw new Error('[test-auth] login still 429 after calibrated retries — the machine IP budget is hot, rerun later');
+}
+function extractAccessToken(res) {
   const cookies = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [];
   // The login response emits TWO access_token cookies: first a clearing one
   // (empty value, Expires 1970) then the real JWT — later wins. Take the last
