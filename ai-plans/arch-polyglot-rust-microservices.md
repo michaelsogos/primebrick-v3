@@ -3765,3 +3765,57 @@ verbatim (la sanazione spetta alla lane proprietaria).
 
 Celle rs bianche rimaste nel compliance matrix: fle-query-plane (24 casi),
 fle-erasure (9 casi), http-crud (speciale — nessun golden dir esiste).
+
+## RS-W53 — TIC census-closure: FLE erasure circle rs port (2026-12-28 sera, "prosegui con le prossime fasi")
+
+### RETTIFICA ONESTA DEL FRAMING (R8/R9 — il frame muore, il fatto resta)
+
+Nel report menu ho detto "fle-erasure piccola, chiudibile in una wave" —
+MISURATO FALSO al censimento: la superficie esige il cerchio FLE completo
+(field-level encryption mesh) e nel rust NON ESISTE NIENTE di quel machinery
+(zero occorrenze obliviate/mesh/dek in core-rs e dal-rs — censimento grep
+integrale dei crate). Il lavoro vero è il port del fondamento crypto-erasure
+a tre layer; la cella di matrice è la verifica finale, non il lavoro.
+La direzione resta corretta (è il prossimo gap di matrice), il sizing no:
+wave grande, strutturata a layer con oracolo per layer.
+
+### census-closure — fonti lette con ricevute file:linea, censimento completo: sì
+
+| fonte | ricevuta | cosa porta |
+| --- | --- | --- |
+| golden erasure | golden/fle-erasure/vectors.json — 9 casi scenario, generated_by extract-fle-erasure.ts: "REAL write path over TRUE MeshDekCustody (in-memory mesh double) → REAL obliviateRows on live PG → REAL read/write post-oblio" | contratto: steps add/delete/get/inspect/obliviate/update; outcomes positional-masked (uuid/ts), ciphertext positional-masked — la crypto non è mai la superficie ma il machinery sì |
+| runner driver | harness/run.ts:1027-1090 driveScenarioSurface + :1103 dispatch "fle-erasure-run"/"fle-erasure-outcome" + :1062 maskEraVolatile | protocollo testee: una op per caso, input=case.input, output tagged {k:"fle-erasure-outcome"} RAW (mai mascherato — il runner maschera posizionalmente) |
+| oracoli layer | harness/run.ts:512-518 driver fle-crypto; :609-614 driver fle-mesh-crypto | le superfici fondamento SONO eseguibili nel harness anche se non righe di matrice — verifica piecewise onesta per layer |
+| golden fle-crypto | golden/fle-crypto/vectors.json — shape {open_frozen:6, seal_interop:6, neg:9}, generated_by extract-fle-crypto.ts "REAL TS sealFieldValue outputs frozen" | oracolo L1: 21 vettori byte-exact sul seal/open puro |
+| testee python | harness/testees/py/fle-erasure-testee.py:1-60 — consume executor+entity_service+meta_merge+entity dal-py e MeshDekCustody/MeshRootStore da sdk-py kms_mesh | la composizione della fixture e il pubblico seam della custody (adopt_root + mark_anchor_sealed) |
+| riferimento core | primebrick-v3-core-py/src/primebrick_core/field_crypto.py (132 righe) :40-132 — seal_field_value/open_field_value, is/parse/build_field_ciphertext, errori formato/integrità | port L1: AES-GCM per-dek, envelope testuale, integrity |
+| riferimento mesh | primebrick-v3-sdk-py/src/primebrick_sdk/kms_mesh.py (467 righe) :53-236 — WrappedBlob, MeshRootStore, InternalKmsProvider, window generations | port L2: custody mesh con anchor-seal e rotating windows |
+| riferimento dal | primebrick-v3-dal-py field_write_path.py (223) + field_read_path.py (100); obliviate_rows in entity_service.py:1488 + executor.py:2233 | port L3: integrazione write/read path + primitiva erasure |
+| stato rust | dal-rs meta.rs:51-53 — field_secured/secured_hot GIÀ nel modello colonne; executor.rs 2035 righe con write path verde; query_plane.rs 383 | la spina meta c'è già; manca tutta la carne crypto + integrazione |
+| infrastruttura testee rs | harness/testees/rs/write-path.rs, read-path.rs, sequence.rs — live-PG testee rs già verdi | il modello infrastrutturale del testee scenario esiste, si specchia |
+
+### Design RS-W53 (TIC) — wave a layer, oracolo per layer
+
+1. **L1 core-rs field_crypto.rs**: specchio di field_crypto.py — seal/open
+   AES-GCM con dek 32-byte, envelope testuale versionato, detection/parse,
+   errori formato+integrità distinti. Oracolo: golden/fle-crypto 21 vettori
+   (open_frozen byte-exact = decryption di output TS congelati — la prova
+   di interop più forte possibile). Dipendenze crypto: verificare cosa
+   fabric-crypto già ammette in core-rs prima di nuove admission.
+2. **L2 sdk-rs kms_mesh.rs**: MeshRootStore (in-memory root custody,
+   adopt_root/mark_anchor_sealed seam pubblico documentato), window
+   generations encode/decode, InternalKmsProvider wrap/unwrap,
+   MeshDekCustody (dek lifecycle: provision/rotate/destroy — il destroy
+   è il cuore crypto-erasure). Oracolo: golden/fle-mesh-crypto.
+3. **L3 dal-rs**: field_write_path/field_read_path (integrazione colonne
+   secured hot+cold nei path insert/update/select) + obliviate_rows in
+   executor + entity_service. Oracolo: i 9 scenari su PG vivo.
+4. **L4 testee rs fle-erasure.rs**: specchio del driver python (fixture
+   entity hot+cold secured, custody vera provisioned sul double in-memory
+   documentato, esecuzione steps in ordine, outcome raw). Registrazione
+   after-measurement, matrice chirurgica, finish gitflow.
+
+**Boundary onesto**: fle-query-plane (24 casi) è la wave SUCCESSIVA (W54) —
+condivide il fondamento L1/L2 ma aggiunge la query encryption (blind-index
+nel query_plane.rs esistente). Non in questa wave: la dottrina una-superficie-
+alla-volta e la verifica piecewise impongono il confine.
