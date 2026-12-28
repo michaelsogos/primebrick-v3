@@ -1822,3 +1822,21 @@ Perimetro: catena pin end-to-end HTTP+NATS, macchinario propagazione uscente esi
 3. sdk: pin-context.ts (ALS dedicato) + cattura rpc-router + cattura processCore + affinity helper + shadow widening + publish rewriting + resolver cache
 4. typecheck + ricreazione lane containers + spec GREEN
 5. prova del 9: export pinned dal browser/test con header — generation log mostra lane instance, mail arriva via herald condiviso
+
+### S7 execution log (2026-12-28, lane compliance)
+
+- spec RED scritta e committata PRIMA dell'implementazione (`scripts/pin-chain-propagation.test.mjs` + probe us-v3 `blaise/scripts/fabric-pin-probe.mjs`). Misura RED onesta: pre-implementazione la grammatica affinity non esisteva — nessun publisher poteva emettere `pin.af.*` — M1 impossibile per costruzione; il primo run e' fallito 0/7 incluse magagne harness (colonna sender_log, timeout cleanup) corrette dopo.
+- implementazione sdk committata lane: instance-identity (getInstanceAffinity LAST-dash, pin.af grammar, AFFINITY_PIN_HEADER), pin-context ALS, mesh-census (heartbeat-fed, TTL 75s, zero DB), pin-chain resolver centrale, publish rewriting (durable→core degradazione cosciente, seq 0n), cattura rpc-router + processCore + durable handler, affinity shadows con queue group, census wiring in createMicroservice. typecheck pulito nei file toccati (4 errori pre-esistenti lane su core stantio, area entity-custom-actions altrui — noise non mio).
+- lancelot forwarding pubblicato in develop reale: merge 592e9de su origin (cherry-pick pulito, --no-ff, worktree temp rimosso).
+- live proof intermedia MISURATA: probe su pin.af.compliance.blaise.generate.document consumata dallo shadow in 50ms (`payload rejected` nei log — la validation error e' la firma del consumo governato).
+- deployment: crm-compliance ricreato con identita' parlante (`crm-compliance` nel registry), entrambi i brick lane riavviati col nuovo sdk. Shared lancelot: immagine UAT baked — rebuild pipeline `dev-stack start lancelot --uat` in corso.
+- residuo onesto noto: il primo run RED ha anche mostrato beforeAll lento (probe boot + login pacing) — timeout allineati.
+
+### S7 — GREEN parziale misurato 4/6 (run pinchain-green2, 2026-12-28 ~11:44 UTC)
+
+- **M1 VERDE — la propagazione funziona sul vivo**: il subject `pin.af.compliance.blaise.generate.document` ha portato il kick della generazione pinned, osservato dalla sonda indipendente. La catena misurata end-to-end: header inoltrato dal lancelot ricostruito → cattura rpc-router → contesto pin-chain attivo → publish riscritto affinity → consumo shadow lane.
+- M2 VERDE (completion intatta), M3 VERDE (attribuzione lane nei log blaise-compliance).
+- M4 fail per harness, non feature: la mail ERA partita (sender_log recipients {"to":["about@primebrick.dev"]} sent) ma la baseline-delta era catturata dentro M4, DOPO l'invio — corsa baseline-delta classica. Fix: baseline catturata al submit.
+- M5 fail per harness, non feature: il submit unpinned round-robin finisce sulla UAT crm pre-P8 (405). Fix: retry onesto mesh mista + misura solo zero-affinity (completion unpinned nondeterministica nella mesh mista per costruzione, D7.8).
+- deployment chiuso: lancelot UAT ricostruito (immagine uat-c5f983046ea8) e ricreato dalla pipeline governata — il gateway condiviso inoltra il pin.
+- evento infrastrutturale ~11:49 UTC: l'utente sta rimodellando l'infra verso prime-infra compose — postgres rinominato `postgres` (alias legacy primebrick-postgres-18 preservato sulla rete, mattoni riconnettono), spec adattata. Lavoro in corso dell'utente sotto i piedi — coordinamento a run finita.

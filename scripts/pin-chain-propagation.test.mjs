@@ -39,7 +39,7 @@ process.env.VAULT_PROBE_CONTAINER ??= 'blaise-compliance';
 process.env.VAULT_PROBE_WORKDIR ??= '/mnt/host/d/git/primebrick/_lanes/compliance/primebrick-us-v3/blaise';
 
 const GW = process.env.BE_BASE_URL ?? 'http://127.0.0.1:3001';
-const PG_CONTAINER = process.env.PG_CONTAINER ?? 'primebrick-postgres-18';
+const PG_CONTAINER = process.env.PG_CONTAINER ?? 'postgres';
 const PG_USER = process.env.PG_USER ?? 'primebrick';
 const PROBE_CONTAINER = process.env.PIN_PROBE_CONTAINER ?? 'blaise-compliance';
 const PROBE_SCRIPT = '/mnt/host/d/git/primebrick/_lanes/compliance/primebrick-us-v3/blaise/scripts/fabric-pin-probe.mjs';
