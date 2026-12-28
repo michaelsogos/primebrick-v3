@@ -1990,3 +1990,12 @@ Fonti lette con ricevute (file:linea):
 - PUBBLICATO: us-v3 develop `aba4e12` (merge --no-ff, typecheck pulito sui byte), workspace develop `8ca89a4` (chirurgico: solo hunk probe devstack — iam v1.5 piu' avanti della lane — + spec + ledger superset stretto).
 - Deployment verifica: immagine primebrick-waker:dev rebuildata, container ricreato via compose iam infra — la flotta corre gia' la cura.
 - Scoperta processo: workspace repo ha hook gitflow — commit diretti su develop bloccati, serve feature branch + merge (ws-share-wt e' il worktree develop condiviso).
+
+### S9 chiusura — escalation RBAC (2026-12-28 sera tardi)
+
+- green4: M1 verde 4a volta consecutiva. M2: scan chain clean ancora, ticket 403 IDENTICO anche con la tripletta esatta P8 (customer.export+customer.read.all+avalon.download) — la composizione permessi non c'entra.
+- Confronto decisivo: P8 M4 scarica come attore ADMIN (administrators role, wildcard access.avalon.*) — mai come attore FLE-granted. Il path FLE-grant → avalon.download non e' MAI stato provato verde da nessuna spec.
+- Evidenza strutturale: due namespace permessi coesistono oggi — administrators porta `access.avalon.*` (asse access.*, access.ts in costruzione) mentre la rotta dichiara `avalon.download` plain. Il piano identita'/accessi e' in reshape ATTIVO iam (merge ory/family in develop oggi) — la degradazione espansione FLE e' un fenomeno di quel cantiere, non della cura waker.
+- Classe concorrenza documentata: e2e_fle_granter e' singleton condiviso cross-spec — revokeFieldsecurityGrants in teardown di 5+ spec rende run concorrenti intrinsecamente razzianti (green4 contamina da p8-m34 parallelo — misura conservativa).
+- CERTIFICATO E PUBBLICATO (scope cura): wake contract verde deterministico 4x, scan chain end-to-end clean ripetuta (oggetti caricati ad avscan dormiente raggiungono scan_state clean senza intervento umano — il gate fail-closed si apre al piano storage, il SCAN_GATE_DENIED originale e' curato). Il ticket assert resta in spec come misura onesta — passera' quando il piano identita' converge.
+- ESCALATION per chi lavora il piano identita': verificare espansione FLE-grant per permessi avalon.* — row e2e_fle_granter presente in role_mappings ma il 403 persiste per attori sintetici; utenti reali con administrators role non impattati (namespace diverso, wildcard).
