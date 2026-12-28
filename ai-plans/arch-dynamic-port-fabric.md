@@ -1928,3 +1928,23 @@ Evidenze di cura gia' misurate in isolamento (development-condition, decisive):
 - P8 regression con avscan riparato: M1,M2,M3+M4,M6 verdi — M6 in 1.35s dopo la cura baseline-race (la pipeline herald sana spedisce in ~2s).
 - M5/M7 flake preesistenti documentati: M5 403 grant-propagation (idem ieri, passa a rilancio — causalmente impossibile dal pin-chain che agisce dopo RBAC), M7 lane-acceptance su mesh mista UAT+lane (deposito custody distribuito tra bedivere UAT e lane come gruppo condiviso). NESSUNA delle due e' regressione S8: le cure non toccano RBAC ne' custody.
 - INCIDENTE collaterale trovato e riparato: avscan era uscito per idle-timeout by-design (waker pattern) ma il waker non l'aveva riavviato + il suo stream era stato corrotto dal reshape — scan_state pending bloccava i download (fail-closed gate). Riavviato manualmente: backlog drenato, verdicts clean. QUESTO PUNTO MERITA ATTENZIONE: il waker e' la sede della convergenza avscan — perche' non l'ha riavviato? Escalation aperta.
+
+### S8 — CHIUSURA SLICE (2026-12-28 sera) — certificazioni finali
+
+VERDICT COMPLETO — tutte le spec verdi:
+- fabric-boot-convergence 5/5 (M1 mail end-user, M2 convergenza corsa, M3 disciplina rumore, M4 regressione stream, M5 boot herald senza WEBHOOK)
+- pin-chain-propagation 6/6 regression — nessuna rottura affinity
+- p8-export-document-channel 7/7 a misure: M1,M2,M3+M4,M6 nel run pieno + M5,M7 in rerun mirati dopo le cure harness
+
+CURE HARNESS scoperte in questa sessione (rename reshape prime-infra, seconda ondata):
+1. redis rename: `docker exec primebrick-redis` in test-auth-actor — cache flush role_mappings no-op silenzioso — M5 403 strutturale. Curato (2 occorrenze). INVENTARIO DEBITO per il reshape owner: primebrick-redis/nats/casdoor/vault restano in boilerplate-realignment-proof, chancellor-docker-dev, fle-m2/m3/m4-live, vault-custody-read (quest'ultimo solo il default container, l'alias di rete redis risolve ancora — misurato).
+2. P8 M6 baseline-race: pipeline herald sana spedisce in ~2s, baseline post-submit gia' avvelenata — stessa medicina pin-chain (pre-submit).
+3. P8 M7 pin errato: crm-pin su ingresso bedivere — lotteria pull. Cura: pin bedivere-compliance deterministico — PROVA ESTESA pin-chain sulla seconda catena bedivere→blaise (21s verde, primo tentativo).
+4. victim sweep cross-spec: contaminazione operator inbox — sweep uniformato e2e-%.
+
+INFRA scoperte operative:
+- bedivere-compliance ricreato con identita' parlante (era hex pre-fix devstack) — ora TUTTI e 4 i brick lane parlanti: crm/blaise/bedivere/herald.
+- avscan idle-shutdown by design + waker che cerca `primebrick-avscan` (rename debt PRODOTTO in waker/src/index.ts:30) — waker restart fallisce sempre. ESCALATION APERTA per il reshape owner: la catena devstack+waker+provision-avscan porta il vecchio schema di naming. Riavvio manuale fatto; scan pipeline verde (verdicts clean misurati).
+- vault custody probe: 63s misurati a freddo (virtiofs) — beforeAll hook budget 120s tirato. Harness debt: serve strategia warming/caching — non curato in questa slice.
+
+PUBBLICATO IN DEVELOP: sdk e45e65e + us-v3 bc29c1a — il prossimo restart macchine eredita le tre cure.
