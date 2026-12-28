@@ -8409,6 +8409,120 @@ vocabolario oggi si amministra solo via SQL); anti-orphan ERR14 (blocco
 cancellazione righe vocabolario che svuoterebbero un path attivo del grafo);
 FE dialog/meta facets (fuori lane); golden tribunal extraction dell'engine.
 
+## W-ALARM.1 — fase 3 esplorazione: allarme superfici + il giro release mancante (2026-12-28, censimento chiuso — design proposto)
+
+### census-closure — fonti lette con ricevute
+
+Verità misurate in sessione (prova del 9 produzione, 2026-12-28 pomeriggio):
+
+1. **La forma produzione del brick python FUNZIONA — misurato end-to-end in
+   questa sessione**: `deploy-python-service.mjs py-boilerplate` verde →
+   `docker build --target runtime` verde (compileall enforcement in build) →
+   boot su primebrick-infra-net: PostgreSQL connesso, config caricata, redis
+   connesso, FLE mesh adottata, listening, **health=healthy** → registry
+   piattaforma: istanza `boilerplate-prod-probe` **online** accanto al dev
+   brick (service_registry, misurato via psql) → tutta la superficie API mura
+   401 su traffico non autenticato (postura auth corretta in prod-shape) →
+   stop: istanza **offline** nel registry (shutdown corretto). Il giro
+   build-boot-register-shutdown è chiuso e verde.
+2. **Il machinery di deploy esiste e vendoring è implementato**:
+   `us-v3/scripts/deploy-python-service.mjs:1-30` — vendoring fisico dei tre
+   source trees in libs/{sdk,dal,core}/src, fail-closed su checkout assenti,
+   context auto-contenuto. Contratto spec-coperto: `deploy-contract.test.mjs`.
+3. **MA il giro release è ZERO — l'intuizione utente è confermata**:
+   - nessun tag su nessuno dei tre repo python (git tag vuoto, misurato)
+   - versioni pyproject TUTTE `0.1.0` mai bumpate (core-py/dal-py/sdk-py pyproject.toml)
+   - main indietro rispetto a develop di **28 (core) / 101 (dal) / 132 (sdk) commit** —
+     nessun release train ha mai corso per python
+   - nessuna pubblicazione pip mai eseguita; i nomi `primebrick-core/dal/sdk`
+     su PyPI pubblica sono probabilmente occupati da terzi (non verificato —
+     non censito oltre)
+   - release-chain.ts (`primebrick-v3-sdk/tools/release-chain.ts:1-30`) orchestratore
+     governato TS: core→dal→sdk→ui→us→be→fe — i repo python NON sono nella catena
+4. **Dottrina ratificata rilevante** (ricevute piano):
+   - "l'immagine contiene codice + runtime + pip requirements delle libs
+     primebrick. Le libs pip SONO la piattaforma vista dal brick author" — :596-598
+   - "conformance matrix come gate di prodotto (nessuna release di una lib se
+     rossa)" — :622-623 — la decisione utente 2026-12-28 (DECISIONS.md
+     conformance-drift) la estende: guard release TS finché gli altri non allineati
+   - WP4 aperto: "base image python + installer story + pilota" — task table riga 13
+5. **Macchinario detection superfici ESISTE**: `fabric-spec/tools/check-extraction-diff.ts:1-20` —
+   re-esegue gli estrattori e confronta i byte golden: drift = spec-evolution
+   vs regression, exit 1, albero lasciato rigenerato come evidenza. È il punto
+   di rilevamento naturale: quando TS evolve il reference, i golden derivano.
+   MANCA: trigger automatico, misura cross-linguaggio della superficie nuova,
+   allarme visibile, guard release.
+6. **Inventario superfici**: `fabric-spec/registry/test-cases.json` (counts per
+   superficie); `python-expectations.json` — meccanismo designed-red esiste
+   solo per py: prima volta che rs/cs sono laggard non coperti (ledger W-SEQDER.1).
+
+censimento completo: sì.
+
+### Il nudo strutturale — le due domande dell'utente sono UNA sola
+
+Il guard release ratificato ("niente produzione TS se gli altri linguaggi non
+sono allineati") presuppone che le release esistano. Per python non esistono.
+L'allarme superfici e il giro release sono lo stesso giro:
+
+```
+superficie nasce in TS → DETECTION → ALLARME → lane allineano →
+conformance verde su tutte le lingue → RELEASE di tutte le libs →
+solo allora il brick TS può andare in produzione
+```
+
+### Design proposto — tre fasi (da ratificare prima di implementare)
+
+**FASE A — il giro release python (fondazione, prerequisito del guard)**
+1. Version discipline: bump semantico dei pyproject alla prima release
+   (0.1.0 → prima release significativa, es. 3.x allineata al train TS? —
+   decisione di numbering aperta)
+2. Estensione release-chain.ts ai tre repo python: stesso contratto — skip se
+   tree-unchanged, dead-stop su branch aperti, tag + main merge + docs freshness.
+   La catena python è interna: core-py → dal-py → sdk-py (stessa dependency order).
+3. Distribuzione: la domanda vera. Opzioni:
+   a. vendored-source resta il meccanismo produzione (funziona oggi, misurato)
+      e pip è solo per autori esterni — pubblicazione su index privato o PyPI
+   b. pip-only: il boilerplate consuma pip requirements come il testo ratificato
+      dice — ma il vendored shape misurato oggi morirebbe
+   c. ibrido: vendored per l'installer interno, pip-published per il mondo esterno
+   (Nota onestà: il testo ratificato :596-598 dice pip; il meccanismo misurato
+   funzionante è vendored. Non sono in conflitto se si legge "pip requirements"
+   come la forma di consumo dell'autore esterno, mai dell'installer.)
+
+**FASE B — detection + allarme superficie nuova**
+1. Detector: script macchina (proposta: `fabric-spec/tools/check-surface-drift.ts`
+   o estensione di check-extraction-diff) che: re-estrae → se drift, classifica
+   i casi nuovi/cambiati per superficie → misura lo stato cross-linguaggio SOLO
+   di quella superficie (matrix mirata, non rigenerazione completa) → emette
+   il verdetto.
+2. Trigger: hook machine-level. Il punto naturale misurato: il pre-push dei
+   repo reference TS (core/dal/sdk) — chi pusha una evoluzione di contratto
+   vede l'allarme SUBITO, nella sua stessa operazione. Alternativa/complemento:
+   check periodico nel dev-stack preflight.
+3. Allarme visibile: (a) blocco informato nel push stesso — non vietato pushare,
+   ma l'output deve urlare lo stato delle altre lingue; (b) riga in un registry
+   file (`fabric-spec/registry/surface-alerts.json`) che il protocol-inject
+   mostra ad ogni sessione di ogni lane — il canale esiste già.
+4. Presa in carico orchestrata: l'utente ingaggia le lane (suo ruolo ratificato),
+   la richiesta cross-lane in DECISIONS.md — meccanica già provata oggi con rs.
+
+**FASE C — guard release (il dente)**
+release-chain.ts guadagna il gate di conformità: prima di taggare una lib TS
+le cui superfici contrattuali sono cambiate dall'ultimo tag (diff goldens
+tag-to-now), la matrice deve risultare verde per quelle superfici su tutti i
+linguaggi implementati. Rosso = dead-stop con report. Eccezione governance:
+l'utente può forzare con flag esplicito — il guard informa, l'umano decide
+(sua verbatim: "può anche andar bene che ci sia io a doverlo governare").
+
+### Decisioni aperte per l'utente (con ricevute — mai indovinare)
+
+1. **Numbering prima release python**: allineare al train TS (3.x) o vita
+   indipendente (1.0.0)? Le versioni sono contratto per gli autori esterni.
+2. **Distribuzione autori esterni**: pip index pubblico/privato/nessuno-per-ora
+   (solo vendored+installer)? PyPI pubblico ha il problema dei nomi occupati.
+3. **Trigger detection**: pre-push reference TS (immediato, nel flusso di chi
+   cambia) vs preflight dev-stack (periodico, centralizzato) vs entrambi?
+
 ## W-DOCS.1 — documentazione authoring python (2026-12-28, chiusa)
 
 Onda nata dalla scoperta che il programma di conformità era completo (46/46
