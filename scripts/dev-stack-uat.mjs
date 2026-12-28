@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 /**
- * dev-stack-uat.mjs — UAT pipeline + lane instance machinery (dev-stack v1.1,
- * arch-devstack-uat-naming.md DESIGN v1.1, ratified as amended 2026-12-27).
+ * dev-stack-uat.mjs — UAT pipeline + lane instance machinery.
+ * Version chain: v1.1 naming/polyglot base (2026-12-27/28), v1.2 spec-env,
+ * v1.3 rust lane profile, v1.4 python UAT dispatch, v1.5 fleet board + doctor
+ * (2026-12-28, cs-lane) — the design doctrine lives in
+ * arch-devstack-uat-naming.md DESIGN v1.1, ratified as amended 2026-12-27.
  *
  * Doctrine carried by construction:
  *  - UAT = production shape: zero host mounts, pinned dependencies vendored
@@ -839,4 +842,127 @@ export function specEnvStatus() {
     lines.push(`  ${f.name}: ${state}`);
   }
   return lines;
+}
+
+// ─── fleet board + doctor (v1.5) ────────────────────────────────────────────
+//
+// The end-user surface the guidance has promised since v1.1 and the
+// implementation never delivered: `dev-stack status` answers "la flotta come
+// sta: UAT, lane, gruppi" and `dev-stack doctor` exists as the read-only
+// conformance report. Both read docker truth live — never state files, never
+// assumptions (the status of a container is what docker says it is).
+
+// prime-infra measured live 2026-12-28 (R9 correction in session): the iam-lane
+// prime-infra campaign (arch-prime-infra.md) governs edge infrastructure —
+// dmz-proxy measured in the fleet with compose project prime-infra. Its
+// doctrine per their spec (prime-infra-dmz-proxy.spec.mjs D1/D2): zero host
+// binds, restart unless-stopped; host port publish IS the design of an edge
+// proxy — never a violation there.
+const FLEET_GROUPS = [
+  { label: 'prime-bricks', title: 'UAT (production-shape)' },
+  { label: 'prime-bricks-dev', title: 'lane instances (sviluppo)' },
+  { label: 'prime-bricks-specs', title: 'spec fixtures (misura)' },
+  { label: 'prime-infra', title: 'edge infrastructure (dmz)' },
+];
+
+function fleetContainers() {
+  const out = docker(['ps', '-a', '--format', '{{.Names}}'], { allowFail: true });
+  if (!out) return [];
+  return out.split('\n').filter(Boolean).map((name) => {
+    let ins = null;
+    try { ins = JSON.parse(docker(['inspect', name]))[0]; } catch { /* vanished between ps and inspect — race-tolerant */ }
+    if (!ins) return null;
+    const labels = ins.Config?.Labels ?? {};
+    const group = labels['com.primebrick.group'] ?? labels['com.docker.compose.project'] ?? null;
+    return {
+      name,
+      group,
+      running: ins.State?.Running === true,
+      status: ins.State?.Status ?? 'unknown',
+      mounts: ins.Mounts ?? [],
+      portBindings: ins.HostConfig?.PortBindings ?? {},
+      restartPolicy: ins.HostConfig?.RestartPolicy?.Name ?? '',
+    };
+  }).filter(Boolean);
+}
+
+/** The fleet board lines — grouped, one line per container, the docker truth
+ *  as the user sees it in docker ps but organized by the governed groups. */
+export function fleetBoard() {
+  const all = fleetContainers();
+  const lines = [];
+  for (const g of FLEET_GROUPS) {
+    const members = all.filter((c) => c.group === g.label).sort((a, b) => a.name.localeCompare(b.name));
+    lines.push(`  ${g.label} — ${g.title} (${members.length}):`);
+    for (const m of members) {
+      lines.push(`    ${m.name.padEnd(34)} ${m.running ? 'up' : 'DOWN'}  (${m.status})`);
+    }
+    if (members.length === 0) lines.push('    (nessun container)');
+  }
+  const ungrouped = all.filter((c) => !FLEET_GROUPS.some((g) => g.label === c.group));
+  if (ungrouped.length > 0) {
+    lines.push(`  fuori gruppo governato (${ungrouped.length}):`);
+    for (const m of ungrouped.sort((a, b) => a.name.localeCompare(b.name))) {
+      lines.push(`    ${m.name.padEnd(34)} ${m.running ? 'up' : 'DOWN'}  gruppo: ${m.group ?? 'nessuno'}`);
+    }
+  }
+  return lines;
+}
+
+/** The doctrine conformance of one container, by group — RATIFIED RULES ONLY
+ *  (R9 correction 2026-12-28: the first implementation generalized dmz-proxy's
+ *  spec onto all infra and flagged config binds/manual-restart datastores as
+ *  violations — invented doctrine, never ratified anywhere. The ratified
+ *  doctrine lives in arch-devstack-uat-naming and covers exactly the UAT and
+ *  lane groups; everything else is reported transparently WITHOUT a verdict —
+ *  an invented red is worse than no red). Returns null for unmeasured groups,
+ *  else the violations list — empty means conforme. */
+function conformanceViolations(c) {
+  const binds = c.mounts.filter((m) => m.Type === 'bind');
+  const published = Object.keys(c.portBindings ?? {});
+  if (c.group === 'prime-bricks') {
+    const v = [];
+    if (binds.length > 0) v.push(`UAT con host bind mount (${binds.map((b) => b.Source).join(', ')}) — il codice deve vivere nell'immagine`);
+    const bare = c.name;
+    if (published.length > 0 && !(bare === 'lancelot' && published.length === 1)) {
+      v.push(`UAT pubblica porte host (${published.join(', ')}) — solo lancelot:3001 ha quel privilegio`);
+    }
+    if (c.restartPolicy !== 'unless-stopped') v.push(`restart policy '${c.restartPolicy || 'assente'}' — UAT e' persistente unless-stopped`);
+    return v;
+  }
+  if (c.group === 'prime-bricks-dev') {
+    const v = [];
+    if (binds.length > 1) v.push(`lane instance con ${binds.length} bind mount — la dottrina e' esattamente uno (la root di lane)`);
+    if (published.length > 0) v.push(`lane instance pubblica porte host (${published.join(', ')}) — il fabric interno basta`);
+    return v;
+  }
+  return null; // prime-infra / prime-bricks-specs / ungrouped — outside ratified doctrine perimeter
+}
+/** `dev-stack doctor` — the read-only conformance report: every live
+ *  container against the doctrine of its group. Exit zero always — the
+ *  report IS the answer, red content included. */
+export async function cmdDoctor() {
+  const all = fleetContainers();
+  if (all.length === 0) {
+    console.log("nessun container in flotta — il mondo e' pulito (o docker e' spento).");
+    return;
+  }
+  let conformi = 0;
+  let nonConformi = 0;
+  let fuoriPerimetro = 0;
+  for (const c of all.sort((a, b) => a.name.localeCompare(b.name))) {
+    const violations = conformanceViolations(c);
+    if (violations === null) {
+      fuoriPerimetro++;
+      console.log(`  ${c.name.padEnd(34)} (fuori perimetro dottrina ratificata — gruppo: ${c.group ?? 'nessuno'})`);
+    } else if (violations.length === 0) {
+      conformi++;
+      console.log(`  ${c.name.padEnd(34)} conforme (${c.group})`);
+    } else {
+      nonConformi++;
+      console.log(`  ${c.name.padEnd(34)} NON CONFORME: ${violations.join('; ')}`);
+    }
+  }
+  console.log(`
+${conformi} conformi, ${nonConformi} non conformi, ${fuoriPerimetro} fuori perimetro — report read-only, zero side-effect.`);
 }
