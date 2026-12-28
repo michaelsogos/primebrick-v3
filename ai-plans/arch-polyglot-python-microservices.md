@@ -8745,3 +8745,16 @@ metadata deps rotta — da valutare yank, azione utente web).
 - inter-pin lockstep: ogni release futura deve muovere i pin inter-package
   in sincronia — il machinery version-sync non lo fa ancora (copre solo
   il campo version): debito di design per la catena.
+
+**CHIUSURA W-REL.2 (2026-12-28 sera)**: treno 3.0.1 pubblicato e verificato
+end-user. CI verdi x3 sui tag 3.0.1. La causa del fallimento residuo finale
+era propagazione indice PyPI (il JSON API latita rispetto all'upload — il
+publish era riuscito, l'indice non lo mostrava ancora): misurato riprobo.
+PROVA DEL 9 FINALE in container python:3.13-slim pulito:
+`pip install primebrick-sdk` risolve L'INTERA catena transitivamente —
+versioni installate sdk/dal/core TUTTE 3.0.1, import verdi, superficie
+authoring (EntityDecl/Column/ext_json) raggiungibile. PROVA-9-OK.
+L'esperienza dell'autore esterno e' quella ratificata: un comando, tutta
+la piattaforma python. Lascito aperto: 3.0.0 su PyPI con metadata rotta
+(yank = decisione utente), ruleset mancanti, ghost-tag non spiegato,
+lockstep pin inter-package non automatizzato.
