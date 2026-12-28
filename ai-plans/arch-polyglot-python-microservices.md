@@ -11691,6 +11691,25 @@ sblocca la convivenza; (2) la riga failed nel dev richiede resolution prima che 
 possa riuscire. Le tabelle boilerplate.sequences* in dev ora esistono (create dalla patch
 python): un retry TS unguarded fallirebbe di nuovo sulla create_parent.
 
+### STATO DEL PROGRAMMA — censimento post-W-SEQDER.1 (2026-12-28 sera)
+
+Misura sulla matrice pubblicata origin/develop: **python verde/misurato su TUTTE le 46 superfici** —
+zero casi null, zero false. Il programma di conformita' WP0-WP3 e' completo sulla copertura contrattuale
+corrente. W3/W4/W5-pin/W6 chiuse storicamente. Debiti registrati prosciugati: spec us-v3 e zombie
+cache-runtime chiusi dalla cleanup wave 27-sera, seq derivation chiusa in W-SEQDER.1.
+
+**Residui veri del programma (fork di direzione, nessuna priorita' nei piani):**
+1. WP5 CI matrix — conformance in continuous integration. Misura: NESSUNA conformance in CI esiste
+   nemmeno per TS (sdk ci.yml = release-only, verificato). Greenfield trasversale, non solo python.
+2. Docs polyglot authoring — i capitoli dev-guide per autori di brick esterni (la promessa prodotto
+   §11.1: i brick li scrivono SOLO esterni — senza docs la capacita' e' invisibile). Piano :835.
+3. Installer story WP4 residua — il deploy model ratificato §11.4 (installer avvia base image per
+   linguaggio): UAT production-shape esiste, la narrativa installer per esterni no.
+4. Pubblicazione contratto seq-merge — in attesa del port rs (coordinamento in DECISIONS.md 2026-12-28).
+
+Coordinamento rs pubblicato in devin-workspace/DECISIONS.md su develop (merge fd8c8c4, byte-verificato)
+col precedente UserProfileRef — iniettato ogni turno a tutte le lane, visibile alla lane rs attiva ORA.
+
 ### W-SEQDER.1 execution ledger — in corso (2026-12-28)
 
 | passo | evidenza |
