@@ -91,10 +91,10 @@ async function rawFetch(url, opts = {}) {
 const PASSWORD = 'Probe-Password-123!';
 let fixtures = null;
 
-async function createIdentity(email) {
+async function createIdentity(loginId, email) {
   const r = await rawFetch(`${KRATOS_ADMIN}/identities`, {
     method: 'POST', headers: PJ,
-    body: JSON.stringify({ schema_id: 'default', traits: { email }, credentials: { password: { config: { password: PASSWORD } } } }),
+    body: JSON.stringify({ schema_id: 'default', traits: { login_id: loginId, email }, credentials: { password: { config: { password: PASSWORD } } } }),
   });
   const b = await r.json().catch(() => null);
   return b?.id ?? null;
@@ -145,17 +145,21 @@ async function setupFixtures() {
   const stamp = Date.now();
   const plainEmail = `chain-plain-${stamp}@example.com`;
   const mfaEmail = `chain-mfa-${stamp}@example.com`;
+  // tenancy design (identity-tenancy.spec 9/9): the credential identifier is the
+  // org-scoped composite login_id, never the bare email — Lancelot resolves it.
+  const plainLoginId = `orga:${plainEmail}`;
+  const mfaLoginId = `orga:${mfaEmail}`;
 
-  const plainId = await createIdentity(plainEmail);
-  const mfaId = await createIdentity(mfaEmail);
+  const plainId = await createIdentity(plainLoginId, plainEmail);
+  const mfaId = await createIdentity(mfaLoginId, mfaEmail);
 
   // enroll TOTP on the MFA identity through the proven settings path
-  const boot = await kratosPasswordLogin(mfaEmail, PASSWORD);
+  const boot = await kratosPasswordLogin(mfaLoginId, PASSWORD);
   let totpSecret = boot.body?.session_token ? await enrollTotp(boot.body.session_token) : null;
   if (totpSecret) {
     const check = await inspectFactors(mfaId);
     if (!check.secondFactors.includes('totp')) {
-      const boot2 = await kratosPasswordLogin(mfaEmail, PASSWORD);
+      const boot2 = await kratosPasswordLogin(mfaLoginId, PASSWORD);
       totpSecret = boot2.body?.session_token ? await enrollTotp(boot2.body.session_token) : null;
     }
     fact('mfa fixture enrolment verification', { firstStuck: check.secondFactors.includes('totp'), keys: check.raw });
@@ -174,7 +178,7 @@ async function setupFixtures() {
   });
 
   fixtures = {
-    plainEmail, mfaEmail, plainId, mfaId, totpSecret,
+    plainEmail, mfaEmail, plainLoginId, mfaLoginId, plainId, mfaId, totpSecret,
     clientId, clientSecret: 'probe-chain-secret-123456789', redirectUri,
     clientCreated: mk.status === 201,
   };
@@ -351,7 +355,7 @@ function decodeJwtPayload(token) {
 check('chain password-only identity: full continuous sequence issues tokens', async () => {
   const fx = await setupFixtures();
   if (!fx.clientCreated || !fx.plainId) throw new Error('fixture setup failed');
-  const res = await loginChain(fx, { identifier: fx.plainEmail, password: PASSWORD });
+  const res = await loginChain(fx, { identifier: fx.plainLoginId, password: PASSWORD });
   if (!res.tokens?.access_token) throw new Error(`no access token — aborted=${res.aborted ?? 'no'} tokenStatus=${res.tokenStatus}`);
   if (!res.tokens.refresh_token) throw new Error('no refresh token');
   if (!res.tokens.id_token) throw new Error('no id_token');
@@ -379,7 +383,7 @@ check('factor inspection: no second factor on plain identity, no step-up demande
 check('MFA identity: password verifies at aal1, identity WITHHELD, flow-driven inspection DEMANDS step-up', async () => {
   const fx = await setupFixtures();
   if (!fx.totpSecret) throw new Error('totp enrollment fixture failed');
-  const verify = await kratosPasswordLogin(fx.mfaEmail, PASSWORD);
+  const verify = await kratosPasswordLogin(fx.mfaLoginId, PASSWORD);
   if (verify.status !== 200) throw new Error(`password verify failed: ${verify.status}`);
   const aal = verify.body.session?.authenticator_assurance_level;
   if (aal !== 'aal1') throw new Error(`fresh password login should be aal1, got ${aal}`);
@@ -397,7 +401,7 @@ check('MFA identity: password verifies at aal1, identity WITHHELD, flow-driven i
 check('chain MFA identity: full continuous sequence WITH step-up issues tokens at aal2', async () => {
   const fx = await setupFixtures();
   const res = await loginChain(fx, {
-    identifier: fx.mfaEmail, password: PASSWORD,
+    identifier: fx.mfaLoginId, password: PASSWORD,
     totpProvider: async () => totp(fx.totpSecret),
   });
   if (!res.tokens?.access_token) throw new Error(`no tokens — aborted=${res.aborted ?? 'no'} detail=${JSON.stringify(res).slice(0, 200)}`);
@@ -440,7 +444,7 @@ check('truthful assurance: issued artifacts carry the real acr/amr of the authen
 
 check('NEGATIVE wrong password: chain aborts, NO tokens, challenge rejected cleanly', async () => {
   const fx = await setupFixtures();
-  const res = await loginChain(fx, { identifier: fx.plainEmail, password: 'wrong-password-999' });
+  const res = await loginChain(fx, { identifier: fx.plainLoginId, password: 'wrong-password-999' });
   if (res.tokens) throw new Error('tokens issued on wrong password — catastrophic');
   if (res.aborted !== 'bad-password') throw new Error(`unexpected abort reason: ${res.aborted}`);
   if (!res.rejectStatus || res.rejectStatus >= 300) throw new Error(`challenge reject failed: ${res.rejectStatus} — OIDC transaction would hang`);
@@ -451,7 +455,7 @@ check('NEGATIVE wrong password: chain aborts, NO tokens, challenge rejected clea
 check('NEGATIVE correct password + step-up abandoned: NO tokens ever issued', async () => {
   const fx = await setupFixtures();
   const res = await loginChain(fx, {
-    identifier: fx.mfaEmail, password: PASSWORD,
+    identifier: fx.mfaLoginId, password: PASSWORD,
     totpProvider: async () => null,
   });
   if (res.tokens) throw new Error('tokens issued despite abandoned step-up — the mandate is not enforced');
@@ -462,7 +466,7 @@ check('NEGATIVE correct password + step-up abandoned: NO tokens ever issued', as
 check('NEGATIVE correct password + WRONG totp: NO tokens, no aal2 promotion', async () => {
   const fx = await setupFixtures();
   const res = await loginChain(fx, {
-    identifier: fx.mfaEmail, password: PASSWORD,
+    identifier: fx.mfaLoginId, password: PASSWORD,
     totpProvider: async () => '000000',
   });
   if (res.tokens) throw new Error('tokens issued on wrong TOTP — catastrophic');
@@ -473,7 +477,7 @@ check('NEGATIVE correct password + WRONG totp: NO tokens, no aal2 promotion', as
 check('latency: full MFA chain end-to-end inside the interactive-login envelope', async () => {
   const fx = await setupFixtures();
   const res = await loginChain(fx, {
-    identifier: fx.mfaEmail, password: PASSWORD,
+    identifier: fx.mfaLoginId, password: PASSWORD,
     totpProvider: async () => totp(fx.totpSecret),
   });
   if (!res.tokens) throw new Error('chain did not complete for latency measurement');
@@ -486,7 +490,7 @@ check('latency: full MFA chain end-to-end inside the interactive-login envelope'
 check('EDGE PIPE: frontier JWT minted at the boundary carries truthful assurance (acr/amr) downstream', async () => {
   const fx = await setupFixtures();
   const res = await loginChain(fx, {
-    identifier: fx.mfaEmail, password: PASSWORD,
+    identifier: fx.mfaLoginId, password: PASSWORD,
     totpProvider: async () => totp(fx.totpSecret),
   });
   if (!res.tokens) throw new Error('chain incomplete — cannot measure edge pipe');

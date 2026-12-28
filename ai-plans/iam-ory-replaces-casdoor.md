@@ -1139,8 +1139,8 @@ FALSE, never censited. Corrected census with receipts:
 | 2 | Doctrine: PrimeBrick governs IAM, lazy reverse sync, tenancy | ✅ done | 2026-12-26 | Michael decisions |
 | 3 | Module verdicts Kratos/Hydra/Polis/Oathkeeper in, Keto/Talos out | ✅ done | 2026-12-26 | body |
 | 3.5 | **Docker probe: mount the Ory suite containers (kratos/hydra/oathkeeper/polis), pinned exact, on primebrick-infra-net with logical DBs on supplied PG** — parallel, zero interference, before ANY design task (user directive 2026-12-26 eve: "non inizierei dal task 4, perché comprende modifiche di codice — incomincerei a montare veramente direttamente solamente i Docker") | ✅ done | 2026-12-26/27 | probe.spec 15/15 + frontier 12/12 + tls-posture 10/10, migrazione prime-infra eseguita, restart-reliability misurata |
-| 4 | Header contract edge→Lancelot/bricks per R-IAM-1/2/3, TLS termination, rate limiting, public routes | ⏳ not done | — | TIC design AFTER probe |
-| 5 | Kratos identity schema: same email two orgs = two identities, per-org MFA/config | ⏳ not done | — | TIC design |
+| 4 | Header contract edge→Lancelot/bricks per R-IAM-1/2/3, TLS termination, rate limiting, public routes | ✅ done (TIC) | 2026-12-28 | contratto authored: iam-edge-lancelot-contract.md su fatti misurati; edge-pipe assurance 12/12 |
+| 5 | Kratos identity schema: same email two orgs = two identities, per-org MFA/config | ✅ done (TIC) | 2026-12-28 | identity-tenancy.spec 9/9 + prova del 9; schema redesignato misurato |
 | 6 | E2E spec impact census: every spec touching Casdoor, all bricks | ⏳ not done | — | before TOC |
 | 7 | Migration Casdoor→Kratos (users, credentials, WebAuthn, roles) | ⏳ not done | — | |
 | 8 | Installer modules Ory supplied/BYO, BYO gateway | ⏳ not done | — | after Redis module |
@@ -1851,4 +1851,116 @@ che e' una decisione utente esplicita per la direttiva attiva.
 - M5: il verdetto di design che ne segue, scritto come contratto di schema.
 
 Censimento chiuso per le fonti del giro: si'.
+
+
+### TASK 5 CHIUSO — schema identita' tenancy misurato e redesignato (2026-12-28, spec 9/9 GREEN + prova del 9)
+
+Spec permanente scripts/ory-iam-probe/identity-tenancy.spec.mjs 9/9 GREEN.
+Schema redesignato in scripts/ory-iam-probe/kratos/identity.schema.json —
+reference implementation del contratto.
+
+#### Fatti di piattaforma misurati (mai assunti — permanenti, da riverificare a ogni upgrade kratos)
+
+1. **Unicita' identificatore enforced a write-time**: duplicato login_id ->
+   409 Conflict. Il confine di unicita' esiste ed e' per-identifier globale
+   in kratos — ergo l'identificatore DEVE essere globalmente unico, quindi
+   org-scoped-composito per costruzione.
+2. **Unicita' verifiable/recovery addresses enforced**: email configurata
+   come recovery/verification via rende IMPOSSIBILE la coesistenza di due
+   identita' con la stessa email (409 misurato alla seconda creazione).
+   La machinery mail di kratos e' strutturalmente incompatibile con la
+   tenancy credenziale.
+3. **Fatto architetturale piu' profondo della constraint**: i flussi
+   self-service email-keyed (recovery forgot-password, verification)
+   sarebbero org-ambigui PER COSTRUZIONE sotto tenancy credenziale —
+   quale delle due org stai recuperando, se digiti solo l'email? La
+   demotion dell'email non e' un workaround della 409: e' l'architettura
+   corretta. Recovery/verification sono orchestrati da Lancelot per
+   identita' precisa (pipe admin-driven gia' misurata 2026-12-27:
+   extraction recovery_code/link per identity_id — verificata ancora
+   viva sotto il nuovo schema nel check RECOVERY-ORCHESTRABLE), e la
+   risoluzione org e' lo STESSO machinery del login (vedi sotto).
+4. **Email declassata a tratto informativo**: nessuna direttiva kratos —
+   resta il canale dove Lancelot/herald spedisce, letto dai traits.
+5. **MFA per-org gratis per costruzione**: ogni (org, persona) e' una
+   identita' separata — enrollment TOTP sulla identita' org-A misurato
+   non cambiare la postura di login della identita' org-B. La policy
+   "MFA obbligatorio in org X" e' enforcement di Lancelot a orchestrazione
+   (conosce la org policy da PG, esige lo step-up — gusto' la machinery
+   del residuo 3), mai configurazione kratos.
+
+#### Il contratto di schema misurato
+
+- `login_id` (string, required) — UNICO identificatore credenziale
+  (password+webauthn). Forma probe: `<org_code>:<email>`. Mai digitato
+  dall'utente: lo costruisce Lancelot dalla risoluzione org (sotto).
+- `email` (string, required, formato email) — informativo, canale di
+  spedizione orchestrata. NON un identificatore: login con email nuda
+  misurato 400/morto.
+- `org_code` (string) — traccia della org di appartenenza, ridondanza
+  coerente con PG user_profiles (la verita' resta PG; il trait serve a
+  verifica incrociata e operabilita').
+- input per il task 7 (migrazione): gli utenti casdoor migrano con
+  login_id costruito da (org, username/email) — la casdoor identity
+  org-scoped (owner/name) mappa naturalmente sul composito.
+
+#### La domanda residua di design sciolta: la risoluzione org al login
+
+Il problema: l'utente digita email+password, mai il login_id composito.
+Come risolve Lancelot quale/i identita' verificare? Design derivato dai
+vincoli misurati (analisi completa, nessuna decisione utente richiesta —
+i vincoli la determinano quasi interamente):
+
+1. Lancelot cerca in PG user_profiles per email — la risoluzione e'
+   case-insensitive-normalized come oggi (usernameKey doctrine).
+2. **Un solo match** (il caso comune B2B): compone il login_id, verifica —
+   zero frizione aggiunta rispetto a oggi.
+3. **Match multipli**: verifica la password contro ciascuna identita'
+   candidata in sequenza — la password stessa disambigua (costo: N verify
+   bcrypt ~225ms cadauno nel caso peggiore, solo per utenti multi-org).
+   La password errata fallisce ovunque — stesso oracolo di oggi, nessuna
+   fuga nuova di membership: la risposta negativa e' uniforme.
+4. **Edge case stessa password in due org** (l'utente la riuso'): entrambe
+   le verify passano — solo ALLORA, ad autenticazione gia' avvenuta quindi
+   senza leak, il FE presenta lo chooser di organizzazione. Caso raro,
+   UX corretta per costruzione.
+5. Lockout/rate-limit si applicano per-identita' candidata — il piano
+   security-detection gia' governa la keying (census A.8).
+
+Questo design resta nel contratto FE-Lancelot come evoluzione della shape
+login quando si entrera' in esecuzione — il FE non cambia forma nel caso
+comune; lo chooser org e' una variante di risposta tipizzata nuova solo
+per il caso raro.
+
+#### Regressioni — la schema change e' stata pagata onestamente
+
+login-chain.spec.mjs usava email come identificatore nelle fixture: rotta
+dalla redesign, riallineata al design (fixture con login_id composito —
+esattamente cio' che Lancelot orchestrera') e tornata 12/12 GREEN. Batteria
+intera finale: identity-tenancy 9/9, login-chain 12/12, frontier 12/12,
+browser-edge 10/10, probe 15/15, tls-posture 10/10.
+
+#### Incident ledger onesto (R8)
+
+- La prima ipotesi di design (email recovery/verification via mantenuta)
+  e' morta alla misura 409 — il frame e' morto, il fatto resta: ledgered
+  come da R9. La morte ha prodotto il fatto architetturale piu' profondo
+  (punto 3) che migliora il design.
+- Bug mio nella prima stesura del check MFA (secret node lookup shape
+  errata, X-Session-Token invece di Bearer) — corretto sul pattern provato
+  di measure-mfa-login-final.mjs.
+- Un call-site positional (fx.mfaEmail riga 386) sfuggito alla sostituzione
+  nel riallineamento login-chain — intercettato dal rosso, corretto.
+
+#### Prova del 9 end-user (2026-12-28, stack reale, output verbatim)
+
+    utente digita login org A (password A)  -> sessione: true | sub = identita A: true
+    utente digita login org B (password B)  -> sessione: true | sub = identita B: true
+    password di A sulla identita di B       -> sessione: false (segregazione)
+    email nuda come chiave di login         -> sessione: false (ambigua per costruzione)
+    due sessioni indipendenti attive contemporaneamente: true | soggetti distinti: true
+    VERDETTO: LA TENANCY CREDENZIALE FUNZIONA COME L'UTENTE LA VIVE
+
+Prossimo mattone in ordine piano: task 6 — censimento impatto E2E delle
+spec che toccano Casdoor in tutti i brick (prima del TOC).
 
