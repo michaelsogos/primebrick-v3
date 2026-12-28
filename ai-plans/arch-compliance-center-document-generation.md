@@ -2473,3 +2473,38 @@ Misurato: specrun12 tutte le generazioni failed 'template door answered 404' con
 
 **Lezione strutturale**: la spec P8 dipende dal tessuto condiviso (gateway, avalon, herald, rate-limit budget IP) —
 le lane vicine attive nella stessa finestra sono parte delle condizioni di misura, mai rumore da ignorare (R9).
+
+## W3 — notte 2026-12-28 (segue 2) — anatomia ECONNREFUSED risolta per misura diretta
+
+**Esperimento dal vivo (metodo nuovo, costo zero)**: inserimento diretto di una generation row in blaise.generation_requests
+copiando il payload di una riga fallita — niente login, niente rate-limit, la sweeper la processa come una vera. La riga
+esperimento e' stata renderizzata DUE volte dal lane (27011 bytes identici) e poi fallita terminale ECONNREFUSED a 5/5.
+
+**Catena di esclusione misurata (tutto verificato sul vivo, niente teorie):**
+1. avalon UAT up 7h, zero restart, healthy durante TUTTA la finestra dei fallimenti — ipotesi instabilita' avalon morta.
+2. DNS avalon dal container lane: risoluzione singola stabile 172.19.0.29, 5 probe identiche — niente round-robin.
+   Entrambi gli avalon (UAT + drivex) sulla stessa rete ma il nome risolve solo al UAT.
+3. Config avalon_base_url corretta (http://avalon:3009) e immutata dal 23/12.
+4. Probe wget dal lane: porta upload risponde 401 (viva) DOPO il restart del processo lane.
+5. Niente righe stuck in taken — gli hang non esistono.
+6. I fallimenti del lane sono invisibili per costruzione: requeue loggata a debug, terminale NON loggata affatto —
+   fix osservabilita' committata (warn su terminale + contesto URL nei transport failure avalon-file-client).
+
+**Dopo il restart dev-watch del lane (raccolta edit strumentazione) la STESSA riga esperimento re-inserita:
+done in 316ms, upload avalon riuscito, pipeline completa render→user-drive.** Conclusione misurata: la pipeline e'
+funzionale; l'ECONNREFUSED era del processo lane di lunga vita nella finestra di churn flotta (avalon-dev distrutto/
+ricreato ripetutamente dalle altre lane durante la sessione) — risoluzione/connessione stantia nel runtime di lunga vita.
+In produzione le istanze avalon sono stabili: classe di problema dev-mesh, non prodotto — ma l'osservabilita' mancante
+era un debito vero e ora e' chiuso.
+
+**Mesh poison strutturale misurato in vivo**: la UAT blaise (develop, pre-P8) sweepa la STESSA coda condivisa e incenerisce
+il budget retry: ogni suo claim su una riga export fallisce istantaneo ('carries no deposited source' — il vecchio codice
+non conosce il discriminante entity_export) bruciando un attempt. Le righe muoiono a 5/5 anche quando il lane le processerebbe
+in 316ms. La kick-on-accept del lane vince il primo claim quasi sempre (accept→sweep immediato), quindi in salute le
+lane-accepted completano deterministicamente al primo attempt; appena il primo attempt fallisce (qualunque causa), la corsa
+sweep successiva e' quasi sempre vinta dalla UAT che incenerisce. QUESTA e' la forma viva della questione pin brick→brick
+gia' escalata: in produzione non esiste (codice uniforme), in dev-mesh misto rende il canale asincrono fragile per costruzione.
+
+**Fix M5 (harness)**: re-login del limited actor DOPO il wiring del grant — la sessione mintata in beforeAll porta la
+snapshot permessi pre-grant (precedente prova9). **Fix M7 (prodotto)**: l'ack del deposito scan non echoava il
+generation_uuid caller-minted — contratto rotto su una riga, fix committata.
