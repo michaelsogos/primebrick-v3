@@ -1895,3 +1895,12 @@ censimento completo: sì.
 - M2 — convergenza registrazione concorrente: sonda in brick lane registra N rotte durable concorrenti su stream fresco PROBEBRICK → TUTTI i subject catturati. RED deterministico senza fix (N=8 concorrenti, perdita quasi certa).
 - M3 — disciplina rumore: sonda che sottoscrive stream inesistente → i warn in una finestra di 70s sono ≤ 4 (vs ~14 attuali) E la sottoscrizione resta viva (retry infinito preservato).
 - M4 — regressione mesh viva: BLAISE stream cattura tutti i suoi subject correnti (nessuna regressione del fix sui brick esistenti).
+
+### S8 — correzione di rotta dottrinale (R5 quasi violata, registrata per onesta')
+
+In corsa avevo disegnato la postura "whitelist e2e.local in dev" come cura della mail harness — implementata e poi RIMOSSA integralmente: la dottrina ratificata herald-inbox-proof (scoperta nel commento beforeAll di P8, linee 160-166) stabilisce il tradeoff opposto — il gate resta stretto, la misura mail end-to-end usa il destinatario REALE operator inbox. R5: mai riaprire decisioni ratificate — la postura e2e.local avrebbe indebolito per disegno la protezione anti-destinatari-fabbricati ratificata post-incidente-Brevo. M1 ridisegnato su operator inbox + victim sweep (pattern P8). Le righe sender_log `blocked` per i destinatari e2e.local non sono un difetto: sono la policy ratificata al lavoro.
+
+Evidenze di cura gia' misurate in isolamento (development-condition, decisive):
+- corsa: RED 4/8 subject persi deterministico → con fix 8/8 catturati, missing zero.
+- rumore: 3 warn in 70s vs ~14 del 5s-fisso — retry infinito preservato.
+- trappola misurata: le sonde in container senza `--conditions=development` risolvono a dist STANTIO — mai diagnosticare sul compilato.
