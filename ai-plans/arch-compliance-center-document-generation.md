@@ -2454,3 +2454,22 @@ Sanita' arrivata 00:42Z: approvazione (admin o trust-dev cycle), migration appli
 **M7 fixture fix**: la spec mandava uno scan fixture inventato (generated_at, actor.kind, pages top-level boolean) —
 il contratto vero validato dalla rotta (compliance-actions-route.ts:105-150): measured_at string, actor.username,
 coverage.pages rows {route,source,status tested|untested}, aritmetica coverage strutturale. Fixture corretto al contratto reale.
+
+## W3 — notte 2026-12-28 (segue) — anatomia specrun12-15 e fix misurate
+
+**Fix prodotto (committata e958f46)**: export pull iteration — renderEntityExport veniva invocato solo su ownerRows[0];
+con la UAT crm online (codice develop senza porte internal) ogni pull moriva 404 prima di raggiungere la lane. Iterazione
+simmetrica allo scan-pull: in produzione le istanze sono intercambiabili, in dev-mesh misto la prima riga puo non avere la porta.
+Misurato: specrun12 tutte le generazioni failed 'template door answered 404' con entrambe le righe crm online.
+
+**Tre bug harness misurati (mai bug di prodotto), fix committata 80864ba:**
+1. FLE-grant persistence: la membership al ruolo casdoor e2e_fle_granter chiava sullo USERNAME fisso — sopravvive alla
+   ricreazione dell'attore; la mapping db sopravvive ai run killati (afterAll mai eseguito). M1 misurava 202 invece di 403
+   leggendo il grant residuo di specrun11. Scrub idempotente in beforeAll.
+2. Rate-limit login: username fissi saturano il budget user (5 punti/300s, blocco 900s — config_entries misurati). Nomi
+   random-suffissati per run — dottrina harness gia scritta in test-auth-actor.mjs:284-288, la spec la violava.
+3. Il budget IP (50 punti/300s) e' condiviso per macchina tra TUTTE le lane attive — specrun15 con nomi random ha comunque
+   preso 429: tessuto condiviso sotto carico di piu lane nella stessa notte. Attesa finestra come unica via onesta.
+
+**Lezione strutturale**: la spec P8 dipende dal tessuto condiviso (gateway, avalon, herald, rate-limit budget IP) —
+le lane vicine attive nella stessa finestra sono parte delle condizioni di misura, mai rumore da ignorare (R9).
