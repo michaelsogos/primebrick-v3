@@ -121,8 +121,11 @@ await check("container in esecuzione e health intra-fabric 200", async () => {
   throw new Error(`health 200 mai raggiunto — log: ${logs.slice(-400)}`);
 });
 
-await check("registrazione: riga online codice PURO, instance=container id, advertise container-DNS produzione", async () => {
-  const short = docker(["inspect", "-f", "{{.Id}}", CONTAINER]).slice(0, 12);
+await check("registrazione: riga online codice PURO, instance=identita' parlante stabile (hostname=nome brick, dottrina instance-pin 2026-12-28), advertise container-DNS produzione", async () => {
+  // contratto instance-identity: l'sdk registra os.hostname() — il dev-stack
+  // pone --hostname=nome-container, quindi l'istanza e' il NOME parlante stabile
+  // a ricreazione (dev-stack-uat.mjs:462-466), mai piu' il container id effimero.
+  const short = CONTAINER;
   let found = false;
   for (let i = 0; i < 20; i++) {
     const rows = psql("select instance_id from service_registry where code='boilerplate' and status='online'").split("\n").filter(Boolean);

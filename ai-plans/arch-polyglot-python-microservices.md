@@ -11690,5 +11690,30 @@ guardia DO-block che rende la registrazione idempotente. Chi possiede il boilerp
 sblocca la convivenza; (2) la riga failed nel dev richiede resolution prima che il retry
 possa riuscire. Le tabelle boilerplate.sequences* in dev ora esistono (create dalla patch
 python): un retry TS unguarded fallirebbe di nuovo sulla create_parent.
-| regressione uat-python | prima corsa post-patch 7/8 — FAIL check registrazione: istanza UAT mai online nella finestra 30s. Investigazione empirica: riproduzione manuale mostra registrazione FUNZIONANTE con patch in place (`boilerplate|online|http://boilerplate:3020`, sweep executed anche in forma produzione) — ipotesi flake timing cold-build. Rimisura in condizioni identiche (anti-vacuita' cold) in corso: se verde era flake, se rosso deterministico c'e' regressione reale |
+
+### W-SEQ.1 postscript — assorbimento contratto instance-identity (2026-12-28)
+
+**Scoperta.** Il rosso deterministico del check registrazione non era un difetto della
+wave sequences ne' un flake: la wave `devstack-instance-identity` (altra lane, merge in
+develop lo stesso giorno) ha introdotto `--hostname=nome-brick` nei siti di creazione
+container (dev-stack-uat.mjs:462-466). L'sdk registra `os.hostname()` — quindi
+l'instance_id nel service_registry e' ora il NOME parlante stabile (`boilerplate`,
+`boilerplate-py`), mai piu' il container-id effimero. E' un miglioramento deliberato di
+piattaforma: identita' stabile a ricreazione, instance-pin realmente operativo.
+
+**Evidenza.** Righe registry post-corsa UAT: `boilerplate|online|http://boilerplate:3020`
+— registrazione sempre avvenuta; la spec cercava la chiave vecchia. Ipotesi-flake
+scartata per evidenza (rosso identico su due corse fredde consecutive).
+
+**Riparazione (assorbimento contratto, non fix di prodotto).** `uat-python.spec.mjs`
+check 5 e `lane-command.spec.mjs` check 8: instance attesa = nome container parlante,
+dottrina citata inline. Misura finale: uat-python 8/8 cold-build reale, lane-command 18/18.
+
+**Lezione permanente.** Una spec che misura un dettaglio implementativo transitorio
+(container-id effimero) si rompe quando la piattaforma migliora il contratto. Il valore
+end-user da misurare e' la STABILITA' dell'identita', mai la forma tecnica corrente.
+Checklist spec: ogni assert su identita' deve citare la dottrina che la ratifica —
+cosi' il drift cross-lane si riconosce come tale e non come regressione.
+
+| regressione uat-python | RISOLTA — non era regressione della wave: drift contratto cross-lane, vedi postscript sotto. Rimisura deterministico-rossa due volte, poi diagnosi corretta e spec aggiornate: uat-python **8/8** cold-build reale, lane-command **18/18** |
 
