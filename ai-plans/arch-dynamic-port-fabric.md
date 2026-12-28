@@ -1904,3 +1904,11 @@ Evidenze di cura gia' misurate in isolamento (development-condition, decisive):
 - corsa: RED 4/8 subject persi deterministico → con fix 8/8 catturati, missing zero.
 - rumore: 3 warn in 70s vs ~14 del 5s-fisso — retry infinito preservato.
 - trappola misurata: le sonde in container senza `--conditions=development` risolvono a dist STANTIO — mai diagnosticare sul compilato.
+
+### S8 — stato avanzamento cure (sessione proseguita)
+
+- C1 corsa union-merge: sdk mutex+verify — misura isolata 8/8 vs 4/8 RED. M2 spec verde.
+- C2 backoff: capped exponential + suppression attempt>3 — misura isolata 3 warn/70s vs ~14. M3 spec verde (budget compile-cache era il falso negativo).
+- C3 boot-coupling webhook: `await subscribeToWebhooks()` era un await sull'infinito — bloccava reconcileProductDefaultRules+installRuleRearmSweep (herald mezzo-morto: mail ok, regole mute). Cura: fire-and-forget coerente coi fratelli send/notify. PROVA VIVENTE prima ancora della spec: herald-compliance bootato, `rule rearm sweep` nei log a boot completato e warn webhook backoff spaziati DOPO — esattamente il disegno.
+- M5 spec: restart herald-compliance + attesa rearm sweep + conteggio warn backoff.
+- Dottrina rispettata: cleanup attori esclusivamente victim-sweep (mai destroy in afterAll — sfora il budget hook per costruzione).
