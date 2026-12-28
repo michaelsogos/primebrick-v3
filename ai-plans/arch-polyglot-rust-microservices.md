@@ -3437,3 +3437,61 @@ scritto nel piano fabric.
    offline nel registry — cleanup di igiene rs-lane.
 4. Flake T1 residuo possibile a flotta instabile (vite altrui che muore/riparte) —
    il budget è quello canonico, la causa è infrastrutturale condivisa.
+
+## RS-W50 — TIC check-exists conformance gap: census-closure (2026-12-28 pm, "procedi" su residuo 1 di RS-W49)
+
+Tema: il precheck unicità del form create risponde 400 sulla brick rust
+(misurato in T3-NET RS-W49) — il contratto check-exists non è servito.
+
+### Fonti lette con ricevute — censimento completo: sì
+
+- `primebrick-v3-sdk/src/http/check-exists.ts:1-145` — contratto canonico:
+  GET check-exists risponde `{available}` (INVERTITO: available = not exists);
+  validazione fail-closed — member filters solo op `=`, field set deve
+  pareggiare ESATTAMENTE un gruppo uniques, unico extra ammesso `<uid> !=`,
+  max una auto-esclusione, no duplicati. Messaggi d'errore byte-exact nel file.
+- `primebrick-v3-sdk/src/http/entity-router.ts:1052-1081` — derivazione rotta:
+  registrata IFF permissions.list AND meta AND service.checkExists AND
+  almeno un gruppo uniques; DEVE precedere `/:uuid` (literal prima di param);
+  gated su list permission, auth user; handler parseBracketQuery → validate →
+  service.checkExists → `{available: !exists}`.
+- `primebrick-dal-v3/src/entity/entity-service.ts:325-330,1775-1808` —
+  implementazione dal riferimento: conditions arrivano come list filters già
+  group-validate, traducono attraverso la STESSA machinery list-filter
+  (translateFilterConditions), probe SELECT EXISTS alive-by-default, mai
+  count mai riga. Il ramo secured-columns (RAM index) è fuori perimetro rust:
+  la lane non implementa ancora colonne cifrate — perimetro onesto dichiarato.
+- `primebrick-v3-sdk-rs/src/entity_router.rs:1531-1568` — la registrazione sdk
+  rust ESISTE GIÀ ed è specchio conforme: stessa condizione di derivazione,
+  literal-first, validate_check_exists_filters (`:1014-1120` con messaggi
+  byte-exact già portati), handler `{available: !truthy(exists)}`.
+  Manca solo che il servizio esponga la capability.
+- `primebrick-v3-dal-rs/crates/primebrick-dal-pg/src/entity_service.rs:1019,
+  :1198,:1363,:1377,:1391` — il dal rust espone list/get/create/update/delete:
+  NESSUN metodo check_exists. `translate_filters` a `:568` (uuid ammesso
+  `:591`, ops `=`/`!=` nel vocabolario `:27-43`), `build_select` in
+  query_plane.rs:319 con render_where condiviso — la machinery di riuso c'è.
+- `rs-boilerplate/src/entities.rs:33` — `#[unique]` su name è dichiarato;
+  meta_merge.rs:758-763 proietta `uniques` nelle colonne servite; entities.rs
+  :139-187 l'adattamento router collega list/get/create/update/delete ma
+  `check_exists` resta None dal `..Default::default()` — IL GAP ESATTO.
+- FE wire shape misurata live (T3-NET RS-W49): `check-exists?filters[0][field]
+  =name&filters[0][op]==&filters[0][value]=X` → 400.
+
+### Design (censimento chiuso)
+
+1. dal-rs entity_service: nuovo `pub async fn check_exists(&self, conditions:
+   &Value) -> ServiceResult<Value>` — traduce via `translate_filters(conds,
+   "AND")` (stessa machinery del list per costruzione), compone `SELECT
+   EXISTS(SELECT 1 FROM <qualified> WHERE <alive-scope> AND <frag>)` con
+   render_where/ParamWriter condivisi, ritorna Value::Bool. Perimetro: solo
+   plaintext (nessuna colonna secured nella lane — dichiarato).
+2. brick rs-boilerplate entities.rs: collegare la closure check_exists
+   nell'adattamento router — la derivazione registra la rotta (meta uniques
+   già proiettata da `#[unique]` name).
+3. Spec: estendere `scripts/entity-crud-rs.test.mjs` (sede canonica del
+   contratto CRUD della brick) — probe check-exists: available true per nome
+   assente, false per nome esistente, auto-esclusione uid!= su update,
+   400 su op non-`=` e su field-set che non pareggia il gruppo.
+4. Prova del 9 browser: T3 della citizenship spec — il precheck unicità
+   passa da 400 a 200 nel capture T3-NET (la sonda è già nella spec).
