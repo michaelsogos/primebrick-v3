@@ -1960,3 +1960,92 @@ zero pageerror nel flusso upload completo. ui check 0 errori 0 warning,
 estrazione sveld riallineata (collapsible_legend/legend_toggle_label nel
 catalogo estratto). NESSUN consumatore dipendeva dal binding vietato
 (grep zero hit — il fakepath e' inutile per costruzione browser).
+
+---
+
+# §27 — SLICE S TIC CLOSURE FINALE (2026-12-28 notte, censimento completo: sì) — esecuzione autorizzata da "procedi" utente
+
+## DOC RECEIPTS (lettura integrale prima di agire — mai da memoria)
+
+| doc:line | cosa dice | come si applica |
+|---|---|---|
+| piano §2 S1-S6 (:95-263) | design slice S integrale: 6 @Calculated, fileMeta, FilesService override, registrazione, morti/rinascite | il design esecutivo — trascritto, mai reinventato |
+| piano §20 D-C (:785-797) | RATIFICA: nascita solo upload, contenuto immutabile, delete/restore canonici, rename/move custom action, NESSUN form update generico | la registrazione S4 del draft è SUPERATA: NO update, NO create nei permessi — solo meta/list/get/delete/restore/bulkDelete/bulkRestore |
+| piano §11 D-A (:489-504) | RATIFICA: cartelle virtuali, tree resta RPC | il tree non si tocca in questa slice |
+| piano §13 M1-M3 (:529-543) | dialetto regex verificato, EntityListQuery shape, sintassi @Calculated | basi meccaniche chiuse |
+| piano §16 C5 (:605-607) | extraFilters config-level esiste, per-query | canale di iniezione scope — verità composizione chiusa sotto |
+| piano §18 B3.1 (:704-705) | fixedFilters client in AND hard-coded | la semantica filtro cartella lato F |
+| entity-service.ts:843-847 | ownership predicate = elemento top-level standalone, AND col bundle client "regardless of the client connector (a crafted OR can never widen the scope)" | la verità di composizione: elementi top-level sono AND-esterni |
+| list-filters.ts coda | translateFilterConditions restituisce `[group([group(exprs, connector)], "AND")]` — il bundle client è UN gruppo nested | conferma: q.filters è OR-allargabile, MAI canale per lo scope |
+| entity-service.ts:1379-1380 | `filters.push(...cfg.list.extraFilters(q))` PRIMA del bundle client, come elementi top-level | **extraFilters è AND-esterno per costruzione — il canale sicuro** |
+| entity-service.ts:1529-1530,1748-1755,1833-1885 | ownership su list/get/update/delete/restore singoli | la macchina copre le singole |
+| entity-service.ts:1927-1960 | bulkDelete/bulkRestore vanno DIRETTI a repo.deleteMany/restoreMany — NESSUN guard ownership | machine gap misurato: l'override FilesService DEVE coprire le bulk (e nota cross-lane: il gap ownership-bulk esiste nella macchina per ogni entità ownership-protected) |
+| dsl.ts:99-142 | Filter.fieldValue/expr/raw/group — group: connector dentro le tonde, operand verso i sibling, default AND | DSL esatto per i filtri scope |
+| session-context.ts (sdk) | requireActor/getSession sync su AsyncLocalStorage; actor shape `user:<uuid>` (misurato DB: created_by) | la risoluzione attore è sync ALS — niente async nel filtro |
+| files-browser.ts:88-126 | ensurePersonalNamespace: namespaces.owner_user_uuid = userUuid — colonna reale queryable | l'identità del namespace personale è una colonna, non metadata |
+| files-browser.ts:249-265 + misura DB live | marker = `<prefix><name>/.folder` con metadata.folder_marker=true; DB dev: zero righe keyshape-senza-flag, zero flag-senza-keyshape | esclusione semantica corretta: sul FLAG metadata (la key-shape è convenzione, il flag è verità — assertValidSegment NON vieta '.folder' come nome file) |
+| dal entity-service.ts:262 | `extraFilters?: (q) => FilterExpr[]` — SYNC | il trasporto del namespace risolto richiede ALS (vedi design) |
+| object-acl.ts:1-20 | ACL = union grant oggetto+prefix risolta JS-side a access-time | lo scope condiviso NON è esprimibile in filtri SQL dichiarativi semplici — vedi chiusura S-SHARED |
+
+## CHIUSURE TIC — fatti, mai domande
+
+### S-SHARED CHIUSO — la read canonica copre lo scope PERSONALE; "Condivisi con me" resta superficie RPC
+Fatto misurato: oggi la root condivisa è un filtro client-side sul payload discovery `files_shared_with_me` (ExplorerPage.svelte:130-135 — SharedFilter root/folder sul payload, MAI listFolder). La visibilità ACL è union di grant oggetto+prefix-antenati risolta in JS (object-acl.ts) — cross-namespace, genuinamente "particolare e super-partes" per la dottrina RPC ratificata. In pratica per l'utente: il disco personale diventa first-class dentro la macchina (sorting/paginazione/filtri veri); la superficie condivisa resta com'è in questa slice — è una lista discovery per natura (scala piccola: solo ciò che è esplicitamente condiviso con te) e la sua eventuale evoluzione è slice futura separata. Nessuna domanda all'utente: risposta ovvia per dottrina piattaforma (REGOLA DOMANDE §12).
+
+### S-DD CHIUSO — versions_count = @Calculated subquery correlata (tecnicismo, mai domanda)
+Precedente produzione chancellor job_schedule_entity.ts:75-122; puntuale (non appesantisce la query base per tutte le liste come farebbe join+GROUP BY); index-backed misurato: object_versions_object_seq_uq(object_uuid, version_seq) copre la count, pkey copre le lookup current_version. Le due forme producono output IDENTICO — la differenza è solo forma SQL interna: tecnicismo lessicale per REGOLA DOMANDE.
+
+### S-SCOPE CHIUSO — il meccanismo di iniezione scope
+- LIST: `extraFilters` config-level (AND-esterno per costruzione, entity-service.ts:1379 + verità composizione bundle). Trasporto del namespace risolto: AsyncLocalStorage modulo-locale in files.service.ts — l'override async list risolve il namespace (query indicizzata su owner_user_uuid) POI chiama super.list dentro als.run({ns}); extraFilters legge lo store. Fail-closed: store assente o namespace inesistente → filtro impossibile (uuid = costante-null-sentinel), MAI lista non-scopata.
+- GET/DELETE/RESTORE singoli: pre-check pattern (specchio assertOwnershipWrite entity-service.ts:852-869) — find INCLUDED-deleted con filtri scope; assente/foreign → NotFoundError (esistenza mai leakata). TOCTOU impossibile: namespace_uuid immutabile per costruzione (move = key-change intra-namespace), marker flag immutabile.
+- BULK delete/restore: pre-check batch unico — una query uuid IN (...) AND scope, conteggio confrontato; mismatch → NotFoundError sull'intero batch (atomico, coerente col contratto bulk macchina).
+- NESSUN update/create registrato (D-C ratificata supera il draft S4).
+- JIT-provisioning: la list NON crea il namespace — risposta vuota è la verità onesta per chi non ha mai caricato; tree/upload lo creano come oggi (invariati). Differenza comportamentale in pratica zero: il tree viene chiamato al mount della pagina prima della lista.
+
+### S-SQL CHIUSO — espressioni verificate live su PG dev (2026-12-28 notte, query reale)
+- name: `substring(key from '([^/]*)$')` — 'spec/deep/nested-x.bin'→'nested-x.bin', 'canary.bin'→'canary.bin' ✓
+- folder_path: `COALESCE(substring(key from '^.*/'), '')` — 'spec/deep/'…→'spec/deep/', root→'' ✓
+- size_bytes/mime/scan_state: subquery scalare su object_versions via current_version_uuid ✓ (righe probe senza current_version → NULL corretto)
+- versions_count: `count(*)::int` correlata con deleted_at IS NULL ✓
+- marker exclusion: `COALESCE(metadata->>'folder_marker','false') = 'false'` — misura DB: keyshape e flag perfettamente allineati oggi (0/0 divergenze), ma il FLAG è la verità semantica.
+
+### S-WIRE CHIUSO — il path end-user della spec
+Gateway edge UAT localhost:3001 VIVO (misurato: 401 auth), container avalon-drivex+lancelot-drivex up. Path: POST /svc/avalon/api/v1/entities/file/list con cookie sessione attore efimero + header x-pb-instance-pin = instance_id avalon-drivex dal registry (misura fresca in spec). Attori efimeri via harness test-auth-actor.mjs (precedente spec-q6). fe host-side 5173 SPENTO al momento del TIC — necessario solo per prova del 9 browser (slice F); la slice S è misurata HTTP-level end-user (protocollo: browser/HTTP/DB — HTTP esplicito).
+
+### SEQUENCING CHIUSO — la slice S è ADDITIVA: niente muore in questa slice
+Il piano S5 dichiara la morte di listFolder/files_list — ma il fork FE li consuma fino a slice F. Verità di sequencing: le morti avvengono quando il consumatore muore (fine slice F). Slice S = server canonico NUOVO accanto al fork esistente, zero cambiamento visibile nella pagina. La pagina explorer continua a funzionare identica durant
+### SPEC RED END-USER (slice S — HTTP edge+pin, attore efimero reale)
+1. POST /entities/file/list risponde 200 con contract canonico (rows/total/page/page_size) — oggi 404/403 (l'endpoint non esiste).
+2. Le righe portano name/folder_path/size_bytes/mime/scan_state/versions_count calcolati coerenti col DB.
+3. sort_key=name asc/desc riordina server-side; sort_key=size_bytes idem; sort_key arbitrario → 400.
+4. Paginazione vera: page_size=2 page=2 su 3+ file → total reale, righe pagina 2 disgiunte da pagina 1.
+5. Filtro folder_path esatto = solo i file diretti di quella cartella (mai i profondi).
+6. deleted_records=ONLY → solo i soft-deleted; restore via endpoint li riporta; delete via endpoint li nasconde.
+7. Cross-user: attore B non vede MAI i file di A (list vuota, get uuid di A → 404 mai 403, delete uuid di A → 404).
+8. OR-crafted widening: filtro client con connector OR e condizione crafted NON allarga mai lo scope (le righe restano del chiamante).
+9. bulkDelete con un uuid straniero nel batch → intero batch rifiutato 404, niente cancellato.
+10. I marker .folder non appaiono MAI in nessuna lista (neppure root).
+
+## SLICE S — ESEGUITA (2026-12-28 notte) — spec 10/10 GREEN sullo stack reale
+
+### Esito misurato
+- spec-s1-file-entity-readpath.test.mjs: **10/10 pass, exit 0**, eseguita in sessione contro edge UAT + pin lane (log temp/spec-s1-green2.log). RED valido catturato prima: 0/10 con 404 ROUTE_NOT_FOUND sull'endpoint assente, seed completato (log temp/spec-s1-red2.log).
+- Batteria: tsc avalon 0 errori; check-standards clean; docs:check verde nel container ("committed generated/ matches fresh emit"); dal tsc rebuild verde.
+- Regressione fork: smoke files_list RPC → 200 `{"rows":[],"total":0}` — zero cambiamento visibile, promessa additiva mantenuta (misura, non fiducia).
+
+### Cosa è stato costruito (trascrizione §2-S1..S4 + chiusure TIC)
+1. `object_entity.ts`: 6 @Calculated (name, folder_path, size_bytes, mime, scan_state, versions_count) — SQL verbatim da S-SQL.
+2. `metas.ts` fileMeta: le 6 colonne `kind:"calculated"`; folder_path aggiunta `default_visible:false`; `security` resta virtual (client-composed).
+3. `files.service.ts` NUOVO: scope ALS + extraFilters AND-esterni (namespace + marker-exclusion), pre-check scope su get/delete/restore/bulk con NotFoundError anti-leak, risoluzione namespace read-only (mai JIT su read path).
+4. `entities-route.ts`: registrazione file canonical — meta/list/get/delete/restore/bulkDelete/bulkRestore AUTHENTICATED_USER; NO create (nascita = upload multipart), NO update (D-C), NO purge/duplicate/bulkUpdate.
+5. `dal-v3/index.ts`: export `EntityGetOptions` (packaging gap — il tipo è nel contratto EntityService pubblico ma non era riesportato; serve a ogni subclass che override get).
+
+### AMENDMENT RUNTIME — fatti scoperti in esecuzione, il TIC li incorpora
+- **S-META-AMEND**: `kind:"calculated"` è OBBLIGATORIO esplicito sulle colonne meta — withColumnConstraints valida che il prop @Calculated esista sulla classe e inietta nullable/pg_type dai fatti di classe (column-constraints.ts:656-681). Senza il kind il boot crasha ("no matching column on the entity class"). Imparato dal crash, fissato in minuti.
+- **S-T5-AMEND**: folder_path NON può essere `hidden:true` — hidden sopprime la colonna INTERAMENTE dal meta servito (mai emessa, mai filtrabile, mai nel picker — column-constraints.ts:119-122). La forma macchina-coerente di "non colonna utente di default" è `default_visible:false`: filtrabile/sortable via wire, picker-available per power user, invisibile nella tabella default. Il piano originale diceva hidden — superato dal contratto macchina misurato.
+- **S-T6-AMEND** (difetto di misura spec, non della macchina): restore richiede `?version=` query param obbligatorio (requireVersion entity-router.ts:372-381 — optimistic lock canonico); il delete incrementa la versione, quindi la spec rilegge la versione post-delete dalla lista deleted_records=ONLY. Spec corretta, macchina mai toccata.
+- **S-OWNERSHIP-NOTE**: scoperta in lettura macchina — esiste il contratto nativo `ownership:{field,scope}` con enforcement AND-esterno su list/get/write singoli. NON adottato perché: (a) lo scope ratificato è namespace-derivato con risoluzione async, non colonna=attore; (b) marker-exclusion è predicato forzato aggiuntivo non esprimibile; (c) le bulk restano scoperte comunque. Gli override FilesService sono la forma corretta documentata — e il pattern segue esattamente assertOwnershipWrite della macchina.
+
+### Stato slice dopo questa esecuzione
+- Slice S server read-path: **CHIUSA** (additiva — il fork resta vivo per il consumatore FE esistente).
+- Prossima: slice F — la pagina explorer migra a useEntityList+EntityListTable canonici; alla sua fine muoiono files_list/listFolder e il fork hand-rolled.
