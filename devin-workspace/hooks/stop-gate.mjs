@@ -148,11 +148,18 @@ async function hookIntegrity() {
  *  when correlated per-file: at least one unpushed commit must touch a file
  *  this session edited — foreign lanes' in-flight state never triggers the
  *  gate (the measured 2026-12-20/21 noise-blocks lesson: repo-wide attribution
- *  is a structural false positive in shared checkouts). Branches without
- *  upstream are invisible by design — faithful to the retired semantics;
- *  @{u}..HEAD simply errors there and the repo is skipped. Bounded parallel
- *  scan over the same session-scoped repo set the backstop uses; scan failure
- *  degrades to no evidence, never to a spurious block. */
+ *  is a structural false positive in shared checkouts).
+ *  DELIVERY TRUTH (2026-12-28, escalation tasty-firefly/gleaming-witness
+ *  anatomy): the debt is containment in ANY remote-tracking ref, never the
+ *  upstream delta — lane branches created off origin/develop inherit
+ *  upstream=origin/develop through git autoSetupMerge (fleet-censused:
+ *  security us-v3, compliance fe/us-v3, cs core-cs/sdk-cs), and for them
+ *  @{u}..HEAD never empties for the branch's whole life — measured live:
+ *  16 "unpushed" commits while origin/feature/security-lane == HEAD exactly.
+ *  As a side effect branches without upstream are no longer invisible:
+ *  containment needs no upstream at all. Bounded parallel scan over the
+ *  same session-scoped repo set the backstop uses; scan failure degrades
+ *  to no evidence, never to a spurious block. */
 async function pushCheck(ledger, allEdits) {
   try {
     const repos = new Set(ledger.repo_mentions ?? []);
@@ -174,7 +181,7 @@ async function pushCheck(ledger, allEdits) {
 
     const results = await Promise.all(targets.map(async (repo) => {
       try {
-        const { stdout } = await execFileP("git", ["-C", repo, "log", "--name-only", "--format=", "@{u}..HEAD"], { timeout: 2000, encoding: "utf8" });
+        const { stdout } = await execFileP("git", ["-C", repo, "log", "--name-only", "--format=", "HEAD", "--not", "--remotes=origin"], { timeout: 2000, encoding: "utf8" });
         return { repo, stdout };
       } catch { return { repo, stdout: null }; }
     }));
