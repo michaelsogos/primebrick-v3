@@ -839,3 +839,265 @@ SCOPERTE DOTTRINALI ledgered:
    pre-rinomina, gli artefatti licensing risolvevano contro un importer inesistente.
 7. PROVA kay COMPLETA VERDE: catena intera — build, gates, licensing, deploy tmpfs,
    tar, docker build, reconcile — container kay creato e vivo.
+
+## Ledger 2026-12-28 notte — dev-stack v1.1 IN DEVELOP (direttiva utente) + frattura virtiofs-tar riparata
+
+**Merge eseguito per ordine utente esplicito** ("le lane stanno chiedendo che tu committi
+il devstack 1.1 in develop — a me serve, sennò gli altri mi fanno lavorare"): merge
+`6720cef` in develop del workspace repo, checkout macchina allineato (reset a
+origin/develop — il checkout era detached pulito, zero lavoro perso). Da questo
+momento il comando legacy che partorisce i violatori `primebrick-<brick>-dev` non
+esiste più per nessuna lane: bare start stampa la guida, start legacy rifiutato.
+La caccia al colpevole della ricreazione 22:26 UTC diventa accademica — il meccanismo
+è morto alla radice, che era l'obiettivo vero.
+
+**Frattura nimue riparata (streaming tar)**: il tar di 948MB scritto su file attraverso
+il bind mount virtiofs emergeva corrotto — verificato byte-level: header iniziale `./`
+valido, `tar -tf` nel container riporta "Skipping to next header" ripetuto a profondità.
+I tar piccoli (herald ~500MB, lancelot) passavano: la scrittura grossa via virtiofs non
+è affidabile. Cura (commit b0a389f su feature, ora in develop): il tar fluisce in
+streaming sulla stdout del container direttamente nello stdin di `docker build` —
+il byte-stream attraversa l'API docker mai il filesystem condiviso. Igiene stdout:
+tutto il rumore deploy rediretto su stderr (`1>&2`), un byte estraneo corromperebbe
+lo stream. Verificato in produzione: nimue `uat-143c47b4a6e1` costruito verde.
+Miglioria operativa nella stessa commit: un brick fallito non abortisce più la
+flotta — gli altri nascono, resoconto finale + exit code 1, la cache per-chiave
+rende il rilancio economico.
+
+**Movimento costellazione**: la chiave e' passata `69e6ae3ebf3b` → `143c47b4a6e1`
+perche' develop dei repo si e' mosso (integrazioni altre lane) — comportamento
+corretto per disegno: ogni brick rinasce contro la verita' di develop corrente.
+
+**Debito aperto — igiene immagini**: ogni cambio chiave lascia una generazione di
+immagini stale (~500MB × 10 brick per generazione, disco al 94%). La pulizia va
+fatta SOLO dopo che i container sono stati ricreati sulle immagini nuove — mai
+rimuovere l'immagine di un container running. Candidato: comando governato
+`dev-stack clean` o sweep nella pipeline stessa. Da decidere prima del finish
+definitivo della lane.
+
+## Ledger 2026-12-28 notte tarda — il setaccio standards: 4 brick riparati in develop, anatomia trust migrazioni
+
+**Spec a 16/20** dopo la prima flotta completa fleet4: 6 brick nati sani
+(lancelot herald nimue kay chancellor galahad + blaise manuale conforme),
+4 rifiutati al gate (crm avalon blaise bedivere) + galahad nato-ma-zoppo.
+
+**Riparazioni in develop (merge ebee5fb + b7f73a6), per classe:**
+
+1. **crm** — 1 violazione ext-json in test di simulazione wire: esenzione
+   governata in `.devin/check-standards.json` ext-json.allowPaths (il test
+   compone extJsonParse(JSON.stringify(body)) esattamente come il router rpc —
+   precedente herald/providers/brevo.ts).
+2. **blaise** — extJson in export-renderer.ts (body export) e template-sync.ts
+   (parse sidecar assembly.json) — entrambi i file gia' importavano sdk.
+3. **bedivere** — 3 ext-json in compliance-actions-route.ts + 1 in
+   ConformityPage.svelte (import da @primebrick/ui come herald). La violazione
+   architetturale layer-repo-import risolta SENZA esenzioni: `actorSession` e'
+   una factory pura di Session finita per accidente in db/entity-repo.ts —
+   spostata nella casa neutra `src/modules/shared/actor-session.ts`, i due
+   controller nats-sub puntano li', entity-repo ripulito. La regola matcha il
+   FILENAME `*-repo` (check-standards.ts:404) — lo spostamento e' onesto, non
+   un trucco di naming: la factory non ha alcun accoppiamento persistence.
+4. **seed SQL shipped** — grandfathered per nome in `i18n_key_ref_exempt`
+   (precedente herald 0002_seed_config.sql): blaise 20261224195500 e bedivere
+   20261226120100. DOMANDA DOTTRINALE APERTA per compliance-lane: i seed di
+   config_entries referenziano chiavi `system.settings.config.*` — herald fa
+   lo stesso ovunque (grandfathered), quindi sembra la convenzione piattaforma
+   per lo chrome settings — ma la regola non la conosce. O la regola ammette
+   system.* per target config_entries, o i nuovi seed devono referenziare il
+   namespace del modulo. Non decisa stasera — ledgered per iscritto.
+5. **avalon** — frattura DIVERSA: non standards ma db-drift. Le colonne
+   declared_mime/max_upload_bytes (lavoro drivex R7.2 gia' mergiato in develop)
+   esistono nel database live ma mai nello snapshot committato: il compare non
+   riesce a emetterle perche' entity-vs-db sono gia' allineate — e' lo snapshot
+   committato a essere indietro. Rieseguito compare, emessa patch drift
+   (tabelle s3_credentials_pii/crypto_keys mancanti + review-section), MANIFEST
+   ri-firmato dev-micha-3 (65 patch, chiave in primebrick-workspace/temp come
+   da dottrina). Travaso artefatti nel worktree di fix, checkout macchina
+   ripristinato pristino — verificato byte-level.
+
+**Anatomia trust migrazioni (frattura galahad)** — misurata dai log del
+container nato: `manifest_untrusted_key — dev-micha-3 not in trusted keyring
+(allowed trust: release)`. Il meccanismo dottrinale: dbPatches.allowedTrust
+default ["release"]; la wave docker-dev ha portato il pattern di riferimento
+(herald/chancellor): `NODE_ENV=production && PRIMEBRICK_MIGRATION_TRUST!==dev
+→ release-only`, altrimenti dev+release. La pipeline UAT dichiara
+PRIMEBRICK_MIGRATION_TRUST=dev nei container (postura dev esplicita — la UAT
+e' produzione-FORMA non produzione-verita'). Censimento flotta: 8/10 brick col
+pattern corretto, galahad pre-wave (fisso in b7f73a6), lancelot senza
+dichiarazione (default release — ma e' verde in D1: le sue migrazioni non
+incontrano manifest dev-signed o non falliscono — NON TOCCATO perche' non
+fratturato, ma disallineamento da nota).
+
+**Debito operativo misurato — la chiave costellazione e' troppo sensibile**:
+ogni movimento di develop (frequente in casa multi-lane) invalida TUTTE le
+immagini → rebuild completo ~45min anche quando il diff non tocca i brick.
+Corretto per verita'-contenuto ma costoso. Candidato: chiave per-brick calcolata
+sui soli input del brick (sorgenti propri + dist librerie). Da disegnare a lane
+aperta — per stasera la correttezza vince sul costo.
+
+## Sessione 2026-12-28 — chiusura flotta: le ultime fratture (continua)
+
+**avalon patch pendingReview** — la patch emessa per le colonne drivex portava
+il review-pragma (review-section nel compare): parcheggiata pending_review a
+boot, avalon degraded in retry ogni 30s. Revisione vera eseguita (query dati
+esistenti vs constraint — zero violazioni), poi approvazione governata via
+approvePendingReview — MAI edit manuale di manifest/registry. Auto-remediation
+misurata: degraded cleared al retry successivo (00:42:29). Nota operativa: la
+patch resta review-gated — altri ambienti richiedono la stessa approvazione.
+
+**bedivere catena a cipolla** — quattro strati misurati in sequenza:
+1. entity bytes number vs bigint (fix end-to-end bigint, FE gia' difensivo)
+2. snapshot drift conformity plane (entity security-lane mai snapshotte —
+   compare rieseguito, zero patch necessaria, snapshot ringiovaniti: 5781fc2)
+3. zod non trovato in build: dichiarato in dependencies ma node_modules del
+   checkout macchina stantio (bedivere entrato nel workspace dopo l'ultimo
+   install) — cura: pnpm install --filter in container con root mount
+4. (in corso) rebuild finale
+
+**galahad manifest mai firmato** — signature STRINGA VUOTA nel commit
+originale del 2026-12-24: il compare emette unsigned e il sign non fu mai
+eseguito. Hash patch byte-identici — zero manomissioni, solo la firma
+mancante. Ri-firmato dev-micha-3 (13 patch) — merge 515f0e1.
+
+**node-compile-cache noise** — rumore runtime node in 3 repo libreria faceva
+rifiutare il preflight. Cura ratificata: riga .gitignore in tutti e 5 i repo
+della costellazione (gitflow per-repo, 5 merge). ATTENZIONE operativa: il
+preflight valuta lo sporco col .gitignore del CHECKOUT — se il checkout e'
+indietro rispetto al merge gitignore, il rifiuto persiste finche' non si
+allinea. E il checkout va rimesso sul BRANCH develop (non detached):
+`checkout --detach` per allineare manualmente DEMOTIVA il checkout e il
+preflight rifiuta con "branch HEAD invece di develop". Procedura corretta:
+`git checkout develop && git merge --ff-only origin/develop`.
+
+**avalon_base_url fabric truth — crashloop blaise RIPARATO** — frattura
+misurata in produzione: il seed portava host.docker.internal:3009 (verita'
+era dev legacy con porte pubblicate). In forma UAT nessun brick pubblica
+porte tranne lancelot → endpoint morto → template boot deposit di blaise
+(fatale a boot) in crashloop. Verita' di rete misurata: http://avalon:3009
+risponde 401 (vivo, richiede auth machine-to-machine). Cure: patch correttive
+firmate in develop (merge 1e748b5) + righe live aggiornate come
+amministrazione runtime legittima + restart. MISURATO FUNZIONANTE:
+"template deposited: gdpr-registry → object" — il flusso custody
+machine-to-machine completa per la prima volta in forma production-shaped.
+Nota: be_base_url resta host.docker.internal:3001 — funziona perche' lancelot
+pubblica 3001, ma non e' forma fabric canonica — candidato stessa cura,
+valutare con la lane arch-dynamic-port-fabric.
+
+**Spec status**: ultima misura 18/20. Rossi residui all'epoca: B1.bedivere
+(container mai nato) e D1 (righe registry avalon/galahad). avalon ora
+registrato (auto-rimediato), galahad in attesa del rebuild col manifest
+firmato.
+
+## CHIUSURA 2026-12-28 — SPEC 20/20 GREEN
+
+**Verdetto finale misurato: 20/20 GREEN.** Ultima corsa mirata
+bedivere+herald+avalon (`uat-e46ff48a600f`): tutti nati healthy.
+
+Strati finali della cipolla bedivere (dopo bigint/snapshot/zod):
+4. handler ctx annotati a mano incompatibili con RpcRouteContext — cura
+   canonica: export tipato `: RpcRoute[]` (pattern herald) + narrow per cast
+   esplicito al consumo (il framework tiene body: unknown per onesta' — il
+   validatore gira a runtime). LEZIONE di verifica: `tsc | head && echo PASS`
+   e' un falso positivo — il rc si perde nella pipe; catturare rc prima.
+5. docs user-guide mai committate — la build le rigenera untracked e sporca
+   il checkout a ogni giro. Cura: committate come tutto il resto della
+   flotta — rigenerazione byte-identica, sporco impossibile.
+
+**Healthcheck stantie** — census listener-vs-probe su tutta la flotta:
+herald probe 3003/listen 3008, avalon probe 3008/listen 3009 — unici due
+disallineati, corretti in Dockerfile. Micro-nota residua: le EXPOSE degli
+stage intermedi restano nel metadata immagine (cosmetica docker ps,
+zero impatto funzionale — EXPOSE e' documentazione, non publish).
+
+**nimue unhealthy e' AMBIENTALE non migrazione**: llm_base_url punta al
+server LLM dell'host Windows (host.docker.internal:8080, Qwen3-4B) —
+spento. host.docker.internal e' la forma CORRETTA per servizio host-nativo;
+il brick si dichiara degrado onestamente. Quando il modello riparte, torna
+verde da solo. Da valutare in futuro se l'LLM entra nella fabric come
+container infra — conversazione architetturale di altra lane.
+
+**Debito operativo ancora aperto (ledgered, non bloccante)**:
+- chiave costellazione troppo sensibile (ogni merge develop invalida tutte
+  le immagini) — candidato per-brick scoping
+- be_base_url resta host.docker.internal:3001 — funziona perche' lancelot
+  pubblica, ma non e' forma fabric canonica — stessa cura avalon_base_url,
+  da concordare con lane arch-dynamic-port-fabric
+- template boot deposit fatale a boot in blaise — degradare invece di
+  morire e' design question della compliance-lane
+
+## DEV-STACK v1.2 — spec-env governato (2026-12-28 notte, direttiva utente verbatim)
+
+**Mandato utente**: il broker nats-lifecycle "va rimesso in ARC, va sistemata la dottrina,
+va sistemato il comando" — nel dev-stack: "farei in modo che nel dev stack ci sia un comando
+tipo start spec env — oggi NATS domani potrebbe contenere NATS più Redis". Rilascio immediato
+in develop. I container spec devono finire in prime-bricks-specs col nome giusto:
+spec-waveg-cs corretto come forma, il nats diventa spec-nats-lifecycle.
+
+**census-closure — doc receipts (file:linea, lette questa sessione)**:
+- `primebrick-v3-fabric-spec/tools/service-lifecycle-fixture.ts:25` — l'insegnante della
+  permanenza: "Run once: docker run -d --name nats-lifecycle-spec -p 4229:4222 nats:2.14.3" —
+  design permanente, zero teardown nel repo intero (grep harness/+tools/ vuoto).
+- `_lanes/cs/primebrick-v3-fabric-spec/docs/ai/conformance-environment.md:66` — secondo
+  insegnante: nats-lifecycle-spec elencato tra le "infra fixtures up" manuali, mai spegnimento.
+- `_lanes/cs/primebrick-v3-polyglot-converter/test/ws-docker.ts:38-44` — ARC naming doctrine
+  esistente: specRunArgs usa --rm + label prime-bricks-specs — il machinery automatizzato
+  corretto ESISTE GIA' (precedente compliant: si', per il percorso automatizzato).
+- `_lanes/cs/primebrick-v3-polyglot-converter/test/compile-closure-waveg.test.ts:31,53` —
+  waveg automatizzata usa specRunArgs("chain-dal-waveg") — effimera corretta. WaveG e'
+  cs-specifica (compile-closure della conversione TS→C#), NON trasversale, NON correlata
+  a nats-lifecycle: due mondi separati (compile verification vs behavioral contract broker).
+- `primebrick-v3-polyglot-converter/scripts/compile-probe.sh` — probe oneshot corretto:
+  docker run --rm -i --name spec-probe-$SHORT --label prime-bricks-specs.
+- `primebrick-v3-polyglot-converter/scripts/spec-wavef-incr6-verify.sh:23` — trap cleanup
+  EXIT presente: pattern corretto gia' in uso nei verify script.
+- Risposta alla domanda utente: spec-waveg-cs zombie NON veniva da machinery automatizzato
+  ma da testbox interattivo lanciato a mano (docker run -d + sleep infinity, monta radice
+  macchina, tmpfs layout cs) — uso iterativo compile-endgame, nessun percorso governato
+  per il testbox caldo interattivo. Misura: dentro solo sleep infinity, zero processi.
+- `dev-stack.mjs:928-952` — dispatch v1.1 attuale: lane/uat/guida/rifiuto — punto di
+  innesto del comando spec-env.
+censimento completo: si'.
+
+**DESIGN v1.2**:
+- `dev-stack start spec-env` / `dev-stack stop spec-env` — fixture di supporto alle spec,
+  oggi: spec-nats-lifecycle (nats:2.14.3, porta 4229:4222 come da contratto lifecycle,
+  label com.docker.compose.project=prime-bricks-specs, zero bind mount, restart
+  unless-stopped — esplicito e visibile, muore solo via stop spec-env).
+- Lista fixture estensibile nel modulo (domani redis etc. — struttura dati, non nuovo codice).
+- `dev-stack status` mostra la sezione spec-env.
+- fabric-spec: entrambi i doc aggiornati — mai piu' docker run manuale, si usa il comando.
+- Abbattimento zombie: nats-lifecycle-spec (legacy, 15 giorni) + spec-waveg-cs (inerte).
+
+### v1.2 IMPLEMENTAZIONE chiusa (2026-12-28 notte) — spec 6/6 GREEN
+
+**Spec RED misurato prima dell'implementazione**: 0/6 — zombie compreso (S6).
+Implementazione: SPEC_ENV_FIXTURES lista-dati estensibile in dev-stack-uat.mjs +
+cmdSpecEnvStart/Stop/specEnvStatus; dispatch in dev-stack.mjs prima della
+validazione servizi; guida aggiornata; status integrato.
+**Spec GREEN eseguito in sessione: 6/6** — S1 nascita ARC-named, S2 gruppo
+prime-bricks-specs, S3 zero mount+porta 4229, S4 broker risponde INFO (prova
+positiva TCP), S5 morte per comando zero-residuo, S6 zero zombie legacy.
+
+**Frattura scoperta in esecuzione (R8 ledger)**: al primo giro S4 rossa —
+container creato ma non running: la porta 4229 era ancora occupata dallo zombie
+legacy. Conferma della diagnosi: il vecchio broker possedeva la porta del
+contratto. Abbattimento zombie eseguito come da mandato: nats-lifecycle-spec
+(15 giorni) + spec-waveg-cs (inerte misurato: solo sleep infinity dentro).
+Poi spec verde.
+
+**fabric-spec dottrina in develop** (merge 2243b5a): entrambi gli insegnanti
+della permanenza riscritti — service-lifecycle-fixture.ts commento doc +
+conformance-environment.md:66 — ora insegnano il comando governato. Diff
+verificato: zero righe eseguibili, solo commenti/doc.
+
+**Risposte alle domande utente (census chiuso)**:
+- WaveG e' cs-SPECIFICA (compile-closure conversione TS→C#, round-15) — non
+  trasversale, non lanciata per tutti. Le lane py/rs hanno la loro machinery
+  analoga ma waveg e' solo cs.
+- WaveG e nats-lifecycle NON sono correlati: compile verification vs behavioral
+  contract broker — due mondi separati, entrambi membri di prime-bricks-specs.
+- La waveg AUTOMATIZZATA era gia' corretta (specRunArgs --rm + label): lo zombie
+  veniva da testbox interattivo manuale — il caso d'uso "testbox caldo per
+  iterare" resta senza percorso governato — ledgered come debito noto, la cura
+  sistemica e' lo spec-env che copre le FIXTURE; il testbox interattivo di lane
+  e' caso diverso (shell environment, non fixture) — da disegnare se ricorre.

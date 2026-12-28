@@ -251,6 +251,128 @@ check('E1: the gateway answers HTTP on localhost:3001 (any status < 500 — auth
   }
 });
 
+
+// ─── L. lane machinery — polyglot command reachability + cs profile (W-LANE-CS) ──
+//
+// These checks exercise the lane command FOR REAL (the closed-door lesson:
+// the original spec measured shapes, never reachability — the dead command
+// survived green). L2-L4 boot a real lane instance of the cs fixture brick,
+// probe it over the fabric network, prove hot reload, then clean up.
+
+const LANE_CS_BRICK = 'cs-dev-demo';
+const LANE_CS_SLUG = 'cs';
+const LANE_CS_CONTAINER = LANE_CS_BRICK + '-' + LANE_CS_SLUG;
+const LANE_CS_PORT = 3022;
+const FIXTURE_PROGRAM = 'D:/git/primebrick/_lanes/cs/primebrick-v3-sdk-cs/fixtures/cs-dev-demo/Program.cs';
+
+function laneRun(args) {
+  try {
+    const out = execFileSync('node', ['scripts/dev-stack.mjs', ...args], {
+      encoding: 'utf8', timeout: 120000, stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    return { code: 0, out };
+  } catch (e) {
+    return { code: e.status ?? 1, out: (e.stdout || '') + (e.stderr || '') };
+  }
+}
+
+check('L1: `dev-stack lane` reaches the lane machinery — cmdLane answers, never the SERVICES validation', () => {
+  // Discriminator: a bogus brick name must die inside cmdLane ("brick sconosciuto"),
+  // not in the argument validation layer ("unknown service(s)") that killed the
+  // command dead-on-arrival before the ordering fix.
+  const r = laneRun(['lane', 'no-such-brick', 'zzz']);
+  if (r.out.includes('unknown service(s)')) return 'killed by SERVICES validation — the ordering bug is still in';
+  if (!r.out.includes('brick sconosciuto')) return 'unexpected failure text: ' + r.out.slice(0, 160);
+  if (r.code === 0) return 'exit 0 on a bogus brick — the refusal must be nonzero';
+  return true;
+});
+
+check('L2: `dev-stack lane cs-dev-demo cs` boots a real container — dev group, correct name, running', async () => {
+  try { docker(['rm', '-f', LANE_CS_CONTAINER]); } catch { /* absent is fine — state reset */ }
+  const r = laneRun(['lane', LANE_CS_BRICK, LANE_CS_SLUG]);
+  if (r.code !== 0) return 'lane command failed: ' + r.out.slice(0, 240);
+  const ins = inspect(LANE_CS_CONTAINER);
+  if (!ins) return 'container ' + LANE_CS_CONTAINER + ' not created';
+  if (!ins.State?.Running) return 'container exists but not running';
+  const grp = groupOf(LANE_CS_CONTAINER);
+  if (grp !== GROUP_DEV) return 'group is ' + grp + ', expected ' + GROUP_DEV;
+  return true;
+});
+
+// Probe helper — the container boot is real work (dotnet watch restores, builds,
+// then listens: ~10-20s measured on virtiofs). A one-shot probe measures the
+// spec's impatience, never the machinery. Positive evidence means polling until
+// the answer exists or the deadline honest-expires.
+async function probeUntil(cmd, expect, deadlineMs) {
+  const deadline = Date.now() + deadlineMs;
+  let last = null;
+  while (Date.now() < deadline) {
+    try {
+      last = docker(['run', '--rm', '--network', 'primebrick-infra-net',
+        'primebrick-cs-dev-demo:dev', 'bash', '-c', cmd]);
+      if (last && last.includes(expect)) return { ok: true, body: last };
+    } catch { /* container not yet listening — keep polling */ }
+    await new Promise((r2) => setTimeout(r2, 3000));
+  }
+  return { ok: false, body: last };
+}
+
+check('L3: the cs lane instance answers HTTP over the fabric network — positive proof, container-DNS', async () => {
+  const ins = inspect(LANE_CS_CONTAINER);
+  if (!ins || !ins.State?.Running) return 'lane container not running — L2 boot required';
+  // Probe as the fabric sees it: a throwaway container attached to the infra
+  // network, resolving the instance by its container name (fabric truth).
+  const r = await probeUntil('curl -sf --max-time 8 http://' + LANE_CS_CONTAINER + ':' + LANE_CS_PORT + '/health', 'cs-dev-demo', 90000);
+  if (!r.ok) return 'health probe never green within 90s (last: ' + (r.body || 'null') + ')';
+  return true;
+});
+
+check('L4: hot reload is real — editing the mounted source rebuilds and the answer changes, byte-exact restore', async () => {
+  const ins = inspect(LANE_CS_CONTAINER);
+  if (!ins || !ins.State?.Running) return 'lane container not running — L2 boot required';
+  const fs = await import('node:fs');
+  const original = fs.readFileSync(FIXTURE_PROGRAM, 'utf8');
+  const probe = 'curl -sf --max-time 8 http://' + LANE_CS_CONTAINER + ':' + LANE_CS_PORT + '/version';
+  const readVersion = () => {
+    try {
+      return docker(['run', '--rm', '--network', 'primebrick-infra-net',
+        'primebrick-cs-dev-demo:dev', 'bash', '-c', probe]);
+    } catch { return null; }
+  };
+  let v0 = readVersion();
+  if (!v0) {
+    // the boot may still be in progress — wait for the baseline patiently
+    const deadline0 = Date.now() + 90000;
+    while (!v0 && Date.now() < deadline0) {
+      await new Promise((r2) => setTimeout(r2, 3000));
+      v0 = readVersion();
+    }
+  }
+  if (!v0) return 'baseline /version unreadable within 90s of boot';
+  const marker = 'hotreload-' + Date.now();
+  try {
+    fs.writeFileSync(FIXTURE_PROGRAM, original.replace('CS-DEV-DEMO-V1', marker));
+    const deadline = Date.now() + 120000;
+    let seen = null;
+    while (Date.now() < deadline) {
+      seen = readVersion();
+      if (seen && seen.includes(marker)) break;
+      await new Promise((r2) => setTimeout(r2, 4000));
+    }
+    if (!seen || !seen.includes(marker)) return 'hot reload never observed within 120s (last: ' + (seen || 'null') + ')';
+    return true;
+  } finally {
+    fs.writeFileSync(FIXTURE_PROGRAM, original);
+  }
+});
+
+check('L5: lane cleanup — the spec leaves no instance residue behind', () => {
+  try { docker(['rm', '-f', LANE_CS_CONTAINER]); } catch { /* already gone */ }
+  const ins = inspect(LANE_CS_CONTAINER);
+  if (ins) return 'container still present after rm';
+  return true;
+});
+
 // ─── runner ────────────────────────────────────────────────────────────────
 
 for (const [name, fn] of CHECKS) {
