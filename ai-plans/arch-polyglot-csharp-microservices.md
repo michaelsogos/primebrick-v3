@@ -1834,6 +1834,68 @@ mai inventata). Spec RED end-user: csproj senza le due esclusioni +
 chain green + costrutti mirrorati presenti, negativa sui verbatim.
 
 
+### 2026-12-28 — round-15 wave-G increment-6c TIC: il cluster FLE write/read-path — ammissione col confine nativo seal, ram-index FUORI perimetro wave
+
+**census-closure** (ricevute file:linea, lette in questa sessione — censimento completo: si'):
+
+| fonte | ricevuta | cosa porta |
+| --- | --- | --- |
+| piano inc-6 TIC | arch-polyglot-csharp-microservices.md:1951-1998 | grafo dipendenze gia' misurato: 9 moduli nella chiusura transitiva, ordine foglie-prima |
+| field-key-custody.ts | :22-31 port interface resolveDek; :40-46/61-67/73-79 tre error classes codified; :51-56 isFleKeyDestroyed structural recognition | types/ports/errors — TUTTO convertibile con machinery esistente (error-class idiom + interface + function) |
+| field-seal.ts | :23 import node:crypto createCipheriv/Decipheriv/randomBytes; :59-69 sealFieldValue; :76-93 openFieldValue; Buffer.concat/subarray/base64url ovunque | NATIVO PURO — crypto AES-GCM + Buffer fluent stateful. Mai convertibile: la grammatica envelope vive gia' in core come pure data |
+| field-write-path.ts | :52-69 partitionSecuredKeys; :85-125 sealSecuredValues async+port; :133-153 writeExtRow SQL building; :157-175 readExtRow; :179-188 openSealedValues | logica portable pura — tocca nativo SOLO via sealFieldValue/openFieldValue importati |
+| field-read-path.ts | :39-72 openRowsSecuredInPlace async+custody port+isFleKeyDestroyed; :87-106 deserializeSecuredScalarsInPlace | portable — stesso confine nativo unico (openFieldValue) |
+| ram-index.ts | exports: RamQueryIndex class :72 (350+ righe query engine stateful), registry Map :407, writeThrough :448 | GENERAL CLASS stateful — la conversione classi generali NON ESISTE (prova sotto) |
+| secured-uniqueness.ts | :78 assertSecuredUniqueValues → dipende ramIndexEnsure | bloccato a monte da ram-index |
+| repository.ts consumi | :82-92 imports; :515-518 fleCustody injected port; :1633-1657 enforceSecuredUniqueness; :2223-2423 create path (partition/seal/writeExtRow/ramIndexWriteThrough); :3503-3824 update path | il consumo e' il write-path intero — end-user deliverable della wave |
+| support-emit.ts | :443-459 error-class idiom bounded: "covers the Error family only" — throw su classi non-Error | classi generali NON convertibili oggi — fatto machinery misurato |
+| transpile.ts | :527-528 Buffer/Uint8Array → byte[]; :548-549 nullable variants; :786 Func<...> function-type mirror | byte mirror e port typing hanno machinery esistente |
+| convert-expr.ts | :3251-3252 Bun.CryptoHasher → new Native.CryptoHasherMirror | precedente confine nativo: expression-shape mapping a shell hand-written |
+| Native/CryptoHasherMirror.cs | file esiste in dal-cs src/PrimeBrick.Dal.Pg/Native/ | la shell nativa hand-written e' la classe dottrinale ratificata (D-CS6 class separation) |
+| Repository.cs mirror | :795 add, :1204 update, :1483-1511 xMany, :636 enforceSecuredUniqueness — 18 NotImplementedException totali | I METODI WRITE STESSI sono ancora scheletri — la loro conversione muore fail-closed sulle reference ai moduli non ammessi (prova: delete/restore scheletri finche' inc-6a non ammise i moduli) |
+| Repository.cs async | 45 async Task methods con await reali (es. :410-422 BulkBegin) | machinery async/await esiste e funziona |
+| coverage-report.json | 55 simboli non-converted con status unresolved/excluded onesti | il meccanismo di misura onesta esiste — niente cade silent |
+
+**Fatti decisivi del censimento:**
+
+1. **Ordine forzato dalla fisica fail-closed**: i corpi write (add/update/xMany)
+   non possono convertire finche' i moduli FLE write/read-path non sono ammessi
+   — le reference cross-modulo non ammesse uccidono il corpo intero. Prima i
+   moduli, poi i metodi.
+2. **Il confine nativo e' UN punto solo**: sealFieldValue/openFieldValue.
+   Tutto il resto dei sei moduli e' logica portable (SQL building, partition,
+   orchestrazione custody, deserializzazione type-driven). La grammatica
+   envelope (parse/buildFieldCiphertext) vive GIA' in core convertito.
+3. **Design confine nativo** (classe ratificata D-CS6, precedente
+   CryptoHasher): field-seal NON si ammette al manifest — diventa shell
+   hand-written Native/FieldSealMirror.cs (AesGcm BCL, ~60 righe thin, zero
+   business logic — la grammatica resta in core). Il converter impara il
+   redirect module-boundary: import da ./field-seal.js → reference alla shell.
+   IL MECCANISMO DI REDIRECT non esiste oggi (il precedente CryptoHasher e'
+   expression-shape su API globale Bun, mai su simbolo importato) — e' la
+   prima domanda machinery della wave, failure-driven.
+4. **ram-index + secured-uniqueness FUORI dalla wave** — boundary onesta:
+   RamQueryIndex e' una classe stateful generale (engine query in-memory,
+   350 righe) e la conversione classi generali non esiste (support-emit.ts:459
+   throw bounded Error-family-only). Ammetterli esploderebbe la wave in un
+   tier machinery nuovo (class conversion) — wave dedicata futura. Costo
+   onesto: enforceSecuredUniqueness e le reference ramIndexWriteThrough nei
+   corpi write restano seam unresolved misurati in coverage — il write-path
+   converte SENZA l'uniqueness enforcement e il write-through, che restano
+   scheletri onesti in attesa del tier classi.
+
+**Design wave** — tre fette failure-driven:
+- 6c.1: shell Native/FieldSealMirror.cs hand-written (spec byte-exact sui
+  vettori reference misurati) + redirect machinery nel converter.
+- 6c.2: ammissione manifest field-key-custody + field-write-path +
+  field-read-path (ordine dipendenza, prima di repository) — misura i gap
+  machinery che affiorano (execute port inline function types, destructuring,
+  Object.entries) e li chiude failure-driven.
+- 6c.3: verifica cascata — i corpi write che iniziano a convertire (add/
+  update potrebbero ancora morire su frontiera interna gia' censita:
+  Promise-literal return, findIndex, randomUUID — misurato, mai inventato).
+
+
 ### 2026-12-28 — round-15 wave-G increment-6b CLOSEOUT: compile-closure write-modules — EntityRegistry + DeltaCalculator DENTRO il perimetro compile, spec 6/6 GREEN in sessione
 
 **End-user deliverable**: le esclusioni csproj per EntityRegistry.cs e
