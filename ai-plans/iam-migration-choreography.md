@@ -82,11 +82,17 @@ cutover. No mass password resets, no passkey re-enrollment, no admin resets.
   emission, already its job in the measured login orchestration).
 - Nothing of roles enters kratos: RBAC is ours by doctrine (STAYS-OURS).
 
-## 3. login_id construction (the composite-key rule, task 5 measured)
+## 3. login_id construction (the composite-key rule — CORRECTED 2026-12-29)
 
-Each casdoor user maps to a composite `login_id = {org}:{email}` where org
+Each casdoor user maps to a composite `login_id = {org}:{username}` where org
 comes from `user_profiles.idp_org` (the org resolution the login already
-performs today — census task 5). Collision class measured and handled: same
+performs today — census task 5). CORRECTION RECEIPT (2026-12-29, R9): the original design used {org}:{email}
+built on the wrong assumption that users type email at login. Fact measured
+in FE source (LoginForm.svelte:146-155): the login field is USERNAME — real
+usernames are not email-shaped (admin, demo). Kratos identifiers are free
+strings — the machinery is identical, the key corrects to the typed reality.
+Email stays an attribute for the mail/recovery plane (R-IAM-8).
+Collision class measured and handled: same
 email in two orgs yields two independent identities (task 5 spec 9/9).
 The bare email never authenticates (400 by construction).
 

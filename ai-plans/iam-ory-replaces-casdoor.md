@@ -2321,6 +2321,51 @@ config-entries (service_client_shield_secret + gateway_header_*) e la
 machinery mfa_challenge_token (ttl+signing secret gia' in config) — E2/E3
 disegnano su questa superficie reale, va letta prima del design.
 
+### RIANALISI DI PRONTEZZA E2 (2026-12-29, direttiva utente: zona delicata — lettura doc/piano, domande in TIC, stop su dubbi/drift/workaround/fuori-arc)
+
+**Censimento eseguito (ricevute):**
+- iam-fe-lancelot-contract.md intero: D1-D4 TUTTE ratificate 2026-12-27
+  (due cookie; pending-login 5min configurabile; passkey identifier-first
+  FORZATO dalla machinery — kratos non implementa usernameless, census
+  source-level; session policy AT 1h / RT 24h sliding con reuse-detection
+  misurata). La decisione cookie NON era aperta — lettura superficiale mia
+  in corsa precedente, corretta.
+- LoginForm.svelte:146-155 — il campo login e' USERNAME (label "Username",
+  type text, payload input.username). MAI email.
+- user_profiles dev: username reali NON email-shaped (admin, demo) — email
+  attributo separato (colonne idp_username + email distinte).
+- auth-session.service.ts:100-230 — coreografia di oggi: password grant →
+  permission check 403 → MFA branch con stash token per jti + challenge
+  token firmato → cookie. Il piano sicurezza (USER_LOCKED, auth events)
+  e' nostro e sopravvive per contratto.
+
+**CORREZIONE DI DESIGN EMERSA (R9 — il frame cede ai fatti, non e' una
+domanda perche' i fatti rispondono):** il composito login_id del task 5 era
+org:email — costruito sull'assunto errato "l'utente digita email+password
+come oggi". FATTO: l'utente digita USERNAME. La chiave composita corretta
+e' org:username — casdoor stesso chiava per (owner=org, name=username),
+unicita' per-org identica, la machinery kratos e' identifier-agnostic (le
+spec tenancy passano con qualunque stringa). Conseguenze applicate:
+migration-choreography §3 va letto come {org}:{username}; l'email resta
+attributo per il piano mail/recovery (R-IAM-8). La recovery-by-email in
+multi-org resta questione di design della slice recovery (Lancelot risolve
+l'ambiguita', orchestra lui — mai kratos), non bloccante per E2.
+
+**VERDETTO: E2 PUO' PARTIRE.** Nessuna domanda bloccante per l'utente:
+- contratto browser: ratificado integralmente
+- coreografia misurata: login-chain 12/12 green, tutti i negativi corretti
+- infrastruttura: integrata (E1), client prodotto seedati
+- migrazione: coreografia scritta, trapianti misurati
+- convivenza dev: derivabile dalla dottrina (path config-selezionato,
+  lane-isolato, mai distruzione) — non e' una domanda
+- reading debt GATEWAY-mode: territorio E3, non bloccante per E2
+
+**Ordine di esecuzione E2 a fette verificabili (ognuna wrapper completa):**
+E2.1 slice password-only: POST /auth/login senza MFA end-to-end contro
+kratos+hydra nella lane, contratto response identico, piano sicurezza
+(USER_LOCKED/auth events) preservato. Poi E2.2 MFA step-up, E2.3 refresh/
+logout. Ogni fetta: spec RED prima, mai codice senza.
+
 **Prossimo mattone: E2 — Lancelot login orchestration rewire** (il cuore
 della sostituzione: la catena misurata diventa codice di prodotto dietro il
 contratto browser che sopravvive).
