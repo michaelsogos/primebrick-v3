@@ -3495,3 +3495,28 @@ Tema: il precheck unicità del form create risponde 400 sulla brick rust
    400 su op non-`=` e su field-set che non pareggia il gruppo.
 4. Prova del 9 browser: T3 della citizenship spec — il precheck unicità
    passa da 400 a 200 nel capture T3-NET (la sonda è già nella spec).
+
+## RS-W50 — CLOSEOUT (2026-12-28) — check-exists availability probe: implementata, verificata 9/9 + browser, drift del riferimento scoperto e segnalato
+
+**Esito: GREEN completo.** Il brick rust serve la sonda di disponibilità `check-exists` — il contratto derivato che il form FE consuma per la validazione di unicità prima del submit.
+
+### Implementazione atterrata
+
+- `primebrick-v3-dal-rs` — metodo `check_exists` sull'entity service (entity_service.rs): specchio del riferimento TS (`primebrick-v3-dal/src/pg/entity.ts`): perimetro plaintext dichiarato, filtri member exact-match, non-member pass-through, verdetto di disponibilità INVERTITO (`available: not exists`). Messaggi di validazione byte-exact col riferimento, misurati live: `check-exists: member filter "name" uses "!=" — an availability probe is exact-match only ("=")` e `the equality field set {note} matches no unique group — one of {name} is required`.
+- `primebrick-us-v3/rs-boilerplate` — la capability `check_exists` collegata nella dichiarazione rotte del brick (entities.rs): la derivazione sdk registra la rotta IFF permissions.list AND meta AND capability AND gruppi uniques presenti — la machinery sdk esisteva già, mancava il collegamento.
+- Catena dal-rs GREEN 6/6 (fmt/clippy/test/deny/audit/arch-lint) — cargo fmt applicato, zero rilassamenti.
+
+### Scoperta architetturale — drift del RIFERIMENTO, non del port
+
+Misura decisiva: la rotta serve live (200 `{"available":true/false"}`, validazione fail-closed) ma **l'openapi non la documenta — e nemmeno il riferimento typescript lo fa**. `entityCrudSpec` in `primebrick-v3-sdk/src/http/openapi.ts:165-261` non ha alcuna emissione check-exists: il vocabolario ops copre meta/list/export/get/create/update/delete/purge/restore/audit/duplicate/bulk_* — mai check_exists. Il riferimento stesso viola la dottrina anti-drift (una rotta che esiste ma non è documentata è impossibile per costruzione) per questa rotta derivata. Decisione di lane: il rust specchia il riferimento byte-exact — drift incluso — perché la conformità si misura contro il riferimento com'è, e la cross-proof T6 (parità byte dei path openapi rust/crm) fallirebbe introducendo un path alieno unilaterale. Il debito è segnalato nel canale di coordinamento fabric: quando la piattaforma corregge l'emissione nel riferimento, tutte le lane seguono. La spec macchina codifica il contratto COMPORTAMENTALE (la sonda serve), mai il gap documentale — con la ricevuta del drift nel commento.
+
+### Verifica — tre reti indipendenti
+
+1. **Spec macchina 9/9 GREEN** (`scripts/entity-crud-rs.test.mjs`): check 9 — contratto invertito (nome esistente → available:false, nome fresco → true), validazione fail-closed su op non exact e field-set fuori gruppo. Bonus infrastrutturale: risoluzione container postgres corretta (rinominato `postgres`, non più `primebrick-postgres-18`).
+2. **Prova browser T7 GREEN** nella spec di cittadinanza: il form create spara la sonda sul wire (catturata: 200), il submit resta BLOCCATO mentre il nome è preso, si sblocca alla correzione. Prima di W50 la sonda moriva 4xx e il form procedeva in silenzio fino al vincolo db — misura del valore end-user della wave.
+3. **Suite completa 7/7 GREEN in 1.2min** — inclusa la cross-proof T6 di parità byte openapi/list-envelope col riferimento crm typescript.
+
+### Fix strutturale anti-flake — hydration gate (dottrina-sanzionato)
+
+Misura del flake T4/T3 che si spostava tra run: la riga seminata ERA nel payload lista 200 in prima posizione (`has-seed:true` misurato nel corpo) ma il rendering dev-mode completava a t+5.7s dal goto — 700ms oltre il budget unico di 5s. La dottrina (`e2e-browser-session.md`) assegna 5s per PASSO: il boot del grafo moduli (fresco per ogni contesto browser, non-bundled vite) e il render data-driven sono DUE passi che il test misurava in uno. Applicato il gate di idratazione documentato (sidebar links = boot witness) prima delle asserzioni di rendering in T4/T5/T7 — ogni passo ora rientra nel suo budget. Mai gonfiato alcun timeout: diagnosticato, strutturato, verificato.
+

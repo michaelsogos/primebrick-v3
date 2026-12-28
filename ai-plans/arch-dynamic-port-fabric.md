@@ -1827,3 +1827,27 @@ UAT e chiude anche il caso d'angolo rs (form che si svuota in silenzio), il terz
 dei tre sintomi documentati. Prima verifica browser end-to-end indipendente della
 cura: esito positivo. Debito residuo rs-lane tracciato nel piano polyglot-rust
 (check-exists 400 sul precheck unicità, righe fantasma rs_boilerplate).
+
+
+### 2026-12-28 pm — rs-lane: DEBITO DI PIATTAFORMA scoperto — il riferimento typescript viola la dottrina anti-drift per check-exists
+
+Misura durante RS-W50 (implementazione check-exists rust, ora GREEN 9/9 + browser):
+la rotta derivata `check-exists` SERVE correttamente ma non compare MAI nell'openapi
+servito — e la causa e' nel riferimento typescript stesso, non in un port:
+`entityCrudSpec` (`primebrick-v3-sdk/src/http/openapi.ts:165-261`) non possiede
+alcuna emissione per check-exists — il vocabolario ops copre meta/list/export/get/
+create/update/delete/purge/restore/audit/duplicate/bulk_* e si ferma li'. La rotta
+deriva live dal registrar (`http/check-exists.ts` — la registration machinery c'e'
+e funziona) ma la spec documentale non la emette: violazione della dottrina
+anti-drift (`api-path-conventions` — "the spec can never drift from the registered
+routes") nel riferimento stesso, per TUTTE le implementazioni typescript oggi in
+produzione. Impatto misurato: nullo a runtime (il FE consuma la rotta, non la spec),
+ma qualsiasi consumer generato dall'openapi (client codegen, contract test esterni)
+non sa che la rotta esiste. Proposta di cura (territorio piattaforma, non lane):
+aggiungere l'emissione condizionale in entityCrudSpec — stessa condizione di
+derivazione del registrar (permissions.list AND uniques presenti) — cosi' la spec
+torna per costruzione uguale alle rotte registrate. La lane rs NON ha corretto
+unilateralmente: specchiare il riferimento byte-exact e' la dottrina di conformita',
+e la cross-proof T6 (parita' byte openapi rust/crm) fallirebbe introducendo un path
+alieno. Quando la piattaforma corregge, tutte le lane seguono. Tracciato nel piano
+polyglot-rust RS-W50 closeout.
