@@ -121,6 +121,45 @@ test("B1.3 rust and csharp impl edits → doc-first BLOCKS", () => {
   }
 });
 
+// ═══ B1.4-B1.6 — python name-shape collision inside src/ (2026-12-28,
+// user-ratified option B): in OUR world src/ modules named test_*.py are
+// production — the boilerplate's demo entities are literally named
+// test_item/test_customer, and their meta/RPC modules are imported by the
+// service wiring (service_routes.py:31-32). Name-based spec detection is
+// truthful only OUTSIDE src/; inside tests/ dirs the directory rule (first
+// alternative, unchanged) already carries every real spec — census measured
+// zero python test files outside tests/ in the entire workspace.
+
+test("B1.4 src/boilerplate/test_item_meta.py (production entity meta) → doc-first BLOCKS as impl", () => {
+  const root = mkRoot();
+  const edit = {
+    session_id: "sess-test", tool_name: "edit",
+    tool_input: { file_path: "D:/git/primebrick/_lanes/py/primebrick-us-v3/py-boilerplate/src/boilerplate/test_item_meta.py" },
+  };
+  const r = runHook(GATE, edit, { DEVIN_PROJECT_DIR: root });
+  assert.equal(decisionOf(r), "block", "production modules named test_* inside src/ are impl — the entity name is not test-ness");
+});
+
+test("B1.5 tests/test_entities_authoring.py → still spec, gate passes silently (directory rule regression)", () => {
+  const root = mkRoot();
+  const edit = {
+    session_id: "sess-test", tool_name: "edit",
+    tool_input: { file_path: "D:/git/primebrick/_lanes/py/primebrick-us-v3/py-boilerplate/tests/test_entities_authoring.py" },
+  };
+  const r = runHook(GATE, edit, { DEVIN_PROJECT_DIR: root });
+  assert.equal(decisionOf(r), "pass", "real specs inside tests/ must never trip the impl gate");
+});
+
+test("B1.6 scripts/test_probe.py outside src/ and outside tests/ → spec (python name convention survives outside src)", () => {
+  const root = mkRoot();
+  const edit = {
+    session_id: "sess-test", tool_name: "edit",
+    tool_input: { file_path: "D:/git/primebrick/_lanes/py/primebrick-us-v3/scripts/test_probe.py" },
+  };
+  const r = runHook(GATE, edit, { DEVIN_PROJECT_DIR: root });
+  assert.equal(decisionOf(r), "pass", "outside src/ the unittest name convention is truthful — spec, never impl");
+});
+
 // ═══ B2 — polyglot test-run detection ═══
 
 test("B2.1 pytest inside docker exec with '113 passed' output → test_run recorded", () => {
@@ -348,4 +387,80 @@ test("D.2 an open escalation is injected into the protocol context every followi
   writeLedger(root, baseLedger());
   const inj = runHook(INJECT, { session_id: "sess-test", hook_event_name: "UserPromptSubmit" }, { DEVIN_PROJECT_DIR: root });
   assert.match(inj.stdout, /escalat/i, `escalation must nag in-context — ${inj.stdout.slice(0, 300)}`);
+});
+
+// ═══ D.3-D.6 — escalation RESOLUTION state (2026-12-28, explicit user order:
+// "se è risolta deve sparire — o è risolto o non è risolto"). Resolution is an
+// append-only event in the same audit log — never deletion. An escalation is
+// OPEN when inside the 48h window AND no resolution of the same class+session
+// carries a LATER ts (a violation re-occurring after resolution nags again —
+// correct). The gate's anti-loop engine is untouched per standing user order;
+// this family governs visibility state only.
+
+test("D.3 open escalation + later resolution same class+session → injection silent for it", () => {
+  const root = mkRoot();
+  mkdirSync(join(root, "temp", "hookstate"), { recursive: true });
+  const t1 = new Date(T0.getTime() + 3600_000);
+  writeFileSync(
+    join(root, "temp", "hookstate", "escalations.jsonl"),
+    JSON.stringify({ class: "spec-run", ts: T0.toISOString(), session_id: "sess-test" }) + "\n" +
+    JSON.stringify({ class: "spec-run", ts: t1.toISOString(), session_id: "sess-test", resolved: true, evidence: "spec verdi misurate", actor: "ops" }) + "\n",
+  );
+  writeLedger(root, baseLedger());
+  const inj = runHook(INJECT, { session_id: "sess-test", hook_event_name: "UserPromptSubmit" }, { DEVIN_PROJECT_DIR: root });
+  assert.doesNotMatch(inj.stdout, /ESCALATION APERTE/i, `a resolved escalation must disappear — ${inj.stdout.slice(0, 300)}`);
+});
+
+test("D.4 resolution of a DIFFERENT session → the open one still nags (negative control)", () => {
+  const root = mkRoot();
+  mkdirSync(join(root, "temp", "hookstate"), { recursive: true });
+  const t1 = new Date(T0.getTime() + 3600_000);
+  writeFileSync(
+    join(root, "temp", "hookstate", "escalations.jsonl"),
+    JSON.stringify({ class: "spec-run", ts: T0.toISOString(), session_id: "sess-open" }) + "\n" +
+    JSON.stringify({ class: "spec-run", ts: t1.toISOString(), session_id: "sess-other", resolved: true, evidence: "x", actor: "ops" }) + "\n",
+  );
+  writeLedger(root, baseLedger());
+  const inj = runHook(INJECT, { session_id: "sess-test", hook_event_name: "UserPromptSubmit" }, { DEVIN_PROJECT_DIR: root });
+  assert.match(inj.stdout, /ESCALATION APERTE/i, "unresolved escalation must keep nagging");
+  assert.match(inj.stdout, /sess-open/, "the open session must be the visible one");
+});
+
+test("D.5 resolution with ts BEFORE the escalation → still nags (resolutions cover only earlier violations)", () => {
+  const root = mkRoot();
+  mkdirSync(join(root, "temp", "hookstate"), { recursive: true });
+  const t1 = new Date(T0.getTime() + 3600_000);
+  writeFileSync(
+    join(root, "temp", "hookstate", "escalations.jsonl"),
+    JSON.stringify({ class: "spec-run", ts: T0.toISOString(), session_id: "sess-test", resolved: true, evidence: "old fix", actor: "ops" }) + "\n" +
+    JSON.stringify({ class: "spec-run", ts: t1.toISOString(), session_id: "sess-test" }) + "\n",
+  );
+  writeLedger(root, baseLedger());
+  const inj = runHook(INJECT, { session_id: "sess-test", hook_event_name: "UserPromptSubmit" }, { DEVIN_PROJECT_DIR: root });
+  assert.match(inj.stdout, /ESCALATION APERTE/i, "a violation newer than its resolution is OPEN — ordering is the semantics");
+});
+
+test("D.6 escalation-resolve CLI: appends a wellformed resolution for an open pair, refuses a nonexistent one", () => {
+  const root = mkRoot();
+  mkdirSync(join(root, "temp", "hookstate"), { recursive: true });
+  const logPath = join(root, "temp", "hookstate", "escalations.jsonl");
+  writeFileSync(logPath, JSON.stringify({ class: "spec-run", ts: T0.toISOString(), session_id: "sess-test" }) + "\n");
+  const cli = join(HOOKS, "escalation-resolve.mjs");
+  const ok = spawnSync("node", [cli, "spec-run", "sess-test", "verificato verde in container"], {
+    encoding: "utf8", env: { ...process.env, DEVIN_PROJECT_DIR: root }, timeout: 10000,
+  });
+  assert.equal(ok.status, 0, `resolution of an open pair must succeed — ${(ok.stderr || "").slice(0, 200)}`);
+  const entries = readFileSync(logPath, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  const res = entries.find((e) => e.resolved === true);
+  assert.ok(res, "a resolution entry must land in the append-only log");
+  assert.equal(res.class, "spec-run");
+  assert.equal(res.session_id, "sess-test");
+  assert.equal(res.evidence, "verificato verde in container");
+  assert.ok(new Date(res.ts).getTime() > T0.getTime(), "resolution ts must be now-ish, after the escalation");
+  const bad = spawnSync("node", [cli, "push", "sess-never-existed", "niente"], {
+    encoding: "utf8", env: { ...process.env, DEVIN_PROJECT_DIR: root }, timeout: 10000,
+  });
+  assert.notEqual(bad.status, 0, "resolving a pair with no open escalation must refuse");
+  const after = readFileSync(logPath, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  assert.equal(after.filter((e) => e.session_id === "sess-never-existed").length, 0, "a refused resolution appends nothing");
 });
