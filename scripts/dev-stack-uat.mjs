@@ -47,6 +47,12 @@ const UAT_REPOS = [
   'primebrick-dal-v3',
   'primebrick-v3-core',
   'primebrick-decimal',
+  // The python product libraries — their sources enter python brick images
+  // through vendoring, so their commits MUST turn the constellation key and
+  // their checkouts pass preflight/align like every other artifact input.
+  'primebrick-v3-sdk-py',
+  'primebrick-v3-dal-py',
+  'primebrick-v3-core-py',
 ];
 
 // Il workspace repo e' parte della costellazione di build di fatto: il manifest
@@ -287,6 +293,15 @@ async function buildBrick(root, brick, key, log) {
     log(`  ${brick.padEnd(12)} immagine ${tag} gia' presente — ricostruzione saltata`);
     return { brick, tag, built: false };
   }
+  // Language dispatch — auto-detected from the brick directory, never a table
+  // flag: pyproject.toml means python. The `dir` entry resolves the divergence
+  // (brick 'boilerplate' lives in py-boilerplate — the bare name is the TS
+  // clone-source's dir, and building THAT would produce the wrong-language
+  // artifact under the same image tag).
+  const entry = BRICKS.find((b) => b.name === brick);
+  const dir = entry?.dir ?? brick;
+  const python = existsSync(join(root, 'primebrick-us-v3', dir, 'pyproject.toml'));
+  if (python) return buildPythonBrick(root, brick, dir, key, log);
   log(`  ${brick.padEnd(12)} build artefatto pnpm deploy…`);
   // Il deploy scrive centinaia di pacchetti con rename tmp→finale per ciascuno:
   // attraverso virtiofs quella danza perde contro il locking Windows (EACCES
@@ -333,6 +348,41 @@ async function buildBrick(root, brick, key, log) {
     new Promise((res) => b.on('close', res)),
   ]);
   if (depRc !== 0) throw new Error(`${brick}: deploy-service.mjs fallito (rc ${depRc}) — output sopra`);
+  if (buildRc !== 0) throw new Error(`${brick}: docker build fallito (rc ${buildRc})`);
+  return { brick, tag, built: true };
+}
+
+// The python mirror of the TS artifact path — same governed shape (buildbox
+// container, tmpfs context, tar streaming into docker build), simpler payload:
+// deploy-python-service.mjs vendors the pure source trees (zero symlinks
+// measured, zero install step) and already includes the Dockerfile in the
+// context. The compileall gate inside the image build is the enforcement.
+async function buildPythonBrick(root, brick, dir, key, log) {
+  const tag = imageTag(brick, key);
+  log(`  ${brick.padEnd(12)} build artefatto vendored python (${dir})…`);
+  const vroot = virtiofsRoot(root);
+  const hostOut = join(root, 'temp', 'deploy-out', dir);
+  spawnSync('node', ['-e', `require('node:fs').rmSync(${JSON.stringify(hostOut)}, { recursive: true, force: true })`], { windowsHide: true });
+  const dep = spawn('docker', [
+    'run', '--rm',
+    '--network', 'primebrick-infra-net',
+    '-v', `${root}:${vroot}:rw`,
+    '--tmpfs', `${vroot}/temp/deploy-out:rw,exec,size=2g`,
+    '-w', `${vroot}/primebrick-us-v3`,
+    'primebrick-buildbox:dev',
+    'sh', '-c', `node scripts/deploy-python-service.mjs ${dir} 1>&2 && tar -C ${vroot}/temp/deploy-out/${dir} -cf - .`,
+  ], { stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true });
+  log(`  ${brick.padEnd(12)} docker build ${tag}…`);
+  const b = spawn('docker', ['build', '--target', 'runtime', '-t', tag, '-'], {
+    stdio: ['pipe', 'inherit', 'inherit'], windowsHide: true,
+  });
+  dep.stdout.pipe(b.stdin);
+  b.on('close', () => { if (dep.exitCode === null) dep.kill(); });
+  const [depRc, buildRc] = await Promise.all([
+    new Promise((res) => dep.on('close', res)),
+    new Promise((res) => b.on('close', res)),
+  ]);
+  if (depRc !== 0) throw new Error(`${brick}: deploy-python-service.mjs fallito (rc ${depRc}) — output sopra`);
   if (buildRc !== 0) throw new Error(`${brick}: docker build fallito (rc ${buildRc})`);
   return { brick, tag, built: true };
 }
@@ -448,7 +498,14 @@ export async function cmdUatStart(brickNames) {
   console.log(`== fase 3/4: build immagini production-shape (chiave costellazione ${key}) ==`);
   try {
     const missing = targets.filter((name) => brickNeedsBuild(name, key));
-    if (missing.length > 0) {
+    // La catena TS serve solo ai brick TS: un target tutto-python non compila
+    // contro nessun dist — la catena sarebbe minuti di build regalati e rumore
+    // regen nei checkout senza alcun artefatto che lo consumi.
+    const tsMissing = missing.filter((name) => {
+      const entry = BRICKS.find((b) => b.name === name);
+      return !existsSync(join(root, 'primebrick-us-v3', entry?.dir ?? name, 'pyproject.toml'));
+    });
+    if (tsMissing.length > 0) {
       console.log('  catena librerie condivise (decimal → core → dal → sdk) — il brick compila contro il dist, non contro il sorgente:');
       ensureLibraryChain(root, log);
     }
