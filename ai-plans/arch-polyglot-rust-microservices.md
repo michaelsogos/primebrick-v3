@@ -3866,3 +3866,57 @@ alla-volta e la verifica piecewise impongono il confine.
 | data | wave | stato | nota |
 |---|---|---|---|
 | 2026-12-28 | RS-W53 fle-erasure | ✅ CHIUSO — 9/9 in develop, matrice pubblicata, 4 finish governati | tre celle bianche rs restano due: fle-query-plane, http-crud |
+
+
+### RS-W53.1 — TIC riparazione skew oracolo compliance-matrix (2026-12-28 notte, direttiva utente "prima la develop")
+
+**Census-closure con ricevute:**
+
+- `primebrick-v3-fabric-spec-rs/specs/compliance-matrix.spec.ts:63` — `RS_MEASURED_SURFACES` canonico NON include `field-value-validation` né `fle-erasure`; `:64` `RS_MEASURED_CASE_COUNTS` idem. La spec strict arrivò col merge surface-alerts (merge union `7e248e3` di questa sessione), snapshot della lane parallela preso PRIMA dei finish RS-W52/W53 — skew da lane parallela, non manomissione.
+- `primebrick-v3-fabric-spec-rs/compliance/matrix.json` — evidenza pubblicata in develop: field-value-validation `totals_rs {pass:119,fail:0}` 119/119 casi rs:true; fle-erasure `totals_rs {pass:9,fail:0}` 9/9. Le superfici SONO misurate verdi — la spec condanna la loro presenza come "must honestly carry no rs measurement" perché il set canonico non le conosce.
+- Esecuzione di sessione `bun test specs/compliance-matrix.spec.ts` su develop: 4-5 fail di cui TRE foreign (`schema-ddl-generation` py — corruzione evidenza già ledgered RS-W52+RS-W53, territorio py-lane) e DUE propri (il set rs skew).
+- Debito di processo proprio ledgered onestamente: il rito di pubblicazione matrice W52/W53 aggiornò matrix.json/md ma NON il set canonico della spec — il rito corretto include l'aggiornamento dell'oracolo nello stesso commit della misura. Riparazione in questa wave; il rito aggiornato si ledgera per le wave future.
+
+**Censimento completo: sì** (perimetro: spec oracolo, evidenza matrice, storia merge).
+
+**Azione**: branch `feature/rs-matrix-oracle-repair` in fabric-spec-rs — aggiunta delle due superfici ai set canonici con i conteggi misurati (119, 9); spec eseguita in sessione; i tre fail foreign schema-ddl-generation RESTANO rossi per costruzione (l'allarme lavora — la py-lane rimisura), la riparazione certifica solo il perimetro rs.
+
+
+## RS-W54 — TIC census-closure: fle-query-plane rs port (2026-12-28 notte, "procedi" post-integrate)
+
+**Census-closure con ricevute — fonti lette integralmente:**
+
+| fonte | ricevuta | cosa porta |
+|---|---|---|
+| golden vectors | `primebrick-v3-fabric-spec-rs/golden/fle-query-plane/vectors.json` — 24 casi: filter/15, search/3, sort/4, cold/2, input arrange-sql + op.query, outcome returned/thrown | il contratto byte |
+| py query_plane | `primebrick-v3-dal-py/src/primebrick_dal/query_plane.py:1-238` — composizione SELECT, render_filter, ESCAPE '#', tristate, deleted composition | già portato in rust W-SEQ era (query_plane.rs:53-383 esiste) |
+| py ram_index | `primebrick-v3-dal-py/src/primebrick_dal/ram_index.py:1-530` — il piece-6 plane: array entries + Map exact + scan lineare, warm lazy per colonna, pending_writes durante warm, version stamps anti-stale, write-through eager, drop su delete-family, refresh cross-instance | IL CUORE da portare — zero esiste in rust |
+| py entity_service planner | `entity_service.py:1100-1200` — filtri hot-secured valutati in RAM + iniezione sintetica uuid-IN dentro la traduzione unica (mai due piani connettori); sort hot-secured: SQL restringe senza paginazione/ORDER BY → index.sort_uuids ordina i sopravvissuti → slice in memoria → decrypt page-bounded; cold sort/filter: FleSecuredQueryError fail-fast typed | il planner da integrare |
+| testee py | `harness/testees/py/fle-query-plane-testee.py:1-304` — fixture entity hot+cold, fake custody fixed-DEK sha256(namespace), connessione UNICA per processo (registry process-global cattura i canali — connessioni scoped avvelenano il registry), bigint doctrine secret_number+version | lo specchio testee |
+| rust esistente | `primebrick-dal-pg/src/query_plane.rs` (383 righe — composizione SQL completa), entity_service.rs con decrypt edge e ref joins; write-through ram_index ZERO hits; nessuna dep concurrency in Cargo.toml | il punto di partenza |
+
+**Censimento completo: sì.**
+
+### Contratto piece-6 ratificato (mai riaprire — il port non lo ridisegna)
+
+Plaintext SOLO in RAM volatile del processo owner — stesso trust domain delle chiavi; array entries + exact-match Map + scan lineare (niente trie/n-gram); COMPLETEZZA OBBLIGATORIA (eviction parziale impossibile); warm lazy al primo tocco; display MAI dall'indice.
+
+### Dichiarazione dipendenze (dovere utente 2026-12-28: "devi chiedere a me quale lib usare")
+
+**ZERO nuove dipendenze richieste** — verificato contro Cargo.toml e il perimetro funzionale:
+- registry process-globale: `std::sync::OnceLock` + `tokio::sync::Mutex` — tokio è già dipendenza ammessa del dal; la variante tokio è obbligata perché il warm attende I/O dentro il lock (std::Mutex attraverso await è veleno), non è una scelta discrezionale
+- LIKE-pattern → regex: crate `regex` già ammessa RS-W52 per registro
+- impedance int/bigint: nessuna dep — la discriminante è il tipo Value closed del core
+
+**Scelte architetturali con impatto da ledgerare (non ratifiche nuove — esecuzione del contratto):**
+1. warm/evaluate async in rust (il py è sync perché psycopg è sync; tokio-postgres è async — la lazy-warm al primo tocco resta, ma il lock è tokio::sync::Mutex) — deviazione d'impedenza, ledgered
+2. cross-instance refresh via entity-events: py ledgered "NOT wired — nessun piano di consumo eventi" — il rust ha entity_events.rs ma il wiring al RAM index NON è misurato dal golden: frontiera ledgered, non scope
+3. impedance numerica: ext-json rust materializza interi come BigInt come il riferimento — la membership exact-plane (str/float/bool indexabili, int MAI) si specchia sul tipo Value closed
+
+### Struttura wave
+
+1. `ram_index.rs` nel dal — il port del piece-6 (RamQueryIndex, registry process-globale, write-through/drop hooks)
+2. planner entity_service.list — split filtri hot + iniezione uuid-IN, sort plane RAM, cold fail-fast
+3. write-through hook nel write path (execute_add/update sealed) + drop su delete
+4. testee `fle-query-plane.rs` + fixture entity — misura 24 casi
+5. oracolo compliance-matrix: aggiunta superficie ai set canonici NELLO STESSO commit della misura (lezione RS-W53.1 — mai più skew)
