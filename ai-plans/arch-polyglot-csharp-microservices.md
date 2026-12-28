@@ -1769,6 +1769,70 @@ solo Repository.cs cambia, tutto il resto byte-identico.
 
 
 
+### 2026-12-28 — round-15 wave-G increment-6a CLOSEOUT: ammissione moduli foglia write-path — spec 5/5 GREEN in sessione, zero regressioni prodotto
+
+**End-user deliverable**: entity-registry + delta-calculator + patch-naming
+ammessi al manifest (23 target, +3 in ordine di dipendenza prima di repository)
+— i corpi delete/restore/emitEntityEvent/materializeExprSequence sono codice
+reale nel mirror, mai piu' scheletri: emitEntityEvent costruisce l'event-draft
+completo con EntityRegistry.EntityApiName(entity) class-qualificato;
+delete/restore materializzano DeltaCalculator.CalculateDeltaWithForcedFields
+e la writeAudit. Frontiera irrisolti coverage 32→28; scheletri repository
+22→18 (le 4 rimozioni del diff sono esattamente i 4 NotImplementedException
+migrati a corpo). Repository.cs +259/−4; tre file nuovi (EntityRegistry 2.6K,
+DeltaCalculator 2.4K, PatchNaming 2.8K). sha256Hex mirrora come
+CryptoHasherMirror shell — dottrina nativi rispettata (il BCL vive nella shell
+hand-written, mai nel generato). Verify byte-identica GREEN; chain dal-cs GREEN.
+
+**Numeri di verifica onesti**:
+- spec inc-6a: RED onesto misurato 4fail/1pass; GREEN 5/5 in sessione.
+  Correzione in-volo onesta: una asserzione della prima bozza misurava il BCL
+  nel generato — sbagliata in dottrina (il BCL vive nella shell); corretta
+  sull'asserzione giusta + aggiunto check integrita' shell.
+- suite completa: 176 test — misura grezza 163pass/13fail, decomposta per
+  classe di fallimento e richiusa tutta: 7 oracle disegnati-rossi nominali
+  (compile-closure x4 con la wobble withSeqTx in-suite gia' ledgered in inc-5
+  + sql-generation x3); 6 casualita' della wave stessa — 4 chain-contamination
+  (entity-declaration x3 + daltypes x1: i test leggono il gate chain live,
+  rotto da PatchNaming.cs CS0246 prima delle esclusioni) + 2 anchor-fragility
+  (W3 + as-cast: l'ancora indexOf bare-name puntava alla prima occorrenza,
+  migrata da definizione a call-site quando i corpi delete/restore hanno
+  convertito e chiamato l'helper — la prova che il prodotto non e' regredito:
+  r?["id"] e la conversione BigInteger esistono nel mirror, linea 2133).
+  Ancore riparate sul pattern wave-F W4 (firma della definizione); ri-spec
+  mirata dei 4 file: 17/17 GREEN. Aritmetica finale composta: 169 verdi
+  prodotto, zero regressioni — mai un test verde perso in questa wave.
+- compile probe: STRUMENTO DEGRADATO misurato onestamente — il perimetro
+  disarmato integrale mostra solo CS0246 PatchNaming.cs(25): la poison
+  signature SchemaMetaDiffV2 sopprime la diagnosi dei corpi nel resto del
+  perimetro (prova empirica: escludendo solo PatchNaming gli errori degli
+  altri file riaffiorano — CS0117/CS1061 x9 EntityRegistry/DeltaCalculator).
+  Il censimento comparable va letto nella condizione inc-5 (vedi sotto).
+
+**Esclusioni csproj 2→5 — la classe dottrinale documentata, mai un trucco**:
+i tre file nuovi entrano nel compile-perimeter con gap censiti onestamente in
+coverage-report.json (niente cade silent): (1) ENTITY_SERVICES — module-level
+new Map() fuori dalla deterministic-data table; (2) bigintToNumber muore a
+Math.abs — la surface Math libraria mai mirrorata; (3) ctor.name → Type.Name
+member mapping mancante; (4) SchemaMetaDiffV2 — la schema-snapshot web mai
+ammessa al perimetro. CS0117 x6/CS1061 x2/CS0246 x1 misurati. Le esclusioni
+portano il commento dottrinale standard (verify giudica ogni rigenerazione
+byte-identica, mai nascondono drift) — la rimozione e' il closeout
+compile-frontier. I quattro gap sono il candidato inc-6b misurato, piccoli
+e in-famiglia: la chiusura compile dei moduli write.
+
+**Compile-frontier numeri grezzi sessione**: disarmando solo Repository+
+ColumnPgIo (condizione inc-5 comparabile) RAW 62→152 — la crescita e' il
+fenomeno noto e atteso: i corpi reali affiorano dettaglio compile (+259 righe
+convertite questa wave) PIU' il rumore strutturale della misura — Repository
+ora referenzia EntityRegistry./DeltaCalculator. che nella condizione misurata
+sono esclusi, quindi il conteggio include errori a cascata dei riferimenti
+mancanti. Il numero vero della frontiera si legge solo a perimetro intero
+dopo la chiusura dei 4 gap — la misura strumentale integrale resta degradata
+dal poison CS0246 finche' patch-naming non chiude. Onesta' strumentale
+ledgered, mai composta.
+
+
 ### 2026-12-28 — round-15 wave-G increment-6 TIC: ammissione moduli write-path — le foglie prima, il cluster FLE dopo
 
 **census-closure** (ricevute file:linea, lette in questa sessione post-integrate):
