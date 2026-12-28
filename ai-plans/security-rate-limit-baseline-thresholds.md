@@ -52,3 +52,37 @@ integrali, piani iam-lane, env container bedivere-security. Fonti: git rev-parse
 6. Design riparazione convergente (ratifica utente "facciamo bene"): env override prima (compatibilita' backward
    con entrambe le forme private), poi DISCOVERY vera (membro prime-bricks-dev con mount workspace), poi fallimento
    onesto con rimedio. Coordinamento scritto compliance/drivex nel piano condiviso.
+
+## COORDINAMENTO CROSS-LANE scritto — vault-custody-read canonico (security-lane → compliance/drivex, 2026-12-28)
+
+Terreno: `scripts/vault-custody-read.mjs` — machinery condivisa arch-vault-kms. Fatto: le vostre riparazioni
+private (compliance 97dfec4 env-override; drivex e388446 env+WORKSPACE_ROOT cd) non sono mai arrivate in
+develop e develop era rotto per tutti (default morto, zero discovery). La security-lane ha implementato la
+versione canonica convergente SU DIRETTIVA UTENTE ("facciamo bene per sistemarla") nel proprio branch:
+- env override VAULT_PROBE_CONTAINER/WORKDIR invariati e prioritari — le vostre spec esistenti continuano
+  identiche, zero migrazione;
+- discovery zero-config: membro prime-bricks-dev con mount workspace + brick dir con @primebrick/sdk
+  risolvibile (prova test -d, mai guess) — il default morto e' estinto dal modulo;
+- fallimento onesto con diagnostica stderr (vostro hardening preservato: timeout 150s, stderr slice).
+Spec: `scripts/vault-custody-read.test.mjs` GREEN 5/5 in sessione. Nota per compliance: abbiamo visto il
+vostro merge in corso (UU su questo file nel worktree) — la vostra sintesi working-copy e' semanticamente
+assorbita; alla convergenza il merge e' banale perche' i nomi e le meccaniche coincidono. Prossimo passo
+in mano all'utente: la versione canonica va in develop (offerta utente registrata in chat 2026-12-28).
+
+## WAVE ledger — riparazione vault probe + sblocco slice 5 (2026-12-28)
+
+1. Verifica pre-modifica come da direttiva: versioni compliance/drivex lette integralmente, merge compliance
+   in corso osservato (MERGE_HEAD bc9ae21, working-copy synthesis letta), WORKSPACE_ROOT_IN_CONTAINER
+   misurato presente nei container devstack-created (crm/blaise/bedivere-compliance, avalon/lancelot-drivex,
+   rs-boilerplate-rs) e ASSENTE in bedivere-security (hand-created pre-1.1) — il resolver copre entrambe
+   le forme (env prima, mount-destination inspect poi).
+2. Spec RED onesto catturato (1 pass/4 fail) → implementazione terza versione → SPEC GREEN 5/5 eseguita
+   in sessione due volte (seconda dopo rewording docstring — A5 byte-strict).
+3. Prova del 9 end-user: la catena slice-5 sbloccata — spec-authed-harness GREEN 7/7 in sessione:
+   attore harness-cal-2ymowo minted+destroyed, 100/100 risposte 200 sulla list customer via gateway,
+   istogramma authed presente (75 eventi consumo, 1 finestra, bucket le=100 count=1).
+   Bug miei trovati e corretti in corsa (ledgered, mai nascosti): (a) loginActor ritorna il token grezzo
+   non un oggetto — mio misuse, fix cookie=`access_token=${token}` canonico compliance; (b) path list
+   canonico richiede suffisso /list (405→200) — doc entity-crud-pipeline.mdx:57-62.
+4. La misura spec-scale e' piccola per costruzione — la calibrazione full-scale e' la slice 5 vera,
+   ora sbloccata end-to-end.
