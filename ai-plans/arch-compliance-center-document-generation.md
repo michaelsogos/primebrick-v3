@@ -2526,3 +2526,33 @@ la policy outbound herald (direttiva utente post-Brevo-incident) blocca i destin
 e2e.local non puo' mai raggiungere 'sent'. Misurato sul vivo: 3 sent reali verso l'operatore + blocked corretto per il
 limited e2e.local — la policy testimoniata funzionante nella stessa run. ERRORE MIO CORRETTO IN CORSO: avevo esteso la
 whitelist con e2e.local prima di capire la direttiva — ripristinato immediatamente, mai arrivato al provider.
+
+## W3 — 2026-12-28 — verifica catena instance-pin richiesta dall'utente (censimento chiuso, ricevute inline)
+
+Domanda utente: il pin non dovrebbe gia' propagarsi nella catena? Mi e' stato assicurato con test e2e. VERDETTO MISURATO:
+l'assicurazione e' VERA ma il perimetro certificato e' preciso — e il passo brick→brick diretto (crm→blaise) e' scoperto.
+
+**Cio' che ESISTE ed e' certificato (ricevute):**
+- S1 fabric: shadow subscription automatica pin.<instance-id>.<subject> per OGNI route NATS di OGNI brick
+  (sdk nats-routes.ts:385-432 core e 479-530 durable) — identita' da hostname (instance-identity.ts:55-68).
+- Gateway onora x-pb-instance-pin: match esatto, 502 esplicito, mai reroute (lancelot proxy-service.ts:249-268).
+- Certificato e2e su TRE PIANI (NATS/direct-HTTP/proxy) verde 2/2 run indipendenti 2026-12-19 (arch-dynamic-port-fabric ledger :63).
+- S2 catena trigger chancellor: envelope.pin propagato verbatim dall'header NATS x-pb-instance-pin dell'evento scatenante,
+  due-forwarder riscrive il subject finale in pin.<pin>.<target> (due-forwarder.ts:44-51) — spec fabric-job-pin.test.mjs.
+
+**Cio' che NON esiste (ricevute):**
+1. Il proxy CONSUMA il pin ma non lo inoltra mai al brick: FORWARDED_REQUEST_HEADERS (proxy-service.ts:61-72) non include
+   x-pb-instance-pin — l'allowlist chiusa lo dropa.
+2. Nessuna cattura brick-side: INSTANCE_PIN_HEADER non ha nessun consumer nell'sdk fuori dalla definizione
+   (grep integrale src/ — http-server, entity-router, nats-client tutti muti).
+3. Nessuna stampa automatica in uscita: NatsClient.publish e' pin-cieco; l'endpoint export pubblica sul subject canonico
+   (entity-router.ts:912) — zero propagazione.
+4. SEMANTICA IDENTITA' ROTTA cross-brick anche se la propagazione esistesse: gli instance-id sono hex random per container
+   (misurato live: blaise-compliance=2654bcae4407, crm-compliance=4f2557d9d97e) — il pin del crm non puo' mai indirizzare
+   un blaise; la propagazione verbatim produrrebbe pin.<crm-id>.blaise.generate.document = onesta perdita.
+5. La corsa sweeper e' DB-level (status='queued' condiviso): anche consegna pin perfetta del trigger non protegge la riga
+   dopo — la kick-on-accept lane vince il primo claim in salute, ma il primo fallimento consegna la riga alla UAT.
+
+**Conclusione**: il design R.7 (ratificato) copre la catena trigger chancellor con la busta pin; il publish diretto
+brick→brick (la forma del canale export P8) non e' mai stato nel perimetro implementato. La questione identita'
+(lane-affinity vs instance-targeting) non e' mai stata disegnata: e' tema aperto di piattaforma, non regressione.
