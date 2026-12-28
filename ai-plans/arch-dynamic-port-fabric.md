@@ -1948,3 +1948,34 @@ INFRA scoperte operative:
 - vault custody probe: 63s misurati a freddo (virtiofs) — beforeAll hook budget 120s tirato. Harness debt: serve strategia warming/caching — non curato in questa slice.
 
 PUBBLICATO IN DEVELOP: sdk e45e65e + us-v3 bc29c1a — il prossimo restart macchine eredita le tre cure.
+
+## S9 — waker/avscan rename reconciliation (direttiva utente 2026-12-28 sera: "Sistema il Waker. Scusami, ma sei impazzito? Ma chi di me? E poi procedi.")
+
+L'utente ha respinto la mia escalation "territorio del reshape owner" — correttamente: il coordinamento tra lane e' autonomo (DECISIONS 2026-12-23), il waker e' codice prodotto us-v3, la cura e' mia. R8: il mio errore di framing va registrato — avevo scaricato all'utente una decisione che la dottrina assegna alle lane.
+
+### census-closure — censimento completo: si'
+
+Fonti lette con ricevute (file:linea):
+- `_lanes/compliance/primebrick-us-v3/waker/src/index.ts:30` — WAKE_ALLOWLIST hardcoded `avscan: "primebrick-avscan"` — l'UNICO anello rotto della catena: il container reale si chiama `avscan` (misurato: `docker start failed` continui nei log waker).
+- `waker/src/index.ts:14-19` — il token→container mapping e' hardcoded BY DESIGN: "the ACL is the implementation, not a policy layer" — mai renderlo env-configurable (iniezione env = wake arbitrario).
+- `_lanes/iam/primebrick-workspace/infra/docker-compose.postgres.yml:242-255` — la verita' dichiarativa del reshape: `container_name: avscan`, `restart: "no"` — "stopped-but-existing is the only state the waker can start. Never daemon-revived" — il compose SA tutto, e' coerente, il naming plain e' la direzione ratificata di fatto.
+- stessa compose :225-234 — `container_name: waker`, env `WAKER_NATS_URL: nats://nats:4222` — il compose inietta gia' il naming plain per NATS.
+- `_lanes/compliance/primebrick-us-v3/avalon/src/services/bytepath.ts:830` — il publisher: `publishEphemeralLossy("system.wake.avscan", { reason: "scan_work" })` — fire-and-forget, il publisher non attende mai.
+- `bytepath.ts:815` — scan request publish `avscan.scan.requested` (durable — il backlog sopravvive al sonno di avscan).
+- `primebrick-workspace/scripts/dev-stack.mjs:845-851` — i probe devstack cercano `primebrick-waker`/`primebrick-avscan`: NON esistono → il self-heal invocherebbe provision-avscan.mjs creando container DUPLICATI coi nomi legacy che rubano wake token — landmine misurata, mai innescata solo perche' nessuno ha rilanciato il path.
+- `_lanes/compliance/primebrick-us-v3/scripts/provision-avscan.mjs:33-36` — AVSCAN_CONTAINER/WAKER_CONTAINER legacy `primebrick-*`.
+- `docker inspect avscan/waker` — entrambi compose-project `prime-infra`, immagini `primebrick-*:dev` (le IMMAGINI tengono il prefisso, solo i CONTAINER sono plain).
+- misura sessione precedente: `getent hosts primebrick-redis` dentro i brick risolve — gli alias di rete legacy sopravvivono, quindi `WAKER_NATS_URL` default legacy dentro il waker non e' un anello rotto oggi (il compose comunque inietta quello plain).
+
+### design (chiuso, zero domande aperte)
+
+1. **Cura prodotto (una riga, il solo anello rotto)**: waker allowlist `avscan: "avscan"`. Il token wire NON cambia (`system.wake.avscan`) — zero impatto sui publisher.
+2. **Allineamento catena provisioning (stessa classe rename, anti-duplicato)**: provision-avscan.mjs nomi container plain — convergenza: se `avscan` esiste (compose-created) lo skipping e' corretto; mai piu' duplicati.
+3. **Allineamento probe devstack (workspace)**: probe `waker`/`avscan` plain — il self-heal riconosce la flotta reale e non innesca la landmine.
+4. Verifica end-user: rebuild immagine waker + recreate container waker reale (singleton substrate — il lane-twin non ha senso: due waker riceverebbero entrambi i token core-NATS, e il waker rotto resterebbe in piedi a fallire). Blast radius: secondi di downtime di un servizio che serve wake-up occasionali, e che oggi e' rotto al 100% delle richieste — miglioramento stretto.
+
+### spec end-user (RED prima dell'implementazione)
+
+`scripts/waker-avscan-wake.test.mjs` — il risultato come lo vede l'utente: **un file caricato mentre avscan dorme diventa scaricabile da solo, senza che nessuno tocchi docker.**
+- M1 wake contract: avscan fermo → wake token → avscan UP entro 60s (RED oggi: mai — `docker start failed`).
+- M2 verita' end-user: upload file reale via API avalon con attore e2e mentre avscan dorme → scan_state pending → la catena wake lo porta a `clean` → il download ticket passa il gate (SCAN_GATE_DENIED sparisce) — la prova del 9 e' il download che l'utente farebbe.
