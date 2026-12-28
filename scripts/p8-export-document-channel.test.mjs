@@ -361,6 +361,10 @@ test('M6 — herald sender_log registra la notifica document-ready al richiedent
   const laneM6 = await submitExportLane({ cookie: admin.cookie, pin: admin.pin, body: { file_type: 'csv', locale: 'en-GB' } });
   assert.equal(laneM6.submit.status, 202);
   const generationId = laneM6.generationId;
+  // Baseline-delta measure (harness truth): sender_log carries 135+ historical
+  // sent rows measured live — a bare count>0 passes vacuously forever. The
+  // measure is the INCREASE after our generation completes.
+  const baseline = Number(psql('primebrick', `SELECT count(*) FROM herald.sender_log WHERE status = 'sent'`)) || 0;
 
   await waitFor(() => {
     const r = psql('primebrick', `SELECT status FROM blaise.generation_requests WHERE uuid = '${generationId}'`);
@@ -368,10 +372,10 @@ test('M6 — herald sender_log registra la notifica document-ready al richiedent
   }, { label: 'generation done for mail check', timeoutMs: 300_000 });
 
   const log = await waitFor(() => {
-    const r = psql('primebrick', `SELECT count(*) FROM herald.sender_log WHERE status = 'sent'`);
-    return Number(r) > 0 ? r : null;
+    const r = Number(psql('primebrick', `SELECT count(*) FROM herald.sender_log WHERE status = 'sent'`)) || 0;
+    return r > baseline ? r : null;
   }, { label: 'sender_log to carry the document-ready notification', timeoutMs: 120_000 });
-  assert.ok(Number(log) > 0, 'at least one sent notification must exist');
+  assert.ok(Number(log) > baseline, `sent count must grow past baseline ${baseline}, got ${log}`);
 }, 360_000);
 
 // ── M7 — retrofit VPAT: scan fuori dal payload ───────────────────────────────
