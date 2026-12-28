@@ -783,6 +783,11 @@ const SPEC_ENV_FIXTURES = [
     name: 'spec-nats-lifecycle',
     image: 'nats:2.14.3',
     publish: [{ host: '4229', container: '4222' }],
+    // jetstream obbligatorio: il contratto service-lifecycle misura stream
+    // persistenti — il broker dev di costellazione nasce gia' con [-js];
+    // senza il flag ogni testee misura 'jetstream is not enabled' (rosso
+    // ambientale misurato 2026-12-28, mai pubblicare quella cella).
+    cmdArgs: ['-js'],
     why: 'broker dedicato del contratto service-lifecycle (fabric-spec)',
   },
 ];
@@ -819,6 +824,7 @@ export async function cmdSpecEnvStart() {
       '--restart', 'unless-stopped',
       ...portArgs,
       f.image,
+      ...(f.cmdArgs ?? []),
     ]);
     console.log(`${f.name}: creato nel gruppo ${GROUP_SPECS} — ${f.why}`);
     if (f.publish.length > 0) {
