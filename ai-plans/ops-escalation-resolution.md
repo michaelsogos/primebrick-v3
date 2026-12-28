@@ -297,3 +297,73 @@ Risoluzioni registrate nel log audit con evidence, sparite dall'iniezione reale.
 le direzioni — comandi `cat` e heredoc python registrati come test_run, script
 di emendamento file registrati come commit. Classi coincidence-signature note,
 quantificabili in wave dedicata se l'utente la ordina.
+
+## Escalation #4 coal-estimate (spec-run 27/12 18:00) — FALSA: seconda cecita' rivelatore misurata
+
+### TIC chiusa — census-closure
+
+Fonti lette integralmente:
+- ledger temp/hookstate/coal-estimate.json: ZERO test_runs in tutta la sessione
+  (51 edits, 41 commits — sessione iam-lane attivissima), unico spec edit
+  probe.spec.mjs 26/12 12:51, escalation 27/12 18:00 con budget gia' consumato
+- `scripts/ory-iam-probe/probe.spec.mjs:3-5` — forma canonica: `node scripts/.../probe.spec.mjs`
+  plain-script, NON node --test NON bun test NON vitest — nessuna alternativa
+  della mention-regex la copre
+- `probe.spec.mjs:161-163` — verdetto stampato `N/N GREEN` + exit code;
+  enforcement audits stampano `name: PASS x/y` — forme eterogenee censite
+- `iam-ory-replaces-casdoor.md:247` — probe.spec 15/15 GREEN misurato 26/12
+  (dopo l'edit incriminato!); :1141 — batteria probe+frontier+tls verde 26/27;
+  :1625-1633 — regressioni misurate e batteria riverde: la lane ESEGUIVA le spec
+  in continuazione, l'escalation e' falsa in verita'
+- `regular-hammer.json` (mia sessione): zero registrazioni delle MIE corse
+  `node --test enforcement-hardening.spec.mjs` (decine) — node --test e' cieco
+  misurato, lo usa la compliance-lane (ricevute piani compliance)
+- censimento .spec.mjs plain-script nel workspace: pattern trasversale
+  (iam/cs/compliance — devstack, lane-command, infra specs)
+censimento completo: si
+
+### Design riparazione (minimo, stessa architettura mention+evidence)
+
+Mention aggiunte: `node\s+--test\b` e `(?:node|bun)\s+[^\s"';|]*\.spec\.(?:mjs|mts|ts|js)\b`
+(esecuzione diretta di file classificati spec — la forma plain-script canonica).
+Evidence aggiunte: `\d+\/\d+\s+GREEN` (famiglia probe iam), `^ℹ\s+pass\s+\d+`
+(TAP summary node --test), `PASS\s+\d+\/\d+` (famiglia audit enforcement).
+Doppio strato mantenuto: menzione E evidenza entrambe richieste — la lezione
+heredoc resta. Gap residui onesti: spec con output non standard non coperte —
+il perimetro copre le forme misurate in uso, non l'universo.
+
+### Spec RED (estende famiglia B2)
+- B2.8 `node scripts/ory-iam-probe/probe.spec.mjs` + output `15/15 GREEN` → registrato
+- B2.9 `node --test enforcement-hardening.spec.mjs` + output `ℹ pass 25` → registrato
+- B2.10 variante red: output `5/15 GREEN` (fallimenti) + success=false → registrato con success=false
+- B2.11 menzione spec-file con output vuoto → NON registrato (guardia anti-rumore)
+
+## Escalation #4 coal-estimate — RISOLTA (chiusura wave con incidente di concorrenza)
+
+### Esito riparazione + INCIDENTE assorbimento cross-lane (ledgered per intero)
+
+Wave eseguita con procedura standard: spec RED genuino misurato (B2.8/9/10 rossi,
+B2.11 guardia verde), implementazione, bug reale scoperto dalla prova del 9
+(path quotati esclusi — regression B2.12 aggiunta, RED genuino, fix), GREEN
+30/30 attraverso la junction, prova del 9 live verde (esecuzione quotata reale
+registrata nel ledger 18:11:20 — il primo check a zero era artefatto di misura:
+il checker girava dentro lo stesso evento exec che doveva ancora completarsi).
+
+**INCIDENTE**: mentre la wave era in volo (byte non committati nella copia di
+servizio), la py-lane ha chiuso W-ALARM.3 (commit 5985662, 18:10:41 UTC) e ha
+ASSORBITO INTEGRALMENTE i byte non committati — implementazione e test, verificato
+byte-identici compreso il fix virgolette esistito per 22 secondi e la voce
+autoriale della regressione B2.12. Esito finale corretto per costruzione:
+develop completo (30 test, regex riparate), serving clone pulito, zero drift.
+Lezione coordinamento: byte non committati nella copia di servizio sono
+integrita'-drift visibile a tutte le lane — la lane che li trova deve segnalare,
+mai assorbire silenziosamente; qui l'esito fu benigno ma la forma e' da
+registrare. Nessuna danza git residua necessaria: tutto e' gia' su develop.
+
+**Risoluzione registrata**: spec-run coal-estimate coperta nel log audit con
+evidence. L'iniezione reale (verificata dopo il merge py-lane, che include il
+nuovo blocco surface-alerts) resta corretta: 3 escalation aperte rimanenti.
+
+### Coda aggiornata
+- tasty-firefly push 27/12 23:33 — classe NUOVA, anatomia mai vista
+- gleaming-witness commit 28/12 08:36 + push 28/12 16:43 — stessa sessione, due classi
