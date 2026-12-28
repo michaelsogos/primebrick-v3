@@ -2616,3 +2616,30 @@ hanno già fatto gli altri per non andare in overlap, pubblichi in develop quest
 | cleanup | worktree temporaneo rimosso, branch feature chiuso (gitflow canonico), lane re-integrata con develop (8a096c1) |
 | cosa ricevono le altre lane integrando | i tre siti creazione --hostname=allineato, convergence guard, spec scripts/dev-stack-instance-identity.spec.mjs, ledger questa voce |
 | migrazione flotta | i 10 container legacy (avalon herald bedivere galahad blaise crm chancellor kay + altri) migrano alla PRIMA riconciliazione naturale (start --uat / lane recreate) per convergence-guard — zero chirurgia, misura drift onesta nella spec |
+
+### P9-TIC — CENSUS-CLOSURE export-journey + pagina richieste utente (2026-12-28 sera) — censimento completo: SI'
+
+Contesto: steering utente post-P8 — la journey export va DISEGNATA INSIEME, mai implementata dritto. La pagina "le mie richieste" fu gia' richiesta nei piani. Censimento delle verita' esistenti:
+
+**Ricevute backend (la superficie unica esiste GIA'):**
+- `blaise/src/domain/entities/generation_log_entity.ts:1-55` — generation_logs: owner_user_uuid (ratifica 2026-12-24: "the log IS the user's view of their own processing requests"), status staged queued→taken→rendering→delivering→done|failed, file_path deep-link, delivery_channel/delivery_state, page_count/bytes/duration_ms — LE METRICHE CHE L'UTENTE CHIEDE (peso, tempo) sono gia' colonne
+- `blaise/src/services/generation-worker.ts:135,158,277,300` — la riga log nasce all'accept (5ms misurato T7) e avanza in-place: taken 135, rendering 158, delivering 277, done 300 con sha dei byte reali + duration_ms
+- `blaise/src/services/delivery-notifier.ts:14-60` — config `document_delivery_mode` dichiarata: solo email-link servibile oggi, attachment/direct-download = warn loud + skip (mai fake) — il disclaimer dinamico del dialog ha gia' la fonte config
+- `blaise/src/services/delivery-notifier.ts:85-95` — mail fire-and-forget via herald.send.email con entity_table/uuid trace generation_requests: lo STATO MAIL vive in herald sender_log, mai denormalizzato in generation_log
+- sdk `entity-router.ts:893-912` — export POST pubblica su blaise.generate.document: la STESSA machine door dei documenti template — export e PDF GDPR/VPAT convergono nella STESSA coda/stesso log per architettura, la pagina unificata e' coerente per costruzione
+- piano :920-921 — ownership scoping ratificato: ownership field owner_user_uuid scope blaise.generation_log; escalation admin solo via permesso esplicito blaise.generation_log.read.all — l'utente vede SOLO le sue, l'admin non vede gli altri di default (esattamente la visione utente)
+
+**Ricevute frontend/stato pagina:**
+- `blaise/src/nav-declaration.ts:14-26` — blaise nav esiste ma e' /system/blaise (access.system.blaise) = superficie ADMIN, solo document_templates in nav seed
+- piano :1104-1125 (T7 chiusura) — la pagina /system/blaise/generation_logs RENDERIZZA gia' con colonne corrette e ownership scoping (spec 8/8 in develop), MA richiede access.system.blaise.* — un utente base oggi non la vede. QUESTION APERTA ledgered gia' allora: "seed ruolo base vs pagina aperta ad autenticati" — l'utente ha ora risposto con la visione
+- T7 click-through cella→explorer in eredita' drivex (?path= deep-link in develop)
+- fe-v3 `useExport.svelte.ts:169,274` — il dialog export chiama GET sincrono (path morto in develop futuro): il rewiring e' il gap end-user
+- fe-v3 pushNotification in $lib/errors/app-errors — il machinery toast RFC-style esiste e useExport lo importa gia': la toast "esportazione avviata" usa pezzi di casa
+
+**GAP misurati (non esistono, perimetro dichiarato):**
+- click/open tracking: NESSUNA colonna/meccanica in avalon entities traccia quando l'utente apre il file (grep avalon/src/domain/entities — zero downloaded_at/tracking). Lo stato "link aperto" della visione utente richiede macchinario nuovo
+- mail-state in generation_log: non denormalizzato — herald sender_log porta la verita' mail via entity trace, la pagina la puo' derivare ma serve wiring di lettura o feedback
+- progress bar: NESSUN dato di avanzamento percentuale esiste — la macchina a stati e' l'unica verita' (l'utente stesso ha detto "se non c'e' capacita', bastano gli stati")
+- i18n generation_log: solo en-GB seedato (magagna ledgered T7)
+
+**Domande di design per l'utente** — la sessione condivisa, mai implementazione diretta.
