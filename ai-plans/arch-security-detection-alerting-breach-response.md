@@ -1979,3 +1979,15 @@ dal gate path-scoped (staging a directory) — rieseguito a file espliciti.
 **Conseguenza sulla calibrazione**: lo scenario bulk realistico usa `page_size=100` (cap wire misurato) — enumerazione 10k righe = **100 richieste** (il cap raddoppia il costo dell'enumerazione legittima rispetto al page_size=200 progettato dal FE). Correzione applicata e committata.
 
 **Surfacing cross-lane**: NON riparato dalla lane security (territorio entity-crud contract/FE — fuori perimetro). Chi ripara deve decidere il numero canonico unico: o il wire sale a 200/250, o il FE scende a 100 (con enumerazione più lunga). Il commento del dal va corretto in ogni caso.
+
+## CURVES-RUN-3 — diagnosi completa della catena di misura sotto carico multi-lane (2026-12-28T15:30Z — ledger, lane security)
+
+**Saga diagnostica chiusa con misure, mai narrative:**
+
+1. **Scenario dishonest riparato**: l'enumerazione bulk ciclica `(i%5)+1` produceva esattamente 20% di 400 — pagina 5 di 4 esistenti, dal risponde `Page out of range` fail-closed (misura: dev DB 398 customer = 4 pagine a page_size 100). Il browser reale si ferma a `items < page_size` — ora lo scenario fa lo stesso.
+2. **Vault probe lento per ambiente, mai rotto**: distribuzione misurata 39s/47s/58s sotto carico 3-lane, fast-path 101ms a fabric scarico. I fallimenti `status=143` erano il timeout 150s spawnSync nei picchi. Riparato: timeout 320s + retry x2 nel mint.
+3. **Falsa pista esclusa per misura**: chiave `idp_client_secret` valida e trovata in ogni probe — l'esplosione `invalid vault key identifier` era artefatto del repro con nome inventato a memoria (`casdoor-client-secret-security-test` — mai esistita). Lezione ledgered: mai inventare nomi di chiavi nei repro, copiare dal codice.
+4. **Migrazione container prime-infra retrocompatibile verificata**: `postgres`/`redis` nuovi nomi canonici, vecchi (`primebrick-postgres-18`) mantenuti come alias di rete — il probe continua a risolvere.
+5. **Spawn ETIMEDOUT Windows**: spawnSync di bun flaka sotto carico — retry x2 nella spec (sulla spawn, mai sulla misura).
+
+**Nota metodologica**: la chain probe impiega 40-60s per mint — la famiglia di 5 corse paga ~10 min di overhead attore. Per la machinery continua futura serve ottimizzazione (attore persistente per batch o probe cache), ma per la calibrazione one-shot il costo e' accettabile e la separazione per-corsa resta onesta.
