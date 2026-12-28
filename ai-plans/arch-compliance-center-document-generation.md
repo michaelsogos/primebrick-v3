@@ -2590,3 +2590,19 @@ In produzione stessa manopola: compose hostname: / k8s pod name (nativo). Con no
 l'affinita' di lane cross-brick diventa COMPUTABILE per convenzione (crm-compliance → blaise-compliance) — il crux
 semantico della propagazione verbatim si scioglie: non verbatim, ma risolta per-hop contro il brick target.
 censimento completo: si'
+
+## 2026-12-28 — devstack instance-identity parlante: implementato + GREEN 5/5 (mandato utente diretto)
+
+Mandato verbatim utente: "fai un integrate develop [...] ci applichi tu la modifica, verifichi se non
+hanno già fatto gli altri per non andare in overlap, pubblichi in develop questa modifichina del dev stack".
+
+| passo | evidenza |
+|---|---|
+| overlap check | grep integrale origin/develop tip: zero --hostname in dev-stack.mjs/dev-stack-uat.mjs — nessuno l'aveva fatto |
+| integrate develop | merge 814cca5 su feature/compliance-lane — 8 conflitti risolti NELLA feature (union ledger piani; develop vince buildbox glibc/digest e DECISIONS morto; union vera vault-custody: argv-passing develop + override lane VAULT_PROBE_CONTAINER/WORKDIR) |
+| scoperta integrate | bug lane-dispatch GIA' riparato in develop tip (commento cita la misura di questa lane "measured dead-on-arrival 2026-12-28") — validato live: `dev-stack lane blaise compliance` eseguito con successo |
+| spec RED | scripts/dev-stack-instance-identity.spec.mjs — 5/5 RED per le ragioni corrette (3 siti creazione + convergence guard + live hostname random) |
+| implementazione | --hostname=nome container nei tre siti: dockerRunCommand generico (dev-stack.mjs:555), reconcileBrick UAT (dev-stack-uat.mjs:457), cmdLane (dev-stack-uat.mjs:735); shapeConforming dichiara non-conforme hostname≠nome → migrazione convergente flotta alla prima riconciliazione, mai chirurgia |
+| spec GREEN | 5/5 in sessione — live: blaise-compliance ricreato via lane command porta Config.Hostname=blaise-compliance, hostname in-container parlante, riga service_registry instance_id='blaise-compliance' status=online MISURATA |
+| prova del 9 | la riga registry e' la verita' end-user del mesh: il pin subject pin.blaise-compliance.<subject> e' ora indirizzabile con nome umano stabile — drift flotta legacy misurato onesto: 10 container prime-bricks migrano alla prossima riconciliazione per convergence-guard |
+| pubblicazione | branch dedicato feature/devstack-instance-identity → develop (pattern dominante misurato nei merge develop: devstack-14-python, rs-w44, uat-python-entry) |
