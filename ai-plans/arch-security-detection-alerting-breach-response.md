@@ -1967,3 +1967,15 @@ l'artifact lo dichiara nel denominatore. Chiavi con consumo: 1 identita' (harnes
 perimetro guidato dichiarato. Fallimento procedurale ledgered (R8): primo tentativo di scrittura
 harness via heredoc rotto per lunghezza comando — riscritto col write tool; primo commit bloccato
 dal gate path-scoped (staging a directory) — rieseguito a file espliciti.
+
+## CURVES-RUN-2 — scoperta page_size cap: tripla incongruenza FE/wire/dal (2026-12-28T13:20Z — ledger, lane security)
+
+**Misura empirica sul gateway vivo** durante la calibrazione curve: `GET /api/v1/entities/customer/list?page_size=200` → **400 VALIDATION_ERROR zod `"page_size: Too big: expected number to be <=100"`**. Caccia alla fonte completata, tre layer con TRE numeri diversi:
+
+1. **FE `useBulkActions.svelte.ts:126`** — l'enumerazione bulk guidata dal browser usa **`page_size=200`** → oggi ogni richiesta di enumerazione viene rifiutata 400 alla prima pagina. Il bulk su selezione-completa è rotto sulla carta — da verificare in browser reale, ma il wire è misurato.
+2. **Wire zod `crm/src/modules/shared/validation.ts:100`** — `ListQueryBaseSchema.page_size: max(100)`. Stesso schema in crm+lancelot+nimue (i brick che lo usano). Anche `ExportQuerySchema` eredita il cap (nessun override).
+3. **dal `entity-service.ts:1584-1590`** — `PAGE_SIZE_MAX=250` con commento *"The FE never asks above 100; the wire tolerates up to 250"* — **il commento è smentito dai fatti**: il FE chiede 200 e il wire zod taglia a 100 prima ancora che il dal veda la richiesta.
+
+**Conseguenza sulla calibrazione**: lo scenario bulk realistico usa `page_size=100` (cap wire misurato) — enumerazione 10k righe = **100 richieste** (il cap raddoppia il costo dell'enumerazione legittima rispetto al page_size=200 progettato dal FE). Correzione applicata e committata.
+
+**Surfacing cross-lane**: NON riparato dalla lane security (territorio entity-crud contract/FE — fuori perimetro). Chi ripara deve decidere il numero canonico unico: o il wire sale a 200/250, o il FE scende a 100 (con enumerazione più lunga). Il commento del dal va corretto in ogni caso.
