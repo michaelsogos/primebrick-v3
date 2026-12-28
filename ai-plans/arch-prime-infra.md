@@ -206,3 +206,84 @@ permesso di migrazione, non istruzione di stato finale).
 7. primebrick-nats unhealthy nel docker ps — stato preesistente, non di
    questo brick.
 
+## Analisi empirica rename caldo/freddo + be-v3 morte (2026-12-28 notte, utente guida)
+
+### domanda 1: rename a caldo o a freddo? — risposta misurata, mai inventata
+
+Sonda docker rename (rete primebrick-infra-net, alpine probe):
+- `docker rename` e' operazione a caldo per costruzione: il container non si
+  ferma mai, il nuovo nome risolve immediatamente nel DNS embedded della rete
+  (stesso IP), il vecchio nome muore all'istante (getent vuoto).
+- MA compose ricrea SEMPRE: dopo rename manuale + update del container_name
+  nel file, `compose up` ha ricreato il container (id 0eaa5d2a→ad56bdf7,
+  misurato su probe scratch). Il config-hash include il nome: una ricreazione
+  per container e' il costo intrinseco del rename compose-governato.
+- ALIAS TRANSITORIO VERIFICATO: dichiarando `networks: <net>: aliases:
+  [<vecchio-nome>]` nel compose, il container ricreato risponde a ENTRAMBI
+  i nomi (probe: probe-nuovo e probe-vecchio stesso IP, risolti da container
+  terzo). Costo consumer: zero coordinamento — migrano quando vogliono.
+- alias servizio gia' presenti gratis: `postgres` risolve oggi da lancelot e
+  herald (172.19.0.9) tanto quanto `primebrick-postgres-18` — misurato.
+  lancelot USA il nome container in DATABASE_URL (ispezionato live) — la
+  forma fragile.
+
+Conclusione operativa: MAI spegnere la macchina. Procedura per servizio:
+ricreazione singola di pochi secondi con alias transitorio nel compose
+(vecchio nome continua a risolvere), consumer migrano lazy, alias muore a
+grep pulito. Le connessioni in volo cadono una volta durante la ricreazione;
+i client si riattaccano (nats.js reconnette per design; pg heal alla
+prossima operazione — verifica per-client ledgerata come task del brick).
+Blast radius: decine di riferimenti in script di misura workspace/scripts +
+template di iniezione (dev-stack-uat.mjs:95) + pochi script brick (avalon/
+blaise). createRequire su be-v3/package.json in molteplici script — dipendenza
+tecnica separata dal rename.
+
+### domanda 2: be-v3 si puo' buttare? — censimento
+
+- branch: sul remoto SOLO main+develop, zero feature. feature/security-lane
+  e' solo LOCALE (ca99ef4, 2026-12-24): git cherry develop→branch VUOTO,
+  rev-list 5/0 — zero contenuto unico, fossile puro. Cancellabile senza
+  perdita (verificato).
+- ANOMALIA R9 misurata: be-v3 develop ha ricevuto commit reali ieri
+  (ecc0098 merge drive-explorer-r10 autore Michael; 9498381 fix meMeta R7.3)
+  e il 24/12 (bf7bc5d extjson boundary fix). Verificato: auth-session.router.ts
+  byte-identico (modulo CRLF) tra be-v3 develop e us-v3 lancelot — il fix
+  e' specchiato, non unico. Non verificato integralmente: il fix extjson e
+  tutta la storia post-split — perimetro parziale dichiarato.
+- zero processi vivi eseguono codice be-v3; entry dev-stack morta per
+  iscritto (dev-stack.mjs:63 "IMPERITURAM MORTEM").
+- drivex-lane tratta be-v3 come vivo: typecheck in pipeline (suo piano :651),
+  commit specchiati — gap comunicazione, la morte non e' stata annunciata
+  alle lane per iscritto.
+- 8+ script workspace/scripts dipendono da be-v3/package.json via
+  createRequire (risoluzione moduli dai suoi node_modules) — si rompono
+  alla cancellazione della cartella locale, NON all'archivio GitHub.
+- verdetto proposto: archivio GitHub read-only prima (preserva tutto,
+  zero rischio), morte annunciata alle lane per iscritto, cancellazione
+  cartella locale dopo migrazione dei createRequire. Procedura in tre atti,
+  nessuno irreversibile fino all'ultimo.
+
+## MORTE be-v3 ESEGUITA (2026-12-28 notte) — ordine utente diretto
+
+Sequenza eseguita, ogni atto verificato:
+1. due-diligence: checkout pulito, zero non-committato; UNO stash locale
+   (2026-11-24, WIP ext-json-strict-codec, 7+ file) — unico oggetto
+   irreversibile. Preservato sul remoto come branch
+   `feature/archive-stash-extjson-wip` (push sha daa6999, il gate gitflow
+   ha richiesto il prefisso feature/). Zero perdita possibile.
+2. worktree `_lanes/drivex/primebrick-be-v3` trovato registrato (detached
+   ecc0098 = tip develop, PULITO — zero lavoro dentro): rimosso con
+   `git worktree remove` + pulizia node_modules orfani. La drivex-lane non
+   perde un byte — il suo lavoro e' in git; deve solo smettere di
+   typecheckare un repo morto (avviso in DECISIONS.md).
+3. DECISIONS.md: voce di morte scritta nella casa canonica — ogni lane la
+   legge al prossimo turno: mai piu' commit/typecheck/pipeline su be-v3.
+4. checkout principale cancellato. Remote integro (main/develop/archive):
+   la storia e' immutabile la', l'archivio GitHub read-only resta atto
+   utente quando vorra'.
+
+Debito noto ereditato (non bloccante, ledgered): 8+ script workspace/scripts
+con createRequire su be-v3/package.json falliranno alla prossima esecuzione
+— la cura e' ripuntarli (mattone a se', la maggior parte sono proof-test
+fossili; fallimento rumoroso mai silenzioso).
+

@@ -17,6 +17,8 @@
 - [2026-12-27] **CC-BY-4.0 classificato permissive-family** — prima applicazione concreta della matrice condivisa: caniuse-lite (dati browser, transitivo vite/browserslist) bloccava il build herald; verdict di curatela iam-lane: attribution-only no-copyleft, obbligo identico a MIT/Apache nella pratica, soddisfatto per costruzione dai THIRD-PARTY-NOTICES generati. In sdk develop (d57e382). Compliance-lane puo contestare per iscritto — la matrice e' sua -> `primebrick-v3-sdk/tools/licensing/validation.ts`
 
 
+- [2026-12-28] **be-v3 MORTO — repo archiviato, mai piu' commit/typecheck/pipeline su di esso** — ordine utente verbatim: cancellato il checkout locale. Il backend vive come lancelot+brick in primebrick-us-v3 dalla nascita-per-copia; zero processi lo eseguivano, entry dev-stack morta per iscritto (dev-stack.mjs:63). Ogni lane che lo typechecka o ci committa (drivex misurata il 2026-12-27) SMETTE ORA: il lavoro va solo in us-v3. Verifiche pre-morte: zero commit unmerged su alcun branch locale o remoto, stash fossile 2026-11-24 preservato sul remoto come branch `feature/archive-stash-extjson-wip`, fix recenti specchiati byte-identici in lancelot. Archivio GitHub read-only = atto utente. Il remoto resta la fonte immutabile — niente e' andato perduto → `ai-plans/arch-prime-infra.md` ledger morte be-v3
+
 ## Campagna compliance / document-generation
 
 - [2026-12-22] **R.1 download semantics** — default: file inviati VIA MAIL sempre, la mail contiene LINK alla pagina autenticata (MAI download bearer anonimo); admin config può: allegato in mail, oppure download immediato frontend. Dal più sicuro al meno sicuro → `arch-compliance-center-document-generation.md` Parte A
