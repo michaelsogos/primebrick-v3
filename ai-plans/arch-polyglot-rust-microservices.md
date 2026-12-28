@@ -3174,6 +3174,12 @@ docker cli scrive lo stderr del container sul PROPRIO stderr e execFileSync catt
 stdout; il watcher echoa con >&2 per contratto. Fix: spawnSync con stream concatenati.
 Lezione ledgered: una misura di log e' una misura di stream, non di contenuto.
 
+**CONSEGNA IN DEVELOP ESEGUITA** — merge 57d0808 su direttiva utente immediata
+("Fai la 1.3, mettila subito in develop"): spec finale 31/31 GREEN (suite completa —
+dottrina UAT + sezione L cs + sezione R rust). Meccanica: worktree temporaneo su develop
++ merge --no-ff + push, la lane mai disturbata; worktree rimosso, zero residui container
+(la spec pulisce per costruzione).
+
 **Bonus verificato**: la cache cargo calda copiata tra volumi (boilerplate-rs-target ->
 rs-boilerplate-rs-target) ha reso il primo boot 1.69s invece di minuti — i fingerprint
 cargo sono path-keyed in-container e il path virtiofs e' invariante per nome container.
