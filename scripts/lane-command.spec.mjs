@@ -227,8 +227,11 @@ await check("W-1.5: `start rs-boilerplate` resta rifiutato col rimedio lane — 
 await check("W-1.5: lo status non mostra piu' righe fossili (py-dev-demo, rs-boilerplate, boilerplate legacy)", async () => {
   const r = laneCmd(["status"]);
   assert.equal(r.status, 0, `status rc=${r.status}`);
-  assert.ok(!/py-dev-demo/.test(r.out), "riga fossile py-dev-demo ancora presente");
-  assert.ok(!/rs-boilerpla/.test(r.out), "riga fossile rs-boilerplate ancora presente");
+  // il perimetro del fossile e' la riga LEGACY della tabella (nome troncato a pad(12) + porta)
+  // — la sezione lane puo' legittimamente mostrare `rs-boilerplate-rs`, l'istanza
+  // viva della rs-lane: confonderla col fossile sarebbe un falso positivo onesto.
+  assert.ok(!/py-dev-demo\s+:3019/.test(r.out), 'riga fossile py-dev-demo ancora presente');
+  assert.ok(!/^\s*rs-boilerpla\s+:3021/m.test(r.out), 'riga fossile rs-boilerplate (tabella legacy) ancora presente');
   // la riga legacy boilerplate (quella della tabella SERVICES, formato `:3020 TRACKED`)
   // non deve piu' esistere — la visibilita' dell'istanza lane arriva dalla sezione
   // dedicata, mai dal wiring fossile
