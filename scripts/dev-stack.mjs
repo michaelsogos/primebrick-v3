@@ -724,6 +724,18 @@ async function cmdLogs(services, follow) {
 }
 
 async function cmdStatus() {
+  // v1.5 — the fleet board FIRST: it is docker-only fast truth (seconds),
+  // while the legacy process table below costs a full-system enumeration
+  // (measured 45-90s on this machine — legacy defect ledgered, outside the
+  // v1.5 perimeter). The user reads the fleet state immediately.
+  try {
+    const { fleetBoard, specEnvStatus } = await import('./dev-stack-uat.mjs');
+    console.log('  fleet board (docker — la flotta come sta):');
+    for (const line of fleetBoard()) console.log(line);
+    console.log('  spec-env (fixture misura — dev-stack start/stop spec-env):');
+    for (const line of specEnvStatus()) console.log(line);
+    console.log("  legacy pid-mode services (enumerazione processi lenta — un minuto e' normale):");
+  } catch { /* docker assente — si prosegue colla sola tabella legacy */ }
   const procs = processTable();
   for (const s of SERVICES) {
     const st = readState(s.name);
@@ -736,39 +748,6 @@ async function cmdStatus() {
     const who = ownerP ? ` (${ownerP.name}: ${ownerP.cmd.slice(0, 60)})` : '';
     console.log(`  ${pad(s.name, 12)} :${s.port}  ${pad(tag, 34)}${who}`);
   }
-  // v1.2 — la sezione spec-env: le fixture di misura sono visibili sempre,
-  // anche da spente — l'ambiente che non si vede e' l'ambiente che si scorda.
-  try {
-    const { specEnvStatus } = await import('./dev-stack-uat.mjs');
-    console.log('  spec-env (fixture misura — dev-stack start/stop spec-env):');
-    for (const line of specEnvStatus()) console.log(line);
-  } catch { /* il modulo spec-env e' best-effort nello status legacy */ }
-  // v1.5 — la sezione lane: le istanze di sviluppo (gruppo prime-bricks-dev)
-  // non hanno piu' entry nella tabella SERVICES (fossili rimossi) ma restano
-  // visibili — la macchina onesta non nasconde il brick che hai avviato.
-  // La verita' e' docker diretto, mai wiring di tabella.
-  try {
-    const lanes = dockerLines('ps', '-a', '--filter', 'label=com.docker.compose.project=prime-bricks-dev', '--format', '{{.Names}}\t{{.Status}}');
-    console.log('  istanze lane (sviluppo — dev-stack lane <brick> <slug>):');
-    if (!lanes.length) console.log('    (nessuna — avvia con dev-stack lane <brick> <slug>)');
-    for (const line of lanes) {
-      const [name, ...rest] = line.split('\t');
-      console.log(`    ${pad(name, 24)} ${rest.join(' ')}`);
-    }
-  } catch { /* docker assente: la sezione lane e' best-effort */ }
-  // prime-infra — il substrato permanente della macchina (compose family in
-  // primebrick-workspace/infra/, casa canonica ratificata 2026-12-28). Lo
-  // status lo vede sempre: l'infrastruttura che non si vede si scorda.
-  // Stesso meccanismo dockerLines della sezione lane — una sola via.
-  try {
-    const infra = dockerLines('ps', '-a', '--filter', 'label=com.docker.compose.project=prime-infra', '--format', '{{.Names}}\t{{.Status}}');
-    console.log('  infra (substrato — docker compose -f primebrick-workspace/infra/docker-compose.postgres.yml):');
-    if (!infra.length) console.log('    (nessun container infra — famiglia mai avviata su questa macchina)');
-    for (const line of infra) {
-      const [name, ...rest] = line.split('\t');
-      console.log(`    ${pad(name, 24)} ${rest.join(' ')}`);
-    }
-  } catch { /* docker assente: la sezione infra e' best-effort */ }
 }
 
 /**
@@ -971,6 +950,15 @@ if ((cmd === 'logs' || cmd === 'stop') && args.length) {
     for (const c of ctr) args.splice(args.indexOf(c), 1);
     if (args.length === 0) process.exit(0);
   }
+}
+
+// v1.5 — doctor: the read-only conformance report publicized in the guidance
+// since v1.1 and never implemented (a dead door of the lane-ordering class).
+// Intercept BEFORE the legacy validation — zero args, zero service names.
+if (cmd === 'doctor') {
+  const { cmdDoctor } = await import('./dev-stack-uat.mjs');
+  await cmdDoctor();
+  process.exit(0);
 }
 
 // Legacy service validation — AFTER the v1.1 intercepts: it governs only the
