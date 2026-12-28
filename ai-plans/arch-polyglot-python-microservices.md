@@ -8408,3 +8408,50 @@ tabelle companion come entità dict complete con superficie CRUD wire — il
 vocabolario oggi si amministra solo via SQL); anti-orphan ERR14 (blocco
 cancellazione righe vocabolario che svuoterebbero un path attivo del grafo);
 FE dialog/meta facets (fuori lane); golden tribunal extraction dell'engine.
+
+## W-DOCS.1 — documentazione authoring python (2026-12-28, chiusa)
+
+Onda nata dalla scoperta che il programma di conformità era completo (46/46
+superfici verdi) e dalla decisione utente: la capacità polyglot esisteva ma
+era invisibile — nessuna guida per un autore esterno.
+
+**Consegnato, tutto in develop byte-verificato su origin:**
+- dal-py `daba344` — docs/dev-guide: getting-started (esempi python che
+  concatenati formano uno script che gira verde contro il db live — verità
+  per esecuzione, non per stesura) + entities (vocabolario authoring completo:
+  type mapping, assembly order, enrichment gallery con seq/ref/iana/wmode/
+  fle/reasons)
+- sdk-py `80a52c9` — docs/dev-guide: getting-started + microservice-anatomy
+  (i QUINDICI stadi boot verbatim — la spec di coerenza ha catturato il
+  quindicesimo, graceful shutdown, assente dalla prima stesura: la macchina
+  anti-drift funziona sul documentatore stesso)
+- core-py `2bdcfdb` — docs/dev-guide: getting-started (wire contracts per
+  consumatori esterni al brick model)
+- us-v3 `9806681` — python-brick-authoring.mdx (il journey end-to-end:
+  clone→declare→patches→boot→extend→done-criteria) + py-authoring-docs.spec.mjs
+  GREEN 9/9: spine pages esistono e sono registrate negli _order.json, esempi
+  girano nel container, stadi anatomy matchano l'implementazione verbatim,
+  link interni risolvono, wiring portale presente
+- primebrick-v3-docs `b8db308` — repos.mjs wired coi tre repo python nel
+  NUOVO formato tiers (la release train 3.14.0 ha ristrutturato lo schema
+  mentre il branch era in volo — conflitto risolto ri-esprimendo le entry
+  nel nuovo vocabolario, mai forzando il vecchio)
+
+**Proprietà verificate:** sync-repo-docs tollerante per costruzione
+(`!existsSync(srcDir) → return 0`): il wiring è pubblicabile prima che i main
+python portino le docs — le pagine vanno live al primo release train che
+traghetta develop→main. Spec 9/9 misurata contro le copie lane riposizionate
+sulle punte develop post-merge.
+
+**Errori corretti in corso d'opera:** (1) prima stesura anatomy diceva
+"fourteen stages" — l'implementazione ne numera quindici: la spec coherence
+ha fermato la menzogna prima del commit; (2) la prima stesura del
+getting-started assumeva `result["row"]` — execute_add torna la riga
+direttamente: misurato e corretto prima della pubblicazione.
+
+**Dottrina consolidata:** la documentazione di piattaforma è verificata da
+una spec eseguibile che tratta la prosa come superficie contrattuale — gli
+esempi DEVONO girare, i riferimenti strutturali DEVONO matchare il codice
+verbatim. Una pagina non verificata da esecuzione è debito tecnico
+dichiarato in frontmatter.
+
