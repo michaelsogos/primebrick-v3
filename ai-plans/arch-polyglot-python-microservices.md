@@ -11265,3 +11265,29 @@ Verifiche residue per la chiusura (la validità python non è solo boot):
 - spec mirror 16/16 col cammino governato lane (pin/hot-reload/multi-replica profondi)
 - superfici di consumo: `dev-stack logs/stop` sul container lane (fuori tabella SERVICES)
 - printGuidance coerente per l'utente python
+
+## W-LANE.1 — VERDE COMPLETO + prova del 9 (2026-12-28 notte)
+
+- lane-command.spec.mjs **15/15 GREEN**: raggiungibilità (4), cammino positivo python
+  (boot/forma/health/registrazione), regressioni comandi, superficie consumo docker-aware
+  (logs/stop/rilancio). Eseguita in sessione contro la copia branch (byte-test).
+- py-boilerplate-mirror.spec.mjs **16/16 GREEN** col cammino governato `lane boilerplate py`:
+  pin end-to-end gateway con login reale (2/2 stessa istanza, bogus 502), multi-replica,
+  herd survival, hot reload. DEV_STACK env puntato alla copia branch — dopo il finish
+  la risoluzione default (copia lane integrata) porta gli stessi byte.
+- Prova del 9 end-user: `dev-stack lane boilerplate py` → container vivo in prime-bricks-dev;
+  `dev-stack logs boilerplate-py` stampa i log reali (Redis connected, Listening 3020, mesh
+  adopted gen 10); registry online codice puro instance=container-id advertise container-DNS.
+  Il container resta running — e' l'istanza di sviluppo dell'utente, non carico di misura.
+- Seconda porta morta trovata e riparata nella stessa wave: il rimedio che cmdLane stesso
+  insegna (`dev-stack logs <container>`) moriva in validazione legacy — logs/stop ora
+  docker-aware per i container lane/UAT (fuori tabella SERVICES per costruzione).
+- Deviazioni ledgered: (1) domanda mount A/B posta a censimento non chiuso — la risposta
+  era nel design ratificato (R6 violato, la domanda si e' sciolta leggendo); (2) il worktree
+  us-v3 era detached post-finish wave precedente — commit spec finito su detached HEAD,
+  riparato branchando feature/lane-python-entry a HEAD (contenuto corretto: develop+1).
+  Lezione: dopo ogni finish il worktree va riposizionato su branch, mai lasciato detached.
+- Nota osservata nei log (non regressione di wave, presente anche nelle wave precedenti):
+  warning sequence-revive "relation boilerplate.sequences does not exist" — lo schema di
+  dominio del boilerplate non e' seedato nel db dev condiviso; il brick e' funzionale
+  (health/pin/registry verdi). Da valutare in wave separata se seedare.
