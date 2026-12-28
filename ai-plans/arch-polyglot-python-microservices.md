@@ -11617,3 +11617,54 @@ costellazione. Residuo aperto noto: le entry TS legacy (lancelot/herald/...) son
 fossile ma la loro purga cambia la superficie status dell'intera flotta — decisione cross-lane,
 segnalata nel report utente, non territorio py-lane.
 
+---
+
+## W-SEQ.1 — boilerplate python: patch sequences mancante (2026-12-28, coda lane)
+
+**Direttiva**: coda lane ratificata "procedi" (piano :11322) — debito in testa registrato in
+W-UAT.1 ledger: il boilerplate python non porta la patch sequences che il TS porta; ogni clone
+eredita warning perpetuo sequence-revive e manca della numerazione documenti.
+
+### Doc receipts (gate doc-first — file:linea)
+
+- `primebrick-us-v3/boilerplate/db-meta/patches/20261223000002_create_boilerplate_sequences.sql:1-80`
+  — la patch canonica TS: sequences (27 colonne incluse revive spec varchar(40)), sequences_audit
+  PARTITION BY RANGE changed_at con registrazione partman + retention 12 mesi, sequence_counters
+  con unique identity (sequence_uuid, period_key, partition_key), indici.
+- `primebrick-v3-dal-py/src/primebrick_dal/sequence_runtime.py:62,476-488` — il consumatore
+  python ESISTE ed e' completo (584 righe): risolve `"<schema>"."sequences"`/`"sequence_counters"`,
+  interroga esattamente le colonne della patch TS (uuid/name/tz/pattern/sez*/revived_from/binding_key).
+  Manca solo la tabella — il runtime e' gia' conforme al contratto language-neutral.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/create_microservice.py:394,400` — la prova positiva
+  anti-vacuita': lo sweep logga `sequence-revive sweep executed` (done) al successo e
+  `sequence-revive sweep failed` (warn) al fallimento — la spec misura il done, mai l'assenza.
+- Misura live dev DB (primebrick-postgres-18): schema boilerplate condiviso py/ts/rs;
+  `boilerplate.primebrick_database_patches` porta `20261223000002_create_boilerplate_sequences|failed`
+  con errore `duplicate key value violates unique constraint part_config_parent_table_pkey` —
+  la registrazione partman vive FUORI dallo schema (partman.part_config) e collisde tra
+  implementazioni che condividono lo schema dev. Il rollback atomico non ha creato nulla:
+  nessuna tabella sequences esiste oggi nello schema (information_schema misurata).
+- `py-boilerplate/db-meta/MANIFEST.json:1-10` — manifest firmato key_id dev-python-bricks:
+  ogni patch nuova richiede re-sign; `.signing-key` presente locale gitignored;
+  `resign.py:1-15` documenta il flusso in-container con hash chain importata dal motore.
+- `py-boilerplate/README.md:18-23` — il clone flow riscrive nome brick/schema ovunque via grep:
+  la patch hardcoded "boilerplate" e' corretta per costruzione, il clone la riscrive.
+- `primebrick-us-v3/scripts/py-boilerplate-mirror.spec.mjs` — precedente spec brick-content
+  in us-v3/scripts: la nuova spec vive li'.
+
+censimento completo: si — perimetro: patch canonica TS, runtime consumatore python, sweep
+logging, manifest/signing, stato live dev DB, clone flow, precedenti spec.
+
+### Design
+1. Patch `20261228000000_create_boilerplate_sequences.sql` nel py-boilerplate: contenuto
+   byte-identico alla canonica TS ECCETTO la registrazione partman resa difensiva (DO block:
+   create_parent solo se part_config non ha gia' la riga) — la collisione e' strutturale dello
+   schema dev condiviso; in produzione il clone ha schema proprio e la guardia e' inerte.
+   Divergenza minima giustificata, da proporre al territorio TS per convergenza.
+2. Re-sign manifest in-container (dottrina: host python mai).
+3. Spec RED→GREEN `py-boilerplate-sequences.spec.mjs` in us-v3/scripts: file+manifest, boot
+   sano col verifier fail-closed, tabelle presenti con forma chiave, riga ledger applied
+   python-keyed, sweep done positivo, allocazione funzionale di un numero reale via runtime.
+4. Nota cross-lane: la patch TS e' fallita in dev e fallira' di nuovo a ogni retry finche'
+   non adotta la stessa guardia — scritta alle lane per iscritto nel report.
+
