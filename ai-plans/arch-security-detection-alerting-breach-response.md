@@ -2478,3 +2478,24 @@ e' della machinery continua, mai una tantum. DECISIONS.md aggiornato in questa s
 3. Recommendation trade-off: worst-case phase per il difensore — attrito legittimo x2 (80% fasi bloccate a 300/300!) vs copertura bot — la banda x1-realistico free 100% vs x3+ 100% blocked e' la separazione vera.
 
 **Non ritirato**: 300/5 ratificato resta valido — la validazione iter3 e' provata coerente ex-post. La sfumatura nuova da surfaciare: x2-accelerato subisce attrito in 80% delle fasi — il recommendation lo dichiari esplicito.
+
+### TASK 23 — TRADE-OFF ANALYZER CHIUSO: spec GREEN 16/16 nel modello sweep-fase (2026-12-28 notte)
+
+`propose.mjs` riscritto nel modello corretto + `spec-analyzer.mjs` riscritta nell'oracolo corretto (la spec v1 codificava fisica sbagliata — densita' sliding — corretta su evidenza mech-probe, mai ammorbidita: la pollution detection e' un requisito IN PIU'). Artifact: `out/proposal-tradeoff.json`.
+
+**La sensitivity table — la paginetta del trade-off (escape probability, finestra 300s):**
+
+| curva | 200 | 300 | 400 | 500 | 600 |
+|---|---|---|---|---|---|
+| umano realistico x1 | 35% | 100% | 100% | 100% | 100% |
+| accelerato x2 | 0% | 20% | 60% | 100% | 100% |
+| accelerato x3 | 0% | 0% | 30% | 63% | 100% |
+| accelerato x4 | 0% | 0% | 10% | 33% | 52% |
+| smart bot | 53% | 100% | 100% | 100% | 100% |
+| bot puro | 0% | 0% | 0% | 0% | 0% |
+
+**VERDETTO analyzer sul canonico 300/300: MESSA IN DISCUSSIONE** — la ratifica utente si basava sulla tabella iter3 dove x2 era "MAI bloccato": la fisica sweep-fase prova che quello era la fase fortunata (20% degli allineamenti) — x2-accelerato subisce blocco nell'80% delle fasi. Inoltre il frame canonico recita "ammazza il 10x, non sfiora il 3x" e a 300/300 il 3x viene sfiorato in TUTTE le fasi: se x3 e' lavoro legittimo la banda che la rispetta e' 500-600/300. La ri-decisione con fisica completa e' surfaced all'utente in chat — mai decisa dalla machinery.
+
+**Capability nuova emersa: pollution detection** — l'analyzer prova impossibilita' fisica di esiti misurati sotto la config dichiarata e invalida la misura invece di validarci contro (iter2 golden case: x1/smartbot blocked misurati con max teorico 109/57 sotto soglia 120 — impossibili, flotta mista era). Requisito permanente della machinery continua.
+
+Residui dichiarati nell'artifact: bot iter3 primo evento a 531 burst-requests (fase/finestra, mai anomalia di conteggio — after_requests conta la timeline non il count di finestra); retry_after 250<300 del bot; smartbot iter2 non verificabile retroattivamente.
