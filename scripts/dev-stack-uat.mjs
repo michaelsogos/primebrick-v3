@@ -87,6 +87,11 @@ export const BRICKS = [
   // boilerplate image would collide with the TS one — never implicit convention).
   { name: 'boilerplate', port: 3020, laneOnly: true, dir: 'primebrick-us-v3/py-boilerplate', image: 'primebrick-py-boilerplate:dev' },
   { name: 'cs-dev-demo', port: 3022, laneOnly: true, dir: 'primebrick-v3-sdk-cs/fixtures/cs-dev-demo', image: 'primebrick-cs-dev-demo:dev' },
+  // rust — the rust implementation of the boilerplate logical brick: the handle
+  // is the directory name per the per-entry model; the service code it registers
+  // with is `boilerplate` pure (multi-instance cross-language — the python and
+  // rust implementations are interchangeable citizens of the same fleet).
+  { name: 'rs-boilerplate', port: 3020, laneOnly: true, dir: 'primebrick-us-v3/rs-boilerplate', image: 'primebrick-rs-boilerplate:dev' },
 ];
 
 const NETWORK = 'primebrick-infra-net';
@@ -125,6 +130,10 @@ export function printGuidance() {
                                      prime-bricks-dev, monta solo la root della lane
                                      _lanes/<slug>, sorgente vivo con hot reload.
 
+  dev-stack start spec-env           le fixture di misura delle spec (oggi il broker
+                                     nats-lifecycle del contratto fabric): nascono nel
+                                     gruppo prime-bricks-specs, nome spec-*, zero mount.
+  dev-stack stop spec-env            le spegne — l'ambiente muore per comando, mai per memoria.
   dev-stack status                   la flotta come sta: UAT, lane, gruppi.
   dev-stack stop [--uat|<nome...>]   ferma container (UAT o singoli).
   dev-stack logs <nome> [--follow]   log di un container.
@@ -643,6 +652,29 @@ const LANGUAGE_PROFILES = {
       };
     },
   },
+  // rust — byte-faithful extraction of the RS-W47/P1-proven cargo shape. The
+  // target overlay volume is PER-INSTANCE (named after the container): cargo
+  // fingerprints carry source paths — two lanes sharing one target invalidate
+  // each other's rebuilds into a full-compile ping-pong (the virtiofs compile
+  // bottleneck measured in P1 is why the overlay exists at all). The shared
+  // registry/git volumes keep dependency fetches offline-after-first across
+  // the whole fleet. NODE_ENV=production is MANDATORY: without it the rust
+  // http server binds loopback and the brick is unreachable inside the fabric
+  // (measured RS-W47 — dns resolves, connection refused).
+  rust: {
+    boot({ vroot, brickDirRel, container }) {
+      return {
+        cmd: 'bash scripts/dev-watch.sh',
+        workdir: `${vroot}/${brickDirRel}`,
+        extraDockerArgs: [
+          '-v', `${container}-target:${vroot}/${brickDirRel}/target`,
+          '-v', 'primebrick-rs-cargo-registry:/usr/local/cargo/registry',
+          '-v', 'primebrick-rs-cargo-git:/usr/local/cargo/git',
+        ],
+        extraEnv: ['NODE_ENV=production'],
+      };
+    },
+  },
 };
 
 export async function cmdLane(brickName, slug) {
@@ -681,7 +713,10 @@ export async function cmdLane(brickName, slug) {
     process.exit(2);
   }
   docker(['rm', '-f', container], { allowFail: true });
-  const boot = profile.boot({ vroot, brickDirRel, brick });
+  // `container` joins the boot contract (v1.3): per-instance resources (the
+  // cargo target overlay) key on the instance identity. Backward-compatible —
+  // ts/cs/python profiles never read it.
+  const boot = profile.boot({ vroot, brickDirRel, brick, container });
   const cmd = boot.cmd;
   docker([
     'run', '-d', '--name', container,
@@ -707,4 +742,89 @@ export async function cmdLane(brickName, slug) {
   ]);
   console.log(`${container} creato nel gruppo ${GROUP_DEV} (${lang}) — service code ${brickName} puro (multi-istanza), advertise http://${container}:${brick.port}`);
   console.log(`log: dev-stack logs ${container} --follow`);
+}
+
+// ─── spec-env (v1.2) ────────────────────────────────────────────────────────
+// Le fixture di supporto alle spec: infrastrutture dedicate alla misura che
+// NON sono brick ne' infra condivisa. Il primo membro e' il broker NATS del
+// contratto service-lifecycle (primebrick-v3-fabric-spec): i subject lifecycle
+// sono costanti di piattaforma e il BE vero risponde service.register con ack
+// sealati di flotta — il broker dedicato e' obbligatorio, mai quello dev.
+// Estensibile per dati: un nuovo membro della lista, mai nuovo codice.
+// Dottrina ARC: nome spec-<cosa>, gruppo prime-bricks-specs, zero bind mount,
+// persistente finche' non si esegue stop spec-env — visibile in status.
+
+const SPEC_ENV_FIXTURES = [
+  {
+    name: 'spec-nats-lifecycle',
+    image: 'nats:2.14.3',
+    publish: [{ host: '4229', container: '4222' }],
+    why: 'broker dedicato del contratto service-lifecycle (fabric-spec)',
+  },
+];
+
+const GROUP_SPECS = 'prime-bricks-specs';
+
+function inspectFixture(name) {
+  const raw = docker(['inspect', name], { allowFail: true });
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw)[0];
+  } catch {
+    return null;
+  }
+}
+
+export async function cmdSpecEnvStart() {
+  for (const f of SPEC_ENV_FIXTURES) {
+    const existing = inspectFixture(f.name);
+    if (existing?.State?.Running) {
+      console.log(`${f.name}: gia' attivo — niente da fare`);
+      continue;
+    }
+    if (existing) {
+      docker(['start', f.name]);
+      console.log(`${f.name}: riavviato — ${f.why}`);
+      continue;
+    }
+    const portArgs = f.publish.flatMap((p) => ['-p', `${p.host}:${p.container}`]);
+    docker([
+      'run', '-d',
+      '--name', f.name,
+      '--label', `com.docker.compose.project=${GROUP_SPECS}`,
+      '--restart', 'unless-stopped',
+      ...portArgs,
+      f.image,
+    ]);
+    console.log(`${f.name}: creato nel gruppo ${GROUP_SPECS} — ${f.why}`);
+    if (f.publish.length > 0) {
+      console.log(`  porte: ${f.publish.map((p) => `localhost:${p.host}→${p.container}`).join(', ')}`);
+    }
+  }
+  console.log('spec-env pronto. Quando hai finito: dev-stack stop spec-env — l\'ambiente muore per comando, mai per memoria.');
+}
+
+export async function cmdSpecEnvStop() {
+  let removed = 0;
+  for (const f of SPEC_ENV_FIXTURES) {
+    const existing = inspectFixture(f.name);
+    if (!existing) {
+      console.log(`${f.name}: assente — niente da fermare`);
+      continue;
+    }
+    docker(['rm', '-f', f.name]);
+    console.log(`${f.name}: rimosso — zero residuo`);
+    removed++;
+  }
+  if (removed === 0) console.log("spec-env era gia' spento — il mondo e' pulito.");
+}
+
+export function specEnvStatus() {
+  const lines = [];
+  for (const f of SPEC_ENV_FIXTURES) {
+    const existing = inspectFixture(f.name);
+    const state = existing ? (existing.State?.Running ? 'attivo' : 'fermo') : 'assente';
+    lines.push(`  ${f.name}: ${state}`);
+  }
+  return lines;
 }

@@ -1024,3 +1024,103 @@ container infra — conversazione architetturale di altra lane.
   da concordare con lane arch-dynamic-port-fabric
 - template boot deposit fatale a boot in blaise — degradare invece di
   morire e' design question della compliance-lane
+
+## DEV-STACK v1.2 — spec-env governato (2026-12-28 notte, direttiva utente verbatim)
+
+**Mandato utente**: il broker nats-lifecycle "va rimesso in ARC, va sistemata la dottrina,
+va sistemato il comando" — nel dev-stack: "farei in modo che nel dev stack ci sia un comando
+tipo start spec env — oggi NATS domani potrebbe contenere NATS più Redis". Rilascio immediato
+in develop. I container spec devono finire in prime-bricks-specs col nome giusto:
+spec-waveg-cs corretto come forma, il nats diventa spec-nats-lifecycle.
+
+**census-closure — doc receipts (file:linea, lette questa sessione)**:
+- `primebrick-v3-fabric-spec/tools/service-lifecycle-fixture.ts:25` — l'insegnante della
+  permanenza: "Run once: docker run -d --name nats-lifecycle-spec -p 4229:4222 nats:2.14.3" —
+  design permanente, zero teardown nel repo intero (grep harness/+tools/ vuoto).
+- `_lanes/cs/primebrick-v3-fabric-spec/docs/ai/conformance-environment.md:66` — secondo
+  insegnante: nats-lifecycle-spec elencato tra le "infra fixtures up" manuali, mai spegnimento.
+- `_lanes/cs/primebrick-v3-polyglot-converter/test/ws-docker.ts:38-44` — ARC naming doctrine
+  esistente: specRunArgs usa --rm + label prime-bricks-specs — il machinery automatizzato
+  corretto ESISTE GIA' (precedente compliant: si', per il percorso automatizzato).
+- `_lanes/cs/primebrick-v3-polyglot-converter/test/compile-closure-waveg.test.ts:31,53` —
+  waveg automatizzata usa specRunArgs("chain-dal-waveg") — effimera corretta. WaveG e'
+  cs-specifica (compile-closure della conversione TS→C#), NON trasversale, NON correlata
+  a nats-lifecycle: due mondi separati (compile verification vs behavioral contract broker).
+- `primebrick-v3-polyglot-converter/scripts/compile-probe.sh` — probe oneshot corretto:
+  docker run --rm -i --name spec-probe-$SHORT --label prime-bricks-specs.
+- `primebrick-v3-polyglot-converter/scripts/spec-wavef-incr6-verify.sh:23` — trap cleanup
+  EXIT presente: pattern corretto gia' in uso nei verify script.
+- Risposta alla domanda utente: spec-waveg-cs zombie NON veniva da machinery automatizzato
+  ma da testbox interattivo lanciato a mano (docker run -d + sleep infinity, monta radice
+  macchina, tmpfs layout cs) — uso iterativo compile-endgame, nessun percorso governato
+  per il testbox caldo interattivo. Misura: dentro solo sleep infinity, zero processi.
+- `dev-stack.mjs:928-952` — dispatch v1.1 attuale: lane/uat/guida/rifiuto — punto di
+  innesto del comando spec-env.
+censimento completo: si'.
+
+**DESIGN v1.2**:
+- `dev-stack start spec-env` / `dev-stack stop spec-env` — fixture di supporto alle spec,
+  oggi: spec-nats-lifecycle (nats:2.14.3, porta 4229:4222 come da contratto lifecycle,
+  label com.docker.compose.project=prime-bricks-specs, zero bind mount, restart
+  unless-stopped — esplicito e visibile, muore solo via stop spec-env).
+- Lista fixture estensibile nel modulo (domani redis etc. — struttura dati, non nuovo codice).
+- `dev-stack status` mostra la sezione spec-env.
+- fabric-spec: entrambi i doc aggiornati — mai piu' docker run manuale, si usa il comando.
+- Abbattimento zombie: nats-lifecycle-spec (legacy, 15 giorni) + spec-waveg-cs (inerte).
+
+### v1.2 IMPLEMENTAZIONE chiusa (2026-12-28 notte) — spec 6/6 GREEN
+
+**Spec RED misurato prima dell'implementazione**: 0/6 — zombie compreso (S6).
+Implementazione: SPEC_ENV_FIXTURES lista-dati estensibile in dev-stack-uat.mjs +
+cmdSpecEnvStart/Stop/specEnvStatus; dispatch in dev-stack.mjs prima della
+validazione servizi; guida aggiornata; status integrato.
+**Spec GREEN eseguito in sessione: 6/6** — S1 nascita ARC-named, S2 gruppo
+prime-bricks-specs, S3 zero mount+porta 4229, S4 broker risponde INFO (prova
+positiva TCP), S5 morte per comando zero-residuo, S6 zero zombie legacy.
+
+**Frattura scoperta in esecuzione (R8 ledger)**: al primo giro S4 rossa —
+container creato ma non running: la porta 4229 era ancora occupata dallo zombie
+legacy. Conferma della diagnosi: il vecchio broker possedeva la porta del
+contratto. Abbattimento zombie eseguito come da mandato: nats-lifecycle-spec
+(15 giorni) + spec-waveg-cs (inerte misurato: solo sleep infinity dentro).
+Poi spec verde.
+
+**fabric-spec dottrina in develop** (merge 2243b5a): entrambi gli insegnanti
+della permanenza riscritti — service-lifecycle-fixture.ts commento doc +
+conformance-environment.md:66 — ora insegnano il comando governato. Diff
+verificato: zero righe eseguibili, solo commenti/doc.
+
+**Risposte alle domande utente (census chiuso)**:
+- WaveG e' cs-SPECIFICA (compile-closure conversione TS→C#, round-15) — non
+  trasversale, non lanciata per tutti. Le lane py/rs hanno la loro machinery
+  analoga ma waveg e' solo cs.
+- WaveG e nats-lifecycle NON sono correlati: compile verification vs behavioral
+  contract broker — due mondi separati, entrambi membri di prime-bricks-specs.
+- La waveg AUTOMATIZZATA era gia' corretta (specRunArgs --rm + label): lo zombie
+  veniva da testbox interattivo manuale — il caso d'uso "testbox caldo per
+  iterare" resta senza percorso governato — ledgered come debito noto, la cura
+  sistemica e' lo spec-env che copre le FIXTURE; il testbox interattivo di lane
+  e' caso diverso (shell environment, non fixture) — da disegnare se ricorre.
+
+## COORDINAMENTO POLYGLOT v1.3 — il profilo rust e' innestato (rs-lane, 2026-12-28 notte)
+
+> Aggiornamento della nota RS-W47: la convergenza e' avvenuta con la forma
+> LANGUAGE_PROFILES + detectLanguage automatico (py/cs lanes, merge b0d7c96+) —
+> il design parallelo LANE_TEMPLATES della rs-lane e' morto in sede di merge,
+> correttamente: una sola architettura vive. La v1.3 rust e' il plug-in puro
+> nel punto previsto dal design ("adding one entry here is the whole job"):
+
+1. **profilo `rust` in LANGUAGE_PROFILES** (scripts/dev-stack-uat.mjs) — la forma
+   provata RS-W47/P1: `bash scripts/dev-watch.sh` workdir il brick, volumi cargo
+   registry/git condivisi + target overlay PER-ISTANZA (i fingerprint cargo
+   includono i path sorgente: target condiviso tra lane = rebuild ping-pong),
+   `NODE_ENV=production` (senza, il bind e' loopback e il brick e' irraggiungibile
+   nella fabric — misurato). Il contratto boot() guadagna il nome container tra
+   gli argomenti: backward-compatible, ts/cs/python lo ignorano.
+2. **entry `rs-boilerplate` laneOnly in BRICKS** — handle del brick = nome della
+   dir, come da modello per-entry della convergenza. Il service code resta
+   `boilerplate` puro (multi-istanza cross-linguaggio: python e rust dello
+   stesso brick logico sono cittadini intercambiabili della stessa flotta —
+   il sogno polyglot nella sua forma minima vera).
+3. **spec rust end-user** — stesso pattern della sezione L cs: boot reale,
+   sonda fabric positiva, hot reload misurato, cleanup senza residui.
