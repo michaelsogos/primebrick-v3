@@ -3819,3 +3819,22 @@ wave grande, strutturata a layer con oracolo per layer.
 condivide il fondamento L1/L2 ma aggiunge la query encryption (blind-index
 nel query_plane.rs esistente). Non in questa wave: la dottrina una-superficie-
 alla-volta e la verifica piecewise impongono il confine.
+
+
+### RS-W53 execution ledger (2026-12-28 notte — stessa sessione, in corso)
+
+| layer | stato | evidenza |
+|---|---|---|
+| L1 core-rs field_crypto | ✅ GREEN 21/21 misurato in sessione | `harness/out/fle-crypto.rs.json` pass 21/21; commit `0ebd28e` su `feature/rs-w53-fle-erasure` |
+| L2 sdk-rs kms_mesh | ✅ chain GREEN 6/6, committato `c5cd5a8` — oracolo mesh da misurare (il binario ora compila) | `sdk-chain.log` GREEN; MeshDekCustody/InternalKmsProvider/MeshRootStore sul canale GenericClient |
+| L3 dal-rs integration | ✅ chain GREEN 6/6 ×2, committati `d4810c6`+`2d5d091` | partition/seal/ext-row in execute_add/update con envelope BEGIN raw composto (seq OR secured), RETURNING mai secured, audit porta ciphertext (piece 7), read path `__fle` join + decrypt edge al confine service (assenza-per-fisica su key destroyed), obliviate_rows specchio repository.ts:673, nomi errore FLE propagano verbatim |
+| L4 testee fle-erasure.rs | scritto (576 righe specchio py), compila pulito — misura 9 scenari IN CORSO | `harness/testees/rs/fle-erasure.rs` |
+
+**Deviazioni strutturali ledgered (motivate, mai silenziose):**
+
+1. **canale custody = `tokio_postgres::Client` concreto, boxed-future object-safe** — il riferimento porta una closure driver-native sync; il lane rust non materializza MAI il Transaction type-level per dottrina (BEGIN/COMMIT raw sulla connessione — "the transaction is a property of the connection, never of a client object", già ledgered W-SEQNOW), quindi il tipo client è sempre concreto e il tratto `FieldKeyCustody` è object-safe via `Pin<Box<dyn Future>>` — zero generics virali nel service/router.
+2. **tx envelope composto seq OR secured** — il python avvolge la tx quando `seq_cols or prelim_secured`; il rust compone la stessa condizione nel medesimo envelope raw (BEGIN/COMMIT/ROLLBACK sulla connessione), mai due BEGIN annidati.
+3. **cast `::uuid` esplicito nelle ext-row SQL** — tokio-postgres lega String come TEXT tipizzato e PG non porta assignment cast text→uuid; psycopg lega untyped (è perché il riferimento non nomina mai il problema). Stessa fisica, cast esplicito — la disciplina bind_typed del executor non era raggiungibile nella forma closure-free del write ext.
+4. **uuidv7 app-side senza dipendenze** — specchio del riferimento `types_uuid.py` (costruzione esplicita os_random+timestamp), zero ammissioni nuove.
+5. **ram_index write-through NON portato** — territorio W54 query-plane (la superficie erasure non misura query su secured); ledgered come frontiera, mai assenza silenziosa.
+6. **obliviate service-op con eventi thin rimandata** — il testee conformance misura i fatti SQL via executor diretto ESATTAMENTE come il testee python (docstring reference: "Direct executor use without the service layer (the conformance testee) measures the SQL facts only"); la service-op eventi è completezza di produzione, wave successiva.
