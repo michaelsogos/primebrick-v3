@@ -1912,3 +1912,10 @@ Evidenze di cura gia' misurate in isolamento (development-condition, decisive):
 - C3 boot-coupling webhook: `await subscribeToWebhooks()` era un await sull'infinito — bloccava reconcileProductDefaultRules+installRuleRearmSweep (herald mezzo-morto: mail ok, regole mute). Cura: fire-and-forget coerente coi fratelli send/notify. PROVA VIVENTE prima ancora della spec: herald-compliance bootato, `rule rearm sweep` nei log a boot completato e warn webhook backoff spaziati DOPO — esattamente il disegno.
 - M5 spec: restart herald-compliance + attesa rearm sweep + conteggio warn backoff.
 - Dottrina rispettata: cleanup attori esclusivamente victim-sweep (mai destroy in afterAll — sfora il budget hook per costruzione).
+
+### S8 — certificazione finale e regressioni (2026-12-28 pomeriggio)
+
+- fabric-boot-convergence 5/5 GREEN (EXIT=0, 287s): M1 mail end-user sent (pipeline 2s generation→mail), M2 convergenza corsa 8/8, M3 disciplina rumore backoff, M4 nessuna regressione stream BLAISE, M5 boot herald completo senza WEBHOOK.
+- pin-chain regression 6/6 GREEN — il mutex registrazione stream non rompe l'affinity.
+- Harness debt scoperto e curato: victim sweep per-spec troppo stretto — contaminazione cross-spec sulla operator inbox condivisa (l'attore bootconv prigioniero bloccava pinchain con "Email already exists"). Sweep uniformato a `e2e-%` nelle tre spec. La dottrina victim-sweep-convergent e' la sede, il destroy in afterAll resta fuori per costruzione.
+- herald-compliance creato (dev-stack lane herald compliance) — primo herald di corsia, serve la misura M5 e resta nel mesh lane per dottrina.
