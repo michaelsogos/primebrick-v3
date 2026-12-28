@@ -1999,3 +1999,21 @@ Fonti lette con ricevute (file:linea):
 - Classe concorrenza documentata: e2e_fle_granter e' singleton condiviso cross-spec — revokeFieldsecurityGrants in teardown di 5+ spec rende run concorrenti intrinsecamente razzianti (green4 contamina da p8-m34 parallelo — misura conservativa).
 - CERTIFICATO E PUBBLICATO (scope cura): wake contract verde deterministico 4x, scan chain end-to-end clean ripetuta (oggetti caricati ad avscan dormiente raggiungono scan_state clean senza intervento umano — il gate fail-closed si apre al piano storage, il SCAN_GATE_DENIED originale e' curato). Il ticket assert resta in spec come misura onesta — passera' quando il piano identita' converge.
 - ESCALATION per chi lavora il piano identita': verificare espansione FLE-grant per permessi avalon.* — row e2e_fle_granter presente in role_mappings ma il 403 persiste per attori sintetici; utenti reali con administrators role non impattati (namespace diverso, wildcard).
+
+## P8-CLOSE — certificazione finale + pubblicazione (direttiva utente 2026-12-28 sera: "procedi")
+
+### doc receipts — censimento stato (file:linea, mai memoria)
+- `arch-compliance-center-document-generation.md:1915` — stato campagna: restano P8+P9, P8 prossima slice naturale.
+- `arch-compliance-center-document-generation.md:2512-2520` — specrun19: SPEC VERDE COMPLETA 6/6 test = 7 misure in singolo run (142s) — catena certificata click→ack→pull→render→consegna→scan gate→download→mail→VPAT retrofit. La certificazione integrale ESISTE gia'; le regressioni pinchain-session erano harness (redis rename cfd2cf2, bedivere pin a2240f7) mai prodotto.
+- `arch-compliance-center-document-generation.md:2474` — lezione strutturale: la spec P8 dipende dal tessuto condiviso (gateway, avalon, herald, rate-limit).
+- lane sdk `git log`: 5 ahead — ma 58dd887/864d4c5 gia' pubblicati come cherry-pick in develop (e45e65e/902f9a0) — contenuto vs commit identity da distinguere in sede di publish.
+- lane us-v3: 12 ahead — 79cecb6/ca5f394 gia' pubblicati (aba4e12/bc29c1a) — il residuo P8-wave e' il publish target.
+- fe-v3 lane: 0 ahead — niente da pubblicare.
+- flotta live: 4/4 brick lane online identita' parlanti; herald+avalon+lancelot UAT su; scan pipeline 78/78 clean ultime 2h; waker curato operativo.
+- `arch-dynamic-port-fabric.md` S9 chiusura — escalation RBAC FLE-grant per avalon.download aperta verso il piano identita' (iam reshape attivo): la certificazione P8 M1/M5 esercita esattamente quel path — il run e' anche la misura dello stato di quella escalation.
+
+### task della sessione (stop-gate aware)
+1. run certificazione integrale p8-export-document-channel — spec gia' definitiva (mai riscrivere: verde in specrun19)
+2. analisi publish content-level lane vs develop (cherry-pick gia' pubblicati vs residuo P8)
+3. pubblicazione residuo P8 in develop secondo esito certificazione
+4. ledger + commit path-scoped + push
