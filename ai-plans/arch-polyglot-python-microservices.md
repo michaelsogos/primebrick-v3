@@ -11949,3 +11949,47 @@ pagine auto-derivate (acceptance 5), natura esatta della base image —
 artefatto versionato pubblicato vs layer condiviso. Domanda di design che
 il censimento dovra' sciogliere: quanto della base image e' necessita'
 vs ottimizzazione di build-speed, ora che pip pubblico esiste.
+
+
+### WP4 census-closure (2026-12-29) — censimento completo: si
+
+Fonti lette con ricevute (perimetro: machinery lane/UAT, deployment model, stato docs,
+federation FE, spec esistenti, verdicti utente):
+
+| fonte | fatto |
+|---|---|
+| piano :11722 | VERDETTO UTENTE: installer NON lane-py — il pezzo installer story esce dal perimetro della lane |
+| piano :11706-11711 | residui programma: WP5 CI matrix greenfield trasversale, docs polyglot, installer story, seq-merge in attesa rs |
+| piano :11713-11774 + verifica file-system | W-DOCS.1 CONSEGNATA: python-brick-authoring.mdx in us-v3, getting-started+entities dal-py, getting-started+microservice-anatomy sdk-py, spec py-authoring-docs.spec.mjs committata (presente nel checkout macchina = develop) |
+| dev-stack-uat.mjs:668-678 | cmdLane python profile operativo (dev_watch + PYTHONPATH lane) |
+| dev-stack-uat.mjs:371-420 | buildPythonBrick + deploy-python-service.mjs: UAT production-shape python ESISTE, forma vendored-sources |
+| uat-python.spec.mjs (workspace/scripts) | 8 check produzione: zero bind mount, vendored artifact byte-presente, health, registrazione codice puro + instance parlante, migrazioni APPLIED, idempotenza — 8/8 misurato in W-UAT.1 |
+| py-boilerplate/Dockerfile integrale | two-stage runtime/dev maturo: python:3.13-slim, pip deps exact-pin nel layer brick, libs vendored source trees in libs/, compileall gate |
+| py-boilerplate fe/ + __main__.py:84-89 | federation FE ESISTE: boilerplate-pages.js + dist/deps.json/sha256, nav auto-dichiarata in service_registry.endpoints.nav al boot |
+| piano §11.4:696-700 + acceptance :750 | WP4 residuo vero: base image python per deploy model + pilota indistinguibile nel FE — registry/pagine auto-derivate/audit behavior — browser/HTTP/DB |
+| piano :86 | direzione ratificata: 'deploy = installer + base image per linguaggio con codice+runtime+libs pip' — la base image e' nel modello ratificato |
+
+**Censimento completo: si.** Il gap WP4 si restringe a TRE delta precisi:
+1. LA CUCITURA PIP — il brick prod consuma le lib da PyPI (primebrick-core==3.0.1 ecc) invece dei
+   source trees vendored. E' la promessa open-source verificata: un autore esterno NON HA i sorgenti.
+   La via vendored resta per la lane dev (sorgenti vivi montati).
+2. LA BASE IMAGE primebrick/python-brick-runtime — il modello ratificato la prevede: runtime+libs pip
+   in un layer condiviso, il brick posa solo il proprio codice. Buildabile localmente per il pilota;
+   la pubblicazione registry per esterni segue la narrativa installer (NON lane-py per verdetto).
+3. LA PROVA DEL 9 BROWSER — registry FE reale, pagine auto-derivate con righe vere, audit behavior:
+   mai misurata a livello browser per un brick python (la UAT spec misura HTTP/DB, non il rendering).
+
+### WP4 design wave (censimento chiuso)
+
+**W-PILOT.1 — la cucitura pip nella produzione.** Il Dockerfile runtime del boilerplate pilota:
+FROM python:3.13-slim, pip install primebrick-core==3.0.1 primebrick-dal==3.0.1 primebrick-sdk==3.0.1
+(da PyPI pubblico) + deps terze — ZERO libs/ vendored nella forma prod. Il deploy-python-service.mjs
+smette di vendorare le lib nella cucitura pip. La base image come artefatto separato: estrazione
+naturale DOPO che la cucitura pip e' provata (il contenuto e' identico, il layer e' ottimizzazione) —
+la forma FROM base-image resta il punto di arrivo del modello ma la sostanza e' la cucitura pip.
+Decisione registrata: la wave consegna cucitura-pip prima, base-image dopo — stesso contenuto,
+rischio sequenziato. SPEC RED end-user prima: uat-python.spec estesa — il container UAT del brick
+python NON deve contenere i source tree delle lib (zero /app/libs/primebrick_*), DEVE risolvere gli
+import da site-packages pip, e TUTTI gli 8 check produzione esistenti restano verdi. Poi il layer
+browser: py-pilot-browser.spec.mjs — FE reale: registry mostra il brick, navigazione al modulo,
+pagina lista auto-derivata con righe vere create via API, audit trail visibile su entity secured.
