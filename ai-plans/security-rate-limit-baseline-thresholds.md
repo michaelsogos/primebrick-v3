@@ -138,3 +138,28 @@ erano sbagliati per costruzione — esattamente cio' per cui la calibrazione esi
 DEBITO DICHIARATO nella proposta: internal/webhook/auth-public non misurate in questa corsa —
 i loro numeri restano provisional non ratificati. Onesta' del modello: il loop continuo 4.5 minuti
 e' il caso estremo (operatore che enumera senza pausa) — il budget copre il confine, non il tipico.
+
+## CORREZIONE DI FRAME RATIFICATA DALLA CRITICA UTENTE (2026-12-28) — il modello di traffico era bot-shaped
+
+Utente: "stai difendendo un bot, non un umano — dal browser osservo max ~20 richieste per utente reale".
+VERDETTO: ha ragione. La misura full-scale (4409 richieste/270s) e' il pattern di uno SCRIPT in loop
+continuo, mai di un browser: il loop bulk reale TERMINA quando le pagine finiscono. La claim
+"600/300s blocca utenti legittimi dopo 37s" e' MORTA — valeva solo per il loop sintetico continuo.
+
+Fatti verificati in codice che chiudono il frame (ricevute):
+- useBulkActions.svelte.ts:126 — il loop bulk usa page_size=200 (non 50): export 10k righe = 50 richieste,
+  100k righe = 500 in ~30s. Consistente con l'osservazione utente (~20 richieste per sessione reale).
+- rpc-router.ts commento post-auth consume: "System keys never consume: they ARE the platform" —
+  bypass gia' implementato: traffico mesh machine-to-machine con chiavi system = ZERO consumo.
+  La lane a priorita' senza rate-limiting che l'utente chiedeva esiste gia' per costruzione.
+- nats/*.ts — zero consume: NATS mai conteggiato, confermato.
+- misura empirica ratio 1:1 (4409 req → 4409 eventi): il rebate Lancelot NON double-counta —
+  il consumo avviene una sola volta nel brick destinazione, post-auth, prima di RBAC.
+- streaming/chunk: una richiesta HTTP = un consumo, mai per-chunk.
+- internal class: enforce=false shadow, budget separato dal traffico utente — il rate limiter
+  copre solo HTTP di frontiera (entity CRUD facade + RPC), come da frame utente confermato.
+
+LA MACCHINARIA RESTA VALIDA: harness/sampler/propose hanno dimostrato la catena di misura funzionante
+(consume 1:1, istogrammi, attore pulito). Muore solo il MODELLO di traffico. La calibrazione corretta:
+scenario realistico — uso umano (decine di richieste) + burst bulk finiti a page_size 200 reale —
+confrontato col 600/300s attuale che ora e' plausibilmente nel giusto ordine, mai gonfiato.
