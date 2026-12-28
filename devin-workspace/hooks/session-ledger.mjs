@@ -44,7 +44,14 @@ function classifyPath(p) {
   // python test_*.py / *_test.py, csharp *Tests.cs. A spec file must never
   // count as implementation or the gates fire on the spec itself.
   if (/\.(spec|test)\.(ts|js|mts|mjs)$/.test(n) || n.includes("/e2e/") || n.includes("/__tests__/")) return "spec";
-  if (/\/tests?\//.test(n) || /(?:^|\/)test_[^/]*\.py$/.test(n) || /[^/]*_test\.py$/.test(n) || /Tests\.cs$/.test(n)) return "spec";
+  if (/\/tests?\//.test(n) || /Tests\.cs$/.test(n)) return "spec";
+  // python name shapes (2026-12-28, user-ratified option B): test_*.py /
+  // *_test.py mean test-ness only OUTSIDE src/. Inside src/ the prefix is
+  // domain naming in our world — the boilerplate demo entities are literally
+  // named test_item/test_customer and their meta/RPC modules are production
+  // wiring (service_routes.py imports them). Census measured zero python
+  // test files outside tests/ dirs in the entire workspace.
+  if (!n.includes("/src/") && (/(?:^|\/)test_[^/]*\.py$/.test(n) || /[^/]*_test\.py$/.test(n))) return "spec";
   // polyglot impl (2026-12-24 hardening): .py/.rs/.cs join the TS family —
   // lanes writing python/rust/csharp are inside the perimeter like everyone.
   if (/primebrick-[^/]+\/(?:.*\/)?src\//.test(n) && /\.(ts|svelte|js|mts|mjs|py|rs|cs)$/.test(n)) return "impl";
@@ -120,8 +127,30 @@ if (evt.tool_name === "exec") {
   // polyglot detection (2026-12-24 hardening): pytest/cargo/dotnet join the
   // bun/vitest family — a lane whose tests never register is a lane whose
   // spec-run obligation can never be discharged, i.e. invisible forever.
-  const mentionsTest = /playwright\s+test|vitest(\s+run)?|bun\s+test\b|bun-test-runner\.mjs|pytest\b|cargo\s+test\b|dotnet\s+test\b/.test(cmd);
-  const testEvidence = /Test Files\s+\d|\d+\s+(passed|failed|flaky)\b|^\s*\d+\s+pass\s*$|^totals: files=\d+|\d+\s+passed\b|Passed:\s*\d+|test result:\s*ok/m.test(out);
+  // unittest detection (2026-12-28, escalation carefree-crowberry anatomy):
+  // the py-lane canonical harness is stdlib `python -m unittest discover`
+  // (zero-dep doctrine — pytest absent from every python repo, admitted only
+  // as future need). vitest stays because fe-v3 tests canonically with it
+  // (alive on host, measured 2026-12-28); in TS libs/services vitest is
+  // legacy debt in extinction — harness legitimacy is the standards
+  // toolchain's plane, the ledger measures executions, never judges them.
+  // plain-script spec execution detection (2026-12-28, escalation
+  // coal-estimate anatomy): the iam-lane canonical spec form is direct
+  // execution of .spec.mjs audit scripts (`node probe.spec.mjs`) — a
+  // workspace-wide transversal pattern (devstack/lane-command/infra specs
+  // in cs/compliance lanes) — and `node --test` runs the enforcement suite
+  // itself. Both shapes matched nothing before: zero registrations despite
+  // constant real executions, measured in two independent session ledgers.
+  const mentionsTest = /playwright\s+test|vitest(\s+run)?|bun\s+test\b|bun-test-runner\.mjs|pytest\b|python3?\s+-m\s+unittest\b|cargo\s+test\b|dotnet\s+test\b|node\s+--test\b|(?:node|bun)\s+["']?[^\s"';|&]*\.spec\.(?:mjs|mts|ts|js)\b/.test(cmd);
+  // unittest verdict anatomy (measured live in container): everything on
+  // stderr, completion line `Ran N test(s) in Xs` — singular AND plural —
+  // printed only when the run completes; OK/FAILED follows on the next
+  // lines. The Ran line alone is execution proof; the green/red truth
+  // stays in the entry's success flag (nonzero exit on failure).
+  // plain-script verdict shapes (measured in the wild): probe family prints
+  // the summary `N/N GREEN` (probe.spec.mjs:162), enforcement audits print
+  // `name: PASS x/y`, node --test prints the TAP summary line `ℹ pass N`.
+  const testEvidence = /Test Files\s+\d|\d+\s+(passed|failed|flaky)\b|^\s*\d+\s+pass\s*$|^totals: files=\d+|\d+\s+passed\b|Passed:\s*\d+|test result:\s*ok|^Ran\s+\d+\s+tests?\s+in\s|\d+\/\d+\s+GREEN|^ℹ\s+pass\s+\d+|PASS\s+\d+\/\d+/m.test(out);
   if (mentionsTest && testEvidence) {
     ledger.test_runs.push({ command: cmd.slice(0, 200), success: ok, ts });
   }

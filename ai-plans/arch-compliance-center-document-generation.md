@@ -252,6 +252,35 @@ la nuova architettura, non un macchinario a sé.
 
 **Scope T2**: brick-owned deposit+read nel proprio `protected-<brick>`; utente mai tocca. Spec end-user: deposito reale via identita' blaise vera + rilettura byte-exact attraverso scan pipeline accesa; sonda utente su namespace brick → existence-hiding denial.
 
+### T2 — IMPLEMENTAZIONE write-surface (2026-12-23)
+
+**Costruito**:
+- `avalon/src/services/machine-drives.ts` — MachineDrivesService: JIT provisioning `protected-<service>` mirror dello stampo personal (find-by-owning_module → create race-safe → winner-fallback); `owningModuleOfObject` per l'enforcement read.
+- `avalon/src/controllers/http/machine-actions-route.ts` — due azioni `machine_upload_init`/`machine_download_init`: `auth:"public"` (il gate vero e' la firma al transport edge, enforce mode), strict zod (injection namespace_uuid respinta), refusal di traffico umano (ctx.user presente = category error), derivazione caller da `x-pb-service` verificato, actor `service:<code>`, owner null. Byte-transport condiviso: i ticket mintati si consumano sugli STESSI endpoint upload_object/download_object della user path.
+- Wiring `service-routes.ts` rpc array.
+
+**Errori intercettati in sessione (ledgered)**:
+1. traffic declaration `{class:"internal", ip_only:true}` — enforcement runtime makeRpcRouter: ip_only vietato fuori auth-public; corretto in `class:"internal"` puro (typecheck pulito non basta — l'enforcement runtime e' la seconda rete e ha preso cio' che tsc non vedeva).
+2. Spec bug mio: apiJson tornava `{status}` variabile inesistente invece di `res.status` — B1/B2 fallivano per ReferenceError, mai per comportamento piattaforma. Corretto.
+3. Probe harness: path-mangling MSYS + quoting cmd.exe — risolto con spawnSync argv array + path relativo al WorkingDir del container. Costo virtiofs ~30s/bootstrap → probe ristrutturato batch-mode (un bootstrap, N ops, chaining ticket_from).
+
+**Scoperta evidence-driven su A6 (R9 applicato — il frame iniziale e' morto, il fatto resta)**:
+- L'asserzione originale (created_by oggetto porta identita' macchina) era over-pinned su un meccanismo: il bytepath committa con attore `ticket:bytepath` per TUTTI gli upload, utenti e macchine — convenzione preesistente piattaforma, non regressione.
+- La verita' end-user onesta censita empiricamente nel DB vivo: **la catena di attribuzione esiste davvero** — i ticket persistono consumati (use_count) e il loro created_by E' l'attore del mint (`service:blaise`/`service:herald` — prova: `avalon.access_tickets` nel dev vivo). L'enforcement strutturale (solo il brick scrive nel proprio drive) la rende mai ambigua.
+- A6 riscritto sulla verita': owner_user_uuid null (machine write witness — dottrina bytepath stessa) + attribuzione via ticket chain.
+- LEDGERED per lane bytepath (NON scope T2): il commit created_by `ticket:bytepath` perde granularita' mint-identity sull'oggetto stesso; il ticket la preserva. Candidato miglioramento: thread mint-actor in ingestBytes — valutare in lane dedicata.
+
+### T2 — VERDICT GREEN 11/11 + prova del 9 + incidente git ledgered (2026-12-23)
+
+**Spec `scripts/avalon-machine-write-surface.test.mjs` GREEN 11/11 sullo stack reale** (durata ~4min, scan warm):
+- A1-A2 deposito firmato blaise end-to-end; A3 scan_state clean in 304ms (scan warm — la pipeline antivirus accesa dal task precedente lavora anche il machine path); A4 rilettura byte-exact sha256; A5 namespace protected-blaise owning_module/visibility/private owner null; A6 owner null + attribuzione service:blaise via ticket chain.
+- B1 admin utente → 404 OBJECT_NOT_FOUND existence-hiding (l'algebra ACL grants-only regge anche per admin — prova empirica nuova); B2 scrittura utente nominando il namespace brick → 404 NAMESPACE_NOT_FOUND.
+- C1 injection namespace_uuid → 4xx strict zod; C2 herald scrive in protected-herald + cross-read blaise → 404; C3 unsigned → 401 AUTH_SIGNATURE_MISSING edge wall.
+
+**Prova del 9 supplementare (DB vivo)**: `protected-blaise` (2 oggetti) e `protected-herald` (1) nati autogestiti private module-owned; entrambi gli oggetti scan_state clean **ClamAV 1.4.3/28220** — antivirus reale sul machine path. openapi.json direct-mesh dietro muro provenance (401 unsigned — il muro e' la prova).
+
+**Incidente git ledgered (R8)**: il primo tentativo di commit ha raccolto due file py-boilerplate (lane polyglot-python, gia' staged dall'utente) perche' `git commit` nudo committa TUTTO lo staged, non solo il mio add. Scoperto a output, mai pushato. Recovery onesto: reset --soft (commit locale di 30s, nessuna storia riscritta), poi `git commit -m ... -- <paths>` con pathspec esplicito — commit `9b580ba` pulito dei soli 4 file miei, staging altrui intatto. Regola operativa conseguente: in repo condivise, commit SEMPRE con pathspec esplicito, mai nudo — anche quando si e' appena fatto add selettivo.
+
 ## Status: 🟠 TIC — piano campagna scritto, zero implementazione — Plan date: 2026-12-23
 
 | # | Task | Status | When | Notes |
