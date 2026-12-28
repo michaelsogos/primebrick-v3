@@ -50,7 +50,7 @@ Every turn, in this order, NO EXCEPTIONS:
 |---|------|--------|------|-------|
 | 0 | Ratifica utente del documento (in chat, sezione per sezione) | ⏳ not done | — | gate di ingresso |
 | 1 | Slice E3 — separazione census ownership/instancing (il mondo dev è rotto ORA) | ⏳ not done | — | §5.E3 |
-| 2 | Slice E2 — orderedColumns dentro la macchina | ⏳ not done | — | §5.E2 |
+| 2 | Slice E2 — orderedColumns dentro la macchina | ✅ done | spec 2/2 + prova browser | §24 |
 | 3 | Slice S — server read-path file entity first-class | ⏳ not done | — | §2 |
 | 4 | Slice F — composizione canonica FE explorer | ⏳ not done | — | §3 |
 | 5 | Slice W — write path (decisioni D-C) + morte RPC lista/delete | ⏳ not done | — | §4 |
@@ -880,3 +880,32 @@ Prova del 9 end-user: openapi via edge+pin 200, degraded=false, registry online 
 Nuovo utility lane: `scripts/approve-migration-review.mjs` — approva una pending_review via edge+pin con attore admin effimero (cammino end-user, misura prima/dopo). Riutilizzabile alle prossime review.
 
 ## Lezione R8: l'integrate porta le migrazioni degli altri — il boot le battle-testa davvero (ratifica R-N3 in vivo). Il gate requires-review ha funzionato come disegnato: fermo umano su patch pericolosa, audit completo di chi ha approvato.
+
+---
+
+# §24 — SLICE E2 COMPLETATA — orderedColumns dentro la macchina (2026-12-28 notte)
+
+## Protocollo governed eseguito per intero
+
+1. **Doc receipts**: contratto scritto `fe-v3/docs/ai/entity-meta-schema.md:41-46` — "`order` is explicit per column — array position MUST NOT matter"; component doc `docs/dev-guide/components/entity-list-table.mdx:54`; semantica `core/src/columns.ts:60-76`; pin difetto `EntityListTable.svelte:248-250` (pass-through) + re-grouping `:264-282`.
+2. **Spec RED** (`src/lib/__tests__/elt-column-ordering.test.ts`): mount reale di EntityListTable (albero componenti 100% vero: header row, body, cell renderers; mock solo alle frontiere di servizio server-backed: sheet-manager, modules-shell, docs-context, module-translations, streamdown-svelte). Colonne alimentate scombinate -> FAIL con ordine reso `[name, uuid, status, ...]` = difetto di produzione riprodotto; test idempotenza verde. RED per la ragione esatta.
+3. **Implementazione** (una riga + commento contratto): `const allColumns = $derived(orderedColumns(columns))` in EntityListTable.svelte:250.
+4. **GREEN in sessione**: 2/2.
+5. **Prova del 9 end-user** (browser guidato, attore admin effimero mint/distrutto via harness, login reale su localhost:5173): pagina `/avalon/objects` sullo stack vero — picker colonne mostra **UUID primo** e header row resa `["", "UUID", "Percorso", ...]` — uuid prima colonna fissata davanti al display field, contratto imposto dalla macchina nonostante il server lo serva in posizione array 12. Evidenza: `temp/e2-proof-avalon-objects-uuid-first.png`.
+6. Ledger + commit qui.
+
+## Misura wire della superficie difetto (probe-meta-column-order.mjs, edge+pin reale)
+TUTTE le entità avalon scombinate alla fonte: `object` uuid ord-1 a pos array 12; `namespace` pos 13; `object_version` pos 13; `access_ticket` pos 12. Il produttore emette in ordine di dichiarazione — la clausola "array position MUST NOT matter" era violata strutturalmente ovunque; la macchina ora la impone a monte per costruzione.
+
+## Guerra harness vitest — riparazione lane ledgered (beneficio piattaforma)
+La harness canonica era ROTTA a monte: la config repo `vitest.config.ts` non eredita plugin/alias di vite.config.ts — persino `api-ext.test.ts` (logica pura) moriva al load su `katex.min.css` (catena: barrel ui -> ai-chat -> streamdown-svelte `dist/Elements/Math.svelte:9` -> css dentro node_modules externalized -> node raw loader). Riparazione lane:
+- `vitest.lane.config.ts` — eredita la vite config app integra (icons, alias sorgente ui/core) + `ssr.noExternal` per la catena streamdown/katex/markdown.
+- `vitest-lane-setup.ts` — shim del globale `__sveltekit_dev` (kit `exports/vite/index.js:612-636`: `$env/dynamic/public` compila in letture `globalThis.__sveltekit_dev.env` che in jsdom nessuno inizializza).
+Risultato misurato: suite da 28 file falliti/307 test eseguiti a **2 file falliti/801 passati su 804 (64/66 file)**. I 3 fallimenti residui sono superfici NON toccate dal mio diff, rese visibili dalla riparazione — debito preesistente ora misurabile: `db-migration-api` (mappa codice servizio `nimue` vs `ai` — possibile drift reale, valutare) e `resumable-fetch` x2 (sharding download). Cross-lane note: la riparazione harness merita convergenza in develop (territorio fe condiviso).
+
+## Incidenti di sessione ledgered (R8)
+- **Vite proxy 502**: il processo vite lane era vivo da 2gg (pre-migrazione gateway) con proxy morto verso il backend dockerizzato — rete sana misurata (curl diretto 200), restart processo risolutivo. Conferma in vivo della dottrina dev-server: migrazioni/release uccidono lo stack, va riavviato. Il processo era fuori tracciatura dev-stack (start manuale sessione precedente).
+- **Rate limiter login**: 429 sul bucket IP condiviso loopback (attivita' multi-lane) — la protezione brute-force funziona; risolto attendendo la finestra.
+- Attore effimero `e2e_spec_admin` distrutto post-misura; utility lane nuove: `probe-meta-column-order.mjs`, `mint-browser-actor.mjs`, `destroy-browser-actor.mjs`.
+
+## Nota dottrinale aperta (non bloccante): il dev-server fe di lane gira su HOST (vite da node_modules windows-shaped) mentre la dottrina docker-dev dice install in-container — per il frontend la forma lane corrente e' host-run ereditata; la questione merita chiarimento scritto nella dottrina docker-dev (fe non e' un brick). Non risolta in questa slice.
