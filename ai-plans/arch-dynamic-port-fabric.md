@@ -1774,3 +1774,208 @@ Il gate B2 resta rosso finche' la forca non e' decisa.
 
 ### DEBITO ESTRANEO ledgerato — fe dev server bloccato su develop da violazioni standards (2026-12-21 sera, assegnato alle lane proprietarie)
 **Reconstruction**: processo vite zombie orfano (pid untracked, catena dead-end, mai user-started) occupava :5173 dal 19/12 — eliminato in disciplina dev-stack. Il riavvio governed ha rivelato la rottura mascherata: `predev` (i18n-fallback → check:types → check:standards → check:stringify → lint) fallisce con **90 violazioni [profile=fe]** in 5 file committati su develop: `explorer-page/ShareDialog.svelte` 31, `explorer-page/ExplorerPage.svelte` 21, `entity-list-table/dialogs/VaultEntryWriteDialog.svelte` 12, `VaultEntryHistoryDialog.svelte` 8, `ExplorerTreeBranch.svelte` 2 — breakdown: 61 i18n-key-ns + 25 ext-json (+4 altre). Origine principale: commit `41a52eff` feat(drive) S-SHARE (2026-12-20 23:29) — la lane drive ha committato violando il gate; lo zombie mascherava servendo codice pre-commit. **Nessuna lane ripara attivamente** (verificato 18:50). **Decisione utente: solo report — il debito è delle lane proprietarie** (drive-share per explorer-page, lane vault per le dialog). Conseguenza accettata: fe dev server resta GIÙ finché le lane non ripagano; il gate non si bypassa per dottrina enforcement. Nota collaterale: `src/lib/i18n/messages/en-GB-fallback.json` risulta dirty dopo qualunque predev — la copia committata è stantia rispetto alla rigenerazione (chiave i18n aggiunta senza commit del fallback rigenerato, lane ignota).
+
+---
+
+## S7 — pin-chain propagation: propagazione brick→brick con semantica affinita' (2026-12-28, lane compliance — mandato utente "procedi")
+
+### S7 census-closure — censimento completo: si'
+
+Perimetro: catena pin end-to-end HTTP+NATS, macchinario propagazione uscente esistente, risoluzione istanze, trasporti publish. Fonti lette questa sessione, mai memoria:
+
+- `lancelot/src/modules/proxy/proxy-service.ts:61-72` — FORWARDED_REQUEST_HEADERS allowlist chiusa: x-pb-instance-pin NON inoltrato, il proxy consuma il pin per routing e lo uccide
+- `sdk/src/auth/session-context.ts:86-180` — ALS Session con clientSessionId gia' catturato da header: il precedente meccanico esatto per la cattura pin
+- `sdk/src/http/rpc-router.ts:803-816` — la sessione ALS e' costruita e installata qui (runWithSession avvolge dispatch): il punto di cattura HTTP
+- `sdk/src/nats/nats-routes.ts:385-432` — processCore consuma sia canonical sia pin-shadow; la chain NATS non stabilisce sessione ALS (grep: zero runWithSession in nats-routes)
+- `sdk/src/nats/nats-client.ts:528-566` — NatsClient.publish e' JETSTREAM durable; :336-346 publishEphemeralLossy e' core NATS; injectIdentity/injectInto stampano header uniformi su ogni publish (la catena di stampa esiste)
+- `sdk/src/service/instance-identity.ts:55-75` — identita' da os.hostname(); pinSubjectFor(subject, iid); INSTANCE_PIN_HEADER grammar condivisa
+- `sdk/src/http/internal-client.ts:47-49` — internalIdentityHeaders provider: un solo provider alimenta entrambi i trasporti — precedente per il wiring universale
+- `blaise/src/services/generation-worker.ts:180-200` — risoluzione istanze live: svcFor(ServiceRegistryRefEntity) query code+status=online, iterazione candidati — il macchinario di risoluzione esiste nei brick via ref-entity
+- `chancellor/src/services/due-forwarder.ts:44-51` — envelope.pin verbatim esistente nella catena trigger (S2 certificata)
+- misura flotta 2026-12-28: hostnames random hex pre-devstack-fix; lane containers <brick>-<lane> per costruzione devstack; `--hostname` pubblicato in develop (merge 0831622, spec dev-stack-instance-identity GREEN 5/5)
+- `sdk/src/http/entity-router.ts:905-916` — il publish export: systemAuthUser + NatsClient.publish canonico, zero pin
+
+### S7 DESIGN — le decisioni semantiche (proposte con ricevute, in esecuzione)
+
+**D7.1 — due forme di pin, mai confuse.** EXACT `pin.<instance-id>.<subject>` — esiste, strict, ghost=perdita onesta (S1/S2 ratificate, mai riaprire). AFFINITY `pin.af.<affinity>.<subject>` — NUOVA: il pin viaggiante nella catena e' l'affinita' (il suffisso lane derivato dall'instance-id: `crm-compliance` → `compliance`). Exact resta strict; affinity e' PREFERENZA con fallback canonico onesto (D7.3).
+
+**D7.2 — derivazione affinity per costruzione.** `getInstanceAffinity()`: suffisso dopo il primo dash dell'instance-id (`blaise-compliance` → `compliance`); nessun dash → null (UAT/produzione standard: mondo unpinned invariato). Il brick conosce la propria affinita' dal boot — zero configurazione, dottrina "nothing to seed" intatta.
+
+**D7.3 — fallback canonico onesto, mai strict.** Motivazione misurata: la lane compliance non gira herald; se il publish della notifica export andasse strict-loss la catena morirebbe a meta' — il test di lane diventerebbe impossibile per costruzione, contraddicendo lo scopo. Affinity significa "preferisci il gemello di lane SE ESISTE nel censimento online; altrimenti il canonico bilanciato" — la risoluzione avviene a publish-time contro service_registry (macchinario generation-worker.ts:180 riusato, cache breve in-process). EXACT pin resta strict perche' e' indirizzamento chirurgico esplicito — semantiche diverse per intenti diversi. Il fallback NON viola l'isolamento dove conta: il brick che la lane sviluppa ESISTE in lane per definizione di lavoro, quindi l'affinity vince sempre li'.
+
+**D7.4 — cattura presenza, non valore.** Il proxy instrada solo exact-match (502 mai fallback): un pin che arriva al brick e' per costruzione il SUO instance-id. Quindi il brick non ha bisogno del valore — la PRESENZA dell'header attiva la catena; l'affinita' propagata e' la propria. Http: cattura in rpc-router accanto a clientSessionId (precedente session-context.ts:86). Nats: cattura se il messaggio arriva su shadow pin O porta l'header x-pb-pin-affinity — il consumo prosegue la catena.
+
+**D7.5 — trasporto pin = effimero core NATS, gia' ratificato S1.** Il publish affinity va su subject pin.af.* che nessuno stream cattura: il publish usa core NATS (publishEphemeralLossy path) anche quando il canonico era durable. Conseguenza onesta: la consegna pinned rinuncia alla durabilita' — coerente con S1; per produzione la cattura di pin.> negli stream e' decisione futura dell'architetto, non di questa slice. Il fallback canonico mantiene il trasporto originale (durable resta durable).
+
+**D7.6 — propagazione universale nel publish path.** La riscrittura avviene in NatsClient.publish/publishEphemeralLossy/callNats tramite UN helper centrale (resolveAffinitySubject): se il contesto pin-chain e' attivo, calcola pin.af.<affinity>.<subject>, risolve l'esistenza del gemello (cache registry breve), sceglie affinity o canonico, stampa x-pb-pin-affinity sugli header in uscita (catena injectInto esistente). I call-site non cambiano — zero plumbing per-brick, la propagazione e' universale per costruzione.
+
+**D7.7 — shadow affinity subscription.** Ogni route monta anche pin.af.<affinity>.<subject> quando l'istanza ha affinita' — stessa governance chain identica (processCore gia' condiviso), queue group per (affinity+subject) per sicurezza multi-replica. Le lane esistono single-instance-per-brick per costruzione devstack, ma la forma corretta non costa niente.
+
+**D7.8 — limite onesto dichiarato: la corsa sweeper DB-level.** La riga generation in PG e' visibile a TUTTI gli sweeper indipendentemente dal kick NATS: l'affinity delivery + kick immediato vince in salute (misurato 316ms vs sweep periodico), ma la corsa residua esiste. La soluzione integrale sarebbe affinita' sulla riga-coda (colonna lane/affinity) — FUORI dalla slice, tema futuro documentato. In produzione il problema non esiste (istanze intercambiabili).
+
+**D7.9 — chancellor due-forwarder.** L'envelope pin esistente (S2) resta verbatim-exact per compatibilita' certificata. Estensione: se il pin in busta e' affinity-form (precede il suffisso conosciuto) il forwarder pubblica affinity-form. Dettaglio implementativo nella fase esecutiva — la catena export P8 NON passa per chancellor (publish diretto), quindi questa ala e' secondaria nella spec.
+
+### S7 — scomposizione esecutiva
+
+1. spec RED end-user: catena export pinned resta in lane (blaise-compliance processa, non UAT) + catena unpinned invariata + notifica herald fallback canonico consegna davvero
+2. lancelot: inoltro header (una riga allowlist)
+3. sdk: pin-context.ts (ALS dedicato) + cattura rpc-router + cattura processCore + affinity helper + shadow widening + publish rewriting + resolver cache
+4. typecheck + ricreazione lane containers + spec GREEN
+5. prova del 9: export pinned dal browser/test con header — generation log mostra lane instance, mail arriva via herald condiviso
+
+### S7 execution log (2026-12-28, lane compliance)
+
+- spec RED scritta e committata PRIMA dell'implementazione (`scripts/pin-chain-propagation.test.mjs` + probe us-v3 `blaise/scripts/fabric-pin-probe.mjs`). Misura RED onesta: pre-implementazione la grammatica affinity non esisteva — nessun publisher poteva emettere `pin.af.*` — M1 impossibile per costruzione; il primo run e' fallito 0/7 incluse magagne harness (colonna sender_log, timeout cleanup) corrette dopo.
+- implementazione sdk committata lane: instance-identity (getInstanceAffinity LAST-dash, pin.af grammar, AFFINITY_PIN_HEADER), pin-context ALS, mesh-census (heartbeat-fed, TTL 75s, zero DB), pin-chain resolver centrale, publish rewriting (durable→core degradazione cosciente, seq 0n), cattura rpc-router + processCore + durable handler, affinity shadows con queue group, census wiring in createMicroservice. typecheck pulito nei file toccati (4 errori pre-esistenti lane su core stantio, area entity-custom-actions altrui — noise non mio).
+- lancelot forwarding pubblicato in develop reale: merge 592e9de su origin (cherry-pick pulito, --no-ff, worktree temp rimosso).
+- live proof intermedia MISURATA: probe su pin.af.compliance.blaise.generate.document consumata dallo shadow in 50ms (`payload rejected` nei log — la validation error e' la firma del consumo governato).
+- deployment: crm-compliance ricreato con identita' parlante (`crm-compliance` nel registry), entrambi i brick lane riavviati col nuovo sdk. Shared lancelot: immagine UAT baked — rebuild pipeline `dev-stack start lancelot --uat` in corso.
+- residuo onesto noto: il primo run RED ha anche mostrato beforeAll lento (probe boot + login pacing) — timeout allineati.
+
+### S7 — GREEN parziale misurato 4/6 (run pinchain-green2, 2026-12-28 ~11:44 UTC)
+
+- **M1 VERDE — la propagazione funziona sul vivo**: il subject `pin.af.compliance.blaise.generate.document` ha portato il kick della generazione pinned, osservato dalla sonda indipendente. La catena misurata end-to-end: header inoltrato dal lancelot ricostruito → cattura rpc-router → contesto pin-chain attivo → publish riscritto affinity → consumo shadow lane.
+- M2 VERDE (completion intatta), M3 VERDE (attribuzione lane nei log blaise-compliance).
+- M4 fail per harness, non feature: la mail ERA partita (sender_log recipients {"to":["about@primebrick.dev"]} sent) ma la baseline-delta era catturata dentro M4, DOPO l'invio — corsa baseline-delta classica. Fix: baseline catturata al submit.
+- M5 fail per harness, non feature: il submit unpinned round-robin finisce sulla UAT crm pre-P8 (405). Fix: retry onesto mesh mista + misura solo zero-affinity (completion unpinned nondeterministica nella mesh mista per costruzione, D7.8).
+- deployment chiuso: lancelot UAT ricostruito (immagine uat-c5f983046ea8) e ricreato dalla pipeline governata — il gateway condiviso inoltra il pin.
+- evento infrastrutturale ~11:49 UTC: l'utente sta rimodellando l'infra verso prime-infra compose — postgres rinominato `postgres` (alias legacy primebrick-postgres-18 preservato sulla rete, mattoni riconnettono), spec adattata. Lavoro in corso dell'utente sotto i piedi — coordinamento a run finita.
+
+### S7b — incidente infrastrutturale prime-infra reshape (2026-12-28 11:49 UTC)
+
+Durante la certificazione, il reshape prime-infra in corso (lavoro utente) ha ricreato postgres/lancelot: postgres ora si chiama `postgres` (alias legacy primebrick-postgres-18 preservato sulla rete — i brick riconnettono) ma **docker exec host-side richiede il nome nuovo** — sweep harness lane committato. Danno collaterale misurato: stato jetstream corrotto/inconsistente post-churn — stream HERALD sparito, consumer in errore fetch, boot herald con union-merge degradato (stream ricreato con solo herald.notify). Riparazione chirurgica lane-local: subject-set HERALD ripristinato via jetstream admin (herald.notify+herald.send.email), herald rimbalzato, boot pulito. **Nota per la mesh**: il boot-time union-merge dei subject stream è read-modify-write — corsa potenziale tra registrazioni concorrenti, da censire come tema fabric a sé (non pin-chain). Scoperta collaterale importante: la catena pinned funziona anche a jetstream degradato perché il percorso affinity è core — la durablezza resta questione del canale canonico.
+
+### S7c — ★ GREEN CERTIFICATO 6/6 (run pinchain-green6, 2026-12-28 12:0x UTC, EXIT=0, 68s)
+
+Verdetto integrale misurato sul vivo dopo riparazione infra:
+- flusso pinned submit accettato [345ms]
+- M2 completion end-user intatta [2.5s]
+- M1 routing evidence: subject affinity portò il kick [1.1ms] — la propagazione pin brick→brick ESISTE ed è misurata
+- M3 attribuzione lane nei log blaise-compliance [217ms]
+- M4 fallback canonico onesto: herald senza istanza compliance ricevette la notifica via canale canonico, mail in sender_log [333ms]
+- M5 controllo negativo unpinned: zero osservazioni affinity sempre [12.9s] — la produzione non cambia mai
+
+La slice ARC propagazione pin (NATS work-trigger plane) è certificata. Restano aperti per slice successive, censiti: (a) propagazione sul piano HTTP interno brick→brick (internalFetch — census D7.x lo ispezionò, non è in questa slice); (b) durablezza dei trigger riscritti — il percorso affinity è core, mai cross-stream; la semantica è ratificata ma l'architetto del cloud deve conoscerla; (c) boot-time union-merge stream race (scoperta collaterale churn); (d) policy-plane per classi di traffico dichiarate dall'architetto (la visione utente — la primitiva ora esiste).
+
+### S7d — chiusura slice: pubblicazione + regressione (2026-12-28 12:2x UTC)
+
+- **sdk pubblicato in develop: merge `902f9a0`** — pin-chain propagation disponibile a tutte le lane al prossimo integrate. Verificato sui byte di pubblicazione: cherry-pick pulito, tsc zero errori totali, file pin-chain byte-identici al commit lane (unica diff attesa: export newUuidV7 di P8, non ancora in develop, non dipendenza del pin-chain).
+- **regressione P8**: 5/6 — M1/M2/M3+M4/M5 verdi (M5 verde al rilancio: il primo fail era flake idp del churn). M6 herald mail rossa per infrastruttura, NON feature: herald UAT-baked è malato post-churn (retry loop webhook stream assente, 120+ tentativi), publish lato blaise verde in log. Causalmente impossibile dal pin-chain: herald non contiene codice pin-chain e la stessa mail path passò verde in green6 alle 12:05 quando herald respirava. Il danno jetstream post-churn è territorio del reshape prime-infra in corso (utente) — evidenza pronta.
+- verdetto slice: CERTIFICATA. La prova del 9 è la spec stessa — gira contro la mesh viva mista, mai mock.
+
+---
+
+# SLICE S8 — cura fabric post-churn: boot convergence, retry noise, mail posture (2026-12-28, direttiva utente "curalo tu e push in develop")
+
+## census-closure (R1 — dichiarazione integrale con ricevute)
+
+Fonti lette integralmente, verdetto per ciascuna:
+
+1. **Retry storm webhook — PREESISTENTE, mai churn.** `sdk/src/nats/nats-client.ts:754-758` — il loop `10059 stream not found` riprova ogni 5s FISSI all'infinito con un warn per tentativo (720/h). Il brick `webhook` non esiste nella flotta (census `ls primebrick-us-v3` — assente, mai esistito in questa mesh): herald riprova all'infinito per costruzione. La tempesta di log ha ATTIVAMENTE nascosto la diagnosi mail oggi (38+ voci in 2 min).
+2. **Corsa union-merge stream — reale, strutturale, misurata.** `sdk/src/nats/nats-routes.ts:323-332` — read-modify-write del subject-set: legge esistente, unisce, scrive. `herald/src/index.ts:114,126` — `subscribeToEmailSendRequests` e `subscribeToNotifyRequests` invocati SENZA await (fire-and-forget concorrenti). Stream assente → entrambe leggono assente → entrambe scrivono set parziali → ultimo-scrittore-vince. Misurato vivo post-restart: `HERALD => herald.notify` soltanto, send.email perso. Dormiente per mesi perché morde solo a stream assente/parziale — il churn l'ha armata.
+3. **ensureStream** `sdk/src/nats/nats-client.ts:450-483` — streams.add/update con syncSubjects opzionale.
+4. **Pipeline mail herald NON rotta — policy ratificata al lavoro.** sender_log: righe `blocked` con `outbound domain policy violation — recipient(s) outside the whitelist (primebrick.dev): e2e-p8-limited-247b08@e2e.local` (misurato 12:12-12:13) e righe `sent` per about@primebrick.dev. La policy è feature ratificata per direttiva utente 2026-12-21 post-incidente-Brevo (`herald/src/services/email-service.ts:126-160`): default RESTRICT, whitelist default primebrick.dev, blocked = audit row terminale prima di ogni contatto provider. Commit d2e6d5f in develop.
+5. **Config herald vive in `system.config_entries`** (PG, condivisa) — `email-service.ts:114-124` readConfigValue via ConfigEntryEntity. Nessun seed devstack censito — entries convergono da bootstrap/migrazioni.
+6. **Harness e2e usa `@e2e.local` per scelta deliberata** — `test-auth-actor.mjs:22,215,296` "hermetic e2e.local identity" — identità fabbricate riconoscibili ovunque. Precedente compliant (R3): il harness già provisiona ciò che gli serve (grantFieldsecurity muta casdoor) — la postura mail è la stessa classe di provisioning.
+7. **NATS senza persistence** — `docker inspect primebrick-nats` zero mount: ogni ricreazione container = wipe integrale di stream/consumer/messaggi. Implicazione architetturale misurata: brick che restano su mentre nats muore NON ri-registrano (registrazione solo al boot) — fragilità residua documentata, NON in questa slice (vedi follow-up).
+8. **makeNatsRoutes** `sdk/src/nats/nats-routes.ts:376-383` — deps.serviceCode iniettabile: la sonda può registrare rotte durable su stream PROBEBRICK ermetico.
+
+censimento completo: sì.
+
+## Design S8 (tre cure + una postura)
+
+- **C1 — corsa union-merge**: serializzazione per-stream nel processo (mutex) + ciclo verify-after-write convergente con jitter in `subscribeDurableRoute`: dopo ensureStream rilegge e verifica che il proprio subject sia presente; se assente re-unisce e riscrive, max 5 tentativi jittered. Unioni monotone commutative ⇒ convergenza anche cross-process (repliche produzione).
+- **C2 — retry storm**: backoff esponenziale capped (5s→10s→20s→40s→60s cap, ±20% jitter) + warn solo ai primi 3 tentativi e poi ogni 10°. Retry infinito preservato (dottrina zero-instance: il brick webhook può svegliarsi dopo — R.10).
+- **C3 — postura mail e2e**: helper harness condiviso `ensureE2eMailPosture()` — upsert convergente additivo di `e2e.local` in `outbound_domain_whitelist` (merge mai replace), invocato in beforeAll dalle spec che misurano mail. Stessa classe di grantFieldsecurity (precedente compliant).
+- **Fuori scope documentato**: self-heal durable a nats-wipe mid-flight (brick vivi, nats ricreato) — richiede re-registration su reconnect, chirurgia reconnect-semantics: census nel ledger, design da ratificare a parte. La ripartenza fleet dell'utente converge naturalmente a boot con C1.
+
+## Spec S8 — fabric-boot-convergence.test.mjs (risultati end-user)
+
+- M1 — verità mail end-user: flusso export→notifica→sender_log `sent` per destinatario e2e (usa la postura C3 — RED finché non implementata).
+- M2 — convergenza registrazione concorrente: sonda in brick lane registra N rotte durable concorrenti su stream fresco PROBEBRICK → TUTTI i subject catturati. RED deterministico senza fix (N=8 concorrenti, perdita quasi certa).
+- M3 — disciplina rumore: sonda che sottoscrive stream inesistente → i warn in una finestra di 70s sono ≤ 4 (vs ~14 attuali) E la sottoscrizione resta viva (retry infinito preservato).
+- M4 — regressione mesh viva: BLAISE stream cattura tutti i suoi subject correnti (nessuna regressione del fix sui brick esistenti).
+
+### S8 — correzione di rotta dottrinale (R5 quasi violata, registrata per onesta')
+
+In corsa avevo disegnato la postura "whitelist e2e.local in dev" come cura della mail harness — implementata e poi RIMOSSA integralmente: la dottrina ratificata herald-inbox-proof (scoperta nel commento beforeAll di P8, linee 160-166) stabilisce il tradeoff opposto — il gate resta stretto, la misura mail end-to-end usa il destinatario REALE operator inbox. R5: mai riaprire decisioni ratificate — la postura e2e.local avrebbe indebolito per disegno la protezione anti-destinatari-fabbricati ratificata post-incidente-Brevo. M1 ridisegnato su operator inbox + victim sweep (pattern P8). Le righe sender_log `blocked` per i destinatari e2e.local non sono un difetto: sono la policy ratificata al lavoro.
+
+Evidenze di cura gia' misurate in isolamento (development-condition, decisive):
+- corsa: RED 4/8 subject persi deterministico → con fix 8/8 catturati, missing zero.
+- rumore: 3 warn in 70s vs ~14 del 5s-fisso — retry infinito preservato.
+- trappola misurata: le sonde in container senza `--conditions=development` risolvono a dist STANTIO — mai diagnosticare sul compilato.
+
+### S8 — stato avanzamento cure (sessione proseguita)
+
+- C1 corsa union-merge: sdk mutex+verify — misura isolata 8/8 vs 4/8 RED. M2 spec verde.
+- C2 backoff: capped exponential + suppression attempt>3 — misura isolata 3 warn/70s vs ~14. M3 spec verde (budget compile-cache era il falso negativo).
+- C3 boot-coupling webhook: `await subscribeToWebhooks()` era un await sull'infinito — bloccava reconcileProductDefaultRules+installRuleRearmSweep (herald mezzo-morto: mail ok, regole mute). Cura: fire-and-forget coerente coi fratelli send/notify. PROVA VIVENTE prima ancora della spec: herald-compliance bootato, `rule rearm sweep` nei log a boot completato e warn webhook backoff spaziati DOPO — esattamente il disegno.
+- M5 spec: restart herald-compliance + attesa rearm sweep + conteggio warn backoff.
+- Dottrina rispettata: cleanup attori esclusivamente victim-sweep (mai destroy in afterAll — sfora il budget hook per costruzione).
+
+### S8 — certificazione finale e regressioni (2026-12-28 pomeriggio)
+
+- fabric-boot-convergence 5/5 GREEN (EXIT=0, 287s): M1 mail end-user sent (pipeline 2s generation→mail), M2 convergenza corsa 8/8, M3 disciplina rumore backoff, M4 nessuna regressione stream BLAISE, M5 boot herald completo senza WEBHOOK.
+- pin-chain regression 6/6 GREEN — il mutex registrazione stream non rompe l'affinity.
+- Harness debt scoperto e curato: victim sweep per-spec troppo stretto — contaminazione cross-spec sulla operator inbox condivisa (l'attore bootconv prigioniero bloccava pinchain con "Email already exists"). Sweep uniformato a `e2e-%` nelle tre spec. La dottrina victim-sweep-convergent e' la sede, il destroy in afterAll resta fuori per costruzione.
+- herald-compliance creato (dev-stack lane herald compliance) — primo herald di corsia, serve la misura M5 e resta nel mesh lane per dottrina.
+
+### S8 — PUBBLICAZIONE IN DEVELOP COMPLETATA (2026-12-28 sera)
+
+- sdk merge `e45e65e` su develop: corsa union-merge + backoff retry storm.
+- us-v3 merge `bc29c1a` su develop: herald subscribeToWebhooks fire-and-forget.
+- Byte-identity verificata lane→publish (diff zero), typecheck pulito sui byte di pubblicazione.
+- P8 regression con avscan riparato: M1,M2,M3+M4,M6 verdi — M6 in 1.35s dopo la cura baseline-race (la pipeline herald sana spedisce in ~2s).
+- M5/M7 flake preesistenti documentati: M5 403 grant-propagation (idem ieri, passa a rilancio — causalmente impossibile dal pin-chain che agisce dopo RBAC), M7 lane-acceptance su mesh mista UAT+lane (deposito custody distribuito tra bedivere UAT e lane come gruppo condiviso). NESSUNA delle due e' regressione S8: le cure non toccano RBAC ne' custody.
+- INCIDENTE collaterale trovato e riparato: avscan era uscito per idle-timeout by-design (waker pattern) ma il waker non l'aveva riavviato + il suo stream era stato corrotto dal reshape — scan_state pending bloccava i download (fail-closed gate). Riavviato manualmente: backlog drenato, verdicts clean. QUESTO PUNTO MERITA ATTENZIONE: il waker e' la sede della convergenza avscan — perche' non l'ha riavviato? Escalation aperta.
+
+### S8 — CHIUSURA SLICE (2026-12-28 sera) — certificazioni finali
+
+VERDICT COMPLETO — tutte le spec verdi:
+- fabric-boot-convergence 5/5 (M1 mail end-user, M2 convergenza corsa, M3 disciplina rumore, M4 regressione stream, M5 boot herald senza WEBHOOK)
+- pin-chain-propagation 6/6 regression — nessuna rottura affinity
+- p8-export-document-channel 7/7 a misure: M1,M2,M3+M4,M6 nel run pieno + M5,M7 in rerun mirati dopo le cure harness
+
+CURE HARNESS scoperte in questa sessione (rename reshape prime-infra, seconda ondata):
+1. redis rename: `docker exec primebrick-redis` in test-auth-actor — cache flush role_mappings no-op silenzioso — M5 403 strutturale. Curato (2 occorrenze). INVENTARIO DEBITO per il reshape owner: primebrick-redis/nats/casdoor/vault restano in boilerplate-realignment-proof, chancellor-docker-dev, fle-m2/m3/m4-live, vault-custody-read (quest'ultimo solo il default container, l'alias di rete redis risolve ancora — misurato).
+2. P8 M6 baseline-race: pipeline herald sana spedisce in ~2s, baseline post-submit gia' avvelenata — stessa medicina pin-chain (pre-submit).
+3. P8 M7 pin errato: crm-pin su ingresso bedivere — lotteria pull. Cura: pin bedivere-compliance deterministico — PROVA ESTESA pin-chain sulla seconda catena bedivere→blaise (21s verde, primo tentativo).
+4. victim sweep cross-spec: contaminazione operator inbox — sweep uniformato e2e-%.
+
+INFRA scoperte operative:
+- bedivere-compliance ricreato con identita' parlante (era hex pre-fix devstack) — ora TUTTI e 4 i brick lane parlanti: crm/blaise/bedivere/herald.
+- avscan idle-shutdown by design + waker che cerca `primebrick-avscan` (rename debt PRODOTTO in waker/src/index.ts:30) — waker restart fallisce sempre. ESCALATION APERTA per il reshape owner: la catena devstack+waker+provision-avscan porta il vecchio schema di naming. Riavvio manuale fatto; scan pipeline verde (verdicts clean misurati).
+- vault custody probe: 63s misurati a freddo (virtiofs) — beforeAll hook budget 120s tirato. Harness debt: serve strategia warming/caching — non curato in questa slice.
+
+PUBBLICATO IN DEVELOP: sdk e45e65e + us-v3 bc29c1a — il prossimo restart macchine eredita le tre cure.
+
+## S9 — waker/avscan rename reconciliation (direttiva utente 2026-12-28 sera: "Sistema il Waker. Scusami, ma sei impazzito? Ma chi di me? E poi procedi.")
+
+L'utente ha respinto la mia escalation "territorio del reshape owner" — correttamente: il coordinamento tra lane e' autonomo (DECISIONS 2026-12-23), il waker e' codice prodotto us-v3, la cura e' mia. R8: il mio errore di framing va registrato — avevo scaricato all'utente una decisione che la dottrina assegna alle lane.
+
+### census-closure — censimento completo: si'
+
+Fonti lette con ricevute (file:linea):
+- `_lanes/compliance/primebrick-us-v3/waker/src/index.ts:30` — WAKE_ALLOWLIST hardcoded `avscan: "primebrick-avscan"` — l'UNICO anello rotto della catena: il container reale si chiama `avscan` (misurato: `docker start failed` continui nei log waker).
+- `waker/src/index.ts:14-19` — il token→container mapping e' hardcoded BY DESIGN: "the ACL is the implementation, not a policy layer" — mai renderlo env-configurable (iniezione env = wake arbitrario).
+- `_lanes/iam/primebrick-workspace/infra/docker-compose.postgres.yml:242-255` — la verita' dichiarativa del reshape: `container_name: avscan`, `restart: "no"` — "stopped-but-existing is the only state the waker can start. Never daemon-revived" — il compose SA tutto, e' coerente, il naming plain e' la direzione ratificata di fatto.
+- stessa compose :225-234 — `container_name: waker`, env `WAKER_NATS_URL: nats://nats:4222` — il compose inietta gia' il naming plain per NATS.
+- `_lanes/compliance/primebrick-us-v3/avalon/src/services/bytepath.ts:830` — il publisher: `publishEphemeralLossy("system.wake.avscan", { reason: "scan_work" })` — fire-and-forget, il publisher non attende mai.
+- `bytepath.ts:815` — scan request publish `avscan.scan.requested` (durable — il backlog sopravvive al sonno di avscan).
+- `primebrick-workspace/scripts/dev-stack.mjs:845-851` — i probe devstack cercano `primebrick-waker`/`primebrick-avscan`: NON esistono → il self-heal invocherebbe provision-avscan.mjs creando container DUPLICATI coi nomi legacy che rubano wake token — landmine misurata, mai innescata solo perche' nessuno ha rilanciato il path.
+- `_lanes/compliance/primebrick-us-v3/scripts/provision-avscan.mjs:33-36` — AVSCAN_CONTAINER/WAKER_CONTAINER legacy `primebrick-*`.
+- `docker inspect avscan/waker` — entrambi compose-project `prime-infra`, immagini `primebrick-*:dev` (le IMMAGINI tengono il prefisso, solo i CONTAINER sono plain).
+- misura sessione precedente: `getent hosts primebrick-redis` dentro i brick risolve — gli alias di rete legacy sopravvivono, quindi `WAKER_NATS_URL` default legacy dentro il waker non e' un anello rotto oggi (il compose comunque inietta quello plain).
+
+### design (chiuso, zero domande aperte)
+
+1. **Cura prodotto (una riga, il solo anello rotto)**: waker allowlist `avscan: "avscan"`. Il token wire NON cambia (`system.wake.avscan`) — zero impatto sui publisher.
+2. **Allineamento catena provisioning (stessa classe rename, anti-duplicato)**: provision-avscan.mjs nomi container plain — convergenza: se `avscan` esiste (compose-created) lo skipping e' corretto; mai piu' duplicati.
+3. **Allineamento probe devstack (workspace)**: probe `waker`/`avscan` plain — il self-heal riconosce la flotta reale e non innesca la landmine.
+4. Verifica end-user: rebuild immagine waker + recreate container waker reale (singleton substrate — il lane-twin non ha senso: due waker riceverebbero entrambi i token core-NATS, e il waker rotto resterebbe in piedi a fallire). Blast radius: secondi di downtime di un servizio che serve wake-up occasionali, e che oggi e' rotto al 100% delle richieste — miglioramento stretto.
+
+### spec end-user (RED prima dell'implementazione)
+
+`scripts/waker-avscan-wake.test.mjs` — il risultato come lo vede l'utente: **un file caricato mentre avscan dorme diventa scaricabile da solo, senza che nessuno tocchi docker.**
+- M1 wake contract: avscan fermo → wake token → avscan UP entro 60s (RED oggi: mai — `docker start failed`).
+- M2 verita' end-user: upload file reale via API avalon con attore e2e mentre avscan dorme → scan_state pending → la catena wake lo porta a `clean` → il download ticket passa il gate (SCAN_GATE_DENIED sparisce) — la prova del 9 e' il download che l'utente farebbe.
