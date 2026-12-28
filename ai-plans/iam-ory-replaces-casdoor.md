@@ -2244,3 +2244,84 @@ is superseded; execution bricks E1-E7 authored above with spec sources;
 no hidden reason existed for keeping 8/9 in-lane (user question answered
 in chat: installer inventory already lives in the measured artifacts).
 
+### DOC RECEIPTS — E1 dev-architecture integration (2026-12-28 sera, pre-azione)
+
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| _lanes/iam/primebrick-workspace/scripts/dev-stack.mjs:60-200 | SERVICES array dichiara i brick come container su primebrick-infra-net con image primebrick-<brick>:dev, hot-reload dev-watch.mjs | la forma dichiarativa della lane — ory e' infra non brick, ma il pattern container-on-infra-net e' lo stesso |
+| us-v3-wt/lancelot/src/modules/auth/services/config-entries.service.ts:89-130 | la config idp vive nella tabella config_entries: idp_endpoint/idp_organization/idp_client_*, OIDC generici oidc_issuer_url/oidc_client_*/oidc_audience gia' esistenti, idp_type, mfa_challenge_token_ttl_seconds + mfa_challenge_signing_secret, auth_mode con modo GATEWAY (service_client_shield_secret + gateway_header_*) | scoperta architetturale maggiore: Lancelot ANTICIPA gia' la pluralita' IdP e ha un modo GATEWAY header-based — E2/E3 disegnano su questa superficie reale, mai inventata. E1 non tocca config rows: consegna solo lo stack |
+| census containers live | kratos/hydra/oathkeeper/polis probe containers RUNNING su primebrick-infra-net, logical DBs sul postgres condiviso | la base materiale di E1 esiste — il lavoro e' promozione da probe-shape a dev-architecture-shape, mai ricreazione |
+| piano startup/config inventory (probe ledger) | hydra: config file con secrets.system+cookie, issuer https, strategies.access_token=jwt; kratos: schema file mount + courier; oathkeeper: keygen one-shot + access rules mounted | le forme config misurate — la derivazione dev copia queste, mutando solo segreti/URL |
+| DECISIONS vault-prodotto | il vault serve i brick via mesh — i container ory NON possono consumarlo | i segreti ory dev vivono come file/env generati una tantum persistiti gitignored — stessa forma che l'installer produrra' in produzione |
+| R7 protocollo misure | mai container dello stack condiviso come surrogati | la suite ory dev e' infrastruttura NUOVA dedicata: nessun brick/casdoor esistente viene mutato — additivita' per costruzione |
+
+Census-closure E1: fonti lette — dev-stack.mjs (struttura completa SERVICES),
+config-entries.service.ts (superficie auth completa), stato live containers,
+probe configs (gia' censite nelle wave precedenti). **Censimento completo: si**
+per lo scope E1 — il disegno E2/E3 consumera' ulteriori letture su auth-mode
+GATEWAY e mfa-challenge machinery (registrato come debito di lettura per E2).
+
+**Disegno E1 (derivato dai fatti, mai inventato):**
+1. Assets dichiartivi in `_lanes/iam/primebrick-workspace/scripts/ory-dev/`:
+   compose file della suite (4 container + volumi persistenti + keygen
+   one-shot), config files derivati dalle forme probe misurate, script di
+   secrets-generation una-tantum (output gitignored).
+2. I container probe attuali vengono SOSTITUITI dai container dev-governed
+   (stessi logical DB — i dati probe sopravvivono; stessi nomi DNS sulla
+   rete = le spec probe continuano a passare senza riconfigurazione).
+3. La spec ory-dev/deployment.spec.mjs codifica il risultato end-user:
+   superfici contrattuali vive (discovery/jwks/admin/denial), persistenza
+   attraverso restart (identita' e sessioni sopravvivono), segreti non-
+   throwaway (stabili attraverso restart), catene misurate ancora verdi.
+
+**REFRAME onesto post-censimento (R9 — il frame cede ai fatti)**: il compose
+probe recita in testata "Project prime-infra — RATIFIED by the user 2026-12-26:
+casdoor lives here and Ory replaces it HERE. The Ory suite is infrastructure,
+not lane scaffolding" — il deployment e' GIA' l'infrastruttura ratificata:
+restart unless-stopped, digest-pin, volumi persistenti, migration one-shots,
+alias primebrick-* sulla rete. I segreti dev-throwaway sono ratificati come
+classe dev accettabile nella stessa testata. Quindi E1 NON e' promozione di
+un probe ma COMPLETAMENTE dell'integrazione architetturale:
+(a) seed dichiarativo idempotente dei client OAuth di PRODOTTO (oggi solo
+fixture ad-hoc create dalle spec — mai un bene dichiarato);
+(b) prova di persistenza attraverso restart mai misurata prima;
+(c) la directory si chiama ory-iam-probe per eredita' — il nome e' legacy,
+la sostanza e' infrastruttura ratificata: registrato, nessun churn di path.
+Spec permanente: scripts/ory-iam-probe/deployment.spec.mjs.
+
+### LEDGER — E1 CHIUSO (2026-12-28 notte, deployment.spec 18/18 GREEN in sessione)
+
+Spec permanente `scripts/ory-iam-probe/deployment.spec.mjs` 18/18 verde;
+implementazione `seed-product-clients.mjs` (seed dichiarativo idempotente).
+Batteria regressioni post-restart (la spec riavvia kratos+hydra per la prova
+di persistenza): probe 15/15, login-chain 12/12, frontier 12/12, tenancy 9/9,
+migration-transplant 13/13 — tutto verde.
+
+**Fatti consegnati:**
+1. I client OAuth di PRODOTTO sono ora asset dichiarativi, mai piu' fixture
+   ad-hoc: `primebrick-login` (authorization_code+refresh, openid
+   offline_access) e `primebrick-machine-facade` (client_credentials +
+   audience allowlist https://mcp.primebrick.local). Seed idempotente:
+   create-if-absent, drift-repair, zero duplicati — misurato con doppio run.
+2. Segreti dev generati UNA volta e persistiti in `.ory-dev-secrets.json`
+   (gitignored — verificato con git check-ignore; la riga mancante e' stata
+   aggiunta in questa wave, mai committare segreti).
+3. Persistenza attraverso restart misurata per la prima volta: identita'
+   sopravvive, login post-restart funziona, chiavi JWKS byte-identiche
+   (system secret stabile) — il deployment e' infrastruttura vera.
+4. Sentinella non-distruzione verde: casdoor running mai riavviato.
+5. Prova del 9 end-user sulla danza reale: machine-facade emette JWT con
+   aud=["https://mcp.primebrick.local"] e issuer corretto; primebrick-login
+   apre la danza authorization-code vera (302 → login_challenge reale).
+   Errore mio nel probe della prova (state 6 chars < minimo 8 di hydra) —
+   diagnosticato dalla descrizione errore parlante, corretto, registrato R8.
+
+**Debito di lettura per E2 registrato**: auth-mode GATEWAY esistente in
+config-entries (service_client_shield_secret + gateway_header_*) e la
+machinery mfa_challenge_token (ttl+signing secret gia' in config) — E2/E3
+disegnano su questa superficie reale, va letta prima del design.
+
+**Prossimo mattone: E2 — Lancelot login orchestration rewire** (il cuore
+della sostituzione: la catena misurata diventa codice di prodotto dietro il
+contratto browser che sopravvive).
+
