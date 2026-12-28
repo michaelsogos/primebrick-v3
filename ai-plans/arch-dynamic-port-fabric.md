@@ -1774,3 +1774,51 @@ Il gate B2 resta rosso finche' la forca non e' decisa.
 
 ### DEBITO ESTRANEO ledgerato — fe dev server bloccato su develop da violazioni standards (2026-12-21 sera, assegnato alle lane proprietarie)
 **Reconstruction**: processo vite zombie orfano (pid untracked, catena dead-end, mai user-started) occupava :5173 dal 19/12 — eliminato in disciplina dev-stack. Il riavvio governed ha rivelato la rottura mascherata: `predev` (i18n-fallback → check:types → check:standards → check:stringify → lint) fallisce con **90 violazioni [profile=fe]** in 5 file committati su develop: `explorer-page/ShareDialog.svelte` 31, `explorer-page/ExplorerPage.svelte` 21, `entity-list-table/dialogs/VaultEntryWriteDialog.svelte` 12, `VaultEntryHistoryDialog.svelte` 8, `ExplorerTreeBranch.svelte` 2 — breakdown: 61 i18n-key-ns + 25 ext-json (+4 altre). Origine principale: commit `41a52eff` feat(drive) S-SHARE (2026-12-20 23:29) — la lane drive ha committato violando il gate; lo zombie mascherava servendo codice pre-commit. **Nessuna lane ripara attivamente** (verificato 18:50). **Decisione utente: solo report — il debito è delle lane proprietarie** (drive-share per explorer-page, lane vault per le dialog). Conseguenza accettata: fe dev server resta GIÙ finché le lane non ripagano; il gate non si bypassa per dottrina enforcement. Nota collaterale: `src/lib/i18n/messages/en-GB-fallback.json` risulta dirty dopo qualunque predev — la copia committata è stantia rispetto alla rigenerazione (chiave i18n aggiunta senza commit del fallback rigenerato, lane ignota).
+
+---
+
+## S7 — pin-chain propagation: propagazione brick→brick con semantica affinita' (2026-12-28, lane compliance — mandato utente "procedi")
+
+### S7 census-closure — censimento completo: si'
+
+Perimetro: catena pin end-to-end HTTP+NATS, macchinario propagazione uscente esistente, risoluzione istanze, trasporti publish. Fonti lette questa sessione, mai memoria:
+
+- `lancelot/src/modules/proxy/proxy-service.ts:61-72` — FORWARDED_REQUEST_HEADERS allowlist chiusa: x-pb-instance-pin NON inoltrato, il proxy consuma il pin per routing e lo uccide
+- `sdk/src/auth/session-context.ts:86-180` — ALS Session con clientSessionId gia' catturato da header: il precedente meccanico esatto per la cattura pin
+- `sdk/src/http/rpc-router.ts:803-816` — la sessione ALS e' costruita e installata qui (runWithSession avvolge dispatch): il punto di cattura HTTP
+- `sdk/src/nats/nats-routes.ts:385-432` — processCore consuma sia canonical sia pin-shadow; la chain NATS non stabilisce sessione ALS (grep: zero runWithSession in nats-routes)
+- `sdk/src/nats/nats-client.ts:528-566` — NatsClient.publish e' JETSTREAM durable; :336-346 publishEphemeralLossy e' core NATS; injectIdentity/injectInto stampano header uniformi su ogni publish (la catena di stampa esiste)
+- `sdk/src/service/instance-identity.ts:55-75` — identita' da os.hostname(); pinSubjectFor(subject, iid); INSTANCE_PIN_HEADER grammar condivisa
+- `sdk/src/http/internal-client.ts:47-49` — internalIdentityHeaders provider: un solo provider alimenta entrambi i trasporti — precedente per il wiring universale
+- `blaise/src/services/generation-worker.ts:180-200` — risoluzione istanze live: svcFor(ServiceRegistryRefEntity) query code+status=online, iterazione candidati — il macchinario di risoluzione esiste nei brick via ref-entity
+- `chancellor/src/services/due-forwarder.ts:44-51` — envelope.pin verbatim esistente nella catena trigger (S2 certificata)
+- misura flotta 2026-12-28: hostnames random hex pre-devstack-fix; lane containers <brick>-<lane> per costruzione devstack; `--hostname` pubblicato in develop (merge 0831622, spec dev-stack-instance-identity GREEN 5/5)
+- `sdk/src/http/entity-router.ts:905-916` — il publish export: systemAuthUser + NatsClient.publish canonico, zero pin
+
+### S7 DESIGN — le decisioni semantiche (proposte con ricevute, in esecuzione)
+
+**D7.1 — due forme di pin, mai confuse.** EXACT `pin.<instance-id>.<subject>` — esiste, strict, ghost=perdita onesta (S1/S2 ratificate, mai riaprire). AFFINITY `pin.af.<affinity>.<subject>` — NUOVA: il pin viaggiante nella catena e' l'affinita' (il suffisso lane derivato dall'instance-id: `crm-compliance` → `compliance`). Exact resta strict; affinity e' PREFERENZA con fallback canonico onesto (D7.3).
+
+**D7.2 — derivazione affinity per costruzione.** `getInstanceAffinity()`: suffisso dopo il primo dash dell'instance-id (`blaise-compliance` → `compliance`); nessun dash → null (UAT/produzione standard: mondo unpinned invariato). Il brick conosce la propria affinita' dal boot — zero configurazione, dottrina "nothing to seed" intatta.
+
+**D7.3 — fallback canonico onesto, mai strict.** Motivazione misurata: la lane compliance non gira herald; se il publish della notifica export andasse strict-loss la catena morirebbe a meta' — il test di lane diventerebbe impossibile per costruzione, contraddicendo lo scopo. Affinity significa "preferisci il gemello di lane SE ESISTE nel censimento online; altrimenti il canonico bilanciato" — la risoluzione avviene a publish-time contro service_registry (macchinario generation-worker.ts:180 riusato, cache breve in-process). EXACT pin resta strict perche' e' indirizzamento chirurgico esplicito — semantiche diverse per intenti diversi. Il fallback NON viola l'isolamento dove conta: il brick che la lane sviluppa ESISTE in lane per definizione di lavoro, quindi l'affinity vince sempre li'.
+
+**D7.4 — cattura presenza, non valore.** Il proxy instrada solo exact-match (502 mai fallback): un pin che arriva al brick e' per costruzione il SUO instance-id. Quindi il brick non ha bisogno del valore — la PRESENZA dell'header attiva la catena; l'affinita' propagata e' la propria. Http: cattura in rpc-router accanto a clientSessionId (precedente session-context.ts:86). Nats: cattura se il messaggio arriva su shadow pin O porta l'header x-pb-pin-affinity — il consumo prosegue la catena.
+
+**D7.5 — trasporto pin = effimero core NATS, gia' ratificato S1.** Il publish affinity va su subject pin.af.* che nessuno stream cattura: il publish usa core NATS (publishEphemeralLossy path) anche quando il canonico era durable. Conseguenza onesta: la consegna pinned rinuncia alla durabilita' — coerente con S1; per produzione la cattura di pin.> negli stream e' decisione futura dell'architetto, non di questa slice. Il fallback canonico mantiene il trasporto originale (durable resta durable).
+
+**D7.6 — propagazione universale nel publish path.** La riscrittura avviene in NatsClient.publish/publishEphemeralLossy/callNats tramite UN helper centrale (resolveAffinitySubject): se il contesto pin-chain e' attivo, calcola pin.af.<affinity>.<subject>, risolve l'esistenza del gemello (cache registry breve), sceglie affinity o canonico, stampa x-pb-pin-affinity sugli header in uscita (catena injectInto esistente). I call-site non cambiano — zero plumbing per-brick, la propagazione e' universale per costruzione.
+
+**D7.7 — shadow affinity subscription.** Ogni route monta anche pin.af.<affinity>.<subject> quando l'istanza ha affinita' — stessa governance chain identica (processCore gia' condiviso), queue group per (affinity+subject) per sicurezza multi-replica. Le lane esistono single-instance-per-brick per costruzione devstack, ma la forma corretta non costa niente.
+
+**D7.8 — limite onesto dichiarato: la corsa sweeper DB-level.** La riga generation in PG e' visibile a TUTTI gli sweeper indipendentemente dal kick NATS: l'affinity delivery + kick immediato vince in salute (misurato 316ms vs sweep periodico), ma la corsa residua esiste. La soluzione integrale sarebbe affinita' sulla riga-coda (colonna lane/affinity) — FUORI dalla slice, tema futuro documentato. In produzione il problema non esiste (istanze intercambiabili).
+
+**D7.9 — chancellor due-forwarder.** L'envelope pin esistente (S2) resta verbatim-exact per compatibilita' certificata. Estensione: se il pin in busta e' affinity-form (precede il suffisso conosciuto) il forwarder pubblica affinity-form. Dettaglio implementativo nella fase esecutiva — la catena export P8 NON passa per chancellor (publish diretto), quindi questa ala e' secondaria nella spec.
+
+### S7 — scomposizione esecutiva
+
+1. spec RED end-user: catena export pinned resta in lane (blaise-compliance processa, non UAT) + catena unpinned invariata + notifica herald fallback canonico consegna davvero
+2. lancelot: inoltro header (una riga allowlist)
+3. sdk: pin-context.ts (ALS dedicato) + cattura rpc-router + cattura processCore + affinity helper + shadow widening + publish rewriting + resolver cache
+4. typecheck + ricreazione lane containers + spec GREEN
+5. prova del 9: export pinned dal browser/test con header — generation log mostra lane instance, mail arriva via herald condiviso
