@@ -11668,3 +11668,26 @@ logging, manifest/signing, stato live dev DB, clone flow, precedenti spec.
 4. Nota cross-lane: la patch TS e' fallita in dev e fallira' di nuovo a ogni retry finche'
    non adotta la stessa guardia — scritta alle lane per iscritto nel report.
 
+### W-SEQ.1 execution ledger — CHIUSA (2026-12-28)
+
+| passo | evidenza |
+|---|---|
+| spec RED | 6/7 falliti come atteso: niente file, niente manifest, niente tabelle, niente riga ledger, sweep mai executed, allocazione traceback; sintomo live misurato due volte nel log: `sequence-revive sweep failed: relation boilerplate.sequences does not exist` (boot 11:03 e 10:59) |
+| implementazione | patch `20261228000000_create_boilerplate_sequences.sql` byte-mirror della canonica TS + DO guard partman; re-sign in-container `resigned: 14 patches, key dev-python-bricks` |
+| spec GREEN | **7/7 in corsa unica**: file+manifest hash-verificato, restart sano (verifier fail-closed accetta), 3 tabelle con colonne chiave, riga ledger applied, sweep executed positivo post-restart con zero failed, allocazione runtime reale `{'first': 1, 'last': 3}` con contatore 4 nel db + zero residui |
+| errori miei ledgered | (1) sonda allocazione senza commit — psycopg non autocommit, la claim moriva col processo; (2) path libs inventato `/libs/dal/src` (forma UAT) invece del mount lane virtiofs misurato; (3) repo core chiamato `primebrick-core-py` invece di `primebrick-v3-core-py` — il bind-mount docker del re-sign ha CREATO una shell vuota fantasma nella lane (docker crea le directory mancanti): rimossa, zero file dentro, artefatto mio; (4) check sweep basato su ordine righe di docker logs — interleaving stdout/stderr non cronologico, corretto a filtro per timestamp; (5) la write tool ha scritto in D:/d/git per il path MSYS — file spostato |
+| finish governato | us-v3 merge `3f82ae6` in origin/develop — byte-verificato: patch+guardia, manifest, spec 156 righe; branch wave cancellato, scratch pulito, lane copy riposizionata su develop |
+| osservazione minore | il fire-at-boot dello sweep puo' battere la migrazione in corso al primissimo boot di un clone fresco (fallisce una volta poi self-heal al giro successivo) — documentato nel commento spec; ordinamento boot e' territorio sdk-py, valutabile in wave futura |
+
+### NOTA CROSS-LANE — la patch sequences TS fallisce in dev, serve la stessa guardia
+
+La patch TS `20261223000002_create_boilerplate_sequences` risulta **failed** nel ledger dev
+condiviso (`boilerplate.primebrick_database_patches`) con errore duplicate key su
+`partman.part_config.parent_table`: la registrazione partman vive fuori dallo schema e nel
+dev schema condiviso collide tra implementazioni. La patch python appena consegnata porta la
+guardia DO-block che rende la registrazione idempotente. Chi possiede il boilerplate TS:
+(1) la stessa guardia va adottata nella patch canonica — in produzione e' inerte, in dev
+sblocca la convivenza; (2) la riga failed nel dev richiede resolution prima che il retry
+possa riuscire. Le tabelle boilerplate.sequences* in dev ora esistono (create dalla patch
+python): un retry TS unguarded fallirebbe di nuovo sulla create_parent.
+
