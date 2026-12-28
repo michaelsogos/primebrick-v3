@@ -1979,3 +1979,14 @@ Fonti lette con ricevute (file:linea):
 `scripts/waker-avscan-wake.test.mjs` — il risultato come lo vede l'utente: **un file caricato mentre avscan dorme diventa scaricabile da solo, senza che nessuno tocchi docker.**
 - M1 wake contract: avscan fermo → wake token → avscan UP entro 60s (RED oggi: mai — `docker start failed`).
 - M2 verita' end-user: upload file reale via API avalon con attore e2e mentre avscan dorme → scan_state pending → la catena wake lo porta a `clean` → il download ticket passa il gate (SCAN_GATE_DENIED sparisce) — la prova del 9 e' il download che l'utente farebbe.
+
+### S9 risultati (2026-12-28 sera)
+
+- RED catturato: waker `docker start failed` su `primebrick-avscan` (rinominato dal reshape) — M1 fail 122s, mai avviato.
+- GREEN: M1 wake contract verde 3x consecutive (30-38s: stop→token→running), evidenza live `container started` su `avscan`.
+- Catena scan completa misurata clean piu' volte: avalon wake publish → waker start → avscan drena backlog → verdict clean (scan_state in avalon.object_versions — per-versione, non objects).
+- M2 ticket download: scan chain verde ma la prova del 9 finale inciampa in RBAC harness (403 avalon.download nonostante grant pre-login) — diagnosi in corso, stessa classe del flake P8 M5.
+- Fix harness emersi: scan_state vive in object_versions (spec correta), grant prima del login, upload probe wiring HMAC (vault→MessageKeyProvider→configureInternalClient).
+- PUBBLICATO: us-v3 develop `aba4e12` (merge --no-ff, typecheck pulito sui byte), workspace develop `8ca89a4` (chirurgico: solo hunk probe devstack — iam v1.5 piu' avanti della lane — + spec + ledger superset stretto).
+- Deployment verifica: immagine primebrick-waker:dev rebuildata, container ricreato via compose iam infra — la flotta corre gia' la cura.
+- Scoperta processo: workspace repo ha hook gitflow — commit diretti su develop bloccati, serve feature branch + merge (ws-share-wt e' il worktree develop condiviso).
