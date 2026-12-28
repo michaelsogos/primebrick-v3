@@ -1143,10 +1143,41 @@ FALSE, never censited. Corrected census with receipts:
 | 5 | Kratos identity schema: same email two orgs = two identities, per-org MFA/config | ✅ done (TIC) | 2026-12-28 | identity-tenancy.spec 9/9 + prova del 9; schema redesignato misurato |
 | 6 | E2E spec impact census: every spec touching Casdoor, all bricks | ✅ done (TIC) | 2026-12-28 | iam-e2e-census.md + completeness spec 9/9 |
 | 7 | Migration Casdoor→Kratos (users, credentials, WebAuthn, roles) | ✅ TIC done — misure trapianto 12/12 | 2026-12-28 | transplant spec + decisione SQL-vs-API per TOC |
-| 8 | Installer modules Ory supplied/BYO, BYO gateway | ⏳ not done | — | after Redis module |
-| 9 | Logto caveats official verification (fallback candidate) | ⏳ not done | — | |
+| 8 | Installer modules Ory supplied/BYO, BYO gateway | ❌ OUT OF SCOPE (user 2026-12-28) | — | installer owned by another assistant; inventory material lives in plan §startup-config + probe configs |
+| 9 | Logto caveats official verification (fallback candidate) | ❌ KILLED (user 2026-12-28) | — | 'chi se ne frega, faremo quello che dovremo fare' |
 
 ---
+
+## TOC EXECUTION — task breakdown (authorized by user verbatim 2026-12-28:
+"tu devi occuparti di integrare oggi nell'architettura e sostituire casdoor.
+Il resto e' fuori dal tuo scope" — installer/logto esclusi per decisione utente)
+
+Execution doctrine, binding on every brick: (a) TIC artifacts are the spec
+sources — edge contract, FE contract, migration choreography, e2e census;
+(b) non-destructive always (user directive): casdoor never mutated, admin
+never reset, MFA/passkey state never touched, every step additive or
+reversible until the final cutover; (c) lane isolation: execution in
+`_lanes/iam/us-v3-wt` worktree, dedicated instance-pinned Lancelot for
+validation (user offer), shared fleet untouched unless pre-announced;
+(d) every brick: spec RED before implementation, GREEN in session, prova
+del 9 end-user, ledger+commit — the wrapper, no exceptions.
+
+| # | Brick | Depends on | Spec source (measured artifact) |
+|---|-------|-----------|----------------------------------|
+| E1 | Dev-architecture integration: ory suite containers join the dev topology in the iam lane (parallel to casdoor, additive), configs derived from lab-measured shapes; dedicated instance-pinned lane Lancelot | nothing | probe configs measured; R-IAM-6 container topology |
+| E2 | Lancelot login orchestration rewire: the measured login chain becomes product code behind the surviving browser contract (same /api/v1/auth/login shape, MFA step-up challenge response) | E1 | login-chain.spec.mjs 12/12 + iam-fe-lancelot-contract.md |
+| E3 | Edge attestation enforcement: Lancelot validates ONLY the frontier token (issuer repoint), oathkeeper access-rules per contract table, public routes | E1, E2 | iam-edge-lancelot-contract.md + frontier.spec.mjs 12/12 |
+| E4 | E2E machinery rewrite: the 3 files (otp.ts/totp.ts/test-users.ts) per census — fixtures through Lancelot product API, non-destructive doctrine enforced in the machinery itself | E2 | iam-e2e-census.md |
+| E5 | FE surfaces: MFA step-up UX in the login page, passkey enrollment/login, MFA management rewire | E2 | iam-fe-lancelot-contract.md |
+| E6 | Migration execution: rehearsal on dev-copy per runbook, verification sampling, then production window (user-scheduled) | E2-E5 green | iam-migration-choreography.md |
+| E7 | Casdoor decommission after soak period — separate explicit act, never implicit | E6 + soak | choreography §5.7 |
+
+E1 details (receipts): probe configs in scripts/ory-iam-probe/{kratos,hydra,
+oathkeeper,polis}/ are the measured reference shapes — the dev deployment
+derives from them, mutating only what topology requires (URLs, secrets,
+TLS posture per tls-posture.spec.mjs doctrine). Brick E1 is additive by
+construction: new containers, zero mutation of existing fleet/casdoor.
+
 
 ## Why Casdoor goes
 
@@ -2199,4 +2230,17 @@ nella stessa sessione prima dell'aggiunta, il nuovo check e' additivo data-only.
 la coreografia e' scritta, le decisioni aperte sono parcheggiate con ricevute.
 Prossimo mattone: task 9 (verifica Logto fallback — piccolo, chiude il
 candidate) oppure TIC-core task 8 (inventory indipendente dal pattern).
+
+### SCOPE DECISION — user verbatim 2026-12-28 (binding)
+
+"la verifica del piano B e' una cosa stupida, chi se ne frega — faremo quello
+che dovremo fare. L'installer e' una cosa che gestiremo con un altro
+assistente — tu devi occuparti di integrare oggi nell'architettura e
+sostituire casdoor. Il resto e' fuori dal tuo scope."
+
+Consequences fossilized: tasks 8/9 CLOSED as out-of-scope (rows flipped);
+the user AUTHORIZED TOC execution (product code) — the TIC-only directive
+is superseded; execution bricks E1-E7 authored above with spec sources;
+no hidden reason existed for keeping 8/9 in-lane (user question answered
+in chat: installer inventory already lives in the measured artifacts).
 
