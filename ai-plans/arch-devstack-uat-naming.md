@@ -934,3 +934,56 @@ immagini → rebuild completo ~45min anche quando il diff non tocca i brick.
 Corretto per verita'-contenuto ma costoso. Candidato: chiave per-brick calcolata
 sui soli input del brick (sorgenti propri + dist librerie). Da disegnare a lane
 aperta — per stasera la correttezza vince sul costo.
+
+## Sessione 2026-12-28 — chiusura flotta: le ultime fratture (continua)
+
+**avalon patch pendingReview** — la patch emessa per le colonne drivex portava
+il review-pragma (review-section nel compare): parcheggiata pending_review a
+boot, avalon degraded in retry ogni 30s. Revisione vera eseguita (query dati
+esistenti vs constraint — zero violazioni), poi approvazione governata via
+approvePendingReview — MAI edit manuale di manifest/registry. Auto-remediation
+misurata: degraded cleared al retry successivo (00:42:29). Nota operativa: la
+patch resta review-gated — altri ambienti richiedono la stessa approvazione.
+
+**bedivere catena a cipolla** — quattro strati misurati in sequenza:
+1. entity bytes number vs bigint (fix end-to-end bigint, FE gia' difensivo)
+2. snapshot drift conformity plane (entity security-lane mai snapshotte —
+   compare rieseguito, zero patch necessaria, snapshot ringiovaniti: 5781fc2)
+3. zod non trovato in build: dichiarato in dependencies ma node_modules del
+   checkout macchina stantio (bedivere entrato nel workspace dopo l'ultimo
+   install) — cura: pnpm install --filter in container con root mount
+4. (in corso) rebuild finale
+
+**galahad manifest mai firmato** — signature STRINGA VUOTA nel commit
+originale del 2026-12-24: il compare emette unsigned e il sign non fu mai
+eseguito. Hash patch byte-identici — zero manomissioni, solo la firma
+mancante. Ri-firmato dev-micha-3 (13 patch) — merge 515f0e1.
+
+**node-compile-cache noise** — rumore runtime node in 3 repo libreria faceva
+rifiutare il preflight. Cura ratificata: riga .gitignore in tutti e 5 i repo
+della costellazione (gitflow per-repo, 5 merge). ATTENZIONE operativa: il
+preflight valuta lo sporco col .gitignore del CHECKOUT — se il checkout e'
+indietro rispetto al merge gitignore, il rifiuto persiste finche' non si
+allinea. E il checkout va rimesso sul BRANCH develop (non detached):
+`checkout --detach` per allineare manualmente DEMOTIVA il checkout e il
+preflight rifiuta con "branch HEAD invece di develop". Procedura corretta:
+`git checkout develop && git merge --ff-only origin/develop`.
+
+**avalon_base_url fabric truth — crashloop blaise RIPARATO** — frattura
+misurata in produzione: il seed portava host.docker.internal:3009 (verita'
+era dev legacy con porte pubblicate). In forma UAT nessun brick pubblica
+porte tranne lancelot → endpoint morto → template boot deposit di blaise
+(fatale a boot) in crashloop. Verita' di rete misurata: http://avalon:3009
+risponde 401 (vivo, richiede auth machine-to-machine). Cure: patch correttive
+firmate in develop (merge 1e748b5) + righe live aggiornate come
+amministrazione runtime legittima + restart. MISURATO FUNZIONANTE:
+"template deposited: gdpr-registry → object" — il flusso custody
+machine-to-machine completa per la prima volta in forma production-shaped.
+Nota: be_base_url resta host.docker.internal:3001 — funziona perche' lancelot
+pubblica 3001, ma non e' forma fabric canonica — candidato stessa cura,
+valutare con la lane arch-dynamic-port-fabric.
+
+**Spec status**: ultima misura 18/20. Rossi residui all'epoca: B1.bedivere
+(container mai nato) e D1 (righe registry avalon/galahad). avalon ora
+registrato (auto-rimediato), galahad in attesa del rebuild col manifest
+firmato.
