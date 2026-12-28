@@ -1036,3 +1036,77 @@ censimento completo: sì — perimetro: contratto core badge/column, rendering T
 **Decisione delegata risolta**: UN SOLO type badge esteso — la risoluzione per-valore e' tutta la logica (TableCell.svelte:401-427 pre-esistente), un type separato la duplicava contro la dottrina dell'utente stesso. Vocabolario scan chiuso ai 4 stati del CHECK DB (patch 20261215000000:68) — nessuno scanning inventato (errore mio in bozza, corretto in corsa).
 
 **Debito noto**: DynamicIcon risolve le icone asincrono (import.meta.glob) — le spec devono waitFor; in produzione il pop-in e' il comportamento piattaforma esistente, non regressione. extract-docs churn (api.json/licensing) NON committato: rigenerazione rumore estranea al diff, il make-docs di flusso develop la sincronizzera'.
+
+### §29 E4 — coerenza lane nel cammino browser (pin iniettato da vite) — DOC RECEIPTS
+
+**Anomalia misurata 2026-12-28 (utente furioso, a ragione)**: il browser su localhost:5173
+senza pin serve meta stantia — la colonna security rende "clean" come testo grezzo.
+Meccanica misurata: il gateway instrada il traffico non-pinnato round-robin su TUTTE le
+istanze online (UAT compresa, che serve una forma meta pre-convergenza), mentre vite
+serve il frontend NUOVO di lane — coppia incoerente PER COSTRUZIONE. La mia prova del 9
+E3b/E3c era verde solo perche' misurata attraverso un proxy di misura pinnato — un cammino
+che l'utente non usa MAI. Lezione: la prova del 9 deve misurare il cammino reale
+dell'utente, non una costruzione di misura.
+
+Ricevute (census-closure):
+- primebrick-us-v3/lancelot/src/modules/proxy/proxy-service.ts:251-276 — semantica pin:
+  header x-pb-instance-pin forza la replica; assente → round-robin su tutte le online;
+  pin su istanza non online → 502 esplicito MAI rerouting silenzioso
+- primebrick-us-v3/lancelot/src/controllers/http/system.router.ts:9 — esiste GET
+  /api/v1/system/services (registry HTTP) ma richiede auth: scartato per vite (dovrebbe
+  fare login), psql docker-exec non ha credenziali nel codice — precedente spec
+- primebrick-workspace/scripts/spec-e3bc-badge-breadcrumb.test.mjs:17-18,45 — pattern
+  risoluzione live: docker exec primebrick-postgres-18 psql, istanze lane identificate
+  da base_url LIKE '%<lane>%'
+- primebrick-fe-v3/vite.config.ts:21-26 — il proxy /svc verso apiOrigin e' il punto di
+  iniezione; loadEnv(mode, cwd, '') carica .env.local automaticamente
+- primebrick-fe-v3/.gitignore (voce `*.local`) — .env.local e' gitignored: persistenza
+  lane-locale senza committare valori di lane nel codice condiviso
+- primebrick-fe-v3/.env e' TRACKED (PUBLIC_API_ORIGIN) — mai metterci valori di lane
+- DECISIONS 2026-12-28 instance-pin = capacita' architetturale PERMANENTE configurabile
+  dal dev — questa e' esattamente la sua esploitation in ambiente dev
+- primebrick-fe-v3/docs/ai/dev-server.md — doc canonica dev server da aggiornare
+
+Censimento completo: si — per il perimetro della coerenza dev-lane browser.
+
+**Design ratificato in lane**: plugin vite env-gated (PB_LANE assente → inerte, zero
+impatto fuori lane) che inietta x-pb-instance-pin su /svc/<service> SOLO per i servizi
+che hanno un'istanza di lane online — risoluzione live dal service_registry via psql,
+cache TTL, mai valori hardcoded. .env.local lane: PB_LANE=drivex.
+
+### §29b E4 GREEN + prova del 9 — COMPLETATA (2026-12-28)
+
+**La matrice decisiva misurata** (sonda temp, distrutta dopo uso):
+- gateway :3001 senza pin: `LANE vecchio LANE vecchio LANE vecchio` — round-robin
+  alternante ESATTO, la prova matematica dell'incoerenza che l'utente vedeva
+- vite :5173 senza pin: `LANE LANE LANE LANE LANE LANE` — iniezione perfetta
+- vite :5173 pin esplicito shared: `vecchio` — il pin esplicito comanda sempre,
+  mai sovrascritto (dottrina pin: never silently rerouted)
+
+**Istanza condivisa misurata**: serve il dialetto PRE-E3a (security type
+security_icon order 5, name order 10) — lo screenshot dell'utente era esattamente
+quella forma (security dopo Nome, caption visibile, testo grezzo nelle celle).
+
+**Spec E4 GREEN in sessione** (scripts/spec-e4-lane-pin-coherence.test.mjs):
+6/6 meta non-pinnate forma lane + righe files_list mirror security. Lezione di
+misura: la prima RED era dopata da un bug della sonda (path meta.table.columns
+inesistente — le colonne stanno in meta.columns) E da un vero difetto: la
+sovrascrittura del pin esplicito, corretto in corsa.
+
+**Prova del 9 browser** (localhost:5173 puro, cammino dell'utente): ordine header
+checkbox→Sicurezza→Nome, caption sparita (40px), shield header presente, celle
+lucide-shield-check width 24 NESSUN testo "clean", breadcrumb / Spazio personale /.
+Evidenza temp/e4-proof-lane-coherent-browser.png.
+
+**Debito latente convergente in corsa** (il riavvio vite ha esposto i gate predev
+mai passati perche' il server non si riavviava da giorni): namespace i18n fixture
+test.*→app.test.* nelle due spec ELT, suppression non motivata nel harness,
+useUploadQueue prefer-const + SvelteMap/SvelteSet (lint svelte/prefer-svelte-reactivity).
+Tutto convergente, spec 9/9 verdi, lint+types+standards puliti.
+
+**Osservazione fuori scope**: breadcrumb top app mostra chiave grezza
+app.nav.roots.avalon non tradotta — preesistente (presente anche nello screenshot
+dell'utente), non territorio drivex, segnalata.
+
+**Doc**: fe-v3/docs/ai/dev-server.md — sezione lane coherence PB_LANE (contratto
+del comportamento nuovo, porta diagnostica /__lane-pin inclusa).
