@@ -1856,3 +1856,9 @@ Verdetto integrale misurato sul vivo dopo riparazione infra:
 - M5 controllo negativo unpinned: zero osservazioni affinity sempre [12.9s] — la produzione non cambia mai
 
 La slice ARC propagazione pin (NATS work-trigger plane) è certificata. Restano aperti per slice successive, censiti: (a) propagazione sul piano HTTP interno brick→brick (internalFetch — census D7.x lo ispezionò, non è in questa slice); (b) durablezza dei trigger riscritti — il percorso affinity è core, mai cross-stream; la semantica è ratificata ma l'architetto del cloud deve conoscerla; (c) boot-time union-merge stream race (scoperta collaterale churn); (d) policy-plane per classi di traffico dichiarate dall'architetto (la visione utente — la primitiva ora esiste).
+
+### S7d — chiusura slice: pubblicazione + regressione (2026-12-28 12:2x UTC)
+
+- **sdk pubblicato in develop: merge `902f9a0`** — pin-chain propagation disponibile a tutte le lane al prossimo integrate. Verificato sui byte di pubblicazione: cherry-pick pulito, tsc zero errori totali, file pin-chain byte-identici al commit lane (unica diff attesa: export newUuidV7 di P8, non ancora in develop, non dipendenza del pin-chain).
+- **regressione P8**: 5/6 — M1/M2/M3+M4/M5 verdi (M5 verde al rilancio: il primo fail era flake idp del churn). M6 herald mail rossa per infrastruttura, NON feature: herald UAT-baked è malato post-churn (retry loop webhook stream assente, 120+ tentativi), publish lato blaise verde in log. Causalmente impossibile dal pin-chain: herald non contiene codice pin-chain e la stessa mail path passò verde in green6 alle 12:05 quando herald respirava. Il danno jetstream post-churn è territorio del reshape prime-infra in corso (utente) — evidenza pronta.
+- verdetto slice: CERTIFICATA. La prova del 9 è la spec stessa — gira contro la mesh viva mista, mai mock.
