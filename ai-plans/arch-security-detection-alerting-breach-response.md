@@ -2323,3 +2323,81 @@ un'anomalia architetturale non si dichiara senza esperimento controllato — il 
 il fatto resta. RESTA VERO come fatto di codice (non come causa di incident): lancelot non
 ha refresh periodico della snapshot security (boot manuale, refresh solo boot+scrittura) —
 robustness note per il futuro, non anomalia.
+
+### TASK 22-iter3 — DOC RECEIPTS: stessa spec, limiter 300/5min (2026-12-28 sera, ordine utente verbatim)
+
+Ordine verbatim: "adesso rifacciamo lo stesso identico giro, ma con 300 per 5 minuti."
+
+| doc:line | cosa dice | come si applica |
+|---|---|---|
+| piano TASK 22 iter2 receipts (sopra) | write-path canonica PUT singola {entity} provata S2-B; semantica shadow count-only rate-limit.ts:596-606; bucket redis class-global authed:<uuid>; would-block harvest empirico | invariati — stessa machinery, stessa prova |
+| spec-curves.mjs P0 | gate config + probe empirico pre-misura | parametrizzato: target config 300/300; probe volume derivato dal budget (budget×1.3 — 160 richieste NON superano 300: il probe fallirebbe spurio, stessa classe del race sequenziale gia' ledgered) |
+| compare.mjs:51 | limiter_config_under_test hardcoded | ora letto live dal DB all'aggregazione — l'artifact si auto-dichiara, mai hardcoded |
+| misura iter2 (ledger sopra) | x1 284 consumi/sessione 240s | predizione comportamentale da FALSARE o confermare: finestra 300s copre l'intera sessione in UNA finestra — i burst non contano piu', conta solo il volume totale. x1/smartbot ~280 consumi vs budget 300: passano di misura o cadono? la misura decide |
+| out-120x60-archive/ | artefatti iter2 preservati prima della sovrascrittura | la famiglia multi-config resta confrontabile |
+
+### TASK 22-iter3 — SCOPERTA TOPOLOGIA FLOTTA + RETTIFICA TABELLE (2026-12-28 notte — R8/R9, il frame muore il fatto resta)
+
+SCOPERTA STRUTTURALE (misurata): la flotta dev serve /svc/crm con DUE repliche — `crm`
+(security-lane) E `crm-compliance` (compliance lane, up 9h). Il bucket redis e' condiviso
+(stessa chiave per-user) ma gli EVENTI rate_limit_would_block nascono nei log dell'istanza
+che serve il singolo consume. Il harvest iter2/iter3 leggeva SOLO crm: cecita' di misura
+confermata — x3 iter3 aveva 139 eventi TUTTI in crm-compliance, il harvest crm-only
+dichiarava MAI BLOCCATO (falso negativo). Riparato: discoverBrickInstances() legge tutte
+le repliche `crm*`; re-harvest retroattivo sui log persistenti in
+out/reharvest-multi-instance.json. Routing misurato asimmetrico e variabile nel tempo
+(alle 21:00 circa 97% su crm; durante le corse alcuni attori capitavano sull'altra).
+
+TABELLA RETTIFICATA iter2 (120/1min — la colonna eventi era sottostimata ~meta' e la
+riga x3 era completamente sbagliata):
+| curva | req | primo blocco | dopo req | eventi corretti |
+| user_x1 | 232 | 152.1s | 122 | 56 |
+| user_x2 | 360 | 76.4s | 122 | 99 (era 91) |
+| user_x3 | 579 | **51.8s dopo 121** (era 194.4s dopo 464!) | 288 (era 58) |
+| user_x4 | 800 | 42.7s | 121 | 661 (era 327) |
+| smartbot | 253 | 197.5s | 185 | 35 |
+| bot puro | 4777 | 8.1s | 129 | 4417 (era 2328) |
+RETTIFICA NARRATIVA OBBLIGATORIA: la storia della "lotteria dei confini di finestra"
+raccontata all'utente per x3 era artefatto del harvest cieco — TUTTI gli attori sotto
+120/1min vengono bloccati intorno alla richiesta 121-122, uniformemente: il budget al
+minuto e' piu' piccolo di qualunque minuto realistico di attivita' export, non e' fortuna
+di fase. Il verdetto qualitativo (120/1min blocca anche l'umano realistico) RESTA vero e
+anzi si rafforza; la spiegazione meccanistica raccontata era sbagliata.
+
+TABELLA iter3 (300/5min — re-harvest corretto):
+| curva | req | esito | primo blocco | dopo req | eventi |
+| user_x1 | 231 | MAI BLOCCATO | — | — | 0 |
+| user_x2 | 454 | MAI BLOCCATO | — | — | 0 |
+| smartbot | 251 | MAI BLOCCATO | — | — | 0 |
+| user_x3 | 577 | BLOCCATO | 124.1s | 304 | 139 |
+| user_x4 | 726 | BLOCCATO | 103.5s | 308 | 426 |
+| bot puro | 3250 | BLOCCATO | 51.1s | 531 | 2688 |
+VERDETTO COMPORTAMENTALE iter3: 300/5min separa nella banda giusta — umano realistico e
+moderatamente accelerato (x1/x2) PASSANO, smartbot PASSA (invisibile al muro per
+costruzione: conferma che la detection serve li'), gli umani accelerati oltre il limite
+fisico (x3/x4) e il bot vengono presi. Il gradiente di accelerazione E' il gradiente di
+densita' per-finestra: a 5 minuti contano i volumi totali per finestra, mai i singoli burst.
+
+RESIDUI ONESTAMENTE APERTI (mai nascosti):
+1. bot iter3 primo blocco dopo 531 richieste invece delle ~301 attese — ipotesi primaria:
+   il rapporto consumi/richieste dello shape h3 non e' 1:1 (alcune azioni bot possono non
+   consumare authed), oppure reset di finestra per setup pre-burst. NON verificato —
+   serve per-route consume accounting, dichiarato non chiuso.
+2. x2 iter3 consumo totale 453 > 300 ma zero eventi — spiegazione coerente: la sessione
+   autenticata totale (setup+burst+teardown) eccede 300s e il consumo si spacca su due
+   finestre senza mai superare 300 in una singola — la misura eventi e' la realta', il
+   conteggio totale harness non distingue per-finestra. Coerente col verdetto (utenti
+   realistici distribuiti nel tempo non superano) ma la meccanica per-finestra non e'
+   misurata direttamente.
+3. expseq controllato (340 sequenziali): 20 eventi in crm, zero in compliance, atteso ~40.
+   Meta' degli eccessi servita dall'altra replica: crm-compliance potrebbe avere config
+   effettiva divergente (build compliance-lane piu' vecchia, piano config non riparato) —
+   mai verificato, territorio compliance-lane per la diagnosi. I TOTALI cross-instance
+   restano corretti per costruzione del re-harvest.
+4. La presenza stessa di crm-compliance nel traffico dev e' violazione strutturale
+   dell'isolamento lane PER COSTRUZIONE della flotta condivisa — surfaced per il
+   coordinamento lane, non territorio security da riparare.
+
+La spec iter3 era uscita RED su W4 (bot dopo 531): con la comprensione acquisita il fail
+misura un residuo reale (punto 1) non un errore della spec — la spec resta corretta come
+sentinella. Config attuale DB: 300/300 shadow, enforce=false — come ordinato.
