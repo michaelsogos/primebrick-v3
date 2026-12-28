@@ -3920,3 +3920,31 @@ Plaintext SOLO in RAM volatile del processo owner — stesso trust domain delle 
 3. write-through hook nel write path (execute_add/update sealed) + drop su delete
 4. testee `fle-query-plane.rs` + fixture entity — misura 24 casi
 5. oracolo compliance-matrix: aggiunta superficie ai set canonici NELLO STESSO commit della misura (lezione RS-W53.1 — mai più skew)
+
+### RS-W54 execution ledger — stato intermedio onesto (2026-12-28 notte, pre-decisione ammissione)
+
+**Violazione di processo autorilevata e corretta in corso**: il turno ha scritto ~1100 righe su 4 file in dal-rs SENZA commit intermedi, SENZA chain verdi, SENZA ledger aggiornato — violazione tripla della commit-cadence ("a turn that modifies files ENDS with a commit"), della catena come gate, e del plan-status obligation. La ripresa documenta qui lo stato reale prima di qualsiasi altra azione. Lezione registrata: il TOC di una wave multi-artefatto spezza il lavoro in commit per-unità-verificata, mai accumulo.
+
+**Lavoro scritto, NON committato, compilazione ROSSA** (ricevuta: `git status` dal-rs lane — `M entity_service.rs` +339 righe, `M executor.rs` +38, `M lib.rs` +1, `?? ram_index.rs` 726 righe nuove):
+
+1. **ram_index.rs (726 righe)** — port piece-6 completo: RamQueryIndex (entries insertion-ordered + exact-map + scan lineare), warm lazy per colonna con tokio::sync::Mutex di serializzazione, pending_writes applicate al completamento warm, version stamps anti-stale, write-through eager + drop hook, registry process-globale `schema table` con alias per entity-api-name, js_str/exact_plane_indexable/like_pattern_to_regex specchio byte. Impedance law specchiata: `Value::BigInt` MAI nel piano exact (equality su colonne int4 hot non matcha mai — congelato in filter/numeric-equality).
+2. **entity_service.rs planner** — cold-sort fail-fast FleSecuredQueryError (js_name+code FLE_SECURED_QUERY nel vocabolario ServiceError), split filtri hot-secured con valutazione RAM + combinazione insertion-ordered AND/OR + iniezione sintetica uuid-IN dentro la traduzione unica + impossible-AND come `1=0`, sort-plane RAM (SQL restringe senza paginazione/ORDER BY/window → sort_uuids → slice in memoria → decrypt page-bounded), search async con rami secured valutati in RAM e union uuid-IN dentro lo stesso gruppo OR + scope-tutto-secured-zero-match come `1=0`.
+3. **write-through hooks executor** — create: plaintext appena sigillato + version 1 dopo write_ext_row; update: idem con version stampata dalla riga raw (anti-stale). Drop hook: primitiva esistente, NON wired — il py non la wire mai (delete soft: la riga resta, il filtro deleted è composizione SQL) — specchio onesto.
+4. **migrazione Arc custody nel service** — il registry è process-globale 'static: la custody sale a Arc condiviso; write path resta borrowed (non tocca il registry).
+
+**Due fatti tecnici misurati in compilazione che il TIC non aveva previsto** (anatomia, mai assenze silenziose):
+
+- **tokio-postgres 0.7.19 `Client` NON implementa Clone** — verificato empirico sui sorgenti crate (struct senza derive Clone, inner Arc ma non esposto). Il design TIC assumeva cheap-clone. Redesign applicato: il client NON vive nel registry — viaggia come parametro di evaluate/sort/warm (è sempre la connessione long-lived del servizio chiamante — semantica identica alla cattura per closure del py, ownership onesta). RamPorts porta solo custody.
+- **regex non è nel Cargo.toml del dal** — l'ammissione RS-W52 copre core-rs, la W16 copre sdk-rs; il dal non la ha mai avuta. Il TIC W54 scriveva "regex già ammessa RS-W52 per registro" — vero nel registro di lane ma materialmente il Cargo.toml del dal guadagna una dipendenza nuova.
+
+**AMMISSIONE §8.3-contestuale PROPOSTA — in attesa di decisione utente** (dovere esplicito 2026-12-28: "devi chiedere a me quale lib usare"):
+
+| candidata | pin | scope | già in lane? |
+|---|---|---|---|
+| regex | `=1.13.2` (stesso pin esatto di sdk-rs RS-W16; core-rs RS-W52 usa la stessa famiglia) | SOLO `like_pattern_to_regex` in ram_index.rs — conversione pattern LIKE/ILIKE (%/_/backslash-escape) in regex anchored per la valutazione RAM, specchio del riferimento | sì, due volte — mai nel dal |
+
+Alternativa valutata e documentata: matcher hand-rolled ~40 righe (zero dep nuove) — scartata come proposta primaria perché introduce logica custom di matching in una superficie di sicurezza dove il riferimento usa regex e la lane ha già la crate collaudata due volte; resta percorribile se l'utente la preferisce. **Compile chain bloccata su questa decisione** — 5 degli 8 errori riguardano regex; gli altri 3 erano il redesign Client (risolti).
+
+**Gitflow audit dal-rs** (eseguito questa sessione, ricevuta): branch corretto feature/rs-w54-fle-query-plane, uncommitted atteso; `core.hooksPath` unset su TUTTE le lane rs (condizione uniforme preesistente — il layout `_lanes/rs/` non ha il sibling primebrick-v3-sdk TS che il path relativo `../primebrick-v3-sdk/tools/githooks` si aspetta) — anomalia infrastrutturale lane segnalata all'utente, non riparata unilateralmente.
+
+**Workspace lane rs**: verificato che `_lanes/rs/primebrick-workspace` è un clone indipendente su feature/rs-w44-instance-pin (la sede canonica del ledger rs — sfugge al multiplexing del checkout principale, che questa sessione era stato trovato su feature/s9-waker-publish di un'altra lane). Questo ledger è scritto lì.
