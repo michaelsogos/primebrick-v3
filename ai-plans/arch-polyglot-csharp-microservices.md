@@ -1896,6 +1896,55 @@ chain green + costrutti mirrorati presenti, negativa sui verbatim.
   Promise-literal return, findIndex, randomUUID — misurato, mai inventato).
 
 
+### 2026-12-29 — round-15 wave-G increment-7 TIC: la wave ampia ENDGAME — write-path completion + compile closure in una sola campagna (direttiva utente "wave piu ampie")
+
+**census-closure** (ricevute file:linea, lette in questa sessione — censimento completo: si):
+
+| fonte | ricevuta | cosa porta |
+| --- | --- | --- |
+| piano inc-6 TIC | arch-polyglot-csharp-microservices.md:2095-2131 | grafo dipendenze 9 moduli misurato; inc-6a/b/c chiusi, restano i 4 moduli della frontiera grossa |
+| piano inc-6c TIC boundary | arch-polyglot-csharp-microservices.md:1877 | ram-index escluso da 6c perche' "conversione classi generali NON ESISTE" — boundary da misurare di nuovo: Repository STESSO converte come instance-class (coverage-provable) |
+| coverage-report.json | post-inc-6c, misurato in sessione | 5 unresolved totali: patch-naming x3 (utcTimestampForFilename/buildPatchFilename — NewExpression param default; patchSlugFromDiff — destructured lambda arity), applyWriteOnlyAuditDelta (readonly string[]), Repository instance-class con 28 membri irrisolti ENUMERATI |
+| repository.ts membri irrisolti | coverage detail integrale | famiglie: ramIndexWriteThrough bare-call x2 (add/update), assertSecuredUniqueValues bare-call (enforceSecuredUniqueness), crypto.randomUUID x4 (addMany/deleteMany/hardDeleteMany/restoreMany), String({}) x2 (distinctAuditActors/updateMany), Object.fromEntries (hardDelete), items.findIndex (resolveBulkMatchColumns), new Array len (extractExpectedVersions), Promise.all (sequenceAnalyze), TypeAliasDeclaration (uniqueConflictGroups), generic constraint (clone), type fallbacks intersection/union (findByPage/sequenceRevive/sequenceReviveAxesUpdate), fn-param types (withSeqTx/fleDecryptPorts/findById/vectorSearch/allocateAndRender/resolveSeqColumns/resolveSeqRows/sequenceSpecFor/findAll) |
+| ram-index.ts | :72-405 RamQueryIndex class; :407-413 registry Maps x2; :415-505 registry fns + writeThrough + event handlers | classe stateful pura: constructor parameter-properties, states Map<string,ColumnState>, metodi async warm/evaluate/sort/scan — NESSUNA ereditarieta', NESSUN mixin. Costrutti interni censiti: IIFE-async+finally, new Promise(setImmediate), splice/findIndex/indexOf, ??=, computed keys, in-operator, new RegExp dinamico + .test, String()/Number()/Number.isNaN, Array.isArray, Set ops, for-of su Map entries |
+| secured-uniqueness.ts | :78-163 assertSecuredUniqueValues | fnv1a32 hash (Math.imul/bitwise), pg_advisory_xact_lock SQL, index fast-path + delta-scan decrypt-compare — logica portable pura sopra ram-index |
+| schema-snapshot.ts | :20-95 SchemaMetaDiffV2 type; :97 compareSnapshots; 341 righe | il tipo che blocca PatchNaming; modulo re-export hub + compare function |
+| patch-naming.ts gaps | coverage detail | utcTimestampForFilename/buildPatchFilename: parametro default new Date() — NewExpression nella posizione default; patchSlugFromDiff: destructured lambda param arity != 2 |
+| oracle compile-closure | test/compile-closure-waveg.test.ts:1-117 | spec end-user GIA' SCRITTA disegnata-rossa: withSeqTx converte con eventBuffer=; csproj exclusions ZERO; chain green perimetro completo; probe RAW zero errori |
+| oracle sql-generation | test/sql-generation-batch.test.ts:1-120 | LA PROVA DEL 9 end-user GIA' SCRITTA: 8 operazioni canoniche (add/update/delete/findByUUID/findAll/addMany/updateMany/deleteMany) attraverso la REAL converted Repository chain contro recording client, transcript byte-conformant col golden golden/sql/vectors.json — la stessa barra della spec canonica fabric-spec |
+| rs-lane cross-evidence | user-actions 2026-12-29: entity_service.rs ram_index usage | la rs-lane ha GIA' il port ram-index funzionante (ensure_ram_index, sort_uuids, write-through) — la semantica reference e' portabile per costruzione, il lavoro cs e' conversione meccanica mai design |
+
+**Fatti decisivi:**
+
+1. **La wave e' UNA sola perche' il risultato end-user e' binario**: la compile
+   closure (esclusioni zero) esiste solo quando TUTTO converte — spezzare la
+   campagna in micro-incrementi lascia il deliverable a meta' per costruzione.
+   Direttiva utente "wave piu ampie" accolta integralmente.
+2. **Il debito spec e' gia' pagato**: i due oracle disegnati-rossi codificano
+   ESATTAMENTE il risultato end-user della wave — la wave non scrive una spec
+   endgame nuova, rende verdi quelle esistenti. La spec wave-specifica nuova
+   copre solo il perimetro intermedio (ram-index/uniqueness/write-through
+   corpi reali nel mirror).
+3. **Il rischio machinery vero e' uno solo**: la classe stateful generale.
+   Repository converte come instance-class quindi il guscio classe ESISTE —
+   la frontiera sono i costrutti interni (censiti sopra, nessuno mai
+   incontrato prima nel perimetro: new RegExp dinamico, in-operator, computed
+   keys, ??=, setImmediate-yield, splice). Ognuno e' bounded e failure-driven.
+4. **Schema-snapshot va ammesso come target** per PatchNaming — il tipo
+   SchemaMetaDiffV2 e' una shape, compareSnapshots e' logica portable pura.
+
+**Design wave** — sei workstream in ordine di dipendenza, failure-driven:
+- W7.A: ammissione ram-index (la bestia stateful) — la misura dei gap machinery
+  detta le fix; poi W7.B secured-uniqueness (cavalcando ram-index).
+- W7.C: schema-snapshot admission + patch-naming gap closure (NewExpression
+  param default + destructured lambda arity).
+- W7.D: construct smalls — randomUUID mirror Guid, Object.fromEntries,
+  findIndex, String({}), Promise.all, new Array(len).
+- W7.E: type machinery — readonly arrays, fn-param types, intersection/union
+  fallbacks, generic constraints.
+- W7.F: closure — le 3 esclusioni muoiono, probe zero, chain green, oracle
+  compile-closure 7/7 + sql-generation harness 8/8 byte-conformant.
+
 ### 2026-12-28 — round-15 wave-G increment-6c CLOSEOUT: conversione FLE write/read-path — il path cifrato end-to-end nel mirror, spec 7/7 GREEN in sessione
 
 **End-user deliverable**: il percorso di cifratura a livello di campo (FLE) e'
