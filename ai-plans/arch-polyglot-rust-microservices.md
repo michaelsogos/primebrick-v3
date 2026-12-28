@@ -3139,6 +3139,30 @@ censimento completo: sì — perimetro: contratto canonico rotte, router rust, p
 
 stato wave: **spec GREEN 8/8** — la P2 e' chiusa sul versante machine-visible; resta la verifica browser end-user finale (utente o sessione con credenziali).
 
+## RS-W49 — TIC prova del 9 browser: census-closure (2026-12-28, direttiva utente "fase tic, non vai avanti finché non sei allineato empiricamente")
+
+Trigger: la consegna P2 ha lasciato il browser come "residuo per l'utente" — errore di frame corretto dall'utente: le altre lane la prova browser se la sono fatta da sole, la doc esiste, il machinery esiste. Zero domande all'utente: censimento empirico.
+
+| fonte | ricevuta | fatto usato |
+|---|---|---|
+| piano py-lane | arch-polyglot-python-microservices.md:18,3665-3700 | la prova end-user canonica = spec playwright persistente in fe-v3 `src/e2e/`, seriale, headed chromium, CRUD browser vera — W3.4 green 7/7 a dicembre |
+| spec modello | fe-v3 `src/e2e/python-brick-citizenship.spec.ts:1-238` | 7 test seriali: nav tradotta, lista ELT, create/update/delete via form auto-derivato, custom page RPC, cross-proof shape-vs-crm. Atterrata in develop (commit 870ba7b5) |
+| auth machinery | fe-v3 `src/e2e/helpers/admin-login.ts:1-80` | attori effimeri per-worker minted da global.setup (`e2e_admin_w{N}`), MAI credenziali statiche, MAI dev admin — la domanda "credenziali" era inventata: il machinery le crea e distrugge da solo |
+| doc canonica e2e | fe-v3 `docs/ai/e2e-browser-session.md` | headed sempre (mai headless), spec finale persistente mai probe usa-e-getta, auth gate su /auth/me, locale pin pre-load |
+| doc dev-server | fe-v3 `docs/ai/dev-server.md` | lifecycle agent-owned autonomo; stack detached via dev-stack.ps1; mai killare processi user-started |
+| playwright config | fe-v3 `playwright.config.ts:60-75` | baseURL localhost:5173, headless:false forzato, globalSetup preconditions FE+BE+PG, NO webServer — server esterni pre-esistenti |
+| vite proxy | fe-v3 `vite.config.ts:21-27` | /api e /svc proxati al BE — catena browser:5173→lancelot:3001→/svc/boilerplate→brick |
+| wait budget | fe-v3 `src/e2e/helpers/wait-budget.ts` | 5s canonico per dottrina: "a wait needing >5s is a problem to diagnose, not to pad" |
+| data-row-index | fe-v3 TableRow.svelte:109 | attributo CONDIZIONALE `rowSelectionEnabled ? index : undefined` |
+| multi-istanza live | psql service_registry 2026-12-28 | py E rs online simultanei (py resuscitato dalla py-lane a meta' mattina) — round-robin reale; righe offline/stale storiche riaperte dal checker |
+| wire equivalence | probe fabric-http live | list+meta+envelope (`rows/page/page_size/total`) IDENTICHE py/rs anche con parametri FE pieni (page/page_size/sort_key/sort_dir/deleted_records); righe riga-per-riga condivise (tabella unica) |
+| divergence entita' | probe live | python dichiara colonne estese (secret_note, customer_uuid, test_customers, deleted_at_reasons) che rust non ha — la nav browser mostra quelle foglie python con chiavi raw (debito traduzioni py, non rs) |
+| misura empirica T1 | run playwright 2026-12-28 | T1 VERDE con rs nel round-robin: nav tradotta it-IT nel browser reale, foglie test_items+rpc_demo presenti |
+| misura empirica T2 | stessa run + screenshot | T2 rosso sul selettore ma LO SCREENSHOT MOSTRA LE RIGHE RENDERIZZATE (1-25/2690, page 1 of 108) — fallimento di timing borderline a catena fredda, non divergenza funzionale; in diagnosi |
+
+censimento completo: si — perimetro: doc e2e/dev-server canonica fe-v3, machinery auth, spec modello python, stato live flotta/registry/PG, wire shapes py-vs-rs, esecuzione empirica reale della spec esistente.
+
+
 ## RS-W48 — v1.3: profilo rust nel machinery polyglot convergente (2026-12-28 notte)
 
 **Mandato utente verbatim**: "Fai un integrate develop, perché è stata fatta una piccola modifica
