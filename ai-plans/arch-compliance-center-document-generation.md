@@ -2556,3 +2556,37 @@ l'assicurazione e' VERA ma il perimetro certificato e' preciso — e il passo br
 **Conclusione**: il design R.7 (ratificato) copre la catena trigger chancellor con la busta pin; il publish diretto
 brick→brick (la forma del canale export P8) non e' mai stato nel perimetro implementato. La questione identita'
 (lane-affinity vs instance-targeting) non e' mai stata disegnata: e' tema aperto di piattaforma, non regressione.
+
+## W3 — 2026-12-28 — pin-architettura: ratifica utente + censimento chiuso (ricevute inline)
+
+**Ratifica utente (registrata in DECISIONS.md canone develop, merge bc9ae21)**: instance-pin e' capacita'
+architetturale PERMANENTE, non porta da test — correzione esplicita al framing precedente. Visione:
+lane di traffico prioritizzate per classe, configurabili da admin/architetto in produzione; esempio
+due blaise sempre attivi (generale vs export-pesanti), rebate del trigger sulla destinazione precisa.
+Il selettore di subject dovra' scegliere la destinazione istanziata oltre la standard. Futuro, non oggi.
+
+**Censimento chiuso per la domanda devstack — perimetro: sdk identity/registration, devstack scripts,
+compose produzione, flotta viva, piani fabric/naming. Fonti:**
+- sdk `src/service/instance-identity.ts:55-68` — getInstanceId() = HOSTNAME sanitizzato in container;
+  dottrina "identita' autoevidente letta dal OS, mai da configurazione — nothing to seed, nothing to collide"
+- sdk `src/service/service-registrar.ts:216,303` — il brick si auto-registra con instance_id al boot e heartbeat;
+  il devstack non c'entra e non deve entrare
+- `primebrick-workspace/scripts/dev-stack-uat.mjs:443,722` + `dev-stack.mjs` — grep integrale: NESSUN --hostname
+  in nessun docker run; docker assegna hostname=container-id random hex
+- `primebrick-be-v3/infra/docker-compose.postgres.yml` — zero chiavi hostname anche nel compose canonico produzione-shape
+- flotta viva misurata: avalon=1ae238982ec3, blaise=313a1b174159, blaise-compliance=2654bcae4407 — hex random,
+  stabili per restart ma random a ricreazione, senza significato umano
+- DNS network: i NOMI container risolvono gia' (misura precedente: `avalon` → 172.19.0.29) — hostname=nome allinea identita'/DNS/significato
+- arch-dynamic-port-fabric.md:477,517,529 — R.7 identita' = os.hostname, grammar NATS-safe
+- gap propagazione (ledger precedente): proxy non inoltra header (proxy-service.ts:61-72), zero cattura brick-side,
+  publish pin-cieco (entity-router.ts:912), envelope pin solo nella catena chancellor (due-forwarder.ts:44-51)
+- territorio: devstack scripts caldi (rs-lane v1.2/v1.3 attiva, utente edita dev-stack-uat.mjs); W44 mergiato = devstack
+  polyglot, NON propagazione pin — il campo propagazione e' libero, nessuna lane ci sta lavorando
+
+**Verdetto analisi (risposta in chat)**: si', e' giusto che il devstack alimenti il tessuto — con esattamente UNA
+responsabilita': `--hostname`=nome container alla creazione. Il sdk non cambia (legge gia' l'OS); la dottrina
+"nothing to seed" non e' violata perche' il brick resta configuration-free, e' l'AMBIENTE a portare il nome.
+In produzione stessa manopola: compose hostname: / k8s pod name (nativo). Con nomi lane-suffissati deterministici
+l'affinita' di lane cross-brick diventa COMPUTABILE per convenzione (crm-compliance → blaise-compliance) — il crux
+semantico della propagazione verbatim si scioglie: non verbatim, ma risolta per-hop contro il brick target.
+censimento completo: si'
