@@ -2125,3 +2125,80 @@ Normalizzazione onesta alla finestra enforcement 300s (scala lineare, consumo un
 - smartbot misurato a 270s sul run pre-fix enumerazione (non usa bulk: shape invariata,
   dato valido); user X1-X4 misurati post-fix con enumerazione onesta;
 - il normalization assume consumo uniforme nel tempo — vero per costruzione delle shape.
+
+## TASK 22 — TIC census-closure: ri-misura famiglia curve con shadow limiter 120/1min (2026-12-28, ordine utente verbatim)
+
+### Ordine utente (verbatim, mai reinterpretare)
+
+"il nostro nuovo rate limit sempre shadow da adesso passa da 600/5 a 120/1, e vediamo rifacendo
+cosa succede, perche la matematica non mente, ma la realta e comportamentale e non derivaizonale
+linearmente. quindi vediamo con questo nuovo limiter e riavviando le spec cosa succede, tu tiene
+la finestra di misurazione a 5 minuti e fai la stessa identica spec con il solo rate limiter
+cambiato, nella tabella segnami anche se e stato bloccato dal 429 e quando, dopo quanto tempo
+e quante richieste, altrimenti non capisco!"
+
+Vincoli dell ordine: (1) shadow resta shadow — enforce=false mai toccato; (2) finestra di
+MISURAZIONE invariata a 5 minuti per curva — le corse restano quelle della famiglia;
+(3) la spec e identica — stesse shape, stessi scenari; (4) la tabella DEVE portare per curva:
+would-block si/no, tempo del primo blocco dall inizio corsa, numero di richieste emesse fino
+a quel punto — dato empirico dalla piattaforma, MAI derivato aritmeticamente ("la realta e
+comportamentale e non derivaizonale linearmente" e il divieto esplicito di derivazione).
+
+### Doc receipts — fonti lette con ricevute file:linea (censimento completo: si)
+
+| fatto | fonte | ricevuta |
+|---|---|---|
+| shadow would-block semantics | `_lanes/security/primebrick-v3-sdk/src/http/traffic/rate-limit.ts:596-606` | enforce=false → `logger.warn` con `security_event: rate_limit_would_block` + campi traffic_class/route_pattern/user_key/retry_after_sec — emesso PER OGNI consume mentre limited, la richiesta passa sempre (allowed:true) |
+| bucket meccanica authed | `rate-limit.ts:497-510` + `:432-440` | consumeClassGlobal: bucket unico `authed:<user_key>` via RateLimiterRedis(points,duration,blockDuration) — finestra fissa per-chiave che inizia al primo consume, scade dopo duration_sec; al superamento blockDuration estende il blocco per block_sec |
+| config live dev DB | misura `psql system.config_entries` 2026-12-28 | security_rate_limit_authed_user_points=600, duration_sec=300, block_sec=300, enforce=false |
+| via canonica update config | `lancelot/src/controllers/http/auth/config-entries.router.ts:231-249` | PUT /api/v1/entities/config_entry/:uuid + bulk-update, permission AUTHENTICATED_ADMIN; il service pubblica config.changed post-write (`config-entries.service.ts:884`) |
+| propagazione live | `_lanes/security/primebrick-v3-sdk/src/microservice/create-microservice.ts:856-917` | fast-path config.changed + reconcile adattivo self-heal (5min healthy) — implementato in TASK 17, riavvio MAI necessario |
+| attori effimeri admin | `primebrick-workspace/scripts/test-auth-actor.mjs:23-27` | ADMIN_ROLE=administrators — l attore effimero ha la permission per la scrittura config canonica |
+| formato log would-block | misura `docker logs crm` 2026-12-28 | prima riga timestamp ISO + "traffic rate-limit threshold exceeded in shadow mode", righe seguenti con security_event/user_key/retry_after_sec — 1933 eventi gia presenti dalla corsa bot precedente: la machinery funziona ed e la fonte empirica canonica |
+| consumo 1:1 nel brick destinazione | TASK 18 ledger + spec-authed-harness | il consume avviene nel brick di destinazione post-auth — gli eventi would-block delle curve customer-list vivono nei log del container `crm` |
+
+### Config change operativo (setup, non misura)
+
+- points 600→120, duration_sec 300→60, block_sec INVARIATO 300 (l ordine cambia solo il rate;
+  il blocco da 5min resta e va dichiarato in tabella perche determina il significato di retry_after)
+- via: PUT bulk-update canonica con attore admin effimero → broadcast config.changed → verifica
+  empirica di propagazione PRIMA delle corse (probe: raffica oltre 120 in <60s deve produrre
+  eventi would-block nei log crm — prova del 9 che la flotta ha la nuova config)
+
+### Estensioni harness/spec necessarie (onesta di misura)
+
+- harness: timeline per-richiesta (timestamp ms) in memoria → artifact, per contare le richieste
+  emesse fino al primo would-block (matching empirico, mai aritmetico)
+- harvest post-corsa: `docker logs crm --since <run-start>` filtrato per user_key attore →
+  primo evento = primo would-block; offset temporale + conteggio richieste dalla timeline
+- spec nuovi end-user truths W1-W4: precondizione config 120/60 nel DB; ogni curva porta
+  first_would_block {at_sec, after_requests} oppure null dichiarato; tabella aggregata completa;
+  eventi would-block presenti nei log per le curve che superano (bot/smartbot attesi) — assenza
+  per curve sotto soglia e anch essa evidenza (mai narrata, misurata)
+- corsa BOT PURO aggiunta alla famiglia: la tabella would-block richiede tutte le curve e il bot
+  e nella tabella comparativa — senza la sua corsa la colonna would-block sarebbe derivata,
+  violando il divieto. Deviazione dichiarata all utente nel report, non nascosta
+
+### TASK 22 — LEDGER esecuzione (2026-12-28 sera)
+
+**Implementazione (spec RED scritta prima, file-per-file):**
+- `harness.mjs` esteso: timeline empirica per-richiesta [offsetMs,status] in tutte le shape
+  (user/smartbot/h3), risoluzione actor_uuid via psql post-login (chiave di matching dei
+  would-block), burst_started_at/epoch nel artifact — la materia prima del conteggio
+  "dopo quante richieste" empirico, mai derivato
+- `would-block-harvest.mjs` NUOVO: parser dei log brick (ANSI stripped, blocco multiriga
+  pretty-printed) → eventi {epoch_ms, user_key, retry_after_sec}; harvestForActor con
+  tolleranza skew +500ms misurata e dichiarata. Verificato empiricamente sui 1933 eventi
+  reali della corsa bot mattutina: 1933/1933 parsati con user_key — machinery provata
+  su dati veri prima del run
+- `spec-curves.mjs` riscritta: P0 gate config-ensure (flip canonico PUT bulk-update con
+  attore admin effimero — mai SQL per la write path, il broadcast config.changed e' il
+  meccanismo piattaforma) + propagation probe empirico (attore sonda a velocita' macchina,
+  would-block attesi dopo req ~121 — se assenti la flotta non usa la config: RED fast
+  senza misurare). Corse: user X1-X4 + smartbot + BOT PURO aggiunto (deviazione dalla
+  "stessa identica spec" necessaria e dichiarata: la tabella would-block richiede tutte
+  le curve). Check W1-W4 nuovi + U1-U6 preservati identici
+- `compare.mjs` aggiornato: colonna would_block per curva + would_block_semantics dichiarata
+  + limiter_config_under_test nel artifact; bot_sequential_reference ora legge la corsa
+  fresca stessa-sessione (curve-bot-puro.json) — continuita' col metro 300s dichiarata
+  come metro di VOLUME, distinto dalla finestra enforcement 60s
