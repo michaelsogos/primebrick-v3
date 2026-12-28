@@ -107,3 +107,41 @@ fast-follow, non scope minimo — utente decide.
 
 (spec RED end-user da scrivere alla ratifica: container dmz-proxy esiste nel gruppo prime-infra
 governato da compose, zero primebrick-pg-proxy, sonde 5433/4223/6380 positive, end-state fermo)
+
+## TIC round 2 — correzione di frame (utente 2026-12-28 sera)
+
+**ERRORE MIO registrato (R8)**: la raccomandazione be-v3/infra era costruita su un frame morto —
+be-v3 e' un repo MORTO (sostituito da lancelot dentro us-v3), e io l'avevo trattato come casa
+viva perche' il compose ci vive fisicamente. L'utente ha corretto a vista. Lezione: la presenza
+fisica di un file non prova la vitalita' della casa — la vitalita' si misura dalla direzione
+architetturale ratificata, non dal filesystem.
+
+**Censimento corretto — le tre verita' misurate:**
+
+1. `primebrick-us-v3/lancelot/infra/docker-compose.postgres.yml` ESISTE ed e' byte-identico a
+   quello be-v3 (diff vuoto, misurato) — ma e' figlio della nascita-per-copia di lancelot
+   (commit 97aedef "the BE is born inside us-v3 — verbatim copy"), non una casa pensata.
+   I container vivi sono nati dalla copia be-v3 (label config_files misurata).
+2. **L'installer TUI esiste e vive GIA' nel workspace**: `primebrick-workspace/installer/`
+   (src/, install.sh, install.ps1, bun.lock) — piano deploy-cloud-k8s:143-150, decisione
+   ratificata 2026-12-24 "Installer infra guidato": infra prima dei brick, script terminale
+   che guida la prima installazione, pezzi on/off (PostgreSQL, NATS, SeaweedFS, Redis,
+   Casdoor, ClamAV), Bun compilato. Casa: "repo workspace per adesso" (stessa fonte).
+3. La visione utente: lancelot e' UN COMPONENTE — non il centro. L'infra non e' di nessun
+   brick: e' il SUBSTRATO della piattaforma. Il workspace e' la casa operativa della macchina:
+   ci vivono gia' dev-stack (scripts/), l'installer, i piani, l'enforcement.
+
+**Tensione dottrinale da risolvere per iscritto (utente decide)**:
+`AGENTS.md` radice workspace: "The workspace will cease to exist — every repo must be
+independently developable without it". Lettura proposta: la dottrina mirava all'INDIPENDENZA
+dei repo (nessun repo dipende dal workspace per svilupparsi) — vera e sacra. Ma il workspace
+nel frattempo e' diventato di fatto il layer operativo macchina (dev-stack+installer+piani+
+enforcement). Le due cose non si contraddicono nello spirito: i repo restano indipendenti,
+il workspace vive come KIT OPERATIVO. La forma letterale "cease to exist" va emendata o
+confermata — e' dottrina dell'utente, decide lui.
+
+**Direzione proposta (attende ratifica)**: infra family migra in `primebrick-workspace/infra/`
+— compose family + dmz-proxy nascono li, accanto a installer/ e scripts/. Le copie be-v3 e
+lancelot muoiono come duplicati (be-v3 col repo stesso quando verra' buttato; lancelot con
+commit di rimozione in us-v3, verificando i riferimenti doc). Conseguenza naturale: dev-stack
+e infra co-locati — l'integrazione start/stop diventa economica (Q2 quasi sciolta).
