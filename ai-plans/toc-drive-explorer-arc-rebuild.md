@@ -1875,3 +1875,88 @@ dimostrata), GREEN 4/4 in sessione:
 DOMANDA APERTA (legenda) — il verdetto empirico: compact ESISTE (l'utente non
 diceva una cazzata) ma rimpicciolisce solo i font — nessun meccanismo on-demand
 mai esistito nel componente. Opzioni consegnate in chat, attesa decisione utente.
+
+## Q6 legenda collassabile — RATIFICA + CENSUS-CLOSURE (2026-12-28 notte)
+
+RATIFICA utente verbatim in chat: **"Opzione B"** — la legenda sparisce dietro
+un piccolo toggle; click la espande in place; occupazione zero a riposo,
+raggiungibile sempre con un click.
+
+censimento completo: si — fonti lette integralmente:
+- componente canonico `primebrick-v3-ui/src/lib/components/ai/StorageBreakdownBar.svelte`
+  intero (anatomia, props, domain-neutral per costruzione: label e testi
+  arrivano dal caller, MAI chiavi di dominio hardwired dentro)
+- mount explorer `primebrick-fe-v3/src/lib/components/explorer-page/ExplorerBreadcrumb.svelte:213-223`
+  (non passa compact ne' nulla di speciale — anatomia default)
+- pattern icone ui lib `ModelCachePanel.svelte:20` — import da '../../vendor/lucide.js';
+  ChevronDown vendored (usato in accordion-trigger.svelte, combo-select.svelte)
+- pattern seed traduzioni famiglia quota `avalon/db-meta/patches/20270128140000_q1_quota_breakdown_translations.sql`
+  — avalon.translations, 2 lingue (en-GB/it-IT) per la famiglia quota,
+  ON CONFLICT DO NOTHING; MANIFEST signed fail-closed (procedura Q1/Q2 nel ledger)
+- consumatori AI `ModelCachePanel.svelte:191`, `ModelCacheSection.svelte:217` —
+  passano compact, MAI toccati in questo batch (default off = comportamento identico)
+
+DESIGN (trascrivibile, zero scoperte in TOC):
+1. componente ui lib: prop opt-in `collapsible_legend?: boolean = false` +
+   `legend_toggle_label?: string` (aria-label gia' tradotta dal caller —
+   il componente resta domain-neutral). Quando attiva: state locale
+   legend_open=false a ogni mount (mai persistenza — "zero a riposo" e' la
+   ratifica letterale), la riga legenda renderizza SOLO se aperta; toggle
+   chevron piccolo nella riga superiore a destra accanto alla percentuale,
+   rotazione 180° quando aperto. Default false = AI immutati per costruzione.
+2. explorer: passa collapsible_legend + label $t('avalon.files.quota.legend_toggle').
+3. patch traduzioni avalon `20270128160000_q6_legend_toggle.sql` en-GB/it-IT,
+   copy tone-of-voice: cosa fa per l'utente. Firma MANIFEST dev-micha (procedura Q1).
+
+## Q6b posizione toggle — RATIFICA (2026-12-28 notte)
+
+Verbatim utente: "la metterei vicino, all'inizio a sinistra, vicino al
+significato della sua legenda, quindi Chevron X MB di X GB. A sinistra."
+Il toggle va PRIMA del testo used-of-quota nel lato sinistro della riga
+superiore — non accanto alla percentuale a destra. Funzionamento approvato
+verbatim ("bellissima, funziona benissimo, e' esattamente quello che volevo")
+— solo la posizione cambia. Verita' L6 aggiunta alla spec-q6: il toggle
+precede il testo usato nella riga superiore (ordine DOM + x computato
+minore della x del testo).
+
+## Q7 file-input InvalidStateError — ANOMALIA scoperta in prova Q6 (2026-12-28 notte)
+
+EVIDENZA (pageerror riprodotto due volte, stack completo): "InvalidStateError:
+Failed to set the 'value' property on 'HTMLInputElement': This input element
+accepts a filename, which may only be programmatically set to the empty string"
+— in input.svelte dentro ExplorerPage. Meccanismo misurato: il ramo file di
+`primebrick-v3-ui/src/lib/components/input/input.svelte` porta `bind:value` —
+il binding riscrive il fakepath nell'input dopo il reset explorer
+(`ExplorerPage.svelte:432` file_input.value='') — eccezione a OGNI upload
+reale, overlay vite rosso in dev. PRE-ESISTENTE il batch Q1-Q6: introdotto da
+9ae1a1b7 (lint fix canonical components) — sviluppa il caso per cui le prove
+Q4/Q5 non lo mostravano (nessun upload nel loro flusso). NON e' artefatto
+playwright: la sequenza reset+riscrizione scatta anche per selezione utente
+reale. Perimetro negazione "nessun consumatore legittimo dipende": grep
+type=file + value su fe-v3 e us-v3 fe — zero risultati (il fakepath e'
+inutile per costruzione del browser). FIX canonico (specchio upstream
+shadcn-svelte): rimozione bind:value dal solo ramo file — bind:files resta.
+
+## Q6 legenda quota collassabile — GREEN 8/8 (2026-12-28 sera)
+
+RATIFICA UTENTE: opzione B — legenda dietro toggle, poi posizione chevron a
+sinistra prima del testo (user verbatim: "Kevron XMB di XGB"). Implementazione:
+`collapsible_legend` + `legend_toggle_label` su StorageBreakdownBar canonica
+(default off — consumatori AI invariati per costruzione), wiring explorer in
+ExplorerBreadcrumb, traduzioni avalon.files.quota.legend_toggle seedate con
+patch firmata 20270128160000 (lato avalon — le chiavi quota sono del modulo,
+a differenza di app.nav.roots che e' core/lancelot). Spec: RED pulito L1-L4
+(0/4 pre-implementazione), poi L6 posizione misurata RED col fix sonda testo
+reale, GREEN finale 8/8 — prova browser due stati screenshot
+temp/q6-proof-rest|expanded.png. ANOMALIA onesta registrata: durante la prova
+e' emerso l'overlay vite InvalidStateError — non regressione Q6 ma bug
+preesistente (vedi riga Q7) — protocollo R9 seguito: stop, riproduzione,
+fix nel wrapper con verita' U1 aggiunta alla stessa spec.
+ESITO Q7: fix canonico applicato in primebrick-v3-ui input.svelte — rimosso
+bind:value dal solo ramo file (specchio upstream shadcn-svelte), commento
+NEVER nel componente perche' non torni. bind:files resta il canale onesto.
+RED U1 catturato (pageerror riprodotto nella spec), GREEN: U1 passa —
+zero pageerror nel flusso upload completo. ui check 0 errori 0 warning,
+estrazione sveld riallineata (collapsible_legend/legend_toggle_label nel
+catalogo estratto). NESSUN consumatore dipendeva dal binding vietato
+(grep zero hit — il fakepath e' inutile per costruzione browser).
