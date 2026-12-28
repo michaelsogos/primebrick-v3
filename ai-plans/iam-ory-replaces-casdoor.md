@@ -2391,6 +2391,60 @@ disegnano su questa superficie reale, va letta prima del design.
   questione di ordinamento da riaffrontare al momento del flip (dipende
   da se l'utente usa il dev interattivamente — da chiedere allora, non ora).
 
+### E2.1 LEDGER — spec RED scritta e verificata (2026-12-29, turno wrapper step 2)
+
+**Design di fetta chiuso in questo turno (ricevute inline):**
+- Sourcing risposta login: la response user nel mondo nuovo si costruisce
+  dal profilo LOCALE user_profiles (risolto via idp_code = uuid identita'
+  kratos), mai dai claims del token — il token hydra porta solo subject +
+  acr/amr. Piu' pulito architetturalmente e coerente con la dottrina
+  user_profiles-registro (resolveInternalUuid gia' opera cosi' per ogni
+  request autenticata, user.service.ts:496-525).
+- Sourcing ruoli: user_profiles.roles (colonna jsonb ESISTENTE e vuota in
+  dev — shape oggetti {name,display_name,owner} identica alla response,
+  zero trasformazioni). La migrazione la popola dal linkage casdoor; lo
+  schema finale del linkage e' design E6 ma questa colonna e' compatibile
+  in entrambi gli scenari. Gate 403 no-permission preservato su questa
+  fonte. FE non consuma user.roles client-side (grep su fe-v3 src/lib —
+  consumati solo idp_code/username/expires_at: session-check.ts:38,59,
+  user-profile-store.svelte.ts:90) — la shape resta per contratto.
+- Doppia modalita' input: email-shaped risolve via user_profiles email,
+  altrimenti username — poi composito org:username. Org resolution via
+  lookup user_profiles (mai config-org hardcoded): il profilo porta
+  idp_org, la migrazione usera' la stessa fonte — auto-consistente.
+- Config keys nuove (mai mutate quelle casdoor esistenti — la coesistenza
+  dipende da questo): auth.engine + famiglia auth.ory_* in
+  system.config_entries (li' vivono le chiavi auth oggi: idp_type,
+  idp_endpoint, oidc_issuer_url misurate).
+- Cookie rename pb_at/pb_rt e' contratto-interno: scrittore e lettore
+  sono entrambi lancelot (FE mai legge cookie httpOnly), downstream usa
+  gateway headers — zero impatto esterno.
+- MFA-mandate branch in E2.1: la catena lo rileva, respinge la challenge
+  hydra (igiene transazionale) e risponde errore interno esplicito
+  mfa_stepup_pending — scaffolding deliberato ritirato in E2.2, ledgered
+  qui. Nessun utente reale puo' colpirlo (zero identita' MFA in kratos
+  finche' migrazione/enrollment non avvengono).
+
+**RED verificato in-sessione** (container usa-e-getta oven/bun sulla rete
+infra, vitest+pg installati in /tmp — dottrina temp-dentro-docker):
+- happy path FAIL: 401 contro il lancelot UAT in esecuzione (casdoor,
+  codice vecchio) — il mondo attuale non soddisfa il contratto. RED
+  genuino, ragione corretta.
+- I due negativi (wrong-password/unknown-user) passano GIA' sul mondo
+  vecchio: sono regression-pinning del comportamento errore, la
+  non-vacuita' della spec e' portata da happy path + token truth —
+  dichiarato onestamente qui.
+- Fixture lifecycle verificato: identita' kratos creata (201) e cancellata
+  in teardown, riga profilo idem — zero residui, dottrina non-distruttiva.
+
+**Esecuzione spec**: self-contained per costruzione (zero import dal repo)
+— gira in container monouso sulla rete infra con SPEC_BASE_URL/
+SPEC_KRATOS_ADMIN env di harness. Dopo l'implementazione la stessa spec
+gira contro la lane e diventa regression permanente del contratto login.
+
+**File**: us-v3-wt/lancelot/src/controllers/http/__tests__/login-ory-chain.spec.ts
+(commit lane a seguire). Prossimo step wrapper: implementazione (step 3).
+
 ### RIANALISI DI PRONTEZZA E2 (2026-12-29, direttiva utente: zona delicata — lettura doc/piano, domande in TIC, stop su dubbi/drift/workaround/fuori-arc)
 
 **Censimento eseguito (ricevute):**
