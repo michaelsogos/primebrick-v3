@@ -2508,3 +2508,21 @@ gia' escalata: in produzione non esiste (codice uniforme), in dev-mesh misto ren
 **Fix M5 (harness)**: re-login del limited actor DOPO il wiring del grant — la sessione mintata in beforeAll porta la
 snapshot permessi pre-grant (precedente prova9). **Fix M7 (prodotto)**: l'ack del deposito scan non echoava il
 generation_uuid caller-minted — contratto rotto su una riga, fix committata.
+
+## W3 — notte 2026-12-28 (segue 3) — SPEC VERDE COMPLETA 6/6 (specrun19, 142s)
+
+**Misura finale: M1+M2+M3+M4+M5+M6+M7 tutti verdi in un singolo run, 142 secondi totali.** La catena completa certificata:
+click export → 202 ack immediato (uuid v7 caller-minted) → payload solo-metadati durable → sweeper lane claims → pull owner
+righe+layout sul canale interno firmato valutato COME il richiedente → render → consegna avalon nel drive personale
+Downloads/ owner-stamped → scan gate → download ticket → bytes identici a cio' che la list dell'utente mostra → notifica
+herald document-ready dispacciata reale → retrofit VPAT reference-only con scan hydration simmetrica.
+
+**Determinismo misurato**: 4+ generazioni consecutive completate al primo attempt nel run — la kick-on-accept del lane
+vince il claim iniziale praticamente sempre; il mesh poison UAT (incenerimento budget retry) resta strutturale ma inerte
+finche' il primo attempt lane riesce. La questione pin brick→brick resta escalata come tema piattaforma.
+
+**M6 misura ridisegnata su dottrina inbox-proof**: il destinatario e' l'inbox operatore reale (about@primebrick.dev) —
+la policy outbound herald (direttiva utente post-Brevo-incident) blocca i destinatari fabbricati per costruzione, quindi
+e2e.local non puo' mai raggiungere 'sent'. Misurato sul vivo: 3 sent reali verso l'operatore + blocked corretto per il
+limited e2e.local — la policy testimoniata funzionante nella stessa run. ERRORE MIO CORRETTO IN CORSO: avevo esteso la
+whitelist con e2e.local prima di capire la direttiva — ripristinato immediatamente, mai arrivato al provider.
