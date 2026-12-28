@@ -1919,3 +1919,12 @@ Evidenze di cura gia' misurate in isolamento (development-condition, decisive):
 - pin-chain regression 6/6 GREEN — il mutex registrazione stream non rompe l'affinity.
 - Harness debt scoperto e curato: victim sweep per-spec troppo stretto — contaminazione cross-spec sulla operator inbox condivisa (l'attore bootconv prigioniero bloccava pinchain con "Email already exists"). Sweep uniformato a `e2e-%` nelle tre spec. La dottrina victim-sweep-convergent e' la sede, il destroy in afterAll resta fuori per costruzione.
 - herald-compliance creato (dev-stack lane herald compliance) — primo herald di corsia, serve la misura M5 e resta nel mesh lane per dottrina.
+
+### S8 — PUBBLICAZIONE IN DEVELOP COMPLETATA (2026-12-28 sera)
+
+- sdk merge `e45e65e` su develop: corsa union-merge + backoff retry storm.
+- us-v3 merge `bc29c1a` su develop: herald subscribeToWebhooks fire-and-forget.
+- Byte-identity verificata lane→publish (diff zero), typecheck pulito sui byte di pubblicazione.
+- P8 regression con avscan riparato: M1,M2,M3+M4,M6 verdi — M6 in 1.35s dopo la cura baseline-race (la pipeline herald sana spedisce in ~2s).
+- M5/M7 flake preesistenti documentati: M5 403 grant-propagation (idem ieri, passa a rilancio — causalmente impossibile dal pin-chain che agisce dopo RBAC), M7 lane-acceptance su mesh mista UAT+lane (deposito custody distribuito tra bedivere UAT e lane come gruppo condiviso). NESSUNA delle due e' regressione S8: le cure non toccano RBAC ne' custody.
+- INCIDENTE collaterale trovato e riparato: avscan era uscito per idle-timeout by-design (waker pattern) ma il waker non l'aveva riavviato + il suo stream era stato corrotto dal reshape — scan_state pending bloccava i download (fail-closed gate). Riavviato manualmente: backlog drenato, verdicts clean. QUESTO PUNTO MERITA ATTENZIONE: il waker e' la sede della convergenza avscan — perche' non l'ha riavviato? Escalation aperta.
