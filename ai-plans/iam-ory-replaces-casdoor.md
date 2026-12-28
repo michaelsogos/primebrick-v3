@@ -1825,3 +1825,30 @@ chiusi: il TIC del task 4 e' COMPLETO — la prossima mossa e' la richiesta
 formale di PROCEED all'utente per entrare in fase di esecuzione (TOC),
 che e' una decisione utente esplicita per la direttiva attiva.
 
+
+## TASK 5 APERTO — kratos identity schema per tenancy (2026-12-28, PROCEED utente)
+
+### DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| iam-ory-replaces-casdoor.md doctrine punto 5 (:1170 circa) | multi-tenancy default non negoziabile: tenancy vera = segregazione credenziali — stessa email in due org = due utenti distinti, config per-org (MFA obbligatorio in una, opzionale nell'altra); orgs restano PrimeBrick perche' kratos OSS non ha B2B orgs | e' il requisito target dello schema: due identita' distinte per (email, org), MFA per-identita' = per-org per costruzione |
+| us-v3-wt auth-session.service.ts:105 | login oggi: password grant con organization = cfg.idp_organization — UNA org configurata per tutti i login | la disambiguazione org NON e' risolta dal login di oggi — il design task 5 deve risolverla davvero, non copiarla |
+| us-v3-wt user.service.ts:595-620 | creazione utente: owner = idp_org || cfg.idp_organization, name = username — identita' casdoor org-scoped (org/username) | il modello a segregazione credenziali esiste nel data layer; il login non lo onora — conferma che il problema e' il login-time resolution |
+| us-v3-wt user.service.ts:284 getByLoginIdentity | risoluzione profilo per (identity, idpOrg) — la coppia e' la chiave | la risoluzione PG a valle e' gia' per coppia org+identita' — coerente col target |
+| ory.com/docs/kratos/manage-identities/identity-schema (live 2026-12-28) | lo schema controlla quale field e' l'identificatore di login: username, email, phone, o combinazione | il meccanismo di scelta identificatore esiste ed e' schema-driven — configurazione, non codice |
+| ory.com/docs/kratos/manage-identities/customize-identity-schema (live 2026-12-28) | email "usually unique" ma aziende usano email condivise — "multiple real identities" contemplate; nessuna specifica del comportamento login con identificatore duplicato | le doc NON rispondono alla domanda critica — va misurata in sonda: unicità enforcement a write-time e comportamento login con duplicati |
+| probe kratos/identity.schema.json (stato attuale) | email e' identificatore password+webauthn, recovery/verification via email | lo schema probe attuale assume email unica — incompatibile col requisito tenancy: il redesign parte da qui |
+
+### Le domande di misura che la sonda deve rispondere (RED-first)
+
+- M1: due identita' con la STESSA email possono coesistere in kratos? (write-time)
+- M2: login password con l'email condivisa — cosa succede? (errore, prima-match, undefined)
+- M3: schema con identificatore composito separato (login_id trait) ed email
+  declassata a non-identificatore ma ancora recovery/verification — kratos
+  accetta la forma? login per login_id funziona?
+- M4: unicità identificatore enforce a write-time? (duplicato login_id rifiutato —
+  prova che il confine di unicita' esiste e dove sta)
+- M5: il verdetto di design che ne segue, scritto come contratto di schema.
+
+Censimento chiuso per le fonti del giro: si'.
+
