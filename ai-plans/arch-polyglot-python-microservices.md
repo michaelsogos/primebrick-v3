@@ -11903,3 +11903,29 @@ aperti). tsc pulito. sdk develop merge 9c83626 byte-verificato su origin.
 Rinominare i checkout resta possibile a lane quiescenti — coordinamento
 scritto, mai unilaterale. Avvistamento foreign aggiuntivo: feature/security-
 lane orfano fully-merged anche in core e dal (oltre ai tre gia' riportati).
+
+
+## WP4 — ONDA APERTA (2026-12-29) — base image + installer story + pilota
+
+Censimento TIC in corso (R1 — NON chiuso, vietato design). Anelli misurati:
+
+1. **Dockerfile boilerplate esiste e e' maturo** (py-boilerplate/Dockerfile):
+   two-stage runtime/dev, python:3.13-slim pin fisico, NODE_ENV=production
+   image-level, pip deps union exact-pin, compileall enforcement al build,
+   healthcheck, dev layer additivo (git + watch). MA: le lib prodotto sono
+   vendored come source trees in libs/ — il deployment model ratificato
+   (piano :712-718) dice 'base image primebrick/python-brick-runtime con
+   runtime + libs pip'. Da quando le lib sono su PyPI (3.0.1), la base
+   image puo' pip-installare i package veri — il salto WP4 e' proprio questo.
+2. **dev-stack machine-dev polyglot MORTO in v1.5** (dev-stack.mjs:280-284):
+   i fossili py-dev-demo/boilerplate/rs-boilerplate rimossi; i cammini vivi
+   sono 'dev-stack lane <brick> <slug>' per lo sviluppo e '--uat' per la
+   produzione. La forma del pilota WP4 deve passare per cmdLane — anatomia
+   in dev-stack-uat.mjs, PROSSIMO anello di censimento.
+3. dev-stack canonico vive in primebrick-workspace/scripts/ (non us-v3) —
+   correzione di un mio riferimento stantio.
+4. Installer story: nessuna directory installer in us-v3; il concetto
+   installer della piattaforma va censito in arch-prime-infra — anello aperto.
+
+Prossimi anelli: cmdLane anatomy, installer concept in prime-infra, come i
+brick TS raggiungono registry FE + pagine CRUD auto-derivate (acceptance 5).
