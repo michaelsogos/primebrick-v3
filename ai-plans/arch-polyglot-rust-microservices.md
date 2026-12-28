@@ -3650,3 +3650,61 @@ fresco; stato inerte, zero rischio, tutto il lavoro e' in develop).
 
 D1 prima (sblocca la campagna, è il debito tecnico vero) → D2 subito dopo (richiede la ratifica territorio) → D3/D4/D5 in coda nella stessa wave. Censimento completo: **sì** — ogni voce ha ricevute file:linea fresche di sessione.
 
+## RS-W52 — TIC census-closure: field-value-validation rs port (2026-12-28 sera, "procedi" su prossima feature mancante)
+
+### Il gap reale misurato dalla matrice — mai il framing a memoria
+
+La matrice compliance (primebrick-v3-fabric-spec-rs/compliance/matrix.md)
+misura il rust VERDE su 42 superfici. Le celle bianche rs residue sono
+esattamente quattro: field-value-validation, fle-query-plane, fle-erasure,
+http-crud (le otto golden-dir extra — crypto/meta/sql/http/migrations/
+types-composition/fle-crypto/fle-mesh-crypto — sono alias legacy di
+superficie già coperte, non gap: verificato contro la nota onesta della
+matrice). Il framing "export/restore/audit-trail mancanti" del mio report
+era impreciso (R8): entity-export-engine è già rs-verde in matrice.
+
+**Scelta del fronte: field-value-validation PRIMA — non è preferenza, è
+dottrina ratificata.** La ratifica conformance-drift 2026-12-28
+(DECISIONS): quando nasce una superficie contrattuale nuova, l'allineamento
+degli altri linguaggi è urgente — GUARD release. field-value-validation è
+la superficie PIU' NUOVA (ts+py verdi 119/119 dal merge di ieri, rs blank):
+è esattamente il caso per cui la direttiva è stata scritta. fle-query-plane
+(24 casi) e fle-erasure (9) seguono — richiedono machinery crypto-erasure/
+query-encryption che meritano wave dedicate.
+
+### census-closure — fonti lette con ricevute file:linea, censimento completo: sì
+
+| fonte | ricevuta | cosa porta |
+| --- | --- | --- |
+| golden vectors | primebrick-v3-fabric-spec-rs/golden/field-value-validation/vectors.json — 119 casi, shape {id,input:{meta,entity,partial,existing?},outcome:{issues:[{path,code,message}]}} | il contratto byte-exact: 10 famiglie boolean4/int9/bigint2/decimal10/json18/str6/format43/badge4/seq8/entity15 |
+| testee python driver | harness/testees/py/field-value-validation-testee.py:1-70 | il protocollo driver: op validate, entity ext-json tagged (k/v), materialize bigint→int, number→float; output issues |
+| riferimento python | primebrick-v3-core-py/src/primebrick_core/field_validation.py (912 righe) — inventario :64-320+ | il mirror target verificato dal tribunale: field_issue, _kmsg, _js_strlen, email/url/nats-subject/color/iso-date/clock-time/datetime/phone, schedule (@every+cron atomico), identifier/snake/dotted keys |
+| canone typescript | primebrick-v3-core/src/field-validation.ts (1491 righe) :52-155 | la sorgente di verità dei messaggi i18n e delle regex |
+| scaffold rust esistente | _lanes/rs/primebrick-v3-core-rs/src/field_validation.rs:35-130 (181 righe) | check_entity_fields parziale: loop colonne, required/managed (incl. seq+db_default già coperti), ma zero famiglie type/format — il port esistente è la spina, manca la carne |
+| matrice compliance | compliance/matrix.md riga field-value-validation: ts+py verdi, rs blank | la cella da riempire |
+| protocollo testee rs | harness/testees/rs/entity-meta-merge.rs:1-2 | thin stdin/stdout adapter — la forma del driver rust |
+
+### Design RS-W52 (TIC — il TOC è specchio)
+
+1. **Port completo in core-rs field_validation.rs**: specchio del python
+   (più leggibile del TS, stessa verità byte-exact — il tribunale lo ha
+   verificato contro i 119 vettori). Le famiglie: type validators
+   (boolean/int/bigint/decimal/json/str), format dispatch (43 casi —
+   email/url/phone/color/date/time/datetime/schedule/identifier/...),
+   badge, seq directive, entity-level (existing/partial semantics).
+   I messaggi sono chiavi i18n byte-exact (app.common.validation.*).
+2. **Testee rs field-value-validation.rs**: thin driver — materialize dei
+   tagged descriptor nel Value nativo core-rs (bigint/number distinction:
+   il Value rust distingue nativamente), invocation check_entity_fields,
+   emissione issues to_wire.
+3. **RED misurato prima**: la superficie oggi non ha testee — il RED è
+   assenza strutturale + i casi che lo scaffold parziale fallirebbe.
+4. **Verifica**: golden 119/119 + chain core-rs 6/6 + registrazione
+   superficie rs e pubblicazione matrice chirurgica (stessa disciplina
+   della surgery RS-W51: base git develop, cella-per-cella, mai
+   corruzione foreign).
+5. **Prova del 9**: la matrice pubblicata con la cella rs verde +
+   l'entity-form del brick che rifiuta valori invalidi nel browser
+   (se la superficie ha aggancio UI immediato — altrimenti la matrice
+   è la prova end-user della conformità).
+
