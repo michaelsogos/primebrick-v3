@@ -419,6 +419,11 @@ function containerShape(name) {
 
 function shapeConforming(ins, brick, tag) {
   if (!ins) return false;
+  // Hostname parlante = forma convergente (instance-pin fabric 2026-12-28): un
+  // container nato prima dell'allineamento porta il container-id random — NON
+  // conforme, la riconciliazione lo ricrea con identita' parlante. Migrazione
+  // della flotta per costruzione, mai chirurgia a mano.
+  if (ins.Config?.Hostname !== brick.name) return false;
   const img = ins.Config?.Image;
   if (img !== tag) return false;
   const group = ins.Config?.Labels?.['com.docker.compose.project'];
@@ -451,8 +456,11 @@ function reconcileBrick(brick, tag, log) {
     log(`  ${name.padEnd(12)} esistente non conforme (immagine/forma vecchia) — ricreo`);
     docker(['rm', '-f', name], { allowFail: true });
   }
+  // --hostname = il nome brick (instance-pin fabric, dottrina 2026-12-28): identita'
+  // parlante stabile a ricreazione — l'sdk la legge da os.hostname() mai da config.
   const args = [
     'run', '-d', '--name', name,
+    '--hostname', name,
     '--restart', 'unless-stopped',
     '--label', `com.docker.compose.project=${GROUP_UAT}`,
     '--network', NETWORK,
@@ -732,6 +740,7 @@ export async function cmdLane(brickName, slug) {
   const cmd = boot.cmd;
   docker([
     'run', '-d', '--name', container,
+    '--hostname', container,
     '--restart', 'unless-stopped',
     '--label', `com.docker.compose.project=${GROUP_DEV}`,
     '--network', NETWORK,
