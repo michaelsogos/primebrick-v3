@@ -874,3 +874,63 @@ fatta SOLO dopo che i container sono stati ricreati sulle immagini nuove — mai
 rimuovere l'immagine di un container running. Candidato: comando governato
 `dev-stack clean` o sweep nella pipeline stessa. Da decidere prima del finish
 definitivo della lane.
+
+## Ledger 2026-12-28 notte tarda — il setaccio standards: 4 brick riparati in develop, anatomia trust migrazioni
+
+**Spec a 16/20** dopo la prima flotta completa fleet4: 6 brick nati sani
+(lancelot herald nimue kay chancellor galahad + blaise manuale conforme),
+4 rifiutati al gate (crm avalon blaise bedivere) + galahad nato-ma-zoppo.
+
+**Riparazioni in develop (merge ebee5fb + b7f73a6), per classe:**
+
+1. **crm** — 1 violazione ext-json in test di simulazione wire: esenzione
+   governata in `.devin/check-standards.json` ext-json.allowPaths (il test
+   compone extJsonParse(JSON.stringify(body)) esattamente come il router rpc —
+   precedente herald/providers/brevo.ts).
+2. **blaise** — extJson in export-renderer.ts (body export) e template-sync.ts
+   (parse sidecar assembly.json) — entrambi i file gia' importavano sdk.
+3. **bedivere** — 3 ext-json in compliance-actions-route.ts + 1 in
+   ConformityPage.svelte (import da @primebrick/ui come herald). La violazione
+   architetturale layer-repo-import risolta SENZA esenzioni: `actorSession` e'
+   una factory pura di Session finita per accidente in db/entity-repo.ts —
+   spostata nella casa neutra `src/modules/shared/actor-session.ts`, i due
+   controller nats-sub puntano li', entity-repo ripulito. La regola matcha il
+   FILENAME `*-repo` (check-standards.ts:404) — lo spostamento e' onesto, non
+   un trucco di naming: la factory non ha alcun accoppiamento persistence.
+4. **seed SQL shipped** — grandfathered per nome in `i18n_key_ref_exempt`
+   (precedente herald 0002_seed_config.sql): blaise 20261224195500 e bedivere
+   20261226120100. DOMANDA DOTTRINALE APERTA per compliance-lane: i seed di
+   config_entries referenziano chiavi `system.settings.config.*` — herald fa
+   lo stesso ovunque (grandfathered), quindi sembra la convenzione piattaforma
+   per lo chrome settings — ma la regola non la conosce. O la regola ammette
+   system.* per target config_entries, o i nuovi seed devono referenziare il
+   namespace del modulo. Non decisa stasera — ledgered per iscritto.
+5. **avalon** — frattura DIVERSA: non standards ma db-drift. Le colonne
+   declared_mime/max_upload_bytes (lavoro drivex R7.2 gia' mergiato in develop)
+   esistono nel database live ma mai nello snapshot committato: il compare non
+   riesce a emetterle perche' entity-vs-db sono gia' allineate — e' lo snapshot
+   committato a essere indietro. Rieseguito compare, emessa patch drift
+   (tabelle s3_credentials_pii/crypto_keys mancanti + review-section), MANIFEST
+   ri-firmato dev-micha-3 (65 patch, chiave in primebrick-workspace/temp come
+   da dottrina). Travaso artefatti nel worktree di fix, checkout macchina
+   ripristinato pristino — verificato byte-level.
+
+**Anatomia trust migrazioni (frattura galahad)** — misurata dai log del
+container nato: `manifest_untrusted_key — dev-micha-3 not in trusted keyring
+(allowed trust: release)`. Il meccanismo dottrinale: dbPatches.allowedTrust
+default ["release"]; la wave docker-dev ha portato il pattern di riferimento
+(herald/chancellor): `NODE_ENV=production && PRIMEBRICK_MIGRATION_TRUST!==dev
+→ release-only`, altrimenti dev+release. La pipeline UAT dichiara
+PRIMEBRICK_MIGRATION_TRUST=dev nei container (postura dev esplicita — la UAT
+e' produzione-FORMA non produzione-verita'). Censimento flotta: 8/10 brick col
+pattern corretto, galahad pre-wave (fisso in b7f73a6), lancelot senza
+dichiarazione (default release — ma e' verde in D1: le sue migrazioni non
+incontrano manifest dev-signed o non falliscono — NON TOCCATO perche' non
+fratturato, ma disallineamento da nota).
+
+**Debito operativo misurato — la chiave costellazione e' troppo sensibile**:
+ogni movimento di develop (frequente in casa multi-lane) invalida TUTTE le
+immagini → rebuild completo ~45min anche quando il diff non tocca i brick.
+Corretto per verita'-contenuto ma costoso. Candidato: chiave per-brick calcolata
+sui soli input del brick (sorgenti propri + dist librerie). Da disegnare a lane
+aperta — per stasera la correttezza vince sul costo.
