@@ -121,6 +121,45 @@ test("B1.3 rust and csharp impl edits → doc-first BLOCKS", () => {
   }
 });
 
+// ═══ B1.4-B1.6 — python name-shape collision inside src/ (2026-12-28,
+// user-ratified option B): in OUR world src/ modules named test_*.py are
+// production — the boilerplate's demo entities are literally named
+// test_item/test_customer, and their meta/RPC modules are imported by the
+// service wiring (service_routes.py:31-32). Name-based spec detection is
+// truthful only OUTSIDE src/; inside tests/ dirs the directory rule (first
+// alternative, unchanged) already carries every real spec — census measured
+// zero python test files outside tests/ in the entire workspace.
+
+test("B1.4 src/boilerplate/test_item_meta.py (production entity meta) → doc-first BLOCKS as impl", () => {
+  const root = mkRoot();
+  const edit = {
+    session_id: "sess-test", tool_name: "edit",
+    tool_input: { file_path: "D:/git/primebrick/_lanes/py/primebrick-us-v3/py-boilerplate/src/boilerplate/test_item_meta.py" },
+  };
+  const r = runHook(GATE, edit, { DEVIN_PROJECT_DIR: root });
+  assert.equal(decisionOf(r), "block", "production modules named test_* inside src/ are impl — the entity name is not test-ness");
+});
+
+test("B1.5 tests/test_entities_authoring.py → still spec, gate passes silently (directory rule regression)", () => {
+  const root = mkRoot();
+  const edit = {
+    session_id: "sess-test", tool_name: "edit",
+    tool_input: { file_path: "D:/git/primebrick/_lanes/py/primebrick-us-v3/py-boilerplate/tests/test_entities_authoring.py" },
+  };
+  const r = runHook(GATE, edit, { DEVIN_PROJECT_DIR: root });
+  assert.equal(decisionOf(r), "pass", "real specs inside tests/ must never trip the impl gate");
+});
+
+test("B1.6 scripts/test_probe.py outside src/ and outside tests/ → spec (python name convention survives outside src)", () => {
+  const root = mkRoot();
+  const edit = {
+    session_id: "sess-test", tool_name: "edit",
+    tool_input: { file_path: "D:/git/primebrick/_lanes/py/primebrick-us-v3/scripts/test_probe.py" },
+  };
+  const r = runHook(GATE, edit, { DEVIN_PROJECT_DIR: root });
+  assert.equal(decisionOf(r), "pass", "outside src/ the unittest name convention is truthful — spec, never impl");
+});
+
 // ═══ B2 — polyglot test-run detection ═══
 
 test("B2.1 pytest inside docker exec with '113 passed' output → test_run recorded", () => {

@@ -56,7 +56,12 @@ function classifyPath(p) {
   if (n.includes("/ai-plans/")) return "plan";
   // spec BEFORE impl — polyglot spec shapes (2026-12-24 hardening)
   if (/\.(spec|test)\.(ts|js|mts|mjs)$/.test(n) || n.includes("/e2e/") || n.includes("/__tests__/")) return "spec";
-  if (/\/tests?\//.test(n) || /(?:^|\/)test_[^/]*\.py$/.test(n) || /[^/]*_test\.py$/.test(n) || /Tests\.cs$/.test(n)) return "spec";
+  if (/\/tests?\//.test(n) || /Tests\.cs$/.test(n)) return "spec";
+  // python name shapes (2026-12-28, user-ratified option B): test_*.py /
+  // *_test.py mean test-ness only OUTSIDE src/ — inside src/ the prefix is
+  // domain naming (boilerplate demo entities test_item/test_customer are
+  // production wiring). Same contract as session-ledger.mjs, byte-aligned.
+  if (!n.includes("/src/") && (/(?:^|\/)test_[^/]*\.py$/.test(n) || /[^/]*_test\.py$/.test(n))) return "spec";
   // polyglot impl — py/rs/cs lanes are inside the perimeter like everyone
   if (/primebrick-[^/]+\/(?:.*\/)?src\//.test(n) && /\.(ts|svelte|js|mts|mjs|py|rs|cs)$/.test(n)) return "impl";
   return "other";
