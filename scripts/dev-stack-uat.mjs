@@ -87,6 +87,11 @@ export const BRICKS = [
   // boilerplate image would collide with the TS one — never implicit convention).
   { name: 'boilerplate', port: 3020, laneOnly: true, dir: 'primebrick-us-v3/py-boilerplate', image: 'primebrick-py-boilerplate:dev' },
   { name: 'cs-dev-demo', port: 3022, laneOnly: true, dir: 'primebrick-v3-sdk-cs/fixtures/cs-dev-demo', image: 'primebrick-cs-dev-demo:dev' },
+  // rust — the rust implementation of the boilerplate logical brick: the handle
+  // is the directory name per the per-entry model; the service code it registers
+  // with is `boilerplate` pure (multi-instance cross-language — the python and
+  // rust implementations are interchangeable citizens of the same fleet).
+  { name: 'rs-boilerplate', port: 3020, laneOnly: true, dir: 'primebrick-us-v3/rs-boilerplate', image: 'primebrick-rs-boilerplate:dev' },
 ];
 
 const NETWORK = 'primebrick-infra-net';
@@ -647,6 +652,29 @@ const LANGUAGE_PROFILES = {
       };
     },
   },
+  // rust — byte-faithful extraction of the RS-W47/P1-proven cargo shape. The
+  // target overlay volume is PER-INSTANCE (named after the container): cargo
+  // fingerprints carry source paths — two lanes sharing one target invalidate
+  // each other's rebuilds into a full-compile ping-pong (the virtiofs compile
+  // bottleneck measured in P1 is why the overlay exists at all). The shared
+  // registry/git volumes keep dependency fetches offline-after-first across
+  // the whole fleet. NODE_ENV=production is MANDATORY: without it the rust
+  // http server binds loopback and the brick is unreachable inside the fabric
+  // (measured RS-W47 — dns resolves, connection refused).
+  rust: {
+    boot({ vroot, brickDirRel, container }) {
+      return {
+        cmd: 'bash scripts/dev-watch.sh',
+        workdir: `${vroot}/${brickDirRel}`,
+        extraDockerArgs: [
+          '-v', `${container}-target:${vroot}/${brickDirRel}/target`,
+          '-v', 'primebrick-rs-cargo-registry:/usr/local/cargo/registry',
+          '-v', 'primebrick-rs-cargo-git:/usr/local/cargo/git',
+        ],
+        extraEnv: ['NODE_ENV=production'],
+      };
+    },
+  },
 };
 
 export async function cmdLane(brickName, slug) {
@@ -685,7 +713,10 @@ export async function cmdLane(brickName, slug) {
     process.exit(2);
   }
   docker(['rm', '-f', container], { allowFail: true });
-  const boot = profile.boot({ vroot, brickDirRel, brick });
+  // `container` joins the boot contract (v1.3): per-instance resources (the
+  // cargo target overlay) key on the instance identity. Backward-compatible —
+  // ts/cs/python profiles never read it.
+  const boot = profile.boot({ vroot, brickDirRel, brick, container });
   const cmd = boot.cmd;
   docker([
     'run', '-d', '--name', container,

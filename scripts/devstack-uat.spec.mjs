@@ -27,7 +27,7 @@
  * Run: node scripts/devstack-uat.spec.mjs
  */
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 
 const CHECKS = [];
 let failures = 0;
@@ -373,7 +373,125 @@ check('L5: lane cleanup — the spec leaves no instance residue behind', () => {
   return true;
 });
 
+// ─── R. lane machinery — rust profile end-user result (rs-lane v1.3) ────────
+//
+// Same pattern as the L section, for the rust plug-in: boot a real lane
+// instance of rs-boilerplate through the governed command, probe it over the
+// fabric as a positive proof, measure the dev-loop (cargo rebuild on mounted
+// source edit — the honest cost of a compiled language), then clean up.
+// The probe rides the cs fixture image like the L section does: this suite
+// measures the live machine fabric, and the probe image is already a suite
+// dependency — never a new one.
+
+const LANE_RS_BRICK = 'rs-boilerplate';
+const LANE_RS_SLUG = 'rs';
+const LANE_RS_CONTAINER = LANE_RS_BRICK + '-' + LANE_RS_SLUG;
+const LANE_RS_PORT = 3020;
+const RS_SERVICE_ROUTES = 'D:/git/primebrick/_lanes/rs/primebrick-us-v3/rs-boilerplate/src/service_routes.rs';
+
+check('R1: `dev-stack lane rs-boilerplate rs` boots a real container — dev group, correct name, running', async () => {
+  try { docker(['rm', '-f', LANE_RS_CONTAINER]); } catch { /* absent is fine — state reset */ }
+  const r = laneRun(['lane', LANE_RS_BRICK, LANE_RS_SLUG]);
+  if (r.code !== 0) return 'lane command failed: ' + r.out.slice(0, 240);
+  const ins = inspect(LANE_RS_CONTAINER);
+  if (!ins) return 'container ' + LANE_RS_CONTAINER + ' not created';
+  if (!ins.State?.Running) return 'container exists but not running';
+  const grp = groupOf(LANE_RS_CONTAINER);
+  if (grp !== GROUP_DEV) return 'group is ' + grp + ', expected ' + GROUP_DEV;
+  return true;
+});
+
+check('R2: the rust lane shape is the doctrine — lane-root bind only, per-instance cargo volumes, no host publish, production env', () => {
+  const ins = inspect(LANE_RS_CONTAINER);
+  if (!ins) return 'container missing — R1 boot required';
+  const binds = (ins.Mounts ?? []).filter((m) => m.Type === 'bind');
+  if (binds.length !== 1) return 'expected exactly 1 bind (lane root), got ' + binds.length;
+  if (!binds[0].Source.replace(/\|\//g, '/').endsWith('_lanes/rs')) return 'bind source is not the rs lane root: ' + binds[0].Source;
+  const vols = (ins.Mounts ?? []).filter((m) => m.Type === 'volume').map((m) => m.Name).sort();
+  const expect = [LANE_RS_CONTAINER + '-target', 'primebrick-rs-cargo-git', 'primebrick-rs-cargo-registry'].sort();
+  if (JSON.stringify(vols) !== JSON.stringify(expect)) return 'volumes are ' + JSON.stringify(vols) + ', expected ' + JSON.stringify(expect);
+  const ports = ins.HostConfig?.PortBindings ?? {};
+  if (Object.keys(ports).length !== 0) return 'host ports published: ' + JSON.stringify(ports);
+  const env = (ins.Config?.Env ?? []).join('\n');
+  if (!env.includes('NODE_ENV=production')) return 'NODE_ENV=production missing — the brick would bind loopback and be unreachable in-fabric';
+  if (env.includes('PRIMEBRICK_LANE')) return 'PRIMEBRICK_LANE present — service code must stay pure (ratifica 2026-12-27)';
+  if (!env.includes('PRIMEBRICK_ADVERTISE_URL=http://' + LANE_RS_CONTAINER + ':' + LANE_RS_PORT)) return 'advertise url missing/wrong — fabric addressing depends on it';
+  if (ins.Config?.Image !== 'primebrick-rs-boilerplate:dev') return 'image is ' + ins.Config?.Image + ' — the entry declares primebrick-rs-boilerplate:dev explicitly';
+  return true;
+});
+
+check('R3: the rust lane instance answers HTTP over the fabric — health positive proof, service code boilerplate pure', async () => {
+  const ins = inspect(LANE_RS_CONTAINER);
+  if (!ins || !ins.State?.Running) return 'lane container not running — R1 boot required';
+  // Cargo cold-compiles the world on a fresh target volume (minutes — the
+  // honest compiled-language cost): the deadline is generous because the
+  // measure is the machinery, never the compile duration.
+  const r = await probeUntil('curl -sf --max-time 8 http://' + LANE_RS_CONTAINER + ':' + LANE_RS_PORT + '/health', '"service":"boilerplate"', 480000);
+  if (!r.ok) return 'health probe never green within deadline (last: ' + (r.body || 'null') + ')';
+  return true;
+});
+
+check('R4: hot reload is real — editing the mounted rust source rebuilds inside the container, byte-exact restore', async () => {
+  const ins = inspect(LANE_RS_CONTAINER);
+  if (!ins || !ins.State?.Running) return 'lane container not running — R1 boot required';
+  const fs = await import('node:fs');
+  const original = fs.readFileSync(RS_SERVICE_ROUTES, 'utf8');
+  const countBuilds = () => {
+    // docker cli writes the container's stderr to its OWN stderr, which
+    // execFileSync never captures — the watcher echoes its lines with >&2,
+    // so a stdout-only count reads zero forever (measured: the dev-loop was
+    // alive, the measurement was blind). spawnSync captures both streams.
+    const r = spawnSync('docker', ['logs', LANE_RS_CONTAINER], { encoding: 'utf8', timeout: 20000 });
+    if (r.error) return -1;
+    return (((r.stdout ?? '') + (r.stderr ?? '')).match(/\[dev-watch\] cargo build/g) ?? []).length;
+  };
+  const before = countBuilds();
+  if (before < 0) return 'container logs unreadable';
+  try {
+    // A trailing comment line — compiles cleanly, changes the watch signature.
+    fs.writeFileSync(RS_SERVICE_ROUTES, original + '\n// hot-reload-probe ' + Date.now() + '\n');
+    const deadline = Date.now() + 180000;
+    let after = before;
+    while (Date.now() < deadline) {
+      await new Promise((r2) => setTimeout(r2, 4000));
+      after = countBuilds();
+      if (after > before) break;
+    }
+    if (after <= before) return 'no new cargo build within 180s of the source edit — the dev-loop is dead';
+    return true;
+  } finally {
+    fs.writeFileSync(RS_SERVICE_ROUTES, original);
+  }
+});
+
+check('R5: registry truth — an online row code=boilerplate advertises the lane instance fabric url', async () => {
+  const ins = inspect(LANE_RS_CONTAINER);
+  if (!ins || !ins.State?.Running) return 'lane container not running — R1 boot required';
+  // The registry write happens at boot after migrations/config — and the brick
+  // only finishes booting after the cold compile. Positive polling, generous.
+  const deadline = Date.now() + 480000;
+  const expect = 'http://' + LANE_RS_CONTAINER + ':' + LANE_RS_PORT;
+  while (Date.now() < deadline) {
+    let row = null;
+    try {
+      row = docker(['exec', 'primebrick-postgres-18', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-tAc',
+        "SELECT count(*) FROM public.service_registry WHERE code = 'boilerplate' AND status = 'online' AND base_url = '" + expect + "'"]);
+    } catch { /* pg container unreachable — keep polling */ }
+    if (row && row.trim() !== '0') return true;
+    await new Promise((r2) => setTimeout(r2, 5000));
+  }
+  return 'no online registry row code=boilerplate base_url=' + expect + ' within deadline';
+});
+
+check('R6: lane cleanup — the spec leaves no instance residue behind', () => {
+  try { docker(['rm', '-f', LANE_RS_CONTAINER]); } catch { /* already gone */ }
+  const ins = inspect(LANE_RS_CONTAINER);
+  if (ins) return 'container still present after rm';
+  return true;
+});
+
 // ─── runner ────────────────────────────────────────────────────────────────
+
 
 for (const [name, fn] of CHECKS) {
   try {
