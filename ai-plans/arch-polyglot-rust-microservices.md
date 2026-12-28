@@ -3560,11 +3560,28 @@ Non-debito verificato e depennato: `RS_MEASURED_SURFACES` NON è più stale (42 
 4. aggiornamento count matrice 10→16 in compliance-matrix.spec.ts (se la spec lo esige — verificare il meccanismo count: RS_MEASURED_CASE_COUNTS entity-meta-merge: 10);
 5. prova del 9: la matrice conformance eseguita — rs verde sulla superficie.
 
-### D2 — design della cura openapi (la questione territorio è l'unica aperta)
+### D1 — CHIUSURA (2026-12-28 sera, stessa sessione del TIC) — rs verde 16/16, matrice pubblicata
 
-**La cura tecnica è piccola e misurata**: aggiungere in `entityCrudSpec` l'emissione condizionale `check_exists` — stessa condizione di derivazione del registrar (permissions.list AND uniques presenti, ricevuta `check-exists.ts` registration machinery) — con `ops` esteso di una voce. Effetto: la spec torna per costruzione uguale alle rotte registrate, come la doc dichiara. Poi il port rust specchia (la cross-proof T6 resta verde perché crm e boilerplate typescript emettono lo stesso path).
+**Esito: CHIUSO.** Il port seq-bound in `meta_merge.rs` è in develop (dal-rs merge `c89e5ac`), la golden entity-meta-merge è verde 16/16 sulle tre lingue con evidenza fresca tripla in `harness/out/compliance/`, la matrice pubblicata in develop porta i 16 casi con rs TRUE per-cella (fabric-spec merge `a6ae928`).
 
-**Questione territorio — l'unico punto che richiede ratifica**: il riferimento TS (`primebrick-v3-sdk`) non è territorio rs-lane. Opzioni: (a) la rs-lane implementa nel riferimento sotto direttiva utente "tutto subito" — con spec RED prima, verifica sui brick live typescript + port rs nella stessa wave; (b) coordinamento scritto e attesa lane proprietaria — contraddice la direttiva. Raccomandazione: (a), perché la cura è piccola, la verifica è interamente misurabile, e il debito è della piattaforma intera.
+Sequenza eseguita (specchio del design TIC):
+1. fixture branch `feature/entity-meta-merge-seq` integrata nel clone fabric-spec di lane — RED onesto misurato: 10/10 vecchi casi verdi, i 6 seq tutti rossi (5× fixture `merge_seq` assente nel testee rs, 1× guardia without-binding mancante);
+2. port emissione + 4 guardie in `meta_merge.rs` — specchio byte-exact del canone (`column-constraints.ts:185-194` emissione, `:683-705` guardie seq, `:325-332` guardia system_generated) attraverso il port python `0e40ad4`; fixture `MergeSeqEntity` nel testee rs specchio di `tools/meta-merge-fixture.ts`;
+3. GREEN: golden 16/16 rs alla prima implementazione, riconfermata sui byte finali post-fmt — chain dal-rs GREEN 6/6;
+4. count matrice 10→16 in `compliance-matrix.spec.ts:64`;
+5. prova del 9 — la matrice eseguita: triple-misura fresca ts 16/16 + py 16/16 + rs 16/16 in `harness/out/compliance/`, spec compliance-matrix 12/13 con TUTTI i join per-case verdi.
+
+**Matrix surgery eseguita secondo il precedente ratificato** (base develop, trapianto solo entity-meta-merge): verifica cella-per-cella contro la vera base git — zero diff foreign (totals, timestamp e celle di tutte le altre 45 superfici preservati byte-identici); `matrix.md` non richiedeva alcuna modifica (la riga era già `+` ovunque, i conteggi non compaiono nella tabella). Intercettata e NON pubblicata corruzione foreign: evidenza volatile schema-ddl-generation py riscritta True→False da sweep in ambiente non conforme — la cura è il full sweep a costellazione quieta, non questa wave.
+
+**Incidente di processo ledgered (R8)**: la prima verifica usò come "base develop" una copia già inquinata dalla rigenerazione side-effect di `bun test` — intercettata perché il diff di matrix.md mostrava la riga schema-ddl corrotta; rifatta la verifica contro la vera base git (`git show origin/develop:`), risultato pulito. Regola: la base di confronto per la surgery si legge SEMPRE da git, mai dal working tree dopo aver eseguito spec.
+
+**Residui onesti**: (1) l'oracolo emit-only byte-identical resta rosso finché l'evidenza volatile foreign è corrotta — intrinseco alla surgery protettiva, la cura è il full sweep a costellazione quieta (regola py-lane condivisa); (2) la copia `_lanes/rs/primebrick-v3-fabric-spec-rs` è detrito non documentato (zero ricevute nel piano, il harness non può risolvere i sibling TS lì) — la casa canonica resta il clone root indipendente; (3) il branch py `feature/entity-meta-merge-seq` è interamente contenuto in develop dal merge `a6ae928` — la sua chiusura formale spetta alla py-lane.
+
+**Nota di coordinamento per la py-lane**: la richiesta scritta in DECISIONS (2026-12-28, port seq-bound rs) è ESEGUITA — la superficie entity-meta-merge è pubblicata verde ts+py+rs 16/16. Il blocco matrice che loro ledgered è sciolto per questa superficie; restano i rossi foreign ambientali che loro stessi censirono (boot-orchestration, config-resolution, service-routes) — fuori perimetro rs.
+
+### D2 — DEPENNATO per direttiva utente (2026-12-28, verbatim: "c'è già tutto — cosa stai reinventando — possiamo andare avanti invece di stare dietro a ste cazzate")
+
+Verifica empirica di sessione: il frontend non consuma mai `openapi.json` (zero lettori in tutto fe-v3); le derivazioni interne vivono di metadata+service registration che il contratto check-exists lo portano già (la meta serve `uniques` per colonna); i consumatori reali del documento sono esterni/marginali (KB assistente AI, catalogo docs, client MCP). L'utente — che conosce l'architettura — ha giudicato la questione rumore inventato dall'agente: il documento è un artefatto a consumo esterno, non un contratto interno. **La voce è chiusa senza lavoro** — lezione R9 registrata: la segnalazione era formalmente corretta ma sostanzialmente priva di peso, e due turni di attenzione utente sono stati bruciati su di essa. Errore di prioritizzazione mio, non della dottrina.
 
 ### D3/D4/D5 — igiene, design in una riga ciascuno
 
