@@ -367,3 +367,37 @@ nuovo blocco surface-alerts) resta corretta: 3 escalation aperte rimanenti.
 ### Coda aggiornata
 - tasty-firefly push 27/12 23:33 — classe NUOVA, anatomia mai vista
 - gleaming-witness commit 28/12 08:36 + push 28/12 16:43 — stessa sessione, due classi
+
+## Escalation #5/#6/#7 — push tasty-firefly, commit+push gleaming-witness — TUTTE RISOLTE + terza riparazione mergiata
+
+### TIC classe push — difetto strutturale misurato e riparato (develop 0e15895)
+
+**Scoperta**: il push-check misurava `@{u}..HEAD` (delta upstream). Ma i branch
+di lane creati off origin/develop ereditano upstream=origin/develop per il
+default git autoSetupMerge — censimento flotta: security us-v3, compliance
+fe/us-v3, cs core-cs/sdk-cs confermati. Per quelle lane @{u}..HEAD NON SI SVUOTA
+MAI per l'intera vita del branch: disciplina di push perfetta non puo' scaricare
+l'obbligo. Misura decisiva live: 16 commit "non pushati" in security us-v3
+mentre origin/feature/security-lane == HEAD esattamente (contenimento reale: 0).
+
+**Riparazione**: push-check ora misura la verita' di consegna — contenimento in
+QUALSIASI ref remoto (`git log HEAD --not --remotes=origin`), mai l'integrazione
+in develop. Effetto collaterale corretto: branch senza upstream non sono piu'
+invisibili (il contenimento non ne ha bisogno). Spec B4.1/B4.2 RED genuini
+(entrambe le direzioni: falso positivo riparato + vero positivo preservato),
+fixture D.1 completata onestamente, suite 32/32 GREEN attraverso la junction,
+merge 0e15895 su develop pushed. Edge verificato: repo senza remoti degrada a
+tutto-non-consegnato (corretto), mai errore.
+
+### Scariche fattuali misurate (contenimento reale, oggi)
+- security-lane: 0 commit non consegnati in tutti i repo — tasty-firefly push RISOLTA
+- compliance-lane: 0 commit non consegnati nei 4 repo — gleaming-witness push RISOLTA
+- gleaming-witness commit: compliance-actions-route.ts committato il 28/12 stesso
+  (86db38b), worktree puliti — RISOLTA (vero-al-fuoco transitorio, solita anatomia
+  budget-cumulativo)
+
+### STATO FINALE CODA: zero escalation aperte nell'iniezione reale.
+Residuo audit-only: 4 coppie aged-out oltre la finestra 48h (gleaming-witness
+spec-run 24/12, stellar-foam commit+spec-run 25-26/12, tasty-firefly spec-run
+25/12) — invisibili per sempre per costruzione della finestra, risoluzione
+cosmetica opzionale se l'utente la ordina.
