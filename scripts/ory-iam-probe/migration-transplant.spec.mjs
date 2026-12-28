@@ -310,6 +310,60 @@ check("SQL-transplant (migration-window avenue): direct-inserted TOTP credential
   sqlTotpOk, sqlDetail);
 await deleteIfExists(SQLTOTP_ID);
 
+// ─── 9. WebAuthn SQL-transplant structural measurement — byte-copy of the
+// measured native shape. The ceremony itself needs the physical authenticator
+// (documented limit); what is measured here: storage compatibility, admin
+// visibility, identifier linkage with the composite login_id. The rpId
+// constraint (docs receipt: passkeys die if rpId changes) is configuration
+// doctrine for the migration, asserted in the ledger not here.
+const SQLWA_ID = "mig-sqlwa";
+await deleteIfExists(SQLWA_ID);
+const impWa = await batchImport({
+  ...schemaPayload(`orga:${SQLWA_ID}@x.com`),
+  state: "active",
+  credentials: { password: { config: { password: PLAINTEXT } } },
+});
+let waStructuralOk = false, waDetail = "";
+if (impWa.entry?.action === "create") {
+  const identityId = impWa.entry.identity;
+  const waTypeId = psql("select id from identity_credential_types where name='webauthn'");
+  const nidWa = psql(`select nid from identities where id='${identityId}'`);
+  // byte-copy of the measured native shape (lab DB, native enrollment rows)
+  const waConfig = {
+    credentials: [{
+      id: Buffer.from("casdoor-cred-id-migrated-1").toString("base64"),
+      flags: { backup_state: false, user_present: true, user_verified: false, backup_eligible: false },
+      added_at: new Date().toISOString(),
+      public_key: Buffer.from("synthetic-public-key-migrated").toString("base64"),
+      display_name: "CasdoorMigratedPasskey",
+      authenticator: { aaguid: Buffer.from("aaguid-migrated").toString("base64"), sign_count: 42, clone_warning: false },
+      is_passwordless: true,
+      attestation_type: "none",
+    }],
+    user_handle: Buffer.from("casdoor-user-handle-migrated").toString("base64"),
+  };
+  const waCfgJson = JSON.stringify(waConfig).replace(/'/g, "''");
+  const insWa = psql(`insert into identity_credentials (id, config, identity_credential_type_id, identity_id, created_at, updated_at, nid, version)
+    values (gen_random_uuid(), '${waCfgJson}'::jsonb, '${waTypeId}', '${identityId}', now(), now(), '${nidWa}', 0) returning id`);
+  const waCredId = insWa.split("\n").map((l) => l.trim()).find((l) => l.length === 36);
+  waDetail = `typeId=${waTypeId.slice(0, 8)} credId=${waCredId ? waCredId.slice(0, 8) : "NOINSERT"}`;
+  if (waCredId) {
+    // measured difference from TOTP: webauthn identifiers carry the user's LOGIN
+    // identifier (the composite login_id in our schema world), not the identity
+    // uuid — webauthn is a passwordless login method, kratos looks up BY it
+    psql(`insert into identity_credential_identifiers (id, identifier, identity_credential_id, created_at, updated_at, nid, identity_credential_type_id, identity_id)
+      values (gen_random_uuid(), 'orga:${SQLWA_ID}@x.com', '${waCredId}', now(), now(), '${nidWa}', '${waTypeId}', '${identityId}')`);
+    const got = await api(KRATOS_ADMIN, `/admin/identities/${identityId}?include_credential=webauthn`, {});
+    const creds = got.body?.credentials?.webauthn?.config?.credentials ?? [];
+    const hit = creds.find((c) => c.display_name === "CasdoorMigratedPasskey");
+    waStructuralOk = !!hit && hit.is_passwordless === true && hit.authenticator?.sign_count === 42;
+    if (!waStructuralOk) waDetail += ` got=${JSON.stringify(got.body?.credentials?.webauthn ?? "none").slice(0, 140)}`;
+  }
+}
+check("WebAuthn SQL-transplant: credential byte-copying native shape is storage-compatible and admin-visible",
+  waStructuralOk, waDetail);
+await deleteIfExists(SQLWA_ID);
+
 // cleanup fixtures (self-owned)
 for (const frag of [BCRYPT_ID, CLEAR_ID, TOTP_ID, WEBAUTHN_ID, "mig-batch"]) await deleteIfExists(frag);
 await deleteIfExists("probe-hashfactory");

@@ -2143,3 +2143,60 @@ l'API arriva — ma la decisione e' dell'utente al TOC.
 completamento design TOC task 7 — ma il TIC della migrazione e' chiuso:
 ogni classe credenziale ha una strada misurata.
 
+### DOC RECEIPTS — task 7 residui: webauthn storage + ruoli (2026-12-28 sera, pre-azione)
+
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| piano sezione C STAYS-OURS | orgs/RBAC/permissions/api keys/invitations/security plane — never IdP concerns | i ruoli NON migrano nel motore nuovo: restano in primebrick; la migrazione e' solo estrazione della sincronizzazione casdoor |
+| lancelot/src/modules/auth/services/role.service.ts:2-4 | RoleService coordina la tabella locale role_mappings CON Casdoor role management | la sincronizzazione dual-write muore — role_mappings resta verita' nostra, il braccio casdoor viene amputato |
+| misura lab DB webauthn nativa | config={"credentials":[{id b64, flags{backup_state,user_present,user_verified,backup_eligible}, added_at, public_key b64, display_name, authenticator{aaguid,sign_count,clone_warning}, is_passwordless, attestation_type}], "user_handle": b64}; identifier = LOGIN identifier dell'utente (NON uuid identita' come TOTP) | la forma byte-esatta del trapianto webauthn — e la differenza critica di linkage rispetto a TOTP |
+| ricevuta doc rpId (ieri) | passkey trapiantano solo se rpId invariato | il vincolo resta la guardia strutturale del trapianto webauthn |
+| task 8 dependency note | "after Redis module" | MISURATO ORA: infra-installer-guided.md e' ancora in TIC (task 1-4/9 non chiusi), il modulo Redis non esiste — il design installer completo e' prematuro; i residui task 7 vengono prima per ordine di valore |
+
+Note sul perimetro task 8: il TIC-core indipendente dal modulo Redis esiste
+(inventory domande/segreti/default per componente, derivabile dalle misure
+probe) ma il module-descriptor shape dipende dal pattern installer che la
+infra-lane sta ancora definendo — il design completo aspetta il pattern.
+
+### LEDGER — task 7 residui CHIUSI (2026-12-28 sera, spec 13/13 GREEN)
+
+1. **WebAuthn storage-transplant misurato GREEN**: credenziale byte-copia
+   della forma nativa (campi completi flags/added_at/authenticator +
+   user_handle) inserita via SQL nella finestra-migrazione simulata —
+   storage-compatible, admin-visible, linkage identifier con login_id
+   composito. Differenza critica misurata vs TOTP: gli identifier webauthn
+   portano l'identificatore di LOGIN (passkey = metodo passwordless,
+   scoperta per-credenziale), non l'uuid identita'.
+2. **Censimento ruoli chiuso**: definizioni casdoor = gusci sottili
+   (owner/name/displayName), la sostanza permissions e' GIA' nostra in
+   role_mappings. Le assegnazioni vivono INVERTITE in casdoor: Role.Users[]
+   (sorgente verificato) — estrazione = iterare i ruoli leggendo gli array.
+   Sorgente utente casdoor censita: User struct con Password/PasswordType/
+   PasswordSalt/Email (object/user.go).
+3. **Artefatto capstone scritto**: `ai-plans/iam-migration-choreography.md` —
+   end-user truth, 4 classi dati con strade misurate, regola login_id
+   composito, pre-flight obligations (schema reale casdoor, rpId check,
+   class census, ghost detection), runbook 8-passi con rehearsal-su-copia,
+   rollback zero-data-loss by construction (casdoor mai mutata, mai
+   cancellata — worst case = migrazione mai avvenuta), decisioni parcheggiate
+   con ricevute.
+4. **Perimetro task 8 misurato e parcheggiato**: infra-installer-guided.md e'
+   in TIC (task 1-4/9 aperti, modulo Redis inesistente) — il design
+   installer-modules completo dipende dal pattern in definizione. Il
+   TIC-core indipendente (inventory domande/segreti/default) resta possibile
+   ma di valore inferiore ai residui ora chiusi.
+
+Errori miei: nessuno nuovo in questa wave — la misura webauthn e' entrata
+verde al primo giro sulla forma nativa misurata ieri (metodo: copia byte-esatta
+mai invenzione).
+
+Prova del 9: la spec 13/13 eseguita in sessione e' la catena end-user (login
+API come la guidera' Lancelot) — password originale, autenticatore verificato,
+passkey storage-visible. Nessuna regressione: la batteria completa era verde
+nella stessa sessione prima dell'aggiunta, il nuovo check e' additivo data-only.
+
+**STATO TASK 7: TIC COMPLETO** — ogni classe credenziale ha strada misurata,
+la coreografia e' scritta, le decisioni aperte sono parcheggiate con ricevute.
+Prossimo mattone: task 9 (verifica Logto fallback — piccolo, chiude il
+candidate) oppure TIC-core task 8 (inventory indipendente dal pattern).
+
