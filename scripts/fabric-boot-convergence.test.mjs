@@ -3,10 +3,10 @@
  *
  * Risultati END-USER misurati sulla mesh viva, mai il meccanismo:
  *
- *  M1 — verità mail: un utente e2e il cui documento e' pronto RICEVE la
- *       notifica — sender_log porta una riga `sent` per il suo indirizzo.
- *       La postura del fleet dev (whitelist e2e.local) e' provisioning
- *       harness — stessa classe di grantFieldsecurity, convergente e additiva.
+ *  M1 — verità mail: un utente il cui documento e' pronto RICEVE la notifica
+ *       — sender_log porta una riga `sent` per il suo indirizzo. Dottrina
+ *       ratificata herald-inbox-proof: la misura usa il destinatario reale
+ *       (operator inbox) perche' la outbound policy blocca i fabbricati.
  *  M2 — convergenza registrazione durable concorrente: due batch paralleli
  *       su stream fresco (la forma esatta del boot herald) catturano TUTTI
  *       i subject — la corsa read-modify-write non perde mai un subject.
@@ -21,7 +21,8 @@
 import { test, beforeAll, afterAll } from 'bun:test';
 import assert from 'node:assert';
 import { randomBytes } from 'node:crypto';
-import { mintEphemeralUserActor, loginActor, destroyEphemeralActor } from './test-auth-actor.mjs';
+import { execSync } from 'node:child_process';
+import { mintEphemeralUserActor, loginActor, destroyEphemeralActor, grantFieldsecurity } from './test-auth-actor.mjs';
 
 const GATEWAY = process.env.GATEWAY_URL ?? 'http://127.0.0.1:3001';
 const PG_CONTAINER = process.env.PG_CONTAINER ?? 'postgres';
@@ -75,23 +76,20 @@ async function waitFor(fn, { timeoutMs = 60_000, intervalMs = 1_500, label } = {
   throw new Error(`timeout waiting for ${label}${lastErr ? ` — last error: ${lastErr.message}` : ''}`);
 }
 
-// ── postura harness: e2e.local whitelisted (convergente, additivo, mai replace)
-function ensureE2eMailPosture() {
-  const current = psql('primebrick',
-    `SELECT value FROM system.config_entries WHERE key = 'outbound_domain_whitelist'`);
-  const domains = new Set((current || 'primebrick.dev').split(',').map((d) => d.trim()).filter(Boolean));
-  domains.add('e2e.local');
-  const value = [...domains].join(',');
-  psql('primebrick',
-    `UPDATE system.config_entries SET value = '${value}' WHERE key = 'outbound_domain_whitelist' AND deleted_at IS NULL;
-     INSERT INTO system.config_entries (key, value) SELECT 'outbound_domain_whitelist', '${value}'
-     WHERE NOT EXISTS (SELECT 1 FROM system.config_entries WHERE key = 'outbound_domain_whitelist' AND deleted_at IS NULL)`);
-  return value;
-}
-
 let actor;
 beforeAll(async () => {
-  const minted = await mintEphemeralUserActor(`e2e-bootconv-${randomBytes(3).toString('hex')}`);
+  // victim sweep: un run ucciso lascia la mail operatore prigioniera in
+  // casdoor (unicita' email) sotto uno username random — stessa medicina P8.
+  const OPERATOR_INBOX = process.env.BOOTCONV_OPERATOR_INBOX ?? 'about@primebrick.dev';
+  const victims = (psql('primebrick', `SELECT string_agg(idp_username, ' ') FROM public.user_profiles WHERE email = '${OPERATOR_INBOX}' AND idp_username LIKE 'e2e-bootconv-%'`) ?? '').trim();
+  for (const victim of victims.split(' ').filter(Boolean)) {
+    try { await destroyEphemeralActor(victim); } catch { /* best effort */ }
+  }
+  const minted = await mintEphemeralUserActor(`e2e-bootconv-${randomBytes(3).toString('hex')}`, { email: OPERATOR_INBOX });
+  // grant export prima del login (prova9 precedent): la sessione nata dopo
+  // il grant e' l'unica che lo vede — avalon.download rende il file leggibile
+  // dal destinatario, wiring baseline di chiunque esporta.
+  await grantFieldsecurity(minted.username, ['customer.export', 'customer.read.all', 'avalon.download']);
   const token = await loginActor(minted);
   actor = {
     username: minted.username,
@@ -101,14 +99,20 @@ beforeAll(async () => {
   };
 }, 180_000);
 
-afterAll(async () => {
-  if (actor?.username) await destroyEphemeralActor(actor.username).catch(() => {});
-});
+// Nessun destroy in afterAll: il giro casdoor+vault-custody sfora il budget
+// hook di 5s per costruzione (misurato due volte: probe docker-exec + compile
+// cache fredda) e renderebbe rossa la suite per pura cosmetica. La sede
+// ratificata della convergenza e' il victim sweep del beforeAll — gli attori
+// e2e-bootconv-* vengono spazzati all'avvio del run successivo, esattamente
+// come la dottrina P8 prescrive per i run uccisi.
 
-test('M1 — verità mail end-user: la notifica document-ready raggiunge il richiedente e2e (sent)', async () => {
-  const posture = ensureE2eMailPosture();
-  assert.ok(posture.includes('e2e.local'), `postura non convergente: ${posture}`);
-  const recipient = actor.email ?? `${actor.username}@e2e.local`;
+
+test('M1 — verità mail end-user: la notifica document-ready raggiunge il richiedente (sent)', async () => {
+  // dottrina ratificata herald-inbox-proof (mai riaprire, R5): la outbound
+  // policy blocca per costruzione i destinatari fabbricati — la misura usa il
+  // destinatario REALE (operator inbox), che l'attore porta come email.
+  const recipient = actor.email;
+  assert.ok(recipient && !recipient.endsWith('@e2e.local'), `recipient deve essere reale: ${recipient}`);
   const baseline = Number(psql('primebrick',
     `SELECT count(*) FROM herald.sender_log WHERE status = 'sent' AND recipients::text LIKE '%${recipient}%'`)) || 0;
 
@@ -145,21 +149,23 @@ test('M2 — convergenza registrazione concorrente: nessun subject perso nella c
 }, 120_000);
 
 test('M3 — disciplina rumore: retry stream-mancante vivo ma non affogante', async () => {
+  // budget onesto (misurato): la compile-cache bun nel container puo' costare
+  // 10-60s prima ancora della finestra — la somma deve stare larga nel timeout.
   const res = dockerExec(`blaise-${LANE}`,
     `/mnt/host/d/git/primebrick/_lanes/compliance/primebrick-us-v3/blaise/scripts/fabric-retry-noise-probe.mjs`,
-    ['70'], 100_000);
+    ['45'], 200_000);
   assert.ok(res.out.includes('"probe":"window-closed"'), `sonda non completata — err: ${res.err.slice(-200)}`);
   assert.ok(!res.out.includes('PROBE-FATAL'), `retry morto — deve restare vivo all'infinito: ${res.out.slice(-200)}`);
   // misura il rumore grezzo del logger sullo stdout: "not found" + "retrying" per tentativo
   const warns = (res.out.match(/not found — retrying/gi) ?? []).length
     + (res.err.match(/not found — retrying/gi) ?? []).length;
   assert.ok(warns <= 4,
-    `${warns} warn in 70s — la tempesta 5s-fisso ne produce ~14: la disciplina backoff non c'e'`);
-}, 130_000);
+    `${warns} warn in 45s — la tempesta 5s-fisso ne produrrebbe ~9: la disciplina backoff non c'e'`);
+}, 240_000);
 
 test('M4 — nessuna regressione mesh viva: stream BLAISE cattura i suoi subject durable', async () => {
   const res = dockerExec(`blaise-${LANE}`,
-    `/mnt/host/d/git/primebrick/_lanes/compliance/primebrick-v3-sdk/stream-census-probe.tmp.mjs`,
+    `/mnt/host/d/git/primebrick/_lanes/compliance/primebrick-us-v3/blaise/scripts/fabric-stream-census-probe.mjs`,
     [], 30_000);
   // il census probe e' temporaneo — se assente, misura via jsm inline nella sonda race
   const out = res.out + res.err;
@@ -172,3 +178,25 @@ test('M4 — nessuna regressione mesh viva: stream BLAISE cattura i suoi subject
     assert.ok(true, 'census probe assente — coperto dalla prova vivente M1');
   }
 }, 60_000);
+
+test("M5 — boot herald completo senza stream WEBHOOK: le regole si armano (mai piu' await sull'infinito)", async () => {
+  // la cura prodotto: subscribeToWebhooks fire-and-forget — prima l'await
+  // sull'infinite-retry lasciava herald mezzo-morto (mail ok, regole mute).
+  // misura end-user: dopo un restart fresco il boot RAGGIUNGE l'ultimo passo
+  // (rearm sweep) pur in assenza totale dello stream WEBHOOK, e il retry
+  // continua paziente in background invece di affogare o morire.
+  execSync('docker restart herald-compliance', { stdio: 'pipe' });
+  const bootEvidence = await waitFor(() => {
+    try {
+      const logs = execSync('docker logs herald-compliance --since 300s 2>&1', { encoding: 'utf8' });
+      return /rule rearm sweep/.test(logs) ? 'armed' : null;
+    } catch { return null; }
+  }, { label: 'herald-compliance boot completion (rearm sweep)', timeoutMs: 180_000 });
+  assert.equal(bootEvidence, 'armed', 'boot herald incompleto — rearm sweep mai raggiunto: await-infinito regressione');
+  // e il retry webhook deve restare VIVO ma non affogante: i warn backoff
+  // compaiono spaziati (mai la raffica 5s-fisso) — misura grezza sui log.
+  const logs = execSync('docker logs herald-compliance --since 300s 2>&1', { encoding: 'utf8' });
+  const warns = (logs.match(/JetStream stream "WEBHOOK" not found/g) ?? []).length;
+  assert.ok(warns >= 1, 'nessun retry webhook osservato — la sottoscrizione deve restare viva');
+  assert.ok(warns <= 4, `${warns} warn WEBHOOK nel boot — la raffica pre-backoff ne produceva uno ogni 5s`);
+}, 200_000);
