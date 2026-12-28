@@ -16,6 +16,12 @@
 import { randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 
+// vault-custody probe domicile (lane doctrine): the legacy primebrick-avalon-dev
+// shape is dead — the probe runs in the lane brick, which carries the workspace
+// mount + linux sdk deps + fabric network. Set BEFORE any vault-custody import.
+process.env.VAULT_PROBE_CONTAINER ??= 'blaise-compliance';
+process.env.VAULT_PROBE_WORKDIR ??= '/mnt/host/d/git/primebrick/_lanes/compliance/primebrick-us-v3/blaise';
+
 const BE_BASE = process.env.BE_BASE_URL ?? 'http://127.0.0.1:3001'; // 127.0.0.1 mai localhost: Docker desktop non forwarda IPv6 — localhost risolve ::1 a intermittenza e il fetch muore ECONNRESET
 const ACTOR_NAME = 'e2e_spec_admin';
 const ACTOR_DISPLAY = 'E2E Spec Admin';
