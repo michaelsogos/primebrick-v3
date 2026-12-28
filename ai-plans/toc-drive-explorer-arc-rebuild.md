@@ -1237,3 +1237,149 @@ Design (additivo, fail-closed, produzione invariante):
   sidebar serve la prima riga registry (folder-open UAT).
 - Typecheck miei file pulito; wire verification post-integrazione (la spec
   E5 in workspace/temp resta rossa finché la UAT non esegue il codice nuovo).
+
+## 2026-12-28 — Integrazione E5 in develop (doc receipts, mandato utente esplicito "falla subito, metti in develop")
+
+Ricevute lette prima di agire:
+- `primebrick-us-v3/docs/gitflow.md:14-20` — chiusura branch SOLO via
+  `bun ../primebrick-v3-sdk/tools/gitflow.ts finish` (merge --no-ff nella
+  base, push base, delete branch local+remote, audit). Raw merge vietato.
+- `primebrick-us-v3/docs/gitflow.md:30-41` — UN solo work branch aperto per
+  clone locale, enforcement fisico pre-commit; base merge-only, nessun
+  commit diretto su develop mai.
+- `primebrick-us-v3/docs/gitflow.md:5-9` — ogni commit pushato subito.
+- `primebrick-workspace/scripts/dev-stack-uat.mjs:5-21` (copia macchina v1.5,
+  più nuova della copia lane v1.1) — UAT = production shape, zero host mount,
+  immagini baked dalla costellazione MACCHINA (develop), lancelot unico edge
+  porta 3001; il brick di lane si registra col codice PURO accanto alla UAT,
+  multi-istanza per codice = forma vera produzione, pin x-pb-instance-pin =
+  porta di lane/test (ratifica utente 2026-12-27 sera, commento nel dispatcher
+  lane dello script) — la fix E5 dedupe+pin CONVERGE con la dottrina ratificata.
+- `primebrick-workspace/scripts/dev-stack.mjs:900-904` — invocazione:
+  `node dev-stack.mjs start|restart --uat <brick>` — rebuild content-hash,
+  chain-build librerie prima; se develop non compila la UAT non parte
+  (rumore voluto, è la verifica di integrità di develop).
+- diff misurato `origin/develop..HEAD` in lane us-v3: lancelot/index.ts +
+  module-discovery.service.ts = ESATTAMENTE la fix E5 (38+/3-);
+  nav-declaration.ts = esattamente 1 riga (folder-user). Integrazione
+  chirurgica per file, mai merge di tutta la lane (61 file di differenza,
+  lavoro di lane non ancora verificato-completo).
+- `avalon/src/modules/catalog/metas.ts` ESCLUSO dall'integrazione:
+  dipende dal contratto core icon_filled che develop non ha — integrarlo
+  romperebbe il typecheck di develop. Resta nella lane finché core non
+  integra a sua volta.
+
+Procedura disegnata (compliant con tutti i vincoli):
+1. clone effimero indipendente in temp (zero interferenza, un solo branch
+   locale per costruzione), branch `feature/modules-discovery-coherence`
+   da origin/develop
+2. fetch della lane branch dal path locale + checkout chirurgico dei 3 file
+3. commit + `gitflow.ts finish` governed
+4. pull ff della machine checkout (la UAT builda da lì)
+5. `dev-stack restart --uat lancelot` — rebuild + restart del gateway
+6. spec E5 (temp/spec-e5-modules-coherence.mjs) GREEN + prova browser
+
+## 2026-12-28 — CENSUS PROGRESS BAR RIFATTO (il primo era sbagliato — verdetto corretto)
+
+Censimento esaustivo rifatto dopo correzione utente. Fingerprint empiriche usate:
+gradiente brand `#38bdf8→#6366f1→#8b5cf6` in tutta la costellazione, pattern
+riga per-file (`truncate` + track `bg-muted rounded-full h-1` + fill width% +
+`tabular-nums` percentuale destra), piani di design dedicati.
+
+### LE DUE PROGRESS BAR ART — ESISTONO, confermate (utente aveva ragione)
+
+**1. ai-chat-panel.svelte:388-455 (fe-v3 smart-ai) — il download del modello AI.**
+L'ORIGINALE. Art complessa documentata in DUE piani di design dedicati
+(ai-download-speed-meter.md, feature-reliable-download-shard-resume.md) con
+ratifica utente esplicita "primary gradient animata OVUNQUE". Anatomia:
+- sopra la barra: testo fase con % viva, icona brain pulsante
+- barra principale: gradiente brand animato (animate-gradient-pan), fase-dipendente (VRAM/download)
+- sotto: RealtimeMeter (canvas oscilloscopio MB/s + Mbps — componente a sé
+  `ui/realtime-meter`, nato generic/reusable per design ma oggi usato SOLO qui)
+- conteggio file completati/totali + slowest-file chiamato per nome
+- righe per-file: nome truncato SINISTRA, mini-barra gradiente CENTRO, percentuale tabular DESTRA
+- nome modello + CTA cancel con icona
+
+**2. ExplorerUploadPanel.svelte:60-140 (fe-v3 explorer) — l'upload dei file.**
+LA COPIA — fingerprint di riga per-file IDENTICA (verificata markup alla mano):
+stesso track `bg-muted rounded-full overflow-hidden`, stesso fill width%,
+stessa percentuale tabular-nums destra, stesso nome truncato. Anatomia:
+- sopra: riga launcher con icona stato + titolo SINISTRA, conteggio done/total DESTRA
+- barra aggregata byte-weighted
+- sotto: byte sent/total SINISTRA, velocità + ETA DESTRA
+- righe per-file espandibili: icona stato, nome, percentuale, mini-barra, cancel
+DIVERGENZA dall'originale: fill FLAT (bg-primary/emerald/red semantici) invece
+del gradiente brand animato — la copia NON ha ereditato l'art del gradiente.
+Nato nel commit R7.2 di questo stesso arco (0daf2847, già in develop).
+
+### Il resto dell'inventario (esaustivo, per completezza)
+
+- loading-bar.svelte (fe-v3 ui) — KITT comet INDETERMINATO: art ma "linea che
+  va avanti e indietro" — esplicitamente esclusa dalla specie utente.
+  Curiosità: combo-select.svelte in v3-ui ha copiato lo STESSO comet
+  (cb-loading-comet, stesso gradiente) — altra coppia copiata, ma altra specie.
+- realtime-meter — oscilloscopio canvas, non una barra.
+- nimue AgenticPage brain progress (:392) — mini barra flat hand-rolled, semplice.
+- nimue ScoreGauge + RankMeter — gauge donut/rubriche, specie diversa (non lineari).
+- password strength, export dialog strip — semplici o decorative.
+- ExplorerBreadcrumb quota strip (:184-190) — LA MIA INVENZIONE lane:
+  mini-barra nuda + testo bytes — zero art, zero dettagli intorno.
+  Il sospetto utente è confermato: inventata senza copiare le due reference.
+
+### VERDETTO CORRETTO
+
+Le due barre divine esistono, sono una copiata dall'altra (pattern riga
+per-file identico), NON sono un componente condiviso — due implementazioni
+hand-rolled dello stesso disegno di informazione, divergenti nell'art
+(gradiente vs flat). NESSUN primitivo Progress canonico in @primebrick/ui
+resta vero — ma la reference art da cui convergere È il download del chat
+panel (documentata e ratificata). La quota strip della breadcrumb va
+convergente su quell'art quando si crea il primitivo — fetta a sé.
+
+## 2026-12-28 — E5 INTEGRATION CLOSEOUT: la fix modules è in develop, gateway UAT ricostruito, tutto provato
+
+**Mandato utente esplicito**: "la fix, falla subito, fai tutto, metti in develop,
+fai inviare la launcher, riprova, fai la spec per vedere se tutto torna".
+
+**Sequenza eseguita (governed, ricevute in cima al documento)**:
+1. Clone effimero indipendente in temp (zero interferenza coi checkout esistenti,
+   un solo branch locale per costruzione), branch `feature/modules-discovery-coherence`
+   da develop. Checkout chirurgico dei 3 file dalla lane branch via fetch path-locale:
+   lancelot/index.ts (pin threading), module-discovery.service.ts (dedupe+pin),
+   avalon/nav-declaration.ts (folder-user). Verifica dipendenze: zero import nuovi
+   dall'sdk — il diff è logica interna. `avalon/metas.ts` ESCLUSO (dipende dal
+   contratto core icon_filled non ancora integrato — avrebbe rotto develop).
+2. INCIDENTE istruttivo: il clone ereditava origin=path macchina invece di GitHub —
+   primo push finito nel checkout macchina (branch vagante eliminato subito dopo);
+   secondo: GitHub develop era avanti di 2 commit (altra lane, py-boilerplate,
+   file disgiunti) — recovery governed: integrate della base nel branch, reset
+   della develop locale del clone effimero, finish. Lezione ledgerata: clonando
+   da path locale verificare SEMPRE `git remote -v` prima del primo push.
+3. `gitflow.ts finish` — merge --no-ff in develop, push GitHub, branch eliminato
+   local+remote. Audit pulito (l'unico rosso: hooksPath del clone effimero in
+   temp — cosmetico, il clone è stato eliminato). Commit merge: la fix è in
+   develop su GitHub.
+4. Pull ff-only nella machine checkout — la UAT builda da lì.
+5. `dev-stack restart --uat lancelot` — preflight inizialmente RIFIUTATO per
+   dirt macchina workspace (closeout lane cs staged-mai-committato): verificato
+   che lo stesso contenuto era già committato al sicuro in lane cs (505feaa) —
+   duplicato accantonato con backup. Pipeline poi completata: chain libs,
+   typecheck lancelot VERDE su develop+fix (la verifica di compilazione della
+   fix nel contesto develop — prova che la selezione chirurgica è autoconsistente),
+   immagine uat-29203de9b0f7, container ricreato, rumore build ripristinato.
+6. SPEC E5 GREEN (scripts/spec-e5-modules-coherence.test.mjs — promossa da temp):
+   S1 avalon esattamente una volta nel documento; S3 la nav servita sul cammino
+   pinnato è folder-user. Cammino reale: vite :5173 → proxy → gateway UAT.
+7. PROVA DEL 9 browser (playwright, motore reale — il browser interattivo non
+   era raggiungibile): DOM della sidebar misurato — la voce files_personal
+   renderizza `lucide-folder-user`. Catena completa provata end-to-end.
+
+**Effetto collaterale positivo misurato**: la riga morta host.docker.internal
+non pubblica più nulla — il documento modules è pulito per costruzione, e in
+produzione le repliche non duplicheranno più i moduli nel launcher.
+
+**Onestà residua**: il cammino NON pinnato (altre lane, UAT pura) riceve la
+dichiarazione dell'istanza UAT (pick deterministico per instance_id) — che resta
+folder-open finché il brick avalon UAT non verrà ricostruito (nav-declaration
+è in develop ma il brick in corsa dichiara al boot). Convergenza naturale al
+prossimo rebuild avalon — non blocca nulla, il cammino dell'utente è pinnato.
