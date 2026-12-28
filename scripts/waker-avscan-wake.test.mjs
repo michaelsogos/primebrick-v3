@@ -25,7 +25,7 @@ import { test, beforeAll, afterAll } from 'bun:test';
 import assert from 'node:assert';
 import { randomBytes } from 'node:crypto';
 import { execSync, spawnSync } from 'node:child_process';
-import { mintEphemeralUserActor, loginActor, destroyEphemeralActor } from './test-auth-actor.mjs';
+import { mintEphemeralUserActor, loginActor, destroyEphemeralActor, grantFieldsecurity } from './test-auth-actor.mjs';
 
 process.env.VAULT_PROBE_CONTAINER ??= 'blaise-compliance';
 process.env.VAULT_PROBE_WORKDIR ??= '/mnt/host/d/git/primebrick/_lanes/compliance/primebrick-us-v3/blaise';
@@ -72,6 +72,9 @@ beforeAll(async () => {
     try { await destroyEphemeralActor(victim); } catch { /* best effort */ }
   }
   const minted = await mintEphemeralUserActor(`e2e-wake-${randomBytes(3).toString('hex')}`, { email: OPERATOR_INBOX });
+  // grant PRIMA del login — la sessione porta lo snapshot permissionale del
+  // momento del login (dottrina P8, misurata: login pre-grant = 403 stabile).
+  await grantFieldsecurity(minted.username, ['avalon.download']);
   const token = await loginActor(minted);
   const uuid = psql(`SELECT uuid FROM public.user_profiles WHERE idp_username = '${minted.username}'`);
   assert.ok(uuid?.length > 30, `user uuid risolto per ${minted.username}`);
@@ -105,17 +108,20 @@ test('M2 — verita end-user: file caricato ad avscan dormiente diventa scaricab
   assert.equal(up.status, 0, `upload probe fallito: ${up.err.slice(-300)}`);
   const uploaded = JSON.parse(up.out.trim().split('\n').pop());
   const objectUuid = uploaded.object_uuid;
+  const versionUuid = uploaded.version_uuid;
   assert.ok(objectUuid?.length > 30, `object_uuid presente: ${up.out.slice(-200)}`);
+  assert.ok(versionUuid?.length > 30, 'version_uuid presente');
 
   // la prova che il gate PARTE chiuso — non-vacuita': se nascesse clean la
-  // misura non proverebbe nulla.
-  const initialState = psql(`SELECT scan_state FROM avalon.objects WHERE uuid = '${objectUuid}'`);
+  // misura non proverebbe nulla. scan_state vive per-VERSIONE (ogni versione
+  // e' scansionata a se') — avalon.object_versions, mai objects.
+  const initialState = psql(`SELECT scan_state FROM avalon.object_versions WHERE uuid = '${versionUuid}'`);
   assert.equal(initialState, 'pending', `scan_state iniziale deve essere pending (non-vacuita'), got '${initialState}'`);
 
   // la catena wake: avalon ha pubblicato il wake all'upload, il waker avvia
   // avscan, il backlog durable si drena, il verdict scrive clean.
   await waitFor(() => {
-    const s = psql(`SELECT scan_state FROM avalon.objects WHERE uuid = '${objectUuid}'`);
+    const s = psql(`SELECT scan_state FROM avalon.object_versions WHERE uuid = '${versionUuid}'`);
     return s === 'clean' ? s : null;
   }, { label: 'scan_state clean via catena wake (waker→avscan→verdict)', timeoutMs: 180_000, intervalMs: 4_000 });
 
