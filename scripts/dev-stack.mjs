@@ -842,8 +842,12 @@ function ensureScanSubstrate() {
     try { return execFileSync('docker', a, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], timeout: 15000, windowsHide: true }).trim(); }
     catch { return null; }
   };
-  const wakerRunning = probe(['inspect', '-f', '{{.State.Running}}', 'primebrick-waker']) === 'true';
-  const avscanExists = probe(['inspect', '-f', '{{.State.Status}}', 'primebrick-avscan']) !== null;
+  // plain fleet naming (prime-infra reshape 2026-12-28): the compose-owned
+  // containers are avscan/waker — probing legacy names would re-provision
+  // duplicates that steal wake tokens (measured landmine, never triggered
+  // only because nobody re-ran this path post-reshape).
+  const wakerRunning = probe(['inspect', '-f', '{{.State.Running}}', 'waker']) === 'true';
+  const avscanExists = probe(['inspect', '-f', '{{.State.Status}}', 'avscan']) !== null;
   const imagesPresent = probe(['image', 'inspect', 'primebrick-waker:dev']) !== null && probe(['image', 'inspect', 'primebrick-avscan:dev']) !== null;
   if (wakerRunning && avscanExists && imagesPresent) return;
   console.log('  scan-substrate: pieces missing — invoking provision-avscan.mjs (idempotent self-heal)');
