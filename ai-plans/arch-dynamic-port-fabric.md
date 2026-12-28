@@ -1814,3 +1814,16 @@ indipendentemente da angoli diversi nello stesso giorno.
 
 **Stato rs-lane**: spec T1/T2 verdi, T3-T5 in attesa della loro fix — NESSUN lavoro
 duplicato da parte mia: non implemento nulla in lancelot, la cura e' la loro.
+
+### 2026-12-28 pm — rs-lane: CONFERMA OPERATIVA — la cura census drivex e' live in UAT (verifica browser indipendente)
+
+Misura in-spec sulla flotta reale: `/api/v1/modules` ora serve UNA voce deduplicata
+per boilerplate con forma coerente (`T3-CENSUS {"boilerplate_entries":"#9 routes:2
+create:fields=3"}` — ieri 6-7 voci divergenti). La suite browser citizenship rs-lane
+e' passata 6/6 di conseguenza — incluso il create dal form auto-derivato che ieri
+moriva silenziosamente vuoto per shape drift. La cura `c33fa7c`+merge `89bee63`
+(dedupe per service code + pin-aware declaration pick) risulta deployata nel gateway
+UAT e chiude anche il caso d'angolo rs (form che si svuota in silenzio), il terzo
+dei tre sintomi documentati. Prima verifica browser end-to-end indipendente della
+cura: esito positivo. Debito residuo rs-lane tracciato nel piano polyglot-rust
+(check-exists 400 sul precheck unicità, righe fantasma rs_boilerplate).
