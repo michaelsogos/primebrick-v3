@@ -1548,3 +1548,117 @@ Nata in R7.2 come invenzione non ratificata nel rendering (la posizione destra e
 **Onesta' residua**:
 - I segmenti colorati nella barra sono proporzionali alla quota: a uso reale (MB su 10GB) sono sotto-pixel e la barra appare quasi vuota — matematica onesta ratificata, numeri e legenda restano il contenuto informativo. Da segnalare all'utente.
 - Regressione visiva popover cache NON eseguibile: nimue UAT morto (connection refused anche interno — peggiorato da unhealthy a down; preesistente, non lane). La prova regressione e' costruzionale (diff) + typecheck; la pagina impostazioni AI nimue e' comunque remote bundle vendored pre-build — impossibile da regredire a runtime ora.
+
+---
+
+## Q2 batch correttivo visivo — DOC RECEIPTS + design (2026-12-28 sera)
+
+Mandato utente verbatim (turno unico, 4 pezzi + 1 processo):
+1. **legenda mai nascosta a zero**: "devi mettere anche l'archivio che corrisponde
+   alle versioni... se adesso e' zero, non deve sparire, deve apparire con zero,
+   zero megabyte, senno' non si capisce un cazzo"
+2. **traduzioni subito, per sempre**: le chiavi grezze a schermo "fa schifo e si
+   spacca tutto, e quindi non posso valutare" — mai feature senza traduzioni
+3. **scudo ELT troppo piccolo**: "ti avevo chiesto un'icona a 16x16, invece e'
+   piu' piccola dell'icona 14x14 usata nella breadcrumb"
+4. **icone tree**: folder-user (spazio personale) = "primary, di fill primary
+   gradiente, se possibile"; condivisi-con-me (prima del tree) = "giallo pieno...
+   quello che viene usato per la star, noi sopra per fare il pin della pagina";
+   TUTTE le altre cartelle: "non devono essere colorate, torna a com'erano prima,
+   bianco e nero classico Lucide"
+5. processo: nimue non e' territorio lane — smettere di inseguirlo (risposta in chat)
+
+Ricevute implementazione (census-closure):
+
+**Legenda zero**:
+- ui `StorageBreakdownBar.svelte:68` — `visible = segments.filter(s => s.bytes > 0)`:
+  il filtro zero esiste nell'originale develop (develop:48 `.filter` inline) —
+  behavior AI da preservare pixel-per-pixel. Legenda condizione `:101`
+  `(show_legend && visible.length > 0)`. Forma: prop opt-out `hide_zero_segments`
+  default TRUE (AI invariato per costruzione), explorer passa false — coerente
+  con la filosofia opt-out ratificata msg50.
+
+**Traduzioni**:
+- Misura empirica pagina explorer (browser reale, admin effimero): UNICA chiave
+  grezza visibile = `app.nav.roots.avalon` (shell breadcrumb) — strip legenda
+  correttamente in italiano ("File correnti · 36 B").
+- fe `AppPageBreadcrumb.svelte:38,42` + `SidebarAppLauncher.svelte:408,572` —
+  il root modulo si risolve `$t('app.nav.roots.' + root)`, chiavi in
+  `public.translations` (lancelot seeds) — esistono SOLO crm+system (7 lingue
+  ciascuna: de-DE/en-GB/en-US/es-ES/fr-FR/it-IT/pt-PT — misurato DB).
+- `avalon.module.name` esiste gia' in avalon.translations = "Avalon" in tutte
+  e 7 le lingue (misurato) — il modulo si presenta col suo nome proprio,
+  stesso pattern di crm="CRM"/system="System". Valore seed: "Avalon", nessuna
+  invenzione di copy.
+- seeds vivono in `lancelot/db-meta/patches/` (00000000000001-4 per lingua).
+- meccanica cache: fe localStorage no-TTL + revalidate ETag a ogni navigazione
+  (use-module-translations.svelte.ts:7-14); server: dict Redis-backed
+  (translations.service.ts:14-15) — la chiave seg_current e' PRESENTE nel dict
+  redis avalon:it-IT (misurato post-restart) — la strip e' servita corretta ORA.
+- standard lingue avalon: chiavi in en-GB+it-IT (308 ciascuna), floor en per
+  le altre — la patch Q1 conforme.
+
+**Scudo**:
+- fe `TableCell.svelte:405-425` — icon-only badge: DynamicIcon size 16, filled,
+  style color token + `stroke: white` inline.
+- geometria lucide misurata dai sorgenti: shield-check ink x=4..20 (16/24 unita')
+  → a 16px = 10.7px MENO lo stroke bianco centrato che mangia il fill verso
+  l'interno (~1.3px per lato) → core colorato ~8px. folder-user ink x=2..22
+  (20/24) → a 14px = 11.7px. L'occhio utente e' ESATTO: lo scudo colorato
+  (~8px) e' piu' piccolo del folder 14px (11.7px).
+- fix forma: `paint-order: stroke` (CSS standard) — lo stroke bianco si dipinge
+  SOTTO il fill: il fill resta pieno (10.7px) e lo stroke diventa anello
+  esterno — anatomia ratificata (stroke bianco + fill colore) preservata,
+  nessuna invenzione.
+
+**Tree**:
+- fe `ExplorerPage.svelte:531-533,559-561` — roots snippets: folder-users /
+  folder-user size 20 filled `text-amber-400 stroke-amber-600` (l'arancione
+  contestato, misurato computato fill oklch amber-400 + stroke amber-600).
+- ui `tree-view-folder.svelte:94-99` — default figli: fill-amber-400
+  stroke-amber-600 — da revertire a stroke-only lucide classico (vendored
+  originale), gli unici colorati restano i due root per ratifica.
+- machinery gradiente ESISTE: fe `ui/gradient-icon/gradient-icon.svelte` —
+  GradientIcon(paths, stops, filled), GRADIENT_ICON_STOPS.primary
+  (sky-400→indigo-400→sky-400) + .amber (#fbbf24→#fb923c→#fbbf24) — la star
+  pin pagina e' esattamente GradientIcon filled stops amber
+  (PageHeader.svelte:153). "Se possibile" = possibile, machinery pronto.
+- GRADIENT_ICON_PATHS (paths.ts) — vocabolario unico, mai inline: da aggiungere
+  folder_user/folder_users. Dati geometrici lucide misurati dai sorgenti
+  @lucide/svelte 1.70.0: folder-user = path+circle(18,15,3)+path; folder-users
+  = path+circle(13,15,3)+path+path. I circle vanno convertiti in path-arco
+  (GradientIcon rende solo path).
+- ExplorerTreeFolder/ExplorerSharedFolder (figli) non passano snippet icona —
+  usano il default primitiva: il revert del default li copre entrambi.
+
+Censimento completo: si — per il perimetro Q2 (legenda/traduzioni/scudo/tree).
+
+## Q2 batch correttivo visivo — IMPLEMENTATO + spec GREEN 6/6 (2026-12-28 sera)
+
+Implementazione secondo il design ratificato, zero deviazioni:
+
+1. **legenda zero** — `StorageBreakdownBar` (ui lane): nuova prop
+   `hide_zero_segments` (default true = comportamento AI invariato);
+   `ExplorerBreadcrumb` passa `hide_zero_segments={false}` — la voce zero
+   resta con "0 B" esplicito. Spec L1 verde.
+2. **traduzioni** — patch `20270128150000_nav_roots_avalon_translation.sql`
+   (lancelot db-meta): `app.nav.roots.avalon` = "Avalon" in 7 lingue
+   (proper name, come CRM — mirrors `avalon.module.name`, zero copy
+   invention). MANIFEST ri-firmato bun dev-micha (132 patch), migrazione
+   applicata 111ms, drift clean. Spec T1/T1b verdi.
+3. **scudo** — TableCell: per icone filled `paint-order: stroke` (l'anello
+   bianco va FUORI dal fill, non copre l'inchiostro) + size 20 quando filled
+   — ink colorato misurato 53 canvas-px >= 52 del folder breadcrumb. La
+   taglia css non e' la verita': la verita' e' l'inchiostro rasterizzato.
+   Spec S1 verde (era rossa: 48 < 52 a size 18; il 16 riempito leggeva ~8px
+   di ink perche' la forma shield e' 16/24 unita' nel viewbox).
+4. **tree** — revert fill ambra inventato sui figli (primitiva vendored
+   TreeView tornata stroke-only neutra); vocabolario GRADIENT_ICON_PATHS
+   esteso con folder_user/folder_users (circle lucide convertiti in
+   path-arco — GradientIcon rende solo path); ExplorerPage monta
+   GradientIcon filled stops primary per la root personale e stops amber
+   (gli stop esatti della star pin) per la root condivisi. Spec I1 verde.
+
+Spec eseguita in sessione: pass 6 / fail 0.
+File: ui StorageBreakdownBar.svelte+index, fe ExplorerPage/ExplorerBreadcrumb/
+TableCell/tree-view+gradient-icon/paths, us-v3 lancelot patch+MANIFEST.
