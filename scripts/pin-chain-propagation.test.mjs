@@ -91,7 +91,7 @@ async function waitFor(cond, { timeoutMs = 90_000, stepMs = 2_000, label = 'cond
 let probe = null;
 let probeOutput = '';
 function startProbe() {
-  probe = spawn('docker', ['exec', PROBE_CONTAINER, 'bun', PROBE_SCRIPT, AFFINITY, '150000'], {
+  probe = spawn('docker', ['exec', PROBE_CONTAINER, 'bun', PROBE_SCRIPT, AFFINITY, '480000'], {
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   probe.stdout.on('data', (d) => { probeOutput += d.toString(); });
@@ -121,7 +121,7 @@ beforeAll(async () => {
   startProbe();
   // la sonda deve essere iscritta prima di qualunque flusso — il boot dentro il
   // container costa secondi (vault/sdk init): attendo la riga 'subscribed'.
-  await waitFor(() => probeOutput.includes('"subscribed"') || null, { timeoutMs: 30_000, stepMs: 500, label: 'probe subscription' });
+  await waitFor(() => probeOutput.includes('"subscribed"') || null, { timeoutMs: 150_000, stepMs: 1_000, label: 'probe subscription' });
 }, 120_000);
 
 afterAll(async () => {
