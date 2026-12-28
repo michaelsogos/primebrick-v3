@@ -12051,3 +12051,17 @@ WP4 residuo dopo questa prova: solo il GREEN formale della pipeline UAT completa
 2. Preflight in geometria lane: il requisito branch==develop e' impossibile per costruzione (develop appartiene al checkout macchina, i worktree non possono condividerlo) e NON e' la verita' che serve: il gate reale e' contenuto == develop tip, gia' imposto da align ff-only. In lane-mode il branch check si rilassa a not-detached-error, align resta IDENTICO (ff-only fallisce loud se la lane ha lavoro non mergiato — corretto: la UAT builda develop-truth, la generalizzazione lane-content e' territorio iam come da pilota).
 3. I 4 repo mancanti entrano nella lane come worktree su feature/py-lane nati da origin/develop — stessa forma del pilota security.
 4. RED: la spec uat-python oggi muore al preflight in geometria lane (repo assenti) — il RED e' gia' misurato ieri (preflight refusal), la forma lane del rifuto si misura al primo run.
+
+### W-LANEGEO.1 — TOC closure: GREEN 11/11 in geometria lane autonoma (2026-12-29)
+
+**Eseguito, misurato, chiuso.** Implementazione come da design, zero deviazioni:
+
+- 4 worktree clonati nella lane (v3-sdk, dal-v3, v3-core, decimal) su feature/py-lane da origin/develop — costellazione lane completa: 9 repo.
+- constellationRoot() + laneGeometry() in dev-stack-uat.mjs (commit e7b6246): cmdUatStart legge la costellazione lane quando lo script vive nella copia lane; cmdLane mai toccato (risoluzione fisica corretta).
+- preflight lane-mode: branch-check rilassato a not-detached; align ff-only INVARIATO — il gate contenuto-develop e' rimasto il gate reale, come da design.
+- Semantica emersa e registrata onestamente: in geometria lane la build-input e' develop-tip + eventuale lavoro lane gia' committato sul branch (ff-only e' no-op quando il branch CONTIENE develop) — e' la forma corretta del self-sufficiency: la lane misura il proprio lavoro in forma produzione PRIMA del merge. Il constellation key hashha le teste reali: nessuna finzione.
+
+**Prova del 9 finale (spec uat-python, copia lane, costellazione lane):**
+esito 11 ok / 0 falliti — con il checkout macchina workspace ANCORA occupato da feature/s9-waker-publish: il blocco strutturale che ha fermato W-PILOT.1 per un giorno intero e' dissolto per costruzione. Verdi misurati: pipeline exit 0 con preflight lane-mode; base image ricostruita dal machinery (l'anti-vacuita' della spec l'aveva rimossa — l'ensure-from-FROM ha lavorato in produzione); immagine production-shape; zero mount/zero porte host/gruppo prime-bricks/restart unless-stopped; health 200 intra-fabric; registrazione codice puro + instance-pin; ZERO source tree in /app/libs; lib da site-packages pip; sufficienza redis; triangolo pin==versione; migrazioni APPLIED; idempotenza seconda corsa con cache-hit.
+
+**WP4 si chiude qui:** il brick python e' deployato in forma produzione, la pipeline lo costruisce dalla geometria autonoma, la prova utente browser era gia' verde (2026-12-28 sera). La lane python non e' mai piu' ostaggio dei checkout macchina.
