@@ -540,3 +540,24 @@ volumi e nei database. La definizione dei job vive nel file compose in git —
 cancellare l'oggetto container non cancella la capacita' di rieseguire il job.
 Quando serve di nuovo: bootstrap di ambiente nuovo, upgrade di versione
 hydra/kratos (nuove migrazioni). Mai in operazione ordinaria.
+
+
+## Ledger 2026-12-28 (notte, quater) — pulizia APPROVATA eseguita: 5 cadaveri ory + residui scratch eliminati, flotta intatta
+
+Approvazione utente esplicita: "fai la pulizia del punto uno dei tuoi residui...
+butta via anche i cadaveri". Esecuzione:
+
+1. Residui scratch rimossi: probe-oneshot-job, probe-oneshot-daemon,
+   /tmp/oneshot-probe — zero traccia.
+2. Cadaveri ory rimossi tutti e 5: ory-pg-init, ory-tls-certgen,
+   ory-hydra-migrate, ory-kratos-migrate, ory-oathkeeper-keygen.
+   Due-diligence preliminare (pg-init/init.sql:1-5): il bootstrap e' IDEMPOTENTE
+   per costruzione (SELECT ... WHERE NOT EXISTS + gexec) — la riesecuzione
+   futura e' sicura per design, i job si ricreano dal file compose in git.
+3. Prova del 9 post-cancellazione: hydra /health/ready 200, kratos 200,
+   oathkeeper 200, polis risponde (401 auth posture sana). I daemon non
+   interagiscono mai coi cadaveri — verifica formale eseguita comunque.
+
+Insegnamento fissato: i container one-shot di bootstrap non devono MAI
+sopravvivere come cadaveri — il brick ory-promozione deve prevedere cleanup
+post-bootstrap (o esecuzione effimera) come comportamento canonico.
