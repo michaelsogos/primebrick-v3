@@ -8758,3 +8758,147 @@ L'esperienza dell'autore esterno e' quella ratificata: un comando, tutta
 la piattaforma python. Lascito aperto: 3.0.0 su PyPI con metadata rotta
 (yank = decisione utente), ruleset mancanti, ghost-tag non spiegato,
 lockstep pin inter-package non automatizzato.
+
+## W-ALARM.2 — design detection+allarme+guard (2026-12-28 sera, censimento chiuso — design per ratifica)
+
+### census-closure — fonti lette con ricevute (sessione corrente)
+
+1. `fabric-spec/tools/check-extraction-diff.ts:1-15` — il gate freshness: riesegue
+   gli 8 estrattori in place, confronta byte golden prima/dopo; drift = albero
+   lasciato rigenerato come evidenza review, exit 1. `build` del repo = questo
+   gate (package.json scripts).
+2. `fabric-spec/tools/build-compliance.ts:1-30` — generatore matrice machine-only:
+   46 superfici harness-censite; due fasi (run harness + emit); blank onesto mai
+   dimenticato; celle py/cs/rs si riempiono SOLO da esecuzioni native testee.
+3. `fabric-spec/docs/ai/conformance-environment.md:1-50` — i testee python girano
+   DENTRO il container dev per costruzione (docker target default di harness/run.ts);
+   no blank python cells: testee esistente senza report = hard failure.
+4. `fabric-spec/harness/run.ts` — la misura singola e' atomica per costruzione:
+   `bun harness/run.ts <vectors.json> <testee> <report-out.json>` — una superficie,
+   un linguaggio, un report. La misura mirata esiste gia' come primitive.
+5. `fabric-spec/registry/README.md` — test-cases.json machine-generated dai golden
+   corpora (spec/manifest.json); nomi canonici stabili mai riusati; failure-lists
+   per linguaggio pubbliche e shrinking-only. Esistono cs.json e py.json — rs NON
+   ce l'ha (coerente col debito W-SEQDER.1: nessun designed-red per rs).
+6. `fabric-spec/registry/python-expectations.json` — il meccanismo designed-red:
+   superficie misurata che il tribunale DEVE ancora condannare perche'
+   l'implementazione e' una wave pendente ratificata; il going-green inatteso
+   di una designed-red e' esso stesso un allarme (contraddice la ratifica).
+7. `primebrick-v3-sdk/tools/release-chain.ts:230-285` — preflight: audit gitflow,
+   branch aperti, dirty reale, ultimo tag, diff tag-vs-develop. Il punto di
+   inserimento del guard e' il loop plans prima della version table.
+8. NESSUN trigger automatico esiste oggi: grep check:extraction/compliance:update
+   in us-v3/scripts e dev-stack.mjs = zero hits. La matrice si rigenera solo a
+   mano. Il drift golden si materializza solo quando qualcuno riesegue l'estrazione.
+9. Workflow nascita superficie (da AGENTS.md fabric-spec): "Contract evolution =
+   reference implementation changes → re-extract → human-reviewed diff" — la
+   rigenerazione golden e' parte del lavoro governed della lane che evolve, mai
+   un evento spontaneo.
+
+censimento completo: si.
+
+### L'anatomia onesta del segnale — dove vive davvero l'evento "nuova superficie"
+
+Fatto strutturale emerso dal censimento: l'evento non e' nei repo TS ne'
+spontaneo. La catena causale reale:
+
+```
+lane TS evolve il reference (core/dal/sdk)
+  → RIESCEGUE l'estrazione in fabric-spec (dovere governed del contratto)
+  → i golden cambiano/aggiungono casi — il diff golden E' la superficie nuova
+  → la matrice cross-linguaggio diventa STANTIA per quella superficie:
+    le celle verdi misuravano il corpus vecchio, i casi nuovi sono non-misurati
+```
+
+Conseguenza di design decisiva: il punto di detection onesto e' UNO SOLO —
+**il momento in cui i golden in fabric-spec cambiano**. Non il push nei repo TS
+(li' la superficie non e' ancora contratto), non un polling periodico (inventa
+latenza inutile). Il golden diff e' l'evento, e chi lo produce e' presente.
+
+### DESIGN FASE B — detection + allarme (da ratificare)
+
+**B.1 — il registry degli allarmi: `fabric-spec/registry/surface-alerts.json`**
+Macchina-maintained, mai hand-edited, stessa disciplina della matrice. Ogni entry:
+```
+{ surface, golden_commit, cases_added/changed (nomi canonici),
+  detected_at, state_per_language: { py: unknown-green-stale/red/green,
+  cs: ..., rs: ... }, status: awaiting-alignment | aligned }
+```
+Le entry nascono quando il golden corpus di una superficie cambia; muoiono
+quando la misura cross-linguaggio torna verde su tutte le lingue implementate.
+
+**B.2 — chi scrive il registry: l'estrazione stessa, nello stesso commit.**
+`check-extraction-diff.ts` guadagna il secondo compito: quando il drift esiste,
+calcola il diff dei casi canonici (test-cases.json prima/dopo — machine-generated
+per costruzione) e aggiorna surface-alerts.json IN PLACE — il commit di
+re-extraction della lane che evolve porta golden + alert entries nello stesso
+diff reviewabile. Zero magia, zero hook che modificano commit, stesso autore,
+stessa evidenza. Deterministico: stesso input → stesso registry.
+
+**B.3 — chi cancella le entry: build-compliance, quando misura.**
+Quando la matrice si rigenera e una superficie in alert risulta verde su tutte
+le lingue implementate (celle '+' misurate sul corpus CORRENTE), l'entry passa
+ad aligned e viene archiviata (o rimossa — decisione di formato minore).
+Designed-red esistente (python-expectations) vale come stato dichiarato: una
+superficie designed-red non e' in allarme, e' in wave pendente ratificata —
+MA l'evoluzione del corpus la riporta in allarme perche' la ratifica copriva
+i casi vecchi, non quelli nuovi (onesta' della ratifica: copre cio' che esisteva).
+
+**B.4 — la visibilita': due canali, entrambi esistenti.**
+(a) protocol-inject legge surface-alerts.json e inietta le entry aperte ad ogni
+    sessione di ogni lane — il canale DECISIONS.md esiste e funziona gia',
+    questa e' una sorgente in piu' dello stesso tipo. "Non ce lo si deve perdere"
+    letterale: ogni agente di ogni lane vede lo stato ad ogni turno.
+(b) output urlante nel build gate: extraction drift + alert aperti = il gate
+    stampa lo stato completo (non blocca: il drift golden e' lavoro legittimo,
+    il blocco e' competenza del guard release — separazione dei compiti).
+
+**B.5 — la presa in carico: orchestrata, mai automatica di default.**
+L'utente ingaggia le lane (suo ruolo ratificato). La richiesta cross-lane in
+DECISIONS.md — meccanica provata. La semi-automazione (subagent/docker surface
+dedicata che prepara il port) e' una fase successiva, mai il default: il design
+la predispone perche' l'alert entry porta gia' i nomi canonici dei casi mancanti —
+l'input perfetto per un subagent, quando si vorra'.
+
+### DESIGN FASE C — guard release (il dente)
+
+**C.1 — insertion point**: release-chain.ts preflight, prima della version table.
+Per ogni repo TS in uscita la chain legge surface-alerts.json: se esistono entry
+con status awaiting-alignment, il preflight MUORE col report completo — quali
+superfici, quali lingue mancano, da quando. Verbatim utente: "non usciamo con un
+brick e una nuova spec se non siamo sicuri che anche le altre versioni sono gia'
+allineate".
+
+**C.2 — l'override umano**: flag esplicito `--force-drift-acknowledged` — l'utente
+puo' forzare ("puo' anche andar bene che ci sia io a doverlo governare") ma la
+forzatura e' un atto visibile: stampata nel log della chain e ledgered nel file
+stesso degli alert (campo overridden-by/at). Mai silenziosa.
+
+**C.3 — scope del guard**: vale per i repo TS reference (core/dal/sdk/ui) — i
+portatori del reference. Le release python/rs/cs stesse non sono bloccate:
+allineare una lane richiede di poterla rilasciare (la release python di oggi
+ne e' la prova: il treno non deve mai auto-ostacolarsi).
+
+### Decisioni aperte per l'utente (ricevute inline)
+
+1. **Visibilita' allarme**: protocol-inject (a) + build output (b) entrambi —
+   raccomandazione del design — oppure solo uno? In pratica: (a) significa che
+   ogni sessione agente di ogni lane si apre con lo stato allarmi iniettato;
+   (b) che chi builda vede l'urlo nel log. Il costo di entrambi e' lo stesso
+   file letto due volte.
+2. **Postura guard senza override**: dead-stop assoluto vs warning urlante che
+   lascia passare? Il verbatim ratificato dice dead-stop — lo ripropongo SOLO
+   perche' c'e' un caso limite reale: hotfix di sicurezza urgenti su main
+   mentre un allineamento e' in corso. Il flag override copre gia' il caso —
+   raccomandazione: dead-stop + flag, nessuna terza via.
+3. **Chi paga il porting when l'allarme e' per rs/cs — il meccanismo designed-red
+   manca per rs/cs** (solo py ce l'ha, registry/python-expectations.json): estendere
+   a un formato per-linguaggio unico (expectations.json multi-lang) o file separati
+   per lane? In pratica: un file solo letto da tutti vs ogni lane proprietaria del
+   proprio designed-red. Non cambia il design dell'allarme, cambia chi scrive cosa.
+
+### NON-obiettivi di questa fase (perimetro dichiarato)
+- semi-automazione del porting (subagent): predisposta, mai implementata ora
+- CI conformance: morta per ratifica, mai riproporre
+- misura continua della matrice: la matrice si rigenera quando una lane completa
+  un port, non a orologeria — l'alert registry copre il frattempo
