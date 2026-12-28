@@ -211,7 +211,8 @@ export async function revokeFieldsecurityGrants() {
  * platform pattern; destroyEphemeralActor removes it after the run.
  * Returns { username, password } — random password per mint.
  */
-export async function mintEphemeralAdminActor(actorName = ACTOR_NAME) {
+export async function mintEphemeralAdminActor(actorName = ACTOR_NAME, opts = {}) {
+  const email = opts.email ?? `${actorName}@e2e.local`;
   const cfg = await loadIdpConfig();
   const password = `E2E-${randomBytes(12).toString('hex')}!`;
 
@@ -229,7 +230,7 @@ export async function mintEphemeralAdminActor(actorName = ACTOR_NAME) {
       owner: cfg.org,
       name: actorName,
       displayName: `E2E ${actorName}`,
-      email: `${actorName}@e2e.local`,
+      email,
       password,
       isAdmin: true,
       isVerified: true,
@@ -261,7 +262,7 @@ export async function mintEphemeralAdminActor(actorName = ACTOR_NAME) {
      idp_is_admin, idp_is_verified, idp_email_verified, idp_issuer, roles, last_synced_at,
      created_at, created_by, updated_at, updated_by, version,
      auth_method_enforcer_dismissed)
-    VALUES (${sqlString(uuidV7())}, ${sqlString(casdoorUser.id)}, ${sqlString(`${actorName}@e2e.local`)}, ${sqlString(ACTOR_DISPLAY)},
+    VALUES (${sqlString(uuidV7())}, ${sqlString(casdoorUser.id)}, ${sqlString(email)}, ${sqlString(ACTOR_DISPLAY)},
      ${sqlString(cfg.org)}, ${sqlString(actorName)}, '#4f46e5', 'TA',
      true, true, true, ${sqlString(cfg.endpoint)}, '["administrators"]', NOW(),
      NOW(), 'e2e-setup', NOW(), 'e2e-setup', 1,

@@ -156,7 +156,20 @@ beforeAll(async () => {
   // invariant structural: casdoor role membership keys on username, so a fresh
   // name can never inherit a previous run's grant.
   const runTag = randomBytes(3).toString('hex');
-  const adminActor = await mintEphemeralAdminActor(`e2e-p8-admin-${runTag}`);
+  // M6 inbox-proof doctrine (ratificata herald-inbox-proof): the notification
+  // chain is measured end-to-end only with a REAL recipient — the herald
+  // outbound policy (direttiva utente post-Brevo-incident) blocks fabricated
+  // domains by construction, so e2e.local recipients can never reach 'sent'.
+  // The admin actor therefore carries the operator inbox: export-ready mails
+  // land in a real mailbox, which IS the final gate of the measure. Victim
+  // sweep first: a killed run leaves the operator email prisoner in Casdoor
+  // (email uniqueness) under a random leftover username.
+  const OPERATOR_INBOX = process.env.P8_OPERATOR_INBOX ?? 'about@primebrick.dev';
+  const victims = (psql('primebrick', `SELECT string_agg(idp_username, ' ') FROM public.user_profiles WHERE email = '${OPERATOR_INBOX}' AND idp_username LIKE 'e2e-p8-%'`) ?? '').trim();
+  for (const victim of victims.split(' ').filter(Boolean)) {
+    try { await destroyEphemeralActor(victim); } catch { /* best effort */ }
+  }
+  const adminActor = await mintEphemeralAdminActor(`e2e-p8-admin-${runTag}`, { email: OPERATOR_INBOX });
   createdUsers.push(adminActor.username);
   admin = await loginEphemeral(adminActor);
 
@@ -296,7 +309,11 @@ test('M5 — utente con grant export ma senza grant campo secured: il file non h
   // customer.export + customer.read.all attraverso il ruolo throwaway del
   // harness — MAI il grant fieldsecurity. M1 ha già misurato il 403 prima di
   // questo punto (i test corrono in sequenza nel file).
-  await grantFieldsecurity(limited.actor.username, ['customer.export', 'customer.read.all']);
+  // avalon.download joins the grant set: the delivered file must be READABLE
+  // by its recipient through the ordinary surface, otherwise the T4 delivery
+  // is pointless by construction — the capability is baseline wiring for any
+  // user who can export, orthogonal to the FLE measure under test.
+  await grantFieldsecurity(limited.actor.username, ['customer.export', 'customer.read.all', 'avalon.download']);
   // Re-login after the grant wiring (prova9 precedent, misurato live): the
   // session minted in beforeAll carries the pre-grant permission snapshot —
   // the freshly granted export permission is visible only to a session born
