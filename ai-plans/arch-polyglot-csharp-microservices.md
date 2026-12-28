@@ -1331,3 +1331,126 @@ quando la conformance runtime del DAL cs maturera' oltre i transcript SQL
 offline, la flotta UAT (lancelot + fabric) diventa il target di prova —
 il machinery lane-instance (dev-stack lane <brick> <slug>) e' la porta
 corretta per un eventuale brick di test cs. Nessun uso immediato richiesto.
+
+
+## W-LANE-CS — dev-stack polyglot: base machinery + profilo C# (2026-12-28) — TIC census-closure
+
+Censimento completo: si. Direttiva utente verbatim: "Tu ti occupi della parte di C Sharp e
+quando hai finito poi lo pushi e lo finisce in develop, e a Rust faro' fare quella di Rust.
+Ognuno per il suo." — perimetro: la lane cs implementa il supporto C# del comando lane di
+dev-stack e lo chiude in develop; python e' della py-lane (design pubblicato, zero
+implementazione misurata), rust della rs-lane.
+
+Contesto misurato (2026-12-28, tutto su develop post-merge v1.1):
+1. `scripts/dev-stack.mjs:921-926` — la validazione args contro SERVICES esegue PRIMA
+   dell'intercept `lane` (`:933-936`): qualunque slug fallisce "unknown service(s)" exit 1.
+   cmdLane dead-on-arrival. Misura live cs-lane: `dev-stack lane herald cstest` -> exit 1.
+2. `scripts/dev-stack.mjs:948-952` — il rifiuto v1.1 uccide `start <brick>` per qualunque
+   entry con flag docker: misura live `dev-stack start rs-boilerplate` -> RIFIUTO exit 2.
+   NET: in develop non esiste alcun cammino funzionante per avviare brick non-TS.
+3. `scripts/dev-stack-uat.mjs:518-567` — cmdLane hardwired TS: lookup `_lanes/<slug>/
+   primebrick-us-v3/<brick>`, watcher `bun dev-watch.mjs` + watch-roots 4 lib TS, immagine
+   `primebrick-<brick>:dev`. La lane cs NON ha us-v3 (misura: `_lanes/cs/` listing — zero
+   us-v3): il lookup hardwired non vale — il dir dei laneOnly deve venire dalla tabella.
+4. `scripts/dev-stack-uat.mjs:56-66` — BRICKS = flotta UAT TS (10 brick), nessun laneOnly.
+5. `arch-polyglot-python-microservices.md` W-LANE.1 (branch py-lane) — design pubblicato:
+   fix ordinamento, autodetect linguaggio da file caratteristici, laneOnly flag, immagini
+   esplicite, spec che esercita per davvero. Verdetto cs-lane gia' ledgered: corretto.
+   Misura aggiornata 2026-12-28: zero implementazione su origin in qualunque branch.
+6. Naming ratificato `arch-devstack-uat-naming.md`: dev = `<brick>-<slug>` gruppo
+   prime-bricks-dev, monta solo la root della lane `_lanes/<slug>` — lo slug E' il nome
+   della lane (il mount esige una directory lane reale).
+7. Risorse cs misurate: immagine base pinnata `mcr.microsoft.com/dotnet/sdk:10.0.404-noble`
+   (dal-cs Dockerfile), volume `primebrick-nuget-cache` esistente, dotnet 10.0.404 verificato
+   in-container. DOTNET_USE_POLLING_FILE_WATCHER=1 per virtiofs (lezione rs: inotify non
+   attraversa il mount — polling obbligatorio).
+8. Fixture: `_lanes/cs/primebrick-v3-sdk-cs` su branch lane — fixtures/ da creare.
+   Mirror del precedente py-dev-demo (`sdk-py/python/fixtures/dev-demo`).
+
+Design wave (chiamate ingegneristiche documentate, nessuna decisione utente aperta):
+- BASE condivisa (dipendenza dura di qualunque profilo, zero overlap col lavoro py
+  perche' zero implementazione esiste): (a) fix ordinamento intercept-prima-validazione;
+  (b) tabella LANGUAGE_PROFILES in dev-stack-uat.mjs — ts estratto dal comportamento
+  corrente invariato, cs nuovo; python/rust plug-in delle loro lane ("ognuno per il suo" —
+  la tabella e' il punto di innesto, una entry per linguaggio); (c) entry BRICKS laneOnly
+  con dir esplicito relativo alla lane root; (d) autodetect linguaggio da file
+  caratteristici nel brick dir (pyproject.toml/*.csproj/Cargo.toml, default ts).
+- PROFILO CS: cmd `dotnet watch run --project <csproj>` con DOTNET_USE_POLLING_FILE_WATCHER=1;
+  mount /lane-root rw + volume nuget-cache; immagine `primebrick-cs-dev-demo:dev` da
+  Dockerfile del fixture (FROM sdk:10.0.404-noble, dev target); workdir brick dir.
+- FIXTURE cs-dev-demo in `_lanes/cs/primebrick-v3-sdk-cs/fixtures/cs-dev-demo`: web minimo
+  ASP.NET Core BCL-only (zero PackageReference — zero admission, zero restore network),
+  porta 3022, endpoint /health + /version (marcatore hot-reload). Scope: attore di misura
+  del machinery lane — il brick citizenship C# completo (register/heartbeat/migrations) e'
+  l'arco microservizi cs futuro, NON questa wave.
+- SPEC: estendo devstack-uat.spec.mjs — esercitazione REALE: boot `dev-stack lane
+  cs-dev-demo cs`, container nel gruppo dev, HTTP /health risponde, hot-reload provato
+  (edit /version -> rebuild -> risposta nuova -> restore byte-exact), cleanup. Mai piu'
+  porta chiusa verde.
+- Chiusura: merge feature/cs-lane in develop del workspace repo (pattern lane: merge,
+  branch continua — precedente iam-lane 6720cef). Coordinamento scritto per py/rs:
+  la base e' in develop, i profili python/rust sono plug-in di una entry ciascuno.
+
+
+### W-LANE-CS — execution ledger (2026-12-28, chiusura wave)
+
+**Implementazione eseguita** — due repo, perimetro esatto del TIC:
+
+1. `scripts/dev-stack.mjs` (workspace repo) — FIX ORDINAMENTO: gli intercept v1.1
+   (lane/--uat/bare-start) eseguono ora PRIMA della validazione argomenti SERVICES;
+   la validazione resta per il solo machinery legacy che consuma nomi di servizio.
+   Prova: `dev-stack lane no-such-brick zzz` ora muore dentro cmdLane con
+   "brick sconosciuto" invece che nella validazione — la porta e' raggiungibile.
+2. `scripts/dev-stack-uat.mjs` — (a) LANGUAGE_PROFILES: tabella plug-in dei
+   linguaggi; ts = estrazione byte-exact del comportamento originale (zero
+   regressione per costruzione, verificato sulle 4 watch-roots + dev-watch.mjs);
+   cs = dotnet watch run + volume nuget-cache. python/rust: innesto di una entry
+   per la lane proprietaria ("ognuno per il suo"). (b) detectLanguage automatica:
+   pyproject.toml/Cargo.toml/*.csproj, default ts — rifiuto onesto con rimedio
+   scritto se il profilo manca. (c) entry BRICKS laneOnly cs-dev-demo con dir
+   esplicito relativo alla lane root. (d) UAT pipeline esclude i laneOnly per
+   costruzione in start e stop.
+3. `_lanes/cs/primebrick-v3-sdk-cs/fixtures/cs-dev-demo/` — fixture attore di
+   misura: web minimo ASP.NET Core BCL-only (zero PackageReference — zero
+   admission, restore offline misurato), /health + /version, porta 3022,
+   Dockerfile dev FROM sdk:10.0.404-noble + curl + DOTNET_USE_POLLING_FILE_WATCHER=1.
+   Compilazione provata in-container: 0 warning 0 errori.
+4. `scripts/devstack-uat.spec.mjs` — sezione L: L1 raggiungibilita' comando,
+   L2 boot reale gruppo/nome corretti, L3 risposta HTTP sul network fabric via
+   container-DNS, L4 hot-reload reale (edit /version -> rebuild -> risposta
+   cambiata -> restore byte-exact), L5 cleanup. Lezione porta-chiusa onorata:
+   la spec esercita il comando per davvero. Correzione in corso d'opera ledgered:
+   le sonde one-shot misuravano l'impazienza della spec (boot dotnet ~15-20s),
+   non il machinery — riscritte con polling a deadline onesta (evidenza positiva).
+
+**Misure** — spec GREEN in sessione: L1-L5 tutti verdi (RED baseline onesto
+pre-implementazione: L1-L4 rossi con prova esatta del bug di ordinamento).
+Prova del 9 end-user: il comando utente `dev-stack lane cs-dev-demo cs` crea
+il container, l'istanza risponde `{"status":"ok","service":"cs-dev-demo"}`
+sul network fabric, hot reload osservato entro il polling window, stop pulito.
+Regressioni: i check A/B/C/E della flotta UAT invariati (verdi come prima);
+i due RED preesistenti (B1.bedivere assente, D1 registry avalon/galahad) sono
+stato flotta di altre lane, presenti identici nel baseline pre-wave — NON
+causati da questa wave, non in perimetro.
+
+**Residui onesti (non in perimetro wave, ledgered per le lane proprietarie)**:
+- `dev-stack status` non mostra le istanze lane `<brick>-<slug>` nel tabellone
+  (superficie di consumo, residuo gia' annotato dalla py-lane) — la correzione
+  e' piccola ma cross-linguaggio: la proponiamo alla lane che chiude il wave
+  python o come wave successiva condivisa.
+- `dev-stack doctor` resta pubblicizzato e inesistente (difetto v1.1 iam,
+  ledgered 2026-12-27/28 — invariato).
+- Il profilo rust NON e' implementato per direttiva "ognuno per il suo":
+  LANGUAGE_PROFILES e' il punto di innesto pronto; il wiring canonico provato
+  rs (volumi cargo rw, watcher pipefail/trap) vive nella entry SERVICES legacy
+  rs-boilerplate da cui estrarlo.
+- Bare `dev-stack start` exit 0 con sola guidance (borderline R-N4, ledgered
+  2026-12-27) — invariato, non in perimetro.
+
+**Coordinamento cross-lane scritto**: la base polyglot del comando lane e'
+ora implementata e verificata. La py-lane innesta il profilo python (design
+W-LANE.1 gia' pubblicato e convergente — la loro cura di ordinamento e' gia'
+dentro questa base, il loro ingresso python diventa una entry di profilo +
+entry BRICKS invece che una wave intera); la rs-lane innesta il profilo rust.
+Conflitti di merge attesi minimi: le regioni toccate sono il blocco intercept
+di dev-stack.mjs e la sezione cmdLane/BRICKS di dev-stack-uat.mjs.
