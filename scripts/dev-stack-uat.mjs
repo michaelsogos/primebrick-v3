@@ -25,7 +25,7 @@
  */
 
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
@@ -47,6 +47,12 @@ const UAT_REPOS = [
   'primebrick-dal-v3',
   'primebrick-v3-core',
   'primebrick-decimal',
+  // The python product libraries — their sources enter python brick images
+  // through vendoring, so their commits MUST turn the constellation key and
+  // their checkouts pass preflight/align like every other artifact input.
+  'primebrick-v3-sdk-py',
+  'primebrick-v3-dal-py',
+  'primebrick-v3-core-py',
 ];
 
 // Il workspace repo e' parte della costellazione di build di fatto: il manifest
@@ -72,23 +78,20 @@ export const BRICKS = [
   { name: 'blaise', port: 3010 },
   { name: 'bedivere', port: 3011 },
   { name: 'galahad', port: 3100 },
-  // Polyglot lane-only citizens: ONE logical brick (pure service code, one
-  // canonical internal port), N interchangeable language implementations in
-  // `impls` — the lane directory decides which one boots. laneOnly: the UAT
-  // pipeline is pnpm-deploy production-shape = typescript-only today; these
-  // entries are excluded from it by construction. Port truth: measured live
-  // in boilerplate.config_entries (http_port=3020 — the shared config row of
-  // the service code, identical for every implementation; container-network
-  // isolation makes the same internal port collision-free across instances).
-  {
-    name: 'boilerplate', port: 3020, laneOnly: true,
-    impls: [
-      // rust implementation — rs-lane contribution (RS-W47). The python
-      // implementation line is py-lane territory: it lands with their wave
-      // (same shape — lang 'python', dir 'py-boilerplate').
-      { lang: 'cargo', dir: 'rs-boilerplate', image: 'primebrick-rs-boilerplate:dev' },
-    ],
-  },
+  // laneOnly entries — development fixtures/bricks, never UAT citizens: the UAT
+  // pipeline excludes them by construction (filter on laneOnly), cmdLane accepts
+  // them. `dir` is relative to the LANE ROOT (_lanes/<slug>) — the generalized
+  // semantics covers both shapes: bricks living in us-v3 declare the prefix,
+  // lane-repo bricks declare their own path. `image` is explicit per the
+  // cross-lane design (naming collisions resolve by declaration — the python
+  // boilerplate image would collide with the TS one — never implicit convention).
+  { name: 'boilerplate', port: 3020, laneOnly: true, dir: 'primebrick-us-v3/py-boilerplate', image: 'primebrick-py-boilerplate:dev' },
+  { name: 'cs-dev-demo', port: 3022, laneOnly: true, dir: 'primebrick-v3-sdk-cs/fixtures/cs-dev-demo', image: 'primebrick-cs-dev-demo:dev' },
+  // rust — the rust implementation of the boilerplate logical brick: the handle
+  // is the directory name per the per-entry model; the service code it registers
+  // with is `boilerplate` pure (multi-instance cross-language — the python and
+  // rust implementations are interchangeable citizens of the same fleet).
+  { name: 'rs-boilerplate', port: 3020, laneOnly: true, dir: 'primebrick-us-v3/rs-boilerplate', image: 'primebrick-rs-boilerplate:dev' },
 ];
 
 const NETWORK = 'primebrick-infra-net';
@@ -127,6 +130,10 @@ export function printGuidance() {
                                      prime-bricks-dev, monta solo la root della lane
                                      _lanes/<slug>, sorgente vivo con hot reload.
 
+  dev-stack start spec-env           le fixture di misura delle spec (oggi il broker
+                                     nats-lifecycle del contratto fabric): nascono nel
+                                     gruppo prime-bricks-specs, nome spec-*, zero mount.
+  dev-stack stop spec-env            le spegne — l'ambiente muore per comando, mai per memoria.
   dev-stack status                   la flotta come sta: UAT, lane, gruppi.
   dev-stack stop [--uat|<nome...>]   ferma container (UAT o singoli).
   dev-stack logs <nome> [--follow]   log di un container.
@@ -296,6 +303,15 @@ async function buildBrick(root, brick, key, log) {
     log(`  ${brick.padEnd(12)} immagine ${tag} gia' presente — ricostruzione saltata`);
     return { brick, tag, built: false };
   }
+  // Language dispatch — auto-detected from the brick directory, never a table
+  // flag: pyproject.toml means python. The `dir` entry resolves the divergence
+  // (brick 'boilerplate' lives in py-boilerplate — the bare name is the TS
+  // clone-source's dir, and building THAT would produce the wrong-language
+  // artifact under the same image tag).
+  const entry = BRICKS.find((b) => b.name === brick);
+  const dir = entry?.dir ?? brick;
+  const python = existsSync(join(root, 'primebrick-us-v3', dir, 'pyproject.toml'));
+  if (python) return buildPythonBrick(root, brick, dir, key, log);
   log(`  ${brick.padEnd(12)} build artefatto pnpm deploy…`);
   // Il deploy scrive centinaia di pacchetti con rename tmp→finale per ciascuno:
   // attraverso virtiofs quella danza perde contro il locking Windows (EACCES
@@ -342,6 +358,41 @@ async function buildBrick(root, brick, key, log) {
     new Promise((res) => b.on('close', res)),
   ]);
   if (depRc !== 0) throw new Error(`${brick}: deploy-service.mjs fallito (rc ${depRc}) — output sopra`);
+  if (buildRc !== 0) throw new Error(`${brick}: docker build fallito (rc ${buildRc})`);
+  return { brick, tag, built: true };
+}
+
+// The python mirror of the TS artifact path — same governed shape (buildbox
+// container, tmpfs context, tar streaming into docker build), simpler payload:
+// deploy-python-service.mjs vendors the pure source trees (zero symlinks
+// measured, zero install step) and already includes the Dockerfile in the
+// context. The compileall gate inside the image build is the enforcement.
+async function buildPythonBrick(root, brick, dir, key, log) {
+  const tag = imageTag(brick, key);
+  log(`  ${brick.padEnd(12)} build artefatto vendored python (${dir})…`);
+  const vroot = virtiofsRoot(root);
+  const hostOut = join(root, 'temp', 'deploy-out', dir);
+  spawnSync('node', ['-e', `require('node:fs').rmSync(${JSON.stringify(hostOut)}, { recursive: true, force: true })`], { windowsHide: true });
+  const dep = spawn('docker', [
+    'run', '--rm',
+    '--network', 'primebrick-infra-net',
+    '-v', `${root}:${vroot}:rw`,
+    '--tmpfs', `${vroot}/temp/deploy-out:rw,exec,size=2g`,
+    '-w', `${vroot}/primebrick-us-v3`,
+    'primebrick-buildbox:dev',
+    'sh', '-c', `node scripts/deploy-python-service.mjs ${dir} 1>&2 && tar -C ${vroot}/temp/deploy-out/${dir} -cf - .`,
+  ], { stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true });
+  log(`  ${brick.padEnd(12)} docker build ${tag}…`);
+  const b = spawn('docker', ['build', '--target', 'runtime', '-t', tag, '-'], {
+    stdio: ['pipe', 'inherit', 'inherit'], windowsHide: true,
+  });
+  dep.stdout.pipe(b.stdin);
+  b.on('close', () => { if (dep.exitCode === null) dep.kill(); });
+  const [depRc, buildRc] = await Promise.all([
+    new Promise((res) => dep.on('close', res)),
+    new Promise((res) => b.on('close', res)),
+  ]);
+  if (depRc !== 0) throw new Error(`${brick}: deploy-python-service.mjs fallito (rc ${depRc}) — output sopra`);
   if (buildRc !== 0) throw new Error(`${brick}: docker build fallito (rc ${buildRc})`);
   return { brick, tag, built: true };
 }
@@ -436,12 +487,6 @@ export async function cmdUatStart(brickNames) {
     console.error(`brick sconosciuti: ${unknown.join(', ')} — noti: ${BRICKS.map((b) => b.name).join(', ')}`);
     process.exit(1);
   }
-  const laneOnlyNamed = targets.filter((t) => BRICKS.find((b) => b.name === t)?.laneOnly);
-  if (laneOnlyNamed.length) {
-    console.error(`RIFIUTO — lane-only, la pipeline UAT production-shape e' typescript-only oggi: ${laneOnlyNamed.join(', ')}`);
-    console.error('Per lo sviluppo: dev-stack lane <brick> <slug>');
-    process.exit(2);
-  }
 
   console.log('== UAT pipeline — fase 1/4: preflight checkout macchina ==');
   const violations = preflight(root);
@@ -463,7 +508,14 @@ export async function cmdUatStart(brickNames) {
   console.log(`== fase 3/4: build immagini production-shape (chiave costellazione ${key}) ==`);
   try {
     const missing = targets.filter((name) => brickNeedsBuild(name, key));
-    if (missing.length > 0) {
+    // La catena TS serve solo ai brick TS: un target tutto-python non compila
+    // contro nessun dist — la catena sarebbe minuti di build regalati e rumore
+    // regen nei checkout senza alcun artefatto che lo consumi.
+    const tsMissing = missing.filter((name) => {
+      const entry = BRICKS.find((b) => b.name === name);
+      return !existsSync(join(root, 'primebrick-us-v3', entry?.dir ?? name, 'pyproject.toml'));
+    });
+    if (tsMissing.length > 0) {
       console.log('  catena librerie condivise (decimal → core → dal → sdk) — il brick compila contro il dist, non contro il sorgente:');
       ensureLibraryChain(root, log);
     }
@@ -538,58 +590,96 @@ function virtiofsRoot(hostPath) {
   return '/mnt/host/' + posix.replace(/^([A-Za-z]):/, (m, d) => d.toLowerCase() + '/').replace(/\//, '');
 }
 
-// ── language boot templates — the per-language bootstrap truth, extracted
-// byte-faithful from the measured legacy entries (dev-stack.mjs SERVICES:
-// python W-CONV / rust P1-proven / TS universal). The template yields ONLY the
-// language-specific parts; the shared doctrine (network, group, standard env,
-// lane-root-only bind, zero host ports) is assembled by cmdLane uniformly.
-// Territory: cargo = rs-lane (RS-W47), python = py-lane (lands with their
-// wave — same shape), typescript = the original v1.1 form.
-const LANE_TEMPLATES = {
-  typescript: {
-    build(ctx) {
-      const watchRoots = `src,db-meta,${ctx.vroot}/primebrick-v3-sdk/src,${ctx.vroot}/primebrick-dal-v3/src,${ctx.vroot}/primebrick-v3-core/src,${ctx.vroot}/primebrick-decimal/src`;
+// ─── language profiles — the plug-in point of the polyglot lane command ─────
+//
+// One entry per language, owned by its lane (user doctrine 2026-12-28: "ognuno
+// per il suo"). The ts entry is the byte-exact extraction of the original
+// hardwired behavior — zero regression by construction. python/rust profiles
+// are plugged in by their own lanes: adding one entry here is the whole job.
+// Detection is automatic from characteristic files in the brick dir — zero
+// manual dimension (py-lane W-LANE.1 design, cross-lane ratified as correct).
+
+function detectLanguage(brickDirHost) {
+  if (existsSync(join(brickDirHost, 'pyproject.toml'))) return 'python';
+  if (existsSync(join(brickDirHost, 'Cargo.toml'))) return 'rust';
+  try {
+    if (readdirSync(brickDirHost).some((f) => f.endsWith('.csproj'))) return 'cs';
+  } catch { /* unreadable dir falls through to ts default */ }
+  return 'ts';
+}
+
+const LANGUAGE_PROFILES = {
+  // TypeScript — extracted verbatim from the pre-polyglot cmdLane: bun dev-watch
+  // over the brick plus the four shared library sources, workdir inside us-v3.
+  ts: {
+    boot({ vroot, brick }) {
+      const usv3 = `${vroot}/primebrick-us-v3`;
+      const watchRoots = `src,db-meta,${vroot}/primebrick-v3-sdk/src,${vroot}/primebrick-dal-v3/src,${vroot}/primebrick-v3-core/src,${vroot}/primebrick-decimal/src`;
       return {
-        image: `primebrick-${ctx.brick.name}:dev`,
-        cmd: `bun ${ctx.usv3}/scripts/dev-watch.mjs --cwd ${ctx.usv3}/${ctx.dir} --watch ${watchRoots} -- bun --conditions=development src/index.ts`,
-        mounts: [],
-        env: {},
-        requires: [],
+        cmd: `bun ${usv3}/scripts/dev-watch.mjs --cwd ${usv3}/${brick.name} --watch ${watchRoots} -- bun --conditions=development src/index.ts`,
+        workdir: `${usv3}/${brick.name}`,
+        extraDockerArgs: [],
+        extraEnv: [],
       };
     },
   },
-  cargo: {
-    // The compiled-language dev loop (legacy P1-proven entry): the target dir
-    // is overlaid as a PER-INSTANCE named volume — cargo small-file IO over a
-    // virtiofs bind dominates the loop (measured), and cargo's target-dir lock
-    // would serialize parallel replicas on a shared one. Registry/git caches
-    // are content-addressed: shared lane-wide by construction. NODE_ENV=
-    // production is mandatory, not a posture choice: the brick binds 0.0.0.0
-    // only under it (sdk-rs http_server.rs) — loopback inside a container is
-    // unreachable from the fabric by construction.
-    build(ctx) {
+  // C# — dotnet watch over the mounted live source. Polling is mandatory
+  // (DOTNET_USE_POLLING_FILE_WATCHER is set in the image): inotify events do
+  // not propagate through virtiofs (rs-lane lesson). The nuget cache volume
+  // keeps restore offline-after-first and off the host filesystem.
+  cs: {
+    boot({ vroot, brickDirRel }) {
       return {
-        // the image is the impl's explicit declaration, never a convention —
-        // brick.name would collide across implementations of one logical
-        // brick (measured 2026-12-28: primebrick-boilerplate:dev is the TS
-        // image — selecting it boots the wrong toolchain in silence).
-        image: ctx.impl?.image ?? `primebrick-${ctx.dir}:dev`,
+        cmd: 'dotnet watch run --non-interactive',
+        workdir: `${vroot}/${brickDirRel}`,
+        extraDockerArgs: ['-v', 'primebrick-nuget-cache:/nuget-cache'],
+        extraEnv: [],
+      };
+    },
+  },
+  // python — extracted byte-faithful from the py-lane implementation merged in
+  // develop (7ab8d03): dev_watch.py with os.pathsep-separated roots carrying the
+  // python lib sources (lib edits hot-restart), PYTHONPATH only the brick src —
+  // the libs resolve at runtime from the constellation root (W-CONV.1 proven
+  // converged entry, spec mirror 16/16 green on their lane).
+  python: {
+    boot({ vroot, brickDirRel, brick }) {
+      return {
+        cmd: `python dev_watch.py -m ${brick.name} --watch src:db-meta:${vroot}/primebrick-v3-sdk-py/src:${vroot}/primebrick-v3-dal-py/src:${vroot}/primebrick-v3-core-py/src`,
+        workdir: `${vroot}/${brickDirRel}`,
+        extraDockerArgs: [],
+        extraEnv: [`PYTHONPATH=${vroot}/${brickDirRel}/src`],
+      };
+    },
+  },
+  // rust — byte-faithful extraction of the RS-W47/P1-proven cargo shape. The
+  // target overlay volume is PER-INSTANCE (named after the container): cargo
+  // fingerprints carry source paths — two lanes sharing one target invalidate
+  // each other's rebuilds into a full-compile ping-pong (the virtiofs compile
+  // bottleneck measured in P1 is why the overlay exists at all). The shared
+  // registry/git volumes keep dependency fetches offline-after-first across
+  // the whole fleet. NODE_ENV=production is MANDATORY: without it the rust
+  // http server binds loopback and the brick is unreachable inside the fabric
+  // (measured RS-W47 — dns resolves, connection refused).
+  rust: {
+    boot({ vroot, brickDirRel, container }) {
+      return {
         cmd: 'bash scripts/dev-watch.sh',
-        mounts: [
-          [`${ctx.container}-target`, `${ctx.usv3}/${ctx.dir}/target`],
-          ['primebrick-rs-cargo-registry', '/usr/local/cargo/registry'],
-          ['primebrick-rs-cargo-git', '/usr/local/cargo/git'],
+        workdir: `${vroot}/${brickDirRel}`,
+        extraDockerArgs: [
+          '-v', `${container}-target:${vroot}/${brickDirRel}/target`,
+          '-v', 'primebrick-rs-cargo-registry:/usr/local/cargo/registry',
+          '-v', 'primebrick-rs-cargo-git:/usr/local/cargo/git',
         ],
-        env: { NODE_ENV: 'production' },
-        requires: ['primebrick-v3-sdk-rs', 'primebrick-v3-dal-rs', 'primebrick-v3-core-rs'],
+        extraEnv: ['NODE_ENV=production'],
       };
     },
   },
 };
 
-export async function cmdLane(brickName, slug, flags = new Set()) {
+export async function cmdLane(brickName, slug) {
   if (!brickName || !slug) {
-    console.error('uso: dev-stack lane <brick> <slug> [--impl=<lang>] — es. dev-stack lane herald drivex');
+    console.error('uso: dev-stack lane <brick> <slug> — es. dev-stack lane herald drivex');
     process.exit(1);
   }
   const brick = BRICKS.find((b) => b.name === brickName);
@@ -600,74 +690,41 @@ export async function cmdLane(brickName, slug, flags = new Set()) {
   const root = machineRoot();
   const laneRoot = join(root, '_lanes', slug).replace(/\\/g, '/');
   const vroot = virtiofsRoot(laneRoot);
-  const usv3 = `${vroot}/primebrick-us-v3`;
-  const container = `${brickName}-${slug}`;
-
-  // ── implementation resolution — ONE logical brick, N language
-  // implementations (the polyglot truth): the lane directory decides which
-  // one boots. Impl-less entries are the original typescript bricks.
-  let lang = 'typescript';
-  let dir = brickName;
-  let impl = null;
-  if (brick.impls) {
-    const present = brick.impls.filter((i) => existsSync(join(laneRoot, 'primebrick-us-v3', i.dir)));
-    const want = [...flags].find((f) => f.startsWith('--impl='))?.split('=')[1];
-    let chosen = null;
-    if (want) {
-      chosen = present.find((i) => i.lang === want) ?? null;
-      if (!chosen) {
-        console.error(`RIFIUTO — implementazione '${want}' assente nella lane ${slug} (presenti: ${present.map((i) => `${i.lang}@${i.dir}`).join(', ') || 'nessuna'}).`);
-        process.exit(2);
-      }
-    } else if (present.length === 1) {
-      chosen = present[0];
-    } else if (present.length === 0) {
-      console.error(`RIFIUTO — la lane ${slug} non contiene nessuna implementazione di '${brickName}' in ${laneRoot}/primebrick-us-v3.`);
-      console.error(`implementazioni censite: ${brick.impls.map((i) => `${i.lang} → ${i.dir}`).join(' | ')} — clona il repo mancante dentro la lane e rilancia.`);
-      process.exit(2);
-    } else {
-      console.error(`RIFIUTO — piu' implementazioni di '${brickName}' presenti nella lane: ${present.map((i) => `${i.lang}@${i.dir}`).join(', ')}.`);
-      console.error('scegli: dev-stack lane ' + brickName + ' ' + slug + ' --impl=<lang>');
-      process.exit(2);
-    }
-    lang = chosen.lang;
-    dir = chosen.dir;
-    impl = chosen;
-  }
-  const template = LANE_TEMPLATES[lang];
-  if (!template) {
-    console.error(`RIFIUTO — il bootstrap '${lang}' non e' ancora implementato nel dev-stack: il territorio e' della lane proprietaria del linguaggio (contributo in corso — vedi coordinamento in arch-devstack-uat-naming).`);
-    process.exit(2);
-  }
-  if (!existsSync(join(laneRoot, 'primebrick-us-v3', dir))) {
-    console.error(`RIFIUTO — la lane ${slug} non contiene primebrick-us-v3/${dir} in ${laneRoot}.`);
+  // Dir resolution: laneOnly entries declare `dir` relative to the lane root
+  // (lane bricks do not live in us-v3); UAT bricks keep the conventional path.
+  const brickDirRel = brick.dir ?? `primebrick-us-v3/${brickName}`;
+  const brickDirHost = join(laneRoot, brickDirRel);
+  if (!existsSync(brickDirHost)) {
+    console.error(`RIFIUTO — la lane ${slug} non contiene ${brickDirRel} in ${laneRoot}.`);
     console.error('La costellazione della lane deve essere completa: clona i repo mancanti dentro la lane e rilancia.');
     process.exit(2);
   }
-
-  const ctx = { brick, vroot, usv3, dir, container, laneRoot, impl };
-  const tpl = template.build(ctx);
-  const missing = (tpl.requires ?? []).filter((r) => !existsSync(join(laneRoot, r)));
-  if (missing.length) {
-    console.error(`RIFIUTO — la costellazione della lane ${slug} e' incompleta: manca ${missing.join(', ')} in ${laneRoot}.`);
-    console.error('le path-deps del brick raggiungono i sibling — clona i repo mancanti dentro la lane e rilancia.');
+  const lang = detectLanguage(brickDirHost);
+  const profile = LANGUAGE_PROFILES[lang];
+  if (!profile) {
+    console.error(`RIFIUTO — linguaggio '${lang}' rilevato in ${brickDirRel}: nessun profilo lane implementato.`);
+    console.error('I profili vivono in LANGUAGE_PROFILES (scripts/dev-stack-uat.mjs) — la lane proprietaria del linguaggio innesta la sua entry in quella tabella.');
     process.exit(2);
   }
-
-  if (!docker(['image', 'inspect', tpl.image], { allowFail: true })) {
-    console.error(`immagine dev '${tpl.image}' mancante — buildala: docker build --target dev -t ${tpl.image} ${join(laneRoot, 'primebrick-us-v3', dir)}`);
+  const container = `${brickName}-${slug}`;
+  const image = brick.image ?? `primebrick-${brickName}:dev`;
+  if (!docker(['image', 'inspect', image], { allowFail: true })) {
+    console.error(`immagine dev '${image}' mancante — buildala: docker build --target dev -t ${image} ${brickDirHost}`);
     process.exit(2);
   }
   docker(['rm', '-f', container], { allowFail: true });
-  const dockerArgs = [
+  // `container` joins the boot contract (v1.3): per-instance resources (the
+  // cargo target overlay) key on the instance identity. Backward-compatible —
+  // ts/cs/python profiles never read it.
+  const boot = profile.boot({ vroot, brickDirRel, brick, container });
+  const cmd = boot.cmd;
+  docker([
     'run', '-d', '--name', container,
     '--restart', 'unless-stopped',
     '--label', `com.docker.compose.project=${GROUP_DEV}`,
     '--network', NETWORK,
     '-v', `${laneRoot}:${vroot}:rw`,
-  ];
-  for (const [volSrc, volDst] of tpl.mounts ?? []) dockerArgs.push('-v', `${volSrc}:${volDst}:rw`);
-  dockerArgs.push(
+    ...boot.extraDockerArgs,
     '-e', `DATABASE_URL=${DB_URL}`,
     '-e', 'PRIMEBRICK_MIGRATION_TRUST=dev',
     '-e', 'PRIMEBRICK_DEV_CONTAINER=1',
@@ -679,11 +736,95 @@ export async function cmdLane(brickName, slug, flags = new Set()) {
     '-e', `PRIMEBRICK_ADVERTISE_URL=http://${container}:${brick.port}`,
     '-e', `WORKSPACE_ROOT_IN_CONTAINER=${vroot}`,
     '-e', 'FORCE_COLOR=1',
-  );
-  for (const [k, val] of Object.entries(tpl.env ?? {})) dockerArgs.push('-e', `${k}=${val}`);
-  dockerArgs.push('-w', `${usv3}/${dir}`, tpl.image, 'sh', '-c', tpl.cmd);
-  docker(dockerArgs);
-  const implNote = brick.impls ? ` [implementazione ${lang} @ ${dir}]` : '';
-  console.log(`${container} creato nel gruppo ${GROUP_DEV}${implNote} — service code ${brickName} puro (multi-istanza), advertise http://${container}:${brick.port}`);
+    ...boot.extraEnv.flatMap((kv) => ['-e', kv]),
+    '-w', boot.workdir,
+    image, 'sh', '-c', cmd,
+  ]);
+  console.log(`${container} creato nel gruppo ${GROUP_DEV} (${lang}) — service code ${brickName} puro (multi-istanza), advertise http://${container}:${brick.port}`);
   console.log(`log: dev-stack logs ${container} --follow`);
+}
+
+// ─── spec-env (v1.2) ────────────────────────────────────────────────────────
+// Le fixture di supporto alle spec: infrastrutture dedicate alla misura che
+// NON sono brick ne' infra condivisa. Il primo membro e' il broker NATS del
+// contratto service-lifecycle (primebrick-v3-fabric-spec): i subject lifecycle
+// sono costanti di piattaforma e il BE vero risponde service.register con ack
+// sealati di flotta — il broker dedicato e' obbligatorio, mai quello dev.
+// Estensibile per dati: un nuovo membro della lista, mai nuovo codice.
+// Dottrina ARC: nome spec-<cosa>, gruppo prime-bricks-specs, zero bind mount,
+// persistente finche' non si esegue stop spec-env — visibile in status.
+
+const SPEC_ENV_FIXTURES = [
+  {
+    name: 'spec-nats-lifecycle',
+    image: 'nats:2.14.3',
+    publish: [{ host: '4229', container: '4222' }],
+    why: 'broker dedicato del contratto service-lifecycle (fabric-spec)',
+  },
+];
+
+const GROUP_SPECS = 'prime-bricks-specs';
+
+function inspectFixture(name) {
+  const raw = docker(['inspect', name], { allowFail: true });
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw)[0];
+  } catch {
+    return null;
+  }
+}
+
+export async function cmdSpecEnvStart() {
+  for (const f of SPEC_ENV_FIXTURES) {
+    const existing = inspectFixture(f.name);
+    if (existing?.State?.Running) {
+      console.log(`${f.name}: gia' attivo — niente da fare`);
+      continue;
+    }
+    if (existing) {
+      docker(['start', f.name]);
+      console.log(`${f.name}: riavviato — ${f.why}`);
+      continue;
+    }
+    const portArgs = f.publish.flatMap((p) => ['-p', `${p.host}:${p.container}`]);
+    docker([
+      'run', '-d',
+      '--name', f.name,
+      '--label', `com.docker.compose.project=${GROUP_SPECS}`,
+      '--restart', 'unless-stopped',
+      ...portArgs,
+      f.image,
+    ]);
+    console.log(`${f.name}: creato nel gruppo ${GROUP_SPECS} — ${f.why}`);
+    if (f.publish.length > 0) {
+      console.log(`  porte: ${f.publish.map((p) => `localhost:${p.host}→${p.container}`).join(', ')}`);
+    }
+  }
+  console.log('spec-env pronto. Quando hai finito: dev-stack stop spec-env — l\'ambiente muore per comando, mai per memoria.');
+}
+
+export async function cmdSpecEnvStop() {
+  let removed = 0;
+  for (const f of SPEC_ENV_FIXTURES) {
+    const existing = inspectFixture(f.name);
+    if (!existing) {
+      console.log(`${f.name}: assente — niente da fermare`);
+      continue;
+    }
+    docker(['rm', '-f', f.name]);
+    console.log(`${f.name}: rimosso — zero residuo`);
+    removed++;
+  }
+  if (removed === 0) console.log("spec-env era gia' spento — il mondo e' pulito.");
+}
+
+export function specEnvStatus() {
+  const lines = [];
+  for (const f of SPEC_ENV_FIXTURES) {
+    const existing = inspectFixture(f.name);
+    const state = existing ? (existing.State?.Running ? 'attivo' : 'fermo') : 'assente';
+    lines.push(`  ${f.name}: ${state}`);
+  }
+  return lines;
 }

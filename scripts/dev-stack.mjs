@@ -539,6 +539,9 @@ function dockerContainerRunning(name) {
       { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], timeout: 10000, windowsHide: true }).trim() === 'true';
   } catch { return false; }
 }
+function dockerContainerExists(name) {
+  try { execFileSync('docker', ['inspect', name], { stdio: 'pipe', timeout: 10000, windowsHide: true }); return true; } catch { return false; }
+}
 function dockerRmForce(name) {
   try { execFileSync('docker', ['rm', '-f', name], { stdio: 'pipe', timeout: 15000, windowsHide: true }); return true; } catch { return false; }
 }
@@ -791,6 +794,13 @@ async function cmdStatus() {
     const who = ownerP ? ` (${ownerP.name}: ${ownerP.cmd.slice(0, 60)})` : '';
     console.log(`  ${pad(s.name, 12)} :${s.port}  ${pad(tag, 34)}${who}`);
   }
+  // v1.2 — la sezione spec-env: le fixture di misura sono visibili sempre,
+  // anche da spente — l'ambiente che non si vede e' l'ambiente che si scorda.
+  try {
+    const { specEnvStatus } = await import('./dev-stack-uat.mjs');
+    console.log('  spec-env (fixture misura — dev-stack start/stop spec-env):');
+    for (const line of specEnvStatus()) console.log(line);
+  } catch { /* il modulo spec-env e' best-effort nello status legacy */ }
 }
 
 /**
@@ -916,18 +926,28 @@ function ensureTee() {
 const [cmd = 'status', ...rawArgs] = process.argv.slice(2);
 const flags = new Set(rawArgs.filter((a) => a.startsWith('--')));
 const args = rawArgs.filter((a) => !a.startsWith('--'));
+
 // ── v1.1 dispatch (arch-devstack-uat-naming DESIGN v1.1) — intercepts BEFORE
-// the SERVICES validation: lane slugs are not legacy services — validating
-// them against SERVICES killed the command before it ever reached cmdLane
-// (dead-on-arrival measured independently by the py-lane and the rs-lane,
-// 2026-12-28). The validation below stays for the legacy machinery only.
-// Doctrine: bare `start` acts on NOTHING — it teaches.
-// The UAT pipeline is explicit-only (`--uat`); lane instances are a dedicated
-// command; machine-dev brick shape is dead (machine checkouts are the develop
-// photocopy serving UAT only — development lives in lanes).
+// the legacy service validation: the lane command's second argument is a lane
+// SLUG, never a service name — validating it against SERVICES killed every
+// invocation with "unknown service(s)" before the command could even start
+// (measured dead-on-arrival 2026-12-28: `lane herald drivex` — the documented
+// example — never reached cmdLane). Doctrine: bare `start` acts on NOTHING —
+// it teaches. The UAT pipeline is explicit-only (`--uat`); lane instances are
+// a dedicated command; machine-dev brick shape is dead (machine checkouts are
+// the develop photocopy serving UAT only — development lives in lanes).
 if (cmd === 'lane') {
   const { cmdLane } = await import('./dev-stack-uat.mjs');
-  await cmdLane(args[0], args[1], flags);
+  await cmdLane(args[0], args[1]);
+  process.exit(0);
+}
+// v1.2 — spec-env: le fixture di supporto alle spec (nats-lifecycle oggi,
+// estensibile per dati). Intercettato prima della validazione servizi perche'
+// 'spec-env' non e' un brick — e' l'ambiente di misura governato.
+if (args[0] === 'spec-env' && (cmd === 'start' || cmd === 'stop' || cmd === 'restart')) {
+  const { cmdSpecEnvStart, cmdSpecEnvStop } = await import('./dev-stack-uat.mjs');
+  if (cmd === 'stop') await cmdSpecEnvStop();
+  else await cmdSpecEnvStart();
   process.exit(0);
 }
 if (flags.has('--uat')) {
@@ -949,6 +969,34 @@ if ((cmd === 'start' || cmd === 'restart') && args.some((a) => SERVICES.find((s)
   process.exit(2);
 }
 
+// Docker-aware surface for lane/UAT containers — they are NOT in the SERVICES
+// table (the lane command mints `<brick>-<slug>` names at runtime), so the
+// legacy validation would kill even the remedy cmdLane itself teaches
+// (`dev-stack logs <container>` measured dead 2026-12-28 — same dead-door class
+// as the lane command). Container names are extracted and served straight from
+// docker; what remains falls through to the legacy validation as before.
+if ((cmd === 'logs' || cmd === 'stop') && args.length) {
+  const ctr = args.filter((a) => !SERVICES.some((s) => s.name === a) && dockerContainerExists(a));
+  if (ctr.length) {
+    for (const c of ctr) {
+      if (cmd === 'logs') {
+        const dargs = flags.has('--follow') ? ['logs', '-f', c] : ['logs', '--tail', '80', c];
+        try { execFileSync('docker', dargs, { stdio: 'inherit', windowsHide: true }); }
+        catch { console.error(`docker logs ${c} fallito`); process.exit(1); }
+      } else {
+        try {
+          execFileSync('docker', ['stop', c], { stdio: 'pipe', timeout: 30000, windowsHide: true });
+          console.log(`${c} fermato`);
+        } catch { console.error(`docker stop ${c} fallito`); process.exit(1); }
+      }
+    }
+    for (const c of ctr) args.splice(args.indexOf(c), 1);
+    if (args.length === 0) process.exit(0);
+  }
+}
+
+// Legacy service validation — AFTER the v1.1 intercepts: it governs only the
+// legacy commands (status/stop/logs/reap and the pid-mode service table).
 // bare commands skip `optional` entries (opt-in services like python dev
 // fixtures/bricks) — they run only when named explicitly.
 const names = args.length ? SERVICES.filter((s) => args.includes(s.name)) : SERVICES.filter((s) => !s.optional);
