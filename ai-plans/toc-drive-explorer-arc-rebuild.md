@@ -1475,3 +1475,34 @@ la decisione è sua, come ordinato.
 
 censimento completo: sì (perimetro: v3-ui/src/lib components+composables,
 fe-v3/src, us-v3 */fe + nimue intero, piani citati con ricevute sopra)
+
+## 2026-12-28 — quota strip → StorageBreakdownBar: censimento CHIUSO + TIC pendente (mandato utente: zero implementazione prima di ratifica)
+
+### Mandato utente verbatim (turno corrente)
+"È così evidente che è la storage breakdown bar... voglio quella, certo che voglio quella. La voglio larga — breadcrumb 80 / barra 20, se troppo piccolo 70-30. Non voglio che la distruggi per farla stare dentro a un contesto che piace a te. Se devi evolvere l'arc o il componente, ti fermi — non fai un cazzo senza prima un TIC full super completo e super dettagliato."
+
+### Census closure — la seconda breakdown bar (censimento completo: sì)
+Perimetro: checkout macchina su develop di primebrick-fe-v3, primebrick-us-v3 (tutti i servizi+fe), primebrick-v3-ui — quattro fingerprint indipendenti.
+- `breakdown` keyword: falsi positivi regex-explainer (`regex-ai-chat-panel.svelte:208-251` — spiegazione regex, non barra) e traduzioni seed.
+- pallini legenda `size-2 rounded-full`: falsi positivi status-dot (`VersionsPanel.svelte:368,374`), powered-dot (`TranslationEditorPanel.svelte:506`), traffic-light macOS (`window.svelte:21-23`).
+- barra stacked `overflow-hidden flex`: **UNICO hit in tutta la costellazione = StorageBreakdownBar.svelte**.
+- euristica 3+ `width:` per file: falsi positivi CSS layout (`ConformityPage.svelte` — max-width/width tabellari) e download chat (già censito).
+**Verdetto**: la barra a segmenti esiste UNA SOLA VOLTA come componente — `primebrick-v3-ui/src/lib/components/ai/StorageBreakdownBar.svelte` — usata in DUE collocazioni: `ModelCacheSection` (pagina impostazioni AI, variante larga) e `ModelCachePanel` (popover dentro `ai-chat-panel.svelte`, variante compact). Le "almeno due" dell'utente = stesso componente, due collocazioni — verificato: `grep ModelCachePanel` colpisce `smart-ai/ai-chat-panel.svelte`.
+
+### Anatomia esatta del componente (ricevute StorageBreakdownBar.svelte)
+- props: usage, quota, cataloged_bytes, orphaned_bytes, other_cache_bytes, other_storage_bytes, compact, legendAction — i 4 segmenti sono **hardcoded di dominio AI-cache**: chiavi i18n `app.smart.regex.ai.cache.seg_*` (:39-42) e label testo `storage_used` stessa chiave AI (:52). Colori hardcoded hex: #38bdf8/#f59e0b/#a78bfa/#a1a1aa.
+- anatomia 3 righe: sopra "X usati di Y quota"+% (:50-53), barra stacked h-1 compact/h-1.5 normale con segmenti proporzionali alla quota (:54-66), sotto legenda pallino+label+bytes per segmento + CTA opzionale a destra (:67-81).
+- **verdetto uso as-is: IMPOSSIBILE** — le label direbbero "modelli censiti/orfani" per i byte del drive. Evoluzione arc necessaria → STOP + TIC per mandato utente.
+
+### Fatto decisivo server: il breakdown onesto ESISTE GIÀ
+`policies.ts:66-93` usageForNamespace ritorna `live_bytes` (versione corrente di ogni file) + `history_bytes` (vecchie versioni tenute in vita dalla retention) — somma esatta = used_bytes, onesta per costruzione. `files-browser.ts:414-423` files_usage li serve GIÀ entrambi sul wire. **Zero lavoro server necessario** per una breakdown a due segmenti vera e didattica (risponde a "perché la quota si riempie? la cronologia versioni!").
+
+### Vincoli layout misurati
+- strip breadcrumb = riga singola 36px (`ExplorerBreadcrumb.svelte:16` commento "compact because it lives in a 36px strip"); barra attuale h-1.5 w-20 nuda + testo (:184-190).
+- utente ratifica proporzioni: breadcrumb 80% / barra 20%, fallback 70/30 → a 1400px content = 280-420px per la barra.
+- l'anatomia piena del componente è 3 righe — il problema è l'ALTEZZA della strip, non la larghezza. Decisione utente richiesta (TIC in chat).
+
+### Storia della strip (onestà ledger)
+Nata in R7.2 come invenzione non ratificata nel rendering (la posizione destra era nel perimetro breadcrumb ma la forma mini-bar nuda mai ticchettata); il piano stesso la registra come "LA MIA INVENZIONE lane" (:1325) e il commento codice ammette "the full segmented breakdown lives on the future disk surface" — direzione ora cambiata per decisione utente: la breakdown piena la vuole QUI.
+
+### Stato: TIC COMPLETO posto in chat, in attesa di ratifica. Nessuna riga implementata.
