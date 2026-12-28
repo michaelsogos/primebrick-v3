@@ -229,3 +229,28 @@ in produzione si va in SHADOW per almeno UN MESE di uso reale prima di qualsiasi
 - Shadow-mode production un mese: prerequisito temporale ratificato prima di enforcement serio.
 - propose.mjs corrente: implementa il frame MORTO (scala il traffico bot x headroom come soglia) —
   da riscrivere come trade-off analyzer quando entrambe le curve esistono. Mai usarlo cosi' com'e'.
+
+## SLICE 6 — la famiglia delle tre curve (2026-12-28, direttiva utente verbatim in sessione)
+
+Doc receipts: frame canonico questo piano (sezione FRAME CANONICO); useBulkActions.svelte.ts:123-126
+(loop bulk page_size 200); rpc-router.ts post-auth consume (system keys mai consumano).
+Direttiva verbatim utente: bot puro gia' misurato e' l'arnese da NON perdere (futuro stress test
+N-attori simultanei — annotato nei commenti harness+spec per chi legge il codice); smartbot =
+bot AI-era a 1 azione/secondo che si crede umano; user = scenario realistico con think-time,
+accelerato per X=1..4 per trovare il punto in cui l'utente veloce incrocia lo smartbot.
+
+RIPARAZIONE INFRASTRUTTURALE IN CORSA (stessa classe vault-probe): il mint attori falliva —
+prime-infra ha ricreato postgres col nome canonico bare 'postgres' (2026-12-28T11:49) e il fossile
+'primebrick-postgres-18' era hardcoded in scripts/test-auth-actor.mjs:30. Verifica cross-lane PRIMA
+di toccare (dottrina): compliance lane ha toccato il file OGGI — versione strettamente superiore
+(pazienza 429 sul budget IP condiviso 172.19.0.1 misurato 50pts/300s per tutte le lane, fix IPv6),
+ma SENZA riparare il fossile. ADOZIONE integrale della loro versione + riparazione canonica sopra
+(PG_CONTAINER env override + default 'postgres'). Verificato empirico: mint+destroy OK in sessione.
+
+Implementazione: burstUser (scenario navigate/paginate/sort con think-time divisi per X + bulk
+export burst 50x page_size 200 a velocita' macchina MAI compresso — e' il browser che guida) +
+burstSmartbot (~1 req/s jittered zero pause vere) + compare.mjs aggregatore normalizzato 300s.
+Spec spec-curves.mjs: U1 scenario dichiarato, U2 volume X1 in banda umana 15-150, U3 monotonia
+X1<X2<X3<X4, U4 smartbot in banda 240-320/270s, U5 comparison artifact con riferimento bot
+preservato + normalizzazione, U6 corse pulite. RED strutturale catturato (shapes assenti).
+Misura famiglia in esecuzione ~15min sullo stack reale.
