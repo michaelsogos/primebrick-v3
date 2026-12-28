@@ -12009,3 +12009,22 @@ pagina lista auto-derivata con righe vere create via API, audit trail visibile s
 | finish governati | us-v3 merge 2a8f2e5 byte-verificato; workspace merge 0af341d (feature/py-lane -> develop) byte-verificato |
 | BLOCCO pipeline GREEN completa | preflight UAT rifiuta: checkout macchina primebrick-workspace su feature/s9-waker-publish (occupazione straniera — NESSUNA operazione mia su quel tree). La UAT e' business macchina per design (dev-stack-uat.mjs:23-25): il GREEN full-pipeline richiede la liberazione del checkout — residuo EH-2 che si ripresenta in forma nuova. Segnalazione cross-lane: la lane security/s9 occupa il checkout macchina workspace — quando chiude, la spec si rilancia e chiude W-PILOT.1 |
 | residuo noto | probe psql spec riparato (container postgres rinominato); libs/README.md vendoring-seam morto nel boilerplate — coherence docs da sweep prossimo turno |
+
+
+### W-PILOT.1 — PROVA DEL 9 BROWSER: VERDE (2026-12-28 sera)
+
+Prova end-user eseguita sullo stack reale (playwright, sessione autenticata Prime Admin/ACME, FE vite dev su develop, edge lancelot, brick python boilerplate-py online):
+
+| criterio accettazione | evidenza misurata |
+|---|---|
+| registry frontend | sidebar modulo Boilerplate Service con nav completa (test_items, test_customers, deletion-graphs, Demo RPC) — screenshot temp/prova9-evidence/prova9-list.png |
+| pagine CRUD auto-derivate con righe vere | EntityTablePage auto-derivata: 3182 righe reali paginate 1-25/128 pagine, toolbar completa (ricerca, colonne, filtri), form create auto-derivato con widget type-aware (toggle bool, select reference, date picker tz-aware) — screenshot prova9-create-form.png |
+| roundtrip scrittura browser | riga py-prova9-browser-final creata via form UI -> presente in boilerplate.test_items con version=1, created_at/updated_at/created_by popolati (audit entity-level verde); totale lista 3182->3183, prima riga per updated_at desc = la riga creata |
+| istanza python servente — PROVA PIN ESATTA | GET /svc/boilerplate/api/v1/entities/test_item/list con x-pb-instance-pin: boilerplate-py -> 200, total 3183, byte-identica all unpinned. Il brick python SERVE traffico edge reale, non solo boot |
+| realtime | SSE /api/v1/system/services/events connesso nella sessione browser |
+| collisione codice servizio (avvistamento) | rs-boilerplate-rs e boilerplate-py registrano ENTRAMBI code=boilerplate: il fabric li tratta come istanze dello stesso servizio logico sullo stesso schema — le righe rs-lane e py-lane convivono nella stessa tabella. Poliglottismo indistinguibile dimostrato nei fatti, ma la co-abitaizione era pianificata? Domanda architetturale aperta registrata, non bloccante |
+| anomalia esplorata e risolta | 405 iniziale sul pin python era MIO URL inventato (GET /entities/test_item senza /list): unpinned 405 identico — comportamento piattaforma uniforme, non difetto python. Lezione R2: mai teorizzare, misurare l URL reale dal browser |
+| note minori | alcune label field non tradotte (chiavi boilerplate.entities.test_item.fields.* raw) — difetto i18n del boilerplate condiviso rs/py, non python-specifico; probe sequence-forecast 404 e check-exists 400 nella console FE: machinery enhancement non bloccanti, presenti per qualunque brick |
+| infrastruttura FE | vite zombie drivex-lane raccolto (orphan, root morto, classificato per dottrina dev-server.md); FE avviato dal checkout macchina develop (un dirty file i18n compliance-lane inerte, MAI toccato) — resta UP per l utente. Machine fe-v3 check-standards: 1 violation preesistente blocca dev-stack start governato — segnalazione cross-lane |
+
+WP4 residuo dopo questa prova: solo il GREEN formale della pipeline UAT completa (bloccato da occupazione straniera del checkout macchina workspace — si chiude quando la lane security migra). Il risultato END-USER ratificato in 11.7.5 e misurato VERDE stasera.
