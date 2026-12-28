@@ -2499,3 +2499,30 @@ e' della machinery continua, mai una tantum. DECISIONS.md aggiornato in questa s
 **Capability nuova emersa: pollution detection** — l'analyzer prova impossibilita' fisica di esiti misurati sotto la config dichiarata e invalida la misura invece di validarci contro (iter2 golden case: x1/smartbot blocked misurati con max teorico 109/57 sotto soglia 120 — impossibili, flotta mista era). Requisito permanente della machinery continua.
 
 Residui dichiarati nell'artifact: bot iter3 primo evento a 531 burst-requests (fase/finestra, mai anomalia di conteggio — after_requests conta la timeline non il count di finestra); retry_after 250<300 del bot; smartbot iter2 non verificabile retroattivamente.
+
+### DOC RECEIPTS — applicazione ratifica 500/5 (2026-12-29, pre-azione)
+
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| piano :2224 | write-path canonica provata: PUT singola {entity:{...row, value:string}} | il flip points 300→500 usa la stessa write-path, mai SQL diretto |
+| piano :281 | PROSSIMO: trade-off analyzer poi misura continua + surfacing recommendation — il deliverable vero e' la machinery continua | l'analyzer non puo' hardcodare il candidato: legge il canonico LIVE dal DB — e' il primo passo della continuita' |
+| piano :2497 | verdetto 300/300 messa-in-discussione: banda 500-600 rispetta il frame; la ri-decisione spetta all'utente | l'utente ha ri-deciso: 500/5 — si applica, mai riaprire (R5) |
+| mech-probe artifact out/mech-probe.json | meccanica certa: consumo 1:1, 1 evento/consume oltre soglia, TTL chiave = duration in uso | la prova del 9 discriminante: N richieste con 300<N<500 — zero eventi attesi sotto 500, N-300 sotto 300 |
+| spec-analyzer.mjs W5c | la spec verifica il verdetto sul canonico | l'oracolo si aggiorna: il canonico ora e' il valore live letto dal DB, la spec verifica coerenza verdetto-config |
+
+Censimento completo: si (write-path, frame continuo, meccanica, spec oracolo).
+
+### RATIFICA 500/5 APPLICATA E VALIDATA — prova del 9 a tenuta stagna (2026-12-29)
+
+**Utente: "500/5"** — canonico authed: `points=500, duration=300, block=300, enforce=false` (shadow invariato). Flip applicato via write-path canonica (PUT entity, 22:49:31 UTC), verificato `500|300|false` in DB.
+
+**Analyzer riscritto canonico-LIVE**: legge points/duration dal DB a ogni run — mai costanti hardcoded — e il verdetto valuta il config che la flotta dovrebbe applicare. spec-analyzer oracolo aggiornato al canonico live: **GREEN 16/16** rieseguito in sessione. Verdetto sul 500/300: **VALIDATO** — x1/x2 escape 100% fasi, bot 0% sempre (separazione frame canonico "ammazza il 10x mai il 3x" rispettata), attrito dichiarato x3 37% / x4 67% delle fasi, smartbot immune (territorio detection comportamentale, mai del muro). DECISIONS.md ledgered in workspace-develop (riga 2026-12-29).
+
+**PROVA DEL 9 — catena empirica completa** (artifacts `out/pin460-proof.json`, `out/pin560-compliance-probe.json`):
+1. proof unpinned 400 richieste a ~5min dal flip: 50 eventi tutti in crm, zero in compliance → crm ancora a 300, compliance gia' convergenza (o split fortunato — ambiguity risolta dopo).
+2. probe pinnata 350/replica a ~7min: ZERO eventi entrambe → entrambe >= 350.
+3. probe pinnata 460/replica: ZERO eventi entrambe → entrambe >= 460.
+4. **probe pinnata 560 su compliance: ESATTAMENTE 60 eventi, retry_after 300** — identita' aritmetica 560-500=60: compliance applica ESATAMENTE 500/300/300, prova puntuale non statistica.
+5. crm: la combinazione (eventi a 5min = points<=399 → zero a 460 a 7min) con i soli valori mai scritti (600/120/300/500) implica 500 — la transizione 300→500 e' stata OSSERVATA avvenire in-band.
+
+**NUMERIA PROPAGAZIONE CORRETTA — la misura "3 secondi" e' ritrattata**: l'esperimento di ieri era unpinned — misurava la replica che serviva la sonda, mai entrambe. Evidenza empirica nuova: **crm UAT converge in 5-7 minuti** (a 5min ancora 300, a 7min 500) — cadenza reconcile, non broadcast fast-path. compliance converge piu' presto (entro 5min, timing esatto non misurato). Il broadcast di scrittura NON produce applicazione immediata su crm UAT — anatomia precisa per-replica in misura controllata con esperimento pinnato dedicato (artifact `out/propagazione-pin-experiment.json`). Implicazione operativa ledgered: in questa flotta una scrittura config security impiega MINUTI a essere effettiva ovunque — la machinery continua deve saperlo (finestra di incoerenza mista dopo ogni scrittura).
