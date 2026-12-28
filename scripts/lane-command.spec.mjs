@@ -138,8 +138,9 @@ await check("health intra-fabric 200 — il brick python boota nella forma lane"
   throw new Error("health 200 mai raggiunto — il boot nella forma lane non regge");
 });
 
-await check("registrazione: riga online codice puro, instance=container id, advertise container-DNS", async () => {
-  const short = docker(["inspect", "-f", "{{.Id}}", CONTAINER]).slice(0, 12);
+await check("registrazione: riga online codice puro, instance=identita' parlante (hostname=nome container, dottrina instance-pin), advertise container-DNS", async () => {
+  // contratto instance-identity: instance_id = os.hostname() = nome container
+  const short = CONTAINER;
   let found = false;
   for (let i = 0; i < 20; i++) {
     const rows = psql("select instance_id from service_registry where code='boilerplate' and status='online'").split("\n").filter(Boolean);
@@ -206,6 +207,46 @@ await check("il cammino lane e' ricreabile dopo stop — lane command riparte pu
     await sleep(1000);
   }
   throw new Error("container non tornato in esecuzione dopo rilancio lane");
+});
+
+// ── fase 6: W-1.5 — la pulizia dei fossili machine-dev polyglot ─────────────
+// Le entry SERVICES docker dei brick polyglot (boilerplate python, rs-boilerplate,
+// py-dev-demo) erano irraggiungibili da v1.1 (il rifiuto machine-dev spara su
+// qualunque entry .docker) e geometricamente stantie (/ws superato da virtiofs).
+// Il contratto end-user della rimozione: il rifiuto dottrinale non degenera mai
+// in "unknown service" (resta name-based sulla tavola brick), lo status non
+// mostra piu' righe fossili, e le istanze lane restano VISIBILI — la macchina
+// onesta non nasconde il brick di sviluppo che hai avviato.
+
+await check("W-1.5: `start rs-boilerplate` resta rifiutato col rimedio lane — il rifiuto e' name-based, mai entry-based", async () => {
+  const r = laneCmd(["start", "rs-boilerplate"]);
+  assert.notEqual(r.status, 0, "il rifiuto machine-dev deve restare anche per il brick rust");
+  assert.ok(/lane <brick>/.test(r.out), `il rimedio deve insegnare il cammino lane: ${r.out.slice(0, 240)}`);
+  assert.ok(!/unknown service/.test(r.out), "mai degenerare in unknown-service — il brick esiste, e' la forma ad essere morta");
+});
+
+await check("W-1.5: lo status non mostra piu' righe fossili (py-dev-demo, rs-boilerplate, boilerplate legacy)", async () => {
+  const r = laneCmd(["status"]);
+  assert.equal(r.status, 0, `status rc=${r.status}`);
+  // il perimetro del fossile e' la riga LEGACY della tabella (nome troncato a pad(12) + porta)
+  // — la sezione lane puo' legittimamente mostrare `rs-boilerplate-rs`, l'istanza
+  // viva della rs-lane: confonderla col fossile sarebbe un falso positivo onesto.
+  assert.ok(!/py-dev-demo\s+:3019/.test(r.out), 'riga fossile py-dev-demo ancora presente');
+  assert.ok(!/^\s*rs-boilerpla\s+:3021/m.test(r.out), 'riga fossile rs-boilerplate (tabella legacy) ancora presente');
+  // la riga legacy boilerplate (quella della tabella SERVICES, formato `:3020 TRACKED`)
+  // non deve piu' esistere — la visibilita' dell'istanza lane arriva dalla sezione
+  // dedicata, mai dal wiring fossile
+  const legacyRow = r.out.split("\n").find((l) => /^\s*boilerplate\s+:3020/.test(l));
+  assert.ok(!legacyRow, `riga legacy boilerplate ancora presente: ${legacyRow}`);
+});
+
+await check("W-1.5: lo status mostra le istanze lane reali (gruppo prime-bricks-dev) — il brick di sviluppo avviato resta visibile", async () => {
+  // l'istanza boilerplate-py e' viva per costruzione della spec stessa (check 15
+  // l'ha ricreata) — lo status onesto la mostra col suo nome container reale.
+  const r = laneCmd(["status"]);
+  assert.equal(r.status, 0, `status rc=${r.status}`);
+  assert.ok(/boilerplate-py/.test(r.out), `l'istanza lane viva non appare nello status — la rimozione dei fossili non deve nascondere i brick reali. Output:
+${r.out.slice(0, 600)}`);
 });
 
 // ── esito ────────────────────────────────────────────────────────────────────

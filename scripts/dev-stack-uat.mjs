@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 /**
- * dev-stack-uat.mjs — UAT pipeline + lane instance machinery (dev-stack v1.1,
- * arch-devstack-uat-naming.md DESIGN v1.1, ratified as amended 2026-12-27).
+ * dev-stack-uat.mjs — UAT pipeline + lane instance machinery.
+ * Version chain: v1.1 naming/polyglot base (2026-12-27/28), v1.2 spec-env,
+ * v1.3 rust lane profile, v1.4 python UAT dispatch, v1.5 fleet board + doctor
+ * (2026-12-28, cs-lane) — the design doctrine lives in
+ * arch-devstack-uat-naming.md DESIGN v1.1, ratified as amended 2026-12-27.
  *
  * Doctrine carried by construction:
  *  - UAT = production shape: zero host mounts, pinned dependencies vendored
@@ -97,7 +100,7 @@ export const BRICKS = [
 const NETWORK = 'primebrick-infra-net';
 const GROUP_UAT = 'prime-bricks';
 const GROUP_DEV = 'prime-bricks-dev';
-const DB_URL = 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick';
+const DB_URL = 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick';
 
 function docker(args, { allowFail = false } = {}) {
   try {
@@ -308,9 +311,12 @@ async function buildBrick(root, brick, key, log) {
   // (brick 'boilerplate' lives in py-boilerplate — the bare name is the TS
   // clone-source's dir, and building THAT would produce the wrong-language
   // artifact under the same image tag).
+  // `dir` e' root-relativo nella semantica convergente v1.3 (laneOnly entries
+  // dichiarano il prefisso del repo — cmdLane risolve allo stesso modo): il join
+  // non aggiunge prefissi. Il fallback fleet e' il cammino convenzionale us-v3.
   const entry = BRICKS.find((b) => b.name === brick);
-  const dir = entry?.dir ?? brick;
-  const python = existsSync(join(root, 'primebrick-us-v3', dir, 'pyproject.toml'));
+  const dir = entry?.dir ?? `primebrick-us-v3/${brick}`;
+  const python = existsSync(join(root, dir, 'pyproject.toml'));
   if (python) return buildPythonBrick(root, brick, dir, key, log);
   log(`  ${brick.padEnd(12)} build artefatto pnpm deploy…`);
   // Il deploy scrive centinaia di pacchetti con rename tmp→finale per ciascuno:
@@ -341,7 +347,7 @@ async function buildBrick(root, brick, key, log) {
     '--tmpfs', `${vroot}/temp/deploy-out:rw,exec,size=2g`,
     '-w', `${vroot}/primebrick-us-v3`,
     '-e', `npm_config_store_dir=${vroot}/.pnpm-store`,
-    '-e', 'DATABASE_URL=postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+    '-e', 'DATABASE_URL=postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
     'primebrick-buildbox:dev',
     'sh', '-c', `node scripts/deploy-service.mjs ${brick} 1>&2 && cp ${brick}/Dockerfile ${vroot}/temp/deploy-out/${brick}/Dockerfile && tar -C ${vroot}/temp/deploy-out/${brick} -cf - .`,
   ], { stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true });
@@ -369,9 +375,36 @@ async function buildBrick(root, brick, key, log) {
 // context. The compileall gate inside the image build is the enforcement.
 async function buildPythonBrick(root, brick, dir, key, log) {
   const tag = imageTag(brick, key);
-  log(`  ${brick.padEnd(12)} build artefatto vendored python (${dir})…`);
+  // dir e' root-relativo (semantica v1.3); il deploy script risolve invece
+  // join(repoRoot=us-v3, service) — vuole il cammino us-v3-relativo. La riduzione
+  // e' fail-closed: un brick python fuori us-v3 non ha oggi una macchina di
+  // vendoring (le librerie si risolvono dentro la stessa costellazione repo).
+  const USV3_PREFIX = 'primebrick-us-v3/';
+  if (!dir.startsWith(USV3_PREFIX)) {
+    throw new Error(`${brick}: dir '${dir}' fuori primebrick-us-v3 — la build UAT python vendora solo brick us-v3 (contratto deploy-python-service.mjs)`);
+  }
+  const service = dir.slice(USV3_PREFIX.length);
+  // cucitura pip (W-PILOT.1): il brick e' FROM primebrick/python-brick-runtime:<pin>
+  // — la base image e' la DIPENDENZA di costruzione. Il pin si legge dal FROM
+  // dichiarato nel Dockerfile del brick (sorgente di verita' unica lato brick);
+  // se l'immagine manca la si costruisce dal Dockerfile di flotta — self-relative
+  // a questo script, stessa geometria in machine e lane. Il buildkit risolve
+  // il resto. Se il build fallisce la pipeline muore qui, mai a meta' brick.
+  const brickDockerfile = join(root, dir, 'Dockerfile');
+  const fromMatch = readFileSync(brickDockerfile, 'utf8').match(/^FROM primebrick\/python-brick-runtime:([\d.]+)/m);
+  if (!fromMatch) {
+    throw new Error(`${brick}: il Dockerfile non dichiara FROM primebrick/python-brick-runtime:<versione> — la cucitura pip e' la forma prod ratificata (W-PILOT.1)`);
+  }
+  const baseTag = `primebrick/python-brick-runtime:${fromMatch[1]}`;
+  if (!docker(['image', 'inspect', baseTag], { allowFail: true })) {
+    log(`  ${brick.padEnd(12)} base image ${baseTag} mancante — build dal Dockerfile di flotta…`);
+    const selfDir = dirname(fileURLToPath(import.meta.url));
+    const bb = spawnSync('docker', ['build', '-f', join(selfDir, 'python-brick-runtime.Dockerfile'), '-t', baseTag, selfDir], { encoding: 'utf8', timeout: 600000, windowsHide: true });
+    if (bb.status !== 0) throw new Error(`${brick}: build base image fallita — ${(bb.stderr ?? bb.stdout ?? '').slice(-300)}`);
+  }
+  log(`  ${brick.padEnd(12)} build artefatto vendored python (${service})…`);
   const vroot = virtiofsRoot(root);
-  const hostOut = join(root, 'temp', 'deploy-out', dir);
+  const hostOut = join(root, 'temp', 'deploy-out', service);
   spawnSync('node', ['-e', `require('node:fs').rmSync(${JSON.stringify(hostOut)}, { recursive: true, force: true })`], { windowsHide: true });
   const dep = spawn('docker', [
     'run', '--rm',
@@ -380,7 +413,7 @@ async function buildPythonBrick(root, brick, dir, key, log) {
     '--tmpfs', `${vroot}/temp/deploy-out:rw,exec,size=2g`,
     '-w', `${vroot}/primebrick-us-v3`,
     'primebrick-buildbox:dev',
-    'sh', '-c', `node scripts/deploy-python-service.mjs ${dir} 1>&2 && tar -C ${vroot}/temp/deploy-out/${dir} -cf - .`,
+    'sh', '-c', `node scripts/deploy-python-service.mjs ${service} 1>&2 && tar -C ${vroot}/temp/deploy-out/${service} -cf - .`,
   ], { stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true });
   log(`  ${brick.padEnd(12)} docker build ${tag}…`);
   const b = spawn('docker', ['build', '--target', 'runtime', '-t', tag, '-'], {
@@ -407,6 +440,11 @@ function containerShape(name) {
 
 function shapeConforming(ins, brick, tag) {
   if (!ins) return false;
+  // Hostname parlante = forma convergente (instance-pin fabric 2026-12-28): un
+  // container nato prima dell'allineamento porta il container-id random — NON
+  // conforme, la riconciliazione lo ricrea con identita' parlante. Migrazione
+  // della flotta per costruzione, mai chirurgia a mano.
+  if (ins.Config?.Hostname !== brick.name) return false;
   const img = ins.Config?.Image;
   if (img !== tag) return false;
   const group = ins.Config?.Labels?.['com.docker.compose.project'];
@@ -439,8 +477,11 @@ function reconcileBrick(brick, tag, log) {
     log(`  ${name.padEnd(12)} esistente non conforme (immagine/forma vecchia) — ricreo`);
     docker(['rm', '-f', name], { allowFail: true });
   }
+  // --hostname = il nome brick (instance-pin fabric, dottrina 2026-12-28): identita'
+  // parlante stabile a ricreazione — l'sdk la legge da os.hostname() mai da config.
   const args = [
     'run', '-d', '--name', name,
+    '--hostname', name,
     '--restart', 'unless-stopped',
     '--label', `com.docker.compose.project=${GROUP_UAT}`,
     '--network', NETWORK,
@@ -513,7 +554,7 @@ export async function cmdUatStart(brickNames) {
     // regen nei checkout senza alcun artefatto che lo consumi.
     const tsMissing = missing.filter((name) => {
       const entry = BRICKS.find((b) => b.name === name);
-      return !existsSync(join(root, 'primebrick-us-v3', entry?.dir ?? name, 'pyproject.toml'));
+      return !existsSync(join(root, entry?.dir ?? `primebrick-us-v3/${name}`, 'pyproject.toml'));
     });
     if (tsMissing.length > 0) {
       console.log('  catena librerie condivise (decimal → core → dal → sdk) — il brick compila contro il dist, non contro il sorgente:');
@@ -720,6 +761,7 @@ export async function cmdLane(brickName, slug) {
   const cmd = boot.cmd;
   docker([
     'run', '-d', '--name', container,
+    '--hostname', container,
     '--restart', 'unless-stopped',
     '--label', `com.docker.compose.project=${GROUP_DEV}`,
     '--network', NETWORK,
@@ -759,6 +801,11 @@ const SPEC_ENV_FIXTURES = [
     name: 'spec-nats-lifecycle',
     image: 'nats:2.14.3',
     publish: [{ host: '4229', container: '4222' }],
+    // jetstream obbligatorio: il contratto service-lifecycle misura stream
+    // persistenti — il broker dev di costellazione nasce gia' con [-js];
+    // senza il flag ogni testee misura 'jetstream is not enabled' (rosso
+    // ambientale misurato 2026-12-28, mai pubblicare quella cella).
+    cmdArgs: ['-js'],
     why: 'broker dedicato del contratto service-lifecycle (fabric-spec)',
   },
 ];
@@ -795,6 +842,7 @@ export async function cmdSpecEnvStart() {
       '--restart', 'unless-stopped',
       ...portArgs,
       f.image,
+      ...(f.cmdArgs ?? []),
     ]);
     console.log(`${f.name}: creato nel gruppo ${GROUP_SPECS} — ${f.why}`);
     if (f.publish.length > 0) {
@@ -827,4 +875,127 @@ export function specEnvStatus() {
     lines.push(`  ${f.name}: ${state}`);
   }
   return lines;
+}
+
+// ─── fleet board + doctor (v1.5) ────────────────────────────────────────────
+//
+// The end-user surface the guidance has promised since v1.1 and the
+// implementation never delivered: `dev-stack status` answers "la flotta come
+// sta: UAT, lane, gruppi" and `dev-stack doctor` exists as the read-only
+// conformance report. Both read docker truth live — never state files, never
+// assumptions (the status of a container is what docker says it is).
+
+// prime-infra measured live 2026-12-28 (R9 correction in session): the iam-lane
+// prime-infra campaign (arch-prime-infra.md) governs edge infrastructure —
+// dmz-proxy measured in the fleet with compose project prime-infra. Its
+// doctrine per their spec (prime-infra-dmz-proxy.spec.mjs D1/D2): zero host
+// binds, restart unless-stopped; host port publish IS the design of an edge
+// proxy — never a violation there.
+const FLEET_GROUPS = [
+  { label: 'prime-bricks', title: 'UAT (production-shape)' },
+  { label: 'prime-bricks-dev', title: 'lane instances (sviluppo)' },
+  { label: 'prime-bricks-specs', title: 'spec fixtures (misura)' },
+  { label: 'prime-infra', title: 'edge infrastructure (dmz)' },
+];
+
+function fleetContainers() {
+  const out = docker(['ps', '-a', '--format', '{{.Names}}'], { allowFail: true });
+  if (!out) return [];
+  return out.split('\n').filter(Boolean).map((name) => {
+    let ins = null;
+    try { ins = JSON.parse(docker(['inspect', name]))[0]; } catch { /* vanished between ps and inspect — race-tolerant */ }
+    if (!ins) return null;
+    const labels = ins.Config?.Labels ?? {};
+    const group = labels['com.primebrick.group'] ?? labels['com.docker.compose.project'] ?? null;
+    return {
+      name,
+      group,
+      running: ins.State?.Running === true,
+      status: ins.State?.Status ?? 'unknown',
+      mounts: ins.Mounts ?? [],
+      portBindings: ins.HostConfig?.PortBindings ?? {},
+      restartPolicy: ins.HostConfig?.RestartPolicy?.Name ?? '',
+    };
+  }).filter(Boolean);
+}
+
+/** The fleet board lines — grouped, one line per container, the docker truth
+ *  as the user sees it in docker ps but organized by the governed groups. */
+export function fleetBoard() {
+  const all = fleetContainers();
+  const lines = [];
+  for (const g of FLEET_GROUPS) {
+    const members = all.filter((c) => c.group === g.label).sort((a, b) => a.name.localeCompare(b.name));
+    lines.push(`  ${g.label} — ${g.title} (${members.length}):`);
+    for (const m of members) {
+      lines.push(`    ${m.name.padEnd(34)} ${m.running ? 'up' : 'DOWN'}  (${m.status})`);
+    }
+    if (members.length === 0) lines.push('    (nessun container)');
+  }
+  const ungrouped = all.filter((c) => !FLEET_GROUPS.some((g) => g.label === c.group));
+  if (ungrouped.length > 0) {
+    lines.push(`  fuori gruppo governato (${ungrouped.length}):`);
+    for (const m of ungrouped.sort((a, b) => a.name.localeCompare(b.name))) {
+      lines.push(`    ${m.name.padEnd(34)} ${m.running ? 'up' : 'DOWN'}  gruppo: ${m.group ?? 'nessuno'}`);
+    }
+  }
+  return lines;
+}
+
+/** The doctrine conformance of one container, by group — RATIFIED RULES ONLY
+ *  (R9 correction 2026-12-28: the first implementation generalized dmz-proxy's
+ *  spec onto all infra and flagged config binds/manual-restart datastores as
+ *  violations — invented doctrine, never ratified anywhere. The ratified
+ *  doctrine lives in arch-devstack-uat-naming and covers exactly the UAT and
+ *  lane groups; everything else is reported transparently WITHOUT a verdict —
+ *  an invented red is worse than no red). Returns null for unmeasured groups,
+ *  else the violations list — empty means conforme. */
+function conformanceViolations(c) {
+  const binds = c.mounts.filter((m) => m.Type === 'bind');
+  const published = Object.keys(c.portBindings ?? {});
+  if (c.group === 'prime-bricks') {
+    const v = [];
+    if (binds.length > 0) v.push(`UAT con host bind mount (${binds.map((b) => b.Source).join(', ')}) — il codice deve vivere nell'immagine`);
+    const bare = c.name;
+    if (published.length > 0 && !(bare === 'lancelot' && published.length === 1)) {
+      v.push(`UAT pubblica porte host (${published.join(', ')}) — solo lancelot:3001 ha quel privilegio`);
+    }
+    if (c.restartPolicy !== 'unless-stopped') v.push(`restart policy '${c.restartPolicy || 'assente'}' — UAT e' persistente unless-stopped`);
+    return v;
+  }
+  if (c.group === 'prime-bricks-dev') {
+    const v = [];
+    if (binds.length > 1) v.push(`lane instance con ${binds.length} bind mount — la dottrina e' esattamente uno (la root di lane)`);
+    if (published.length > 0) v.push(`lane instance pubblica porte host (${published.join(', ')}) — il fabric interno basta`);
+    return v;
+  }
+  return null; // prime-infra / prime-bricks-specs / ungrouped — outside ratified doctrine perimeter
+}
+/** `dev-stack doctor` — the read-only conformance report: every live
+ *  container against the doctrine of its group. Exit zero always — the
+ *  report IS the answer, red content included. */
+export async function cmdDoctor() {
+  const all = fleetContainers();
+  if (all.length === 0) {
+    console.log("nessun container in flotta — il mondo e' pulito (o docker e' spento).");
+    return;
+  }
+  let conformi = 0;
+  let nonConformi = 0;
+  let fuoriPerimetro = 0;
+  for (const c of all.sort((a, b) => a.name.localeCompare(b.name))) {
+    const violations = conformanceViolations(c);
+    if (violations === null) {
+      fuoriPerimetro++;
+      console.log(`  ${c.name.padEnd(34)} (fuori perimetro dottrina ratificata — gruppo: ${c.group ?? 'nessuno'})`);
+    } else if (violations.length === 0) {
+      conformi++;
+      console.log(`  ${c.name.padEnd(34)} conforme (${c.group})`);
+    } else {
+      nonConformi++;
+      console.log(`  ${c.name.padEnd(34)} NON CONFORME: ${violations.join('; ')}`);
+    }
+  }
+  console.log(`
+${conformi} conformi, ${nonConformi} non conformi, ${fuoriPerimetro} fuori perimetro — report read-only, zero side-effect.`);
 }

@@ -490,7 +490,232 @@ check('R6: lane cleanup — the spec leaves no instance residue behind', () => {
   return true;
 });
 
+// ─── P. lane machinery — python profile end-user result (py-lane v1.4) ──────
+//
+// Same pattern as the L/R sections, for the python plug-in: boot a real lane
+// instance of the python boilerplate through the governed command, probe it
+// over the fabric as a positive proof, measure the dev-loop (dev_watch.py
+// restart on mounted source edit — cheap because interpreted, still the
+// end-user truth), registry citizenship, then clean up.
+
+const LANE_PY_BRICK = 'boilerplate';
+const LANE_PY_SLUG = 'py';
+const LANE_PY_CONTAINER = LANE_PY_BRICK + '-' + LANE_PY_SLUG;
+const LANE_PY_PORT = 3020;
+const PY_SENTINEL = 'D:/git/primebrick/_lanes/py/primebrick-us-v3/py-boilerplate/src/boilerplate/__reload_sentinel__.py';
+
+function pyBootCount() {
+  // spawnSync both-streams — the R4 lesson: docker cli writes the container's
+  // stderr to its OWN stderr, execFileSync never captures it. A log measure
+  // is a stream measure, never a content measure.
+  const r = spawnSync('docker', ['logs', LANE_PY_CONTAINER], { encoding: 'utf8', timeout: 20000 });
+  if (r.error) return -1;
+  return (((r.stdout ?? '') + (r.stderr ?? '')).match(/Listening on http/g) ?? []).length;
+}
+
+check('P1: `dev-stack lane boilerplate py` boots a real container — dev group, correct name, running', async () => {
+  try { docker(['rm', '-f', LANE_PY_CONTAINER]); } catch { /* absent is fine — state reset */ }
+  const r = laneRun(['lane', LANE_PY_BRICK, LANE_PY_SLUG]);
+  if (r.code !== 0) return 'lane command failed: ' + r.out.slice(0, 240);
+  const ins = inspect(LANE_PY_CONTAINER);
+  if (!ins) return 'container ' + LANE_PY_CONTAINER + ' not created';
+  if (!ins.State?.Running) return 'container exists but not running';
+  const grp = groupOf(LANE_PY_CONTAINER);
+  if (grp !== GROUP_DEV) return 'group is ' + grp + ', expected ' + GROUP_DEV;
+  return true;
+});
+
+check('P2: the python lane shape is the doctrine — lane-root bind only, zero volumes, no host publish, advertise env', () => {
+  const ins = inspect(LANE_PY_CONTAINER);
+  if (!ins) return 'container missing — P1 boot required';
+  const binds = (ins.Mounts ?? []).filter((m) => m.Type === 'bind');
+  if (binds.length !== 1) return 'expected exactly 1 bind (lane root), got ' + binds.length;
+  if (!binds[0].Source.replace(/\|\//g, '/').endsWith('_lanes/py')) return 'bind source is not the py lane root: ' + binds[0].Source;
+  const vols = (ins.Mounts ?? []).filter((m) => m.Type === 'volume');
+  if (vols.length !== 0) return 'python profile carries no volumes — got ' + vols.length;
+  const ports = ins.HostConfig?.PortBindings ?? {};
+  if (Object.keys(ports).length !== 0) return 'host ports published: ' + JSON.stringify(ports);
+  const env = (ins.Config?.Env ?? []).join('\n');
+  if (!env.includes('PRIMEBRICK_ADVERTISE_URL=http://' + LANE_PY_CONTAINER + ':' + LANE_PY_PORT)) return 'advertise url missing/wrong — fabric addressing depends on it';
+  if (!env.includes('PYTHONPATH=')) return 'PYTHONPATH missing — the brick src resolution depends on it';
+  if (env.includes('PRIMEBRICK_LANE')) return 'PRIMEBRICK_LANE present — service code must stay pure (ratifica 2026-12-27)';
+  if (ins.Config?.Image !== 'primebrick-py-boilerplate:dev') return 'image is ' + ins.Config?.Image + ' — the entry declares primebrick-py-boilerplate:dev explicitly';
+  return true;
+});
+
+check('P3: the python lane instance answers HTTP over the fabric — health positive proof, service code boilerplate pure', async () => {
+  const ins = inspect(LANE_PY_CONTAINER);
+  if (!ins || !ins.State?.Running) return 'lane container not running — P1 boot required';
+  // Interpreted boot is fast — the deadline measures the machinery, never
+  // the spec's impatience; python needs no compile generosity.
+  const r = await probeUntil('curl -sf --max-time 8 http://' + LANE_PY_CONTAINER + ':' + LANE_PY_PORT + '/health', '"service":"boilerplate"', 120000);
+  if (!r.ok) return 'health probe never green within 120s (last: ' + (r.body || 'null') + ')';
+  return true;
+});
+
+check('P4: hot reload is real — a sentinel file in the mounted source restarts the brick (fresh boot banner), byte-exact cleanup', async () => {
+  const ins = inspect(LANE_PY_CONTAINER);
+  if (!ins || !ins.State?.Running) return 'lane container not running — P1 boot required';
+  const fs = await import('node:fs');
+  const before = pyBootCount();
+  if (before < 0) return 'container logs unreadable';
+  try {
+    fs.writeFileSync(PY_SENTINEL, '# probe ' + Date.now() + '\n');
+    const deadline = Date.now() + 90000;
+    let after = before;
+    while (Date.now() < deadline) {
+      await new Promise((r2) => setTimeout(r2, 2000));
+      after = pyBootCount();
+      if (after > before) break;
+    }
+    if (after <= before) return 'no fresh boot banner within 90s of the sentinel edit — the watcher does not see the lane';
+    return true;
+  } finally {
+    try { fs.rmSync(PY_SENTINEL, { force: true }); } catch { /* best effort */ }
+  }
+});
+
+check('P5: registry truth — an online row code=boilerplate advertises the lane instance fabric url', async () => {
+  const ins = inspect(LANE_PY_CONTAINER);
+  if (!ins || !ins.State?.Running) return 'lane container not running — P1 boot required';
+  const deadline = Date.now() + 120000;
+  const expect = 'http://' + LANE_PY_CONTAINER + ':' + LANE_PY_PORT;
+  while (Date.now() < deadline) {
+    let row = null;
+    try {
+      row = docker(['exec', 'primebrick-postgres-18', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-tAc',
+        "SELECT count(*) FROM public.service_registry WHERE code = 'boilerplate' AND status = 'online' AND base_url = '" + expect + "'"]);
+    } catch { /* pg container unreachable — keep polling */ }
+    if (row && row.trim() !== '0') return true;
+    await new Promise((r2) => setTimeout(r2, 4000));
+  }
+  return 'no online registry row code=boilerplate base_url=' + expect + ' within deadline';
+});
+
+check('P6: lane cleanup — the spec leaves no instance residue behind', () => {
+  try { docker(['rm', '-f', LANE_PY_CONTAINER]); } catch { /* already gone */ }
+  const ins = inspect(LANE_PY_CONTAINER);
+  if (ins) return 'container still present after rm';
+  return true;
+});
+
+// ─── V. dev-stack v1.5 — status fleet board + doctor + cs shape doctrine ────
+//
+// The end-user truths encoded (written BEFORE the implementation):
+//  V1: `dev-stack status` shows the docker fleet as it IS — the three groups
+//      with their live members, lane instances visible by name. The guidance
+//      has promised "la flotta come sta: UAT, lane, gruppi" since v1.1 — the
+//      implementation never delivered it (legacy SERVICES + spec-env only).
+//  V2: `dev-stack doctor` EXISTS — publicized in the guidance since v1.1,
+//      never implemented: a dead door of the same class as the lane ordering
+//      bug. It answers a read-only conformance report, exit zero.
+//  V3: the cs lane instance shape is the doctrine — same assertions the rust
+//      and python sections carry (parity, never dialect).
+//  V4: doctor FLAGS a fabricated nonconforming container — a detector that
+//      never fires red is a decoration, not a measure (non-vacuity positive).
+//  V5: cleanup — the section leaves nothing behind.
+
+const V_CS_CONTAINER = 'cs-dev-demo-cs';
+
+function devstackRun(args, timeoutMs = 60000) {
+  try {
+    const out = execFileSync('node', ['scripts/dev-stack.mjs', ...args], {
+      encoding: 'utf8', timeout: timeoutMs, stdio: ['pipe', 'pipe', 'pipe'],
+      cwd: new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'),
+    });
+    return { code: 0, out };
+  } catch (e) {
+    return { code: e.status ?? 1, out: (e.stdout || '') + (e.stderr || '') };
+  }
+}
+
+check('V1: `dev-stack status` enumerates the fleet board — the three groups sections, live lane instances visible by name', async () => {
+  // self-contained non-vacuity: the cs lane instance is booted by this check
+  // if absent — the board must show what docker shows, by construction.
+  let booted = false;
+  if (!inspect(V_CS_CONTAINER)) {
+    const boot = laneRun(['lane', LANE_CS_BRICK, LANE_CS_SLUG]);
+    if (boot.code !== 0) return 'lane boot failed in precondition: ' + boot.out.slice(0, 160);
+    booted = true;
+  }
+  try {
+    const r = devstackRun(['status'], 150000);
+    if (!/prime-bricks-dev/.test(r.out)) return 'no dev-group section in the status board';
+    if (!r.out.includes(V_CS_CONTAINER)) return 'the live lane instance ' + V_CS_CONTAINER + ' is invisible in the board — the guidance lie stands';
+    if (!/prime-bricks — UAT/.test(r.out)) return 'no UAT-group section in the status board';
+    return true;
+  } finally {
+    if (booted) { try { docker(['rm', '-f', V_CS_CONTAINER]); } catch { /* cleanup best effort */ } }
+  }
+});
+
+check('V2: `dev-stack doctor` exists — answers a read-only conformance report of the live fleet, exit zero', () => {
+  const r = devstackRun(['doctor']);
+  if (/unknown command|non riconosciuto/i.test(r.out)) return 'doctor is still a dead door — publicized since v1.1, never implemented';
+  if (r.code !== 0) return 'doctor exits nonzero on a read-only report — exit ' + r.code;
+  if (!/conform/i.test(r.out)) return 'the report carries no conformance verdict — output: ' + r.out.slice(0, 160);
+  return true;
+});
+
+check('V3: the cs lane instance shape is the doctrine — lane-root bind only, nuget volume, zero host publish, dev group (parity R2/P2)', async () => {
+  let booted = false;
+  if (!inspect(V_CS_CONTAINER)) {
+    const boot = laneRun(['lane', LANE_CS_BRICK, LANE_CS_SLUG]);
+    if (boot.code !== 0) return 'lane boot failed in precondition: ' + boot.out.slice(0, 160);
+    booted = true;
+  }
+  try {
+    const ins = inspect(V_CS_CONTAINER);
+    if (!ins) return 'container absent after boot';
+    const binds = (ins.Mounts ?? []).filter((m) => m.Type === 'bind');
+    if (binds.length !== 1) return 'bind mounts: ' + binds.length + ' — the doctrine is exactly one (the lane root)';
+    if (!binds[0].Source.replace(/\\/g, '/').endsWith('/_lanes/cs')) return 'the bind is not the lane root: ' + binds[0].Source;
+    const vols = (ins.Mounts ?? []).filter((m) => m.Type === 'volume').map((m) => m.Name);
+    if (!vols.includes('primebrick-nuget-cache')) return 'nuget-cache volume missing — restore would hit the host filesystem';
+    const ports = ins.HostConfig?.PortBindings ?? {};
+    if (Object.keys(ports).length) return 'host ports published — lane doctrine is zero publish: ' + JSON.stringify(ports);
+    if (groupOf(V_CS_CONTAINER) !== GROUP_DEV) return 'group is not prime-bricks-dev';
+    return true;
+  } finally {
+    if (booted) { try { docker(['rm', '-f', V_CS_CONTAINER]); } catch { /* cleanup best effort */ } }
+  }
+});
+
+check('V4: doctor FLAGS a fabricated UAT violation — the detector fires red on ratified doctrine (non-vacuity positive)', async () => {
+  // The honest non-vacuity measure: a container labeled prime-bricks (UAT)
+  // carrying a host bind mount violates the RATIFIED UAT doctrine (the code
+  // must live in the image — arch-devstack-uat-naming). Doctor must name it
+  // NON CONFORME. (R9 redesign: the first version fabricated an ungrouped
+  // rogue — but no ratified doctrine covers ungrouped containers, so that
+  // red would have measured invented doctrine, never the real one.)
+  const ROGUE = 'spec-v4-rogue';
+  try { docker(['rm', '-f', ROGUE]); } catch { /* absent fine */ }
+  try {
+    docker(['run', '-d', '--name', ROGUE, '--label', 'com.docker.compose.project=prime-bricks',
+      '-v', 'D:/git/primebrick/_lanes/cs:/mnt/host/d/git/primebrick/_lanes/cs:ro',
+      'primebrick-cs-dev-demo:dev', 'bash', '-c', 'sleep 30']);
+  } catch (e) { return 'rogue fabrication failed — infrastructure, not doctrine: ' + String(e).slice(0, 120); }
+  try {
+    const r = devstackRun(['doctor']);
+    const rogueLine = r.out.split('\n').find((l) => l.includes(ROGUE)) ?? '';
+    if (!rogueLine) return 'the fabricated container is invisible to doctor';
+    if (!/NON CONFORME/i.test(rogueLine)) return 'the UAT violation is not flagged — the detector is a decoration: ' + rogueLine.slice(0, 140);
+    if (!/bind/i.test(rogueLine)) return 'the verdict does not name the bind violation: ' + rogueLine.slice(0, 140);
+    return true;
+  } finally {
+    try { docker(['rm', '-f', ROGUE]); } catch { /* cleanup best effort */ }
+  }
+});
+
+check('V5: the V section leaves no residue behind', () => {
+  const stray = containers().filter((n) => n === 'spec-v4-rogue');
+  if (stray.length) return 'residue: ' + stray.join(', ');
+  return true;
+});
+
 // ─── runner ────────────────────────────────────────────────────────────────
+
+
 
 
 for (const [name, fn] of CHECKS) {

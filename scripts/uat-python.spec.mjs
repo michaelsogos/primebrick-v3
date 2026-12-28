@@ -43,7 +43,7 @@ function docker(args, allowFail = false) {
   return (r.stdout ?? "").trim();
 }
 function psql(sql) {
-  const r = spawnSync("docker", ["exec", "primebrick-postgres-18", "psql", "-U", "primebrick", "-d", "primebrick", "-tA", "-c", sql], { encoding: "utf8", timeout: 20000 });
+  const r = spawnSync("docker", ["exec", "postgres", "psql", "-U", "primebrick", "-d", "primebrick", "-tA", "-c", sql], { encoding: "utf8", timeout: 20000 });
   return (r.stdout ?? "").trim();
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -70,6 +70,24 @@ docker(["rm", "-f", CONTAINER], true);
 
 console.log("=== dev-stack UAT pipeline — python brick spec (W-UAT.1) ===");
 console.log(`dev-stack under test: ${DEV_STACK}`);
+
+// Anti-vacuita' cold-build (lezione misurata W-1.4: una chiave costellazione
+// invariata rende il build path invisibile — la spec passava verde sul cache
+// hit mentre il dispatch era rotto per costruzione). L'immagine va giu' PRIMA
+// della corsa: il cammino di build e' sempre esercitato, mai ereditato.
+// Il check 8 misura comunque l'idempotenza — la SECONDA corsa deve colpire cache.
+for (const img of docker(["images", "--format", "{{.Repository}}:{{.Tag}}"], true).split("\n").filter((i) => i.startsWith("primebrick-boilerplate:uat-"))) {
+  docker(["rmi", "-f", img], true);
+  console.log(`immagine ${img} rimossa — cold build forzato: il build path e' sempre misurato`);
+}
+// W-PILOT.1: anche la base image va giu' — la pipeline DEVE ricostruirla come
+// dipendenza del brick build (il brick e' FROM python-brick-runtime). Se la
+// machinery non la ricostruisce, la pipeline fallisce e la spec e' rossa:
+// il cammino base-image e' sempre esercitato, mai ereditato.
+for (const img of docker(["images", "--format", "{{.Repository}}:{{.Tag}}"], true).split("\n").filter((i) => i.startsWith("primebrick/python-brick-runtime:"))) {
+  docker(["rmi", "-f", img], true);
+  console.log(`base image ${img} rimossa — la pipeline la ricostruisce o muore`);
+}
 
 await check("dev-stack start --uat boilerplate → pipeline exit 0 con fasi visibili", async () => {
   const r = spawnSync("node", [DEV_STACK, "start", "--uat", "boilerplate"], { encoding: "utf8", timeout: 900000, windowsHide: true });
@@ -111,8 +129,11 @@ await check("container in esecuzione e health intra-fabric 200", async () => {
   throw new Error(`health 200 mai raggiunto — log: ${logs.slice(-400)}`);
 });
 
-await check("registrazione: riga online codice PURO, instance=container id, advertise container-DNS produzione", async () => {
-  const short = docker(["inspect", "-f", "{{.Id}}", CONTAINER]).slice(0, 12);
+await check("registrazione: riga online codice PURO, instance=identita' parlante stabile (hostname=nome brick, dottrina instance-pin 2026-12-28), advertise container-DNS produzione", async () => {
+  // contratto instance-identity: l'sdk registra os.hostname() — il dev-stack
+  // pone --hostname=nome-container, quindi l'istanza e' il NOME parlante stabile
+  // a ricreazione (dev-stack-uat.mjs:462-466), mai piu' il container id effimero.
+  const short = CONTAINER;
   let found = false;
   for (let i = 0; i < 20; i++) {
     const rows = psql("select instance_id from service_registry where code='boilerplate' and status='online'").split("\n").filter(Boolean);
@@ -124,10 +145,31 @@ await check("registrazione: riga online codice PURO, instance=container id, adve
   assert.equal(url, `http://${CONTAINER}:3020`, `base_url ${url} — atteso http://boilerplate:3020`);
 });
 
-await check("l'artefatto e' onesto: le lib vendored nel container sono byte-presenti (zero mount = zero finzione)", async () => {
+await check("artefatto cucitura-pip: ZERO source tree primebrick in /app/libs — l'autore esterno non ha i sorgenti, installa da pip", async () => {
   const probe = docker(["exec", CONTAINER, "python", "-c",
-    "import os; print(os.path.isfile('/app/libs/sdk/src/primebrick_sdk/create_microservice.py'), os.path.isfile('/app/libs/dal/src/primebrick_dal/executor.py'), os.path.isfile('/app/libs/core/src/primebrick_core/ext_json.py'))"], true);
-  assert.equal(probe, "True True True", `lib vendored assenti nell'immagine: ${probe} — il vendoring non ha portato le sorgenti dentro l'artefatto`);
+    "import os; print(os.path.isdir('/app/libs'), os.path.exists('/app/libs/sdk/src/primebrick_sdk/create_microservice.py') if os.path.isdir('/app/libs') else False)"], true);
+  assert.equal(probe, "False False", `source tree lib ancora presenti: ${probe} — la cucitura pip esige lib da PyPI, mai vendored`);
+});
+
+await check("le lib risolvono da site-packages pip nel container — il brick importa il package pubblico, non una copia", async () => {
+  const probe = docker(["exec", CONTAINER, "python", "-c",
+    "import primebrick_sdk; print(primebrick_sdk.__file__)"], true);
+  assert.ok(probe.includes("site-packages"), `primebrick_sdk risolve fuori site-packages: ${probe}`);
+});
+
+await check("SUFFICIENZA pip (la promessa open-source): redis importabile nel container — la classe di bug 3.0.0 non si ripete", async () => {
+  const probe = docker(["exec", CONTAINER, "python", "-c", "import redis; print(redis.__version__)"], true);
+  assert.ok(probe.length > 0 && probe[0] >= "0" && probe[0] <= "9", `redis non importabile: ${probe} — pip install primebrick-sdk NON basta a un autore esterno`);
+});
+
+await check("versione pip nel container == pin della base image (triangolo di verita')", async () => {
+  const inContainer = docker(["exec", CONTAINER, "python", "-c",
+    "from importlib.metadata import version; print(version('primebrick-sdk'))"], true);
+  const { readFileSync } = await import("node:fs");
+  const dockerfile = readFileSync(resolve(HERE, "python-brick-runtime.Dockerfile"), "utf8");
+  const pin = dockerfile.match(/primebrick-sdk==([\d.]+)/)?.[1];
+  assert.ok(pin, "pin primebrick-sdk assente nella base image Dockerfile");
+  assert.equal(inContainer, pin, `container serve ${inContainer}, la base image pinna ${pin}`);
 });
 
 await check("migrazioni — verita' database: le patch del brick risultano APPLIED nel ledger, nessuna failed (il risultato end-user, mai il meccanismo)", async () => {
