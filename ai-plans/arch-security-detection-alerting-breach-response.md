@@ -79,7 +79,7 @@ esistente, teniamoli separati e collegati tra loro!"** — quindi:
 | 2026-12-23 16:50 UTC | LANE ISOLATION applicata — worktree `_lanes/security/primebrick-workspace` su branch NUOVO `feature/security-lane` forked da tip rs-lane dedc739 | ✅ creato, scrittura ledger solo qui da ora | dottrina DECISIONS.md § Coordinamento lane + cs-plan § LANE ISOLATION (letta integralmente) | pregresso su rs-lane resta — mai chirurgia (stessa regola cs-lane) |
 | 2026-12-23 16:55 UTC | propagazione DECISIONS.md su rs-lane per session-start injection cross-lane (meccanismo ratificato cs-lane: worktree distaccato, docs-only) — commit 30ca10b push-verificato; DEVIAZIONE R8 registrata onestamente: pipe  applicata all output di push (evidenza range dedc739..30ca10b sopravvissuta, nessun danno — mai più) | ✅ done | meccanismo cs-plan § LANE ISOLATION | worktree temporaneo rimosso, pulizia verificata con git worktree list |
 
-## Status: 🔵 TIC-5 ✅ CHIUSO E RATIFICATO (2026-12-23) — domicilio brick dedicato dormiente + OCSF/OTLP + design integrale; UNICO aperto: nome brick (proposte in § Brick security); PROSSIMO: TIC-3/4 spec RED primo rivelatore mass-export — Plan date: 2026-12-23 16:50 UTC / 17:50 CET
+## Status: 🟢 ESECUZIONE IN CORSO (aggiornato 2026-12-28 — la riga precedente era stantia al 2026-12-23, punto confuso riparato) — detection chiusa (TASK 3/4/5/11/14/15/20/21); campagna rate-limit fase calibrazione curve: famiglia user X1-X4 + smartbot misurata GREEN 6/6 il 2026-12-28; PROSSIMO: trade-off analyzer nel frame canonico poi machinery continua + recommendation; mai iniziati: OTel emissione (6), breach workflow (7), docs (9). LEGGERE PRIMA: COLD START indice delle chiusure
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
@@ -250,24 +250,89 @@ Binding: il brick security-detection si chiama **bedivere** — famiglia mito ar
 
 ---
 
-## COLD START — ripresa a sessione vergine: leggi QUESTO per primo
+## COLD START — ripresa a sessione vergine: leggi QUESTO per primo (riscritto 2026-12-28 — la versione precedente era stantia di 5 giorni e indirizzava a rifare task chiusi: punto confuso riparato su ordine utente)
 
-Reading order obbligatorio (mai dalla memoria):
-1. QUESTO piano integralmente — le ratifiche R-D1..R-D7 sono il contratto
-2. `analysis-unieuro-breach-case-study.md` — lo studio madre: fatti Unieuro + censimento difese/gap con ricevute
-3. `security-auth-bruteforce-hardening.md` rows 6/7/8/13/17 — scope detection bruteforce collegato (intoccato, separato-e-collegato)
-4. `arch-conformity-center.md` — la superficie allarmi ratificata + la sua Q1 placement
-5. `arch-notification-system.md` §A/Part C + :263-268 — herald rules engine, taxonomy canali, stato push
-6. DECISIONS.md sezione "Campagna security / detection / breach-response"
+### INDICE DELLE CHIUSURE — parole-chiave -> verdetto -> puntatore (MANTENERE AD OGNI CHIUSURA: se un tema e' qui, e' chiuso — mai riaprirlo, mai ri-chiederlo all'utente)
 
-Prossime azioni alla ripresa (ordine):
-1. **Task 5 — TIC taxonomy anomalie**: il primo pezzo. Vocabolario chiuso tipizzato + shape record anomalia. Censire prima: come la notification-taxonomy implementa la chiusura-estendibilità (precedente compliant da verificare contro R3), come i security_event attuali sono strutturati nei log, dove vivrebbe l'entità/il piano anomalie (candidato: nuova entità nel dominio di chi? — domanda da sciogliere nel TIC con evidenza, mai indovinare).
-2. **Task 3+4 — detection + export alerting**: con la taxonomy chiusa, i primi due rivelatori (mass-export nel chokepoint + spraying su auth_events) e l'indice ip (row 8 bruteforce collegata).
-3. **Task 6 — emissione OTel**: ricerca formato standard (§ OTel formato) POI mapping.
-4. **Task 7 — breach workflow** + coordinamento conformity (task 8).
-5. **Task 9 — docs** come deliverable continuo, non finale: ogni pezzo chiuso porta la sua doc dev+user.
+| parole-chiave | verdetto chiuso | puntatore |
+|---|---|---|
+| **page_size / cap paginazione / 200-100-250** | canonico = 250 (`PAGE_SIZE_MAX` contratto core `primebrick-v3-core/src/list.ts:8`, "import the constant, never restate the number"); zod `ListQueryBaseSchema` max(100) = drift wire — territorio prodotto NON security lane, annotato per owning lanes; useBulkActions 200 compliant col 250, NON un vettore security | TASK 18d |
+| **frame curve / soglia rate limit / calibrazione / chi e il bot** | FRAME CANONICO — io sono il bot, trade-off due curve, tre stadi, machinery continua mai taratura, shadow >= 1 mese | FRAME CANONICO (sotto) |
+| **600/5min authed** | best practice di partenza ratificata, MAI "numero a occhio sbagliato" — la misura valida o corregge in entrambe le direzioni | FRAME CANONICO |
+| **arnese bot / stress test** | preservato, mai perso — evolvera in stress test N-attori; memoria nei commenti spec | FRAME CANONICO |
+| **export alerting 250 / tetto righe** | alerting >250 SI nel sistema anomaly; TETTO DI RIGHE MAI — export stream unbounded, la risposta e osservabilita | DECISIONS.md + RATIFICHE R-D |
+| **vault probe / attore di misura** | versione canonica in develop (commit dd7f109): discovery zero-config + override compatibili + fallimento onesto; chiave valida `idp_client_secret`; chain lenta per ambiente (39-58s sotto carico multi-lane, fast-path 101ms) — timeout 320s + retry x2 | CURVES-RUN-3 |
+| **enumerazione bulk onesta** | lo scenario enumera pagine reali fino a items<page_size e stop — mai ciclo oltre l ultima (dev DB 398 customer = 4 pagine a 100; 25 export di fila ~ volume tenant-10k dichiarato) | harness.mjs burstUser + CURVES-RUN-3 |
+| **bulk machine-paced H3** | il burst legittimo decisivo e il loop paginato sequenziale browser, non ondate parallele | TASK 18 census H3 |
+| **429 pazienza budget IP condiviso** | test-auth-actor porta la pazienza-429 della compliance lane (adozione convergente) + fix IPv6 (127.0.0.1 mai localhost) | test-auth-actor.mjs |
+| **system keys / mesh interna** | le chiavi system NON consumano mai budget ("they ARE the platform" rpc-router.ts) — la lane prioritaria senza rate limiting esiste per costruzione; zero consumi nel piano NATS; stream = 1 richiesta = 1 consumo | misura ledger chat 2026-12-28 |
+| **mondi auth-public vs authed** | separati: i default da definire sono quelli AUTH-PUBLIC (login/bruteforce); la misura authed e machinery-generalist per il trade-off | FRAME CANONICO |
 
----
+### Reading order obbligatorio (mai dalla memoria):
+1. L INDICE DELLE CHIUSURE qui sopra — prima di qualunque domanda o affermazione su tema coperto
+2. FRAME CANONICO — la legge delle curve/soglie/calibrazione
+3. `analysis-unieuro-breach-case-study.md` — lo studio madre
+4. `security-auth-bruteforce-hardening.md` rows 6/7/8/13/17 — scope detection bruteforce collegato
+5. DECISIONS.md sezione "Campagna security / detection / breach-response"
+
+### Stato vero del lavoro (2026-12-28):
+- CHIUSO: taxonomy ratificata, brick bedivere nato, rivelatore mass-export (TASK 14), rivelatori auth_events spraying+bruteforce (TASK 15), Surface-2 wiring+seed (TASK 20/21)
+- IN CORSO: campagna rate-limit — famiglia delle curve (user X1-X4 + smartbot) misurata 2026-12-28 spec GREEN 6/6; comparison artifact `bedivere/tools/traffic-histogram/out/curves-comparison.json`
+- PROSSIMO: (1) trade-off analyzer — propose.mjs riscritto nel frame canonico: entrambe le curve -> banda di trade-off con evidenza; (2) misura continua + surfacing recommendation (il deliverable vero); (3) task 6 OTel emissione, task 7 breach workflow, task 9 docs — mai iniziati
+
+
+## FRAME CANONICO — rate limiting, curve, trade-off (LEGGE — verbatim utente 2026-12-27 sera, mai riaprire)
+
+> Scritta in ritardo il 2026-12-28 dopo fallimento R8 misurato: annunciata in chat
+> come "scritta nel piano" mentre non lo era. Ora e' davvero qui — prima sezione da
+> leggere quando si tocca qualunque cosa delle curve/soglie/calibrazione.
+
+**Io sono il bot.** L'harness NON misura mai utenti: misura quanto un attaccante produce
+replicando le azioni utente a velocita' macchina. La misura da 4.400 richieste/finestra
+e' la meta' BOT della curva — corretta e preservata. Errore narrativo cestinato: mai
+trattarla come traffico utente, mai proporre di alzare il muro per farla passare.
+
+**La soglia e' un trade-off tra due curve misurate.** Il bot va a 10x, l'utente a 1x —
+a volte 2x, il piu' veloce 3x. La soglia giusta sta nel mezzo: ammazza il 10x, non sfiora
+il 3x. Servono ENTRAMBE le curve misurate. La direzione della correzione non si decide
+a priori: se l'evidenza dice che l'utente sta a decine di richieste, 600 potrebbe pure
+essere TROPPO ALTO — si puo' abbassare, alzare o confermare, lo decide la misura.
+
+**600/5min e' una best practice di partenza** — verbatim utente: "600 su 5 e' una best
+practice, non l'ho inventata io, e' per partire". Mai raccontarla come "numero a occhio
+probabilmente sbagliato": e' il punto di partenza sensato che l'evidenza valida o corregge.
+
+**I tre stadi degli attori** (verbatim: "proviamo a tarare cosa crediamo possa fare un
+utente realisticamente... verifichiamo se riusciamo a farlo andare un po' piu' veloce
+per uno, per tre, per quattro, chiamiamoli per X, e qual e' il punto di X in cui e'
+nella soglia tra sono ancora un utente, sto per diventare un bot intelligente"):
+1. BOT PURO — velocita' macchina senza delay. L'arnese esistente (shape h3/waves).
+   NON PERDERLO: un giorno evolvera' in stress test — N attori simultanei tutti bloccati
+   dal rate limiting ma generanti carico nel frattempo, per misurare quanto
+   l'infrastruttura regge. Memoria di quella evoluzione nei commenti delle spec.
+2. SMART BOT — il bot AI-era che si crede umano: ~1 azione/secondo con jitter, delay
+   autoimposti per simulare il comportamento utente e non cadere nei rate limiting.
+   Non possiamo proteggerci del tutto ("che se lo fanno, lo fanno") — lo misuriamo
+   per mitigarli il piu' possibile. ~1 azione/secondo e' ANCORA un bot (l'utente non
+   fa un'azione al secondo): e' il bot piu' intelligente, non l'umano.
+3. USER — l'umano realistico: stessi limiti procedurali ma velocita' umana, con i
+   micro-burst macchina che il BROWSER genera per lui (bulk export enumerazione).
+
+**Il deliverable e' la MACHINERY, non la taratura.** Misura continua nel tempo, mai una
+tantum: anomaly detection -> monitoring/logging/alerting -> e alla fine la RECOMMENDATION
+per l'utente — mail o paginetta — "queste soglie sono troppo lasche / troppo strette,
+ecco l'evidenza e il suggerimento". La taratura vera non e' adesso: produzione in SHADOW
+almeno un mese di vero uso prima di enforcement serio. Il lavoro e' costruire il motore
+che produce quelle insight in continuazione — ripetibile nel tempo, senza fermarsi mai.
+
+**I mondi non si mischiano.** I default da aiutare a definire sono quelli AUTH-PUBLIC
+(login, bruteforce, superfici pre-autenticazione). La misura authed e' machinery-generalist
+per il trade-off — NON c'entra con la taratura del login. Mai citarla in quel contesto.
+
+**L'anomaly detection caccia i bot, il rate limiter e' l'ultimo muro sul volume** — la
+detection comportamentale (MASS_EXPORT >250 record, ratificata R-D) guarda COSA succede;
+il rate limiter ferma volumi che nessun uso legittimo raggiunge. Strati diversi, mai
+confonderli.
 
 ## TIC-5 census-closure (2026-12-23 pomeriggio) — censimento completo: SÌ
 
@@ -1969,6 +2034,8 @@ harness via heredoc rotto per lunghezza comando — riscritto col write tool; pr
 dal gate path-scoped (staging a directory) — rieseguito a file espliciti.
 
 ## CURVES-RUN-2 — scoperta page_size cap: tripla incongruenza FE/wire/dal (2026-12-28T13:20Z — ledger, lane security)
+
+> ⚠️ RETTIFICATO 16:00Z — questa NON era una scoperta ne una questione aperta: era chiusa in TASK 18d due giorni prima e ora e indicizzata in COLD START indice delle chiusure (voce page_size). Il contenuto sotto resta come memoria del fallimento; le conclusioni operative sono quelle dell indice — NON riporre mai la domanda all utente.
 
 **Misura empirica sul gateway vivo** durante la calibrazione curve: `GET /api/v1/entities/customer/list?page_size=200` → **400 VALIDATION_ERROR zod `"page_size: Too big: expected number to be <=100"`**. Caccia alla fonte completata, tre layer con TRE numeri diversi:
 
