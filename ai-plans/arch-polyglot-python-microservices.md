@@ -11710,6 +11710,65 @@ cache-runtime chiusi dalla cleanup wave 27-sera, seq derivation chiusa in W-SEQD
 Coordinamento rs pubblicato in devin-workspace/DECISIONS.md su develop (merge fd8c8c4, byte-verificato)
 col precedente UserProfileRef — iniettato ogni turno a tutte le lane, visibile alla lane rs attiva ORA.
 
+## W-DOCS.1 — python authoring documentation spine (2026-12-28 sera, direttiva utente "punto uno, assolutamente si'")
+
+### TIC census-closure
+
+Fonti lette (ricevute file:linea):
+
+| fonte | fatto censito |
+|---|---|
+| piano :835 | WP5 ridefinito: matrix incrementale esiste, resta "la dottrina/docs polyglot finale" |
+| utente verbatim 2026-12-28 | "dobbiamo fare la documentazione, facciamola" — direttiva chiusa; CI conformance rifiutata come invenzione; installer non lane-py |
+| us-v3 docs/ai/docs-audience.md (integrale) | 3 tier: authoring docs = dev-guide tier, pubblicate Zudoku, MAI ingerite nella KB end-user; microservice variant: per-service docs in `<service>/docs/<tier>/` |
+| primebrick-v3-docs/scripts/repos.mjs:1-30 | ingestion portale: ogni repo contribuisce docs/dev-guide/** → pages/<slug>/dev/**, clonato da `main` (released source); sidebar da label/icon/group |
+| primebrick-dal-v3/docs/dev-guide/ (ls) | modello TS completo: entities/column-types/migrations/audit-trail/field-security/query-dsl/partitioning/optimistic-lock/repository-pattern/getting-started/clone |
+| primebrick-v3-sdk/docs/dev-guide/ (ls) | modello TS sdk: microservice-anatomy/entity-events/nats-client/service-registration/openapi-generation/error-mapping/authentication/config-tables/ext-json/getting-started |
+| dal-py/sdk-py/core-py docs (ls) | ZERO dev-guide — solo docs/ai + gitflow: il gap esatto misurato |
+| py-boilerplate README.md:1-140 | clone procedure + patches + dev boot + verify + specs + docker layer GIA' solido — manca tutto il layer authoring (entita', servizio, piattaforma) |
+| us-v3 docs/dev-guide/adding-a-service.mdx:1-80 | il modello authoring TS e' monorepo-interno ("in this monorepo") — la storia python e' diversa per costruzione (brick indipendente, pip libs) |
+| py-boilerplate entities.py:36-125 | vocabolario authoring reale: @entity(schema)/key/column + Auditable/Deletable mixins + enrichment kwargs (field_secured/secured_hot/reason_of/write_mode/ref_entity/iana_of/sequence) + __entity_decl__ derivato — una dichiarazione alimenta ogni piano |
+| py-boilerplate __main__.py:1-70 | boot authoring: create_microservice wiring, adapters, nav, service_routes, sibling-resolution libs |
+| origin refs python repos | main+develop esistono per tutti e tre i repo lib — il canale ingestion del portale e' fisicamente percorribile |
+
+censimento completo: si — perimetro: tier doctrine, ingestion portale, modelli TS dal+sdk, stato python repos,
+boilerplate README+entities+boot, adding-a-service TS.
+
+### Design wave — la spina authoring, non l'enciclopedia
+
+**Direzione ratificata**: la documentazione authoring python intera e' il programma WP5-docs. Questa wave
+consegna la SPINA — il percorso che un autore esterno legge per primo — con verifica eseguibile permanente.
+Le profondita' (query-dsl, events, partitioning…) sono wave successive dello stesso programma.
+
+**Placement (derivato dalla dottrina 3-tier + anatomy ingestion)**:
+1. `us-v3/docs/dev-guide/` — pagine authoring python del percorso brick (il sibling python di adding-a-service):
+   il journey end-to-end vive dove vive il boilerplate; il portale lo pubblica nella sezione Microservices/dev.
+2. `dal-py/docs/dev-guide/` + `sdk-py/docs/dev-guide/` — i capitoli reference delle lib (getting-started +
+   entities per dal; anatomy per sdk in questa wave) — le deep-dive linkate dal journey.
+3. `primebrick-v3-docs/scripts/repos.mjs` — wiring ingestion dei tre repo python (lavoro nel checkout macchina
+   del docs portal — verificare ownership/lane prima di toccare: terra condivisa).
+
+**Contenuto W-DOCS.1** (mirroring qualita' TS, vocabolario python-nativo, zero copia-traduzione):
+- us-v3 `python-brick-authoring.mdx`: il journey — cos'e' un brick python, clone, anatomia, entita' authoring
+  con la tassonomia enrichment completa (secured/hot/reason/write-mode/ref/iana/sequence — i campi test_item
+  sono gli esempi viventi), boot, verifica piattaforma, cosa la piattaforma garantisce per costruzione.
+- dal-py `getting-started.mdx` + `entities.mdx`: install/vocabolario dichiarativo/derivazione decl.
+- sdk-py `getting-started.mdx` + `microservice-anatomy.mdx`: boot 12 stadi, servizio, route, registrazione.
+
+**Spec end-user (RED prima)**: `us-v3/scripts/py-authoring-docs.spec.mjs` — la verita' della documentazione
+e' misurata eseguendola: (1) le pagine esistono col frontmatter e sono in _order.json; (2) gli esempi python
+del journey si concatenano in uno script che gira nel dev container contro il boilerplate live e produce
+l'output documentato (entita' letta, meta servita, righe CRUD); (3) comandi documentati di verifica piattaforma
+eseguiti col risultato documentato; (4) link interni vivi. RED ora: le pagine non esistono.
+
+**Prova del 9**: la spec stessa e' la prova — un lettore che esegue cio' che legge ottiene il risultato
+promesso, misurato contro lo stack reale.
+
+**Boundary espliciti**: NON in questa wave — capitoli reference profondi (events, query-dsl, cache, FLE internals,
+partitioning), traduzione del README clone (resta dov'e'), user-guide tier (materia diversa), sync-release
+python libs su main (la pubblicazione portale avviene al prossimo release transversale — il wiring e' pronto,
+la visibilita' pubblica segue il treno release: decisione da registrare, mai bloccante per la scrittura).
+
 ### W-SEQDER.1 execution ledger — in corso (2026-12-28)
 
 | passo | evidenza |
