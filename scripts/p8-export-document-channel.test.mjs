@@ -297,6 +297,12 @@ test('M5 — utente con grant export ma senza grant campo secured: il file non h
   // harness — MAI il grant fieldsecurity. M1 ha già misurato il 403 prima di
   // questo punto (i test corrono in sequenza nel file).
   await grantFieldsecurity(limited.actor.username, ['customer.export', 'customer.read.all']);
+  // Re-login after the grant wiring (prova9 precedent, misurato live): the
+  // session minted in beforeAll carries the pre-grant permission snapshot —
+  // the freshly granted export permission is visible only to a session born
+  // after it. Login pacing inside loginActor keeps the rate limiter happy.
+  limited = await loginEphemeral(limited.actor);
+  limitedCookie = limited.cookie;
   // il limited actor riceve i grant minimi per esportare ma NON il grant del campo secured.
   // questa misura è l'invariante di sicurezza centrale: la pull valuta il contesto
   // del RICHIEDENTE, mai quello della macchina.
