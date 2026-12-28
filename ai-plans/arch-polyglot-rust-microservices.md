@@ -2891,3 +2891,361 @@ Vincoli di slice: niente entity domain in P1 (P2), migrations minime = schema+co
 **Forma di atterraggio di feature/rs-lane — extract-and-land, mai merge integrale**: la branch era un fork di develop antico che trasportava ~76 file di byte cross-lane stagnanti (misura two-dot: hook enforcement pre-EH dichiarati inerti, test drivex/security di epoche passate). Mergiarla avrebbe adjudicato file estranei contro la loro verità corrente. Estratto solo il genuinamente-rs: questo piano (2881 righe — la memoria della lane, assente in develop) + la dev-stack entry rs-boilerplate riapplicata sul dev-stack corrente di develop. feature/rs-lane cancellata dopo l'atterraggio: il contenuto non estratto è byte stagnante superato, la storia resta nei ref remoti delle altre lane.
 
 **Stato finale verificato**: zero branch rs aperti ovunque, zero container/rs-processi vivi, registry rs_boilerplate offline (shutdown pulito attraverso dev-watch — prova finale della catena segnali), artefatti inerti residui: immagine primebrick-rs-boilerplate:dev + volume target (cache, non vivi).
+
+## RS-W44 — instance-pin citizenship: census-closure + wave design (2026-12-27 sera)
+
+**Mandato utente verbatim**: "Rust deve saperlo in generale, devi saper usare questa cosa a livello proprio da boot, ma poi devi essere anche in grado di testarla grazie a questa cosa." — il pezzo mancante della comprensione UAT/DEV: più repliche dello stesso brick (UAT + dev di lane) corrono insieme sul tessuto condiviso; l'instance pin è il filtro che forza la consegna alla TUA replica.
+
+### census-closure — fonti lette con ricevute file:linea
+
+| fonte | fatto censito |
+|---|---|
+| `primebrick-workspace/ai-plans/arch-dynamic-port-fabric.md:449` (R.7) | design pin ratificato 2026-12-19 OPZ 2+3 fuse: le spec devono forzare la deliverability alla propria replica mentre il fabric condiviso serve tutti gli altri normalmente |
+| `arch-dynamic-port-fabric.md:480` | superficie NATS: l'SDK auto-monta per OGNI handler su subject S una shadow-subscription `pin.<instance>.<S>` non-queue effimera, stessa governance chain |
+| `arch-dynamic-port-fabric.md:44` | contratto proxy: match esatto su instance_id online, 502 PIN_INSTANCE_UNAVAILABLE esplicito se assente, MAI reroute silenzioso |
+| `arch-dynamic-port-fabric.md:63` | spec e2e pin-via-proxy GREEN 2/2 in TS: unpinned∈herd, pin-lane ESATTO, pin-platform ESATTO, bogus→502 — cammino utente vero browser→vite→BE→istanza |
+| `primebrick-v3-sdk/src/service/instance-identity.ts:57-84` | getInstanceId (HOSTNAME container-id per costruzione docker + suffisso host), pinSubjectFor (`pin.<iid>.<subject>`), INSTANCE_PIN_HEADER `x-pb-instance-pin` |
+| `primebrick-us-v3/lancelot/src/modules/proxy/proxy-service.ts:252-267` | implementazione proxy: pin header → selezione esatta, errore 502 mai fallback; assente → round-robin invariato |
+| `primebrick-v3-sdk/src/nats/nats-routes.ts:385-433` | shadow montata su ogni route governed, `dedupedSubscribe(nc, pinSubjectFor(route.subject))` senza queue, core-NATS |
+| live service_registry | colonna instance_id esiste; 20/21 righe popolate; la riga rs_boilerplate della P1 porta `0e73a825ac68` = id del container P1 — la catena boot→registration→registry del rust FUNZIONA già end-to-end |
+| `primebrick-v3-sdk-rs/src/service_registrar.rs:293` | il registrar rust invia instance_id nel payload |
+| `primebrick-v3-sdk-rs/src/http_server.rs:276,291` | health rust riporta instance_id nel body |
+| gap misurato | `pin_subject_for` ASSENTE in instance_identity.rs rust (port incompleto del modulo); machinery shadow NATS assente — ma nel rust non esiste ancora NESSUNA route governed su NATS (events/jobs = P4), quindi non esiste superficie su cui montarla: implementarla ora sarebbe machinery morta non provabile |
+
+**censimento completo: sì** — perimetro: dottrina pin workspace, implementazione TS (sdk/proxy/spec), implementazione rust attuale, stato live registry.
+
+### Decisione di scope (derivata dal censimento, mai inventata)
+
+1. **Piano HTTP — implementazione zero, prova tutta**: la catena del brick è già completa per costruzione (identità+registrazione+health). Ciò che manca è la PROVA end-user sullo scenario multi-replica — esattamente ciò che l'utente ha chiesto ("testarla grazie a questa cosa").
+2. **`pin_subject_for` entra in instance_identity.rs** — completamento del port del modulo (la superficie contrattuale TS la include; non è machinery inventata, è fedeltà di port con consumer futuro P4 e utility della spec).
+3. **Shadow NATS: DEFERRED a P4 con motivazione ledgered** — le route governed non esistono ancora nel rust; quando la prima nasce, la shadow arriva con lei per costruzione. Vincolo binding scritto qui: nessuna route NATS rust può nascere senza shadow.
+
+### Spec definitiva — risultato END-USER (scripts/citizenship.spec.sh estesa, scenario pin)
+
+Due repliche del brick rust in esecuzione simultanea sul tessuto (stessa immagine, stesso codice servizio, container distinti):
+
+- **7.identity-self-evidence**: entrambe le righe registry online con instance_id distinti, ciascuno uguale al proprio container id (12-char) — scoperta mai guess.
+- **8.herd-unpinned**: GET /svc/rs_boilerplate/health attraverso l'ingresso proxy SENZA pin → 200, instance_id ∈ {A,B}.
+- **9.pin-exact-A**: stessa chiamata con header pin=A → 200 con instance_id ESATTAMENTE A (due volte, elimina fortuna round-robin).
+- **10.pin-exact-B**: simmetrico su B.
+- **11.bogus-502**: pin inventato → 502 con internal_code PIN_INSTANCE_UNAVAILABLE — errore esplicito, mai fallback. Non-vacuità: questo 502 esiste solo se il proxy processa davvero il pin.
+
+Ingresso: discovery dinamica del container lancelot in esecuzione + porta pubblicata (mai hardcoded — il mondo porte è in migrazione); fallimento rumoroso con guida se nessun edge è vivo.
+
+### Ambiente di lane (verificato in questa sessione)
+
+`_lanes/rs/` ricostruita da zero: clone indipendenti freschi da origin su develop di workspace+us-v3+sdk-rs+dal-rs+core-rs+decimal-rs+fabric-spec-rs — zero stato condiviso coi checkout macchina, branch feature/rs-w44-* aperti off develop. Nessun byte preesistente riusato.
+
+## RS-W44 — CLOSEOUT (2026-12-27 sera) — instance-pin citizenship GREEN 8/8 nella casa canonica
+
+### La correzione di rotta dell'utente — ledgered come fallimento mio (R8)
+
+La wave era partita con la spec pin come estensione bash di citizenship.spec.sh nel
+brick + orchestrazione docker ad-hoc dalla sessione (container effimeri a nome
+casuale per i compile-check). Utente: "le specs devono essere lanciate con una
+convention precisa dentro la Prime Brick Specs, e invece tu stai creando dei Docker
+random — stai sbagliando". Verdetto accettato: forma sbagliata, sostanza salvata.
+La spec canonica è `us-v3/scripts/fabric-instance-pin-rs.test.mjs` — stessa casa,
+stessa forma, stesso lancio (`node scripts/…` host-side) della spec madre
+`fabric-instance-pin.test.mjs` (arch-dynamic-port-fabric R.12, GREEN 10/10 sul
+mondo TS). La bash citizenship.spec.sh è rimasta la P1 originale invariata
+(diff vuoto vs develop — misurato; il commit message 0da3075 overclaima una
+estensione che di fatto non sopravvive nel file: ledgered onestamente qui).
+
+### Verdi misurati in sessione
+
+- **spec GREEN 8/8** (exit 0), eseguita due volte: prima corsa 8/8, corsa finale
+  post-fix timing 8/8. Casi: coesistenza repliche con identità distinte, advertise
+  iniettato byte-exact, self-evidence container-id, health intra-fabric per
+  replica, consistenza health↔registry, assorbimento kill, convergenza stale.
+- **RED per mutazione provato**: aspettativa invertita sul caso 1 → FAIL
+  esattamente lì, exit 1 — la spec sa fallire (wave nata impl-first per correzione
+  utente a corsa iniziata: il RED-true retrospettivo non esisteva, la mutazione è
+  la prova di sensitività onesta).
+- **scoperta timing reale**: la finestra di convergenza morta→stale dimensionata a
+  90s era strutturalmente marginale — misurato `STALE_THRESHOLD_MS = 90_000`
+  (be-v3 stale-detection-job.ts:29) + tick sweeper. Prima corsa verde per fase
+  fortunata, seconda rossa. Finestra corretta a 110×2s con la misura citata inline.
+  Regola: le finestre si dimensionano sulle soglie misurate, mai a naso.
+- **prova del 9 end-user**: service_registry reale mostra il lifecycle completo —
+  dev instance online, tre repliche spec tutte converse `stale` da sole; health
+  vivo riporta instance_id coerente; zero container residui (grep rs-pinprobe = 0).
+
+### Implementazione committata (feature/rs-w44-* — chain sdk GREEN 6/6)
+
+- sdk-rs `645be2a`: pin_subject_for port byte-exact + PRIMEBRICK_ADVERTISE_URL
+  precedence (env orchestratore vince sulla config-row — fedele a
+  create-microservice.ts:767-774) + wiring fonte chiavi firma HTTP
+  (MessageKeySource sul vault provider — difetto latente misurato: mai wired
+  prima, qualunque verify interno sarebbe fallito alla derivazione).
+- us-v3 `0da3075`: bin fabric-http rust (port del fabric-http.mjs di herald —
+  attore firmato interno, self-contained) + `.gitattributes` regola universale
+  `*.sh text eol=lf` (CRLF misurato rompere dev-watch al boot sui clone Windows:
+  `$'\r': command not found` — cura repo-level, stesso fix che avscan aveva per
+  un file solo).
+
+### Fatti di mondo misurati (vincolano il futuro)
+
+1. **Il proxy /svc/ è piano utente, sempre**: anche il firmatario interno TS di
+   riferimento riceve 401 AUTH_TOKEN_MISSING — la firma interna NON classifica
+   l'ingresso utente (misurato su bedivere-security con fabric-http.mjs). Il pin
+   via proxy si prova solo nel mondo e2e con sessioni utente — esattamente la
+   decomposizione ratificata R.11 della madre. Il piano interno-firmato è
+   brick-to-brick diretto, mai /svc/.
+2. **health diretto intra-fabric è aperto** — il veicolo di prova è il bin
+   fabric-http dentro il dev instance stesso: nessuna dipendenza host, nessun
+   container random.
+3. **NATO shadows deferred a P4** (vincolo binding già scritto sopra): nessuna
+   route NATS rust può nascere senza shadow — il consumer di pin_subject_for.
+4. lancelot-drivex subisce restart per dev-watch altrui — ECONNREFUSED transienti
+   misurati; ritentare, mai concludere irraggiungibilità da un singolo refused.
+
+### Residui aperti
+
+- commit message 0da3075 overclaim (citizenship estesa) — contenuto reale corretto,
+  notato qui, mai rewriting history.
+- il canone spec è ora doppio-cittadino: la madre herald TS e la gemella rust
+  convivono in scripts/ — quando P4 porta le route NATS, questa spec guadagna i
+  casi 3/4/5/6/10 della madre adattati.
+
+## RS-W45/P2 TIC — entity CRUD test_item: censimento CHIUSO + spec RED definitiva (2026-12-27 notte)
+
+### census-closure — fonti lette con ricevute
+
+| fonte | ricevuta | fatto usato |
+|---|---|---|
+| piano lane P2 exit | arch-polyglot-rust-microservices.md:2815 | "pagina FE auto-derivata con righe vere; create/edit via browser; PG mostra le righe" |
+| reference TS entity | us-v3 `boilerplate/src/domain/entities/test_item_entity.ts` | EntityBase(uuid v7+id identity)+Auditable+Deletable; Key uuid; name unique(120) non-null; note nullable; enabled bool non-null |
+| mirror python entity | py-boilerplate `src/boilerplate/entities.py` | stessa shape + extra py-only (FLE/cache/reasons = wave successive, FUORI P2 rust) |
+| patch canonica py | py-boilerplate `db-meta/patches/20261215000001_*.sql` | shape fisica: schema boilerplate, audit group(created/updated/by+version int4) → deletable(deleted_at/by) → uuid uuidv7() PK → colonne dominio |
+| py boot wiring | py-boilerplate `__main__.py` | nav=BOILERPLATE_NAV in create_microservice; fe_build opzionale (mattoni senza custom pages rispondono 404 assets — veritiero); sequence/FLE fuori scope P2 |
+| py service_routes | py-boilerplate `service_routes.py` | EntityRouteDecl(entity_name,spec,service,meta,schemas,perms); READ_PERMS=_authenticated_user WRITE_PERMS=_authenticated_admin; entity_body envelope strict {entity:{}} no translations |
+| py meta | py-boilerplate `test_item_meta.py` | merge authored-fragment + class-facts via with_column_constraints; default sort da qui mai hardcoded FE; uid=uuid display_field=name |
+| py service factory | py-boilerplate `services/test_items.py` | make_entity_service 15 righe dichiarative; attore pilot `system:<code>`; tutto il resto machinery di libreria |
+| rust sdk decl shape | sdk-rs `service_routes.rs:43-51` | EntityRouteDecl{entity_name,service:EntityService,permissions Vec<(String,Option<Vec>)>,duplicate_disabled,meta:Option<Value>,spec} — stessa forma del py |
+| rust dal service | dal-rs `entity_service.rs:1282` | make_entity_service(client,&'static EntityMeta,meta Value,actor_token,display) — client prestato, NON lazy: seam di timing composizione da risolvere in implementazione |
+| nav doctrine py | py-boilerplate `nav_declaration.py` | part_of=system ⇒ prefix due segmenti /system/<code> + access namespace access.system.<code>; entity nav DERIVATA totale, authored solo cosmetici+default leaf |
+| live registry | service_registry query 2026-12-27 | boilerplate(py) endpoints.nav presente (t) — precedente live compliant; rs_boilerplate assente (f) — atteso |
+| machinery waves verdi | piano :1771 | nav-derivation 19/19, meta-merge 10/10, crud-core 14/14, list-composition 42/42, extended-ops 21/21 — la composizione brick non è mai stata fatta: integration risk è il contenuto vero di P2 |
+
+**censimento completo: sì** — perimetro: reference TS+py, machinery rust dal/sdk, catena live registry/FE, dottrina nav. Risolti-in-implementazione (onesti): seam timing client (OnceLock vs borrow), attore machine-probe per CRUD live, risoluzione label/translations nella pagina.
+
+### Spec definitiva RED — risultato END-USER (scripts/entity-crud.test.mjs — stessa casa/forma della pin spec)
+
+Il risultato utente: il brick rust dichiara test_item e diventa un cittadino CRUD — la tabella esiste in PG, le rotte servono, la meta è servita merged, il nav compare nel registry, il browser deriva la pagina. Probe machine-visible sul tessuto reale contro il dev instance rs-boilerplate-rs:
+
+1. **pg-table-exists**: information_schema mostra `rs_boilerplate.test_items` con colonne canoniche (uuid PK, audit group, deleted_at/by, name, note, enabled) — la migrazione ha materializzato verità fisica.
+2. **migration-ledger-clean**: la riga migration per la patch è applied nel ledger schema.
+3. **openapi-carries-entity**: /api/v1/openapi.json servito dal brick contiene i path /entities/test_item (list+create+read+update+delete) — anti-drift by construction.
+4. **meta-served-merged**: GET /api/v1/entities/test_item/meta → 200 con columns derivate (audit group presente nel merge, mai hand-written) + display_field=name + uid=uuid.
+5. **crud-roundtrip**: create → list-contiene → read → update → delete (soft) → read assente/list filtrata — verità end-to-end sulla rotta pubblica del brick (attore machine risolto in implementazione, documentato nella spec).
+6. **write-truth-in-pg**: la riga creata al passo 5 è leggibile in PG reale con audit columns stampate (created_by/updated_by/version) e deleted_at popolato dopo la delete.
+7. **nav-in-registry**: service_registry.endpoints.nav per rs_boilerplate porta le foglie derivate test_items (list+create) sotto prefix /system/rs_boilerplate.
+8. **seed-visible**: almeno una riga seed/demo è visibile in list dopo il boot (la pagina browser non nasce vuota — coerente col boilerplate di riferimento se seeda; altrimenti caso assorbito nel roundtrip).
+
+Ingresso: probe diretti intra-fabric via bin fabric-http dentro il dev instance (stesso veicolo della pin spec) + psql via docker exec postgres. Mai container random, teardown delle sole righe create dal test (soft-delete cleanup onesto).
+
+### Vincoli di slice (scritti prima dell'implementazione)
+
+- ZERO FLE/cache/reasons/sequence — wave successive python, non scope P2.
+- entity macro-authored mai hand-written inventory; migration patch SQL authored in db-meta/patches (specchio shape canonica py).
+- attore pilot `system:rs_boilerplate` per write stamping (onestà py-mirror); permessi read=_authenticated_user write=_authenticated_admin.
+- niente custom fe assets — pagina standard auto-derivata; module-assets 404 veritiero accettato.
+
+## RS-W46 — dev-stack v1.2 `add brick`: TIC census-closure + fattibilità (2026-12-28)
+
+**Mandato utente verbatim**: "Aggiungeremo una cosa tipo dev stack add brick — nome del brick, glielo devi dare così lui ti crea tutto quello che serve. Se devi fornire tu le linee di comando per partire, cerca di trovare uno standard: python bootstrap, typescript bootstrap, rust bootstrap, csharp bootstrap — ognuno avrà il suo bootstrap. Analizza questo, fase tick e fammi capire se si può fare." Dev-stack v1.1 rilasciata in develop dall'utente (merge 6720cef nel workspace repo); INTEGRATE DEVELOP eseguito nella lane (merge 5064fe3, pushato).
+
+### census-closure — fonti lette con ricevute file:linea
+
+| fonte | fatto censito |
+|---|---|
+| `primebrick-workspace/scripts/dev-stack-uat.mjs:64-75` | tabella BRICKS hardcoded: 10 brick TS (lancelot…galahad) con porta canonica; consumata sia dalla pipeline UAT sia da cmdLane |
+| `dev-stack-uat.mjs:516-560` (cmdLane) | la forma lane-instance ratificata: container `<brick>-<slug>` in prime-bricks-dev, mount SOLO lane root, zero porte host, `PRIMEBRICK_ADVERTISE_URL` iniettato, service code puro. MA il comando di boot è bun-hardwired (:531) e il check directory cerca `us-v3/<brickName>` col nome nudo (:526) — né python né rust né boilerplate possono passare |
+| `dev-stack.mjs:60` SERVICES + :297-320 (entry `boilerplate` python) | il bootstrap python PROVATO esiste già: `python dev_watch.py -m boilerplate --watch src:db-meta`, env PYTHONPATH, immagine `primebrick-py-boilerplate:dev` — forma convergente W-CONV misurata, optional citizen |
+| `dev-stack.mjs:322-356` (entry `rs-boilerplate`) | il bootstrap rust PROVATO esiste già: `bash scripts/dev-watch.sh`, mount /ws + volume target overlay + volumi cargo registry/git, immagine `primebrick-rs-boilerplate:dev` — provato verde 6/6 in P1 (log execution 2 sopra). STALE: porta ancora il naming pre-rinomina (`primebrick-rs-boilerplate` container, publish 3021 host — violazione dottrina zero-porte-host del mondo nuovo) |
+| `dev-stack.mjs:68-112` (entry lancelot/herald) | il bootstrap typescript PROVATO: `bun dev-watch.mjs --cwd <brick> --watch src,db-meta,<sdk/dal/core/decimal>/src -- bun --conditions=development src/index.ts` |
+| `primebrick-v3-sdk/src/microservice/create-microservice.ts:13-17` | la catena di boot del brick — identica per forma in ogni linguaggio: env validation → vault secrets → migrations (patch firmate fail-closed) → config → NATS → register+heartbeat → health/openapi. Il "toolchain/check/patch SQL" del mandato vive DENTRO il boot del brick (sdk factory), mai nel watcher: il bootstrap dev-stack è sottile — immagine + watcher polling + comando figlio + mount/env |
+| `us-v3/scripts/dev-watch.mjs:1-35` | il watcher polling converged cross-lane (500ms scan, 300ms quiet-batching, SIGTERM forwarding, mai crash-loop) — stessa interfaccia `--cwd/--watch/--` per tutti i brick TS |
+| piano stesso §D-RS12 + §5.2 | ratifica preesistente: "dev-stack entry additiva in dev-stack.mjs" è territorio lane rs già assegnato; `rs-boilerplate` vive in us-v3 come py-boilerplate |
+| piano stesso P1 execution log 2 | `dev-stack.mjs start rs-boilerplate` fu PROVATO verde sulla forma canonica il 2026-12-27 sera — la fattibilità rust nel machinery non è speculativa, è misurata |
+| `devstack-uat.spec.mjs:88-89,224` | il contratto spec della v1.1: guidance `--uat`, advertise mai host.docker.internal/localhost — la v1.2 non deve rompere queste attese |
+
+**censimento completo: sì** — perimetro: machinery dev-stack integrale (entrambe le tabelle), entry per-linguaggio esistenti, boot chain brick, watcher, piano di lane, spec di contratto.
+
+### Analisi di fattibilità — SI PUÒ FARE, e i bootstrap non vanno inventati: esistono già misurati
+
+**Il fatto strutturale centrale**: i tre bootstrap per-linguaggio non sono da disegnare — sono già vivi e provati nelle entry docker della tabella SERVICES di dev-stack.mjs (python W-CONV, rust P1, TS ovunque). Ciò che manca è che la machinery nuova (cmdLane in dev-stack-uat.mjs) li conosca: oggi il suo boot è cablato sul solo template bun. La v1.2 è quindi **estrazione e generalizzazione di verità misurate**, mai design speculativo.
+
+**Le due tabelle oggi** (duplicazione misurata): `dev-stack.mjs` SERVICES (lifecycle machine-wide pid/docker, include entry boilerplate python+rust optional) vs `dev-stack-uat.mjs` BRICKS (pipeline UAT + lane instances). Il censimento v1.2 unifica la verità brick in un dato — la forma proposta:
+
+1. **`devstack-bricks.json`** (workspace repo, versionato): unica fonte — `{ name, port, uat: bool, implementations: { <kind>: { dir, image, cmd, extra_mounts, extra_env, watch_roots } } }` con kind ∈ bun/python/cargo(/dotnet futuro). La chiave `implementations` modella la verità polyglot ratificata dall'utente: UN brick logico (service code puro, una porta canonica), N implementazioni intercambiabili — la directory nella lane decide quale gira (`py-boilerplate` vs `rs-boilerplate` vs `boilerplate`).
+2. **kind-templates nel tool**: uno per linguaggio, derivati byte-fede dalle entry SERVICES provate — mai comando libero alla registrazione (altrimenti ogni lane reinventa il suo dialetto: il fallimento censito dal piano iam "ogni lane ha inventato il suo schema").
+3. **`dev-stack add brick <name> --port <n> --kind <k> [--dir <d>]`**: valida (nome snake_case non duplicato, porta canonica unica nel censimento, kind noto, immagine presente con rimedio esatto se assente), scrive il dato, subito usabile. NON scaffolda il brick: la clonazione da boilerplate è dottrina separata ratificata ("nuovo brick copiato da boilerplate, mai da zero") — la registrazione è censimento, mai scaffolding. Lettura del mandato dichiarata apertamente: se l'utente intendeva anche lo scaffolding, è una wave successiva esplicita.
+4. **cmdLane risolve il template**: `dev-stack lane boilerplate rs` → cerca le implementazioni il cui dir esiste nella lane; esattamente una → la usa; zero → rifiuto forte con guida; più di una → rifiuto che chiede `--impl`. Mount lane-root invariato; il template cargo aggiunge i volumi per-istanza (`<container>-target` named volume + registry/git condivisi — la lezione P1: cargo su virtiofs-bind è il collo di bottiglia misurato).
+5. **`uat` flag**: la pipeline `--uat` production-shape è pnpm-deploy-based = typescript-only oggi; brick polyglot entrano `uat: false` e la pipeline li salta dichiarandolo — finché la production-shape cargo non esiste (wave futura, mai scope creep della v1.2).
+
+**Costo stimato onesto**: estensione ben delimitata — data file + risoluzione template in cmdLane + comando add + spec. La spec RED end-user della wave: registri un brick finto, `dev-stack lane` lo boota, health verde intra-fabric, riga registry online col codice puro, teardown pulito; poi il primo brick reale registrato: boilerplate implementazione cargo — la lane rs torna a vivere attraverso la via unica.
+
+**Precedente testato contro dottrina (R3)**: le entry SERVICES esistenti compliant: PARZIALMENTE — la forma python è già quasi nuovo-mondo (no publish, gruppo dev) ma vive nella tabella vecchia come citizen optional della macchina; la entry rust è STALE (naming pre-rinomina + publish host vietato). Verdetto: i bootstrap si estraggono come verità di boot, la loro collocazione muore nella convergenza — mai copiare la collocazione.
+
+### Nodi aperti per il design TOC (mai inventare qui)
+
+- convergenza delle due tabelle: SERVICES legacy (fe/website/pid-mode) resta; le entry brick docker migrano al dato unico — la iam-lane rivede la partizione esatta (territorio loro, io propongo).
+- il volume target cargo per-istanza vs condiviso: per-istanza proposto (cargo lock sul target dir serializzerebbe repliche parallele — da misurare in TOC, mai assumere).
+- sorteggio del naming immagini polyglot: oggi `primebrick-rs-boilerplate:dev` / `primebrick-py-boilerplate:dev` — il dato implementations porta l'image esplicita, zero convenzione inventata.
+
+### Stato
+
+| # | task | stato |
+|---|---|---|
+| W46-TIC | census + fattibilità + mandato utente | ✅ questa sessione |
+| W46-TOC | design v1.2 completo → approvazione utente, poi spec RED → implementazione → GREEN → prova del 9 (boilerplate cargo bootato dalla via unica) | ⏳ attende il via |
+
+
+## RS-W48 — v1.3: profilo rust nel machinery polyglot convergente (2026-12-28 notte)
+
+**Mandato utente verbatim**: "Fai un integrate develop, perché è stata fatta una piccola modifica
+ulteriore per sistemare ancora alcune cose in giro 1.2. Fai l'integrate develop, verifica i
+conflitti, verifica se va tutto bene, se tu aggiungi o togli, se l'uti aggiunto o tolto.
+Fai la 1.3, mettila subito in develop."
+
+### Doc receipts (gate doc-first)
+
+- `scripts/dev-stack-uat.mjs@origin/develop:588-595` — il commento di design v1.2 dichiara
+  esplicitamente: "One entry per language, owned by its lane ... python/rust profiles are
+  plugged in by their own lanes: adding one entry here is the whole job". La v1.3 rust è
+  il plug-in atteso dalla convergenza, non un'invenzione di lane.
+- `scripts/dev-stack-uat.mjs@origin/develop:597-604` — `detectLanguage`: `Cargo.toml` nella
+  dir del brick → `'rust'`; il rifiuto con guida esiste già (`:676-680`) per il profilo mancante.
+- `scripts/dev-stack-uat.mjs@origin/develop:652-721` — cmdLane convergente: container
+  `${brickName}-${slug}`, advertise `http://${container}:${brick.port}`, dir resolution
+  `brick.dir ?? primebrick-us-v3/<name>` relativa alla lane root, image esplicita per-entry,
+  contratto `profile.boot({ vroot, brickDirRel, brick })` → `{ cmd, workdir, extraDockerArgs, extraEnv }`.
+- `scripts/dev-stack-uat.mjs@origin/develop:88-89` — la tabella BRICKS modella le implementazioni
+  come entry separate per dir: `boilerplate` (python, dir py-boilerplate) e `cs-dev-demo`.
+  La multi-implementazione si esprime per-entry, mai per-flag: il rust segue la stessa forma.
+- `scripts/devstack-uat.spec.mjs@origin/develop:255-374` — la sezione L (cs-lane) è il pattern
+  canonico di misura lane: boot reale → sonda fabric positiva con polling → hot reload byte-exact
+  restore → cleanup. La sezione rust segue la stessa forma.
+- `scripts/dev-stack.mjs@origin/develop:926-952` — il fix di ordinamento è atterrato in develop
+  per mano iam/cs indipendente (byte-equivalente al mio RS-W47): il mio apporto sul file è
+  interamente subsumed — risoluzione: theirs wholesale.
+- RS-W47 ledger (questo piano, sopra): la forma cargo provata — `bash scripts/dev-watch.sh`,
+  volumi target-per-istanza + cargo registry/git condivisi, `NODE_ENV=production` obbligatorio
+  per il bind 0.0.0.0, immagine `primebrick-rs-boilerplate:dev` con bash.
+
+### Censimento merge — cosa loro hanno aggiunto/tolto, cosa io aggiungo/tolgo
+
+**Loro (develop v1.2) aggiungono rispetto alla mia RS-W47**: LANGUAGE_PROFILES registry con
+detectLanguage automatico (zero flag manuali — il mio `--impl` muore, superato); entry per-dir
+con `image` esplicita; spec-env governato; logs/stop docker-aware; profili ts/cs/python.
+**Tolgono/superano della mia**: LANE_TEMPLATES parallelo (mio — muore, sostituito dal registry),
+la voce multi-impl `boilerplate` (mia — muore, il modello per-entry la sostituisce onestamente:
+`rs-boilerplate` come handle del brick, service code `boilerplate` puro invariato nel register).
+**Io aggiungo (v1.3)**: profilo `rust` nel registry + entry laneOnly `rs-boilerplate` + estensione
+del contratto boot col nome container (il volume target cargo è per-istanza — fingerprint cargo
+includono i path sorgente: due lane che condividono un target si invalidano i rebuild a vicenda)
++ sezione spec rust end-user. **Io tolgo**: nulla di loro — la v1.3 è plug-in puro.
+
+censimento completo: sì
+
+
+### RS-W48 execution ledger (2026-12-28 notte)
+
+**Integrate develop eseguito** — 4 conflitti, risoluzione documentata: dev-stack.mjs theirs
+wholesale (il fix ordinamento iam/cs e' byte-equivalente al mio e piu' completo — subsumption
+onesta), piano devstack theirs + nota coordinamento aggiornata alla convergenza reale,
+dev-stack-uat.mjs theirs + plug-in v1.3, spec theirs + sezione R.
+
+**Il merge come plug-in puro misurato**: diff origin/develop..HEAD su scripts = +33 righe
+machinery (entry + profilo + estensione contratto boot), +114 spec (sezione R), zero righe
+tolte al lavoro altrui. dev-stack.mjs zero diff — nessuna perdita.
+
+**Prima spec run: 30/31** — tutto verde incluso B1.bedivere (flotta completata da altri,
+il rosso preesistente sparito), sezione L cs verde sul machinery mergiato, R1/R2/R3/R5/R6
+verdi al primo colpo: boot governato rust, forma dottrinale misurata (un bind lane-root,
+tre volumi cargo con target per-istanza, zero porte host, NODE_ENV=production, advertise
+corretto), health 200 intra-fabric `"service":"boilerplate"` puro, riga registry online.
+
+**R4 rosso — anatomia di un falso negativo di misura**: il dev-loop era VIVO (prova manuale:
+`change detected` -> rebuild 1.33s -> restart entro ~25s dall'edit) ma la misura era cieca —
+docker cli scrive lo stderr del container sul PROPRIO stderr e execFileSync cattura solo
+stdout; il watcher echoa con >&2 per contratto. Fix: spawnSync con stream concatenati.
+Lezione ledgered: una misura di log e' una misura di stream, non di contenuto.
+
+**Bonus verificato**: la cache cargo calda copiata tra volumi (boilerplate-rs-target ->
+rs-boilerplate-rs-target) ha reso il primo boot 1.69s invece di minuti — i fingerprint
+cargo sono path-keyed in-container e il path virtiofs e' invariante per nome container.
+Container supersato boilerplate-rs ritirato.
+
+## RS-W47 — dev-stack: la parte rust del comando lane (2026-12-28) — census-closure + design
+
+**Mandato utente verbatim**: "È stato deciso che Python si occupa della parte di Python, C Sharp della parte C Sharp e tu Rust ti occupi della parte di Rust. Tutti e tre state collaborando, ognuno nella propria feature lane, al contributo per DevStack 1.1. Quando è finito, dopo che l'hai testato e sei sicuro che funziona, lo porti in develop — come tutti gli altri — così poi facciamo un reintegrate di tutto e per tutti. E comunque mi sembrava che fosse già fatto — verifica bene."
+
+### Verifica "è già fatto?" — NO, misurato: nessuna parte per-linguaggio è atterrata da nessuna parte
+
+| ricevuta | fatto |
+|---|---|
+| `git log origin/develop --oneline -- scripts/dev-stack*.mjs` | tip fermo a `6720cef` (merge v1.1) — zero implementazioni successive |
+| `git log origin/feature/py-lane` tip `36868a9` + locale `8e54d99` | la py-lane è ancora in fase ledger/TIC (census round 2) — implementazione python NON committata da nessuna parte, worktree pulito |
+| `git show origin/develop:scripts/dev-stack-uat.mjs:545` | cmdLane ancora bun-hardwired — zero dispatch linguaggio su develop |
+
+### census-closure — fonti lette con ricevute file:linea (tutte misurate questa sessione)
+
+| fonte | fatto censito |
+|---|---|
+| `dev-stack.mjs:918-926` (su develop) | la validazione args contro SERVICES gira PRIMA dell'intercept v1.1: `names.length !== args.length` → exit 1 con "unknown service(s)". Per `lane boilerplate rs` lo slug `rs` non è un service → morte certa prima di cmdLane. Conferma live della misura py-lane |
+| `dev-stack.mjs:928-936` | l'intercept `lane` esiste ma è irraggiungibile — il fix è ordinamento puro: il blocco dispatch v1.1 (:928-953) si sposta prima della validazione |
+| `dev-stack-uat.mjs:521-567` (cmdLane integrale) | forma lane ratificata: mount lane root al vroot virtiofs (`-v laneRoot:vroot`), workdir brick, `PRIMEBRICK_ADVERTISE_URL=http://<container>:<port>`, zero porte host, `docker rm -f` preventivo (il container manuale dell'incidente viene rimpiazzato dalla via governata per costruzione). Cablato bun: cmd :545, watchRoots TS-only :544, check dir `<brickName>` nudo :535, immagine `primebrick-<brick>:dev` :538 |
+| `dev-stack-uat.mjs:416-417,500` | la pipeline UAT itera TUTTI i BRICKS quando bare — le entry lane-only vanno escluse per costruzione (flag `laneOnly`, design convergente con py-lane) |
+| `dev-stack.mjs:322-356` | bootstrap rust PROVATO P1: cmd `bash scripts/dev-watch.sh`, mount root + overlay target + volumi cargo registry/git condivisi, `NODE_ENV=production` — estrazione byte-fedele, mai reinvenzione |
+| `primebrick-v3-sdk-rs/src/http_server.rs:511-515` | PERCHÉ NODE_ENV=production è obbligatorio: bind `0.0.0.0` solo sotto production, altrimenti loopback — in container loopback = irraggiungibile dal fabric. Dettaglio critico del template cargo |
+| `primebrick-v3-sdk-rs/src/create_microservice.rs:243-253` | advertise: env `PRIMEBRICK_ADVERTISE_URL` prima, config row dopo; la PORTA di bind viene da `http_port` nella config row — misurata live: `boilerplate.config_entries` → `http_port=3020` (condivisa col python: stesso service code, stessa porta canonica interna — la 3021 legacy era artefatto machine-era). Il template deve pubblicare 3020, mai 3021 |
+| `rs-boilerplate/scripts/dev-watch.sh:19` | `cd /ws/primebrick-us-v3/rs-boilerplate` HARD-CODED — nella forma governata `/ws` non esiste (il mount è al vroot). Fix rust-side: cd script-relativo. Inoltre la signature sorveglia solo il brick — i sibling rs (sdk-rs/dal-rs/core-rs, path-deps cargo) non triggerano rebuild: estensione inclusa nella wave (parità col template TS che sorveglia le lib sibling) |
+| py-lane piano `arch-polyglot-python-microservices.md:11200-11267` | il loro design pubblico: fix ordinamento + detection pyproject + laneOnly + immagini esplicite. Composizione: io porto il template cargo + la forma multi-implementazione della entry; loro il template python |
+| immagine `primebrick-rs-boilerplate:dev` | ESISTE (creata 2026-12-27T15:52) — toolchain rust:1.100.1-slim-trixie, target dev presente nel Dockerfile (:44) |
+
+**censimento completo: sì** — perimetro: dispatcher, cmdLane, tabelle, entry legacy provate, boot chain rust, config DB live, dev-watch.sh, design py-lane pubblico, stato immagini.
+
+### Design RS-W47 — il contributo rust, additive-first per minimizzare il reintegrate
+
+1. **Fix ordinamento** (dev-stack.mjs): il blocco dispatch v1.1 si sposta prima della validazione SERVICES — code motion pura, byte-identica a ciò che la py-lane sta implementando: se entrambi lo facciamo uguale, il merge è automatico. Necessario per testabilità end-to-end della mia wave.
+2. **Entry multi-implementazione** (dev-stack-uat.mjs BRICKS): `{ name:'boilerplate', port:3020, laneOnly:true, impls:[{ lang:'cargo', dir:'rs-boilerplate', image:'primebrick-rs-boilerplate:dev' }] }` — la forma `impls` modella la verità polyglot (UN brick logico, N implementazioni); la linea python è territorio py-lane da aggiungere nella loro wave (coordinamento scritto sotto). `laneOnly:true` esclude la entry dalla pipeline UAT bare per costruzione.
+3. **Template cargo in cmdLane**: estratto byte-fedele dalla entry legacy provata — cmd `bash scripts/dev-watch.sh`, mount lane-root + `<container>-target` overlay (cargo lock sul target dir: per-istanza, mai condiviso tra repliche) + volumi cargo registry/git condivisi lane-wide, env `NODE_ENV=production` + quelli standard. Il dispatch: selezione implementazione per dir-esistenza nella lane (0→rifiuto forte con guida; 1→usa; >1→rifiuto che chiede `--impl <lang>`); template per lang; typescript invariato byte-per-byte per i 10 brick esistenti.
+4. **dev-watch.sh fix** (us-v3/rs-boilerplate, territorio proprio): cd script-relativo (mai più `/ws` hardcoded) + signature estesa ai sibling rs (sdk-rs/dal-rs/core-rs src+Cargo.toml — il rebuild su cambio libreria che il mondo TS ha sempre avuto).
+5. **Spec estesa** (devstack-uat.spec.mjs, sezione F): end-user result — il comando lane è raggiungibile (mai più unknown-service), il rifiuto è pulito fuori lane, e la prova piena: `boilerplate-rs` creato dalla via governata nel gruppo prime-bricks-dev con env/mount corretti, health verde, registrazione fabric col codice puro.
+6. **Coordinamento scritto** nel piano condiviso `arch-devstack-uat-naming.md`: interfaccia impls + template registry, così py/cs innestano le loro parti nello stesso punto senza riaprire il design.
+
+### Stato
+
+| # | task | stato |
+|---|---|---|
+| W47-TIC | census + design + verifica "già fatto" (NO) | ✅ questa sessione |
+| W47-1 | spec RED sezione F catturata (20/27 — F2/F4/F5/F6/F7 red, F1 vacua corretta) | ✅ questa sessione |
+| W47-2 | implementazione: ordinamento + impls + template cargo + laneOnly + dev-watch.sh | ✅ questa sessione |
+| W47-3 | spec GREEN in sessione + prova del 9 boot reale | ✅ 26/27, sezione F 7/7 |
+| W47-4 | coordinamento scritto + ledger + commit/push | ✅ — 3 repo pushati; finish in develop proposto all utente |
+
+### RS-W47 execution ledger (2026-12-28 notte)
+
+**Spec RED catturata** (onesta, pre-implementazione): 20/27 — F2 unknown-service death misurata in diretta, F4 advertise 3021 stale, F5 mount machine-era, F6 connection refused, F7 zero riga registry. F1 corretta in corso: zero-args passava vacua anche in RED — il discriminatore è l'invocazione con un argomento.
+
+**Implementazione atterrata**:
+- `dev-stack.mjs` — fix ordinamento: dispatch v1.1 prima della validazione SERVICES (code motion pura + commento).
+- `dev-stack-uat.mjs` — entry `boilerplate` laneOnly con impls (cargo), filtro laneOnly nella pipeline UAT start+stop con rifiuto esplicito, LANE_TEMPLATES registry (typescript byte-identico + cargo estratto dalla entry P1), cmdLane riscritto: risoluzione implementazione per dir-esistenza con `--impl=<lang>`, check costellazione `requires`, assembly uniforme della dottrina condivisa.
+- `rs-boilerplate/scripts/dev-watch.sh` — cd script-relativo (mai più /ws hardcoded) + signature estesa ai sibling rs (core-rs/sdk-rs src+Cargo.toml, dal-rs crates/ — layout misurato, mai supposto).
+- `rs-boilerplate/Dockerfile` — bash nel dev stage (dev-watch.sh lo dichiara, slim porta solo dash — il container moriva di restart-loop "bash: not found") + EXPOSE 3020 corretto dallo stale 3021.
+
+**Bug trovati e corretti dalla prova del 9** (il meccanismo che funziona: bootare il brick vero espone i bug veri, uno per strato):
+1. **template cargo derivava l'immagine da brick.name** — `primebrick-boilerplate:dev` (immagine TS!) invece della dichiarazione esplicita impl. Silent wrong-toolchain boot. Fix: immagine esplicita impl, mai convenzione. Coperto in spec F5.
+2. **nav_decls senza permissions** — la derivazione skippava l'entità, zero rotte, default leaf irrisolvibile → BE rejection. Fix brick.
+3. **module_code inventato `<part_of>/<service>` in sdk-rs create_microservice.rs:519** — label keys `system/boilerplate.*` fuori namespace. Il riferimento TS (nav-declaration.ts:185-188 effectiveModuleCode) è byte-portato ora — il commento rust precedente AFFERMAVA di rispecchiarlo mentendo.
+4. **create-form-fields vuoti** — la proiezione hand-written con meta:{} affamava la superficie create. Riscritta la proiezione: dal META macro-emesso + test_item_meta() merged reale + sentinels condivise con service_routes — mai più inventario duplicato.
+5. **config query hardcoded a rs_boilerplate in adapters.rs** — lo schema orfano pre-rinomina serviva http_port 3021 (misurato: il brick bindava 3021 contro advertise 3020). Fix: schema derivato da OWNED_SCHEMAS[0], due siti. Anche fabric-http.rs firmava come rs_boilerplate — corretto in boilerplate.
+
+**Prova del 9 end-user misurata**: health 200 intra-fabric da dentro lancelot UAT — `{"ok":true,"service":"boilerplate","url":"http://boilerplate-rs:3020","checks":{"db":ok,"nats":ok}}`; bind misurato 0.0.0.0:3020 (hex 0BCC in /proc/net/tcp); riga registry ONLINE col codice puro; pipeline chiusa enforcement corretta (401 AUTH_USER_CONTEXT_MISSING con shape RFC-7807 sulle rotte meta/list — la sicurezza viva, non un errore). **Bonus organico: 4 cicli di hot-reload misurati nei log** — edit mattina→rebuild 2.7-12.9s incrementali→restart, incluso il ciclo che ha raccolto il fix sdk-rs (la signature estesa ai sibling funziona).
+
+**Spec GREEN finale: 26/27 — sezione F 7/7.** Unico RED residuo: B1.bedivere (container UAT assente — territorio iam-lane, preesistente alla wave, mai toccato).
+
+**Nota merge per il reintegrate**: dev-stack.mjs fix ordinamento potenzialmente identico a quello py-lane (stessa code motion — merge automatico se byte-identici); dev-stack-uat.mjs cmdLane riscritto — la py-lane innesta il template python nel registry LANE_TEMPLATES + la riga impl python nella entry boilerplate (hunks disgiunti); il coordinamento e' scritto in arch-devstack-uat-naming.md sezione COORDINAMENTO POLYGLOT.

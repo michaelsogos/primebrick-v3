@@ -794,6 +794,13 @@ async function cmdStatus() {
     const who = ownerP ? ` (${ownerP.name}: ${ownerP.cmd.slice(0, 60)})` : '';
     console.log(`  ${pad(s.name, 12)} :${s.port}  ${pad(tag, 34)}${who}`);
   }
+  // v1.2 — la sezione spec-env: le fixture di misura sono visibili sempre,
+  // anche da spente — l'ambiente che non si vede e' l'ambiente che si scorda.
+  try {
+    const { specEnvStatus } = await import('./dev-stack-uat.mjs');
+    console.log('  spec-env (fixture misura — dev-stack start/stop spec-env):');
+    for (const line of specEnvStatus()) console.log(line);
+  } catch { /* il modulo spec-env e' best-effort nello status legacy */ }
 }
 
 /**
@@ -932,6 +939,15 @@ const args = rawArgs.filter((a) => !a.startsWith('--'));
 if (cmd === 'lane') {
   const { cmdLane } = await import('./dev-stack-uat.mjs');
   await cmdLane(args[0], args[1]);
+  process.exit(0);
+}
+// v1.2 — spec-env: le fixture di supporto alle spec (nats-lifecycle oggi,
+// estensibile per dati). Intercettato prima della validazione servizi perche'
+// 'spec-env' non e' un brick — e' l'ambiente di misura governato.
+if (args[0] === 'spec-env' && (cmd === 'start' || cmd === 'stop' || cmd === 'restart')) {
+  const { cmdSpecEnvStart, cmdSpecEnvStop } = await import('./dev-stack-uat.mjs');
+  if (cmd === 'stop') await cmdSpecEnvStop();
+  else await cmdSpecEnvStart();
   process.exit(0);
 }
 if (flags.has('--uat')) {
