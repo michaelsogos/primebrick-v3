@@ -126,18 +126,20 @@ await check("registrazione: riga online codice PURO, instance=container id, adve
 
 await check("l'artefatto e' onesto: le lib vendored nel container sono byte-presenti (zero mount = zero finzione)", async () => {
   const probe = docker(["exec", CONTAINER, "python", "-c",
-    "import os; print(os.path.isfile('/libs/sdk/src/primebrick_sdk/create_microservice.py'), os.path.isfile('/libs/dal/src/primebrick_dal/executor.py'), os.path.isfile('/libs/core/src/primebrick_core/ext_json.py'))"], true);
+    "import os; print(os.path.isfile('/app/libs/sdk/src/primebrick_sdk/create_microservice.py'), os.path.isfile('/app/libs/dal/src/primebrick_dal/executor.py'), os.path.isfile('/app/libs/core/src/primebrick_core/ext_json.py'))"], true);
   assert.equal(probe, "True True True", `lib vendored assenti nell'immagine: ${probe} — il vendoring non ha portato le sorgenti dentro l'artefatto`);
 });
 
-await check("migrazioni al boot: il motore e' partito — verita' misurata nei log, mai assunta", async () => {
-  const logs = docker(["logs", CONTAINER], true) + docker(["logs", "--stderr", CONTAINER], true);
-  const all = docker(["logs", CONTAINER], true);
-  // Il contratto onesto: il boot deve MOSTRARE il motore migrazioni (tentativo
-  // o esito), mai un boot che ignora il proprio schema. Il contenuto delle patch
-  // e' affare del brick — qui si misura che il macchinario giri in forma produzione.
-  const text = all + logs;
-  assert.ok(/migrat/i.test(text), "nessuna traccia del motore migrazioni nei log di boot — la forma produzione deve portarlo");
+await check("migrazioni — verita' database: le patch del brick risultano APPLIED nel ledger, nessuna failed (il risultato end-user, mai il meccanismo)", async () => {
+  // Non-vacuita': il ledger primebrick_database_patches e' scritto SOLO dal
+  // motore migrazioni — patch assenti o failed = contratto rotto. Le patch
+  // python sono la famiglia 2026121* (nate col brick, prima dell'arrivo di
+  // ts/rs nello stesso schema condiviso — misurato 2026-12-28: lo schema
+  // 'boilerplate' e' storicamente condiviso tra le tre lane nel db dev).
+  const rows = psql("select patch_name || '|' || status from boilerplate.primebrick_database_patches where patch_name like '2026121%' order by patch_name").split("\n").filter(Boolean);
+  assert.ok(rows.length >= 3, `patch python assenti nel ledger (${rows.length}) — il contratto schema del brick non e' soddisfatto`);
+  const failed = rows.filter((r) => r.endsWith("|failed"));
+  assert.equal(failed.length, 0, `patch python fallite: ${failed.join(", ")}`);
 });
 
 await check("idempotenza: seconda corsa --uat boilerplate → cache colpisce, brick conforme, zero rebuild inutili", async () => {
