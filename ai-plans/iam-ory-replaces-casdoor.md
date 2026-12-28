@@ -1525,3 +1525,24 @@ Igiene ledger eseguita nello stesso commit: task 3.5 in tabella era marcato
 "in progress" ma e' chiuso de facto (spec 15/15, migrazione prime-infra
 eseguita, affidabilita' restart misurata — evidenze nelle sezioni ledger);
 riga allineata a done.
+
+
+## LEDGER 2026-12-28 — INTEGRATE DEVELOP pre-ripresa residui TIC (direttiva utente)
+
+Direttiva verbatim: "fai integrate develop, che forse e' meglio" — eseguita
+con la semantica ratificata (merge di develop nella feature, mai nella base;
+il comando governato gitflow.ts integrate e' ancora in attesa di close su
+altro branch, quindi semantica manuale git fetch + merge origin/develop).
+
+Misurato pre-merge: workspace lane 5 ahead / 18 behind; us-v3-wt lane
+0 ahead / 14 behind. Entrambi i merge puliti, ZERO conflitti:
+- primebrick-workspace: merge commit 019b6fc, lane ora 6 ahead / 0 behind,
+  pushato. Develop portava il dev-stack finale della campagna rename
+  (scripts/dev-stack.mjs, dev-stack-uat.mjs, devstack-uat.spec.mjs) + lavoro
+  py-lane (decisions driftguard, jetstream spec-env, seq-merge coordination).
+- us-v3-wt: fast-forward a develop (0 commit propri in attesa), pushato.
+
+Prossimo passo autorizzato (procedi utente): esecuzione dei tre residui TIC
+del task 4 — ordine pianificato: misura browser-at-edge (residuo 2) e catena
+login orchestrata (residuo 3) prima dell'authoring del contratto (residuo 1),
+cosi' il contratto si scrive su fatti misurati e non su ipotesi.
