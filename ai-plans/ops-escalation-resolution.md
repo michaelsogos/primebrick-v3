@@ -1,0 +1,148 @@
+# OPS — risoluzione escalation enforcement (campagna)
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, not "still running".
+6. TIC verifies everything verifiable BEFORE execution — probes, tests,
+   web research, simulations, live-stack queries are MANDATORY in TIC
+   whenever a question is open. Writing "verify in TOC" is a protocol
+   violation. TOC transcribes the plan: zero analysis — an open question
+   in TOC means the plan is defective, stop and return to TIC. Every TOC
+   ends with the definitive E2E test on the real stack.
+7. Before closing: write verdict + ledger + next step into the plan.
+8. Prova del 9: every state claim carries `file:line` — if you cannot
+   cite it, you did not verify it, it is an assumption.
+9. Non-vacuity: every prova del 9 carries evidence the problem existed
+   BEFORE the fix — a proof that could never fail proves nothing.
+10. Stop-gate mechanical: implementation edit without pre-existing RED
+    spec / spec never executed GREEN in-session / missing commit / plan
+    not updated — each BLOCKS the turn's closure.
+
+## DOC RECEIPTS (fill before acting)
+
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| `_lanes/py/primebrick-us-v3/py-boilerplate/README.md:107,114-115` | harness canonico py = `python -m unittest discover` in container (docker run effimero o docker exec) | è la forma che il rilevatore deve riconoscere |
+| `devin-workspace/hooks/session-ledger.mjs:123-124` | mentionsTest copre playwright/vitest/bun test/bun-test-runner/pytest/cargo/dotnet; testEvidence copre le firme output di quegli harness — unittest assente in ENTRAMBI | il buco da riparare |
+| `devin-workspace/hooks/stop-gate.mjs:266-274` | violazione spec-run: implEdits>0 + specEdits>0 + zero test_runs dopo l'ultima spec edit | la meccanica che ha generato l'escalation |
+| `devin-workspace/hooks/protocol-inject.mjs:134-143` | escalation iniettate solo dentro finestra 48h temporale — nessun meccanismo di chiusura | decisione utente 2026-12-28: NON si tocca |
+| `devin-workspace/hooks/enforcement-hardening.spec.mjs:126-136` | B2.1 testa pytest-in-docker — forma che la lane py non usa mai | la spec della wave va estesa qui (famiglia B2) |
+| `primebrick-v3-core-py/AGENTS.md` (unico hit pytest nei repo py) | pytest menzionato solo in doc | pytest assente come dipendenza e uso in tutti e 4 i repo python (censimento pyproject 2026-12-28) |
+| `arch-polyglot-python-microservices.md` (piano py-lane) | "zero dipendenze runtime E dev: unit test in stdlib unittest — pytest arriverà solo quando serve qualcosa che unittest non fa" | unittest è IL harness py per dottrina stdlib-first |
+| `arch-dynamic-port-fabric.md` R.26e/R.26j/R.29-R.30 (linee 1123-1390 piano) | migrazione harness vitest→bun test ratificata e in corso: sdk migrato (bun-test-runner), moduli convertiti NON girano più su vitest-node (Bun globale assente); "vitest workers non ereditano il runtime bun né sotto bun x vitest" (:1754) | vitest nei lib/servizi TS = debito in estinzione, non direzione |
+| `package.json` su origin/develop (misurati 2026-12-28) | fe-v3/core/dal/ui test script = vitest run; sdk = bun-test-runner; boilerplate brick = bun test; lancelot/avalon/blaise/herald = vitest (legacy) | stato reale della transizione |
+| fe-v3 misura live 2026-12-28 | node_modules host presente, vitest 4.1.10 ESEGUE su host (win32-x64 node v24), 64 file unit test in src/ | vitest in fe-v3 = canonico e vivo oggi — nessuna evidenza migrazione FE nel perimetro censito (piano port-fabric R.26-R.30) |
+
+## VERIFICATION LEDGER (source of truth for state)
+
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-28 14:15Z | ledger carefree-crowberry forensics | escalation spec-run 26/12 16:47:41: spec edit py 16:22-16:35, ZERO test run registrati in tutto il 26/12, budget 2/2 consumato | `temp/hookstate/carefree-crowberry.json` | causa radice |
+| 2026-12-28 14:20Z | piano py-lane W-REFJOIN/W-IANA closeout | spec brick eseguite in-container quella sera: 13/13, brick 175/175 poi 191/191 — "tutte in container, mai host" | piano py §W-IANA-CHIUSURA | violazione fattualmente falsa |
+| 2026-12-28 14:36Z | suite brick completa in container canonico | **Ran 239 tests / OK** — entrambe le spec incriminate dentro e verdi | docker run effimero, output sessione | stato fattuale: scaricata |
+| 2026-12-28 14:50Z | unittest anatomia live in container | output TUTTO su stderr; verdict `Ran N test(s) in Xs` + `OK`/`FAILED (failures=n)`/`(errors=n)`; exit 0 green / 1 red; verdict sopravvive `tail -3`; singolare "1 test" vs plurale "N tests" | probe stdin-pipe boilerplate-py | input design regex |
+| 2026-12-28 15:00Z | pytest census 4 repo py | zero dipendenze pytest, zero uso; unico hit = menzione in core-py AGENTS.md | rg + pyproject.toml | pytest = ammissione futura, mai presente |
+| 2026-12-28 15:05Z | vitest stato reale | fe-v3: canonico vivo host (4.1.10 esegue, 64 unit file); core/dal/ui/lancelot/servizi: script legacy vitest in estinzione (vitest workers mai bun-runtime, moduli convertiti non vi girano); sdk+boilerplate: bun canonico | package.json origin/develop + piano port-fabric | vitest resta nel rilevatore PER IL FE |
+
+> Campagna nata 2026-12-28: l'utente ha ordinato la risoluzione delle escalation
+> aperte una per una. Lane home: `_lanes/ops/primebrick-workspace` su
+> `feature/ops-lane`. Prima escalation analizzata: spec-run carefree-crowberry.
+
+## Status: 🟠 WIP — Plan date: 2026-12-28 15:10 UTC
+
+| # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
+|---|--------------------------------------------------------|--------|------|-------|
+| 1 | TIC escalation #1 (spec-run carefree-crowberry) + report utente | ✅ done | 2026-12-28 | verdetto: falsa positivo strutturale — cecità unittest |
+| 2 | Decisioni utente D1/D2/D3 | ✅ done | 2026-12-28 | D1 ripara rilevatore; D2 rename entità dominio (regola intatta); D3 escalation engine NON toccare |
+| 3 | TIC censimento harness reale (unittest/pytest/vitest/bun) | ✅ done | 2026-12-28 | census-closure sotto |
+| 4 | Spec RED famiglia B2 — unittest detection in enforcement-hardening.spec.mjs | ⏳ not done | — | branch enforcement off develop |
+| 5 | Implementazione mentionsTest+testEvidence in session-ledger.mjs | ⏳ not done | — | minimale, solo forme misurate |
+| 6 | Spec GREEN in sessione + prova del 9 end-to-end | ⏳ not done | — | prova del 9 = evento realistico attraverso l'hook vero |
+| 7 | Merge --no-ff develop + push + serving copy + ledger + commit | ⏳ not done | — | dottrina EH: branch corto off develop |
+| 8 | TIC rename entità test_item py-boilerplate (blast radius) | ⏳ not done | — | direzione utente: nome intelligente che inizi per "entity" — proposta da censimento |
+| 9 | Wave rename entità (governata, spec-first) | ⏳ not done | — | us-v3/py territory — attenzione lane attiva |
+| 10 | TIC escalation #2 (spec-run vivacious-fish) | ⏳ not done | — | anatomia diversa (35 run registrati!) — non generalizzare |
+| 11 | TIC escalation #3-7 una per una | ⏳ not done | — | horse-gravity x2, coal-estimate, tasty-firefly push, gleaming-witness commit |
+
+## census-closure — TIC detector (2026-12-28)
+
+Fonti lette integralmente (perimetro dichiarato):
+1. `temp/hookstate/carefree-crowberry.json` — ledger sessione completo (3476 righe)
+2. `devin-workspace/hooks/stop-gate.mjs` — intero file (304 righe)
+3. `devin-workspace/hooks/session-ledger.mjs` — intero file
+4. `devin-workspace/hooks/protocol-inject.mjs` — intero file
+5. `devin-workspace/hooks/enforcement-hardening.spec.mjs` — harness + famiglia B2
+6. `_lanes/py/primebrick-us-v3/py-boilerplate/README.md` — harness canonico
+7. `_lanes/py/primebrick-us-v3/py-boilerplate/tests/test_boilerplate.py` — wiring sys.path
+8. `_lanes/py/primebrick-us-v3/py-boilerplate/src/boilerplate/__main__.py` — sibling resolution
+9. pyproject.toml ×4 (sdk-py, dal-py, core-py, py-boilerplate) — dipendenze reali
+10. package.json test scripts su origin/develop ×5 repo TS + 5 servizi us-v3
+11. `arch-dynamic-port-fabric.md` sezioni R.26→R.30 — migrazione harness (perimetro: quelle sezioni)
+12. piano py-lane closeouts W-REFJOIN/W-IANA/W-LANE.1 — misure in-container ledgered
+13. unittest output anatomy — misurata live in container (plain/-v/-q/fail/import-error/pipe)
+14. vitest eseguibilità host fe-v3 — misurata live (4.1.10 win32-x64)
+
+**censimento completo: sì** — per le domande del detector repair.
+Perimetro onesto NON censito: migrazione harness FE (nessuna evidenza trovata
+nel piano port-fabric R.26-R.30, ma il piano è lungo — la negazione è scoped
+a quel perimetro); stato test core/dal/ui oltre gli script package.json.
+
+---
+
+## Parte A — Escalation #1: analisi chiusa (2026-12-28)
+
+Verdetto consegnato in chat e ratificato dall'utente con le decisioni D1/D2/D3.
+Fatti chiave: la violazione spec-run di carefree-crowberry è meccanicamente vera
+(il ledger non registra esecuzioni) e fattualmente falsa (le spec furono eseguite
+verdi in-container quella sera — evidenza piano py-lane con hash di consegna).
+Causa radice: doppia cecità del rilevatore su `python -m unittest`
+(prefilter + firma output) — hardening 24/12 coprì pytest che la lane non usa
+mai per dottrina stdlib-first.
+
+Stato fattuale verificato in questa sessione: suite completa brick 239/239 OK
+in container canonico. La violazione sottostante è scaricata nei fatti.
+
+## Parte B — design riparazione detector (TIC chiusa, pronta per TOC)
+
+**Scope**: SOLO `session-ledger.mjs` — due regex. Nient'altro.
+
+**mentionsTest**: aggiungere alternativa `python3?\s+-m\s+unittest\b`.
+Forme misurate in lane: `python -m unittest discover /app/tests` (docker run),
+`python -m unittest discover -s /app/tests` (docker exec). Variante python3
+ammessa per robustezza. NESSUNA variante con flag interposta — mai misurata,
+mai inventare (R7).
+
+**testEvidence**: aggiungere `^Ran\s+\d+\s+tests?\s+in\s` (multiline — la
+firma di completamento unittest; singolare/plurale misurati: "Ran 1 test",
+"Ran 3 tests"). OK/FAILED non servono: la riga Ran esiste solo a corsa
+completata; l'esito vero resta nel campo success (exit code). Zero-test
+(`Ran 0 tests`) conta come esecuzione — l'obbligo è eseguire, il contenuto
+è affare della suite.
+
+**vitest: NESSUNA modifica** — resta nel rilevatore perché fe-v3 canonico
+(misura: vivo su host, 64 file, zero evidenza migrazione FE nel perimetro
+censito). Rischio regressione libs annotato ma fuori scope detector:
+vitest nei lib è in estinzione fisica (non gira i moduli convertiti;
+morto in container) e la legittimità harness è piano standards-toolchain,
+non detector. Documentato nel commento del hook.
+
+**pytest: NESSUNA modifica** — resta (già presente). Assente oggi da tutti
+i repo py ma ammesso dalla dottrina come futuro. Costo zero, evita ri-cecità
+quando arriverà. Spiegazione utente consegnata in chat.
+
+**Spec RED** (estende famiglia B2 in enforcement-hardening.spec.mjs):
+- B2.4 docker exec python -m unittest + output `Ran N tests/OK` → test_run registrato
+- B2.5 variante docker run + singolare `Ran 1 test` + `FAILED (failures=1)` → registrato con success=false
+- B2.6 output unittest SENZA riga Ran (crash pre-collezione) → NON registrato (prova non-vacuità: evidenza assente = niente registrazione)
+- B2.7 comando unittest con output vuoto → NON registrato (anti-falso-positivo: menzione senza esecuzione)
+
+## Parte C — escalation restanti (coda, una per una, mai generalizzare)
+
+Anatomie già misurate diverse dalla #1: vivacious-fish ha 35 test_runs
+registrati EPPURE escalata spec-run — causa diversa, TIC propria. Le classi
+push/commit delle altre richiedono forensics per-sessione.
