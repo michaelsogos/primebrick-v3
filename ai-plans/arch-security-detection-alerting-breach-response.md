@@ -2401,3 +2401,80 @@ RESIDUI ONESTAMENTE APERTI (mai nascosti):
 La spec iter3 era uscita RED su W4 (bot dopo 531): con la comprensione acquisita il fail
 misura un residuo reale (punto 1) non un errore della spec — la spec resta corretta come
 sentinella. Config attuale DB: 300/300 shadow, enforce=false — come ordinato.
+
+## TASK 23 — trade-off analyzer: propose.mjs riscritto nel frame canonico (2026-12-28 notte — PROSSIMO dichiarato dal piano, ordine utente "confermiamo 300/5 e procedi")
+
+### RATIFICA — soglia authed canonica 300/5min (2026-12-28, verbatim utente "confermiamo 300/5")
+
+La misura della famiglia ha chiuso il giro di calibrazione iniziale: la config canonica
+authed e' **300 points / 300s / block 300s, shadow enforce=false**. La dottrina frame
+resta: shadow almeno un mese di uso vero prima di enforcement serio — la taratura vera
+e' della machinery continua, mai una tantum. DECISIONS.md aggiornato in questa sessione.
+
+### DOC RECEIPTS (compilate prima di agire — censimento in corso)
+
+| doc:linea | cosa dice | come si applica questo turno |
+|---|---|---|
+| piano FRAME CANONICO §deliverable (:316-321) | "Il deliverable e' la MACHINERY, non la taratura... alla fine la RECOMMENDATION per l'utente — mail o paginetta — 'queste soglie sono troppo lasche / troppo strette, ecco l'evidenza e il suggerimento'" | l'analyzer produce la recommendation artifact — v1 = artifact JSON + testo umano italiano; il canale mail/pagina viene dopo, il motore prima |
+| piano FRAME CANONICO §trade-off (:296-300) | "La soglia giusta sta nel mezzo: ammazza il 10x, non sfiora il 3x — si puo' abbassare, alzare o confermare, lo decide la misura" | il criterio di banda: separazione misurata tra densita' utente realistico massima e densita' bot |
+| piano COLD START §PROSSIMO (:280-282) | "(1) trade-off analyzer — propose.mjs riscritto nel frame canonico: entrambe le curve -> banda di trade-off con evidenza" | e' il task di questo turno — dichiarato dal piano stesso, mai inventato |
+| `propose.mjs:16-20` (pre-riscrittura) | ENFORCEMENT_WINDOW_SEC=300, HEADROOM_FACTOR=3, scala lineare eventi x (300/durata) da UNA corsa bot | il propose attuale e' mono-curva frame pre-canonico: deriva la soglia dal volume bot scalato — il frame canonico lo vieta ("servono ENTRAMBE le curve misurate"), la riscrittura e' convergenza non opzione |
+| curve artifact `burst_report.request_timeline` | entries [offsetMs, status] empiriche (x1: 231 entries, primo [53,200]) | la timeline permette la densita' massima in qualunque finestra W — metro onesto per valutare QUALUNQUE soglia candidata, mai solo quella testata |
+| `out/reharvest-multi-instance.json` | would-block corretti cross-instance iter2+iter3 | la verita' misurata per VALIDARE le predizioni dell'analyzer — la machinery si auto-controlla contro l'evidenza empirica, mai si auto-dichiara giusta |
+| piano TASK22-iter3 residuo 1 | rapporto consumi/richieste bot non verificato 1:1 | l'analyzer dichiara density=requests come approssimazione esplicita — mai nascosta |
+| piano FRAME CANONICO shadow (:318) | "produzione in SHADOW almeno un mese di vero uso prima di enforcement serio" | l'analyzer valuta il budget shadow, mai propone enforce |
+| compare.mjs:34-40 | limiter_config_under_test hardcoded '120/60' nel campo testo — liveCfg letto ma usato solo nella normalization | bug di auto-dichiarazione trovato in censimento: l'artifact iter3 si dichiara 120/60 pur essendo 300/300 — riparato in questo turno perche' l'analyzer consuma l'artifact e la menzogna propagherebbe |
+
+### Design TIC (a censimento delle fonti sopra)
+
+1. **Metro di densita'**: per ogni curva, sliding-max-density(W) = massimo numero di
+   richieste in qualunque intervallo contiguo di W secondi, calcolato sulla timeline
+   empirica. Upper bound conservativo di cio' che qualunque finestra fissa del limiter
+   puo' osservare — dichiarato perche' il limiter e' fixed-window per-chiave
+   (rate-limiter-flexible, consume window inizia al primo consume) e l'allineamento
+   influenza il caso borderline.
+2. **Banda di separazione a 300s**: user_boundary = max densita' tra user_x1..x3
+   (x4 e' oltre il fisico umano per costruzione della famiglia — dichiarato);
+   bot_floor = densita' bot puro. La banda sicura = (user_boundary, bot_floor).
+   smartbot = zona cieca per costruzione, lo dice il frame.
+3. **Valutazione candidati**: per ogni config misurata (120/60 iter2, 300/300 iter3)
+   predizione density-based per attore CONFRONTATA col would-block misurato corretto —
+   match/mismatch esplicito per attore; i casi entro il 15% della soglia si dichiarano
+   borderline-by-density (l'allineamento fixed-window li decide, la densita' no —
+   onesta' meccanica, mai falsa precisione).
+4. **Verdetto sul canonico 300/300** + recommendation in italiano leggibile.
+5. **Non-vacuity**: input mancante/troncato -> fallimento urlato, mai recommendation
+   da mezze evidenze.
+
+### TASK 22/23 — MECCANICA DECODIFICATA + FORENSE POLLUTION CHIUSA (2026-12-28 notte, pre-analyzer rewrite)
+
+**Esperimento mech-probe** (`bedivere/tools/traffic-histogram/mech-probe.mjs`, artifact `out/mech-probe.json`) — fuoco controllato pinnato per-istanza via header `x-pb-instance-pin`, 310 richieste sequenziali per replica, osservazione diretta redis+log per container. Meccanica empirica certa sotto config convergente 300/300:
+
+1. **Consumo esattamente 1:1** — count redis 50/100/.../310 identico alle richieste, entrambe le repliche.
+2. **1 evento would-block per ogni consume oltre soglia, mai throttling/aggregazione** — 310 richieste → esattamente 10 eventi (consume 301-310), nel log della SOLA replica servente (pin crm → 10/0, pin compliance → 0/10). La cecità harvest single-container era strutturale, confermata.
+3. **block_sec=300 live misurato**: al count 301 il TTL della chiave RISALE a ~300 (estensione blocco) e `retry_after` del primo evento = 300 — la chiave resta bloccata per block_sec, il count continua a incrementare in shadow.
+4. **Le due repliche ora applicano config identica** (TTL 298 su entrambe, comportamento speculare) — convergenza avvenuta. Ma durante iter2/iter3 la flotta era mista: `crm` = immagine UAT pinnata commit, `crm-compliance` = dev-mount della lane compliance con config potenzialmente stantia — registry pubblico conferma ENTRAMBE online e servite in load-balance non uniforme (~97/3 misurato su access log).
+
+**Simulazione fixed-window sweep-fase sugli artifact (60 fasi campionate per curva)** — il modello corretto NON e' densita' sliding ma count massimo per finestra fissa al variare dell'allineamento:
+
+| curva | iter3 300/300: fasi bloccate | iter2 120/60: fasi bloccate | esito misurato | verdetto |
+|---|---|---|---|---|
+| x1 | 0/60 (max 231<300) | **0/60 (max 109<120)** | iter3 free OK — **iter2 BLOCKED IMPOSSIBILE** | iter2 inquinato |
+| x2 | 48/60 — 20% escape | 7/60 | iter3 free = fase fortunata, OK | iter3 coerente |
+| x3 | 60/60 | 60/60 | blocked entrambe | coerente |
+| x4 | 60/60 | 60/60 | blocked entrambe | coerente |
+| smartbot | 0/60 | **0/60 (max 57<120)** | iter3 free OK — **iter2 BLOCKED IMPOSSIBILE** | iter2 inquinato |
+| bot | 60/60 | 60/60 | blocked entrambe | coerente |
+
+**VERDETTI FORENSI FINALI:**
+- **iter3 VALIDO**: ogni esito misurato sta dentro il possibility set del modello corretto. x2-free non e' anomalia: e' la fase fortunata (20% degli allineamenti) — la lotteria di fase fixed-window e' meccanica reale, confermata in positivo.
+- **iter2 POLLUTED — prova impossibilita'**: x1 e smartbot misurati blocked pur non potendo MAI superare 120 nemmeno nella fase peggiore (max 109/57). Sotto config corretta quegli eventi non possono esistere. La firma dell'inquinamento: blocchi uniformi a 121-122 richieste per TUTTI gli attori = accumulo su finestra lunga 300s (chiavi create dalla replica stantia compliance) con detection sulle serve crm al 97%. La tabella iter2 NON puo' validare alcun modello — mai usarla come truth.
+- **Setup-consumption non misurato**: la finestra redis nasce al primo consume (setup attori, pre-burst) — gli artifact registrano solo la burst timeline: il modello deve simulare sweep-fase perche' la fase reale e' incognita per costruzione.
+- **Sampler cecita resets** (`else if (v < st.last) st.last = v` — assorbimento silenzioso): ledgered come miglioria harness futura, non bloccante col modello sweep-fase.
+
+**CONSEGUENZA PER L'ANALYZER (design che cade dalla forense):**
+1. Modello = fixed-window sweep-fase sulla timeline → **escape probability** per curva, mai verdetto binario — la fase e' variabile aleatoria intrinseca del rate limiting a finestre fisse.
+2. Validazione = esito misurato dentro il possibility set (0% → mai blocked, 100% → sempre, in mezzo → entrambi legittimi) + **pollution detection**: esito impossibile sotto config corretta = misura invalida, urlata non nascosta (iter2 e' il golden case).
+3. Recommendation trade-off: worst-case phase per il difensore — attrito legittimo x2 (80% fasi bloccate a 300/300!) vs copertura bot — la banda x1-realistico free 100% vs x3+ 100% blocked e' la separazione vera.
+
+**Non ritirato**: 300/5 ratificato resta valido — la validazione iter3 e' provata coerente ex-post. La sfumatura nuova da surfaciare: x2-accelerato subisce attrito in 80% delle fasi — il recommendation lo dichiari esplicito.
