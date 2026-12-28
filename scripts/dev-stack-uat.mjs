@@ -87,6 +87,11 @@ export const BRICKS = [
   // boilerplate image would collide with the TS one — never implicit convention).
   { name: 'boilerplate', port: 3020, laneOnly: true, dir: 'primebrick-us-v3/py-boilerplate', image: 'primebrick-py-boilerplate:dev' },
   { name: 'cs-dev-demo', port: 3022, laneOnly: true, dir: 'primebrick-v3-sdk-cs/fixtures/cs-dev-demo', image: 'primebrick-cs-dev-demo:dev' },
+  // rust — the rust implementation of the boilerplate logical brick: the handle
+  // is the directory name per the per-entry model; the service code it registers
+  // with is `boilerplate` pure (multi-instance cross-language — the python and
+  // rust implementations are interchangeable citizens of the same fleet).
+  { name: 'rs-boilerplate', port: 3020, laneOnly: true, dir: 'primebrick-us-v3/rs-boilerplate', image: 'primebrick-rs-boilerplate:dev' },
 ];
 
 const NETWORK = 'primebrick-infra-net';
@@ -303,9 +308,12 @@ async function buildBrick(root, brick, key, log) {
   // (brick 'boilerplate' lives in py-boilerplate — the bare name is the TS
   // clone-source's dir, and building THAT would produce the wrong-language
   // artifact under the same image tag).
+  // `dir` e' root-relativo nella semantica convergente v1.3 (laneOnly entries
+  // dichiarano il prefisso del repo — cmdLane risolve allo stesso modo): il join
+  // non aggiunge prefissi. Il fallback fleet e' il cammino convenzionale us-v3.
   const entry = BRICKS.find((b) => b.name === brick);
-  const dir = entry?.dir ?? brick;
-  const python = existsSync(join(root, 'primebrick-us-v3', dir, 'pyproject.toml'));
+  const dir = entry?.dir ?? `primebrick-us-v3/${brick}`;
+  const python = existsSync(join(root, dir, 'pyproject.toml'));
   if (python) return buildPythonBrick(root, brick, dir, key, log);
   log(`  ${brick.padEnd(12)} build artefatto pnpm deploy…`);
   // Il deploy scrive centinaia di pacchetti con rename tmp→finale per ciascuno:
@@ -364,9 +372,18 @@ async function buildBrick(root, brick, key, log) {
 // context. The compileall gate inside the image build is the enforcement.
 async function buildPythonBrick(root, brick, dir, key, log) {
   const tag = imageTag(brick, key);
-  log(`  ${brick.padEnd(12)} build artefatto vendored python (${dir})…`);
+  // dir e' root-relativo (semantica v1.3); il deploy script risolve invece
+  // join(repoRoot=us-v3, service) — vuole il cammino us-v3-relativo. La riduzione
+  // e' fail-closed: un brick python fuori us-v3 non ha oggi una macchina di
+  // vendoring (le librerie si risolvono dentro la stessa costellazione repo).
+  const USV3_PREFIX = 'primebrick-us-v3/';
+  if (!dir.startsWith(USV3_PREFIX)) {
+    throw new Error(`${brick}: dir '${dir}' fuori primebrick-us-v3 — la build UAT python vendora solo brick us-v3 (contratto deploy-python-service.mjs)`);
+  }
+  const service = dir.slice(USV3_PREFIX.length);
+  log(`  ${brick.padEnd(12)} build artefatto vendored python (${service})…`);
   const vroot = virtiofsRoot(root);
-  const hostOut = join(root, 'temp', 'deploy-out', dir);
+  const hostOut = join(root, 'temp', 'deploy-out', service);
   spawnSync('node', ['-e', `require('node:fs').rmSync(${JSON.stringify(hostOut)}, { recursive: true, force: true })`], { windowsHide: true });
   const dep = spawn('docker', [
     'run', '--rm',
@@ -375,7 +392,7 @@ async function buildPythonBrick(root, brick, dir, key, log) {
     '--tmpfs', `${vroot}/temp/deploy-out:rw,exec,size=2g`,
     '-w', `${vroot}/primebrick-us-v3`,
     'primebrick-buildbox:dev',
-    'sh', '-c', `node scripts/deploy-python-service.mjs ${dir} 1>&2 && tar -C ${vroot}/temp/deploy-out/${dir} -cf - .`,
+    'sh', '-c', `node scripts/deploy-python-service.mjs ${service} 1>&2 && tar -C ${vroot}/temp/deploy-out/${service} -cf - .`,
   ], { stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true });
   log(`  ${brick.padEnd(12)} docker build ${tag}…`);
   const b = spawn('docker', ['build', '--target', 'runtime', '-t', tag, '-'], {
@@ -402,6 +419,11 @@ function containerShape(name) {
 
 function shapeConforming(ins, brick, tag) {
   if (!ins) return false;
+  // Hostname parlante = forma convergente (instance-pin fabric 2026-12-28): un
+  // container nato prima dell'allineamento porta il container-id random — NON
+  // conforme, la riconciliazione lo ricrea con identita' parlante. Migrazione
+  // della flotta per costruzione, mai chirurgia a mano.
+  if (ins.Config?.Hostname !== brick.name) return false;
   const img = ins.Config?.Image;
   if (img !== tag) return false;
   const group = ins.Config?.Labels?.['com.docker.compose.project'];
@@ -434,8 +456,11 @@ function reconcileBrick(brick, tag, log) {
     log(`  ${name.padEnd(12)} esistente non conforme (immagine/forma vecchia) — ricreo`);
     docker(['rm', '-f', name], { allowFail: true });
   }
+  // --hostname = il nome brick (instance-pin fabric, dottrina 2026-12-28): identita'
+  // parlante stabile a ricreazione — l'sdk la legge da os.hostname() mai da config.
   const args = [
     'run', '-d', '--name', name,
+    '--hostname', name,
     '--restart', 'unless-stopped',
     '--label', `com.docker.compose.project=${GROUP_UAT}`,
     '--network', NETWORK,
@@ -508,7 +533,7 @@ export async function cmdUatStart(brickNames) {
     // regen nei checkout senza alcun artefatto che lo consumi.
     const tsMissing = missing.filter((name) => {
       const entry = BRICKS.find((b) => b.name === name);
-      return !existsSync(join(root, 'primebrick-us-v3', entry?.dir ?? name, 'pyproject.toml'));
+      return !existsSync(join(root, entry?.dir ?? `primebrick-us-v3/${name}`, 'pyproject.toml'));
     });
     if (tsMissing.length > 0) {
       console.log('  catena librerie condivise (decimal → core → dal → sdk) — il brick compila contro il dist, non contro il sorgente:');
@@ -647,6 +672,29 @@ const LANGUAGE_PROFILES = {
       };
     },
   },
+  // rust — byte-faithful extraction of the RS-W47/P1-proven cargo shape. The
+  // target overlay volume is PER-INSTANCE (named after the container): cargo
+  // fingerprints carry source paths — two lanes sharing one target invalidate
+  // each other's rebuilds into a full-compile ping-pong (the virtiofs compile
+  // bottleneck measured in P1 is why the overlay exists at all). The shared
+  // registry/git volumes keep dependency fetches offline-after-first across
+  // the whole fleet. NODE_ENV=production is MANDATORY: without it the rust
+  // http server binds loopback and the brick is unreachable inside the fabric
+  // (measured RS-W47 — dns resolves, connection refused).
+  rust: {
+    boot({ vroot, brickDirRel, container }) {
+      return {
+        cmd: 'bash scripts/dev-watch.sh',
+        workdir: `${vroot}/${brickDirRel}`,
+        extraDockerArgs: [
+          '-v', `${container}-target:${vroot}/${brickDirRel}/target`,
+          '-v', 'primebrick-rs-cargo-registry:/usr/local/cargo/registry',
+          '-v', 'primebrick-rs-cargo-git:/usr/local/cargo/git',
+        ],
+        extraEnv: ['NODE_ENV=production'],
+      };
+    },
+  },
 };
 
 export async function cmdLane(brickName, slug) {
@@ -685,10 +733,14 @@ export async function cmdLane(brickName, slug) {
     process.exit(2);
   }
   docker(['rm', '-f', container], { allowFail: true });
-  const boot = profile.boot({ vroot, brickDirRel, brick });
+  // `container` joins the boot contract (v1.3): per-instance resources (the
+  // cargo target overlay) key on the instance identity. Backward-compatible —
+  // ts/cs/python profiles never read it.
+  const boot = profile.boot({ vroot, brickDirRel, brick, container });
   const cmd = boot.cmd;
   docker([
     'run', '-d', '--name', container,
+    '--hostname', container,
     '--restart', 'unless-stopped',
     '--label', `com.docker.compose.project=${GROUP_DEV}`,
     '--network', NETWORK,

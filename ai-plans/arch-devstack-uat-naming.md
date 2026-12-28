@@ -1101,3 +1101,26 @@ verificato: zero righe eseguibili, solo commenti/doc.
   iterare" resta senza percorso governato — ledgered come debito noto, la cura
   sistemica e' lo spec-env che copre le FIXTURE; il testbox interattivo di lane
   e' caso diverso (shell environment, non fixture) — da disegnare se ricorre.
+
+## COORDINAMENTO POLYGLOT v1.3 — il profilo rust e' innestato (rs-lane, 2026-12-28 notte)
+
+> Aggiornamento della nota RS-W47: la convergenza e' avvenuta con la forma
+> LANGUAGE_PROFILES + detectLanguage automatico (py/cs lanes, merge b0d7c96+) —
+> il design parallelo LANE_TEMPLATES della rs-lane e' morto in sede di merge,
+> correttamente: una sola architettura vive. La v1.3 rust e' il plug-in puro
+> nel punto previsto dal design ("adding one entry here is the whole job"):
+
+1. **profilo `rust` in LANGUAGE_PROFILES** (scripts/dev-stack-uat.mjs) — la forma
+   provata RS-W47/P1: `bash scripts/dev-watch.sh` workdir il brick, volumi cargo
+   registry/git condivisi + target overlay PER-ISTANZA (i fingerprint cargo
+   includono i path sorgente: target condiviso tra lane = rebuild ping-pong),
+   `NODE_ENV=production` (senza, il bind e' loopback e il brick e' irraggiungibile
+   nella fabric — misurato). Il contratto boot() guadagna il nome container tra
+   gli argomenti: backward-compatible, ts/cs/python lo ignorano.
+2. **entry `rs-boilerplate` laneOnly in BRICKS** — handle del brick = nome della
+   dir, come da modello per-entry della convergenza. Il service code resta
+   `boilerplate` puro (multi-istanza cross-linguaggio: python e rust dello
+   stesso brick logico sono cittadini intercambiabili della stessa flotta —
+   il sogno polyglot nella sua forma minima vera).
+3. **spec rust end-user** — stesso pattern della sezione L cs: boot reale,
+   sonda fabric positiva, hot reload misurato, cleanup senza residui.

@@ -71,6 +71,16 @@ docker(["rm", "-f", CONTAINER], true);
 console.log("=== dev-stack UAT pipeline — python brick spec (W-UAT.1) ===");
 console.log(`dev-stack under test: ${DEV_STACK}`);
 
+// Anti-vacuita' cold-build (lezione misurata W-1.4: una chiave costellazione
+// invariata rende il build path invisibile — la spec passava verde sul cache
+// hit mentre il dispatch era rotto per costruzione). L'immagine va giu' PRIMA
+// della corsa: il cammino di build e' sempre esercitato, mai ereditato.
+// Il check 8 misura comunque l'idempotenza — la SECONDA corsa deve colpire cache.
+for (const img of docker(["images", "--format", "{{.Repository}}:{{.Tag}}"], true).split("\n").filter((i) => i.startsWith("primebrick-boilerplate:uat-"))) {
+  docker(["rmi", "-f", img], true);
+  console.log(`immagine ${img} rimossa — cold build forzato: il build path e' sempre misurato`);
+}
+
 await check("dev-stack start --uat boilerplate → pipeline exit 0 con fasi visibili", async () => {
   const r = spawnSync("node", [DEV_STACK, "start", "--uat", "boilerplate"], { encoding: "utf8", timeout: 900000, windowsHide: true });
   const out = `${r.stdout ?? ""}${r.stderr ?? ""}`;
