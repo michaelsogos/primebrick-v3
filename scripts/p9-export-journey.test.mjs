@@ -150,12 +150,17 @@ beforeAll(async () => {
 }, 180_000);
 
 afterAll(async () => {
+  // Cleanup bounded per-step: the hook timeout of the runner is tight and
+  // casdoor round-trips are slow/flaky in this fabric (idp_client_secret
+  // env gap ledgered). Abandoning a slow destroy is SAFE by construction —
+  // the beforeAll victim sweep collects the strays on the next run.
   if (ctx) await ctx.close().catch(() => {});
   if (browser) await browser.close().catch(() => {});
   if (viteOwned && viteProc) viteProc.kill();
-  if (actor) await destroyEphemeralActor(actor.username).catch(() => {});
-  await revokeFieldsecurityGrants().catch(() => {});
-});
+  const cap = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]);
+  if (actor) await cap(destroyEphemeralActor(actor.username).catch(() => {}), 8_000);
+  await cap(revokeFieldsecurityGrants().catch(() => {}), 4_000);
+}, 30_000);
 
 // Attore USER (mai admin): la journey e' degli utenti base — grant espliciti per
 // costruzione di spec. I test corrono in ordine di dichiarazione (bun) e condividono
@@ -240,8 +245,8 @@ test('M1+M5 — dialog rewired: disclaimer dinamico, toast avviata, zero downloa
     assert.ok(row, 'la riga generation_log dell\'attore deve esistere');
     assert.equal(row.status, 'done', `la riga deve avanzare a done — stato misurato: ${row.status}`);
     logRowUuid = row.uuid;
-    assert.equal(row.hasBytes, 'true', 'bytes popolato (metrica peso della visione utente)');
-    assert.equal(row.hasDuration, 'true', 'duration_ms popolato (metrica tempo)');
+    assert.equal(row.hasBytes, 't', 'bytes popolato (metrica peso della visione utente)');
+    assert.equal(row.hasDuration, 't', 'duration_ms popolato (metrica tempo)');
     assert.ok((row.filePath ?? '').startsWith('Downloads/'), `file_path deep-link verita': ${row.filePath}`);
     // ownership via API: l'attore vede la propria riga nella lista blaise
     const list = await api('/svc/blaise/api/v1/entities/generation_log/list', { cookie });
@@ -252,8 +257,17 @@ test('M1+M5 — dialog rewired: disclaimer dinamico, toast avviata, zero downloa
 
   test('M3 — mail deep-link con magic code', async () => {
     const rows = psql('primebrick', `SELECT string_agg(coalesce(interpolated_sent_message, ''), ' ') FROM (SELECT interpolated_sent_message FROM herald.sender_log ORDER BY sent_at DESC NULLS LAST LIMIT 10) recent`);
-    assert.match(rows ?? '', /path=Downloads/i, 'il link mail deve essere deep-link su Downloads, mai la root generica');
-    assert.match(rows ?? '', /[?&]oc=[0-9a-f-]{36}/i, 'il link mail deve portare il magic code oc= (tracking apertura)');
+    // Il motore herald HTML-escape i valori variabili nell'iniezione (anti-XSS
+    // corretto): nella mail interpolata `=` e' &#x3D; e `&` e' &amp;. La misura
+    // decodifica le entity prima di matchare — la verita' e' il link decodificato
+    // che il browser del ricevente risolve, non la forma escaped sul filo HTML.
+    const decoded = (rows ?? '')
+      .replace(/&#x3D;/gi, '=')
+      .replace(/&amp;/gi, '&')
+      .replace(/&#x27;/gi, "'")
+      .replace(/&quot;/gi, '"');
+    assert.match(decoded, /path=Downloads/i, 'il link mail deve essere deep-link su Downloads, mai la root generica');
+    assert.match(decoded, /[?&]oc=[0-9a-f-]{36}/i, 'il link mail deve portare il magic code oc= (tracking apertura)');
   });
 
   test('M4 — click tracking: apertura registrata, forgery impossibile', { timeout: 120_000 }, async () => {
@@ -270,11 +284,11 @@ test('M1+M5 — dialog rewired: disclaimer dinamico, toast avviata, zero downloa
     let opened = null;
     for (;;) {
       opened = psql('primebrick', `SELECT opened_at IS NOT NULL FROM blaise.generation_logs WHERE uuid = '${logRowUuid}'`);
-      if (opened === 'true') break;
+      if (opened === 't') break;
       if (Date.now() > deadline) break;
       await new Promise((r) => setTimeout(r, 1500));
     }
-    assert.equal(opened, 'true', 'il landing autenticato owner con oc deve registrare opened_at — la bolla finale di consegna');
+    assert.equal(opened, 't', 'il landing autenticato owner con oc deve registrare opened_at — la bolla finale di consegna');
   });
 
   test('M6 — regressione canale: file in Downloads scan-clean', async () => {
