@@ -163,3 +163,69 @@ LA MACCHINARIA RESTA VALIDA: harness/sampler/propose hanno dimostrato la catena 
 (consume 1:1, istogrammi, attore pulito). Muore solo il MODELLO di traffico. La calibrazione corretta:
 scenario realistico — uso umano (decine di richieste) + burst bulk finiti a page_size 200 reale —
 confrontato col 600/300s attuale che ora e' plausibilmente nel giusto ordine, mai gonfiato.
+
+---
+
+# FRAME CANONICO DELLA CAMPAGNA — verbatim utente 2026-12-28, LEGGERE PRIMA DI OGNI LAVORO
+
+> Questa sezione e' la dottrina della lane. Ogni sessione la rilegge PRIMA di interpretare
+> qualsiasi misura, spec o artifact precedente. Le sezioni storiche del piano che la
+> contraddicono sono STORIA del percorso, non dottrina — il frame corretto e' solo questo.
+
+## 1. L'harness E' il bot — per design, per sempre
+
+Il traffic-harness NON misura il traffico utente. L'harness E' l'attaccante: replica le azioni
+utente a velocita' macchina perche' e' esattamente cio' che un bot fa. La misura bot-shaped
+(4409 richieste/270s, sequential, ~16 rps) NON era un errore di modello — era la meta' corretta
+della curva: l'envelope BOT. L'errore storico era la CONNOTAZIONE (trattarla come envelope
+utente e derivarne una soglia da alzare) — errore ledgered e morto, la proposta 14700 come
+raccomandazione di soglia e' CESTINATA. Il dato resta valido come curva bot.
+
+## 2. La soglia e' un TRADE-OFF tra due curve, mai un numero derivato da una sola
+
+Verbatim: il bot fa le stesse azioni utente a 10x. L'utente va a 1x, a volte 2x (taurina),
+il piu' bravo a 3x. La soglia vive nel mezzo: DEVE bloccare il 10x, NON DEVE MAI toccare il 3x.
+La calibrazione richiede ENTRAMBE le curve misurate:
+- CURVA BOT: quante richieste produce un attaccante a velocita' macchina nelle forme rilevanti
+  (sequential misurata: ~4400/finestra 5min; parallel waves piu' veloce; endpoint mix). META' ESISTENTE.
+- CURVA UTENTE: quante richieste produce l'uso umano realistico nella stessa finestra
+  (osservazione empirica utente: ~20 per sessione; burst bulk finiti: 10k righe = 50 req a page_size 200).
+  META' MANCANTE — la misura utente realistica e' il prossimo lavoro di misura.
+Il risultato e' una BANDA di trade-off con evidenza, mai un singolo numero inventato.
+
+## 3. I numeri correnti sono best-practice starting points — possono scendere, salire o essere confermati
+
+600/300s e le altre provisional NON sono "numeri mai ratificati probabilmente sbagliati" — sono
+best practice di partenza (verbatim: "non l'ho inventata io, e' per partire"). L'evidenza puo'
+confermarli, alzarli O ABBASSARLI ("se 600 per utente sono tante, forse e' pure troppo").
+Mai assumere la direzione della correzione prima della misura.
+
+## 4. Il deliverable e' la MACHINERY ripetibile, non la taratura una-tantum
+
+Verbatim: "la motivazione finale di tutto e' che stai creando il machinery ripetibile nel tempo —
+questa cosa deve essere misurata nel tempo continuamente, senza fermarsi mai, dando sempre insight".
+La pipeline completa della lane: misura -> anomaly detection -> monitoring/logging/alerting ->
+RECOMMENDATION all'utente (mail o pagina surface): "soglie troppo lasche / troppo chiuse,
+ecco l'evidenza e il suggerimento". La raccomandazione e' il prodotto. La taratura NON e' adesso:
+in produzione si va in SHADOW per almeno UN MESE di uso reale prima di qualsiasi enforcement serio.
+
+## 5. I mondi NON si confondono — auth-public e authed sono misure diverse con scopi diversi
+
+- auth-public (login e superfici pre-auth): e' il terreno del bruteforce — i default da definire
+  per primi sono QUI (piano security-auth-bruteforce-hardening, enforcement attivo Fase-1).
+- authed (superfici post-login): la misura serve alla machinery e al trade-off, NON alla
+  definizione dei default auth. La misura authed di slice 5 non ha alcuna relazione con la
+  taratura delle soglie login — mai citarla in quel contesto.
+- internal/webhook: classi separate, budget separati, system keys mai consumano (sono la piattaforma).
+
+## 6. Lo stato reale della campagna dopo la correzione di frame
+
+- Machinery di misura: ESISTE e funziona (harness h3 sequential + waves, sampler redis,
+  attore effimero pulito, istogrammi, verificata GREEN 6/6 + 7/7 sullo stack reale).
+- Curva bot sequential authed: MISURATA (~4400 req/finestra su questa fabric).
+- Curva utente: MANCANTE — prossima misura.
+- Trade-off analysis + recommendation engine: DA COSTRUIRE.
+- Misura continua nel tempo + surfacing (mail/pagina): DA COSTRUIRE — il deliverable vero.
+- Shadow-mode production un mese: prerequisito temporale ratificato prima di enforcement serio.
+- propose.mjs corrente: implementa il frame MORTO (scala il traffico bot x headroom come soglia) —
+  da riscrivere come trade-off analyzer quando entrambe le curve esistono. Mai usarlo cosi' com'e'.
