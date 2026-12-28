@@ -342,3 +342,44 @@ a entrambi i nomi, i consumatori non si accorgono di nulla).
 `prime-infra-rename.spec.mjs` — 12 servizi x (esistenza nudo, morte legacy,
 doppio DNS) + protocolli veri (SELECT 1, PONG, OIDC) + render compose doppio
 + template puliti + PROVA DEL 9 lancelot healthy/gateway 200.
+
+
+## Ledger 2026-12-28 (sera) — vault-dev rinominato: la questione si e' SCIOLTA leggendo, non decisa a scatola chiusa
+
+L'utente ha contestato il mio STOP-and-ask con memoria vissuta: "abbiamo una
+procedura cerimoniosa fatta di passphrase e tre token separati per riabilitare
+tutta la cifratura — un paio di volte l'ecosistema si e' chiuso e tu hai
+riabilitato tutto seguendo la cerimonia, non ricreando i dati". Per R9 la
+memoria vissuta dell'utente e' evidenza: censimento profondo invece della
+domanda. Risultato — il mio frame era sbagliato e la sua memoria era esatta,
+e le due cose si riconciliano:
+
+**L'architettura KMS vera (docs/dev-guide/kms.mdx):**
+
+- la radice di fiducia NON e' il container vault: e' la coppia passphrase
+  master (custodia umana, Shamir-split tra custodi — I TRE TOKEN della memoria
+  utente) + anchor row in PostgreSQL (duraturo — sopravvive a qualunque restart)
+- kms.mdx:11 verbatim: "There is no external vault dependency" — e :77:
+  "External KMS adapters (OpenBao/Vault-API-compatible first) — future"
+- la cerimonia di recovery esiste ed e' quella ricordata dall'utente:
+  kms-unseal riapre l'anchor con la passphrase, i brick ripartono, nessun
+  dato si perde — la piattaforma NON ha il single point of failure temuto
+- il container primebrick-vault-dev e' un FIXTURE DI TEST per l'adapter
+  VaultTransitKmsProvider (perimetro misurato: sdk/src + us-v3 — zero
+  istanziazioni in production path, solo test field-crypto; ultima attivita'
+  2026-12-26 sera, test security-lane; zero connessioni persistenti).
+  I test riprovvisionano transit+chiavi al boot (ensureReady idempotente):
+  la ricreazione distrugge solo ciphertext di test, mai dati veri.
+
+**Eseguito**: rename vault-dev completato (rete ora DICHIARATA nel compose —
+prima era connect manuale). Singola frizione misurata: il vecchio container
+portava label compose project=infra (nato prima della direttiva prime-infra)
+e compose non lo adottava — stop+rm manuale, avvio nuovo. Zero container col
+prefisso primebrick- restano sulla macchina: campagna rename 14/14 completa.
+
+**Risposta architetturale all'utente (perche' in-memory)**: il dev-mode
+in-memory non e' debolezza della piattaforma — e' la forma corretta per un
+fixture usa-e-getta di test. La produzione avra' server-mode/OpenBao/cloud-KMS
+con cerimonia seal/unseal documentata; il path crittografico vero (KMS interno)
+e' GIA' production-shaped: anchor duraturo in postgres + passphrase umana +
+mesh redis volatile ricostruibile — esattamente il disegno anti-SPOF richiesto.

@@ -46,9 +46,9 @@ const docker = (args) => {
 // la tabella dei servizi: nome nudo, nome vecchio, prova di protocollo
 // ai-llm is deliberately absent: the container is STOPPED by design (8 days,
 // RAM cost) — its rename is a cold docker-rename, the transitional alias
-// lands at the next natural compose-up. vault-dev is absent too: its
-// recreate crypto-shreds dev FLE data — pending explicit user decision.
+// lands at the next natural compose-up.
 const SERVICES = [
+  { bare: 'vault-dev', legacy: 'primebrick-vault-dev', vault: true },
   { bare: 'postgres', legacy: 'primebrick-postgres-18' },
   { bare: 'nats', legacy: 'primebrick-nats' },
   { bare: 'redis', legacy: 'primebrick-redis' },
@@ -110,8 +110,11 @@ check('R5: il compose renderizza nomi nudi + alias transitori per tutta la famig
   const src = readFileSync(COMPOSE, 'utf8');
   const orySrc = existsSync(ORY_COMPOSE) ? readFileSync(ORY_COMPOSE, 'utf8') : '';
   if (!orySrc) return 'compose ory assente nel checkout macchina';
+  const VAULT_COMPOSE = MACHINE_WS + '/infra/docker-compose.vault.yml';
+  const vaultSrc = existsSync(VAULT_COMPOSE) ? readFileSync(VAULT_COMPOSE, 'utf8') : '';
+  if (!vaultSrc) return 'compose vault assente nel checkout macchina';
   for (const s of SERVICES) {
-    const body = s.ory ? orySrc : src;
+    const body = s.ory ? orySrc : s.vault ? vaultSrc : src;
     if (!body.includes('container_name: ' + s.bare)) return 'container_name mancante per ' + s.bare;
     if (!body.includes('- ' + s.legacy)) return 'alias transitorio mancante per ' + s.legacy;
     if (body.includes('container_name: ' + s.legacy)) return 'il compose porta ancora il container_name vecchio per ' + s.legacy;
