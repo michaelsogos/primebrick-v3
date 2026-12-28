@@ -29,7 +29,7 @@ export async function readVaultSecretsThroughCustody(keys, { timeoutMs = 150000 
   const probeBody = [
     "import { VaultSecrets, RedisMeshRootStore, MeshDekCustody, syncMeshFromInfra, anchorExistsPg, createRedisClient } from '@primebrick/sdk';",
     "import pg from 'pg';",
-    "const pool = new pg.Pool({ connectionString: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick' });",
+    "const pool = new pg.Pool({ connectionString: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick' });",
     "const execute = async (sql, params) => { const r = await pool.query(sql, params); return { rows: r.rows }; };",
     "const redis = await createRedisClient('redis://primebrick-redis:6379');",
     "const mesh = new RedisMeshRootStore();",

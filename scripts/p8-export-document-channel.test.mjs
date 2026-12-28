@@ -46,7 +46,7 @@ process.env.VAULT_PROBE_CONTAINER ??= 'blaise-compliance';
 process.env.VAULT_PROBE_WORKDIR ??= '/mnt/host/d/git/primebrick/_lanes/compliance/primebrick-us-v3/blaise';
 
 const GW = process.env.BE_BASE_URL ?? 'http://127.0.0.1:3001'; // gateway dev — vedi test-auth-actor.mjs, IPv6 mai localhost
-const PG_CONTAINER = process.env.PG_CONTAINER ?? 'primebrick-postgres-18';
+const PG_CONTAINER = process.env.PG_CONTAINER ?? 'postgres';
 const PG_USER = process.env.PG_USER ?? 'primebrick';
 
 // ── helpers ──────────────────────────────────────────────────────────────────

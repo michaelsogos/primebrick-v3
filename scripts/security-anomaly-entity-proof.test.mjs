@@ -12,7 +12,7 @@ function check(id, desc, ok, detail = "") {
 }
 function psql(sql) {
   try {
-    return execSync(`docker exec -i primebrick-postgres-18 psql -U primebrick -d primebrick -qAt -c "${sql}"`, { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+    return execSync(`docker exec -i postgres psql -U primebrick -d primebrick -qAt -c "${sql}"`, { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
   } catch { return ""; }
 }
 

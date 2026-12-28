@@ -52,7 +52,7 @@ const SCAN_DEPOSIT_PATH = '/svc/bedivere/api/v1/actions/compliance_vpat_scan_dep
 const DEPOSIT_PERMISSION = 'bedivere.deposit_scan';
 
 const psql = (sql) =>
-  execSync(`docker exec -i primebrick-postgres-18 psql -U primebrick -d primebrick -qAt -c "${sql.replace(/"/g, '\\"')}"`, { encoding: 'utf8' }).trim();
+  execSync(`docker exec -i postgres psql -U primebrick -d primebrick -qAt -c "${sql.replace(/"/g, '\\"')}"`, { encoding: 'utf8' }).trim();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function waitFor(label, predicate, budgetMs, pollMs = 4000) {

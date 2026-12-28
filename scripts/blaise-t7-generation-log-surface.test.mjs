@@ -44,7 +44,7 @@ const GENERATE_SUBJECT = 'blaise.generate.document';
 const STAGED_VOCABULARY = new Set(['queued', 'taken', 'rendering', 'delivering', 'done', 'failed']);
 
 const psql = (sql) =>
-  execSync(`docker exec -i primebrick-postgres-18 psql -U primebrick -d primebrick -qAt -c "${sql.replace(/"/g, '\\"')}"`, { encoding: 'utf8' }).trim();
+  execSync(`docker exec -i postgres psql -U primebrick -d primebrick -qAt -c "${sql.replace(/"/g, '\\"')}"`, { encoding: 'utf8' }).trim();
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function waitFor(label, predicate, budgetMs, pollMs = 3000) {

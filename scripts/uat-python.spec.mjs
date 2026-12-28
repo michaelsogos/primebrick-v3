@@ -43,7 +43,7 @@ function docker(args, allowFail = false) {
   return (r.stdout ?? "").trim();
 }
 function psql(sql) {
-  const r = spawnSync("docker", ["exec", "primebrick-postgres-18", "psql", "-U", "primebrick", "-d", "primebrick", "-tA", "-c", sql], { encoding: "utf8", timeout: 20000 });
+  const r = spawnSync("docker", ["exec", "postgres", "psql", "-U", "primebrick", "-d", "primebrick", "-tA", "-c", sql], { encoding: "utf8", timeout: 20000 });
   return (r.stdout ?? "").trim();
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

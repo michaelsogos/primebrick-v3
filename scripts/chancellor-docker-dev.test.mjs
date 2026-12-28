@@ -81,7 +81,7 @@ function sh(cmd, args, opts = {}) {
 function docker(args) { return sh('docker', args); }
 
 function psql(sql) {
-  const r = docker(['exec', 'primebrick-postgres-18', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-tA', '-c', sql]);
+  const r = docker(['exec', 'postgres', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-tA', '-c', sql]);
   return { ok: r.ok, out: (r.out ?? '').trim() };
 }
 

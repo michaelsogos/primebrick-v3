@@ -22,7 +22,7 @@ const MARKER = `p5spec-${Date.now()}`;
 function psql(sql) {
   const flat = sql.replace(/\s+/g, ' ').trim();
   return execSync(
-    `docker exec -i primebrick-postgres-18 psql -U primebrick -d primebrick -qAt -c "${flat.replace(/"/g, '\\"')}"`,
+    `docker exec -i postgres psql -U primebrick -d primebrick -qAt -c "${flat.replace(/"/g, '\\"')}"`,
     { encoding: 'utf8' },
   ).trim();
 }

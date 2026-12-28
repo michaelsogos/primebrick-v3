@@ -72,7 +72,7 @@ const SERVICES = [
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
-        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
         PRIMEBRICK_DEV_CONTAINER: '1',
       },
@@ -95,7 +95,7 @@ const SERVICES = [
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
-        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         // Migration-key trust is a property of the TARGET DATABASE, not of
         // the process shape (reference pattern: chancellor entry).
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
@@ -119,7 +119,7 @@ const SERVICES = [
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
-        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
         PRIMEBRICK_DEV_CONTAINER: '1',
         PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3004',
@@ -135,7 +135,7 @@ const SERVICES = [
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
-        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
         PRIMEBRICK_DEV_CONTAINER: '1',
         PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3005',
@@ -157,7 +157,7 @@ const SERVICES = [
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
-        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         // Migration-key trust is a property of the TARGET DATABASE, not of
         // the process shape: the container is production-shaped (NODE_ENV=
         // production — sdk 0.0.0.0 bind) yet migrates the shared dev
@@ -188,7 +188,7 @@ const SERVICES = [
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
-        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
         PRIMEBRICK_DEV_CONTAINER: '1',
         PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3007',
@@ -204,7 +204,7 @@ const SERVICES = [
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
-        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
         PRIMEBRICK_DEV_CONTAINER: '1',
         PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3009',
@@ -220,7 +220,7 @@ const SERVICES = [
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
-        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
         PRIMEBRICK_DEV_CONTAINER: '1',
         PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3010',
@@ -241,7 +241,7 @@ const SERVICES = [
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
-        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
         PRIMEBRICK_DEV_CONTAINER: '1',
         PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3011',
