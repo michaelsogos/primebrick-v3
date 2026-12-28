@@ -427,14 +427,19 @@ test('M7 — deposito scan VPAT: la generation request porta una REFERENZA, mai 
     rule_metadata: {},
     conformance: { target: 'WCAG 2.2 AA', rows: [] },
   };
-  // Retry-until-lane-accept — the exact export pattern: queue dispatch is
-  // round-robin across blaise instances and only the lane brick carries the
-  // scan_ref hydration. The deposit ack carries the caller-minted
-  // generation_uuid, so lane acceptance is provable by row existence.
+  // Pin corretto per l'ingresso bedivere (S8, misurato): il pin admin e'
+  // crm-compliance — giusto per l'export ma qui l'ingresso e' bedivere —
+  // il gateway non matcha, la richiesta cade sul bedivere UAT (sdk pre-pin)
+  // e la propagazione muore al primo hop: lotteria pull su blaise. Pinnando
+  // bedivere-compliance il giro e' deterministico: cattura lane alla porta,
+  // publish affinity, shadow blaise lane — la pin-chain copre anche questa
+  // catena, e questa misura ne e' la prova estesa. Il retry resta come
+  // rete di sicurezza ma il primo tentativo deve gia' bastare.
+  const bediverePin = lanePinFor('bedivere');
   let generationUuid = null;
   for (let attempt = 1; attempt <= 12 && !generationUuid; attempt++) {
     const deposit = await api('/svc/bedivere/api/v1/actions/compliance_vpat_scan_deposit', {
-      method: 'POST', cookie: admin.cookie, pin: admin.pin,
+      method: 'POST', cookie: admin.cookie, pin: bediverePin,
       body: { scan: fixtureScan },
     });
     assert.ok(deposit.status === 200 || deposit.status === 201 || deposit.status === 202,
