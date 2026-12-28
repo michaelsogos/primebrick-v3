@@ -2643,3 +2643,31 @@ Contesto: steering utente post-P8 — la journey export va DISEGNATA INSIEME, ma
 - i18n generation_log: solo en-GB seedato (magagna ledgered T7)
 
 **Domande di design per l'utente** — la sessione condivisa, mai implementazione diretta.
+
+### P9 — round 2: risposta empirica dominio generation_log + approfondimenti journey (2026-12-28 sera)
+
+Steering utente: (1) chi gestisce il log — risposta EMPIRICA, mai assunta; se distribuita → avalon, se blaise → blaise; (2)(3)(4) non sono domande: APPROFONDIRE. Dottrina comunicazione violata nel report precedente (domande compresse senza contesto completo) — correzione qui.
+
+**RISPOSTA DOMINIO — empirica, chiusa. La responsabilita' NON e' distribuita: scrive SOLO blaise, in un solo file:**
+- `blaise/src/services/generation-worker.ts:56-91` accept(): INSERT riga generation_logs alla nascita (status queued, owner_user_uuid) — la sola create della flotta
+- `generation-worker.ts:130-310` processOne(): TUTTI gli update di transizione (taken:135, rendering:158, delivering:277, done:300, failed/queued:358) con optimistic-lock chaining — la sola fonte di scrittura stati
+- `generation-worker.ts:331-342` persino il feedback custodia (custody_state) e' scritto da blaise stesso via callback dentro il publish roundtrip — bedivere mai scrive generation_log
+- `bedivere/src/controllers/nats-sub/custody-deposit.ts:39-41` — bedivere porta generation_log_uuid come STRINGA EVIDENZA nella propria riga artifact (mai FK, mai write back)
+- perimetro negazione dichiarato: grep generation_log su avalon/src herald/src bedivere/src crm/src — zero scritture, zero letture entity. avalon e herald non sanno che generation_log esiste
+- converge con R.3 ratificato 2026-12-22 (DECISIONS): generation-log dominio Blaise proprio, MAI save cross-domain
+- VERDETTO per la regola decisionale dell'utente: responsabilita' blaise → la pagina e' superficie blaise. L'intuizione avalon riguardava la persistenza dei blob (vera: i file stanno in avalon) ma il LOG e' verita' blaise esclusiva — nessuna rottura del paradigma microservizi, il frontend legge le entita' del proprio brick
+
+**Le due verita' ESTERNE che la pagina vorra' federare (empirico):**
+- scan/quarantena: vive in avalon object_versions.scan_state — generation_log segna done al deposito, la scansione arriva dopo (avscan, secondi). Lo stato "in quarantena" della visione utente e' verita' avalon, non blaise
+- mail: vive in herald.sender_log — vocabolario misurato pending/sent/delivered/failed/blocked (`herald/src/domain/entities/sender_log_entity.ts:30-47` + grep stati in herald/src), riconciliazione delivered via webhook provider, entity_uuid trace presente. retention 3 mesi per minimizzazione GDPR (sender_log_entity.ts:35-46)
+
+**APPROFONDIMENTO anteprime — cosa sono davvero (censimento useExport.svelte.ts:274-345):**
+NON sono anteprime dell'xlsx. Sono un TERZO formato di export parallelo: il server renderizza HTML dei dati (GET sincrono), il FE lo mostra in dialog e poi: (1) copia-clipboard HTML+plain per incollare in mail/documenti; (2) generatePdfPreview: conversione CLIENT-SIDE html2pdf.js dell'HTML in PDF mostrato in iframe — il browser-pdf che la dottrina 2026-12-23 condanna; (3) prepareEmailHtml: HTML formattato per mail. La complessita' vera: la copia-clipboard HTML e' una feature di riuso dati veloce (incolla-in-mail), concettualmente indipendente dal PDF browser — uccidere tutto rimuove anche quella
+- precedente testato vs dottrina (R3): html2pdf browser-era = da buttare per ratifica verbatim "browser-pdf da buttare, documento AVUTO non solo visto"; la copia-clipboard HTML non e' coperta da quella ratifica — e' superficie diversa
+
+**APPROFONDIMENTO delivery modes — cosa sono (l'utente non l'aveva capito, spiegazione dovuta):**
+`document_delivery_mode` config dichiara COME i documenti generati raggiungono l'utente. R.1 ratifica ordine di sicurezza decrescente: email-link (default, mail porta LINK alla pagina autenticata, MAI il file) → attachment (il file viaggia DENTRO la mail) → immediate-download (il browser scarica diretto, niente mail). Oggi solo email-link servibile; le altre due dichiarate ma herald/blaise warn+loud skip (`delivery-notifier.ts:59-65`)
+- costo attachment misurato: herald NON ha alcuna capacita' allegati — grep attachment su herald/src/domain/jsonb-contracts.ts + services = ZERO risultati. Serve macchinario nuovo: trasporto byte (dottrina file: i byte stanno in avalon — herald dovrebbe leggerli machine-door) + payload schema + provider API
+- costo immediate-download: endpoint download autenticato + polling generation + gate scan-clean + postura sicurezza piu' debole (per questo e' ultima nella scala R.1)
+
+**Precedente pagina personale (per il placement):** `avalon/src/nav-declaration.ts:105-171` — sezione PERSONAL fuori da /system, icona user-round, /avalon/files/personal dichiarato kind:"explorer" host-rendered con ZERO componenti FE in avalon ("the ratified dream"): il brick serve solo il contratto RPC, l'host renderizza. La pagina richieste puo' seguire la stessa forma esatta
