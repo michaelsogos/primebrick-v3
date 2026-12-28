@@ -11929,3 +11929,23 @@ Censimento TIC in corso (R1 — NON chiuso, vietato design). Anelli misurati:
 
 Prossimi anelli: cmdLane anatomy, installer concept in prime-infra, come i
 brick TS raggiungono registry FE + pagine CRUD auto-derivate (acceptance 5).
+
+
+### WP4 census anelli 5-6 (2026-12-29) — il machinery esiste, il gap si restringe
+
+5. **cmdLane python profile ESISTE** (dev-stack-uat.mjs:668-678): boot
+   dev_watch con watch su src + le tre lib di lane, PYTHONPATH lane-aware.
+   La via di sviluppo dev-stack lane <brick> py e' operativa gia' oggi.
+6. **buildPythonBrick + deploy-python-service.mjs ESISTONO** (v1.4 'python
+   UAT dispatch'): la build UAT python rispecchia la forma governata TS
+   (buildbox, tmpfs context, tar streaming, compileall gate) MA vendora i
+   source tree delle lib — forma pre-PyPI. Con le lib pubblicate (3.0.1),
+   il salto del deployment model e': brick Dockerfile pip-installa i package
+   primebrick-* nella cucitura PROD. La base image primebrick/python-
+   brick-runtime come artefatto first-class NON esiste ancora — oggi ogni
+   brick installa le pip deps nel proprio layer.
+Anelli aperti: installer concept (arch-prime-infra), meccanica FE registry
+pagine auto-derivate (acceptance 5), natura esatta della base image —
+artefatto versionato pubblicato vs layer condiviso. Domanda di design che
+il censimento dovra' sciogliere: quanto della base image e' necessita'
+vs ottimizzazione di build-speed, ora che pip pubblico esiste.
