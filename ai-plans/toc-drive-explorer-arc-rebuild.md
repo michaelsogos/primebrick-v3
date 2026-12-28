@@ -1662,3 +1662,104 @@ Implementazione secondo il design ratificato, zero deviazioni:
 Spec eseguita in sessione: pass 6 / fail 0.
 File: ui StorageBreakdownBar.svelte+index, fe ExplorerPage/ExplorerBreadcrumb/
 TableCell/tree-view+gradient-icon/paths, us-v3 lancelot patch+MANIFEST.
+
+## Q3 batch visivo — bordo split + icone root stroke-gradiente — DOC RECEIPTS + design (2026-12-28 sera)
+
+Ratifiche utente verbatim 2026-12-28 sera:
+1. bordo verticale tra tree e content "si potrebbe togliere, PERO' non voglio
+   andare a toccare il componente principale che poi impatta dappertutto.
+   Voglio solo sapere se si puo' togliere" — condizione: zero impatto sul
+   componente condiviso.
+2. icone root: colori giusti ma "bruttine" — NUOVO design: contorno gradiente
+   (stroke, non fill — "come era in origine, pero' gradiente") + omino pieno.
+   folder-user: si riempie solo l'omino. folder-users: gradiente sul bordo,
+   i due omini pieni con due colori diversi — quello in fronte con la punta
+   massima del gradiente, quello dietro (shadow) con la punta minima.
+3. casa: "se queste cose sono particolari, allora le censiamo nella PrimeVue
+   UI lib, dove ci sono le custom icon, come l'avatar gradiente […] ce ne sono
+   un po' di icone gradienti fatte ad hoc. Potremmo metterle li'" — ui lib.
+
+### census-closure Q3 (ricevute)
+
+- il "bordo" NON e' un bordo: e' la linea del drag-handle di SplitPaneView —
+  `primebrick-v3-ui/src/lib/components/split-pane/split-pane-view.svelte:131-135`
+  (`absolute bg-border w-px` dentro hit-area `w-1 -mx-0.5` — role separator
+  WAI-ARIA window-splitter :107-127). Consumatori misurati: ExplorerPage
+  (fe) + nimue AgenticPage (us-v3/nimue/fe/src/AgenticPage.svelte) — toccare
+  il componente impatta entrambi: vietato per ratifica.
+- RISPOSTA alla domanda utente: SI, si puo' togliere SENZA toccare il
+  componente — override CSS consumer-side in ExplorerPage (`:global` scoped
+  sul wrapper explorer): rest trasparente, hover/focus INVARIATO perche'
+  le classi tailwind group-hover/handle:bg-primary/50 compilano a
+  specificita' (0,3,0) > override plain (0,2,0) — il feedback di trascinabilita'
+  appare esattamente quando il mouse si avvicina al confine. Il drag resta
+  funzionante (hit-area 4px indipendente dalla linea). Verdetto precedente:
+  compliant si — e' il meccanismo di personalizzazione consumer-side, mai
+  un hack del condiviso.
+- pattern icone bespoke ui lib: `ai-icon/ai-icon.svelte` — SVG inline (non
+  lucide wrapper), gradient id unico per istanza (Math.random slice),
+  props snake_case, export via `src/lib/index.ts:201`. BotIcon = glyph
+  AI-avatar gradiente (stesso filone). Catalogo obbligatorio:
+  `primebrick-v3-ui/docs/dev-guide/special-icons.mdx` — contratto: ogni
+  icona speciale DEVE apparire li'.
+- geometria lucide verificata empirica su `@lucide/svelte@1.70.0` dist/icons:
+  folder-user = path outline + path spalle `M22 22a4 4 0 0 0-8 0` +
+  circle(18,15,3); folder-users = path outline + circle(13,15,3) + spalle
+  front `M17 22a4 4 0 0 0-8 0` + figura back `M22 22A4 4 0 0 0 20.24 18.686
+  1 1 0 0 1 20.1 17.143 3 3 0 0 0 19.5 12.402`. I circle restano elementi
+  circle (non serve la conversione in arco: qui si riempiono, non si
+  strokano — e comunque SVG circle supporta fill nativamente).
+- interpretazione "punta massima/minima" (gradiente amber #fbbf24→#fb923c→#fbbf24
+  ha gli ESTREMI uguali): massima = tono forte centrale #fb923c (omino front),
+  minima = tono chiaro degli estremi #fbbf24 (omino back/shadow). Segnalata
+  in report come interpretazione — esperimento visivo iterativo per verbatim.
+- GRADIENT_ICON_PATHS folder_user/folder_users in fe (aggiunti in Q2) diventano
+  morti — il design nuovo non e' uniform-fill, GradientIcon non lo rappresenta:
+  voci rimosse, ExplorerPage migra ai componenti bespoke ui lib.
+- fill di path aperti: le spalle (arco aperto) si chiudono in linea retta =
+  cupola silhouette — corretto per costruzione. La figura back folder-users e'
+  path aperto parziale — fill empirico da valutare a screenshot.
+
+Censimento completo: si — per il perimetro Q3 (bordo split + icone root + casa ui lib).
+
+### incident ledger onesto (R8) — spec-q3: RED mai catturato pulito
+
+Il giro RED di spec-q3 e' partito prima degli edit ma il caricamento pagina
+nel browser e' avvenuto DOPO che gli edit erano atterrati (vite serve lo
+stato corrente dei moduli ad ogni navigazione): la spec ha misurato lo stato
+implementato, mai il pre-implementazione. Le verita' B1/I2 erano certamente
+rosse prima per costruzione (nessun override CSS esisteva — la linea era
+bg-border visibile; le icone erano fill piene senza stroke gradiente), ma
+la cattura formale RED non esiste. Registrato, mai nascosto: la spec GREEN
+eseguita dopo resta la prova di corretta implementazione, e le asserzioni
+sono misure DOM precise non-vacue per costruzione.
+
+## Q3 batch visivo — IMPLEMENTATO + spec GREEN 3/3 (2026-12-28 sera tardi)
+
+Implementazione secondo il design ratificato:
+
+1. **bordo split** — risposta alla domanda utente: SI, tolto SENZA toccare
+   SplitPaneView. Override CSS consumer-side in ExplorerPage (`<style>` scoped
+   `:global(.explorer-split [role=separator])`): linea trasparente a riposo,
+   hover/focus ridichiarati espliciti (color-mix var(--color-primary) 50/60%)
+   perche' tailwind v4 layera le utility e il CSS unlayered le batte a
+   prescindere dalla specificita' — entrambi gli stati andavano ridichiarati.
+   Il drag resta: hit-area 4px indipendente, role=separator WAI-ARIA intatto,
+   split funzionante. Zero modifiche al componente condiviso: nimue invariato.
+2. **icone root bespoke** — due nuovi componenti in ui lib (casa ratificata):
+   `folder-user-gradient-icon` / `folder-users-gradient-icon` seguendo il
+   pattern ai-icon.svelte (SVG inline, gradient id unico per istanza, props
+   snake_case). Design: outline cartella stroke-gradiente fill none (come il
+   lucide originale ma gradiente), omini pieni — folder-user: omino gradiente
+   primary; folder-users: front #fb923c (punta massima) / back #fbbf24
+   (punta minima). Voci morte folder_user/folder_users rimosse dal vocabolario
+   fe GRADIENT_ICON_PATHS (il design per-shape non e' rappresentabile in
+   GradientIcon uniform-fill). ExplorerPage migrato ai nuovi componenti.
+3. **catalogo** — sezione "Gradient drive-root icons" aggiunta a
+   special-icons.mdx con le 5 taglie per icona (contratto discoverability).
+
+Spec-q3 GREEN 3/3 eseguita in sessione (B1 linea trasparente + role separator
+intatto, I2 outline stroke url gradiente fill none + omini pieni + due toni
+distinti shared, I3 figli neutri). Typecheck fe 0 errori. Prova browser:
+screenshot temp/q3-proof-*.png — bordo sparito, confine solo per contrasto
+sfondi, icone outline gradiente con omini pieni leggibili.
