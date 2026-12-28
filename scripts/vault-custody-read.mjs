@@ -42,9 +42,14 @@ export async function readVaultSecretsThroughCustody(keys, { timeoutMs = 120000 
   ].join('\n');
   // argv-positional passing: the body travels as $1 untouched — never manual
   // quoting. (`docker exec -w` is refused by this runtime — cd inside sh.)
+  // dev-stack v1.1 repair (drivex-lane, cross-lane note to vault lane): the legacy
+  // probe container primebrick-avalon-dev was killed in the fleet migration — the
+  // probe target is now configurable; lane containers carry WORKSPACE_ROOT_IN_CONTAINER
+  // in their env (inherited by docker exec), the machine fallback keeps the old path.
+  const probeContainer = process.env.VAULT_PROBE_CONTAINER ?? 'primebrick-avalon-dev';
   const probe = spawnSync('docker', [
-    'exec', '-i', 'primebrick-avalon-dev',
-    'sh', '-c', 'cd /mnt/host/d/git/primebrick/primebrick-us-v3/avalon && exec bun --conditions=development -e "$1"', 'probe', probeBody,
+    'exec', '-i', probeContainer,
+    'sh', '-c', 'cd "${WORKSPACE_ROOT_IN_CONTAINER:-/mnt/host/d/git/primebrick}/primebrick-us-v3/avalon" && exec bun --conditions=development -e "$1"', 'probe', probeBody,
   ], {
     encoding: 'utf8',
     timeout: timeoutMs, // virtiofs wall measured 2026-12-26: trivial redis probe alone >10s under parallel-lane load; the full chain legitimately needs minutes. 45s was wishful.

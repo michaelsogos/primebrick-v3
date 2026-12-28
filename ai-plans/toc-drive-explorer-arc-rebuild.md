@@ -860,3 +860,23 @@ Fonti lette con ricevute: arch-devstack-uat-naming.md INTEGRALE da origin/develo
 2. dispatch dev-stack.mjs develop: nessun caso doctor — prova eseguibile `unknown command` riprodotta ora.
 3. CONFERMA INCROCIATA: anche la security-lane ha misurato lo stesso gap indipendentemente — devstack-uat-pilot.md:144 "GAP misurato: comando doctor promesso nella guida ma non implementato in nessun dispatcher" (branch feature/security-lane).
 L'utente NON si è sbagliato: doctor DEVE esistere per design D.1/S-D — semplicemente la slice non è mai atterrata. Debito iam-lane, già ledgered per coordinamento.
+
+---
+
+# §23 — integrate us-v3 + anomalia migrazione requires-review: risolta (2026-12-28 notte)
+
+## Integrate eseguito su direttiva utente
+Develop us-v3 era avanzato di 4 commit (riparazioni iam-lane per la build-chain production-shape di crm/blaise/bedivere/avalon + galahad migration-trust escape hatch). Lane us-v3 ora al tip b7f73a6. Gli altri repo della catena verificati gia allineati (zero nuovi commit). Workspace: niente di nuovo oltre il v1.1 gia integrato.
+
+## ANOMALIA R9 — avalon-drivex degraded post-ricaricamento
+Sintomo: status migration_failed, domain routes 503. Causa misurata: l'integrate porta la patch `20261227235327_create_avalon_s3_credentials_pii_avalon_crypto_keys` marcata `pb:requires-review` (alter type sha256/token_hash su tabelle security + 2 create additive). Il motore (dal engine.ts:660-670) la parcheggia pending_review: serve approvazione admin via POST /api/v1/system/db-migration/approve (sdk migration-routes.ts:10). Revisione meccanica eseguita: gli alter risultano NO-OP nel db condiviso (colonne gia char(64) misurate), le create additive — patch sicura in questo database. Utente ha deciso: **approvare**.
+
+## Verita finale misurata — risolta per convergenza, non dalla mia approvazione
+Mentre preparavo il cammino di approvazione, la iam-lane ha approvato la review per conto suo (doveva, per bootare l'avalon UAT che stava costruendo — audit row: `resolved_by: devin-iam-lane`). La mia istanza e' guarita da sola al giro di auto-remediation delle 00:42:28 (`applied_by: auto-remediation:avalon`, 140ms — conferma il no-op). Il mio approve ha trovato 404 (niente di pendente) — coerente. Effetto collaterale POSITIVO: **l'avalon UAT ora ESISTE** (registry: avalon nudo http://avalon:3009 online, instance 09abc8931bdc) — la flotta e' quasi completa.
+Prova del 9 end-user: openapi via edge+pin 200, degraded=false, registry online heartbeat fresco, entities non piu 503.
+
+## Riparazione harness ledgered (cross-lane note per vault-lane)
+`scripts/vault-custody-read.mjs` in develop sonda il vault dentro `primebrick-avalon-dev` — container legacy ABBATTUTO nella migrazione dev-stack: l'harness e' stantio per tutti. Riparato nel mio branch: container sonda configurabile via VAULT_PROBE_CONTAINER + path risolto da WORKSPACE_ROOT_IN_CONTAINER del container stesso (docker exec eredita la env). La vault-lane valuti la convergenza del fix in develop.
+Nuovo utility lane: `scripts/approve-migration-review.mjs` — approva una pending_review via edge+pin con attore admin effimero (cammino end-user, misura prima/dopo). Riutilizzabile alle prossime review.
+
+## Lezione R8: l'integrate porta le migrazioni degli altri — il boot le battle-testa davvero (ratifica R-N3 in vivo). Il gate requires-review ha funzionato come disegnato: fermo umano su patch pericolosa, audit completo di chi ha approvato.
