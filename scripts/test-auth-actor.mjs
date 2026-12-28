@@ -27,7 +27,7 @@ const USER_ROLE = 'test-role';
 
 // ── psql over the dev container (same seam the S4.1 spec already uses) ──────
 function psql(sql) {
-  const result = spawnSync('docker', ['exec', '-i', 'primebrick-postgres-18', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-v', 'ON_ERROR_STOP=1', '-qAt'], {
+  const result = spawnSync('docker', ['exec', '-i', process.env.PG_CONTAINER ?? 'postgres', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-v', 'ON_ERROR_STOP=1', '-qAt'], {
     input: sql,
     encoding: 'utf8',
     timeout: 15000,
