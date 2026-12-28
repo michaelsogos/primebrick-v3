@@ -43,6 +43,30 @@ export function machineRoot() {
   return SCRIPT_ROOT;
 }
 
+/**
+ * The constellation the UAT pipeline builds from. Lane-autonomy (design
+ * W-LANEGEO.1, pilot-measured by security-lane in devstack-uat-pilot.md):
+ * when this script lives inside a lane workspace copy
+ * (`<machine>/_lanes/<slug>/primebrick-workspace/scripts`), the lane root IS
+ * the constellation — the pipeline never falls back to machine checkouts,
+ * so no foreign occupation of a machine checkout can ever block a lane.
+ * Content truth is unchanged: align() ff-only-merges origin/develop either
+ * way, so the build input is develop-tip in both geometries.
+ * cmdLane must NEVER use this — lanes physically live under the machine
+ * root, so lane resolution stays on machineRoot().
+ */
+export function constellationRoot() {
+  const parts = SCRIPT_ROOT.replace(/\\/g, '/').split('/');
+  const li = parts.lastIndexOf('_lanes');
+  if (li !== -1 && li === parts.length - 2) return parts.slice(0, li + 2).join('/');
+  return SCRIPT_ROOT;
+}
+
+/** True when the pipeline runs inside a lane constellation copy. */
+function laneGeometry(root) {
+  return root.replace(/\\/g, '/').includes('/_lanes/');
+}
+
 /** The artifact-input constellation — the repos whose code enters brick images. */
 const UAT_REPOS = [
   'primebrick-us-v3',
@@ -149,7 +173,7 @@ nelle lane.`);
 
 // ─── preflight ──────────────────────────────────────────────────────────────
 
-function preflight(root) {
+function preflight(root, { laneMode = false } = {}) {
   const violations = [];
   for (const repo of [...UAT_REPOS, WORKSPACE_REPO]) {
     const repoPath = join(root, repo);
@@ -166,7 +190,18 @@ function preflight(root) {
     // occupato dal worktree di servizio ws-share-wt (infrastruttura di merge
     // delle lane). La fotocopia detached e' valida — l'allineamento ff-only
     // misura la verita' del contenuto, non l'attaccatura della testa.
-    if (branch !== 'develop' && !(repo === WORKSPACE_REPO && branch === 'HEAD')) {
+    // Geometria lane (W-LANEGEO.1): il branch-check 'develop' e' impossibile per
+    // costruzione nei worktree di lane — develop appartiene al checkout macchina e
+    // git vieta la condivisione. La verita' che serve e' contenuto == develop tip,
+    // imposta dal gate reale: align() ff-only merge a seguire, che fallisce loud se
+    // la lane porta lavoro non mergiato. Il branch-check resta intero in geometria
+    // macchina; in lane-mode si verifica solo che la testa sia attaccata.
+    if (laneMode) {
+      if (branch === 'HEAD') {
+        violations.push({ repo, problem: 'checkout detached — la lane lavora su branch', remedy: `git -C ${repoPath} checkout feature/<lane>-lane allineato a origin/develop` });
+        continue;
+      }
+    } else if (branch !== 'develop' && !(repo === WORKSPACE_REPO && branch === 'HEAD')) {
       violations.push({
         repo, problem: `branch '${branch}' invece di develop`,
         remedy: `una lane lo occupa — falla chiudere/migrare al proprio worktree; poi: git -C ${repo} checkout develop`,
@@ -384,6 +419,24 @@ async function buildPythonBrick(root, brick, dir, key, log) {
     throw new Error(`${brick}: dir '${dir}' fuori primebrick-us-v3 — la build UAT python vendora solo brick us-v3 (contratto deploy-python-service.mjs)`);
   }
   const service = dir.slice(USV3_PREFIX.length);
+  // cucitura pip (W-PILOT.1): il brick e' FROM primebrick/python-brick-runtime:<pin>
+  // — la base image e' la DIPENDENZA di costruzione. Il pin si legge dal FROM
+  // dichiarato nel Dockerfile del brick (sorgente di verita' unica lato brick);
+  // se l'immagine manca la si costruisce dal Dockerfile di flotta — self-relative
+  // a questo script, stessa geometria in machine e lane. Il buildkit risolve
+  // il resto. Se il build fallisce la pipeline muore qui, mai a meta' brick.
+  const brickDockerfile = join(root, dir, 'Dockerfile');
+  const fromMatch = readFileSync(brickDockerfile, 'utf8').match(/^FROM primebrick\/python-brick-runtime:([\d.]+)/m);
+  if (!fromMatch) {
+    throw new Error(`${brick}: il Dockerfile non dichiara FROM primebrick/python-brick-runtime:<versione> — la cucitura pip e' la forma prod ratificata (W-PILOT.1)`);
+  }
+  const baseTag = `primebrick/python-brick-runtime:${fromMatch[1]}`;
+  if (!docker(['image', 'inspect', baseTag], { allowFail: true })) {
+    log(`  ${brick.padEnd(12)} base image ${baseTag} mancante — build dal Dockerfile di flotta…`);
+    const selfDir = dirname(fileURLToPath(import.meta.url));
+    const bb = spawnSync('docker', ['build', '-f', join(selfDir, 'python-brick-runtime.Dockerfile'), '-t', baseTag, selfDir], { encoding: 'utf8', timeout: 600000, windowsHide: true });
+    if (bb.status !== 0) throw new Error(`${brick}: build base image fallita — ${(bb.stderr ?? bb.stdout ?? '').slice(-300)}`);
+  }
   log(`  ${brick.padEnd(12)} build artefatto vendored python (${service})…`);
   const vroot = virtiofsRoot(root);
   const hostOut = join(root, 'temp', 'deploy-out', service);
@@ -502,7 +555,8 @@ function reconcileBrick(brick, tag, log) {
 // ─── uat pipeline ───────────────────────────────────────────────────────────
 
 export async function cmdUatStart(brickNames) {
-  const root = machineRoot();
+  const root = constellationRoot();
+  const inLane = laneGeometry(root);
   const log = (s) => console.log(s);
   const targets = brickNames.length ? brickNames : BRICKS.filter((b) => !b.laneOnly).map((b) => b.name);
   const unknown = targets.filter((t) => !BRICKS.some((b) => b.name === t));
@@ -511,8 +565,8 @@ export async function cmdUatStart(brickNames) {
     process.exit(1);
   }
 
-  console.log('== UAT pipeline — fase 1/4: preflight checkout macchina ==');
-  const violations = preflight(root);
+  console.log(`== UAT pipeline — fase 1/4: preflight ${inLane ? 'costellazione lane (geometria autonoma)' : 'checkout macchina'} ==`);
+  const violations = preflight(root, { laneMode: inLane });
   if (violations.length) {
     console.error('\nRIFIUTO — i checkout macchina non sono la fotocopia pulita di develop:');
     for (const v of violations) console.error(`  ${v.repo}: ${v.problem}\n    rimedio: ${v.remedy}`);

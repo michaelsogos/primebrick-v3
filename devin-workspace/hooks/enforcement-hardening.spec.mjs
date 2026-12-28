@@ -262,6 +262,76 @@ test("B2.7 unittest command with empty output → NOT registered (mention is not
   assert.equal((readLedger(root).test_runs ?? []).length, 0, "silent output carries no execution evidence");
 });
 
+// ═══ B2.8-B2.11 — plain-script spec execution detection (2026-12-28,
+// escalation coal-estimate anatomy): the iam-lane canonical spec form is
+// direct execution of .spec.mjs audit scripts (`node probe.spec.mjs` —
+// measured in scripts/ory-iam-probe/probe.spec.mjs:3-5), a workspace-wide
+// transversal pattern (devstack/lane-command/infra specs in cs/compliance
+// lanes). Verdict shapes measured: probe family prints `N/N GREEN` summary
+// (probe.spec.mjs:162), enforcement audits print `name: PASS x/y`,
+// node --test prints the TAP summary `ℹ pass N`. ALL of these were blind:
+// no mention regex alternative covers plain node execution of spec files,
+// and `node --test` itself matched nothing — proven empirically: dozens of
+// real node --test runs of this very suite never registered in the live
+// session ledger.
+
+test("B2.8 plain node execution of a .spec.mjs audit script with 'N/N GREEN' output → test_run recorded", () => {
+  const root = mkRoot();
+  writeLedger(root, baseLedger());
+  runHook(LEDGER, {
+    session_id: "sess-test", tool_name: "exec",
+    tool_input: { command: 'cd "D:/git/primebrick/_lanes/iam/primebrick-workspace" && node scripts/ory-iam-probe/probe.spec.mjs' },
+    tool_response: { output: "ok 1 — hydra healthy\n...\n15/15 GREEN\n", success: true },
+  }, { DEVIN_PROJECT_DIR: root });
+  assert.equal((readLedger(root).test_runs ?? []).length, 1, "plain-script spec execution must register");
+});
+
+test("B2.9 node --test execution with TAP summary 'ℹ pass N' → test_run recorded", () => {
+  const root = mkRoot();
+  writeLedger(root, baseLedger());
+  runHook(LEDGER, {
+    session_id: "sess-test", tool_name: "exec",
+    tool_input: { command: "node --test enforcement-hardening.spec.mjs" },
+    tool_response: { output: "✔ B1.1 ...\nℹ tests 25\nℹ pass 25\nℹ fail 0\n", success: true },
+  }, { DEVIN_PROJECT_DIR: root });
+  assert.equal((readLedger(root).test_runs ?? []).length, 1, "node --test execution must register");
+});
+
+test("B2.10 red spec run '5/15 GREEN-shape partial' + success=false → recorded with success=false", () => {
+  const root = mkRoot();
+  writeLedger(root, baseLedger());
+  runHook(LEDGER, {
+    session_id: "sess-test", tool_name: "exec",
+    tool_input: { command: "node scripts/ory-iam-probe/probe.spec.mjs" },
+    tool_response: { output: "FAIL 7 — kratos whoami\n...\n5/15 GREEN\n", success: false },
+  }, { DEVIN_PROJECT_DIR: root });
+  const runs = readLedger(root).test_runs ?? [];
+  assert.equal(runs.length, 1, "a red spec run is still a spec execution");
+  assert.equal(runs[0].success, false, "the red verdict must be carried");
+});
+
+test("B2.12 quoted spec-file path (Windows paths with spaces are quoted in real commands) → test_run recorded — regression: the first amendment excluded the quote character", () => {
+  const root = mkRoot();
+  writeLedger(root, baseLedger());
+  runHook(LEDGER, {
+    session_id: "sess-test", tool_name: "exec",
+    tool_input: { command: 'node "D:/git/primebrick/temp/probe-mini.spec.mjs"' },
+    tool_response: { output: "ok 1 — probe\n1/1 GREEN\n", success: true },
+  }, { DEVIN_PROJECT_DIR: root });
+  assert.equal((readLedger(root).test_runs ?? []).length, 1, "quoted spec paths must register");
+});
+
+test("B2.11 plain-script spec mention with empty output → NOT registered (guard: mention is not execution)", () => {
+  const root = mkRoot();
+  writeLedger(root, baseLedger());
+  runHook(LEDGER, {
+    session_id: "sess-test", tool_name: "exec",
+    tool_input: { command: "node scripts/ory-iam-probe/probe.spec.mjs" },
+    tool_response: { output: "", success: true },
+  }, { DEVIN_PROJECT_DIR: root });
+  assert.equal((readLedger(root).test_runs ?? []).length, 0, "silent output carries no execution evidence");
+});
+
 // ═══ B3 — stop-gate filesystem backstop ═══
 
 test("B3.1 shell-written impl file (zero ledger edits) in a mentioned repo → stop BLOCKS spec-first", () => {
@@ -299,6 +369,55 @@ test("B3.3 impl dirty + commit in repo git log after T0 → commit obligation di
   assert.equal(decisionOf(r), "block");
   assert.doesNotMatch(r.stdout, /COMMIT MANCANTE/, "git-log commit must discharge the commit obligation");
   assert.match(r.stdout, /spec-first/i);
+});
+
+// ═══ B4 — push-check delivery truth (2026-12-28, escalation tasty-firefly /
+// gleaming-witness anatomy): the check measured `@{u}..HEAD`, but lane branches
+// created off origin/develop inherit upstream=origin/develop through git's
+// autoSetupMerge default — censused across the fleet (security us-v3,
+// compliance fe/us-v3, cs core-cs/sdk-cs). For those lanes @{u}..HEAD NEVER
+// empties for the branch's whole life: perfect push discipline cannot
+// discharge the obligation (measured live: 16 commits "unpushed" while
+// origin/feature/security-lane == HEAD exactly). The obligation's truth is
+// delivery — "il lavoro non e' consegnato finche' non e' su origin" — i.e.
+// containment in ANY remote-tracking ref, never integration into develop.
+
+test("B4.1 lane commit contained in a remote-tracking ref but upstream tracks origin/develop → NO push violation", () => {
+  const root = mkRoot();
+  const repo = mkFixtureRepo(root, "primebrick-us-v3");
+  writeFileSync(join(repo, "src", "primebrick_dal", "executor.py"), "# lane work\n");
+  git(repo, ["add", "-A"]);
+  git(repo, ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "lane work"]);
+  // the lane PUSHED everything to its own branch — but upstream is
+  // origin/develop (the fleet-default misconfiguration): @{u}..HEAD is
+  // non-empty forever, containment is empty
+  git(repo, ["update-ref", "refs/remotes/origin/develop", "HEAD~1"]);
+  git(repo, ["update-ref", "refs/remotes/origin/feature-x", "HEAD"]);
+  git(repo, ["config", "remote.origin.url", "x"]);
+  git(repo, ["config", "remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*"]);
+  git(repo, ["config", "branch.develop.remote", "origin"]);
+  git(repo, ["config", "branch.develop.merge", "refs/heads/develop"]);
+  writeLedger(root, baseLedger({
+    repo_mentions: [repo],
+    edits: [{ path: `${repo}/src/primebrick_dal/executor.py`, ts: new Date().toISOString(), class: "impl" }],
+  }));
+  const r = runHook(STOP, { session_id: "sess-test" }, { DEVIN_PROJECT_DIR: root });
+  assert.doesNotMatch(r.stdout, /PUSH MANCANTE/, "delivered work must never read as unpushed — containment is the truth");
+});
+
+test("B4.2 lane commit NOT in any remote-tracking ref → push violation fires (true positive preserved)", () => {
+  const root = mkRoot();
+  const repo = mkFixtureRepo(root, "primebrick-us-v3");
+  writeFileSync(join(repo, "src", "primebrick_dal", "executor.py"), "# lane work\n");
+  git(repo, ["add", "-A"]);
+  git(repo, ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "lane work"]);
+  writeLedger(root, baseLedger({
+    repo_mentions: [repo],
+    edits: [{ path: `${repo}/src/primebrick_dal/executor.py`, ts: new Date().toISOString(), class: "impl" }],
+  }));
+  const r = runHook(STOP, { session_id: "sess-test" }, { DEVIN_PROJECT_DIR: root });
+  assert.equal(decisionOf(r), "block");
+  assert.match(r.stdout, /PUSH MANCANTE/, "undelivered work must still be caught");
 });
 
 // ═══ C — hook integrity (git-as-truth: the versioned workspace repo IS the
@@ -367,8 +486,11 @@ test("D.1 third block of the same class → gate opens BUT the escalation lands 
   writeLedger(root, baseLedger({
     repo_mentions: [repo],
     // every violation class the scenario produces already has its budget
-    // exhausted — otherwise the gate LEGITIMATELY blocks on the other classes
-    stop_blocks: { "spec-first": 2, "commit": 2, "plan-ledger": 2 },
+    // exhausted — otherwise the gate LEGITIMATELY blocks on the other classes.
+    // (2026-12-28: push joins the list — the delivery-truth repair makes the
+    // fixture's never-pushed commits realistically visible, where the
+    // upstream-based scan used to skip upstreamless fixture repos entirely)
+    stop_blocks: { "spec-first": 2, "commit": 2, "plan-ledger": 2, "push": 2 },
   }));
   const r = runHook(STOP, { session_id: "sess-test" }, { DEVIN_PROJECT_DIR: root });
   assert.equal(decisionOf(r), "pass", "anti-loop opens after budget exhaustion");
