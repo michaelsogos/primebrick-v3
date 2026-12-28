@@ -72,7 +72,7 @@ const SERVICES = [
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
-        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
         PRIMEBRICK_DEV_CONTAINER: '1',
       },
@@ -95,7 +95,7 @@ const SERVICES = [
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
-        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         // Migration-key trust is a property of the TARGET DATABASE, not of
         // the process shape (reference pattern: chancellor entry).
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
@@ -119,7 +119,7 @@ const SERVICES = [
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
-        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
         PRIMEBRICK_DEV_CONTAINER: '1',
         PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3004',
@@ -135,7 +135,7 @@ const SERVICES = [
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
-        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
         PRIMEBRICK_DEV_CONTAINER: '1',
         PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3005',
@@ -157,7 +157,7 @@ const SERVICES = [
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
-        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         // Migration-key trust is a property of the TARGET DATABASE, not of
         // the process shape: the container is production-shaped (NODE_ENV=
         // production — sdk 0.0.0.0 bind) yet migrates the shared dev
@@ -188,7 +188,7 @@ const SERVICES = [
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
-        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
         PRIMEBRICK_DEV_CONTAINER: '1',
         PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3007',
@@ -204,7 +204,7 @@ const SERVICES = [
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
-        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
         PRIMEBRICK_DEV_CONTAINER: '1',
         PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3009',
@@ -220,7 +220,7 @@ const SERVICES = [
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
-        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
         PRIMEBRICK_DEV_CONTAINER: '1',
         PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3010',
@@ -241,7 +241,7 @@ const SERVICES = [
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
-        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
         PRIMEBRICK_DEV_CONTAINER: '1',
         PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3011',
@@ -842,8 +842,12 @@ function ensureScanSubstrate() {
     try { return execFileSync('docker', a, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], timeout: 15000, windowsHide: true }).trim(); }
     catch { return null; }
   };
-  const wakerRunning = probe(['inspect', '-f', '{{.State.Running}}', 'primebrick-waker']) === 'true';
-  const avscanExists = probe(['inspect', '-f', '{{.State.Status}}', 'primebrick-avscan']) !== null;
+  // plain fleet naming (prime-infra reshape 2026-12-28): the compose-owned
+  // containers are avscan/waker — probing legacy names would re-provision
+  // duplicates that steal wake tokens (measured landmine, never triggered
+  // only because nobody re-ran this path post-reshape).
+  const wakerRunning = probe(['inspect', '-f', '{{.State.Running}}', 'waker']) === 'true';
+  const avscanExists = probe(['inspect', '-f', '{{.State.Status}}', 'avscan']) !== null;
   const imagesPresent = probe(['image', 'inspect', 'primebrick-waker:dev']) !== null && probe(['image', 'inspect', 'primebrick-avscan:dev']) !== null;
   if (wakerRunning && avscanExists && imagesPresent) return;
   console.log('  scan-substrate: pieces missing — invoking provision-avscan.mjs (idempotent self-heal)');

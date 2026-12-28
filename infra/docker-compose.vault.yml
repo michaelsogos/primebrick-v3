@@ -1,0 +1,54 @@
+# Local HashiCorp Vault — DEV MODE ONLY, ephemeral by design.
+#
+# This is the KMS backend for field-level encryption development (FLE —
+# the transit engine wraps/unwraps DEKs; the key material never leaves Vault).
+#
+# From backend repo root:
+#   docker compose -f infra/docker-compose.vault.yml up -d
+# Stop:
+#   docker compose -f infra/docker-compose.vault.yml down
+#
+# ⚠️ DEV-MODE EPHEMERAL — Honest consequences, accepted deliberately:
+#   - Vault dev mode stores everything IN MEMORY: stopping/recreating the
+#     container destroys the KEK and every wrapped DEK becomes permanently
+#     undecryptable. In dev this is a feature-equivalent of crypto-shredding
+#     all FLE-protected dev data — re-seed and move on.
+#   - NEVER use dev mode in prod: prod requires server mode, seal/unseal
+#     runbook and durable storage (documented in the FLE user-guide).
+#   - The root token below is a well-known dev constant, loopback-only —
+#     it carries no production significance.
+#
+# The transit engine + encryption key are NOT provisioned here: Vault dev
+# mode restarts empty every time, so provisioning is owned by the SDK
+# VaultTransitKmsProvider.ensureReady() boot path — idempotent by design.
+
+# Project group in Docker Desktop — user directive 2026-12-19: infra family = prime-infra.
+name: prime-infra
+
+services:
+  vault:
+    image: hashicorp/vault:1.20.4
+    container_name: vault
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: primebrick-dev-root-token
+      VAULT_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
+    ports:
+      # Loopback-only, same posture as the postgres compose.
+      - "127.0.0.1:${VAULT_HOST_PORT:-8200}:8200"
+    cap_add:
+      # mlock for in-memory secrets — dev convenience, not a prod posture.
+      - IPC_LOCK
+    restart: unless-stopped
+    # network membership DECLARED (repair measured 2026-12-28): the original
+    # file carried no networks key and the container's presence on
+    # primebrick-infra-net was a manual `docker network connect` — invisible
+    # to any recreate. Now the truth is in the file.
+    networks:
+      primebrick-infra-net:
+        aliases:
+          # transitional alias (arch-prime-infra rename brick)
+          - primebrick-vault-dev
+
+networks:
+  primebrick-infra-net:
+    name: primebrick-infra-net

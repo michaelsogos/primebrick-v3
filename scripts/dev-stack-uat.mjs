@@ -100,7 +100,7 @@ export const BRICKS = [
 const NETWORK = 'primebrick-infra-net';
 const GROUP_UAT = 'prime-bricks';
 const GROUP_DEV = 'prime-bricks-dev';
-const DB_URL = 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick';
+const DB_URL = 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick';
 
 function docker(args, { allowFail = false } = {}) {
   try {
@@ -347,7 +347,7 @@ async function buildBrick(root, brick, key, log) {
     '--tmpfs', `${vroot}/temp/deploy-out:rw,exec,size=2g`,
     '-w', `${vroot}/primebrick-us-v3`,
     '-e', `npm_config_store_dir=${vroot}/.pnpm-store`,
-    '-e', 'DATABASE_URL=postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+    '-e', 'DATABASE_URL=postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
     'primebrick-buildbox:dev',
     'sh', '-c', `node scripts/deploy-service.mjs ${brick} 1>&2 && cp ${brick}/Dockerfile ${vroot}/temp/deploy-out/${brick}/Dockerfile && tar -C ${vroot}/temp/deploy-out/${brick} -cf - .`,
   ], { stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true });
@@ -783,6 +783,11 @@ const SPEC_ENV_FIXTURES = [
     name: 'spec-nats-lifecycle',
     image: 'nats:2.14.3',
     publish: [{ host: '4229', container: '4222' }],
+    // jetstream obbligatorio: il contratto service-lifecycle misura stream
+    // persistenti — il broker dev di costellazione nasce gia' con [-js];
+    // senza il flag ogni testee misura 'jetstream is not enabled' (rosso
+    // ambientale misurato 2026-12-28, mai pubblicare quella cella).
+    cmdArgs: ['-js'],
     why: 'broker dedicato del contratto service-lifecycle (fabric-spec)',
   },
 ];
@@ -819,6 +824,7 @@ export async function cmdSpecEnvStart() {
       '--restart', 'unless-stopped',
       ...portArgs,
       f.image,
+      ...(f.cmdArgs ?? []),
     ]);
     console.log(`${f.name}: creato nel gruppo ${GROUP_SPECS} — ${f.why}`);
     if (f.publish.length > 0) {
