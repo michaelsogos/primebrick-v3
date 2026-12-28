@@ -909,3 +909,22 @@ Risultato misurato: suite da 28 file falliti/307 test eseguiti a **2 file fallit
 - Attore effimero `e2e_spec_admin` distrutto post-misura; utility lane nuove: `probe-meta-column-order.mjs`, `mint-browser-actor.mjs`, `destroy-browser-actor.mjs`.
 
 ## Nota dottrinale aperta (non bloccante): il dev-server fe di lane gira su HOST (vite da node_modules windows-shaped) mentre la dottrina docker-dev dice install in-container — per il frontend la forma lane corrente e' host-run ereditata; la questione merita chiarimento scritto nella dottrina docker-dev (fe non e' un brick). Non risolta in questa slice.
+
+---
+
+# §25 — SEED file Prime Admin per test paginazione (2026-12-28, richiesta utente)
+
+**Fatto**: i file personali di Prime Admin (idp `admin`, uuid `01a2b1b2-5039-7a8c-b1a3-88512e583d97`) portati da 6 a 30 alla radice del drive personale, su richiesta esplicita dell'utente per testare la paginazione explorer. **Cross-lane visibile**: il database dev è condiviso — chiunque veda 24 file nuovi in avalon (`analisi-mercato-2026.pdf` … `whitepaper-architettura.pdf`, contenuto sintetico ripetuto, dimensioni 34KB-2.1MB) sa ora da dove vengono.
+
+## Cammino usato (mai scorciatoie)
+Upload attraverso il cammino REALE utente per ogni file: login Casdoor come admin → `files_upload_init` → PUT parte singola (file piccoli: una parte che è anche l'ultima, il minimo 5MiB non si applica) → `files_upload_complete` — quindi scan gate, quota, versioning, audit passati tutti per costruzione. Nessuna scrittura DB a mano, nessun bypass. Utility persistente lane `scripts/seed-prime-admin-files.mjs` — autosufficiente (login interno, credenziali env-override), idempotente per costruzione (salta i nomi già presenti: rieseguita a target raggiunto carica 0 file, verificato).
+
+## Prova del 9 end-user (browser guidato, login form reale admin)
+- `/avalon/files/personal` pagina "I miei file": 25 righe + controllo "Pagina 1 di 2"
+- click pagina successiva → "Pagina 2 di 2" con esattamente i 5 file restanti (scheda-tecnica-prodotto.pdf, screenshot-dashboard.png, verbale-riunione-1218.docx, visita-tecnica-report.pdf, whitepaper-architettura.pdf)
+- evidenza: `prime-admin-files-page2.png` (workspace root, playwright-mcp output)
+
+## Note misurate
+- La risposta `files_list` è `{rows, total}` — server-side pagination contract già presente (page/page_size validati zod, max 500).
+- Login admin seed dev password `admin` — funzionante in questo ambiente (setup-casdoor.ts:20 default). Cookie HttpOnly: non leggibile da JS, corretto.
+- Il playwright MCP di questa macchina usa `target` (non `ref`) e il parser eval non digerisce `??` — ledgered per i prossimi giri browser.
