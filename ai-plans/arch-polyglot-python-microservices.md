@@ -11413,3 +11413,28 @@ Design wave:
   corsa; idempotenza — prima corsa). Manca la corsa integrata unica 8/8:
   in attesa di finestra di quiete costellazione (polling attivo).
 
+### W-UAT.1 CHIUSA — misure finali (2026-12-28 notte, ~03:10)
+- **Spec integrata 8/8 GREEN in corsa unica** (finestra di quiete costellazione):
+  pipeline exit 0, immagine production-shape, zero bind/zero porte/gruppo/restart,
+  health intra-fabric 200, registrazione codice puro con instance=container id,
+  lib vendored byte-presenti in `/app/libs` (zero mount = zero finzione),
+  migrazioni applied nel ledger senza failed, idempotenza cache.
+- **Regressione superficie condivisa**: lane-command spec 15/15 verde sulla
+  copia di wave — il file dev-stack condiviso regge entrambe le wave.
+- **Prova del 9 end-user**: login reale attraverso l'edge, pin header onorato —
+  instance servita byte-esatta `70ef468ad5c6` == container id (2 volte),
+  pin fasullo 502 fail-closed (mai reroute silenzioso), mandria 200.
+- **Incidente onesto — la mia sonda cookie era rotta**: estrazione manuale di
+  `set-cookie` via fetch/undici invece del cookie-jar curl della macchina
+  provata (undici restituisce il header in forma inaffidabile). Falso allarme
+  401-universale misurato e scartato per confronto col meccanismo provato —
+  lezione: le sonde si scrivono copiando la macchina gia' verde, mai
+  reimplementando il trasporto.
+- **Attrito piattaforma misurato e gestito**: rate-limit login per-IP
+  (Retry-After ~600s) saturato dai test notturni di tutte le lane — la prova
+  autenticata ha atteso la finestra rispettando Retry-After, una prova per
+  finestra (ogni tentativo fallito estende la penalita').
+- Il container UAT boilerplate resta attivo a disposizione dell'utente
+  (chiave costellazione corrente — dopo il finish la chiave gira e il
+  prossimo `--uat` rebuilda).
+
