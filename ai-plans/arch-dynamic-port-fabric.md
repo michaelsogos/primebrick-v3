@@ -1775,3 +1775,42 @@ Il gate B2 resta rosso finche' la forca non e' decisa.
 
 ### DEBITO ESTRANEO ledgerato — fe dev server bloccato su develop da violazioni standards (2026-12-21 sera, assegnato alle lane proprietarie)
 **Reconstruction**: processo vite zombie orfano (pid untracked, catena dead-end, mai user-started) occupava :5173 dal 19/12 — eliminato in disciplina dev-stack. Il riavvio governed ha rivelato la rottura mascherata: `predev` (i18n-fallback → check:types → check:standards → check:stringify → lint) fallisce con **90 violazioni [profile=fe]** in 5 file committati su develop: `explorer-page/ShareDialog.svelte` 31, `explorer-page/ExplorerPage.svelte` 21, `entity-list-table/dialogs/VaultEntryWriteDialog.svelte` 12, `VaultEntryHistoryDialog.svelte` 8, `ExplorerTreeBranch.svelte` 2 — breakdown: 61 i18n-key-ns + 25 ext-json (+4 altre). Origine principale: commit `41a52eff` feat(drive) S-SHARE (2026-12-20 23:29) — la lane drive ha committato violando il gate; lo zombie mascherava servendo codice pre-commit. **Nessuna lane ripara attivamente** (verificato 18:50). **Decisione utente: solo report — il debito è delle lane proprietarie** (drive-share per explorer-page, lane vault per le dialog). Conseguenza accettata: fe dev server resta GIÙ finché le lane non ripagano; il gate non si bypassa per dottrina enforcement. Nota collaterale: `src/lib/i18n/messages/en-GB-fallback.json` risulta dirty dopo qualunque predev — la copia committata è stantia rispetto alla rigenerazione (chiave i18n aggiunta senza commit del fallback rigenerato, lane ignota).
+
+### C9 — aggiornamento rs-lane 2026-12-28 sera: convergenza misurata con drivex E5 + evidenza aggiuntiva
+
+**Coordinamento per iscritto — lettura cross-lane di `toc-drive-explorer-arc-rebuild.md` (branch drivex-lane, commit 843c811):**
+
+La lane drivex ha enunciato e implementato lane-side la cura del census duplication
+(§ E5 modules discovery, design D1-D4): filtro righe online, dedupe per code, census
+pin-aware, plugin vite che estende il pin a /api/v1/modules. Il loro blocco misurato:
+il gateway di bordo UAT esegue codice develop baked — la fix e' viva solo dopo merge
+in develop + rebuild immagine. CONVERGENZA TOTALE col mio C9: stessa radice, misurata
+indipendentemente da angoli diversi nello stesso giorno.
+
+**Evidenza rs-lane che INTEGRA il loro caso (tre morti distinte della stessa radice):**
+
+1. **La morte silenziosa del form** (inedita — loro hanno il crash pagine canoniche
+   da guard requireUnambiguous e la nav icon stantia): il page-resolver FE first-match
+   (`primebrick-fe-v3/src/lib/navigation/page-resolver.ts:98`) pesca la create-route
+   python dal census duplicato; la meta pinnata e' rust; build-entity-form-schema
+   throw su drift placement/colonne -> form completamente vuoto senza errori console.
+   Cattura byte-level: 7 voci boilerplate in un census da 39 (5 python STALE con
+   fields=12, 2 rust online con fields=3) — la dimostrazione diretta che il filtro
+   online di D1 e' necessario, non opzionale: python spento dominava il documento.
+2. **D3 (census pin-aware) chiude la mia catena**: col pin che vince anche sul census,
+   la dichiarazione rust vince per il client pinnato e il drift muore per costruzione —
+   la spec rust-brick-citizenship T3-T5 e' l'harness di verifica indipendente pronto:
+   diventa verde esattamente quando la loro fix e' live, prima verifica
+   cross-implementazione della semantica D3 nel browser reale.
+3. **Caveat che la loro analisi non copre** (perche' typescript-only: repliche identiche
+   per costruzione): nel mondo polyglot due implementazioni dello stesso brick logico
+   possono divergere in forma VERAMENTE (python estende test_items a 12 campi per le
+   sue wave; rust serve i 3 base del perimetro P2). Con D1-D4 il client pinnato e'
+   sempre coerente — chiuso. Il client NON pinnato in una flotta divergente riceve una
+   forma arbitraria: e' la finestra di divergenza R.2, debito di convergenza shape
+   py/rs che nessuna fix del census puo' chiudere — va nel coordinamento shape a parte.
+   La mia raccomandazione C9 originale (rendezvous-hash session affinity) resta valida
+   per quel residuo, ma scende di priorita': D3 copre il caso lane/test/produzione-admin.
+
+**Stato rs-lane**: spec T1/T2 verdi, T3-T5 in attesa della loro fix — NESSUN lavoro
+duplicato da parte mia: non implemento nulla in lancelot, la cura e' la loro.
