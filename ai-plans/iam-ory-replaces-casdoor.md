@@ -1141,7 +1141,7 @@ FALSE, never censited. Corrected census with receipts:
 | 3.5 | **Docker probe: mount the Ory suite containers (kratos/hydra/oathkeeper/polis), pinned exact, on primebrick-infra-net with logical DBs on supplied PG** — parallel, zero interference, before ANY design task (user directive 2026-12-26 eve: "non inizierei dal task 4, perché comprende modifiche di codice — incomincerei a montare veramente direttamente solamente i Docker") | ✅ done | 2026-12-26/27 | probe.spec 15/15 + frontier 12/12 + tls-posture 10/10, migrazione prime-infra eseguita, restart-reliability misurata |
 | 4 | Header contract edge→Lancelot/bricks per R-IAM-1/2/3, TLS termination, rate limiting, public routes | ✅ done (TIC) | 2026-12-28 | contratto authored: iam-edge-lancelot-contract.md su fatti misurati; edge-pipe assurance 12/12 |
 | 5 | Kratos identity schema: same email two orgs = two identities, per-org MFA/config | ✅ done (TIC) | 2026-12-28 | identity-tenancy.spec 9/9 + prova del 9; schema redesignato misurato |
-| 6 | E2E spec impact census: every spec touching Casdoor, all bricks | ⏳ not done | — | before TOC |
+| 6 | E2E spec impact census: every spec touching Casdoor, all bricks | ✅ done (TIC) | 2026-12-28 | iam-e2e-census.md + completeness spec 9/9 |
 | 7 | Migration Casdoor→Kratos (users, credentials, WebAuthn, roles) | ⏳ not done | — | |
 | 8 | Installer modules Ory supplied/BYO, BYO gateway | ⏳ not done | — | after Redis module |
 | 9 | Logto caveats official verification (fallback candidate) | ⏳ not done | — | |
@@ -1988,4 +1988,78 @@ Lettura vincolante per il task 6 e per tutta la migrazione:
    "tocca Casdoor?" ma anche **la classe di distruttivita'**: quali
    operazioni di reset/mutazione compie oggi — perche' e' esattamente
    quello il comportamento che dovra' morire nella migrazione.
+
+
+### DOC RECEIPTS — task 6: censimento impatto E2E (2026-12-28, pre-azione)
+
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| iam-ory-replaces-casdoor.md task 6 riga tabella | "E2E spec impact census: every spec touching Casdoor, all bricks — before TOC" | il perimetro: TUTTE le spec che toccano casdoor, tutti i brick |
+| direttiva utente 2026-12-28 (sopra) | idempotenza/non-distruttivita' ratificata; vietati reset admin/passkey MCP/manipolazione OTP | la seconda dimensione del censimento: classe di distruttivita' per spec |
+| fe-v3/playwright.config.ts:22-35 | 150 spec in src/e2e, fullyParallel, global.setup/teardown condivisi, workers per parallelism-budget | l'infrastruttura madre: il contatto casdoor si concentra nella machinery condivisa |
+| fe-v3/src/e2e/helpers/test-users.ts:1-30 | attori effimeri per-worker e2e_admin_w{N} creati/distrutti a ogni run; MAI il vero admin; MA: creazione via machine client IN CASDOOR + insert user_profiles + delete in teardown | la fixture utente e' gia' beneducata verso l'admin reale ma dipende da scritture dirette nell'IdP — muore e rinasce nella migrazione |
+| fe-v3/src/e2e/helpers/admin-login.ts:1-30 | una UI-login per worker poi session reuse; mai admin reale; spec auth-subject usano login fresh | la machinery di autenticazione delle 150 spec e' concentrata qui — l'impatto migrazione si misura qui dentro, non spec-per-spec |
+| fe-v3/src/e2e/helpers/db.ts getCasdoorPool | pool DIRETTO al database casdoor — usato in 10 punti degli helpers | il vettore distruttivo maggiore: accesso DB diretto all'IdP, morte certa nella migrazione |
+| fe-v3/src/e2e/helpers/otp.ts:1-20 | OTP estratto da herald sender_log (intercettazione mail renderizzata, read-only) | allineato alla architettura futura (herald possiede la mail transazionale R-IAM-8) — probabilmente SOPRAVVIVE quasi intatto |
+| fe-v3/src/e2e/helpers/totp.ts | generatore RFC 6238 puro crypto | non distruttivo, sopravvive |
+
+Scala misurata: 150 spec playwright in fe-v3/src/e2e (6 contatto diretto),
+12 test file us-v3 contatto diretto, machinery condivisa in helpers/ (21 file).
+
+
+### LEDGER — task 6 CHIUSO (2026-12-28, wrapper completo)
+
+**Artefatti**: `ai-plans/iam-e2e-census.md` (censimento integrale 24/24 file,
+vocabolario chiuso distruttivita', audit dottrina non-distruttivita', sintesi
+impatto TOC) + `scripts/e2e-census-completeness.spec.mjs` (verifica meccanica
+permanente 9/9 GREEN — fallisce se un file casdoor-touching nasce non
+cataloguato o una riga diventa phantom).
+
+**Fatti del censimento (tutti con ricevute nell'artefatto):**
+
+1. IMPATTO CONCENTRATO NON DIFFUSO: 147/150 spec playwright non nominano mai
+   casdoor — si autenticano via 3 file di machinery (admin-login/test-users/db).
+   Riscrivere 3 file copre il 98% della suite.
+2. AUDIT DOTTRINA NON-DISTRUTTIVITA' sullo stato attuale: ZERO reset admin
+   reale, ZERO manipolazioni passkey/OTP condivise (perimetro: fe-v3/src/e2e
+   integrale, grep avversaria indipendente in prova del 9). La suite di oggi
+   e' GIA' compliant sui divieti dell'utente — la dottrina ephemeral-actor
+   era embedded. Il rischio vero e' il bypass di confine (pool DB casdoor
+   diretto + scritture API IdP): nella architettura nuova le fixture rinascono
+   sulla superficie di PRODOTTO (Lancelot), che e' piu' conforme di oggi:
+   il test attraversa il prodotto invece di bypassarlo.
+3. GUADAGNO COLLATERALE scoperto: entity-crud-lifecycle.spec e' read-only
+   OGGI per colpa del coupling casdoor (linea 259 della spec) — la migrazione
+   le restituisce il full-CRUD. La migrazione qui non costa: ripaga.
+4. SOPRAVVIVONO INTATTI: otp.ts (intercettazione mail herald read-only,
+   allineata R-IAM-8), totp.ts (crypto puro), fake-brevo, admin-login
+   (parla al browser, non all'IdP — se il contratto browser sopravvive,
+   sopravvive lui).
+5. MUOIONO-PER-DESIGN: casdoor-api-client.test.ts e le coreografie oauth-*
+   vive — le PROPRIETA' rinascono contro ory, e il laboratorio ha gia'
+   misurato ogni pezzo della catena target.
+6. GAP aperto per il TOC (annotato, non risolto): la shape idp_code
+   "casdoor/<user>" embedded in fixture sdk — il formato del riferimento
+   identita' nel mondo ory e' decisione di design da ratificare prima
+   della migrazione dati (task 7).
+
+**Errori miei registrati (R8)**: due bug di stesura nella prima esecuzione
+della completeness spec — indice di gruppo regex sbagliato (m[2] catturava
+l'estensione invece della classe) e riga totali con un "3" di "fe-v3" prima
+del conteggio reale. Entrambi diagnosticati per misura e corretti in sessione;
+nessun problema di design. Il censimento stesso ha corretto una mia
+affermazione pre-censimento: avevo scritto "6 contatto diretto" includendo
+gli helper — la verita' misurata e' 3 spec + 3 helper.
+
+**Prova del 9**: verifica avversaria indipendente delle affermazioni chiave —
+conteggio 147/150 riverificato con script separato (True), grep allargata
+reset-admin zero hit, dal/core/ui zero contatti riverificato, campione
+mock-vs-live (casdoor-api-client 2 primitive mock vs boundary-integration 10
+riferimenti live) conforme alla classificazione assegnata.
+
+**Prossimo mattone in ordine piano**: task 7 — migrazione Casdoor→Kratos
+(utenti, credenziali, WebAuthn, ruoli): il primo mattone che tocca dati veri,
+e quindi il primo che richiede la decisione di esecuzione dell'utente —
+in TIC si puo' pero' progettare/misurare tutta la coreografia di migrazione
+sul laboratorio prima di qualunque PROCEED.
 
