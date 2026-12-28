@@ -11438,3 +11438,57 @@ Design wave:
   (chiave costellazione corrente — dopo il finish la chiave gira e il
   prossimo `--uat` rebuilda).
 
+---
+
+## W-1.4 — integrate dev-stack 1.3 + completamento python polyglot (2026-12-28 mattina)
+
+**Mandato utente verbatim**: "Di fare un integrate develop del dev stack 1.3, portartelo in casa,
+verificare che vada tutto bene, i merge conflitti rispetto alle tue modifiche del dev stack e dimmi
+se ti sembra tutto corretto, ci sono cazzate, novita', funziona, non funziona, cosa manca, cosa non
+manca, e dopo i conflitti, i merge, tutto quello che hai fatto lo pubblichi direttamente in develop
+con la 1.4."
+
+### Doc receipts (gate doc-first — file:linea su origin/develop salvo diverso)
+
+- `scripts/dev-stack-uat.mjs@develop:88` — entry `{ name: 'boilerplate', port: 3020, laneOnly: true,
+  dir: 'primebrick-us-v3/py-boilerplate', image: 'primebrick-py-boilerplate:dev' }` — la semantica
+  dir e' CAMBIATA rispetto alla mia W-UAT.1: ora lane-root-relativa col prefisso us-v3 dichiarato.
+- `scripts/dev-stack-uat.mjs@develop:306-314` — dispatch buildBrick: `existsSync(join(root,
+  'primebrick-us-v3', dir, 'pyproject.toml'))` — con dir prefissato risolve
+  `primebrick-us-v3/primebrick-us-v3/py-boilerplate` — MAI esistente: la rilevazione python nella
+  build UAT e' morta per costruzione. Stessa join rotta nel filtro tsMissing (:508-514 circa).
+- `scripts/dev-stack-uat.mjs@develop` buildPythonBrick — passa `dir` grezzo a
+  `deploy-python-service.mjs` e al path tar.
+- `primebrick-us-v3/scripts/deploy-python-service.mjs:44-47` — contratto: `join(repoRoot, service)` —
+  l'argomento DEVE essere us-v3-relativo (`py-boilerplate`), mai lane-root-relativo. Seconda rottura.
+- `scripts/dev-stack-uat.mjs@develop:484` — fleet targets escludono laneOnly; il rifiuto esplicito
+  laneOnlyNamed e' ASSENTE in 1.3 (grep vuoto) — `--uat boilerplate` esplicito ora tenta la build:
+  il bug e' sul cammino reale del comando, non dormiente.
+- `scripts/dev-stack-uat.mjs@develop` LANGUAGE_PROFILES python — estrazione byte-faithful della mia
+  implementazione verificata a vista: watch roots con lib py, PYTHONPATH solo brick src,
+  `-m ${brick.name}` (per boilerplate coincide col modulo — generalizzazione futura da valutare).
+- `scripts/dev-stack-uat.mjs@develop` cmdLane — brickDirRel = brick.dir ?? us-v3/<name>, relativo
+  lane root; contratto boot({ vroot, brickDirRel, brick, container }) — container aggiunto in v1.3
+  per i volumi cargo per-istanza (rust), backward-compatible.
+- `scripts/devstack-uat.spec.mjs@develop` — sezione python ASSENTE (perimetro dichiarato: grep
+  `python|py-boilerplate` sull'intero file, zero occorrenze). Pattern canonico sezioni lane:
+  L (cs) :255+ boot reale → sonda fabric positiva con polling → hot reload byte-exact restore →
+  cleanup; R (rust) stessa forma. La 1.4 python = sezione P della stessa forma + fix dispatch.
+- `arch-polyglot-rust-microservices.md` RS-W48 — il plug-in model ratificato cross-lane:
+  "adding one entry here is the whole job" (dev-stack-uat.mjs@develop:588-595 commento design).
+- `scripts/uat-python.spec.mjs@develop` — la mia spec W-UAT.1 vive in develop: misurera' la
+  regressione dispatch (RED atteso) finche' il fix non atterra.
+- `arch-devstack-uat-naming` design:328-329 — geometria virtiofs host-identica ratificata (W-LANE.1).
+
+censimento completo: si — perimetro: machinery dev-stack develop 1.3 (tre file), spec entrambe,
+contratto deploy python, ledger rs-lane plug-in model.
+
+### Verdetto censimento — cosa e' rotto, cosa manca, cosa e' sano
+
+ROTTO (regressione della convergenza, mia W-UAT.1 colpita):
+1. Rilevazione python nel build UAT morta (doppio prefisso) — TS path preso per brick python.
+2. buildPythonBrick passa dir lane-root-relativo al deploy script che vuole us-v3-relativo.
+MANCANTE: sezione python in devstack-uat.spec.mjs (cs ha L, rust ha R — python niente).
+SANO a vista: profilo python lane byte-faithful, cmdLane convergente ben costruito, spec-env,
+docker-aware logs/stop, ordinamento fix sopravvissuto. Da verificare empiricamente tutto.
+
