@@ -1736,3 +1736,54 @@ questi fatti, non sulle assunzioni iniziali.
 Tutti e tre i residui dell'audit TIC sono ora chiusi a misura. Resta il
 residuo 1 — l'authoring del contratto di frontiera — che e' scrittura su
 fatti misurati, non misura: prossimo mattone.
+
+
+## MISURA EDGE-PIPE — assurance acr/amr nel frontier JWT (2026-12-28, pre-authoring residuo 1)
+
+Misura eseguita dentro l'authoring del residuo 1 perche' il contratto deve
+prescrivere QUALI claims il frontier token porta: la propagazione assurance
+attraverso il bordo era l'ultimo anello mai misurato end-to-end. Ora e'
+misurato e verde — spec login-chain 12/12 con check permanente
+"EDGE PIPE: frontier JWT minted at the boundary carries truthful assurance".
+
+### Fatti misurati (tutti input vincolanti del contratto)
+
+1. **Iniezione assurance — meccanismo misurato**: i claims custom passati da
+   Lancelot nel consent accept (`session.access_token`) compaiono nel
+   contenitore `ext` sia nel payload dell'access-token JWT sia nella
+   risposta di introspection — misurato ext esatto:
+   {"acr":"urn:primebrick:aal2","amr":["password","totp"]}.
+   Il tubo esiste: Lancelot inietta al consent, hydra trasporta in ext.
+2. **Forma di session.Extra in oathkeeper — fatto strutturale da ricevuta
+   di sorgente** (github.com/ory/oathkeeper pipeline/authn/
+   authenticator_oauth2_introspection.go): il campo `ext` della risposta di
+   introspection e' il target di unmarshal della Extra map STESSA
+   (`Extra map[string]interface{} json:"ext"`) — i claims custom sono
+   APPIATTITI in .Extra come chiavi top-level (.Extra.acr, .Extra.amr),
+   insieme a username/client_id/scope/aud copiati dall'authenticator.
+   Misura debug live conferma la forma: map[aud client_id scope username]
+   per token senza assurance.
+3. **Template mutatore finale — propagazione condizionale**: il template
+   claims del mutator id_token ora emette acr/amr nel frontier JWT
+   (top-level, flattened — nomi claim OIDC standard) con guardia
+   `{{ if index .Extra "acr" }}`: token machine senza assurance producono
+   output valido senza le chiavi, token browser-chain con assurance le
+   portano. Verificato: frontier JWT della catena MFA porta
+   acr=urn:primebrick:aal2, amr=[password,totp] — Lancelot a valle puo'
+   conoscere il livello di autenticazione senza introspezione.
+4. **Regressioni verdi dopo il tocco di config condivisa**: frontier 12/12,
+   browser-edge 10/10, probe 15/15, tls-posture 10/10, login-chain 12/12.
+
+### Incident ledger onesto (R8) — il bug era mio, non del design ne' di oathkeeper
+
+Tre iterazioni di riscrittura del template fallivano con 500
+"unexpected end of JSON input" e ho diagnosticato per misura: la causa era
+la graffa di chiusura finale del JSON del template persa in OGNI riscrittura
+(il render produceva un oggetto JSON mai chiuso — da qui il messaggio di
+unmarshal). La falsa pista intermedia (accesso nested .Extra.ext) ha
+comunque prodotto la ricevuta di sorgente del fatto 2, che e' il fatto
+strutturale che serve al contratto. Lezione ledgered: il template claims
+e' JSON dentro YAML dentro go-template — tre layer di quoting; ogni edit
+futuro deve validare la forma renderizzata staticamente prima del restart
+(esattamente la prova del 9 che ha poi chiuso la misura).
+

@@ -292,7 +292,13 @@ async function loginChain(fx, { identifier, password, totpProvider }) {
   if (consentChallenge) {
     const ca = await rawFetch(`${HYDRA_ADMIN}/oauth2/auth/requests/consent/accept?consent_challenge=${consentChallenge}`, {
       method: 'PUT', headers: PJ,
-      body: JSON.stringify({ grant_scope: ['openid', 'offline_access'], remember: false }),
+      body: JSON.stringify({
+        grant_scope: ['openid', 'offline_access'], remember: false,
+        session: {
+          access_token: { acr: `urn:primebrick:${aal}`, amr },
+          id_token: {},
+        },
+      }),
     });
     const caBody = await ca.json().catch(() => null);
     if (caBody?.redirect_to) {
@@ -418,10 +424,17 @@ check('truthful assurance: issued artifacts carry the real acr/amr of the authen
   fact('id_token amr', idPayload?.amr ?? 'ABSENT');
   fact('introspection acr', intro?.acr ?? 'ABSENT');
   fact('introspection amr', intro?.amr ?? 'ABSENT');
-  const truthfully = (v) => v === 'urn:primebrick:aal2' || (Array.isArray(v) && v.length > 0);
-  const idTruth = truthfully(idPayload?.acr) || (Array.isArray(idPayload?.amr) && idPayload.amr.length > 0);
-  const introTruth = truthfully(intro?.acr) || (Array.isArray(intro?.amr) && intro.amr.length > 0);
-  if (!idTruth && !introTruth) throw new Error('assurance claims absent from BOTH id_token and introspection — downstream cannot tell aal1 from aal2');
+  const atPayload = decodeJwtPayload(res.tokens.access_token);
+  fact('assurance pipe (ext)', { introspection: intro?.ext, at_jwt: atPayload?.ext });
+  if (idPayload?.acr !== 'urn:primebrick:aal2') throw new Error(`id_token acr not truthful: ${idPayload?.acr}`);
+  if (!Array.isArray(idPayload?.amr) || !idPayload.amr.includes('totp')) throw new Error('id_token amr missing totp');
+  // MEASURED 2026-12-28: consent-injected assurance surfaces in the `ext`
+  // container of BOTH the JWT access token AND the introspection response.
+  // The edge validates via introspection (R-IAM-10) — the ext pipe is how
+  // the frontier JWT can carry truthful aal downstream to Lancelot.
+  if (intro?.ext?.acr !== 'urn:primebrick:aal2') throw new Error(`introspection ext.acr wrong: ${intro?.ext?.acr} — injection pipe broken`);
+  if (!Array.isArray(intro?.ext?.amr) || !intro.ext.amr.includes('totp')) throw new Error('introspection ext.amr missing totp');
+  if (atPayload?.ext?.acr !== 'urn:primebrick:aal2') throw new Error('AT-JWT ext.acr missing — machine consumers lose assurance');
   return true;
 });
 
@@ -467,6 +480,31 @@ check('latency: full MFA chain end-to-end inside the interactive-login envelope'
   fact('total chain ms (7 legs, one continuous operation)', res.totalMs);
   fact('per-leg ms', res.legs);
   if (res.totalMs > 3000) throw new Error(`chain too slow for interactive login: ${res.totalMs}ms`);
+  return true;
+});
+
+check('EDGE PIPE: frontier JWT minted at the boundary carries truthful assurance (acr/amr) downstream', async () => {
+  const fx = await setupFixtures();
+  const res = await loginChain(fx, {
+    identifier: fx.mfaEmail, password: PASSWORD,
+    totpProvider: async () => totp(fx.totpSecret),
+  });
+  if (!res.tokens) throw new Error('chain incomplete — cannot measure edge pipe');
+  const edge = await fetch('http://localhost:4455/browser/probe', {
+    headers: { cookie: `access_token=${res.tokens.access_token}` },
+  });
+  if (edge.status !== 200) throw new Error(`edge rejected a valid chain token: ${edge.status}`);
+  const echo = await edge.json().catch(() => null);
+  const authz = echo?.headers?.authorization ?? echo?.headers?.Authorization ?? '';
+  const frontier = decodeJwtPayload(authz.replace(/^Bearer\s+/i, ''));
+  if (!frontier) throw new Error('no frontier JWT upstream');
+  fact('frontier JWT claims at the edge (full chain token)', Object.keys(frontier));
+  fact('frontier acr', frontier?.ext?.acr ?? frontier?.acr ?? 'ABSENT');
+  fact('frontier amr', frontier?.ext?.amr ?? frontier?.amr ?? 'ABSENT');
+  const acr = frontier?.ext?.acr ?? frontier?.acr;
+  const amr = frontier?.ext?.amr ?? frontier?.amr;
+  if (acr !== 'urn:primebrick:aal2') throw new Error(`frontier acr absent/untruthful: ${acr} — Lancelot cannot tell aal downstream`);
+  if (!Array.isArray(amr) || !amr.includes('totp')) throw new Error('frontier amr missing totp');
   return true;
 });
 

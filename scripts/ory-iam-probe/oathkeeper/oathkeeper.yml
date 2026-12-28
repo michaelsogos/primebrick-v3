@@ -61,7 +61,7 @@ mutators:
       # audience (and scope) — the jwt authenticator copies ALL user-token
       # claims into session.Extra (measured in authenticator_jwt.go:
       # session.Extra = claims); the template re-emits them here.
-      claims: '{"aud": [{{ range $i, $a := .Extra.aud }}{{ if $i }},{{ end }}{{ printf "%q" $a }}{{ end }}], "scp": [{{ range $i, $s := .Extra.scp }}{{ if $i }},{{ end }}{{ printf "%q" $s }}{{ end }}]}'
+      claims: '{"aud": [{{ range $i, $a := .Extra.aud }}{{ if $i }},{{ end }}{{ printf "%q" $a }}{{ end }}], "scp": [{{ range $i, $s := .Extra.scp }}{{ if $i }},{{ end }}{{ printf "%q" $s }}{{ end }}]{{ if index .Extra "acr" }}, "acr": {{ printf "%q" (index .Extra "acr") }}{{ end }}{{ if index .Extra "amr" }}, "amr": [{{ range $i, $m := index .Extra "amr" }}{{ if $i }},{{ end }}{{ printf "%q" $m }}{{ end }}]{{ end }}}'
 
 access_rules:
   repositories:
