@@ -110,7 +110,7 @@ const operatorInbox = process.env.P8_OPERATOR_INBOX ?? 'about@primebrick.dev';
 
 beforeAll(async () => {
   const runTag = randomBytes(3).toString('hex');
-  const victims = (psql('primebrick', `SELECT string_agg(idp_username, ' ') FROM public.user_profiles WHERE email = '${operatorInbox}' AND idp_username LIKE 'e2e-pinchainer-%'`) ?? '').trim();
+  const victims = (psql('primebrick', `SELECT string_agg(idp_username, ' ') FROM public.user_profiles WHERE email = '${operatorInbox}' AND idp_username LIKE 'e2e-%'`) ?? '').trim();
   for (const victim of victims.split(' ').filter(Boolean)) {
     try { await destroyEphemeralActor(victim); } catch { /* best effort */ }
   }

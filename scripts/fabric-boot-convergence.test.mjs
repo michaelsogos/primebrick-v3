@@ -81,7 +81,7 @@ beforeAll(async () => {
   // victim sweep: un run ucciso lascia la mail operatore prigioniera in
   // casdoor (unicita' email) sotto uno username random — stessa medicina P8.
   const OPERATOR_INBOX = process.env.BOOTCONV_OPERATOR_INBOX ?? 'about@primebrick.dev';
-  const victims = (psql('primebrick', `SELECT string_agg(idp_username, ' ') FROM public.user_profiles WHERE email = '${OPERATOR_INBOX}' AND idp_username LIKE 'e2e-bootconv-%'`) ?? '').trim();
+  const victims = (psql('primebrick', `SELECT string_agg(idp_username, ' ') FROM public.user_profiles WHERE email = '${OPERATOR_INBOX}' AND idp_username LIKE 'e2e-%'`) ?? '').trim();
   for (const victim of victims.split(' ').filter(Boolean)) {
     try { await destroyEphemeralActor(victim); } catch { /* best effort */ }
   }
