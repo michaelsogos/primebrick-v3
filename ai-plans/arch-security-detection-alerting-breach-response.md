@@ -2081,3 +2081,47 @@ il cap canonico e i volumi per-export si dimezzano: proiezione aritmetica, non n
 Fallimento ledgered con la stessa prominenza dei successi (R8): ho chiesto all'utente cio'
 che io stessa avevo scritto due giorni prima — censimento della memoria propria prima di
 qualunque domanda, sempre.
+
+## CURVES-FAMILY GREEN — la famiglia delle curve misurata completa (2026-12-28T15:00Z — spec 6/6, ledger lane security)
+
+Spec `spec-curves.mjs` 6/6 GREEN eseguita in sessione sullo stack reale (gateway vivo, attore
+effimero mint+destroy pulito per corsa, zero errori trasporto, tutte risposte 200).
+Comparison artifact: `bedivere/tools/traffic-histogram/out/curves-comparison.json`.
+Normalizzazione onesta alla finestra enforcement 300s (scala lineare, consumo uniforme nella shape).
+
+### I NUMERI — volumi per finestra 300s normalizzata
+
+| curva | osservate | normalizzato/300s | natura |
+|---|---|---|---|
+| bot puro (h3 sequential) | 4.409 in 270s | **4.899** | velocita' macchina zero delay, mediana 53ms/req |
+| user X4 | 282 in 240s | **351** | umano accelerato 4x — irreale, il limite della famiglia |
+| user X3 | 236 in 240s | **295** | umano accelerato 3x |
+| smartbot (~1 req/s) | 249 in 270s | **276** | il bot AI-era camuffato |
+| user X2 | 161 in 240s | **200** | umano accelerato 2x |
+| user X1 realistico | 80 in 240s | **99** | l'umano vero: think-time, pause, un bulk export |
+
+### Le tre evidenze decisive che i numeri portano
+
+1. **Separazione netta bot-vs-tutto**: il bot puro sta 14x sopra l'utente piu' veloce
+   (4.899 vs 351). Qualunque soglia nella banda [500, 2000] ammazza il bot puro e non
+   sfiora nessun attore realistico — e 600 attuale e' DENTRO la banda: la best practice
+   di partenza e' VALIDATA dalla misura, non smentita.
+2. **Il punto di indistinguibilita' esiste ed e' misurato**: smartbot (276) si sovrappone
+   a user X3 (295) — il volume puro non li separa. Esattamente il fenomeno predetto nel
+   frame canonico: in quella zona il rate limiting e' cieco per costruzione e solo la
+   detection comportamentale distingue. Motivazione quantitativa dell'anomaly detection,
+   mai piu' solo argomentativa.
+3. **Lo smartbot passa sotto ogni soglia della banda**: 276 < 500 — il bot intelligente
+   resta invisibile al muro anche tarato bene. Verbatim frame: "che se lo fanno, lo fanno" —
+   la misura lo quantifica: a 276 req/5min uno smart bot estrae ~55 pagine da 100 righe
+   per finestra per utente compromesso, invisibile. Mitigazione = detection, non muro.
+
+### Onesta' della misura (denominatore dichiarato)
+
+- superficie: solo list endpoint customer — meta/detail/export non coperti in questa versione;
+- bulk enumeration: dev DB 398 righe = 4 pagine/export; 25 export di fila per burst
+  approssimano il volume tenant-10k — approssimazione dichiarata, i volumi per-export
+  in produzione si proiettano aritmeticamente (rows/100);
+- smartbot misurato a 270s sul run pre-fix enumerazione (non usa bulk: shape invariata,
+  dato valido); user X1-X4 misurati post-fix con enumerazione onesta;
+- il normalization assume consumo uniforme nel tempo — vero per costruzione delle shape.
