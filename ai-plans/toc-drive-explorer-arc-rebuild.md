@@ -1763,3 +1763,65 @@ intatto, I2 outline stroke url gradiente fill none + omini pieni + due toni
 distinti shared, I3 figli neutri). Typecheck fe 0 errori. Prova browser:
 screenshot temp/q3-proof-*.png — bordo sparito, confine solo per contrasto
 sfondi, icone outline gradiente con omini pieni leggibili.
+
+## Q4 batch visivo — revert bordo + shadow person + breadcrumb top — DOC RECEIPTS + design (2026-12-28 notte)
+
+Ratifiche utente verbatim 2026-12-28 notte:
+1. "rimettiamo il bordo verticale che hai tolto perché era una prova ed e'
+   meglio con il bordo" — REVERT completo dell'override Q3.
+2. folder-users: outline gradiente e omino front pieno APPROVATI; lo shadow
+   dietro "e' colorata male, non si vede niente — sembra soltanto un pezzo del
+   bordo della folder, non sembra neanche un omino. Sistemalo". folder-user
+   personale PERFETTA approvata — mai toccarla.
+3. breadcrumb: la strip si e' alzata per la breakdown e la breadcrumb e'
+   verticalmente centrata — "deve stare al top, non verticalmente centrata".
+4. domanda: dove stavamo andando prima del macello — risposta in chat.
+
+### census-closure Q4 (ricevute)
+
+- la causa geometrica dello shadow illeggibile MISURATA: il path lucide della
+  figura back `M22 22A4 4 0 0 0 20.24 18.686 1 1 0 0 1 20.1 17.143 3 3 0 0 0
+  19.5 12.402` e' un path APERTO parziale — il fill chiude in linea retta
+  producento una falce sottile illeggibile, qualunque colore. La geometria
+  lucide implica una persona INTERA dietro: head circle(17,14,3) (verificato:
+  punto arco (19.5,12.402) dista ~3 da (17,14)) + cupola spalle centrata
+  (18,22) r4 (verificato: (20.24,18.686) dista ~4 da (18,22); start (22,22)
+  e' la baseline). Design corretto per costruzione: disegnare la persona
+  posteriore INTERA riempita nel tono chiaro PRIMA della fronte — la fronte
+  piena la copre parzialmente e cio' che resta visibile e' la silhouette
+  giusta e RIEMPITA, non una falce. Sorgente geometria:
+  `@lucide/svelte@1.70.0 dist/icons/folder-users.svelte` __iconData.
+- il revert bordo: rimozione integrale style block + classe explorer-split in
+  ExplorerPage.svelte (aggiunti in Q3 — commit 33685055). Zero residui.
+- breadcrumb top: Toolbar root `items-center` (toolbar.svelte:97) risolvibile
+  via class passthrough consumer — cn/tailwind-merge deduplica classi in
+  conflitto tenendo l'ULTIMA e className e' sempre ultima (:96-99). Override
+  legittimo via API pubblica del componente, mai edit del condiviso.
+- stato piano pre-detour (la risposta alla domanda 4): tabella task :52-57 —
+  E2 done, restano slice E3/S/F/W/E5 della demolizione del fork explorer
+  dentro la macchina canonica; il polish visivo era superficie sopra il fork.
+
+Censimento completo: si — per il perimetro Q4.
+
+## Q4 batch visivo — IMPLEMENTATO + spec GREEN 4/4 + RED catturato pulito (2026-12-28 notte)
+
+RED catturato correttamente PRIMA dell'implementazione (0/3 — protocollo
+rispettato questa volta), GREEN 4/4 eseguito in sessione:
+
+1. **revert bordo** — rimossi integralmente style block e classe
+   explorer-split da ExplorerPage (zero residui, verificato a grep): la
+   linea bg-border del separatore e' tornata visibile a riposo, identica
+   a prima della prova Q3. Spec B2 verde, zoom browser conferma.
+2. **shadow person** — causa geometrica confermata: il fill del path lucide
+   aperto produceva una falce illeggibile. Costruzione layering corretta:
+   persona INTERA riempita tono chiaro (head circle(17,14,3) + cupola
+   M22 22a4 4 0 0 0-8 0, geometria derivata dagli archi lucide verificata
+   per distanze) disegnata PRIMA della fronte — la fronte la copre e resta
+   la silhouette giusta riempita. Spec I4 verde, screenshot: lo shadow si
+   legge come seconda persona. Catalogo special-icons.mdx riallineato.
+3. **breadcrumb top** — items-start passato via class passthrough del
+   Toolbar (tailwind-merge: className consumer e' sempre ultima, vince il
+   conflitto su items-center — mai toccato il componente condiviso). Spec
+   V1 verde (delta top <= 8px), strip screenshot: breadcrumb in cima.
+
+folder-user personale MAI toccata (approvata verbatim, congelata).
