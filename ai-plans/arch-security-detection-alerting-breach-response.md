@@ -1942,3 +1942,28 @@ zero — qui costava letteralmente una riga e il codice conforme è PIÙ fedele 
 Anomalia preesistente lane nuova (NON causata dal fix): vitest sotto runtime bun fallisce il LOAD
 del module graph (`z.coerce` interop a import-time in entity-write.ts:38) — z.coerce misurato
 presente in bun E node direct-run; fallimento vitest-specifico, territorio dev-stack/iam-lane.
+
+### SLICE 4 — TOC: harness istogrammi CHIUSA (2026-12-28 notte) — spec GREEN 7/7 sullo stack reale
+
+Wrapper completo eseguito in sessione. Spec RED prima dell'implementazione (7 fail, harness
+assente) → implementazione tre componenti → spec GREEN 7/7 eseguita nel container di lane →
+prova del 9: artifact JSON letto e verificato come deliverable utente.
+
+**File** (lane us-v3, commit 76d0ecf): `bedivere/tools/traffic-histogram/harness.mjs`
+(C1 sampler RESP raw zero-deps + C2 burst-driver + C3 aggregatore), `spec-harness.mjs` (7 assertion),
+`out/artifact-spec.json` (evidenza).
+
+**Misura reale ottenuta** (artifact-spec.json): burst 4x30 login a velocita' macchina via gateway
+vivo → 120 risposte osservate: 401x5 poi 429x115 — il rate-limiter ENTRA IN AZIONE dopo ~5 richieste
+per identita' su auth-public. consumption_events=30 su 9 chiavi osservate, picco 30 in un bucket
+analitico 5s. INSEGNAMENTO DECISIVO per la calibrazione: l'harness misura ANCHE il confine di
+enforcement — il blocco 429 interrompe il consumo, quindi la distribuzione misurata e' la coppia
+(consumo, blocco). Per la calibrazione delle soglie servono burst guidati su classi authed con
+soglie shadow piu' larghe, altrimenti la misura campiona il muro e non il traffico — ledgered per
+la slice di calibrazione.
+
+**Onesta' della misura**: finestre analitiche sintetiche 5s mai allineate alle finestre redis —
+l'artifact lo dichiara nel denominatore. Chiavi con consumo: 1 identita' (harness-probe) —
+perimetro guidato dichiarato. Fallimento procedurale ledgered (R8): primo tentativo di scrittura
+harness via heredoc rotto per lunghezza comando — riscritto col write tool; primo commit bloccato
+dal gate path-scoped (staging a directory) — rieseguito a file espliciti.
