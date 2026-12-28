@@ -29,3 +29,26 @@ probe inter-brick dalla fabric, grep fossili su workspace/scripts + sdk/tools+sr
 6. Zero fossili in runtime src/ (sdk+us-v3) e zero in config_entries DB — la rottura e' confinata a test/harness machinery.
 7. Registry: multi-istanza per codice conforme alla ratifica; fossili avalon_drivex (forma suffissata ILLEGALE ratificata —
    drivex non convergente, gia' ledgered in dottrina) e stale accumulati — GC registry S-D debito noto.
+
+## CENSUS CROSS-LANE vault-probe + fabric-pin (direttiva utente 2026-12-28 ~11:30) — censimento chiuso
+
+**censimento completo: si** — perimetro: git log/diff --all su workspace repo e us-v3 per i tre file, branch remoti
+integrali, piani iam-lane, env container bedivere-security. Fonti: git rev-parse verificati inline.
+
+1. **fabric-instance-pin/job-pin specs: NESSUNA lane ci lavora** — zero modifiche su TUTTI i branch lane
+   (compliance/cs/py/rs/drivex/iam verificati uno a uno, diff vs develop vuoti). Ultimo tocco: arch-dynamic-port-fabric
+   dicembre. Il campo riparazione e' libero — il sospetto utente "l'avessero gia' risolto" e' smentito per le spec pin.
+2. **vault-custody-read: DUE riparazioni private divergenti, MAI consegnate** — compliance-lane (97dfec4: env override
+   VAULT_PROBE_CONTAINER/WORKDIR) e drivex-lane (e388446: env override + cd WORKSPACE_ROOT_IN_CONTAINER). Entrambe
+   non in develop (merge-base verificato), ENTRAMBE mantengono il default morto primebrick-avalon-dev: anche mergiate,
+   senza env settata il probe muore. Nessuna delle due implementa discovery vera. cs/py non toccano il file.
+   Confermato il frame utente: scoperta-a-rate nella dimensione cross-lane — tre lane inciampano nello stesso fossile,
+   ognuna ripara in privato, develop resta rotto.
+3. **rs-w44-instance-pin branch**: nome fuorviante — porta solo ledger devstack polyglot W44/W48, zero lavoro pin.
+4. **iam-lane esiste** (piani casdoor upgrade, iam-fe-lancelot-contract) — territorio identita'/Casdoor-Ory.
+   Security-lane (noi) = vulnerability detection/rate-limit. Correzione identita' utente confermata vera.
+5. **WORKSPACE_ROOT_IN_CONTAINER assente in bedivere-security** — la premessa drivex vale solo per container
+   devstack-created, non per quelli manuali pre-1.1 (il nostro).
+6. Design riparazione convergente (ratifica utente "facciamo bene"): env override prima (compatibilita' backward
+   con entrambe le forme private), poi DISCOVERY vera (membro prime-bricks-dev con mount workspace), poi fallimento
+   onesto con rimedio. Coordinamento scritto compliance/drivex nel piano condiviso.
