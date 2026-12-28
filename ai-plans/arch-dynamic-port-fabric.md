@@ -2017,3 +2017,11 @@ Fonti lette con ricevute (file:linea):
 2. analisi publish content-level lane vs develop (cherry-pick gia' pubblicati vs residuo P8)
 3. pubblicazione residuo P8 in develop secondo esito certificazione
 4. ledger + commit path-scoped + push
+
+### P8-CLOSE risultati (2026-12-28 sera)
+
+- CERTIFICAZIONE INTEGRALE VERDE: 6/6 test = 7/7 misure, singolo run post-fix (EXIT=0) — M1 ack async+gates, M2 sync morto, M3+M4 file Downloads visibilita' esatta, M5 FLE truth (56s — la catena grant FLE FUNZIONA per customer.export: la escalation RBAC S9 si restringe al solo permesso avalon.download o alla forma della mia spec — ledgere), M6 mail document-ready, M7 VPAT retrofit.
+- PUBBLICATO sdk `05e59d0` (entity-router POST export + sync death + newUuidV7 — 3 file 159+, TSC=0 sui byte, dist ricostruito per i consumatori — la lezione cs-lane: types puntano a dist).
+- PUBBLICATO us-v3 `a23761b` — wave completa 8 commit cherry-pick: blaise pull-render, owner census online-only, VPAT retrofit, ack echo, diagnostiche + 3 harness probe. CONFLITTI semantici risolti a mano: compliance-actions-route.ts — altra lane ha tipizzato canonico in develop (ctx per inferenza), riapplicata solo la semantica M7 (custody reference + pull route + ack echo) in stile canonico, mai il churn typing lane. bedivere+blaise TSC=0 sui byte.
+- evidenza collaterale importante: M5 verde PROVA che la catena grant FLE e' sana per i permessi customer.* — l'escalation RBAC di S9 riguarda avalon.download specificamente o la forma attore-upload, non il piano intero.
+- GAP END-USER TROVATO (non chiuso): il FE useExport.svelte.ts:169,274 chiama ancora GET sincrono — il path che M2 certifica morto. Oggi la mesh mista maschera (crm UAT pre-P8 serve ancora il sync) ma quando i brick si aggiornano l'export UI si rompe per l'utente. W6 nel piano includeva il rewiring FE — mai implementato. E' il residuo della slice P8: prossimo lavoro governato.
