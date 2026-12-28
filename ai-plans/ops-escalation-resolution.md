@@ -235,3 +235,36 @@ cadono sotto spec-first come ogni produzione, e spec-run misura le spec vere in 
 - Conseguenza operativa per le lane py: edit dei moduli entita test_item/
   test_customer ora contano come implementazione — spec-first e spec-run si
   applicano correttamente alla produzione, le spec vere stanno in tests/.
+
+## Parte C — stato RISOLTO per le escalation (ordine utente esplicito 2026-12-28: "se è risolta deve sparire — o è risolto o non è risolto, scegli")
+
+### census-closure
+
+Fonti lette integralmente:
+- `devin-workspace/hooks/protocol-inject.mjs:135-150` — escalationsBlock: legge
+  temp/hookstate/escalations.jsonl, filtra solo finestra 48h, NESSUN concetto
+  di risoluzione — l'uscita per vecchiaia è l'unico silenzio esistente
+- `devin-workspace/hooks/stop-gate.mjs:204-212` — scrittura append-only
+  {class, ts, session_id} + ledger.escalated[cls]=true
+- `temp/hookstate/escalations.jsonl` — 10 entries reali, forma verificata;
+  entries stellari/gleaming 24-25/12 già scadute dalla finestra ma presenti in audit
+- `devin-workspace/hooks/enforcement-hardening.spec.mjs:378-393` — forma test D.1/D.2
+censimento completo: sì
+
+### design (minimo, audit-preserving)
+
+Risoluzione come EVENTO append-only nello stesso log — mai cancellazione:
+`{class, session_id, ts, resolved: true, evidence, actor}`. Regola injection:
+una escalation è APERTA se entro 48h E non esiste risoluzione stessa
+classe+sessione con ts POSTERIORE (risoluzione copre solo escalation
+precedenti — una violazione nuova dopo la risoluzione torna a nagare,
+corretto). CLI governata `escalation-resolve.mjs <class> <session> <evidence>`:
+rifiuta se la coppia non ha escalation aperta (anti-typo, anti-risoluzione-del-nulla).
+Il motore anti-loop di stop-gate NON si tocca (ordine utente immutato) —
+questa wave riguarda solo visibilità/estado delle escalation, non il gate.
+
+### Spec RED (famiglia D estesa)
+- D.3 escalation aperta + risoluzione posteriore stessa coppia → injection silenziosa
+- D.4 escalation + risoluzione di sessione DIVERSA → nagging presente (controllo negativo)
+- D.5 risoluzione con ts ANTERIORE all'escalation → nagging presente (semantica ordinamento)
+- D.6 CLI: appende entry benformata per coppia aperta; rifiuta coppia inesistente
