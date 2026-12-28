@@ -138,9 +138,21 @@ function escalationsBlock() {
     const logPath = join(root, "temp", "hookstate", "escalations.jsonl");
     const lines = readFileSync(logPath, "utf8").split("\n").filter(Boolean);
     const cutoff = Date.now() - 48 * 3600 * 1000;
-    const recent = lines
+    const all = lines
       .map((l) => { try { return JSON.parse(l); } catch { return null; } })
-      .filter((e) => e && new Date(e.ts).getTime() >= cutoff);
+      .filter(Boolean);
+    // resolution semantics (2026-12-28, explicit user order — "se è risolta
+    // deve sparire"): a resolution is an append-only event, never a deletion.
+    // An escalation is OPEN when inside the window AND no resolution of the
+    // same class+session carries a LATER ts — a violation re-occurring after
+    // its resolution nags again, which is the correct truth.
+    const resolutions = all.filter((e) => e.resolved === true);
+    const recent = all
+      .filter((e) => e.resolved !== true)
+      .filter((e) => new Date(e.ts).getTime() >= cutoff)
+      .filter((e) => !resolutions.some((r) =>
+        r.class === e.class && r.session_id === e.session_id &&
+        new Date(r.ts).getTime() > new Date(e.ts).getTime()));
     if (recent.length === 0) return "";
     const list = recent.map((e) => `- [${e.ts}] classe ${e.class} (sessione ${e.session_id ?? "?"})`).join("\n");
     return `\n\n⚠️ ESCALATION APERTE — un gate anti-loop si e' aperto nonostante una violazione ancora in piedi.\nIl report finale DEVE riportarle all'utente esplicitamente — la visibilita' e' il punto, mai il silenzio:\n${list}`;
