@@ -3838,3 +3838,31 @@ alla-volta e la verifica piecewise impongono il confine.
 4. **uuidv7 app-side senza dipendenze** — specchio del riferimento `types_uuid.py` (costruzione esplicita os_random+timestamp), zero ammissioni nuove.
 5. **ram_index write-through NON portato** — territorio W54 query-plane (la superficie erasure non misura query su secured); ledgered come frontiera, mai assenza silenziosa.
 6. **obliviate service-op con eventi thin rimandata** — il testee conformance misura i fatti SQL via executor diretto ESATTAMENTE come il testee python (docstring reference: "Direct executor use without the service layer (the conformance testee) measures the SQL facts only"); la service-op eventi è completezza di produzione, wave successiva.
+
+
+## RS-W53 — CHIUSURA GOVERNATA (2026-12-28 notte) — fle-erasure rs GREEN 9/9 pubblicato in develop
+
+**Prova del 9 in develop pubblicato** (`origin/develop:compliance/matrix.json`): `totals_rs {pass: 9, fail: 0}`, tutti i 9 casi rs:true. Misura di sessione, mai memoria.
+
+**Evidenza misurata per layer:**
+| layer | oracolo | risultato | commit lane |
+|---|---|---|---|
+| L1 core field_crypto | golden/fle-crypto | ✅ 21/21 byte-exact entrambe le direzioni | `0ebd28e` |
+| L2 sdk kms_mesh | golden/fle-mesh-crypto | ✅ 17/17 | `c5cd5a8` |
+| L3 dal write/read integration | (via L4 — il testee conformance esercita il executor diretto, specchio py) | chain GREEN ×3 commit (`d4810c6`, `2d5d091`, `eb15bc8`) | — |
+| L4 testee fle-erasure | golden/fle-erasure | ✅ 9/9 su PG vivo | fabric-spec `c072520` + matrice `d6629a5` |
+
+**GitFlow finish ×4 + cleanup:** core-rs, sdk-rs, dal-rs, fabric-spec-rs tutti mergiati in develop via finish governato, branch cancellati local+remote, audit ✓ clean. Completati anche i finish rimasti a metà di RS-W52 (branch orfani fully-merged cancellati — zero lavoro perso, verifica hash dell'audit stesso). Merge union con la lane parallela surface-alerts in fabric-spec: zero conflitti, registrazione preservata.
+
+**Matrix surgery — corruzione foreign intercettata e NON pubblicata (seconda ricorrenza):** l'emit-only rigenera matrix.md dall'evidenza json, e l'evidenza schema-ddl-generation py in develop è corrotta (0/8 fail — già segnalata RS-W52 alla lane python). La rigenerazione avrebbe propagato la corruzione nel documento leggibile (+→−); trapianto chirurgico della sola riga fle-erasure + footnote rs, riga schema-ddl ripristinata alla verità develop. Il diff finale vs develop è ESATTAMENTE 2 righe (riga + footnote) — verificato contro la base git, mai il working tree (regola R8). **La lane python proprietaria deve rimisurare schema-ddl-generation e sanare l'evidenza** — seconda wave consecutiva che la intercetta.
+
+**Bug reali trovati dalla misura (mai dal ragionamento):**
+1. `error serializing parameter 0` — tokio-postgres lega String come TEXT tipizzato; PG tipa i parametri uuid-colonna al prepare e la serializzazione client-side fallisce (psycopg lega untyped — è perché il riferimento non nomina mai il problema). Cura: binding uuid-tipizzato via `uuid::Uuid` parse, identico alla disciplina bind_typed del executor.
+2. echo order `anonymized_at` — il write-meta raggruppa own/audit/deletable; il riferimento auto-deriva il marcatore erasure in append-last assoluto (entity-decorators.ts:1807-1820). Python porta già lo split esplicito; il rust lo mancava — divergenza latente mai misurata perché write_items non dichiara il marcatore. Fix specchio esatto dello split python.
+3. inviluppo `{k, v}` dell'outcome — contratto del composite main scoperto al primo RED.
+
+**Frontiere ledgered (mai assenze silenziose):** ram_index write-through → territorio W54 query-plane; obliviate service-op con eventi thin → completezza produzione, wave successiva; il testee conformance misura i fatti SQL via executor diretto ESATTAMENTE come il reference (docstring python testee).
+
+| data | wave | stato | nota |
+|---|---|---|---|
+| 2026-12-28 | RS-W53 fle-erasure | ✅ CHIUSO — 9/9 in develop, matrice pubblicata, 4 finish governati | tre celle bianche rs restano due: fle-query-plane, http-crud |
