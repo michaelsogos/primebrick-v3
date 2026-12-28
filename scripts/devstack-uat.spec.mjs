@@ -490,7 +490,118 @@ check('R6: lane cleanup — the spec leaves no instance residue behind', () => {
   return true;
 });
 
+// ─── P. lane machinery — python profile end-user result (py-lane v1.4) ──────
+//
+// Same pattern as the L/R sections, for the python plug-in: boot a real lane
+// instance of the python boilerplate through the governed command, probe it
+// over the fabric as a positive proof, measure the dev-loop (dev_watch.py
+// restart on mounted source edit — cheap because interpreted, still the
+// end-user truth), registry citizenship, then clean up.
+
+const LANE_PY_BRICK = 'boilerplate';
+const LANE_PY_SLUG = 'py';
+const LANE_PY_CONTAINER = LANE_PY_BRICK + '-' + LANE_PY_SLUG;
+const LANE_PY_PORT = 3020;
+const PY_SENTINEL = 'D:/git/primebrick/_lanes/py/primebrick-us-v3/py-boilerplate/src/boilerplate/__reload_sentinel__.py';
+
+function pyBootCount() {
+  // spawnSync both-streams — the R4 lesson: docker cli writes the container's
+  // stderr to its OWN stderr, execFileSync never captures it. A log measure
+  // is a stream measure, never a content measure.
+  const r = spawnSync('docker', ['logs', LANE_PY_CONTAINER], { encoding: 'utf8', timeout: 20000 });
+  if (r.error) return -1;
+  return (((r.stdout ?? '') + (r.stderr ?? '')).match(/Listening on http/g) ?? []).length;
+}
+
+check('P1: `dev-stack lane boilerplate py` boots a real container — dev group, correct name, running', async () => {
+  try { docker(['rm', '-f', LANE_PY_CONTAINER]); } catch { /* absent is fine — state reset */ }
+  const r = laneRun(['lane', LANE_PY_BRICK, LANE_PY_SLUG]);
+  if (r.code !== 0) return 'lane command failed: ' + r.out.slice(0, 240);
+  const ins = inspect(LANE_PY_CONTAINER);
+  if (!ins) return 'container ' + LANE_PY_CONTAINER + ' not created';
+  if (!ins.State?.Running) return 'container exists but not running';
+  const grp = groupOf(LANE_PY_CONTAINER);
+  if (grp !== GROUP_DEV) return 'group is ' + grp + ', expected ' + GROUP_DEV;
+  return true;
+});
+
+check('P2: the python lane shape is the doctrine — lane-root bind only, zero volumes, no host publish, advertise env', () => {
+  const ins = inspect(LANE_PY_CONTAINER);
+  if (!ins) return 'container missing — P1 boot required';
+  const binds = (ins.Mounts ?? []).filter((m) => m.Type === 'bind');
+  if (binds.length !== 1) return 'expected exactly 1 bind (lane root), got ' + binds.length;
+  if (!binds[0].Source.replace(/\|\//g, '/').endsWith('_lanes/py')) return 'bind source is not the py lane root: ' + binds[0].Source;
+  const vols = (ins.Mounts ?? []).filter((m) => m.Type === 'volume');
+  if (vols.length !== 0) return 'python profile carries no volumes — got ' + vols.length;
+  const ports = ins.HostConfig?.PortBindings ?? {};
+  if (Object.keys(ports).length !== 0) return 'host ports published: ' + JSON.stringify(ports);
+  const env = (ins.Config?.Env ?? []).join('\n');
+  if (!env.includes('PRIMEBRICK_ADVERTISE_URL=http://' + LANE_PY_CONTAINER + ':' + LANE_PY_PORT)) return 'advertise url missing/wrong — fabric addressing depends on it';
+  if (!env.includes('PYTHONPATH=')) return 'PYTHONPATH missing — the brick src resolution depends on it';
+  if (env.includes('PRIMEBRICK_LANE')) return 'PRIMEBRICK_LANE present — service code must stay pure (ratifica 2026-12-27)';
+  if (ins.Config?.Image !== 'primebrick-py-boilerplate:dev') return 'image is ' + ins.Config?.Image + ' — the entry declares primebrick-py-boilerplate:dev explicitly';
+  return true;
+});
+
+check('P3: the python lane instance answers HTTP over the fabric — health positive proof, service code boilerplate pure', async () => {
+  const ins = inspect(LANE_PY_CONTAINER);
+  if (!ins || !ins.State?.Running) return 'lane container not running — P1 boot required';
+  // Interpreted boot is fast — the deadline measures the machinery, never
+  // the spec's impatience; python needs no compile generosity.
+  const r = await probeUntil('curl -sf --max-time 8 http://' + LANE_PY_CONTAINER + ':' + LANE_PY_PORT + '/health', '"service":"boilerplate"', 120000);
+  if (!r.ok) return 'health probe never green within 120s (last: ' + (r.body || 'null') + ')';
+  return true;
+});
+
+check('P4: hot reload is real — a sentinel file in the mounted source restarts the brick (fresh boot banner), byte-exact cleanup', async () => {
+  const ins = inspect(LANE_PY_CONTAINER);
+  if (!ins || !ins.State?.Running) return 'lane container not running — P1 boot required';
+  const fs = await import('node:fs');
+  const before = pyBootCount();
+  if (before < 0) return 'container logs unreadable';
+  try {
+    fs.writeFileSync(PY_SENTINEL, '# probe ' + Date.now() + '\n');
+    const deadline = Date.now() + 90000;
+    let after = before;
+    while (Date.now() < deadline) {
+      await new Promise((r2) => setTimeout(r2, 2000));
+      after = pyBootCount();
+      if (after > before) break;
+    }
+    if (after <= before) return 'no fresh boot banner within 90s of the sentinel edit — the watcher does not see the lane';
+    return true;
+  } finally {
+    try { fs.rmSync(PY_SENTINEL, { force: true }); } catch { /* best effort */ }
+  }
+});
+
+check('P5: registry truth — an online row code=boilerplate advertises the lane instance fabric url', async () => {
+  const ins = inspect(LANE_PY_CONTAINER);
+  if (!ins || !ins.State?.Running) return 'lane container not running — P1 boot required';
+  const deadline = Date.now() + 120000;
+  const expect = 'http://' + LANE_PY_CONTAINER + ':' + LANE_PY_PORT;
+  while (Date.now() < deadline) {
+    let row = null;
+    try {
+      row = docker(['exec', 'primebrick-postgres-18', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-tAc',
+        "SELECT count(*) FROM public.service_registry WHERE code = 'boilerplate' AND status = 'online' AND base_url = '" + expect + "'"]);
+    } catch { /* pg container unreachable — keep polling */ }
+    if (row && row.trim() !== '0') return true;
+    await new Promise((r2) => setTimeout(r2, 4000));
+  }
+  return 'no online registry row code=boilerplate base_url=' + expect + ' within deadline';
+});
+
+check('P6: lane cleanup — the spec leaves no instance residue behind', () => {
+  try { docker(['rm', '-f', LANE_PY_CONTAINER]); } catch { /* already gone */ }
+  const ins = inspect(LANE_PY_CONTAINER);
+  if (ins) return 'container still present after rm';
+  return true;
+});
+
 // ─── runner ────────────────────────────────────────────────────────────────
+
+
 
 
 for (const [name, fn] of CHECKS) {
