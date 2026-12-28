@@ -1964,3 +1964,28 @@ browser-edge 10/10, probe 15/15, tls-posture 10/10.
 Prossimo mattone in ordine piano: task 6 — censimento impatto E2E delle
 spec che toccano Casdoor in tutti i brick (prima del TOC).
 
+
+## DIRETTIVA UTENTE RATIFICATA — le spec E2E devono essere idempotenti e non distruttive (2026-12-28, verbatim)
+
+Verbatim utente: "attenzione che i test che sdurf furono fatti in situazioni
+totalmente diverse da quelle che abbiamo oggi. Oggi siamo molto piu'
+architetturalmente complessi e possono essere soprattutto distruttivi,
+quindi devono essere idempotenti e/o non distruttivi del tutto. Non devono
+resettare l'admin, non devono resettare gli MCP passkey, certificare gli
+OTP, non devono cambiare niente."
+
+Lettura vincolante per il task 6 e per tutta la migrazione:
+
+1. Le spec E2E esistenti nacquero in un'architettura semplice (reset
+   globale accettabile). Oggi il sistema e' una mesh complessa con stato
+   condiviso — le operazioni distruttive delle spec possono distruggere
+   stato che non gli appartiene (admin, passkey MCP, OTP, dati seed).
+2. PROPRIETA' TARGET RATIFICATA: ogni spec deve essere **idempotente**
+   (rieseguibile N volte con lo stesso esito) e **non distruttiva**
+   (zero mutazione di stato altrui/di sistema: niente reset admin,
+   niente reset passkey, niente manipolazione OTP, niente seed wipe).
+3. Il censimento del task 6 DEVE quindi catturare per ogni spec NON solo
+   "tocca Casdoor?" ma anche **la classe di distruttivita'**: quali
+   operazioni di reset/mutazione compie oggi — perche' e' esattamente
+   quello il comportamento che dovra' morire nella migrazione.
+
