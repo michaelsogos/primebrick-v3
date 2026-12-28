@@ -1896,6 +1896,82 @@ chain green + costrutti mirrorati presenti, negativa sui verbatim.
   Promise-literal return, findIndex, randomUUID — misurato, mai inventato).
 
 
+### 2026-12-28 — round-15 wave-G increment-6c CLOSEOUT: conversione FLE write/read-path — il path cifrato end-to-end nel mirror, spec 7/7 GREEN in sessione
+
+**End-user deliverable**: il percorso di cifratura a livello di campo (FLE) e'
+ora codice reale nel mirror C# — la custody delle chiavi, la partizione dei
+valori secured fuori dalla write base, l'orchestrazione seal, la write/read
+delle ext-row e il restore scalare type-driven della read-path — quattro
+moduli convertiti (field-key-custody, field-write-path, field-read-path in
+dal; field-ciphertext in core) piu' il confine nativo legittimo: la shell
+hand-written FieldSealMirror (AES-GCM over BCL AesGcm) provata non-vacua sui
+vettori golden frozen del reference TS (3/3 xunit green). Lo shell interim
+FleCryptoPorts.cs e' CANCELLATO — la dottrina S1 ratificata ("mai shell dove
+la conversione e' possibile") applicata alla sua conclusione: i tipi port
+nascono ora dalla conversione, la shell resta solo dove il confine nativo
+e' genuino (la primitiva crittografica).
+
+**Machinery nuova first-class: il nativeShell manifest redirect.** Il
+manifest ammette ora target native-only: ogni simbolo dichiara la sua
+giustificazione, il generate risolve i riferimenti importati verso
+global::PrimeBrick.Dal.Pg.Native.FieldSealMirror.{PascalName}, la coverage
+produce lo status shell-native (gia' nel type system, mai prodotto prima).
+Zero primitive crittografiche verbatim nel codice generato — il gate spec
+lo verifica strutturalmente.
+
+**Fix di macchinario failure-driven (ognuno risponde a un errore CS o a un
+irrisolto misurato, mai inventato)**:
+1. function-type multi-parametro — (sql, params) => Promise<{rows}> mappa a
+   Func<string, object?[], Task<QueryResult>>; la rows-shape risolve al
+   QueryResult della shell driver.
+2. shell-carrier gate esteso ai carrier global::-qualificati — .rows resta
+   verbatim invece del tree-probing GetOrNull.
+3. instanceof Error -> is System.Exception; mapType("Error") universale.
+4. ShapeRead — support helper reflection per lo structural-shape-read su
+   errori e dinamici ((err as {code}).code e la catena x[k]?.member), con
+   cast tipizzato restaurato (CS0252/CS1061 chiusi in-wave).
+5. ExtJsonObject.Remove — completamento onesto della semantica JS delete.
+6. element-access narrowing — il flow-narrowing del checker mangiava il
+   cast dichiarato su receiver element-access (row[k] as string).
+7. frame-registry key convergence — il type-literal inline porta il
+   suffisso | undefined intra-membro dove il print checker lo normalizza:
+   chiavi registry divergenti, il frame SealSecuredValuesInput mai
+   registrato; la normalizzazione ora converge.
+8. import-alias re-keying — import { X as Y }: ts-morph getName() e'
+   l'EXPORT, il binding locale vive nel getAliasNode (sonda misurata —
+   la direzione era invertita nel primo tentativo, corretta failure-driven).
+9. ternary typeof-narrowing shape-C — typeof x === "string" ? x : f(x): il
+   narrowing TS attraversa member/element access, il mirror is-test non
+   restringe staticamente nulla — il cast nel ramo vero e' il mirror
+   esatto della guardia, mai una coercizione.
+10. type-parameter evaporation — il type-param della funzione enclosing
+    evapora a unknown nel canale record-element-access (l'oracolo corretto
+    checker-misurato).
+11. empty-literal Record-direction — il literal {} in posizione contestuale
+    Record<string,T> materializza il Dictionary target-typed.
+12. Record-direction nell'as-cast — la partizione per-chiave tipizzata.
+13. encoding-trap repair — regex corrotta \x08 al posto di \W (residuo del
+    commit bb67014), byte riparati e verificati.
+14. forgiveness dedupe — nullforgive nudo sostituito da forgiveOnce nel
+    ramo tree (blast radius Sequence.cs misurato e richiuso in-wave).
+
+**Numeri onesti**: irrisolti coverage nei tre moduli FLE 1+1+1 -> 0+0+0;
+build dal-cs 0 errori misurata sulla closure finale; spec 7/7 GREEN in
+sessione (da RED onesto iniziale — chain gate ~20s non-vacuo: compila la
+catena nel container); blast radius chirurgico e spiegabile — Repository.cs
+2 righe (annotazione collection-expression esplicita migliorata), DalTypes.cs
++8 righe (carrier QueryResult), Sequence.cs/ExtJson.cs in core (fix in-wave),
+zero regressioni di prodotto.
+
+**Verifiche finali**: suite completa 183 pass / 6 fail su 189 — i 6 fail sono
+esattamente gli oracle disegnati-rossi nominali (compile-closure x3,
+sql-generation x3 — la frontiera Repository/ColumnPgIo residua, endgame
+post-6c), zero regressioni prodotto; i +7 pass rispetto al baseline inc-6b
+(176/182) sono esattamente i test della spec inc-6c nuova. Spec endgame
+inc-6c 7/7 GREEN in sessione col chain gate non-vacuo (~20s, compila la
+catena nel container pinned). Manifest a 28 target.
+
+
 ### 2026-12-28 — round-15 wave-G increment-6b CLOSEOUT: compile-closure write-modules — EntityRegistry + DeltaCalculator DENTRO il perimetro compile, spec 6/6 GREEN in sessione
 
 **End-user deliverable**: le esclusioni csproj per EntityRegistry.cs e
