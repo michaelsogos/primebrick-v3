@@ -1825,3 +1825,53 @@ rispettato questa volta), GREEN 4/4 eseguito in sessione:
    V1 verde (delta top <= 8px), strip screenshot: breadcrumb in cima.
 
 folder-user personale MAI toccata (approvata verbatim, congelata).
+
+## Q5 batch estetico — CENSUS-CLCLOSURE (2026-12-28 notte)
+
+censimento completo: si — fonti lette integralmente:
+
+**domanda legenda (verdetto empirico, mai assunto):**
+- l'originale pre-Q1 aveva la prop `compact` — ricevuta `git show ec85d7a:src/lib/components/ai/StorageBreakdownBar.svelte` (ui): commento "Compact = thinner bar + smaller legend text (popover variant)", legend text-[9px] vs text-[10px], top text 9px vs xs, bar h-1 vs h-1.5
+- la prop e' SOPRAVVISSUTA alla generalizzazione Q1 — `primebrick-v3-ui/src/lib/components/ai/StorageBreakdownBar.svelte:45,60,83,91,106`
+- entrambi i consumatori AI la passano — `ModelCachePanel.svelte:191`, `ModelCacheSection.svelte:217`
+- la strip explorer NON la passa — `primebrick-fe-v3/src/lib/components/explorer-page/ExplorerBreadcrumb.svelte:215-222`
+- PERIMETRO NEGAZIONE: nessuna meccanica piu' forte di compact (niente collapse/on-demand/popover) esiste nel file del componente ne' nella sua storia git (log completo: ec85d7a creazione, 170d3ff generalizzazione, e7ac317 zero-segments) — cercato in tutto il file e tutta la storia
+- VERDETTO: l'utente NON dice una cazzata — l'opzione esiste; ma e' piu' debole di quanto ricorda: rimpicciolisce i font, non rende la legenda on-demand
+
+**z-index overlay dropzone (dicotomia misurata):**
+- overlay `z-40` — `ExplorerPage.svelte:623` (absolute inset-0 dentro il listing container relative)
+- sticky cell selezione/azioni righe ELT `z-50` — `entity-list-table/components/TableRow.svelte:123,222`
+- row focus frame `z-[60]` — `EntityListTableTableView.svelte:250`
+- header sticky `z-70`/`z-80` — `EntityListTableHeaderRow.svelte:63,68,193`
+- VERDETTO: l'utente ha ragione — z-40 perde contro z-50/60/70/80; nessun parent intermedio crea stacking context (overflow non lo crea, nessun transform/filter misurato sul cammino) quindi la competizione e' diretta per valore numerico
+- tailwind 4.3.3 — z numerici dinamici, precedenti z-70/z-80 in uso
+
+**blur vetro sonner (meccanica misurata):**
+- `primebrick-fe-v3/src/app.css:940-957` — backdrop-filter blur(8px) su superficie rgb(0 0 0 / 0.01) (nota: alcuni browser non applicano il filtro su superficie completamente trasparente — il nostro overlay ha gia' bg-primary/10 quindi il problema non si pone), pointer-events none
+
+## Q5 batch dropzone — IMPLEMENTATO + spec GREEN 4/4 + RED catturato pulito (2026-12-28 notte)
+
+CORREZIONE PROCESSO (verbatim utente, BINDING): "Io non rispondo alle domande
+fatte in questo modo" — le domande di design vivono nella CHAT del report a
+fine turno, self-contained in italiano piano, MAI nel tool popup strutturato.
+Workflow step by step turno per turno, dottrina workflow.md riletta
+integralmente. La domanda legenda resta APERTA in chat — il censimento e'
+chiuso, il verdetto consegnato, l'utente decide a parole.
+
+RED catturato PRIMA dell'implementazione (Z1/Z2 rosse, Z3 verde — non-vacuita'
+dimostrata), GREEN 4/4 in sessione:
+
+1. **z-index overlay** — z-40 -> z-90: la velatura dropzone ora copre TUTTO il
+   contenuto tabella (sticky cell z-50, focus frame z-60, header z-70/80 —
+   dicotomia misurata, l'utente aveva ragione). Una riga, ExplorerPage.svelte:623.
+2. **effetto vetro** — backdrop-blur (blur 8px, IDENTICO al glass sonner
+   app.css:949) aggiunto alla velatura: lo sfondo diventa vetro smerigliato
+   durante il drag, il contenuto si percepisce ma non si legge. La tinta
+   primary/10 e il bordo dashed restano (Z3 regression verde).
+3. **prova del 9** — screenshot drag-attivo temp/q5-spec-drag-active.png:
+   chrome tabella completamente sfocato dietro il vetro, label "Rilascia per
+   caricare in Spazio personale" nitida, zero sticky in primo piano.
+
+DOMANDA APERTA (legenda) — il verdetto empirico: compact ESISTE (l'utente non
+diceva una cazzata) ma rimpicciolisce solo i font — nessun meccanismo on-demand
+mai esistito nel componente. Opzioni consegnate in chat, attesa decisione utente.
