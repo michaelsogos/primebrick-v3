@@ -539,6 +539,9 @@ function dockerContainerRunning(name) {
       { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], timeout: 10000, windowsHide: true }).trim() === 'true';
   } catch { return false; }
 }
+function dockerContainerExists(name) {
+  try { execFileSync('docker', ['inspect', name], { stdio: 'pipe', timeout: 10000, windowsHide: true }); return true; } catch { return false; }
+}
 function dockerRmForce(name) {
   try { execFileSync('docker', ['rm', '-f', name], { stdio: 'pipe', timeout: 15000, windowsHide: true }); return true; } catch { return false; }
 }
@@ -948,6 +951,32 @@ if ((cmd === 'start' || cmd === 'restart') && args.some((a) => SERVICES.find((s)
   console.error(`RIFIUTO — la forma machine-dev dei brick e' morta (arch-devstack-uat-naming v1.1): ${dead.join(', ')}`);
   console.error('i checkout macchina servono solo la UAT. Per la UAT: dev-stack start --uat — per lo sviluppo: dev-stack lane <brick> <slug>');
   process.exit(2);
+}
+
+// Docker-aware surface for lane/UAT containers — they are NOT in the SERVICES
+// table (the lane command mints `<brick>-<slug>` names at runtime), so the
+// legacy validation would kill even the remedy cmdLane itself teaches
+// (`dev-stack logs <container>` measured dead 2026-12-28 — same dead-door class
+// as the lane command). Container names are extracted and served straight from
+// docker; what remains falls through to the legacy validation as before.
+if ((cmd === 'logs' || cmd === 'stop') && args.length) {
+  const ctr = args.filter((a) => !SERVICES.some((s) => s.name === a) && dockerContainerExists(a));
+  if (ctr.length) {
+    for (const c of ctr) {
+      if (cmd === 'logs') {
+        const dargs = flags.has('--follow') ? ['logs', '-f', c] : ['logs', '--tail', '80', c];
+        try { execFileSync('docker', dargs, { stdio: 'inherit', windowsHide: true }); }
+        catch { console.error(`docker logs ${c} fallito`); process.exit(1); }
+      } else {
+        try {
+          execFileSync('docker', ['stop', c], { stdio: 'pipe', timeout: 30000, windowsHide: true });
+          console.log(`${c} fermato`);
+        } catch { console.error(`docker stop ${c} fallito`); process.exit(1); }
+      }
+    }
+    for (const c of ctr) args.splice(args.indexOf(c), 1);
+    if (args.length === 0) process.exit(0);
+  }
 }
 
 // Legacy service validation — AFTER the v1.1 intercepts: it governs only the

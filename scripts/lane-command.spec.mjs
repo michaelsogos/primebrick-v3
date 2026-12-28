@@ -169,6 +169,45 @@ await check("regressione: `status` non muore per lo spostamento della validazion
   assert.equal(r.status, 0, `status rc=${r.status}: ${r.out.slice(0, 200)}`);
 });
 
+// ── fase 4: la superficie di consumo — il rimedio insegnato deve funzionare ──
+// cmdLane stampa "log: dev-stack logs <container> --follow" — ma il container di
+// lane non e' nella tabella SERVICES: la validazione legacy uccideva la consultazione
+// con "unknown service(s)" (seconda porta morta della stessa classe, misurata live
+// 2026-12-28). logs/stop devono essere docker-aware per i container di lane/UAT.
+await check("dev-stack logs <container lane> → exit 0, log docker reali del brick", async () => {
+  const r = laneCmd(["logs", CONTAINER]);
+  assert.equal(r.status, 0, `logs rc=${r.status}: ${r.out.slice(0, 200)}`);
+  assert.ok(!r.out.includes("unknown service(s)"), "validazione legacy ancora davanti ai container");
+  assert.ok(r.out.length > 20, "log vuoto — docker logs non consultato");
+});
+
+await check("dev-stack logs <nome inesistente> → rifiuto onesto, mai crash ne' successo vacuo", async () => {
+  const r = laneCmd(["logs", "container-che-non-esiste-xyz"]);
+  assert.notEqual(r.status, 0, "un nome che non e' ne' servizio ne' container deve fallire");
+});
+
+await check("dev-stack stop <container lane> → container fermo (poi la spec lo ricrea via lane per le prove successive)", async () => {
+  const r = laneCmd(["stop", CONTAINER]);
+  assert.equal(r.status, 0, `stop rc=${r.status}: ${r.out.slice(0, 200)}`);
+  for (let i = 0; i < 15; i++) {
+    const running = docker(["inspect", "-f", "{{.State.Running}}", CONTAINER], true);
+    if (running === "false") return;
+    await sleep(1000);
+  }
+  throw new Error("container ancora in esecuzione dopo stop");
+});
+
+await check("il cammino lane e' ricreabile dopo stop — lane command riparte pulito", async () => {
+  const r = laneCmd(["lane", "boilerplate", "py"]);
+  assert.equal(r.status, 0, `rilancio lane rc=${r.status}: ${r.out.slice(0, 200)}`);
+  for (let i = 0; i < 40; i++) {
+    const running = docker(["inspect", "-f", "{{.State.Running}}", CONTAINER], true);
+    if (running === "true") return;
+    await sleep(1000);
+  }
+  throw new Error("container non tornato in esecuzione dopo rilancio lane");
+});
+
 // ── esito ────────────────────────────────────────────────────────────────────
 console.log(`\n=== esito: ${passed} ok, ${failed} falliti ===`);
 if (failures.length) { for (const f of failures) console.log(`  FAIL — ${f}`); process.exit(1); }
