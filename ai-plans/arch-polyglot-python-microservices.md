@@ -11690,4 +11690,5 @@ guardia DO-block che rende la registrazione idempotente. Chi possiede il boilerp
 sblocca la convivenza; (2) la riga failed nel dev richiede resolution prima che il retry
 possa riuscire. Le tabelle boilerplate.sequences* in dev ora esistono (create dalla patch
 python): un retry TS unguarded fallirebbe di nuovo sulla create_parent.
+| regressione uat-python | prima corsa post-patch 7/8 — FAIL check registrazione: istanza UAT mai online nella finestra 30s. Investigazione empirica: riproduzione manuale mostra registrazione FUNZIONANTE con patch in place (`boilerplate|online|http://boilerplate:3020`, sweep executed anche in forma produzione) — ipotesi flake timing cold-build. Rimisura in condizioni identiche (anti-vacuita' cold) in corso: se verde era flake, se rosso deterministico c'e' regressione reale |
 
