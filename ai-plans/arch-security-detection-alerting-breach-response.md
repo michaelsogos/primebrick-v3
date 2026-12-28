@@ -2202,3 +2202,42 @@ comportamentale e non derivaizonale linearmente" e il divieto esplicito di deriv
   + limiter_config_under_test nel artifact; bot_sequential_reference ora legge la corsa
   fresca stessa-sessione (curve-bot-puro.json) — continuita' col metro 300s dichiarata
   come metro di VOLUME, distinto dalla finestra enforcement 60s
+
+### TASK 22 — anomalia propagazione config (ledgered 2026-12-28 sera, APERTA — non bloccante)
+
+Misurato durante il gate P0: flip config 600/300→120/60 alle ~16:21Z via write-path canonica
+(PUT {entity}, 200 su entrambe le righe). I probe della spec alle ~16:26 e ~16:52 consumano
+esattamente 150/150 richieste SENZA mai superare soglia — prova che crm girava ancora con la
+config vecchia (sotto 600 il probe non sfora mai). La config risulta viva in crm solo alle
+~17:00 (TTL finestra 57s su chiave fresca — inconfondibile: finestra 60s nuova) e gli eventi
+would-block ripartono alle 17:03. Ritardo misurato propagazione: 30-39 minuti contro i 5 minuti
+peggiori attesi dal reconcile self-heal (TASK 17, cadence healthy 5min — presente nel dist
+in esecuzione, verificato grep=3). Nessun evento shared_config_refresh_failed nei log crm,
+nessun warn reload in lancelot — la catena e' silenziosa per design, il punto di rottura
+non e' localizzato. Candidati: reconcile non tickante, cache in-process lancelot stantia
+servita dal responder config.get, broadcast perso E reconcile ininfluente. DA INVESTIGARE
+come task dedicato — la machinery di misura funziona una volta propagata, quindi non
+blocca la misura delle curve ma e' un debito operativo vero: in produzione un cambio
+config che impiega 35 minuti a propagarsi e' un comportamento da insight report.
+
+Correzione write-path nel frattempo: bulk-update shape respinta 400 in smoke — la via
+provata e' PUT singola {entity:{...row,value:string}} (ricevuta: surface2-s2b-prova/prova.mjs:104).
+Spec aggiornata di conseguenza.
+
+### TASK 22 — scoperta architetturale propagazione (ledgered, materia prima per il task dedicato)
+
+Censimento dei refresh path con ricevute:
+- lancelot NON usa createMicroservice (ricevuta: index.ts:405 commento "BE boots manually") —
+  la sua snapshot security-rate-limit (`cached` in security-rate-limit-config.ts:96) si refresha
+  SOLO a startup (index.ts:326) e sulle write-path (reloadCache → refreshSecurityRateLimitConfig,
+  security-rate-limit-config.ts:207-216 con keep-last-known-good silenzioso su errore DB).
+  NESSUN reconcile periodico in lancelot: se il refresh post-write fallisce sotto contesa DB,
+  il responder config.get serve dati stantii INDEFINITAMENTE fino alla prossima scrittura —
+  e il broadcast nel frattempo e' gia' partito (perso per chi era giu', inutile per chi
+  riconcilia perche' la fonte stessa e' stantia). Asimmetria architetturale: i brick hanno
+  il reconcile (TASK 17) ma la FONTE non ce l'ha — la catena self-heal e' rotta a monte.
+- il ritardo misurato 30-39min resta parzialmente inspiegato (la write-refresh poteva essere
+  riuscita e il mistero stare nel reconcile crm) — l'esperimento controllato dedicato e'
+  disegnato: flip duration innocuo (60→55), stesso attore con delete chiave redis + 1 consume
+  ogni 30s, TTL della chiave fresca rivela quando il brick applica (60 vs 55 inconfondibili).
+  Misura end-to-end del lag in condizioni controllate — materia per l'insight report.
