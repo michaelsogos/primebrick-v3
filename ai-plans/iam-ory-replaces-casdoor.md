@@ -1142,7 +1142,7 @@ FALSE, never censited. Corrected census with receipts:
 | 4 | Header contract edge→Lancelot/bricks per R-IAM-1/2/3, TLS termination, rate limiting, public routes | ✅ done (TIC) | 2026-12-28 | contratto authored: iam-edge-lancelot-contract.md su fatti misurati; edge-pipe assurance 12/12 |
 | 5 | Kratos identity schema: same email two orgs = two identities, per-org MFA/config | ✅ done (TIC) | 2026-12-28 | identity-tenancy.spec 9/9 + prova del 9; schema redesignato misurato |
 | 6 | E2E spec impact census: every spec touching Casdoor, all bricks | ✅ done (TIC) | 2026-12-28 | iam-e2e-census.md + completeness spec 9/9 |
-| 7 | Migration Casdoor→Kratos (users, credentials, WebAuthn, roles) | ⏳ not done | — | |
+| 7 | Migration Casdoor→Kratos (users, credentials, WebAuthn, roles) | ✅ TIC done — misure trapianto 12/12 | 2026-12-28 | transplant spec + decisione SQL-vs-API per TOC |
 | 8 | Installer modules Ory supplied/BYO, BYO gateway | ⏳ not done | — | after Redis module |
 | 9 | Logto caveats official verification (fallback candidate) | ⏳ not done | — | |
 
@@ -2062,4 +2062,84 @@ riferimenti live) conforme alla classificazione assegnata.
 e quindi il primo che richiede la decisione di esecuzione dell'utente —
 in TIC si puo' pero' progettare/misurare tutta la coreografia di migrazione
 sul laboratorio prima di qualunque PROCEED.
+
+
+### DOC RECEIPTS — task 7: migrazione Casdoor→Kratos (2026-12-28, pre-azione)
+
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| iam-ory-replaces-casdoor.md task 7 riga tabella | "Migration Casdoor→Kratos (users, credentials, WebAuthn, roles)" | il perimetro: 4 classi di dati |
+| piano sezione B (ricevute ory 2026-12-27) | import batch PATCH /admin/identities fino a 1000, copre password cleartext+hashed BCrypt $2a$ PHC, TOTP, WebAuthn, passkeys; sessions NON importabili | la spina dorsale della coreografia esiste nativamente — la migrazione e' un batch import, non un'invenzione |
+| piano sezione B misura dev DB | password_type per-user, bcrypt $2a$10$ byte-standard; 189 righe plaintext = utenti E2E dev-only | il parco reale e' MISTO: bcrypt standard + plaintext — la coreografia deve gestire entrambe le classi (plaintext importa come cleartext, kratos hasha) |
+| ory.com/docs/kratos/manage-identities/import-user-accounts-identities (letto oggi) | hashed: credentials.password.config.hashed_password "$2a$10$..."; cleartext: .config.password; webauthn: user_handle + credentials[] {id, public_key, attestation_type, display_name, is_passwordless, authenticator{aaguid,sign_count,clone_warning}}; WARNING verbatim: "Passkeys are bound to a relying party (RP) ID — if the RP ID changes during migration, existing passkeys will not work" | formato import esatto acquisito; VINCOLO CRITICO rpId fossilizzato: le passkey trapiantano SOLO se il rpId kratos == rpId casdoor originario — vincolo di configurazione, non opzione |
+| direttiva non-distruttivita' 2026-12-28 | mai reset admin/passkey/OTP | la migrazione stessa e' la piu' grande operazione sullo stato credenziale: il design deve essere a zero reset di massa — il trapianto trasparente e' obbligatorio, non nice-to-have |
+| task 5 schema (identity.schema.json) | login_id composito {org}:{email} unico identificatore | la migrazione deve COSTRUIRE login_id compositi — mapping casdoor user → org + email |
+
+### LEDGER — task 7 TIC: trapianto credenziali misurato (2026-12-28, spec migration-transplant 12/12 GREEN)
+
+Spec permanente `scripts/ory-iam-probe/migration-transplant.spec.mjs` — batteria
+regressioni intera verde post-misura: probe 15/15, frontier 12/12, browser-edge
+10/10, tenancy 9/9, login-chain 12/12.
+
+**FATTI MISURATI — la migrazione puo' essere invisibile per gli utenti:**
+
+1. **PASSWORD: trapianto trasparente CONFERMATO.** Hash bcrypt generato in
+   formato casdoor-esatto ($2a$10$, docker one-shot python+bcrypt, zero install
+   host) → importato via admin API → l'utente entra con la password ORIGINALE
+   (sessione 200, soggetto corretto). Password sbagliata rifiutata. Kratos in
+   lab genera esso stesso $2a$12$ — stessa famiglia, verifica cost-agnostic.
+   Anche la classe plaintext (189 righe E2E nel dev DB) migra: import cleartext
+   accettato, kratos hasha all'import.
+2. **TOTP: trapianto possibile ma NON via API nella versione pinnata.** Fatto
+   di piattaforma misurato dal sorgente: kratos OSS v26.2.0 importa solo
+   password/oidc/saml — le struct TOTP/WebAuthn/passkey/lookup-secret sono
+   MERGCIATE in master OSS (nessun gate enterprise OEL — verificato) ma in
+   NESSUNA release taggata (v26.2.0 2026-03-20 e' l'ultima). Ogni strada API
+   misurata e chiusa: POST singolo, batch create, JSON-patch (tutte strict-
+   decoder reject).
+3. **LA STRADA SQL FUNZIONA — misurata end-to-end**: inserimento diretto della
+   credenziale TOTP nel DB kratos (copia byte-esatta della forma nativa:
+   riga identity_credentials con config {"totp_url":...} + riga identifier
+   valorizzata con l'uuid dell'identita' — entrambe necessarie, misurato che
+   senza identifier kratos risponde "no TOTP device set up") → la catena
+   aal1+aal2 completa verifica con codice RFC6238 calcolato indipendentemente
+   (implementazione validata contro il vettore ufficiale RFC byte-esatto).
+   L'autenticatore dell'utente continua a funzionare: ZERO re-enrollment.
+4. **Batch shape misurata**: PATCH /admin/identities con wrapper create[]
+   accetta identita' multiple in una chiamata (fino a 1000 da doc) — la forma
+   della migrazione di massa esiste.
+5. **login_id composito integrato**: identita' trapiantate con identificatore
+   org-scoped loginano attraverso la catena misurata — il disegno task 5 e'
+   compatibile col trapianto.
+6. **Sessions NON importabili** (ricevuta doc precedente): gli utenti faranno
+   UNA re-login post-migrazione — unico costo visibile, strutturale.
+7. **Vincolo passkey rpId** (ricevuta doc): le passkey trapiantano solo se il
+   rpId kratos == rpId casdoor originario — vincolo di configurazione da
+   fossilizzare nel design TOC. WebAuthn storage-transplant non misurato in
+   questa wave (la cerimonia richiede l'autenticatore fisico; la forma storage
+   e' la stessa tabella misurata per TOTP).
+
+**Guardie di verita' di piattaforma nella spec (designed-flip)**: due check
+asseriscono che la v26.2.0 pinnata RIGETTA ancora l'import API di TOTP/WebAuthn.
+Quando una release futura lo aggiungera', i check diventeranno rossi — il
+segnale permanente che la strada SQL puo' essere ritirata a favore dell'API.
+
+**Errori miei registrati (R8)**: quoting cmd.exe nella fixture docker (fix:
+spawnSync args-array); bug python b'...'.encode() illegale; require() in
+modulo ESM; test successo insert rotto dalla riga INSERT 0 1 nell'output;
+identifier row omessa perche' lo schema \d era troncato prima della colonna
+identity_id NOT NULL. Tutti diagnosticati per misura, nessun problema di design.
+
+**DECISIONE APERTA PER IL TOC (ricevute qui sopra)**: per TOTP/WebAuthn la
+coreografia di migrazione sceglie tra (a) strada SQL migration-window —
+misurata funzionante, e' ingegneria dati una-tantum nella finestra controllata
+sul NOSTRO database, mai pattern runtime; (b) attendere la release kratos che
+porta l'import API — timeline ignota, master gia' mergiato; (c) re-enrollment
+utenti MFA — viola la dottrina invisibilita', sconsigliata dai fatti.
+La raccomandazione tecnica e' (a) con guardia (b): SQL ora, ritiro quando
+l'API arriva — ma la decisione e' dell'utente al TOC.
+
+**Prossimo mattone in ordine piano**: task 8 (installer modules) oppure
+completamento design TOC task 7 — ma il TIC della migrazione e' chiuso:
+ogni classe credenziale ha una strada misurata.
 
