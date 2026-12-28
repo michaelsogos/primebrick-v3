@@ -1691,6 +1691,82 @@ reale — le firme write come le vedrebbe un consumatore C#.
 
 
 
+## ENDGAME incremento-5 — TIC census-closure (2026-12-28) — la catena matchBy nei corpi write
+
+Censimento completo: si. Mandato: direttiva utente — la continuazione di lavoro
+e' il deliverable, mai la risposta parlata. I quattro moduli bare-call NON sono
+una decisione utente (sciolta leggendo — R6): sono parti integranti del write
+path TS, mai esclusi dal manifest perche' mai incontrati; la loro ammissione
+e' lavoro meccanico di un incremento successivo dedicato. Scoping onesto di
+inc-5: la catena matchBy end-to-end — il pezzo fondazionale che OGNI metodo
+write consuma, dimensionato per chiusura in sessione singola come da prassi
+incrementi. inc-6+ portera' l'ammissione moduli (ordine dipendenza censito:
+entity-registry 66 LOC zero deps interne -> patch-naming 85 LOC con sha256Hex
+Bun.CryptoHasher = confine nativo shell -> field-write-path 189 LOC con
+field-seal web -> secured-uniqueness 163 LOC con ram-index web).
+
+DOC RECEIPTS (letti in sessione, mai memoria):
+1. piano inc-4 CLOSEOUT — frontiera failure-level migrato: cast matchBy x4,
+   object-literal annotations x3, crypto.randomUUID x3, Promise-literal x2.
+2. reference repository.ts:3483-3486 — update corpo: il cast
+   `options.matchBy as string | readonly string[] | undefined` come argomento
+   di resolveMatchConditions — la STESSA unione primitiva della firma ma in
+   posizione cast nel corpo.
+3. reference repository.ts:2574-2581 — resolveMatchConditions: firma
+   `matchBy: string | readonly string[] | undefined` (gia' object? nel mirror
+   per M2/inc-4), return type inline `{ conditions: MatchCondition[];
+   remaining: Record<string, unknown> }` — il frame ResolveMatchConditionsFrame
+   ESISTE GIA' nel mirror (materializzato inc-4, verificato Repository.cs:786).
+4. reference repository.ts:2553 — la discriminazione consumo:
+   `matchBy == null ? [] : typeof matchBy === "string" ? [matchBy] : [...matchBy]`.
+5. reference repository.ts:170-177 — findPkColumn: return type inline
+   `{ sqlName: string; propertyKey: string } | null` — la famiglia object-
+   literal annotation che il coverage accusa (`type fallback '{ propertyKey...')
+   — shapes strutturali anonime in posizione return/parametro interno.
+6. converter convert-expr.ts:587-607 — resolveFallback: keyof-erasure esiste,
+   undefined/null-trimming esiste, poi single-type-or-loud. La multi-unione
+   `string | readonly string[]` cade al throw :606 — il punto esatto del
+   blocco misurato in coverage.
+7. converter convert-expr.ts:4340-4363 — typeofPattern: la tabella idiomi T2
+   type-test ESISTE — string/number/boolean/bigint/function mappano a
+   is-pattern C#. La discriminazione typeof del consumo matchBy ha il
+   macchinario pronto.
+8. converter convert-expr.ts:2995 — AsExpression conversion path esistente;
+   :916/:1561 i precedenti di unwrap cast in member-access positions.
+9. coverage fresco post-inc-4: `update body: type fallback 'string | readonly
+   stri'` identico per delete/restore/hardDelete — il PRIMO bloccante dei
+   quattro corpi write e' lo stesso cast.
+10. DECISIONS.md — nessuna ratifica governa il mirror dei cast compile-time-
+    only oltre la dottrina nota: il cast TS e' erase-at-runtime per
+    costruzione, il mirror onesto e' erasure quando la posizione lo consente.
+
+CENSUS FAMIGLIA CHIUSO (per primo-bloccante misurato, l'ordine di sblocco):
+- F1 CAST-UNION ERASURE (4 metodi write): il cast matchBy nel corpo — stessa
+  forma della M2/inc-4 ma in convert-expr resolveFallback/AsExpression, mai
+  in annotationToCs. Estensione della stessa regola ratificata, mai una nuova.
+- F2 OBJECT-LITERAL RETURN SHAPES (3 helper matchBy + findPkColumn): inline
+  structural shapes in posizione return — il machinery frame-carrier esiste
+  (ResolveMatchConditionsFrame gia' emesso per la firma); i CORPI devono
+  costruire/restituire quelle shape.
+- F3 TYPEOF DISCRIMINATION consumption: `typeof x === "string"` ternary nel
+  corpo — macchinario typeofPattern esistente, va verificato sul parametro
+  object? (la tabella copre l'idioma, il receiver object? e' la forma nuova).
+FUORI SCOPE inc-5 (censiti per inc-6+): crypto.randomUUID x3 (bulk temp-table
+names — mirror Guid piccolo ma separato), Promise-literal returns x2, clone
+constraint, i quattro moduli bare-call (ammissione manifest dedicata).
+
+SPEC END-USER (testuale, passo 2 — la spec codifica questi risultati):
+positiva — (a) resolveSelectorProps/resolveMatchConditions/
+resolveBulkMatchColumns convertono CORPO COMPLETO (mai piu' scheletro): la
+discriminazione matchBy e' il mirror is-string esatto, il normalization
+array e' presente; (b) i quattro corpi write AVANZANO oltre il cast — il
+primo-bloccante misurato migra a valle (misura coverage, mai assenza di
+errore); (c) zero union-crime verbatim nei corpi convertiti. negativa —
+(d) nessun cast matchBy cancellato dove il consumo non discrimina (la
+sicurezza dell'erasure e' provata dal consumo stesso); (e) blast radius:
+solo Repository.cs cambia, tutto il resto byte-identico.
+
+
 ### 2026-12-28 — round-15 wave-G increment-4 CLOSEOUT: write-path options signatures — 16 metodi write nel mirror, zero regressione compile
 
 **Currency misurata (il risultato end-user):** metodi nel mirror Repository.cs
