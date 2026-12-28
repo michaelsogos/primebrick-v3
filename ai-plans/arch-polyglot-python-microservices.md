@@ -11691,6 +11691,19 @@ sblocca la convivenza; (2) la riga failed nel dev richiede resolution prima che 
 possa riuscire. Le tabelle boilerplate.sequences* in dev ora esistono (create dalla patch
 python): un retry TS unguarded fallirebbe di nuovo sulla create_parent.
 
+### W-SEQDER.1 execution ledger — in corso (2026-12-28)
+
+| passo | evidenza |
+|---|---|
+| spec RED end-user | 0/12 poi 3/9 pulito — gap confermato al centro: `doc_number assente dalle colonne servite — la derivazione non emette nulla`; infra verde (restart/login) — la misura non era vacua |
+| errori miei nella spec (ledgered) | (1) edgeBase inventato (`docker port lancelot 80/tcp` — porta sbagliata) invece di copiare il meccanismo provato mirror spec — STESSA classe d'errore della sonda cookie W-UAT.1, terza volta: mai re-inventare cio' che una spec sorella ha gia' provato; (2) psql su `primebrick-postgres-18` — il container dev si chiama `postgres` (alias rete interno intatto): misura vacua su errore infra, riparato con fail-loud assert status; (3) envelope wire inventato flat — il contratto e' `{entity:{...}}` (entity_router make_envelope_validator); (4) check3 anti-authored vacuo: matchava il COMMENTO della fragment — corretto a forma-chiave `"system_generated":`; (5) cleanup con purge route inesistente accettando 404 — vacuita' di pulizia: il brick non registra purge per scope honesty (service_routes.py), corretto a soft-delete reale + assert db + rimozione fisica psql dichiarata igiene |
+| port dal-py | `meta_merge.py` +44 righe: emissione seq dopo blocco ref (ordine chiavi contratto), 4 guardie byte-exact; smoke verde emissione+guardie; suite in-container zero regressione (stessi 2 errori FLE ambientali pre-esistenti col e senza edit — psycopg admin connect in setUpClass); test_write_meta_derivation_dx OK; commit `4b625e4` branch feature/seq-meta-derivation |
+| boilerplate us-v3 | entities.py binding `doc_number` sequence pattern `DOC-{seq:5}`; test_item_meta.py fragment order 110; patch `20261231030000_doc_number_test_items.sql` varchar(30) nullable; re-sign in-container `resigned: 15 patches`; brick restart healthy, colonna fisica verificata `character varying\|YES` |
+| SPEC END-USER GREEN | **12/12 in corsa unica**: meta servita attraverso edge+login reale porta format/system_generated/seq byte-esatti con uuid computato indipendente dalla spec; omissione alloca DOC-NNNNN; serie incrementa; letterale rifiutato typed; update omettente mai rialloca; cleanup zero residui con soft-delete reale misurata |
+| fabric-spec | fixture `MergeSeqEntity` (mirror crm customer_entity.ts:52-54) + 6 casi; extraction governed: 16 casi, forme attese (2 returned, 4 thrown); uuid golden mascherato `<uuid-1>` (volatile masking) — byte-exactness uuid provata end-user al check 7; testee python mirror aggiunto |
+| pre-loop byte-parity | i 4 casi thrown: errori **byte-identici** al golden reference; i 2 returned: forma corretta — misura lane pre-merge in container contro golden fresh |
+| scoperta infra | container postgres rinominato `postgres` (alias rete `primebrick-postgres-18` intatto intra-fabric) — spec sequences W-SEQ.1 riparata opportunisticamente (1 occorrenza) |
+
 ### W-SEQ.1 postscript — assorbimento contratto instance-identity (2026-12-28)
 
 **Scoperta.** Il rosso deterministico del check registrazione non era un difetto della
