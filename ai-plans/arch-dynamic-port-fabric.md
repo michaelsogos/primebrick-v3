@@ -427,6 +427,7 @@ per-punto con evidenza, mai in astratto):
 | C6 | JetStream consumer shapes di OGNI subscriber | fanout accidentale invece di queue-share |
 | C7 | proxy retry on connection-refused | istanza morta entro la finestra heartbeat-stale → errore utente evitabile |
 | C8 | FE dev host multi-lane (5173) | collisione vite tra lane (minore) |
+| C9 | **consistenza meta/dati HTTP sotto round-robin con repliche divergenti in forma** (misurata rs-lane 2026-12-28) | valzer meta-heal-retry nel browser: meta servita da una replica, query costruita sulla sua forma, lista instradata a una replica che quelle colonne non dichiara -> 400 fail-closed -> heal loop -> oltre budget. Misurato live: T2 python-brick-citizenship rosso deterministico 2/2 con py+rs online; stessa classe della rolling-upgrade window typescript (R.5.5 curriculum voluto) — NON e' solo polyglot. Analisi opzioni + design raccomandato (rendezvous-hash session affinity nel proxy + warn osservabilita' divergenza, mai enforcement): `arch-polyglot-rust-microservices.md` RS-W49b. Misura di accettazione proposta: T2 verde con entrambe le implementazioni online senza pin |
 
 ## R.5 Conseguenze sulla campagna (ordine di lavoro)
 

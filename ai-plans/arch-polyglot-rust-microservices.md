@@ -3162,6 +3162,49 @@ Trigger: la consegna P2 ha lasciato il browser come "residuo per l'utente" — e
 
 censimento completo: si — perimetro: doc e2e/dev-server canonica fe-v3, machinery auth, spec modello python, stato live flotta/registry/PG, wire shapes py-vs-rs, esecuzione empirica reale della spec esistente.
 
+## RS-W49b — TIC debito architetturale: inconsistenza meta/dati sotto round-robin multi-implementazione (2026-12-28, direttiva utente "fai il TIC di approfondimento di questo debito — dobbiamo affrontare le cose, non lasciarle li'")
+
+### Il frame corretto — NON e' un problema polyglot
+
+La divergenza di forma tra repliche dello stesso brick logico avvelena la consistenza meta->query->lista nel browser. Ma la stessa classe colpisce il mondo typescript-puro: R.5.5 ratifica "mixed-version tolerance — infra condivisa impone versioni miste tra lane: disciplina migration forward-compat + contratti fabric-spec versionati. Curriculum voluto, non evitato" (arch-dynamic-port-fabric.md). Un rolling upgrade che aggiunge una colonna a un'entita' apre la STESSA finestra di divergenza tra la versione N e la N+1 — il polyglot ha solo reso la finestra permanente e quindi misurabile. Chi risolve questo debito risolve la rolling-upgrade consistency in produzione, non solo il dev polyglot.
+
+### Evidenze misurate (tutte live, 2026-12-28)
+
+| fatto | evidenza |
+|---|---|
+| la divergenza colonne e' reale e grande | rust dichiara 11 colonne (base+audit); python le stesse + secret_note/secret_code/deleted_at_reason/external_ref/customer_uuid e entita' intere in piu' (test_customers, deleted_at_reasons/_graphs) — probe fabric-http meta live |
+| rust fallisce chiuso correttamente | `sort_key=customer_uuid` -> 400 VALIDATION "must be one of: created_at..." — fail-closed e' il contratto (FE stale-meta heal lo sa) |
+| il browser va in valzer | meta da python -> query costruita con colonne estese -> lista a rust -> 400 -> heal invalida meta -> riscarica (istanza a caso) -> ritenta — T2 spec python rosso deterministico 2/2 run, tabella su "Loading..." oltre budget 5s, righe renderizzate dopo la cattura (screenshot vs a11y tree) |
+| zero affinita' nel gateway | lancelot proxy-service.ts — round-robin per-richiesta (:273-276), nessun cookie/stickiness; x-client-session serve ai change-marker, non al routing |
+| il pin esiste ed e' ARC | ratifica 2026-12-28 in DECISIONS: "capacita architetturale PERMANENTE, non porta da test" — il mio framing "test door" era sbagliato e va corretto ovunque |
+| il registry porta service_version ma non shape | rust 0.1.0, python "unknown" — nessuna versione di FORMA entita' esiste come concetto |
+| NATS stessa classe | herald queue subscriptions core-NATS distribuiscono a caso nel gruppo (evidenza pin-design: email-send.ts:36 `queue:"herald"`) — una RPC divergente colpirebbe allo stesso modo, ma la superficie FE e' HTTP: il debito misurato e' HTTP |
+| flotta volatile | python e' morto/resuscitato 3 volte nella mattina (lane parallele attive) — la non-determinismo e' lo stato normale del dev condiviso, per design R1 |
+
+### Analisi delle opzioni (censimento chiuso — ognuna con conseguenze pratiche)
+
+**A. Affinita' di sessione nel gateway (rendezvous hashing)** — il proxy assegna l'istanza per hash stabile della chiave utente/sessione invece del round-robin per-richiesta. Rendezvous (highest random weight) minimizza il rimappamento quando le istanze cambiano. Praticamente: meta e lista dentro una sessione cadono SEMPRE sulla stessa istanza -> consistenza per costruzione; il pin esplicito vince sull'affinita' (composizione naturale: pin e' gia' ARC); il bilanciamento resta buono perche' gli utenti si distribuiscono uniformemente sulle istanze. Costo: complessita' moderata in lancelot (una mappa, una hash function, niente stato persistente); morte istanza mid-session rimappa — transiente identico a oggi ma rarissimo. E' la risposta standard di industria (sticky sessions) e chiude ANCHE la rolling-upgrade window typescript.
+
+**B. Routing shape-aware** — le istanze pubblicano un hash di forma entita' (pattern gia' ratificato per docs_pack_hash, R.52) e il gateway raggruppa per forma instradando la sessione dentro un gruppo. Costo: molta machinery nuova (shape-hash contract, advertisement, grouping logic) per chiudere lo stesso problema che A chiude con meno; resta il problema di quale gruppo preferire. Scartata come prima mossa — ma lo shape-hash come OSSERVABILITA' e' prezioso a prescindere (vedi D).
+
+**C. Enforcement conformita' forme identiche** — il registry rifiuta/avvisa registrazioni la cui forma diverge dai sibling online. Costo fatale: uccide la finestra rolling-upgrade legittima ratificata in R.5.5 — la divergenza transiente e' curriculum voluto, non errore. Come RIFIUTO e' sbagliata; come WARN osservabilita' e' invece sana (un evento fabric "shape divergence detected" aiuta a diagnosticare esattamente il valzer misurato).
+
+**D. Pin capture-and-reuse nel FE** — il gateway timbra la prima risposta con l'istanza servita, il FE ripina le successive. Affinita' implementata lato client: costo sparso nel FE + fiducia nel client, stesso risultato di A ma con machinery in due posti invece di uno. Inferiore ad A — scartata salvo vincoli ignoti.
+
+### Il design raccomandato (proposta alle lane, non decisione — territorio lancelot/campagna fabric)
+
+1. **A nel proxy lancelot**: rendezvous-hash sulla chiave sessione autenticata; pin esplicito vince; fallback trasparente a rimappatura se l'istanza muore. Una sola modifica localizzata in proxy-service.ts (:273-276 il punto esatto del round-robin).
+2. **Warn osservabilita' divergenza**: al registration-time o health-cycle, shape-fingerprint a confronto tra sibling online -> evento fabric `service.shape_divergence` — la divergenza diventa visibile invece che valzer silenzioso. NON enforcement.
+3. **NATS resta disciplina, non meccanismo**: forward-compat additiva nei contratti (gia' ratificato R.5.5) + il pin ARC per i test — la superficie misurata del debito e' HTTP.
+4. **La spec rust citizenship usa il pin** — corretto E coperto: il pin e' ARC permanente e il browser-test ne e' la prima verifica end-to-end.
+
+### Assegnazione proposta
+
+Il work item entra nel census replication-correctness della campagna arch-dynamic-port-fabric come C9 — quella campagna possiede la classe ("IL SISTEMA NON SI SPACCA MAI", R2). Implementazione: territorio lancelot typescript — la rs-lane offre l'esecuzione governata se nessuna lane proprietaria la rivendica; la misura di accettazione e' la spec python T2 verde con entrambe le implementazioni online SENZA pin (consistenza per costruzione, non per esclusione).
+
+censimento completo: si — perimetro: arch-dynamic-port-fabric R.1-R.8 + pin design + slice plan, proxy-service.ts lancelot, registry live, mete/liste py+rs live, comportamento FE (useEntityList heal), DECISIONS aggiornato.
+
+
 
 ## RS-W48 — v1.3: profilo rust nel machinery polyglot convergente (2026-12-28 notte)
 
