@@ -11541,3 +11541,57 @@ cleanup). Anti-vacuita' cold-build in uat-python.spec.
 - Il dev-stack polyglot e' completo: ts/cs/rust/python plug-in nel medesimo
   comando governato, ogni linguaggio misurato dalla propria sezione end-user.
 
+---
+
+## W-1.5 — pulizia fossili machine-dev polyglot in dev-stack.mjs (2026-12-28 mattina)
+
+**Mandato utente verbatim**: "se non ti serve piu' il comando start boilerplate, il problema e'
+quello e vuoi pulirlo, cazzo, puliscilo. Che aspetti? Fai la uno cinque... metti in develop.
+Sistema tutto, fai le spec, insomma, fai quello che devi fare. Fallo bene. Chiudi i dev, non
+lasciarmi aperti." — attesa utente esplicita: il boilerplate resta avviabile SEMPRE, sia come
+UAT (`start --uat boilerplate`) sia come dev machine (`lane boilerplate py`) — quello che muore
+e' solo il fossile irraggiungibile.
+
+### Doc receipts (gate doc-first — file:linea su origin/develop)
+
+- `scripts/dev-stack.mjs@develop:310-326` — entry SERVICES `boilerplate` python: geometria
+  STANTIA `/ws` mount (W-CONV.1) superata dalla virtiofs host-identica ratificata in W-LANE.1;
+  irraggiungibile da v1.1 perche' il rifiuto machine-dev (:965-970) spara su qualunque entry
+  con `.docker` — il cammino bare `start boilerplate` muore prima di usarla. Fossile puro.
+- `scripts/dev-stack.mjs@develop:328-351` — entry `rs-boilerplate`: stessa classe fossile,
+  stessa geometria stantia. Rimozione indolore per la rs-lane: il loro cammino governato e'
+  `lane rs-boilerplate rs` (profilo rust in LANGUAGE_PROFILES).
+- `scripts/dev-stack.mjs@develop:289-299` — entry `py-dev-demo` (W22-era fixture sdk-py):
+  il commento nel codice MENTE — dice "named start runs it explicitly" ma il rifiuto v1.1
+  spara anche su di lei. Ir raggiungibile, stessa classe.
+- `scripts/dev-stack.mjs@develop:965-970` — il rifiuto dottrinale DIPENDE dalla presenza delle
+  entry fossili: rimuovendole senza rifattorizzare, `start boilerplate` degenererebbe in
+  "unknown service(s)" perdendo il rimedio insegnato — regressione pinned da lane-command
+  spec check 10. Il rifiuto va reso name-based sulla tavola BRICKS.
+- `scripts/dev-stack-uat.mjs@develop:70` — `export const BRICKS` — il censimento canonico
+  dei brick: la base name-based del rifiuto, importabile come gia' fanno gli altri intercept
+  (dev-stack.mjs:940-961).
+- `scripts/dev-stack.mjs@develop:786,834,848,1002-1005` — consumatori SERVICES: status display,
+  readState/reap (mai pid per queste entry — docker-only), validazione legacy. Rimozione
+  sicura su tutti i cammini tranne il rifiuto, che e' il punto del fix.
+- Misura live: `dev-stack status` oggi mostra `boilerplate TRACKED ctr boilerplate-py` e righe
+  `py-dev-demo`/`rs-boilerplate` down — verita' accidentale attraverso wiring fossile.
+  La rimozione crea un gap di visibilita' delle istanze lane nello status: la wave lo chiude
+  con la sezione lane-aware (companion della rimozione, non feature nuova: onesta' della
+  macchina e' il tema della wave stessa).
+- `scripts/devstack-uat.spec.mjs@develop` P1-P6 — il cammino lane python e' spec-coperto.
+- TS brick entries (lancelot/herald/...): STESSA classe fossile ma la loro purga cambia la
+  superficie status dell'intera flotta — decisione cross-lane, FUORI perimetro wave, segnalata.
+
+censimento completo: si — perimetro: dev-stack.mjs intero consumo SERVICES, tre entry fossili,
+rifiuto machine-dev, superficie status, exports del modulo uat.
+
+### Design wave
+1. Rimozione delle tre entry fossili da SERVICES (boilerplate, rs-boilerplate, py-dev-demo).
+2. Rifiuto machine-dev reso name-based: spara se l'argomento e' un brick noto (BRICKS) o una
+   entry SERVICES con .docker (legacy TS, immutata) — il rimedio insegnato non degenera mai.
+3. Status lane-aware: sezione container gruppo prime-bricks-dev da docker diretto — la
+   visibilita' delle istanze di sviluppo sopravvive alla rimozione dei fossili, piu' onesta.
+4. Spec RED→GREEN in lane-command.spec: righe fossili assenti da status + sezione lane presente
+   + rifiuto rs-boilerplate pinned + regressioni esistenti intatte.
+
