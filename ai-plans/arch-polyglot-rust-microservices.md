@@ -3708,3 +3708,60 @@ query-encryption che meritano wave dedicate.
    (se la superficie ha aggancio UI immediato — altrimenti la matrice
    è la prova end-user della conformità).
 
+
+### RS-W52 — LEDGER chiusura (2026-12-28 sera — CLOSED, in develop)
+
+**Misura finale: PASS 119/119 FAIL 0** — harness/out/compliance/field-value-validation.rs.json
+(measured_at_rs 2026-12-28T17:59:03Z, evidenza fresca in sessione, mai memoria).
+
+- **core-rs** `feature/rs-w52-field-value-validation` → develop (finish gitflow
+  completato): port completo field_validation.rs (1530 righe — la macchina
+  value-level intera: predicati formato, schedule grammar, identifier family,
+  numeric_kind, json_schema_check, check_field_value, check_entity_fields con
+  existing/write_once/immutable/iana-pairs) + sequence.rs (revive/grace spec
+  grammar, fix divergenza byte-level: step/start bigint-only — il vettore
+  seq/expr-number-step-refused l'ha misurata, il Number acceptance era
+  un'aggiunta non canonica del port esistente). regex =1.13.2 ammesso
+  (registro §8.3 — stesso pin sdk-rs, transitive in Cargo.lock).
+  Chain GREEN 6/6 prima di ogni commit.
+- **sdk-rs** stesso branch → develop: migrazione call-site entity_field_validator
+  alla firma estesa (existing=None, probe tz first-net accept-all — seam
+  ledgered nel modulo: il dal riprova con tzif reale in allocazione,
+  enforcement of record; end-state threading probe brick-level = frontier).
+- **fabric-spec** stesso branch → develop: testee field-value-validation.rs
+  (materialize tagged descriptors specchio driver python, probe jiff
+  tzdb-bundle — verdetto reale, zero host dependence), migrazione iana-pair,
+  registrazione RS_TESTEES after-the-fact, matrice chirurgica pubblicata.
+
+**Incidente istruttivo ledgered — clippy --fix è macro-unsafe**: il fix
+automatico del lint unnecessary_to_owned ha riscritto il CORPO della macro
+at! col letterale del primo call-site (25 fallimenti sistematici misurati,
+un solo bug, path/code corretti ovunque). Lezione registrata: mai fidarsi
+del fix automatico dentro espansioni macro senza leggere il diff — i call
+site ora passano letterali puri, il lint non ha più presa. La misura
+119/119 ha colto la corruzione prima della pubblicazione — l'oracolo
+golden ha fatto esattamente il suo lavoro.
+
+**Matrice chirurgica**: diff emissione-vs-base-git = solo la riga
+field-value-validation (measured_at_rs/totals_rs/cases) — zero corruzione
+foreign questa volta. matrix.md: trapiantate solo riga+footnote.
+**Incoerenza preesistente in develop SCOPERTA e NON sanata (foreign lane)**:
+matrix.json porta py 0/8 fail per schema-ddl-generation mentre matrix.md
+mostra pass — evidenza corrotta pubblicata da sweep di un'altra lane;
+segnalato nel commit e nel report utente, la surgery preserva il base
+verbatim (la sanazione spetta alla lane proprietaria).
+
+**Decisioni di port ledgered**:
+- probe tz INIETTATA (zero-IO doctrine) — TS/python ambiente, rust seam
+  esplicita; il testee usa jiff tzdb-bundle (già ammesso export lane).
+- rendering overflow check UTC-based in core (ledgered frontier: la zone
+  conversion esige tzif dal — first-net, il resolver enforce a write;
+  nessun vettore porta tz — misurato, mai assunto).
+- mixed bigint/f64 comparison esatta via floor-technique — mai conversione
+  float del wire integer (bigint/huge-wire-accepted lo esige).
+- is_datetime: branch ISO/RFC3339 universale, month-name lenient forms
+  diverged deliberately (stesso ledger python — i vettori portano solo
+  casi universalmente concordi).
+
+Celle rs bianche rimaste nel compliance matrix: fle-query-plane (24 casi),
+fle-erasure (9 casi), http-crud (speciale — nessun golden dir esiste).
