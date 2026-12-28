@@ -28,13 +28,15 @@ const COMPOSE = MACHINE_WS + '/infra/docker-compose.postgres.yml';
 
 let pass = 0, fail = 0;
 const failures = [];
+const pending = [];
 function check(name, fn) {
-  (async () => {})();
-  try {
-    const r = fn();
-    if (r === true) { pass++; console.log('GREEN  ' + name); }
-    else { fail++; failures.push(name); console.log('RED    ' + name + ' — ' + r); }
-  } catch (e) { fail++; failures.push(name); console.log('RED    ' + name + ' — errore: ' + String(e.message || e).slice(0, 90)); }
+  pending.push((async () => {
+    try {
+      const r = await fn();
+      if (r === true) { pass++; console.log('GREEN  ' + name); }
+      else { fail++; failures.push(name); console.log('RED    ' + name + ' — ' + r); }
+    } catch (e) { fail++; failures.push(name); console.log('RED    ' + name + ' — errore: ' + String(e.message || e).slice(0, 90)); }
+  })());
 }
 const docker = (args) => {
   try { return execFileSync('docker', args, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], timeout: 20000 }); }
@@ -141,9 +143,9 @@ check('R7: lancelot healthy + gateway HTTP 200 su localhost:3001', async () => {
   return true;
 });
 
-// attesa delle check async — la spec e' piccola, eseguo in coda
-setTimeout(() => {
+// verdetto dopo che TUTTE le check sono state eseguite — mai un timer
+Promise.all(pending).then(() => {
   console.log('');
   console.log(pass + '/' + (pass + fail) + ' GREEN');
   if (failures.length) { console.log('failures:'); for (const f of failures) console.log('  - ' + f); process.exit(1); }
-}, 3000);
+});
