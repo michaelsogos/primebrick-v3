@@ -381,13 +381,18 @@ test('M5 — utente con grant export ma senza grant campo secured: il file non h
 // ── M6 — la mail parte ───────────────────────────────────────────────────────
 
 test('M6 — herald sender_log registra la notifica document-ready al richiedente', async () => {
+  // Baseline-delta measure (harness truth): sender_log carries 135+ historical
+  // sent rows measured live — a bare count>0 passes vacuously forever. The
+  // measure is the INCREASE after our generation completes. La baseline si
+  // cattura PRIMA del submit — mai dopo: con la pipeline herald sana la mail
+  // parte in ~2s dalla done (misurato 2026-12-28) e il giro lane-attribution
+  // di submitExportLane dura piu' di lei — baseline post-submit conterebbe
+  // gia' la mail del test e la misura non vedrebbe mai l'incremento (stessa
+  // corsa curata in pin-chain M4, stessa medicina).
+  const baseline = Number(psql('primebrick', `SELECT count(*) FROM herald.sender_log WHERE status = 'sent'`)) || 0;
   const laneM6 = await submitExportLane({ cookie: admin.cookie, pin: admin.pin, body: { file_type: 'csv', locale: 'en-GB' } });
   assert.equal(laneM6.submit.status, 202);
   const generationId = laneM6.generationId;
-  // Baseline-delta measure (harness truth): sender_log carries 135+ historical
-  // sent rows measured live — a bare count>0 passes vacuously forever. The
-  // measure is the INCREASE after our generation completes.
-  const baseline = Number(psql('primebrick', `SELECT count(*) FROM herald.sender_log WHERE status = 'sent'`)) || 0;
 
   await waitFor(() => {
     const r = psql('primebrick', `SELECT status FROM blaise.generation_requests WHERE uuid = '${generationId}'`);
