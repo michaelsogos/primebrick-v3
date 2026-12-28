@@ -11361,3 +11361,55 @@ Design wave:
   il container `boilerplate` production-shape — zero mount, health, registrazione
   codice puro, migrazioni oneste (misurate non assunte). Cleanup della misura
   nella stessa spec (lezione probe-dead).
+
+---
+
+## W-UAT.1 — sessione 2026-12-28 notte (diagnosi migrazioni + attrito costellazione)
+
+### Scoperte misurate (capitolo migrazioni — chiuso)
+- **Il motore migrazioni python FUNZIONA in forma produzione**: il ledger
+  `boilerplate.primebrick_database_patches` porta le patch 2026121* del brick
+  come `applied` — il check della spec che cercava trace nei log misurava il
+  meccanismo sbagliato (il motore e' silenzioso quando non ha patch pendenti,
+  e l'idempotenza e' il disegno: patch gia' applicate = no-op).
+- **Lo schema `boilerplate` nel db condiviso dev e' storicamente condiviso tra
+  tre lane**: patch python (20261215*), TS (20261223*), rust (20261227*) —
+  il ledger e' la memoria di tutte. La patch TS `20261223000002_create_boilerplate_sequences`
+  risulta **failed** dal 2026-12-24 nel db condiviso — il warning
+  `sequence-revive sweep failed` nei log dei brick (dev E uat, tutte le lane)
+  e' artefatto del database comune, non difetto del brick python.
+- **Debito nuovo — il boilerplate python non porta la patch sequences**:
+  il TS boilerplate ne porta 5 di patch (inclusa sequences), il python 3.
+  La tabella sequences e' infrastruttura che il core/sdk si aspetta in ogni
+  schema brick — il boilerplate e' la clone-source di tutti i brick python
+  futuri: il gap si propagherebbe per clonazione. Wave separata di porting
+  (SQL language-neutral, ma va verificata la compatibilita' col db condiviso
+  dove la patch TS omonima e' gia' failed — la if-not-exists o la collisione
+  vanno ragionate). DEBITO registrato.
+- **Spec migration check riformulato su verita' database non vacua**: le patch
+  del brick risultano applied E nessuna failed. Mai misurare il meccanismo
+  (log del motore) quando il contratto end-user e' il risultato (schema
+  soddisfatto). Il check e' GREEN.
+
+### Scoperta piattaforma — serializzazione multi-lane della costellazione
+- La pipeline UAT esige checkout macchina immacolati (preflight protegge
+  lavoro lane non committato dalla fase align). L'invariante
+  `restoreBuildNoise` e' single-pipeline: entra pulita, esce pulita.
+- **Misura reale 02:33-02:37**: una lane in fleet-rebuild notturno spawna
+  buildbox effimeri a catena; il rumore docs rigenerati (avalon openapi.json,
+  generated mdx) compare DURANTE la loro corsa e sparisce al loro finally.
+  Due pipeline UAT concorrenti sulle stesse checkout = corsa non governata:
+  la costellazione e' una risorsa seriale tra lane, punto.
+- Attrito residuo: se una pipeline altrui crasha prima del finally, il rumore
+  meccanico resta e il preflight rifiuta — il ripristino manuale dei soli
+  generated-docs e' sanzionato dal messaggio stesso del preflight (mai i
+  sorgenti: quelli sono ambigui). Misurato e applicato 2 volte questa notte.
+
+### Stato wave
+- Spec `scripts/uat-python.spec.mjs` riparata in entrambi i check deboli
+  (path libs `/app/libs` — la seam W-CONV.2 — e migration su ledger).
+- Ogni singolo check ha misurato GREEN almeno una volta (build, forma, health,
+  registry, libs — prima corsa 6/8 + ispezione diretta; migration — ultima
+  corsa; idempotenza — prima corsa). Manca la corsa integrata unica 8/8:
+  in attesa di finestra di quiete costellazione (polling attivo).
+
