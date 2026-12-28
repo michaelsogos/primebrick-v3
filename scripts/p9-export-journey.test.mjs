@@ -117,26 +117,31 @@ beforeAll(async () => {
 }, 180_000);
 
 afterAll(async () => {
+  if (ctx) await ctx.close().catch(() => {});
   if (browser) await browser.close().catch(() => {});
   if (viteOwned && viteProc) viteProc.kill();
   if (actor) await destroyEphemeralActor(actor.username).catch(() => {});
   await revokeFieldsecurityGrants().catch(() => {});
 });
 
-test('p9 export journey — end-user truth', { timeout: 600_000 }, async (t) => {
-  // attore USER (mai admin): la journey e' degli utenti base — grant espliciti
-  // per costruzione di spec (customer export + access keys delle superfici)
+// Attore USER (mai admin): la journey e' degli utenti base — grant espliciti per
+// costruzione di spec. I test corrono in ordine di dichiarazione (bun) e condividono
+// stato via modulo: browser context + page unici per la journey.
+let ctx = null;
+let page = null;
+
+test('M0 — setup attore e browser journey', { timeout: 120_000 }, async () => {
   actor = await mintEphemeralUserActor(`e2e-p9-exp-${runTag}`, { email: OPERATOR_INBOX });
   await grantFieldsecurity(actor.username, [
     'customer.export', 'customer.read.all', 'access.crm.*', 'access.avalon.*', 'access.system.blaise.*',
   ]);
   cookie = `access_token=${await loginActor({ username: actor.username, password: actor.password })}`;
-
-  const ctx = await browser.newContext();
-  const page = await ctx.newPage();
+  ctx = await browser.newContext();
+  page = await ctx.newPage();
   page.setDefaultTimeout(20_000);
+});
 
-  await t.test('M1+M5 — dialog rewired: disclaimer dinamico, toast avviata, zero download, zero anteprime', async () => {
+test('M1+M5 — dialog rewired: disclaimer dinamico, toast avviata, zero download, zero anteprime', { timeout: 180_000 }, async () => {
     await loginViaForm(page, actor);
     await page.goto(`${FE_BASE}/crm/customers`, { waitUntil: 'domcontentloaded' });
     // la lista customer renderizza righe vere
@@ -166,7 +171,7 @@ test('p9 export journey — end-user truth', { timeout: 600_000 }, async (t) => 
     assert.equal(downloadFired, false, 'nessun download browser deve partire — il file arriva via pipeline');
   });
 
-  await t.test('M2 — pagina richieste ownership-scoped: riga nata, avanza a done con metriche', async () => {
+  test('M2 — pagina richieste ownership-scoped: riga nata, avanza a done con metriche', { timeout: 300_000 }, async () => {
     // la riga esiste in DB con owner = attore e avanza a done con metriche
     const deadline = Date.now() + 240_000;
     let row = null;
@@ -193,13 +198,13 @@ test('p9 export journey — end-user truth', { timeout: 600_000 }, async (t) => 
     assert.ok(items.some((it) => it.uuid === logRowUuid), 'la propria riga e\' visibile nella lista ownership-scoped');
   });
 
-  await t.test('M3 — mail deep-link con magic code', async () => {
+  test('M3 — mail deep-link con magic code', async () => {
     const rows = psql('primebrick', `SELECT string_agg(coalesce(interpolated_sent_message, ''), ' ') FROM (SELECT interpolated_sent_message FROM herald.sender_log ORDER BY sent_at DESC NULLS LAST LIMIT 10) recent`);
     assert.match(rows ?? '', /path=Downloads/i, 'il link mail deve essere deep-link su Downloads, mai la root generica');
     assert.match(rows ?? '', /[?&]oc=[0-9a-f-]{36}/i, 'il link mail deve portare il magic code oc= (tracking apertura)');
   });
 
-  await t.test('M4 — click tracking: apertura registrata, forgery impossibile', async () => {
+  test('M4 — click tracking: apertura registrata, forgery impossibile', { timeout: 120_000 }, async () => {
     const token = psql('primebrick', `SELECT tracking_token FROM blaise.generation_logs WHERE uuid = '${logRowUuid}'`);
     assert.ok(token && token.length === 36, `tracking_token unguessable presente sulla riga: ${token}`);
     // forgery 1: token inesistente — nessuna scrittura
@@ -220,12 +225,9 @@ test('p9 export journey — end-user truth', { timeout: 600_000 }, async (t) => 
     assert.equal(opened, 'true', 'il landing autenticato owner con oc deve registrare opened_at — la bolla finale di consegna');
   });
 
-  await t.test('M6 — regressione canale: file in Downloads scan-clean', async () => {
+  test('M6 — regressione canale: file in Downloads scan-clean', async () => {
     const key = psql('primebrick', `SELECT file_path FROM blaise.generation_logs WHERE uuid = '${logRowUuid}'`);
     assert.ok(key, 'file_path presente');
     const scan = psql('primebrick', `SELECT ov.scan_state FROM avalon.object_versions ov JOIN avalon.objects o ON o.uuid = ov.object_uuid WHERE o.key = '${key.replace(/'/g, "''")}' ORDER BY ov.version DESC LIMIT 1`);
     assert.equal(scan, 'clean', `il file export deve essere scan-clean in Downloads — misurato: ${scan}`);
-  });
-
-  await ctx.close();
 });
