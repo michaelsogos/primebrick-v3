@@ -11316,3 +11316,48 @@ L'istanza boilerplate-py resta running come sviluppo attivo dell'utente.
    il comando, non solo le forme.
 5. Tabella BRICKS con laneOnly: boilerplate python presente per lane, escluso da UAT
    per costruzione.
+
+## W-UAT.1 — python nella pipeline UAT produzione (2026-12-28) — TIC census-closure
+
+Censimento completo: sì. Direttiva: "procedi" sulla coda lane — questa wave era
+disegnata e attesa. Nota di coordinamento pre-scritta :11151-11166 — il disegno
+regge al censimento del codice vero, con precisioni sotto.
+
+Ricevute (file:linea):
+1. `dev-stack-uat.mjs:284-340` buildBrick — forma TS: deploy-service.mjs in buildbox
+   con tmpfs su temp/deploy-out, tar STREAMING stdout→docker build --target runtime
+   (mai file via virtiofs — frattura nimue misurata). buildBrick riceve il NOME
+   stringa, la entry tabella va risolta dentro per il dispatch.
+2. `dev-stack-uat.mjs:424` — targets: `brickNames.length ? brickNames : filter(!laneOnly)`
+   — il boilerplate python e' ESPLICITAMENTE targettabile (`start --uat boilerplate`)
+   pur restando fuori dalla flotta bare: e' il soggetto di misura della wave senza
+   violare la non-cittadinanza UAT del clone-source (nota coord :11164-11166).
+3. `scripts/deploy-python-service.mjs:1-60` — contratto vendoring: input dir-name
+   (py-boilerplate), output temp/deploy-out/<service> autocontenuto, libs risolte
+   sibling-relativo alla costellazione (macchina in UAT). Zero symlink misurati —
+   la stessa forma tar-streaming si riusa per uniformita' a costo zero.
+4. `py-boilerplate/src/boilerplate/__main__.py:90-93` — migrazioni al boot ESISTONO
+   (MigrationEngineAdapter, patches_dir db-meta/patches, degraded gate) — la forma
+   produzione python le porta gia'. Il warning sequences visto in dev e' questione
+   di contenuto patch, non di macchinario — si misura, non si assume.
+5. `dev-stack-uat.mjs:226-232` — chiave costellazione: commit UAT_REPOS + contenuto
+   manifest/lockfile workspace. I repo python VANNO aggiunti o il rebuild non scatta
+   al cambio lib python (punto coordinamento originale confermato).
+6. `dev-stack-uat.mjs:44-51` UAT_REPOS oggi 5 TS + workspace-key; ensureLibraryChain
+   :252-282 catena TS — per target solo-python e' lavoro sprecato: il dispatch deve
+   correre la chain solo se fra i target c'e' almeno un brick TS in rebuild.
+7. Repo python macchina (sdk-py f68f94b, dal-py 1b0a520, core-py f8d64c9) su develop
+   puliti — preflight-compatible gia' oggi. py-boilerplate presente in develop us-v3.
+8. `dev-stack-uat.mjs:343-418` reconcile — forma zero-mount gruppo prime-bricks env
+   standard; python non serve env extra (PYTHONPATH baked in immagine :Dockerfile).
+
+Design wave:
+- UAT_REPOS += i tre repo python (chiave + preflight + align).
+- buildBrick dispatch: risoluzione entry da nome, auto-rilevamento pyproject.toml
+  nel dir mattoni; python: deploy-python-service.mjs <dir> in buildbox (stessa
+  forma container, tmpfs, tar streaming), docker build --target runtime invariato.
+- ensureLibraryChain solo se serve a target TS.
+- spec RED end-user: `dev-stack start --uat boilerplate` costruisce e riconcilia
+  il container `boilerplate` production-shape — zero mount, health, registrazione
+  codice puro, migrazioni oneste (misurate non assunte). Cleanup della misura
+  nella stessa spec (lezione probe-dead).
