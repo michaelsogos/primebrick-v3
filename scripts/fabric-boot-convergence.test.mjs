@@ -185,17 +185,20 @@ test("M5 — boot herald completo senza stream WEBHOOK: le regole si armano (mai
   // misura end-user: dopo un restart fresco il boot RAGGIUNGE l'ultimo passo
   // (rearm sweep) pur in assenza totale dello stream WEBHOOK, e il retry
   // continua paziente in background invece di affogare o morire.
+  // restart-scoped: lo sweep del boot precedente non deve mai validare questo
+  // — lo scopo e' il boot NUOVO. Il timestamp pre-restart delimita la finestra.
+  const restartTs = new Date().toISOString().replace(/\..*$/, '');
   execSync('docker restart herald-compliance', { stdio: 'pipe' });
   const bootEvidence = await waitFor(() => {
     try {
-      const logs = execSync('docker logs herald-compliance --since 300s 2>&1', { encoding: 'utf8' });
+      const logs = execSync(`docker logs herald-compliance --since ${restartTs} 2>&1`, { encoding: 'utf8' });
       return /rule rearm sweep/.test(logs) ? 'armed' : null;
     } catch { return null; }
   }, { label: 'herald-compliance boot completion (rearm sweep)', timeoutMs: 180_000 });
   assert.equal(bootEvidence, 'armed', 'boot herald incompleto — rearm sweep mai raggiunto: await-infinito regressione');
   // e il retry webhook deve restare VIVO ma non affogante: i warn backoff
   // compaiono spaziati (mai la raffica 5s-fisso) — misura grezza sui log.
-  const logs = execSync('docker logs herald-compliance --since 300s 2>&1', { encoding: 'utf8' });
+  const logs = execSync(`docker logs herald-compliance --since ${restartTs} 2>&1`, { encoding: 'utf8' });
   const warns = (logs.match(/JetStream stream "WEBHOOK" not found/g) ?? []).length;
   assert.ok(warns >= 1, 'nessun retry webhook osservato — la sottoscrizione deve restare viva');
   assert.ok(warns <= 4, `${warns} warn WEBHOOK nel boot — la raffica pre-backoff ne produceva uno ogni 5s`);
