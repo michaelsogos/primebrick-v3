@@ -268,3 +268,32 @@ questa wave riguarda solo visibilità/estado delle escalation, non il gate.
 - D.4 escalation + risoluzione di sessione DIVERSA → nagging presente (controllo negativo)
 - D.5 risoluzione con ts ANTERIORE all'escalation → nagging presente (semantica ordinamento)
 - D.6 CLI: appende entry benformata per coppia aperta; rifiuta coppia inesistente
+
+## Escalation #3 horse-gravity (spec-run 27/12 00:03 + commit 28/12 11:19) — ENTRAMBE RISOLTE
+
+### TIC (forensics ledger temp/hookstate/horse-gravity.json + ricevute lane)
+
+**Anatomia spec-run**: sessione drivex multi-giorno (dal 20/12). 26/12 sera edita
+drive-ux-r72.test.mjs (21:50-22:43), il turno si chiude a mezzanotte in una
+catena di commit (00:00-00:02) senza aver mai eseguito la spec dopo l'ultima
+modifica — violazione meccanicamente VERA al fuoco. Budget spec-run cumulativo
+vita-sessione gia' a 2 → apertura invece di blocco. SCARICA FATTO: R7.2 GREEN
+FINALE in-session il 27/12 — spec 24/24 verde + evidenza visiva archiviata
+(ricevuta: feature-drive-file-explorer.md:2216, ledger implementazione :2189).
+
+**Anatomia commit**: 28/12 mattina impl edits 10:10-10:11 su tre repo della
+wave badge-icona (core entity-meta, dal column-constraints, fe TableCell),
+turno chiuso 11:19 senza commit — vero al fuoco, stessa meccanica cumulativa.
+SCARICA FATTO: wave committata il 28/12 stesso (core 33b1143/c1ee5c3,
+dal 4526eb7, fe 358eaf3c/a56288aa/7d67d52f) — verifica empirica git log
+per-file nei tre worktree lane + zero sporcizia residua oggi.
+
+**Verdetto**: ENTRAMBE RISOLTE — niente cecita' del rivelatore per queste due;
+il pattern e' il budget-cumulativo su sessioni lunghe (stessa anatomia strutturale
+di vivacious-fish, gia' riportata — motore intoccato per ordine utente).
+Risoluzioni registrate nel log audit con evidence, sparite dall'iniezione reale.
+
+**Rumore ledger osservato (non scope, riportato)**: falsi positivi in entrambe
+le direzioni — comandi `cat` e heredoc python registrati come test_run, script
+di emendamento file registrati come commit. Classi coincidence-signature note,
+quantificabili in wave dedicata se l'utente la ordina.
