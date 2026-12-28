@@ -3625,6 +3625,21 @@ idratazione sanzionato waitAppBooted (la via dottrinale, non il timeout
 inventato). Suite 7/7 verde in 1.1 minuti — piu' stabile e piu' pulita.
 Commit fe-v3 e8aa6de0 (feature/rs-brick-citizenship), pushato.
 
+**FINISH ESEGUITI — il lavoro e' in develop.** Chiusure gitflow della
+sessione: (1) sdk-rs feature/rs-w44-instance-pin mergiata in develop —
+porta W44 instance-pin + W45 nav wiring + D3 convergenza, evidenza
+integrale: sei golden verdi freschi (boot-orchestration 9/9,
+config-resolution 9/9, entity-meta-merge 16/16, events 6/6,
+nav-derivation 19/19, service-lifecycle 8/8) + catena 6/6 + citizenship
+7/7 sullo stack reale; la sequenza sdk-prima-testee-poi era obbligata
+perche' la migrazione conformance dipende dal sdk convergente.
+(2) fabric-spec-rs feature/rs-messagekey-convergence mergiata.
+(3) fe-v3 feature/rs-brick-citizenship mergiata — la spec citizenship
+completa (T1-T7) vive ora in develop. Nota topologica: il worktree lane
+fe-v3 resta sul branch mergiato (develop e' occupato dal checkout
+macchina — deadlock worktree risolvibile alla prossima wave con branch
+fresco; stato inerte, zero rischio, tutto il lavoro e' in develop).
+
 ### D3/D4/D5 — igiene, design in una riga ciascuno
 
 - D3: convergere nats_events.rs sul provider fedele (cancellare la struct duplicata, importare message_key_provider) — spec: service-lifecycle golden resta verde + grep unicità strutturale;
