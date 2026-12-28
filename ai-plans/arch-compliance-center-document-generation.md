@@ -2688,3 +2688,7 @@ Semantica direct-download ratificata: "se il file nei prossimi cinque secondi e'
 **4. Stato link mail oggi (gap misurato):** `delivery-notifier.ts:93` costruisce `files_link = frontend_url + /avalon/files/personal` — link GENERICO alla root del drive personale: niente deep-link sul file, niente magic code tracking. Il contratto deep-link explorer `?path=` ESISTE in develop (T7, DECISIONS 2026-12-25) — il mattone journey usa quello + aggiunge il codice apertura.
 
 **Implicazioni di slice (da design TOC, mai implementazione diretta):** P9 copre — rewiring dialog export ELT (disclaimer dinamico da config + toast "esportazione avviata" + morte preview/sync), pagina personale richieste blaise (stati pipeline + non-aperto/aperto + metriche, ownership gia' implementata), magic-code click tracking (nuovo stato opened), mail link deep-link ?path=Downloads. Alternative delivery (attachment/fe-download) restano dichiarate-non-servibili finche' non ratificato diversamente.
+
+### P9 — ratifica finale config shape (2026-12-28 sera, verbatim BINDING)
+
+Verbatim utente: "Va benissimo quello che c'e' adesso — document_delivery_mode email-link/mail-attachment/frontend-download. Era quello che volevo, era quello. Non mi ricordavo che fosse uno solo in tre. E' quello, devi tenere quello." — la config enum singola RESTA invariata, nessun refactor ortogonale. DESIGN CHIUSO su tutti i punti: la slice P9 entra in esecuzione governed (spec RED → impl → GREEN → prova del 9).
