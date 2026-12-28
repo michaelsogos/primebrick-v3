@@ -25,7 +25,7 @@
  */
 
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
@@ -47,6 +47,12 @@ const UAT_REPOS = [
   'primebrick-dal-v3',
   'primebrick-v3-core',
   'primebrick-decimal',
+  // The python product libraries — their sources enter python brick images
+  // through vendoring, so their commits MUST turn the constellation key and
+  // their checkouts pass preflight/align like every other artifact input.
+  'primebrick-v3-sdk-py',
+  'primebrick-v3-dal-py',
+  'primebrick-v3-core-py',
 ];
 
 // Il workspace repo e' parte della costellazione di build di fatto: il manifest
@@ -72,14 +78,15 @@ export const BRICKS = [
   { name: 'blaise', port: 3010 },
   { name: 'bedivere', port: 3011 },
   { name: 'galahad', port: 3100 },
-  // Lane-only citizens — never UAT (the clone-source is not fleet, mirroring
-  // the TS boilerplate absence). They exist so `dev-stack lane` is polyglot:
-  // dir/image are DECLARED because convention cannot carry them — the python
-  // brick directory is py-boilerplate while its service code is boilerplate,
-  // and its image is primebrick-py-boilerplate:dev (the bare pattern would
-  // collide with the TS boilerplate image). Language is auto-detected from
-  // pyproject.toml in the brick dir — never a hand-maintained flag.
-  { name: 'boilerplate', port: 3020, laneOnly: true, dir: 'py-boilerplate', image: 'primebrick-py-boilerplate:dev' },
+  // laneOnly entries — development fixtures/bricks, never UAT citizens: the UAT
+  // pipeline excludes them by construction (filter on laneOnly), cmdLane accepts
+  // them. `dir` is relative to the LANE ROOT (_lanes/<slug>) — the generalized
+  // semantics covers both shapes: bricks living in us-v3 declare the prefix,
+  // lane-repo bricks declare their own path. `image` is explicit per the
+  // cross-lane design (naming collisions resolve by declaration — the python
+  // boilerplate image would collide with the TS one — never implicit convention).
+  { name: 'boilerplate', port: 3020, laneOnly: true, dir: 'primebrick-us-v3/py-boilerplate', image: 'primebrick-py-boilerplate:dev' },
+  { name: 'cs-dev-demo', port: 3022, laneOnly: true, dir: 'primebrick-v3-sdk-cs/fixtures/cs-dev-demo', image: 'primebrick-cs-dev-demo:dev' },
 ];
 
 const NETWORK = 'primebrick-infra-net';
@@ -287,6 +294,15 @@ async function buildBrick(root, brick, key, log) {
     log(`  ${brick.padEnd(12)} immagine ${tag} gia' presente — ricostruzione saltata`);
     return { brick, tag, built: false };
   }
+  // Language dispatch — auto-detected from the brick directory, never a table
+  // flag: pyproject.toml means python. The `dir` entry resolves the divergence
+  // (brick 'boilerplate' lives in py-boilerplate — the bare name is the TS
+  // clone-source's dir, and building THAT would produce the wrong-language
+  // artifact under the same image tag).
+  const entry = BRICKS.find((b) => b.name === brick);
+  const dir = entry?.dir ?? brick;
+  const python = existsSync(join(root, 'primebrick-us-v3', dir, 'pyproject.toml'));
+  if (python) return buildPythonBrick(root, brick, dir, key, log);
   log(`  ${brick.padEnd(12)} build artefatto pnpm deploy…`);
   // Il deploy scrive centinaia di pacchetti con rename tmp→finale per ciascuno:
   // attraverso virtiofs quella danza perde contro il locking Windows (EACCES
@@ -333,6 +349,41 @@ async function buildBrick(root, brick, key, log) {
     new Promise((res) => b.on('close', res)),
   ]);
   if (depRc !== 0) throw new Error(`${brick}: deploy-service.mjs fallito (rc ${depRc}) — output sopra`);
+  if (buildRc !== 0) throw new Error(`${brick}: docker build fallito (rc ${buildRc})`);
+  return { brick, tag, built: true };
+}
+
+// The python mirror of the TS artifact path — same governed shape (buildbox
+// container, tmpfs context, tar streaming into docker build), simpler payload:
+// deploy-python-service.mjs vendors the pure source trees (zero symlinks
+// measured, zero install step) and already includes the Dockerfile in the
+// context. The compileall gate inside the image build is the enforcement.
+async function buildPythonBrick(root, brick, dir, key, log) {
+  const tag = imageTag(brick, key);
+  log(`  ${brick.padEnd(12)} build artefatto vendored python (${dir})…`);
+  const vroot = virtiofsRoot(root);
+  const hostOut = join(root, 'temp', 'deploy-out', dir);
+  spawnSync('node', ['-e', `require('node:fs').rmSync(${JSON.stringify(hostOut)}, { recursive: true, force: true })`], { windowsHide: true });
+  const dep = spawn('docker', [
+    'run', '--rm',
+    '--network', 'primebrick-infra-net',
+    '-v', `${root}:${vroot}:rw`,
+    '--tmpfs', `${vroot}/temp/deploy-out:rw,exec,size=2g`,
+    '-w', `${vroot}/primebrick-us-v3`,
+    'primebrick-buildbox:dev',
+    'sh', '-c', `node scripts/deploy-python-service.mjs ${dir} 1>&2 && tar -C ${vroot}/temp/deploy-out/${dir} -cf - .`,
+  ], { stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true });
+  log(`  ${brick.padEnd(12)} docker build ${tag}…`);
+  const b = spawn('docker', ['build', '--target', 'runtime', '-t', tag, '-'], {
+    stdio: ['pipe', 'inherit', 'inherit'], windowsHide: true,
+  });
+  dep.stdout.pipe(b.stdin);
+  b.on('close', () => { if (dep.exitCode === null) dep.kill(); });
+  const [depRc, buildRc] = await Promise.all([
+    new Promise((res) => dep.on('close', res)),
+    new Promise((res) => b.on('close', res)),
+  ]);
+  if (depRc !== 0) throw new Error(`${brick}: deploy-python-service.mjs fallito (rc ${depRc}) — output sopra`);
   if (buildRc !== 0) throw new Error(`${brick}: docker build fallito (rc ${buildRc})`);
   return { brick, tag, built: true };
 }
@@ -448,7 +499,14 @@ export async function cmdUatStart(brickNames) {
   console.log(`== fase 3/4: build immagini production-shape (chiave costellazione ${key}) ==`);
   try {
     const missing = targets.filter((name) => brickNeedsBuild(name, key));
-    if (missing.length > 0) {
+    // La catena TS serve solo ai brick TS: un target tutto-python non compila
+    // contro nessun dist — la catena sarebbe minuti di build regalati e rumore
+    // regen nei checkout senza alcun artefatto che lo consumi.
+    const tsMissing = missing.filter((name) => {
+      const entry = BRICKS.find((b) => b.name === name);
+      return !existsSync(join(root, 'primebrick-us-v3', entry?.dir ?? name, 'pyproject.toml'));
+    });
+    if (tsMissing.length > 0) {
       console.log('  catena librerie condivise (decimal → core → dal → sdk) — il brick compila contro il dist, non contro il sorgente:');
       ensureLibraryChain(root, log);
     }
@@ -523,6 +581,70 @@ function virtiofsRoot(hostPath) {
   return '/mnt/host/' + posix.replace(/^([A-Za-z]):/, (m, d) => d.toLowerCase() + '/').replace(/\//, '');
 }
 
+// ─── language profiles — the plug-in point of the polyglot lane command ─────
+//
+// One entry per language, owned by its lane (user doctrine 2026-12-28: "ognuno
+// per il suo"). The ts entry is the byte-exact extraction of the original
+// hardwired behavior — zero regression by construction. python/rust profiles
+// are plugged in by their own lanes: adding one entry here is the whole job.
+// Detection is automatic from characteristic files in the brick dir — zero
+// manual dimension (py-lane W-LANE.1 design, cross-lane ratified as correct).
+
+function detectLanguage(brickDirHost) {
+  if (existsSync(join(brickDirHost, 'pyproject.toml'))) return 'python';
+  if (existsSync(join(brickDirHost, 'Cargo.toml'))) return 'rust';
+  try {
+    if (readdirSync(brickDirHost).some((f) => f.endsWith('.csproj'))) return 'cs';
+  } catch { /* unreadable dir falls through to ts default */ }
+  return 'ts';
+}
+
+const LANGUAGE_PROFILES = {
+  // TypeScript — extracted verbatim from the pre-polyglot cmdLane: bun dev-watch
+  // over the brick plus the four shared library sources, workdir inside us-v3.
+  ts: {
+    boot({ vroot, brick }) {
+      const usv3 = `${vroot}/primebrick-us-v3`;
+      const watchRoots = `src,db-meta,${vroot}/primebrick-v3-sdk/src,${vroot}/primebrick-dal-v3/src,${vroot}/primebrick-v3-core/src,${vroot}/primebrick-decimal/src`;
+      return {
+        cmd: `bun ${usv3}/scripts/dev-watch.mjs --cwd ${usv3}/${brick.name} --watch ${watchRoots} -- bun --conditions=development src/index.ts`,
+        workdir: `${usv3}/${brick.name}`,
+        extraDockerArgs: [],
+        extraEnv: [],
+      };
+    },
+  },
+  // C# — dotnet watch over the mounted live source. Polling is mandatory
+  // (DOTNET_USE_POLLING_FILE_WATCHER is set in the image): inotify events do
+  // not propagate through virtiofs (rs-lane lesson). The nuget cache volume
+  // keeps restore offline-after-first and off the host filesystem.
+  cs: {
+    boot({ vroot, brickDirRel }) {
+      return {
+        cmd: 'dotnet watch run --non-interactive',
+        workdir: `${vroot}/${brickDirRel}`,
+        extraDockerArgs: ['-v', 'primebrick-nuget-cache:/nuget-cache'],
+        extraEnv: [],
+      };
+    },
+  },
+  // python — extracted byte-faithful from the py-lane implementation merged in
+  // develop (7ab8d03): dev_watch.py with os.pathsep-separated roots carrying the
+  // python lib sources (lib edits hot-restart), PYTHONPATH only the brick src —
+  // the libs resolve at runtime from the constellation root (W-CONV.1 proven
+  // converged entry, spec mirror 16/16 green on their lane).
+  python: {
+    boot({ vroot, brickDirRel, brick }) {
+      return {
+        cmd: `python dev_watch.py -m ${brick.name} --watch src:db-meta:${vroot}/primebrick-v3-sdk-py/src:${vroot}/primebrick-v3-dal-py/src:${vroot}/primebrick-v3-core-py/src`,
+        workdir: `${vroot}/${brickDirRel}`,
+        extraDockerArgs: [],
+        extraEnv: [`PYTHONPATH=${vroot}/${brickDirRel}/src`],
+      };
+    },
+  },
+};
+
 export async function cmdLane(brickName, slug) {
   if (!brickName || !slug) {
     console.error('uso: dev-stack lane <brick> <slug> — es. dev-stack lane herald drivex');
@@ -533,52 +655,41 @@ export async function cmdLane(brickName, slug) {
     console.error(`brick sconosciuto '${brickName}' — noti: ${BRICKS.map((b) => b.name).join(', ')}`);
     process.exit(1);
   }
-  // Language is auto-detected, never a hand-maintained flag: pyproject.toml
-  // in the brick directory means python, anything else is the TS shape.
-  // `dir` is declared in the table when directory and service code diverge
-  // (py-boilerplate serves as 'boilerplate') — convention alone cannot carry it.
-  const dir = brick.dir ?? brickName;
   const root = machineRoot();
   const laneRoot = join(root, '_lanes', slug).replace(/\\/g, '/');
   const vroot = virtiofsRoot(laneRoot);
-  const brickHostDir = join(laneRoot, 'primebrick-us-v3', dir);
-  if (!existsSync(brickHostDir)) {
-    console.error(`RIFIUTO — la lane ${slug} non contiene primebrick-us-v3/${dir} in ${laneRoot}.`);
+  // Dir resolution: laneOnly entries declare `dir` relative to the lane root
+  // (lane bricks do not live in us-v3); UAT bricks keep the conventional path.
+  const brickDirRel = brick.dir ?? `primebrick-us-v3/${brickName}`;
+  const brickDirHost = join(laneRoot, brickDirRel);
+  if (!existsSync(brickDirHost)) {
+    console.error(`RIFIUTO — la lane ${slug} non contiene ${brickDirRel} in ${laneRoot}.`);
     console.error('La costellazione della lane deve essere completa: clona i repo mancanti dentro la lane e rilancia.');
     process.exit(2);
   }
-  const python = existsSync(join(brickHostDir, 'pyproject.toml'));
+  const lang = detectLanguage(brickDirHost);
+  const profile = LANGUAGE_PROFILES[lang];
+  if (!profile) {
+    console.error(`RIFIUTO — linguaggio '${lang}' rilevato in ${brickDirRel}: nessun profilo lane implementato.`);
+    console.error('I profili vivono in LANGUAGE_PROFILES (scripts/dev-stack-uat.mjs) — la lane proprietaria del linguaggio innesta la sua entry in quella tabella.');
+    process.exit(2);
+  }
   const container = `${brickName}-${slug}`;
   const image = brick.image ?? `primebrick-${brickName}:dev`;
   if (!docker(['image', 'inspect', image], { allowFail: true })) {
-    console.error(`immagine dev '${image}' mancante — buildala: docker build --target dev -t ${image} ${join(root, 'primebrick-us-v3', dir)}`);
+    console.error(`immagine dev '${image}' mancante — buildala: docker build --target dev -t ${image} ${brickDirHost}`);
     process.exit(2);
   }
   docker(['rm', '-f', container], { allowFail: true });
-  const usv3 = `${vroot}/primebrick-us-v3`;
-  // Per-language shapes — same geometry (one bind mount at the byte-identical
-  // virtiofs path, zero published ports), different watcher and import seam:
-  // TS: dev-watch.mjs comma-separated roots plus the vendored lib chain.
-  // python: dev_watch.py os.pathsep-separated roots (posix ':' inside the
-  // container) including the python lib sources so lib edits hot-restart too;
-  // the libs are resolved at runtime by the brick's __main__ bootstrap from
-  // the constellation root — PYTHONPATH carries ONLY the brick src, mirroring
-  // the proven converged entry (W-CONV.1, spec mirror 16/16 green).
-  const shape = python
-    ? {
-        cmd: `python dev_watch.py -m ${brickName} --watch src:db-meta:${vroot}/primebrick-v3-sdk-py/src:${vroot}/primebrick-v3-dal-py/src:${vroot}/primebrick-v3-core-py/src`,
-        env: [`PYTHONPATH=${usv3}/${dir}/src`],
-      }
-    : {
-        cmd: `bun ${usv3}/scripts/dev-watch.mjs --cwd ${usv3}/${brickName} --watch src,db-meta,${vroot}/primebrick-v3-sdk/src,${vroot}/primebrick-dal-v3/src,${vroot}/primebrick-v3-core/src,${vroot}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
-        env: [],
-      };
+  const boot = profile.boot({ vroot, brickDirRel, brick });
+  const cmd = boot.cmd;
   docker([
     'run', '-d', '--name', container,
     '--restart', 'unless-stopped',
     '--label', `com.docker.compose.project=${GROUP_DEV}`,
     '--network', NETWORK,
     '-v', `${laneRoot}:${vroot}:rw`,
+    ...boot.extraDockerArgs,
     '-e', `DATABASE_URL=${DB_URL}`,
     '-e', 'PRIMEBRICK_MIGRATION_TRUST=dev',
     '-e', 'PRIMEBRICK_DEV_CONTAINER=1',
@@ -590,10 +701,10 @@ export async function cmdLane(brickName, slug) {
     '-e', `PRIMEBRICK_ADVERTISE_URL=http://${container}:${brick.port}`,
     '-e', `WORKSPACE_ROOT_IN_CONTAINER=${vroot}`,
     '-e', 'FORCE_COLOR=1',
-    ...shape.env.flatMap((kv) => ['-e', kv]),
-    '-w', `${usv3}/${dir}`,
-    image, 'sh', '-c', shape.cmd,
+    ...boot.extraEnv.flatMap((kv) => ['-e', kv]),
+    '-w', boot.workdir,
+    image, 'sh', '-c', cmd,
   ]);
-  console.log(`${container} creato nel gruppo ${GROUP_DEV} (${python ? 'python' : 'typescript'}) — service code ${brickName} puro (multi-istanza), advertise http://${container}:${brick.port}`);
+  console.log(`${container} creato nel gruppo ${GROUP_DEV} (${lang}) — service code ${brickName} puro (multi-istanza), advertise http://${container}:${brick.port}`);
   console.log(`log: dev-stack logs ${container} --follow`);
 }
