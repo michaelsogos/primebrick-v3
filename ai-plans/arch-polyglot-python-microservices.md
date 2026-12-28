@@ -11492,3 +11492,39 @@ MANCANTE: sezione python in devstack-uat.spec.mjs (cs ha L, rust ha R — python
 SANO a vista: profilo python lane byte-faithful, cmdLane convergente ben costruito, spec-env,
 docker-aware logs/stop, ordinamento fix sopravvissuto. Da verificare empiricamente tutto.
 
+### W-1.4 execution ledger (2026-12-28 mattina)
+
+**Integrate**: pulito, zero conflitti — la lane porta solo ledger, machinery identico
+a develop. Branch wave stantii locali eliminati (lane-python-entry, uat-python-entry —
+entrambi gia' finiti in develop, -d conferma merge).
+
+**ANOMALIA R9 gestita — il RED che non era RED**: la prima misura RED della regressione
+e' tornata 8/8 VERDE — il frame "dispatch rotto" sembrava smentito. Causa misurata:
+cache-hit — la chiave costellazione invariata (i merge 1.2/1.3 toccano solo scripts del
+workspace, mai gli input della chiave) rendeva l'immagine gia' presente e il build path
+mai esercitato. Spec verde VACUA sulla dimensione build — la lezione cs-lane in carne.
+Anti-vacuita' ora forzata in uat-python.spec: immagine rimossa prima della corsa, il
+build path e' sempre misurato; l'idempotenza resta misurata dalla seconda corsa.
+
+**RED empirico vero (a freddo)**: rimossa l'immagine, la pipeline rotta ha mostrato
+`build artefatto pnpm deploy… --filter primebrick-boilerplate` — il cammino TypeScript
+che deploya il clone-source TS sotto il nome del brick python. Artefatto di lingua
+sbagliata, mai un crash: la forma peggiore del bug. RED evidence: temp/red-cold.log.
+
+**Implementazione**: tre siti riparati nel dispatch (rilevazione, tsMissing,
+buildPythonBrick — riduzione fail-closed dir root-relativo → service us-v3-relativo,
+un brick python fuori us-v3 dichiara di non essere buildabile UAT oggi).
+Sezione P in devstack-uat.spec.mjs — pattern L/R byte-coerente (boot, forma dottrinale,
+health fabric positiva, hot reload sentinel+boot-banner both-streams, registry truth,
+cleanup). Anti-vacuita' cold-build in uat-python.spec.
+
+**GREEN misurati** (ws-14, commit 63dea6f):
+- uat-python.spec 8/8 — cold build reale: entrypoint immagine `python -m boilerplate`,
+  libs vendored byte-presenti, mai piu' artefatto TS. (Nota onesta: docker layer-cache
+  riusa i layer identici — comportamento corretto del build system, il deploy+tar+build
+  e' comunque interamente esercitato perche' l'immagine e' assente.)
+- lane-command.spec 15/15 — regressione superficie lane integra sul machinery 1.3+1.4.
+- Cammino lane python verificato diretto: boot, health verde, service code puro —
+  l'estrazione del profilo python fatta dalle lane convergenti e' byte-corretta
+  empiricamente, non solo a vista.
+
