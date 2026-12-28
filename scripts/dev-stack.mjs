@@ -801,6 +801,26 @@ async function cmdStatus() {
     console.log('  spec-env (fixture misura — dev-stack start/stop spec-env):');
     for (const line of specEnvStatus()) console.log(line);
   } catch { /* il modulo spec-env e' best-effort nello status legacy */ }
+  // prime-infra — il substrato permanente della macchina (compose family in
+  // primebrick-workspace/infra/, casa canonica ratificata 2026-12-28). Lo
+  // status lo vede sempre: l'infrastruttura che non si vede si scorda.
+  console.log('  infra (substrato — docker compose -f infra/docker-compose.postgres.yml):');
+  for (const line of infraStatus()) console.log(line);
+}
+
+/** I container della famiglia compose prime-infra — visibili per label,
+ *  anche spenti: lo stato fermo e' un fatto, non un'assenza. */
+function infraStatus() {
+  let out;
+  try {
+    out = execFileSync('docker', ['ps', '-a', '--filter', 'label=com.docker.compose.project=prime-infra',
+      '--format', '{{.Names}}\t{{.Status}}'], { encoding: 'utf8', timeout: 15000, stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch { return ['    (docker non raggiungibile)']; }
+  if (!out.trim()) return ['    (nessun container infra — famiglia mai avviata su questa macchina)'];
+  return out.trim().split('\n').sort().map((line) => {
+    const [name, ...rest] = line.split('\t');
+    return '    ' + name + ': ' + rest.join(' ');
+  });
 }
 
 /**

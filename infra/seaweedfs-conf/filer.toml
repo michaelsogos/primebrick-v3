@@ -1,0 +1,17 @@
+# SeaweedFS filer metadata store — platform PostgreSQL, dedicated database.
+# Shape A (probe-proven, arch-object-storage T1.b): single all-in-one container.
+[leveldb2]
+enabled = false
+
+[postgres]
+enabled = true
+createTable = true
+hostname = "postgres"
+port = 5432
+username = "primebrick"
+password = "primebrick_dev"
+database = "seaweedfs"
+sslmode = "disable"
+connection_max_idle = 10
+connection_max_open = 20
+connection_max_lifetime_seconds = 300
