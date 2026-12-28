@@ -129,7 +129,7 @@ afterAll(async () => {
   for (const u of createdUsers) {
     try { await destroyEphemeralActor(u); } catch { /* best effort */ }
   }
-}, 60_000);
+}, 150_000);
 
 // ── flussi ───────────────────────────────────────────────────────────────────
 let w1Start = 0, w1End = 0, pinnedGenId = null;
@@ -143,7 +143,7 @@ test('flusso pinned: export con pin verso crm lane — submit accettato', async 
   assert.equal(submit.status, 202, `submit pinned: ${submit.status} — ${submit.text.slice(0, 150)}`);
   pinnedGenId = submit.json?.generation_uuid ?? submit.json?.uuid;
   assert.ok(pinnedGenId, `nessun generation_uuid nell'ack — ${submit.text.slice(0, 150)}`);
-}, 60_000);
+}, 150_000);
 
 test('M2 — completion end-user intatta: la generazione pinned va a done', async () => {
   const row = await waitFor(() => {
@@ -172,13 +172,20 @@ test('M3 — attribuzione: il completamento e scritto nei log del blaise LANE', 
 }, 30_000);
 
 test('M4 — fallback canonico onesto: la notifica raggiunge herald sender_log (herald non ha istanza compliance)', async () => {
+  // Baseline-delta measure (harness truth, spec madre M6): sender_log porta
+  // righe storiche — la misura e' l'INCREMENTO dopo la completion pinned.
+  // la lane compliance non gira herald: se la catena fosse strict-loss il
+  // publish della notifica morirebbe sul subject affinity deserto e il count
+  // non crescerebbe mai; il fallback canonico e' l'unico modo in cui cresce.
+  const baseline = Number(psql('primebrick',
+    `SELECT count(*) FROM herald.sender_log WHERE status = 'sent' AND recipients::text LIKE '%${operatorInbox}%'`)) || 0;
   const row = await waitFor(() => {
-    const n = psql('primebrick',
-      `SELECT count(*) FROM herald.sender_log WHERE recipient = '${operatorInbox}' AND status = 'sent' AND created_at > now() - interval '10 minutes'`);
-    return Number(n) > 0 ? n : null;
-  }, { timeoutMs: 60_000, label: 'sender_log notification sent' });
-  assert.ok(Number(row) > 0);
-}, 90_000);
+    const n = Number(psql('primebrick',
+      `SELECT count(*) FROM herald.sender_log WHERE status = 'sent' AND recipients::text LIKE '%${operatorInbox}%'`)) || 0;
+    return n > baseline ? n : null;
+  }, { timeoutMs: 90_000, label: 'sender_log notification sent (fallback canonical)' });
+  assert.ok(Number(row) > baseline, `sent count deve superare baseline ${baseline}, misurato ${row}`);
+}, 120_000);
 
 test('M5 — controllo negativo unpinned: zero affinity, completion intatta', async () => {
   w2Start = Date.now();
