@@ -1768,6 +1768,75 @@ solo Repository.cs cambia, tutto il resto byte-identico.
 
 
 
+### 2026-12-28 — round-15 wave-G increment-5 CLOSEOUT: the matchBy chain end-to-end — spec 6/6 GREEN in sessione
+
+**End-user deliverable**: `resolveSelectorProps` e `resolveMatchConditions` —
+la catena matchBy dei metodi write — sono codice reale nel mirror C#, mai piu'
+scheletri: discriminazione typeof→is-pattern esatta, normalizzazione
+single-string E array entrambe sopravvissute, KeyValuePair construction
+composta col carrier mega-frame. Irrisolti repository 34→32; i due helper
+spariscono dalla lista coverage.
+
+**Tre fix di macchinario, tutti evidence-driven da sonde byte-exact**:
+1. F1 — cast-union erasure in resolveFallback: la stessa regola ratificata
+   M2/inc-4 (`string | readonly string[]` → object?) estesa alle posizioni
+   type-resolution dei corpi (AsExpression et al.). Migrazione misurata:
+   update body dal cast matchBy a `Promise<{rows...}` a valle.
+2. F2 — inference-position shape resolution, root-cause TRILOGY provata con
+   sonde ts-morph nel testbox: (a) le stampe checker inferite erano TRONCATE
+   (nessun NoTruncation flag — la prima sonda misurava 274 chars vs 913
+   reali); (b) il rumore `| undefined` sui membri opzionali nel print checker
+   non veniva strippato mentre le chiavi registry sono noise-free — fix
+   CENTRALE in mapType (stripMemberUndefinedNoise brace-depth-aware — il
+   top-level resta segnale); (c) lo split naive greedy delle coppie
+   generiche spaccava dentro le shape nested — splitGenericPair depth-aware.
+   Prova finale: print normalizzato === COLUMN_META_SHAPE byte-per-byte.
+3. Collaterale misurato (miglioramento di risoluzione, il probe giudica):
+   ColumnPgIo calculated access e QueryBuilder castInJoin ora risolvono al
+   carrier — cast tree-probe emessi dove il typing resta object-ish.
+
+4. any-leak fix — il `?? new Map()` non istanziato: il contextual type ESISTE
+   ed e' corretto (`Map<string, {shape}> | undefined` — sonda byte-exact) ma
+   (a) la stampa truncata non bilanciava le graffe e lo split depth-aware
+   falliva ricadendo nel path inferito `any,any` — NoTruncation esteso alle
+   stampe contextual; (b) l'unione top-level `| undefined` rompeva
+   l'ancoraggio dello split — strip tail in splitGenericPair (stessa dottrina
+   resolveFallback). Emissione finale: `new Dictionary<string,
+   EntityPersistenceColumnMeta>()` — zero `any` nel mirror.
+5. explicit-position resolution — resolveTypeArgNode compone l'oracolo
+   typeNodeToCs (ricorsione generici depth-aware nativa) col retry
+   strutturale checker — il precedente declType, mai una mini-versione
+   parallela: il passthrough verbatim uppercase di resolveFallback ingoiava
+   i computed types interi. Riga 786 finale: il carrier fluisce anche nella
+   posizione esplicita — la famiglia CS0029-invariance muore alla fonte.
+
+**Verifiche finali misurate**: spec inc-5 6/6 in sessione (riverificata
+sullo stato finale); suite completa 165 pass / 6 fail (159+6 aritmetica
+esatta — zero verdi di prodotto persi; i 6 sono gli oracle disegnati-rossi
+nominali, con wobble ambientale intra-oracle misurata e ledgered: il file
+compile-closure standalone mostra 4 rossi contro i 3 in-suite — il quarto,
+withSeqTx, e' rosso deterministico standalone perche' il metodo non e' ancora
+emesso affatto; la variante in-suite e' rumore ambientale dei test oracle
+che leggono stato vivo — mai un verde di prodotto toccato); probe compile
+RAW 58→62 (+4) — gli errori NUOVI cadono nelle regioni dei corpi appena
+convertiti e sono la frontiera compilazione che affiora per costruzione:
+CS9212/CS0029-family sulla terna normalization di riga 799 (cast di
+collection-expression + spread di object? — il mirror della terna
+`[] / [matchBy] / [...matchBy]` converte la discriminazione ma la tipazione
+delle collection-literal resta da chiudere — input censimento inc-6);
+verify byte-identica GREEN; chain dal-cs [esito a cascata]. Blast radius
+chirurgico: converter convert-expr+transpile +123/-18, mirror 3 file
++83/-5 (Repository +82, ColumnPgIo/QueryBuilder miglioramento risoluzione
+collaterale misurato).
+
+**Frontiera post-inc-5 misurata** (coverage): update body → Promise-literal
+return; delete/restore body → bare call calculateDeltaWithForcedFields
+(modulo audit fuori manifest — ammissione meccanica inc-6 coi quattro moduli
+censiti: field-write-path, secured-uniqueness, entity-registry, patch-naming);
+resolveBulkMatchColumns → items.findIndex; extractExpectedVersions →
+new Array<...>; uniqueConflictGroups → TypeAliasDeclaration.
+
+
 ### 2026-12-28 — inc-5 progress checkpoint (mid-wave): F1 implementato, migrazione misurata, F2 root cause provata
 
 **Stato della wave a meta' sessione** (il protocollo non e' completo — spec
