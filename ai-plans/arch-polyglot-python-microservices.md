@@ -11528,3 +11528,16 @@ cleanup). Anti-vacuita' cold-build in uat-python.spec.
   l'estrazione del profilo python fatta dalle lane convergenti e' byte-corretta
   empiricamente, non solo a vista.
 
+### W-1.4 CHIUSA — dev-stack v1.4 in develop (merge b0d60fc, 2026-12-28 mattina)
+
+- **Suite canonica 37/37 GREEN** in corsa unica sul machinery 1.3+1.4: dottrina flotta,
+  sezione L (cs), sezione R (rust), sezione P (python — nuova, 6/6 al primo colpo).
+- **Prova del 9 end-user**: istanza lane fresca bootata col machinery finale,
+  health HTTP verde attraverso il fabric (service boilerplate puro), riga registry
+  online `http://boilerplate-py:3020` — l'istanza resta attiva per l'utente.
+- **Finish governato verificato byte-per-byte** su origin/develop: fix dispatch
+  (3 occorrenze USV3_PREFIX), sezione P, anti-vacuita' cold-build. Branch wave
+  eliminato ovunque, worktree rimosso, lane reintegrata.
+- Il dev-stack polyglot e' completo: ts/cs/rust/python plug-in nel medesimo
+  comando governato, ogni linguaggio misurato dalla propria sezione end-user.
+
