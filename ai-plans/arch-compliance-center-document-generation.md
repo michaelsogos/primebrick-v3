@@ -2761,3 +2761,15 @@ Verbatim utente: "Va benissimo quello che c'e' adesso — document_delivery_mode
 **Debito scoperto ledgered (NON P9, pre-esistente alla pubblicazione P8)**: `crm-customer-fieldsecurity-audit.spec.ts` usa il GET export sincrono morto (405 EXPORT_CHANNEL_MIGRATED) — spec da riscrivere sul canale asincrono, rossa su develop da prima di P9.
 
 **Resta per la chiusura P9**: prova del 9 utente + integrate/publish. Pagina richieste personale: leaf entity-derived ESISTE a /system/blaise/generation_requests (verificato nel registry nav) con ownership server-side corretta; il placement personale self-rooted fuori dall'area admin e il default-access per ogni utente base restano questione strutturale di piattaforma ledgered (R4 enrollment validator + derivazione chiavi — mai forzare in P9).
+
+---
+
+## 2026-12-29 — P9 PUBLISHED su develop (entrambi i repo)
+
+- Integrate develop → feature (pip-seam-prod in ingresso, zero conflitti) → spec GREEN ri-eseguita sui byte integrati (GREEN4) e sui byte finali post-revert fallback (GREEN5): **6/6 pass entrambe**.
+- **us-v3**: finish governato dal checkout principale (worktree lock — develop non checkout-abile nella lane): merge `7afffa1`, push origin/develop, branch remoto cancellato.
+- **fe-v3**: finish governato idem: merge `4f0f3859`, push, branch remoto cancellato. Revert pre-finish del fallback i18n hand-edit (artefatto generato — dottrina i18n-fallback.mjs: mai editare a mano, la verità è la patch lancelot già in develop).
+- Residui cosmetic: branch locali feature/p9-export-journey restano agganciati ai worktree lane (git worktree lock — cancellabili solo quando la lane si sposta); stash non distruttivi mai toccati.
+- Rumore generated-docs EOL: provato zero-loss modulo line-ending (diff blob-index vs worktree vuoto); stash etichettato `generated-docs-eol-noise` + checkout dei residui herald.
+- **Debito docs ledgered**: `_extracted/components.json` (sveld) su develop è potenzialmente stale rispetto ai componenti merged — problema sistemico di ogni closure, non P9-specifico. dev-guide narrative mai aggiornate per gli endpoint azione blaise (mark_document_opened/document_delivery_info) — valutare in sessione docs dedicata.
+- Debito noto invariato: crm-customer-fieldsecurity-audit.spec.ts rossa su develop (export sincrono morto in P8 — riscrivere su canale async, fuori P9); placement pagina richieste personale = questione piattaforma ledgered.
