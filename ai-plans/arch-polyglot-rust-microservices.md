@@ -3396,3 +3396,44 @@ committata e pushata). Esecuzioni reali misurate, mai simulate:**
   brick si ricrea in 3s a cache calda, ma le spec browser in volo subiscono 502 pin onesti.
 - Fork aperto per il checkpoint: il fix del census è territorio lancelot/platform
   (dedupe per modulo + politica stale) — vedere report utente di questo turno.
+
+## RS-W49 — browser citizenship COMPLETATA: 6/6 GREEN (2026-12-28 pomeriggio)
+
+La prova del 9 end-user è chiusa: la suite `rust-brick-citizenship.spec.ts` passa
+intera (6/6, 58s, headed chromium, flotta reale) — nav tradotta, lista meta-driven,
+create dal form auto-derivato, update/delete dai flussi riga browser, cross-proof
+di forma API byte-identica al riferimento typescript. Il brick rust è
+indistinguibile da qualunque altra implementazione per l'utente nel browser.
+
+**Sblocco per fix di piattaforma, mai per workaround**: il census dedupe +
+pin-aware declaration pick della lane drivex (`lancelot c33fa7c`, merge `89bee63`
+in develop) è arrivato al gateway UAT — misura in-spec: `T3-CENSUS
+{"boilerplate_entries":"#9 routes:2 create:fields=3"}` (una sola voce deduplicata,
+forma coerente — ieri erano 6-7 voci divergenti). La spec rs-lane è stata di fatto
+la prima verifica browser indipendente della cura drivex, come da coordinamento
+scritto nel piano fabric.
+
+**Hardening spec eseguito nel turno**:
+- T4/T5 auto-seminano la riga prerequisito via API pinnata (`page.request` con
+  header pin esplicito) PRIMA della navigazione — update/delete sono risultati
+  end-user indipendenti; il collasso misurato era timing a tre boot per test
+  (lo screenshot del fallimento mostrava la riga renderizzata come riga zero
+  istanti dopo la scadenza del budget — mai un problema di dati).
+- Serial mode ripristinato come rispetto della capacità del vite condiviso
+  (tre browser paralleli a freddo saturano la trasformazione moduli — misurato:
+  hydration oltre 5s per sessione), mai accoppiamento dati.
+- Brick ricreato dopo stallo `going_live`: la mesh vault aveva ruotato la
+  generazione chiavi e il brick di 2 ore non poteva più ri-registrarsi
+  (`MESSAGE_KEY_GENERATION_UNKNOWN generation 464`) — boot fresco = chiavi fresche.
+
+**Residui misurati, non bloccanti**:
+1. `check-exists` risponde 400 sulla brick rust durante la validazione unique del
+   form (T3-NET) — il create procede comunque e chiude 201: gap di conformità da
+   colmare in una wave successiva (il precheck unicità è parte del contratto).
+2. Sonde diagnostiche T2-NET/PARSE/DOM e T3-CENSUS ancora nel corpo della spec —
+   utili in regressione, ma la pulizia/conversione in asserzioni è debito di
+   rifinitura della spec.
+3. Righe registry fantasma `rs_boilerplate` (pre-ratifica, porta 3021) ancora
+   offline nel registry — cleanup di igiene rs-lane.
+4. Flake T1 residuo possibile a flotta instabile (vite altrui che muore/riparte) —
+   il budget è quello canonico, la causa è infrastrutturale condivisa.
