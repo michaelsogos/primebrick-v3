@@ -3583,6 +3583,48 @@ Sequenza eseguita (specchio del design TIC):
 
 Verifica empirica di sessione: il frontend non consuma mai `openapi.json` (zero lettori in tutto fe-v3); le derivazioni interne vivono di metadata+service registration che il contratto check-exists lo portano già (la meta serve `uniques` per colonna); i consumatori reali del documento sono esterni/marginali (KB assistente AI, catalogo docs, client MCP). L'utente — che conosce l'architettura — ha giudicato la questione rumore inventato dall'agente: il documento è un artefatto a consumo esterno, non un contratto interno. **La voce è chiusa senza lavoro** — lezione R9 registrata: la segnalazione era formalmente corretta ma sostanzialmente priva di peso, e due turni di attenzione utente sono stati bruciati su di essa. Errore di prioritizzazione mio, non della dottrina.
 
+### RS-W51/D3+D4+D5 CHIUSE — igiene debito eseguita integralmente (2026-12-28)
+
+**D3 — convergenza MessageKeyProvider CHIUSA.** Il censimento TIC era
+impreciso in un punto (onesta' R8): la copia semplificata non era solo
+detrito — era il driver fixture di QUATTRO testee conformance (events,
+config-resolution, service-lifecycle, boot-orchestration), esattamente il
+ruolo documentato nel commento di design del trait MessageKeyWindow. La
+convergenza eseguita: struct duplicata cancellata da nats_events.rs (-101
+righe nette), il provider fedele (message_key_provider.rs, RS-W31) e'
+l'unica casa; NatsEntityEventPort/fetch_shared_config/subscribe_config_changed
+tipizzati sul trait window (il codec era gia' progettato per questo —
+&impl MessageKeyWindow ovunque); MESSAGE_KEY_PART_A definita una sola
+volta e re-exported. I 4 testee migrati al provider fedele con reader
+iniettato — stessa derivazione byte-exact. Evidenza: catena sdk-rs verde
+6/6; golden events 6/6, config-resolution 9/9, service-lifecycle 8/8,
+boot-orchestration 9/9 — tutti freschi di sessione. Commits: sdk-rs
+0960baf (feature/rs-w44-instance-pin), fabric-spec branch
+feature/rs-messagekey-convergence.
+**Scoperta di integrazione (R8)**: boot-entry-mode.rs non compilava sul
+branch feature rs-w44 — i campi nav/nav_decls del contratto sdk (W45)
+mancavano negli initializer. Rottura preesistente della wave W45,
+misurata perche' il binary testee e' unico: un testee rotto blocca OGNI
+golden. Riparata in questa sessione (nav: Null, nav_decls: vuoto — la
+fixture non espone superficie launcher). Il branch rs-w44-instance-pin
+ora integra e compila integralmente.
+
+**D4 — righe fantasma service_registry CANCELLATE.** Autorizzazione utente
+implicita nel "procedi" dopo spiegazione esplicita. Backup preventivo in
+workspace ops-backups/service_registry_rs_boilerplate_ghosts_20261228.csv
+(5 righe integrali, restore possibile). DELETE 5 eseguito: tutte offline,
+reliquie di container morti pre-rinominazione (host.docker.internal:3021,
+rs-pinprobe-*). Righe vive code=boilerplate intatte (8, incluse le due
+online). Verifica post-delete: zero residui.
+
+**D5 — sonde diagnostiche rimosse dalla spec citizenship.** -74 righe di
+caccia al difetto (console/network capture, census DOM/moduli, log T7) —
+restano le sole asserzioni. Scoperta onesta: un waitForTimeout rimosso
+era accidentalmente load-bearing in T3 — sostituito col gate di
+idratazione sanzionato waitAppBooted (la via dottrinale, non il timeout
+inventato). Suite 7/7 verde in 1.1 minuti — piu' stabile e piu' pulita.
+Commit fe-v3 e8aa6de0 (feature/rs-brick-citizenship), pushato.
+
 ### D3/D4/D5 — igiene, design in una riga ciascuno
 
 - D3: convergere nats_events.rs sul provider fedele (cancellare la struct duplicata, importare message_key_provider) — spec: service-lifecycle golden resta verde + grep unicità strutturale;
