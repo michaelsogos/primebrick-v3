@@ -11885,3 +11885,21 @@ matrix registration governed (compliance:update).
 **Ordine**: spec RED end-user scritta ORA (misura lo stato target, fallisce onesta) → implementazione
 contratto+port+boilerplate → GREEN ai due livelli → prova del 9 → ledger + finish governati.
 
+
+
+### LEDGER — debito release-chain layout machine CHIUSO (2026-12-29)
+
+Debito registrato in W-ALARM.3 closeout: chain cercava primebrick-v3-dal/
+microservices/frontend, i checkout macchina sono primebrick-dal-v3/us-v3/fe-v3.
+Censimento prima del fix: i nomi GitHub seguono la chain, i checkout locali
+divergono e sono radicati ovunque (fabric-spec fixtures, us-v3 scripts, lane
+copies _lanes/*/primebrick-dal-v3, AGENTS.md fabric-spec cita '../primebrick-
+dal-v3'). Rinominare ora romperebbe i linked worktree delle lane attive —
+fix corretto: la chain legge il layout fisico che esiste (release-chain.ts
+DEFAULT_REPOS: 3 path allineati + commento causale). RED misurato: dry-run
+moriva 'dal: not a git worktree'. GREEN: dry-run supera tutti i worktree
+check e si ferma correttamente sui fatti reali di preflight (branch lane
+aperti). tsc pulito. sdk develop merge 9c83626 byte-verificato su origin.
+Rinominare i checkout resta possibile a lane quiescenti — coordinamento
+scritto, mai unilaterale. Avvistamento foreign aggiuntivo: feature/security-
+lane orfano fully-merged anche in core e dal (oltre ai tre gia' riportati).
