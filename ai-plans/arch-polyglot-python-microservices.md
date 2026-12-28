@@ -8902,3 +8902,77 @@ ne e' la prova: il treno non deve mai auto-ostacolarsi).
 - CI conformance: morta per ratifica, mai riproporre
 - misura continua della matrice: la matrice si rigenera quando una lane completa
   un port, non a orologeria — l'alert registry copre il frattempo
+
+## W-ALARM.3 — implementazione allarme superfici COMPLETA (2026-12-28 sera, spec GREEN 13/13 + prova del 9)
+
+Ratifiche utente (verbatim registrate in DECISIONS.md riga surface-alerts):
+visibilita' ENTRAMBI i canali, blocco release ASSOLUTO + flag, expectations
+UN file multi-linguaggio ("a me sta bene anche fare un unico file per tutti").
+
+**Consegnato, spec py-surface-alerts.spec.mjs GREEN 13/13 (us-v3, commit su
+feature/py-surface-alerts-spec):**
+
+1. `fabric-spec registry/surface-alerts.json` — alarm registry machine-maintained,
+   merge 73f4735 su origin/develop. Core puro `tools/lib/surface-alerts.ts`:
+   applyDrift (entry nasce/refresh, mai duplicati; ri-drift di superficie aligned
+   la RIAPRE — l'allineamento era misurato sul corpus vecchio), applyMeasurements
+   (verde fresco full-census o not-owed allinea; designed-red BLOCCA anche misurato
+   verde — il flip dell'expectation e' l'atto di governance del landing, mai
+   bypassabile), recordOverride.
+2. Detection write-path in check-extraction-diff (stesso merge): il drift golden
+   rigenera test-cases.json, diffa contro HEAD per i casi canonici added/removed,
+   mappa file→superficie via spec/manifest.json, scrive le entry IN PLACE — il
+   commit di re-extraction porta golden+alert insieme; drift giudicato regressione
+   e revertato porta via anche l'alert (corretto per costruzione). Output urlante
+   con lo stato completo.
+3. Clearing in build-compliance: solo in run mode mai emit-only; verde richiede
+   fail==0 AND pass==censimento canonico (un green a conteggio corto sarebbe
+   menzogna); solo report scritti nel run corrente.
+4. Guard release-chain (sdk, merge 4b8b5b8): tools/lib/drift-guard.ts decisione
+   pura — engagia SOLO se il release set porta core/dal/sdk/ui; py/rs/cs MAI
+   bloccati. Dead-stop con report completo prima di toccare nulla; fail-closed
+   se il registry manca; --force-drift-acknowledged ledgered nel registry con
+   actor+timestamp. Verificato behavioral contro la chain reale.
+5. Visibilita' protocol-inject (workspace develop, merge 1036f04): blocco
+   ALLARMI SUPERFICI CONTRATTUALI iniettato ogni sessione di ogni lane —
+   legge il checkout macchina fabric-spec, degradazione silenziosa.
+   NOTA di freschezza onesta: la visibilita' e' fresca quanto il checkout
+   macchina fabric-spec — propagazione = merge in develop + refresh checkout.
+6. Expectations unificato: registry/expectations.json v2 multi-linguaggio
+   (py/cs/rs), 46 superfici py migrate verbatim, python-expectations.json
+   ritirato, tre oracle readers migrati (compliance-matrix, m3-exit-gate,
+   w6-visibility). Verifica strutturale: test-registry oracle 11/11 verde,
+   i failure della suite completa sono baseline ambientale (harness reports
+   assenti nel worktree lane — la misura conformance richiede l'ambiente
+   docker per costruzione), zero errori di parse expectations.
+
+**Prova del 9 (end-user = la lane che evolve una superficie)**: nel checkout
+macchina fabric-spec (detach sul commit del branch), un byte corrotto
+deliberatamente in golden/ext-json/vectors.json → `bun run check:extraction`
+con estrattori REALI e PG live → DRIFT rilevato, entry awaiting-alignment
+scritta per ext-json con file esatto e zero casi aggiunti (corruzione di
+contenuto — onesta: nessun caso nuovo), output urlante presente. Ripristino
+pulito verificato. La macchina spara nell'ambiente vero, non in fixture.
+
+**Errori corretti in corso d'opera (R8):** (1) due asserzioni della spec erano
+imprecise — regex override troppo larga (matchava 'drift guard OVERRIDDEN'),
+scope-check per stringa anziche' behavioral — riparate prima del green, il green
+e' onesto; (2) escape heredoc ha prodotto newline letterali in due file
+generati — riparati a edit diretto; (3) la logica designed-red come scritta
+la prima volta NON bloccava quando misurato verde — la spec ha catturato il
+bug prima del commit (CLEARING-SEMANTICS red→green).
+
+**Debito chiuso in coda:** py-release-loop.spec.mjs era rimasta NON committata
+nella copia lane detached dalla sessione release — governance di piattaforma
+a rischio evaporazione, ora committata su feature/py-surface-alerts-spec.
+
+**Scoperte fuori scope registrate:** (a) la chain muore su
+'D:\git\primebrick\primebrick-v3-dal is not a git worktree' — il checkout
+macchina si chiama primebrick-dal-v3: pre-esistente, valutare rinomina o
+config prima del prossimo treno TS; (b) orfani foreign avvistati:
+fabric-spec feature/platfix-service-actor-spec (fully merged mai chiuso) e
+sdk feature/security-lane (idem) — territorio altre lane, riportati mai toccati;
+(c) commit concorrente ops-lane 5985662 su workspace develop (session-ledger
+plain-script detection) avvistato durante i merge — condivisione del clone di
+servizio funziona come disegnato.
+
