@@ -2321,6 +2321,76 @@ config-entries (service_client_shield_secret + gateway_header_*) e la
 machinery mfa_challenge_token (ttl+signing secret gia' in config) — E2/E3
 disegnano su questa superficie reale, va letta prima del design.
 
+### E2.1 DOC RECEIPTS + censimento implementazione (2026-12-29, wrapper step 1)
+
+**Canonical docs riletti questo turno (file:linea nel repo):**
+- primebrick-us-v3/docs/ai/workflow.md intero — wrapper meccanico, TIC
+  empirico, zero discovery in TOC, anomalia=STOP
+- primebrick-us-v3/docs/ai/dev-server.md — lifecycle dev-stack detenuto
+  dall'agente, mai duplicare porte, stack sopravvive al turno
+- primebrick-us-v3/docs/ai/env-policy.md — VINCOLO BRUTALE: la SOLA env
+  var lecita e' DATABASE_URL; feature flag via env proibiti. Ogni flag e'
+  una config entry nel DB.
+- primebrick-us-v3/docs/ai/always-check-rules-first.md, commit-verification,
+  pre-implementation-anatomy (gate 1-6 per superfici FE — qui non applica,
+  E2 e' backend)
+
+**Censimento implementazione corrente (ricevute file:linea nel worktree lane):**
+- auth-credentialed.routes.ts:175-196 — POST /auth/login: pubblico,
+  brute-force hardened (traffic class auth-public, user_key=username
+  trimmato, lowercase solo se email-shaped — il sistema oggi accetta SIA
+  username CHE email nel campo username, coerente con casdoor). Response
+  successo: {success:true, user:buildUserFromClaims(claims)} + cookie.
+  Response MFA: {success:false, mfa_required:true, mfa_challenge_token,
+  available_factors}.
+- auth-credentialed.routes.ts:197-231 — refresh legge cookie refresh_token
+  (path-scoped), puro scambio OAuth, stessa response; logout = solo clear
+  cookie, nessuna chiamata all'IdP.
+- auth-session.service.ts:543-562 — cookie oggi: access_token path=/,
+  refresh_token path=/api/v1/auth/refresh, httpOnly lax secure-in-prod.
+  Il contratto D1 ratifica pb_at/pb_rt — il rename e' in scope E2.
+- auth-session.service.ts:100-230 — coreografia casdoor: password grant,
+  email-verified guard (config-gated), roles 403 guard, MFA branch con
+  stash token per jti + challenge JWT, USER_LOCKED emission onset-gated
+  redis, auth events login/login_failed. TUTTO il piano sicurezza e'
+  nostro e sopravvive per contratto.
+- login-chain.spec.mjs:194-330 — la coreografia misurata in 7 leg: hydra
+  authorize server-side (challenge pending) → kratos verifica password →
+  ispezione fattori → step-up se mandato → SOLO ORA hydra accept con
+  subject=identity kratos + acr/amr veritieri → redirect+consent+code →
+  token exchange. Negativi: reject challenge a ogni abort.
+- sdk/src/auth/types.ts — AuthConfig esistente: auth_mode STANDALONE/
+  GATEWAY, OidcConfig issuer/client/secret/audience, GatewayConfig headers.
+  Machinery esistente da leggere, mai reinventare.
+
+**FATTI TOPOLOGICI misurati (decisivi per il design della selezione motore):**
+1. postgres e primebrick-postgres-18 sono lo STESSO container (alias di
+   rete) — TUTTI i lancelot di TUTTE le lane + la flotta UAT condividono
+   lo stesso database primebrick.
+2. La coreografia ratificata (iam-migration-choreography.md:130) prescrive
+   cutover = flip di configurazione, rollback = flip indietro. La doppia
+   via nel codice durante il periodo di migrazione NON e' drift — e' il
+   design di rollback ratificato.
+3. env-policy proibisce flag via env → la selezione motore DEVE essere
+   una config entry nel DB (condiviso).
+4. DISSOLUZIONE DEL PROBLEMA COESISTENZA: la chiave di config e' NUOVA —
+   il codice vecchio non la legge e continua su casdoor indisturbato.
+   Durante lo sviluppo solo il lancelot della lane (codice nuovo) la
+   onora. Il flip dev e' quindi SICURO per costruzione finche' il codice
+   nuovo non si propaga al mainline — e a quel punto la migrazione dev
+   delle identita' deve essere gia' avvenuta (vincolo di ordinamento:
+   migrazione-dev PRIMA del merge al mainline, gate di uscita lane).
+
+**Questioni derivate (NESSUNA domanda bloccante per l'utente):**
+- Login duplice username/email: l'input email-shaped risolve via
+  user_profiles (email→org+username), poi composito org:username — stessa
+  disambiguazione misurata, input-normalizzazione in piu'.
+- Per E2.1 la verifica usa identita' seeded in kratos (fixture dev) — il
+  flip dev non richiede migrazione immediata perche' solo la lane onora
+  il flag. La fruibilita' interattiva del dev per l'utente post-flip e'
+  questione di ordinamento da riaffrontare al momento del flip (dipende
+  da se l'utente usa il dev interattivamente — da chiedere allora, non ora).
+
 ### RIANALISI DI PRONTEZZA E2 (2026-12-29, direttiva utente: zona delicata — lettura doc/piano, domande in TIC, stop su dubbi/drift/workaround/fuori-arc)
 
 **Censimento eseguito (ricevute):**
