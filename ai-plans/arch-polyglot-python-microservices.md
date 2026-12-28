@@ -11236,3 +11236,32 @@ utente aperta rilevata):
   boilerplate TS/py è risolta per dichiarazione, mai per convenzione implicita).
 - spec: estendo devstack-uat.spec.mjs con esercitazione reale del comando (mai più porta
   chiusa verde) + la spec mirror passa a `lane boilerplate py` come cammino governato.
+
+## W-LANE.1 — chiusura verifica validità python (2026-12-28 notte) — census-closure round 2
+
+Censimento completo: sì. Direttiva utente: "verifica meglio se il dev stack ora è valido
+per Python… quando hai fatto tutto e sei sicuro, se hai qualcosa da portare in dev per
+tutti me lo fai sapere". cs/rs esplicitamente fuori scope (lane proprie).
+
+Ricevute round 2:
+1. `arch-devstack-uat-naming.md:328-329` — "nessun sub-albero e' auto-contenuto → ecco
+   perche' i container montano tutta la root (dev-stack.mjs commento esplicito:
+   'node_modules junctions resolve byte-identically')" — la geometria byte-identical
+   virtiofs è la FORMA RATIFICATA del comando lane governato. La domanda A/B mount
+   posta in chat si scioglie per R6: la risposta era nel design mergiato in develop —
+   la geometria del comando è UNA, python la segue (vroot), la spec mirror assertion
+   /ws (scritta in W-CONV.1 sul precedente rs, brick fuori dal comando governato)
+   va aggiornata alla verità ratificata. Errore mio: domanda posta a censimento
+   non chiuso sul design doc — ledgered come deviazione R6.
+2. Fase evidenze cross-lane (misurata, in chat): security-lane pilota dev-stack 1.1
+   in modo sano (fix tar-stream adottato in develop, npmrc libc corretto nel suo branch),
+   NESSUNA lane copre la riparazione del comando lane né il dispatch python — zero
+   overlap di file con la wave, develop immobile a 6720cef, branch ws-lane1 sul tip.
+3. Intelligence raccolta per la wave UAT-python futura: anomaly runtime-stage naming
+   della flotta TS — il Dockerfile python ha `AS runtime` nominato correttamente ma
+   la trappola target va riverificata in sede di integrazione UAT.
+
+Verifiche residue per la chiusura (la validità python non è solo boot):
+- spec mirror 16/16 col cammino governato lane (pin/hot-reload/multi-replica profondi)
+- superfici di consumo: `dev-stack logs/stop` sul container lane (fuori tabella SERVICES)
+- printGuidance coerente per l'utente python
