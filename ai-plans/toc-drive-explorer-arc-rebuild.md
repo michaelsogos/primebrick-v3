@@ -2049,3 +2049,107 @@ Il piano S5 dichiara la morte di listFolder/files_list — ma il fork FE li cons
 ### Stato slice dopo questa esecuzione
 - Slice S server read-path: **CHIUSA** (additiva — il fork resta vivo per il consumatore FE esistente).
 - Prossima: slice F — la pagina explorer migra a useEntityList+EntityListTable canonici; alla sua fine muoiono files_list/listFolder e il fork hand-rolled.
+
+## Q8 — label quota cliccabile (ordine utente 2026-12-28 sera)
+
+Ordine verbatim: "oltre che a cliccare sulla Chevron, io possa cliccare anche
+su X byte di XY byte [...] sia la Chevron che la label di misura siano entrambi
+cliccabili per togglare la visibilità della legenda. aggiungilo a questa wave."
+
+### DOC RECEIPTS pre-azione
+
+| doc:line | cosa dice | come si applica |
+|---|---|---|
+| primebrick-v3-ui/src/lib/components/ai/StorageBreakdownBar.svelte:97-117 | anatomia toggle: solo il chevron è `<button data-testid="legend-toggle">`, il used_text è testo passivo nel medesimo span | la trasformazione canonica: con collapsible_legend attivo, l'intero gruppo [chevron+testo] diventa UN bottone — un controllo solo, hit area massima, mai due bottoni ridondanti adiacenti |
+| StorageBreakdownBar.svelte:74-82 | contratto collapsible_legend opt-in: default false, i consumatori esistenti byte-identici | il ramo non-collapsible resta testo passivo invariato — zero regressioni AI cache |
+| fe-v3 ExplorerBreadcrumb.svelte:215-223 | consumer passa collapsible_legend + legend_toggle_label tradotto | nessun wiring da toccare lato fe — il fix vive nel componente condiviso |
+| spec-q6 L6 (scripts/spec-q6...) | la posizione chevron-prima-del-testo è verità misurata | Q8 non muove la geometria — il gruppo resta com'è, cambia solo l'interattività |
+
+### SEED — ricerca avanzata (idea utente 2026-12-28 sera — "facciamolo dopo approfondendo")
+
+Trascrizione verbatim condensata, MAI persa — l'approfondimento è rinviato per
+ordine utente, ma il seme resta qui perché interseca il design di slice F:
+
+- La ELT oggi filtra solo il ramo corrente (folder esatta, mai le sottocartelle)
+  — comportamento corretto da esplora-file (Finder/Explorer fanno uguale):
+  ricerca veloce istantanea sulla cartella. RESTA così.
+- NUOVA superficie: CTA "ricerca avanzata" nella zona sinistra vicino a
+  "Condivisi con me" → apre una SHEET DESTRA dal lato opposto dello schermo.
+- La sheet: percorso di partenza = posizione corrente (cerca lì E in tutte le
+  sottocartelle, verso il basso) — cambiabile fino alla root (tutto lo spazio
+  personale); search term libero su file e/o cartelle; opzioni solo-file/
+  solo-cartelle; file type multiplo; created/updated/deleted con operatori
+  (maggiore/minore/between — la macchina filtri ELT esiste già); filtri
+  sicurezza (quarantena, scan error, ...).
+- Risultati: la tabella principale diventa i risultati (riuso ELT a specchio
+  preferito dall'utente, alternativa superficie dedicata se la ELT si inquina);
+  breadcrumb diventa "risultati ricerca avanzata"; quota strip resta; colonna
+  folder separata dal name obbligatoria (risultati eterogenei multi-percorso);
+  upload/nuova-cartella disabilitati in modalità ricerca; bulk actions da
+  studiare (caso d'uso: "cerco proprio per cancellare/agire massivamente");
+  serve un'uscita esplicita dalla modalità ricerca.
+- Domanda aperta da approfondire: quali metadati estendono la ricerca (avalon
+  object metadata jsonb vs S3 — l'utente spera S3 derivi da PG: verificare).
+- Incrocio slice F: la ricerca avanzata CONFERMA la direzione ARC — i risultati
+  sono la stessa entità file canonica con filtri diversi; il design F deve
+  lasciare la porta aperta (la macchina filtri della ELT canonica è già la
+  risposta tecnica: folder_path exact = ramo corrente, folder_path prefix-like
+  = sottoramo, nessun filtro = tutto il disco).
+
+
+---
+
+# §INC-2026-12-29 — INCIDENTE cross-lane: hijack porta 5173 + morte vite drivex
+
+## Ricostruzione misurata (tutto con ricevute, zero teorie)
+
+- L'utente segnala regressione visiva: icone colorate sparite, chevron sparito,
+  breadcrumb deformata. Panico giustificato: sembrava tutto il lavoro perso.
+- MISURA 1: il lavoro NON è mai stato perso — git lane fe + ui intatti,
+  commit Q2→Q6 tutti presenti su feature/drivex-lane (78a5f354 tip),
+  zero dirty. Verificato path per path.
+- MISURA 2: la porta 5173 serviva il frontend della lane **uix** —
+  processo vite PID 14888 cmdline `_lanes/uix/primebrick-fe-v3`, partito
+  2026-12-29 00:03:21 via `_lanes/uix/temp/dev-stack` (agente uix detached).
+  Prova fumante: `curl :5173/src/lib/components/explorer-page/ExplorerPage.svelte`
+  contiene ZERO `FolderUserGradientIcon` — il frontend servito era di un'altra
+  lane, che il lavoro drivex non ce l'ha per costruzione.
+- MISURA 3: confronto pixel zoom — 22:52 (spec q6, server drivex certo):
+  icone tree COLORATE (ambra+blu). 23:35 (sonda regressione): stesse icone
+  NERE. La regressione visiva è reale nel rendering servito in quella finestra.
+- MISURA 4: entrambe le lane hanno dev script identico `vite dev` — porta
+  default 5173 per ENTRAMBE, nessun namespacing. Il primo che muore lascia
+  la porta al primo che parte: hijack silenzioso strutturale.
+- MISURA 5: il boot canonico `pnpm run dev` era ROTTO nella lane da debito
+  preesistente committato: import `DynamicIcon` inutilizzato in
+  ExplorerPage.svelte (lint error 17:3) — chiunque avviasse via script
+  canonico falliva ai gate; il server storico girava bypassando i gate.
+
+## Cura eseguita in sessione
+
+1. Rimosso l'import inutilizzato (una riga — sblocca il gate lint, zero
+   comportamento: il simbolo non era referenziato, verificato grep count=1).
+2. Cancellata cache `node_modules/.vite` (145MB) per doc dev-server.md:
+   "stale-cache symptoms look like product bugs but are not" — la cache
+   optimizer non si auto-ripara.
+3. Terminato il processo vite uix che occupava la porta (stateless, zero
+   perdita: un dev server si riavvia in un minuto — NON è lavoro altrui).
+4. Riavvio canonico detached `pnpm run dev` — gates typecheck/standards/
+   stringify/lint passati, vite in boot.
+
+## DEBITO APERTO — proposta di dottrina porte lane (da ratificare)
+
+La collisione è STRUTTURALE: ogni lane fe defaulta a 5173. Proposta:
+porte lane-namespaced (es. 5173+offset per lane hash o tabella assegnata)
++ `--strictPort` obbligatorio (morte rumorosa mai spostamento silenzioso)
++ la porta di lane scritta nel lane `.env.local` e nel dev script.
+Coordinamento per iscritto con le lane attive (uix/compliance/iam):
+chi scrive il meccanismo lo propone in DECISIONS.md.
+
+## Domanda aperta residua da chiudere a boot completato
+
+La prova del 9 deve confermare: icone gradient + chevron + breadcrumb
+renderizzano corretti sul server drivex fresco. Se sì — la regressione
+era interamente il server sbagliato sulla porta (+possibile cache corrotta).
+Se no — esiste un difetto runtime vero da scavare (es. SSR/hydration del
+gradient_id random in folder-user-gradient-icon.svelte:32).
