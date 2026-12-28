@@ -2424,3 +2424,33 @@ censimento completo: si — perimetro: spec, router owner, intake+worker+rendere
 - bedivere-compliance container creato nella forma ratificata (prime-bricks-dev, codice puro, advertise fabric) — M7 richiede un'istanza lane: bedivere-security serve codice altrui.
 - Spec harness indurito a misure vive: pin per-service (lanePinFor), download ticket tollera scan-pending con retry (verità end-user onesta: click subito dopo generazione), afterAll timeout 120s (cleanup casdoor 5s strutturalmente insufficiente), correlazione generation_logs.request_uuid (file_path/output_object_uuid NON sono colonne di generation_requests — errore schema informativo misurato).
 - D-W3-9 spec helper pin header: la spec mandava x-instance-pin — header ratificato e x-pb-instance-pin (sdk src/service/instance-identity.ts:82). Corretto nella spec prima di qualunque run: fallimenti col header sbagliato non misurano il prodotto.
+
+## W3 — sessione 2026-12-28 notte — dev-stack 1.1 verificato, specrun11 anatomia, fabric sanata
+
+**Integrate develop eseguito su entrambi i branch lane (sdk+us-v3, merge puliti, pushati).**
+py-lane fixes confermate in develop (7e685a5 suppression reason — il blocco prebuild sdk misurato in W3 e' chiuso).
+
+**Analisi dev-stack 1.1 (committata in develop, merge 6720cef) — verdict misurato:**
+- BUG DISPATCH: dev-stack.mjs:923 validazione legacy nomi-servizio uccide il processo PRIMA del dispatch lane :933 —
+  `dev-stack lane <brick> <slug>` e' dead-on-arrival in OGNI copia misurata (macchina, develop tip, drivex/rs/cs/security/py).
+  Il ledger iam-lane in arch-devstack-uat-naming.md:602-630 misura preflight/rifiuti ma MAI una creazione lane end-to-end.
+  I container lane vivi (security, compliance) non sono prova del comando: creati a mano o pre-esistenti.
+  Fix chirurgico: spostare il dispatch lane sopra la validazione — territorio iam-lane, segnalato all'utente.
+- cmdLane machinery CORRETTO: la forma container prodotta (dev-stack-uat.mjs:518-568) e' byte-identica a quella
+  replicata a mano in W3 — env, mount, watch-roots, gruppo prime-bricks-dev, nessun PRIMEBRICK_LANE.
+- Pipeline UAT completa (preflight/align/build-key/riconciliazione/retry-per-brick/restore-noise) — solida.
+
+**Drift avalon db-meta RISOLTO in develop** — commit d97fb33 (drivex/iam): snapshot-database.json porta declared_mime
+(misurato), r72/r73 patches applicate nel db condiviso. Il blocco build misurato in W3 e' chiuso da altri.
+
+**specrun11 anatomia (M1/M2 verdi, M3-M6 timeout):** NON un fallimento di prodotto — catastrofe ambientale misurata:
+la migrazione 20261227235327_create_avalon_s3_credentials_pii_avalon_crypto_keys.sql (in develop via d97fb33) porta
+il marker pb:requires-review (tabelle nuove PII/crypto — la review umana e' DESIGN, migrations.mdx:33-34). Avalon UAT
+e drivex degradati migration_failed finche' nessun admin approvava — ogni delivery export moriva ECONNREFUSED,
+gli attempts bruciati a 5, generazioni failed. Le RENDER riuscivano tutte (398 righe, pull da crm-compliance verde) —
+la pipeline P8 fino alla consegna funziona; la consegna richiede un avalon vivo.
+Sanita' arrivata 00:42Z: approvazione (admin o trust-dev cycle), migration applied 140ms, entrambi gli avalon online.
+
+**M7 fixture fix**: la spec mandava uno scan fixture inventato (generated_at, actor.kind, pages top-level boolean) —
+il contratto vero validato dalla rotta (compliance-actions-route.ts:105-150): measured_at string, actor.username,
+coverage.pages rows {route,source,status tested|untested}, aritmetica coverage strutturale. Fixture corretto al contratto reale.

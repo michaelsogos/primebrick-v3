@@ -363,15 +363,21 @@ test('M6 — herald sender_log registra la notifica document-ready al richiedent
 // ── M7 — retrofit VPAT: scan fuori dal payload ───────────────────────────────
 
 test('M7 — deposito scan VPAT: la generation request porta una REFERENZA, mai il JSON', async () => {
+  // Scan v1 contract as validated by the deposit route — every field shaped
+  // like the real vpat-scan.mjs output: measured_at ISO string, actor.username,
+  // coverage.pages rows inside coverage with route/source/status, and coverage
+  // arithmetic that must hold (tested + untested === total, rows === total).
   const fixtureScan = {
     scan_version: 1,
-    generated_at: new Date().toISOString(),
-    actor: { kind: 'e2e-fixture' },
-    coverage: { total_pages: 2, tested_pages: 1, untested_pages: 1 },
-    pages: [
-      { route: '/fixture-a', tested: true, violations: [], rule_tags: {} },
-      { route: '/fixture-b', tested: false, untested_reason: 'fixture' },
-    ],
+    measured_at: new Date().toISOString(),
+    actor: { username: 'e2e-fixture' },
+    coverage: {
+      total_pages: 2, tested_pages: 1, untested_pages: 1,
+      pages: [
+        { route: '/fixture-a', source: 'host-census', status: 'tested', violations: 0, passes: 12 },
+        { route: '/fixture-b', source: 'host-census', status: 'untested', untested_reason: 'fixture' },
+      ],
+    },
     rule_metadata: {},
     conformance: { target: 'WCAG 2.2 AA', rows: [] },
   };
