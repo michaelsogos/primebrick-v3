@@ -149,14 +149,28 @@ const createdUsers = [];
 let seedCustomerUuid = null;
 
 beforeAll(async () => {
-  const adminActor = await mintEphemeralAdminActor('e2e-p8-admin');
+  // Random-suffixed usernames (harness doctrine, test-auth-actor.mjs:284-288):
+  // the login rate limiter keys on the username — fixed names make the spec
+  // non-rerunnable inside the block window (measured live: 429 on the fourth
+  // consecutive run). The random suffix also makes the FLE-grant pristine
+  // invariant structural: casdoor role membership keys on username, so a fresh
+  // name can never inherit a previous run's grant.
+  const runTag = randomBytes(3).toString('hex');
+  const adminActor = await mintEphemeralAdminActor(`e2e-p8-admin-${runTag}`);
   createdUsers.push(adminActor.username);
   admin = await loginEphemeral(adminActor);
 
-  const limitedActor = await mintEphemeralUserActor('e2e-p8-limited');
+  const limitedActor = await mintEphemeralUserActor(`e2e-p8-limited-${runTag}`);
   createdUsers.push(limitedActor.username);
   limited = await loginEphemeral(limitedActor);
   limitedCookie = limited.cookie;
+  // Pristine-grant invariant (measured live): the FLE granter mapping survives
+  // killed runs — afterAll never executes on a killed spec — and the casdoor
+  // role membership keys on the FIXED username, so it persists across the
+  // actor drop/recreate. Without this scrub the M1 403 measurement reads the
+  // leftover grant of a previous run and answers 202 — a harness lie, not a
+  // product truth. Revoking is idempotent: M5 re-provisions when it runs.
+  await revokeFieldsecurityGrants();
 }, 120_000);
 
 afterAll(async () => {
