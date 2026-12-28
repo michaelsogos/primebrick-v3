@@ -2773,3 +2773,52 @@ Verbatim utente: "Va benissimo quello che c'e' adesso — document_delivery_mode
 - Rumore generated-docs EOL: provato zero-loss modulo line-ending (diff blob-index vs worktree vuoto); stash etichettato `generated-docs-eol-noise` + checkout dei residui herald.
 - **Debito docs ledgered**: `_extracted/components.json` (sveld) su develop è potenzialmente stale rispetto ai componenti merged — problema sistemico di ogni closure, non P9-specifico. dev-guide narrative mai aggiornate per gli endpoint azione blaise (mark_document_opened/document_delivery_info) — valutare in sessione docs dedicata.
 - Debito noto invariato: crm-customer-fieldsecurity-audit.spec.ts rossa su develop (export sincrono morto in P8 — riscrivere su canale async, fuori P9); placement pagina richieste personale = questione piattaforma ledgered.
+
+---
+
+## P10 — CHIUDI IL GIRO export journey (2026-12-29, ordine utente verbatim)
+
+> Ordine utente: "chiudi il giro prima che ti faccio un test così a metà — se non hai la navigation, non hai le pagine delle richieste, io che cazzo vedo?". Prova end-user fallita su tre fronti: (1) zero visibilità di cosa succede dopo la toast; (2) mail arrivate ma design non conforme — logo invisibile, niente barra orizzontale, titolo lontano dal logo; (3) giro non chiudibile senza nav+pagina richieste.
+
+### P10-TIC — CENSUS-CLOSURE — censimento completo: SÌ
+
+**Diagnosi empirica del fallimento (live, 2026-12-29):**
+- `blaise.generation_logs` live: righe export `done|delivered` con tracking_token — la pipeline FUNZIONA, le mail partono. Il fallimento è di VISIBILITÀ, non di generazione.
+- Flotta canonica = immagini UAT bake pre-P9 (`primebrick-blaise:uat-56ca732b8c16` build 2026-12-28 01:41, zero bind mount — production shape per dottrina dev-stack-uat.mjs:1-20) — il mesh fa round-robin tra brick canonico pre-P9 e brick lane P9: metà traffico servito da codice senza tracking/deep-link. Convergenza flotta = step obbligatorio post-publish.
+- `assets_base_url` herald config = `https://britney-related-guest-leave.trycloudflare.com/...` — tunnel efimero trycloudflare MORTO (probe 000). Logo strutturalmente rotto in ogni mail.
+- `email/v1/logo-mail.png` NON ESISTE in avalon.objects (perimetro: query `key like 'email/%'` — esistono solo shield/fingerprint/lock/scan-search, tutte visibility=private). Il logo orizzontale canonico esiste come file `primebrick-v3-website/public/logo-mail.png` (510x96, bricks+wordmark).
+- `serve_public_asset` è anonimo per costruzione DENTRO avalon (`avalon/src/index.ts:110` identityExemptPaths) ma il gateway risponde 401 sul path /svc/avalon — il muro auth del proxy precede il brick. In UAT solo lancelot pubblica porta host (3001) — le asset mail DEVONO passare dal gateway anonime o non renderanno mai.
+
+**Ricevute access/nav (la forche strutturale risolta):**
+- `lancelot/src/modules/system/module-discovery.service.ts:287-294` — keyOf: leaf sotto prefisso dichiarato → chiave `accessLeafKey(ns, resto)`; chiave undefined → leaf APERTA. Filtro server-side nel payload /modules.
+- `sdk/src/service/nav-declaration.ts:20-22` — R4: ogni leaf deve vivere strettamente SOTTO un route_prefix dichiarato; foglie fuori prefisso rifiutate all'enrollment. NESSUN meccanismo "open leaf" esiste — la visibilità è sempre grant-derived.
+- `sdk/src/auth/access.ts:61-80` — isAccessGranted: pattern matching puro, `is_admin` NON bypassa l'asse access — anche admin vuole grant espliciti (coperto da access.system.*).
+- role_mappings live (query 2026-12-29): solo `administrators` (access.system.*, access.crm.*, access.avalon.*) e `test-role`. NESSUN ruolo base seedato — superficie utente-base è territorio vergine platform-level (ledger, non P10).
+- `avalon/src/nav-declaration.ts:88-89,100-112` — avalon self-rooted: route_prefixes ["/avalon"], access "access.avalon", gruppo personal_area (icon user-round, order 10) con foglie /avalon/files/personal + /avalon/vault/personal — IL PRECEDENTE RATIFICATO per la forma.
+- `lancelot/src/modules/module-nav-meta.ts:64-66` — settings module: foglie personali (profile/credentials) e admin nello STESSO albero — visibilità per-leaf via grant. Secondo precedente: pagine personali come foglie grant-gated.
+- Ratifica forma già in DECISIONS: "superficie personale di blaise, stessa forma di I Miei File (fuori dall'area admin)" — la pagina è DI BLAISE, fuori /system, forma avalon personal_area.
+
+**Ricevute mail chrome (design contract ratificato):**
+- `herald/db-meta/patches/20270109100000_kms_share_family_chrome.sql:1-10` — anatomia famiglia ratificata utente (prova del 9 2026-12-20): banda colorata orizzontale `.pb-band` (solid fallback + gradient) che corona la mail + icona 56px a SINISTRA del titolo in table-row + asset `email/v1/*.png` pubblicati immutabili in avalon.
+- document_ready live content_mjml: titolo mj-text plain, ZERO banda, ZERO icona — violazione anatomia misurata.
+- `herald/src/services/email-service.ts:487-523` — assets_base_url config-injected con lazy auto-derivation da avalon_base_url.
+
+### P10 DESIGN (chiuso, da ratifica forma esistente — niente forche nuove)
+
+**W1 — Pagina richieste personale raggiungibile:**
+- blaise nav-declaration: route_prefixes ["/system/blaise", "/blaise"] + gruppo personal specchio avalon + leaf `/blaise/requests` kind list entity generation_request (plurale R1 ✓, host-rendered archetype, data plane già ownership-scoped per costruzione P9). Chiave derivata `access.system.blaise.requests` — admin coperto da access.system.*; grant ruolo base = ledger platform (iam territory).
+- generation_log resta superficie admin/diagnostica; la pagina personale mostra le RICHIESTE (stati pipeline + apertura + metriche) — ownership scoping già implementato nel data plane (P9 verificato).
+
+**W2 — Mail chrome conforme + asset raggiungibili:**
+- document_ready re-chrome per anatomia famiglia: banda blu (#2563eb, tinta del bottone — mail transazionale neutra-positiva, non severity) + icona documento 56px sinistra del titolo, in tutte le 7 lingue (patch herald db-meta signed).
+- Icona documento nuova `email/v1/file-check-blue.png` + logo `email/v1/logo-mail.png` depositati in avalon visibility public (verificare semantica serve vs visibility — public-assets.ts:164).
+- Gateway exemption: lancelot passa anonimo `/svc/avalon/api/v1/actions/serve_public_asset` — l'asset è pubblico per costruzione del brick; in produzione il gateway è l'unico edge, quindi è la SOLA forma coerente (mai tunnel).
+- assets_base_url dev: `http://localhost:3001/svc/avalon/api/v1/actions/serve_public_asset?key=` — config update dev + patch herald per il default.
+
+**W3 — Convergenza flotta UAT su develop:**
+- redeploy via dev-stack-uat.mjs dai checkout allineati a develop post-publish — il canonico serve P9+P10, il round-robin smette di avvelenare. Brick lane restano per la misura spec fino a GREEN, poi valutare ritiro.
+
+**Spec P10 (RED prima):**
+- M1 nav: /modules payload autenticato porta la leaf /blaise/requests nel tree blaise; browser: la voce è visibile nel launcher e la pagina renderizza righe ownership-scoped.
+- M2 chrome: render-preview document_ready → html porta pb-band + img icona sinistra-titolo + logo img; probe anonimo degli URL asset = 200 per logo+icona.
+- M3 regressione: P9 spec suite ancora verde (journey invariata).
