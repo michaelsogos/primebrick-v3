@@ -1767,6 +1767,33 @@ sicurezza dell'erasure e' provata dal consumo stesso); (e) blast radius:
 solo Repository.cs cambia, tutto il resto byte-identico.
 
 
+
+### 2026-12-28 — inc-5 progress checkpoint (mid-wave): F1 implementato, migrazione misurata, F2 root cause provata
+
+**Stato della wave a meta' sessione** (il protocollo non e' completo — spec
+RED scritta e misurata 4fail/2pass onesto, GREEN pendente): F1 CAST-UNION
+ERASURE implementato in convert-expr resolveFallback — la stessa regola
+ratificata M2/inc-4 estesa a ogni posizione type-resolution, bounded
+exact-shape. MIGRAZIONE MISURATA nel coverage: update body da
+`type fallback 'string | readonly stri'` a `type fallback 'Promise<{ rows:
+unknow'` (molto a valle nel corpo — il cast e' morto); delete body a
+`bare call 'calculateDeltaWithForcedFi'` (nuovo modulo bare-call surfaced —
+la famiglia ammissione moduli confermata critical-path per inc-6).
+F2 ROOT CAUSE provata byte-esatta con sonda ts-morph nel testbox:
+`EntityPersistenceMeta["columns"][string]` risolve nel checker a
+`{ propertyKey: string; sqlName: string; isKey: boolean; ... }` — sym __type,
+la shape strutturale del column-meta. Il carrier EntityPersistenceColumnMeta
+ESISTE GIA' (EntityDecorators.cs:230 — "indexed-access resolved shape,
+probe-exact") — ma la registrazione frame e' per-modulo: nel modulo
+repository la shape non e' registrata e il type-argument path
+(convert-expr:3147) consulta solo testo, mai resolveStructuralText (il
+machinery esiste per declType in convert-stmt:159-191). La direzione di
+implementazione e' wiring, mai invenzione — da misurare quale costrutto
+muore per primo nel corpo (la sonda walk sul new-expression non ha prodotto
+output — da diagnosticare; il tsconfig path nel testbox potrebbe non
+risolvere — probe infrastructure debito minore ledgered).
+
+
 ### 2026-12-28 — round-15 wave-G increment-4 CLOSEOUT: write-path options signatures — 16 metodi write nel mirror, zero regressione compile
 
 **Currency misurata (il risultato end-user):** metodi nel mirror Repository.cs
