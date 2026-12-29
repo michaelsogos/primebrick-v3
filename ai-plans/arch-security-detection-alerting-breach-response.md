@@ -2768,3 +2768,63 @@ Sensori dentro / analisi fuori — gia' ratificato in R-D6 2026-12-23. Zero over
 ### Nota di postura (memoria di lavoro, mai vetrina)
 
 La scansione e' stata fatta interamente su fonti primarie in-session (licenze verbatim lette, docs ufficiali). Le stime RAM sono vendor-claimed dove dichiarato — mai misurate. Prima della productization di qualunque componente: la misura reale del footprint sul deployment minimo (PC singolo) e' parte del testbench, non un'assunzione.
+
+---
+
+## TASK 15 TIC — testbench "primebrick-observability" su K3s Debian (ordine utente 2026-12-29 notte, piano presentato attesa ratifica)
+
+### Ordine utente verbatim (mai reinterpretare)
+
+"Voglio che le tre parti che stiamo dicendo adesso, Wazuh, abbiamo scelto OpenObserve per la PM, e poi GlitchTip, preparati già i container, le image e tutto. Tienile un pochino separate per adesso dalla Prime infra — chiamala Prime infra Observability, è un nuovo gruppo di docker. Li tieni separati, li fai in dockerfile separato così possiamo gestire separatamente, oppure in dockerfile unico a me non importa. Fai tutto quello che devi fare, però non le monti sulla macchina Windows, le avvii direttamente sul K3s. Tu produci gli OTLP e li mandi al consumatore — il consumatore sta in Debian. Per Wazuh: se dobbiamo passare da un OTel collector e non c'è un miglior supporto un po' mi gira — non ho capito se il motivo è perché OTel non è per SIEM o perché noi produciamo OTel quando invece dovremmo produrre syslog. Valutiamo anche questa cosa. Fai un piano."
+
+Decisioni ratificate nel messaggio: **SIEM = Wazuh** (scelta utente, chiusa), **APM = OpenObserve** (scelta utente, chiusa — la questione licenza AGPL va nella matrice per la productization, non blocca il banco), **error tracking = GlitchTip** (ok precedente).
+
+### Verifiche di connessione eseguite (evidenza, mai assunzioni)
+
+| verifica | esito | evidenza |
+|---|---|---|
+| tailscale attivo su Windows | ✅ | `tailscale status`: gsw-predator (win, 100.119.98.96), gsw-pb-srv (linux, 100.119.124.7) online |
+| raggiungibilità Debian | ✅ ping 0% loss | 100.119.124.7 |
+| SSH | ✅ `michael@100.119.124.7` con `~/.ssh/id_ed25519` — utente `michael` NON `micha` (ssh config host `pb-srv` rivela) | hostname GSW-PB-SRV, Debian 13 kernel 6.12 x86_64 |
+| k3s attivo | ✅ systemctl is-active k3s = active | kubectl/ctr/crictl in /usr/local/bin |
+| **BLOCCO accesso cluster** | 🔴 kubeconfig `/etc/rancher/k3s/k3s.yaml` mode 600 root-only; sudo richiede password (mai digitabile); nessun ~/.kube né su Debian né su Windows | serve UNA azione utente sul server (una riga, in piano) |
+| docker sulla Debian | assente — normale: k3s usa containerd; le immagini si pullano dai registry upstream dentro il cluster | `docker: command not found` |
+| risorse Debian | 15GB RAM tot / 12GB liberi, 8 core, 671GB disco 1% usato | free/df live |
+
+### La risposta alla domanda Wazuh/OTLP/syslog (ricerca fonti primarie 2026-12-29)
+
+**OTLP non è sbagliato per il SIEM.** È il trasporto standard della telemetria; Splunk/Elastic/OpenSearch lo mangiano nativamente oggi. Il contenuto semantico (OCSF) è ciò che rende l'evento security-relevant — il trasporto è neutro.
+
+**Il mismatch è una scelta architetturale di Wazuh, misurata e peggio di quanto pensassi:**
+- Wazuh 5.0 ha **rimosso** il listener syslog remoto e l'endpoint `/events` — verbatim vikman90 (core dev, issue #35049, 2026-04): "we want all events to be ingested through an agent". Il percorso inteso per sorgenti agentless: un agente Wazuh co-locato come collection/forwarding point.
+- Esiste feature request aperta per OTLP nativo (#37942, 2026-07): "There is no OTLP/gRPC ingestion endpoint" — la community sente lo stesso fastidio. Il lavoro OTel di Wazuh è self-observability, mai ingestion.
+- Esiste un'API engine HTTP `/events/enriched` ma è unix-socket locale interna (plumbing remoted→engine), non ingestion remota.
+
+**Non dobbiamo produrre syslog noi.** Tre motivi: (1) syslog è logs-only — perderemmo il pipe unico logs+metriche+traces; (2) semantica di consegna debole (fire-and-forget storico); (3) cuciremmo il vincolo di UN consumatore nel contratto di emissione — l'opposto della direzione ratificata standard-first (R-D6/D2). I brick non cambiano MAI per un consumatore.
+
+**Il collector non è un cerotto — è il punto di adattamento standard dell'ecosistema**, piccolo (~100MB), e serve comunque per il fan-out parallelo. La catena verso Wazuh: brick →OTLP→ collector →file/syslog→ **agente Wazuh co-locato** (pod piccolo nel cluster, logcollector log_format json) → manager engine → indexer. Il JSON decoder built-in di Wazuh rende i campi OCSF ricercabili senza parser custom. Chain esatta (file condiviso vs syslog relay) si fissa empiricamente nel banco — entrambe documentate, la scelta e' di misura non di opinione. Nota positiva: i nostri eventi arrivano GIA' analizzati (detection finding) — da Wazuh serve storage+ricerca+dashboard+workflow, non la detection pipeline.
+
+### Piano di deployment — "primebrick-observability"
+
+**Separazione**: namespaces k8s dedicati (l'unità di separazione nativa k8s — wipe/reinstall indipendente per componente): `obs-siem` (wazuh), `obs-apm` (openobserve), `obs-errors` (glitchtip), `obs-pipeline` (otel-collector). ZERO impatto su prime infra: cluster diverso, macchina diversa, nessuna risorsa condivisa.
+
+**Flusso dati target**: brick flotta dev (Windows) → OTLP HTTP `http://100.119.124.7:<nodeport>/v1/logs` → collector in `obs-pipeline` → fan-out: OTLP nativo verso OpenObserve (logs+traces+metrics), chain file/syslog verso agente Wazuh in `obs-siem`. GlitchTip: canale separato Sentry-envelope (integrazione brick-side NON esiste ancora — lavoro futuro dichiarato; nel banco si verifica ingestion con probe).
+
+**Step esecutivi**:
+0. SBLOCCO: utente esegue UNA riga sul server (copia kubeconfig leggibile per michael) — poi helm install user-local se assente.
+1. Verifica empirica reachability: container docker su Windows → tailnet 100.119.124.7 (l'emissione dipende da questo — misura a costo zero).
+2. `obs-apm`: OpenObserve standalone helm chart (esiste in openobserve-helm-chart, chart `openobserve-standalone` — la via HA con cnpg+S3 e' overkill per il banco). NodePort dashboard+OTLP.
+3. `obs-pipeline`: OTel collector contrib (serve syslog exporter — core non basta), config fan-out, NodePort 4318 esposto sulla tailnet.
+4. `obs-siem`: wazuh-kubernetes ufficiale, overlay `local-env` (single-machine), risorse patchate al budget testbench — indexer+manager master+worker+dashboard. Agente co-locato per ingestion.
+5. `obs-errors`: GlitchTip helm chart (ufficiale, "A Helm chart is available for Kubernetes" — docs) + postgres.
+6. Prova end-to-end: emissione OTel configurata in un brick → evento visibile in OpenObserve E in Wazuh dashboard — la prova del consumatore doppio. Probe envelope verso GlitchTip.
+7. Misura footprint reale RAM/CPU per componente — input per la decisione productization (mai vendor-claimed).
+
+**Risorse stimate** (da misurare): wazuh 4-6GB (dominante), openobserve 0.5-1GB, glitchtip 0.5GB, collector+agente ~0.3GB — totale 5-8GB su 12 liberi: fattibile, wazuh domina.
+
+**Confini onesti**: le immagini sono upstream pin-digest per il banco; il repackaging hyper-compliance (TASK 14) si applica alla productization, non al banco. GlitchTip ingestion richiede integrazione SDK brick-side che non esiste — probe-only nel banco.
+
+### Domande aperte → utente (con ricevute inline in chat)
+
+1. esecuzione della riga di sblocco kubeconfig sul server (unipersonale — io non posso digitare sudo password)
+2. conferma piano / aggiustamenti prima dell'esecuzione
