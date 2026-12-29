@@ -56,3 +56,19 @@ erano gusci vuoti: tutto il lavoro era già in develop.
 - Lane py = costellazione di 10 clone indipendenti su develop + fe-v3 clone preesistente.
 - `feature/py-lane` riaperto fresco su develop nel solo workspace clone (sede ledger).
 - Il cammino governato finish è ora fisicamente praticabile in ogni clone della lane.
+
+## Appendice 2026-12-29 pomeriggio — warming lane eseguito (direttiva utente) + anomalia develop scoperta
+
+Direttiva utente: "fallo così è utile per la prossima volta che lo avvieremo" — il giro
+install che la geometria lane richiede prima del primo build UAT-shaped.
+
+| passo | esito | evidenza |
+|---|---|---|
+| install workspace-root in-container (buildbox, frozen lockfile) | ✅ | 6m10s, exit 0 — 874/875 pacchetti riusati dallo store lane sopravvissuto alla migrazione, zero download; dist delle 4 lib compilati dai prepare; EACCES virtiofs transiente al primo tentativo, retry idempotente verde (muro noto ledgered) |
+| prova governata `dev-stack start --uat lancelot` (geometria lane) | ✅ parziale | preflight ✅, align ✅, catena librerie ✅ — decimal/core/dal-v3 SALTATE da stamp cache ("dist già allineato al commit"), sdk compilata verde completa (typedoc/licensing/tsc). Il punto di morte precedente (typedoc senza node types) superato: il warming è provato |
+| build lancelot | ✕ BLOCCO ESTERNO | check-standards: 2 violazioni raw-sql in `lancelot/src/modules/auth/config-version.ts:35-36` — contenuto del commit `70ad408` (merge `523bd02` feature/security-lane, 2026-12-29 12:39). Develop tip NON compila lancelot UAT. Flotta running indenne (container mai toccato, immagine precedente col fix traduzioni) |
+| report cross-lane | ✅ | entry in DECISIONS.md per security-lane — territorio loro, riparazione loro (dottrina coordinamento: mai l'utente come coordinatore) |
+
+Verdetto cache (domanda utente): TUTTO persistente e misurato — node_modules nei clone
+(gitignored ma fisici), .pnpm-store alla radice lane, stamp catena in temp/. Il prossimo
+avvio della pipeline in geometria lane non richiede install e ricompila solo ciò che si è mosso.
