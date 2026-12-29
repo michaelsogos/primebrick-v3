@@ -4881,3 +4881,45 @@ Gambe misurate sullo stack vivo: actions ping/echo con validazione e openapi (A1
 StartedAt container immutato attraverso la scrittura (uptime >1 giorno — il processo riavviano solo i rebuild dev-watch, mai la config). Le righe debug esistono SOLO perché la scrittura operatore ha abbassato il floor — effetto reale misurato, mai teatrale.
 
 **Stato slice aggiornato**: P1/P2/P3 CHIUSE. Resta P4 (events/audit/shutdown deep — parzialmente anticipata da RS-W60 emissione eventi scrittura).
+
+---
+
+## RS-P4 TIC — events/audit/shutdown deep (2026-12-30) — APERTO
+
+### Precededente wave-0: riparazione geometry workspace (2026-12-30, pre-TIC)
+
+Il clone lane del workspace viveva su `feature/rs-w44-instance-pin` — branch permanente 44 ahead/232 behind develop, in violazione della dottrina superata 2026-12-27 ("il piano vive in develop da ora, i branch di lavoro nascono freschi off develop per wave"). Riparazione eseguita: integrate develop nella feature (conflitto union in `arch-dynamic-port-fabric.md` — blocco C9 rs-lane assente da develop + blocco compliance-lane assente dalla lane, entrambi preservati verificati), merge --no-ff in develop pushato (`470b21b`), branch cancellato local+remote, clone lane riposizionato su develop. I ledger RS-W44→RS-P3 ora vivono in develop — verificato `git show origin/develop:...plan` grep RS-P3 = 1.
+
+### Scope P4 (ricevuta piano riga 2817)
+
+`entity events envelope exact + audit behavior + shutdown/rotation survival` — prova del 9 ratificata: "evento osservato sul consumer; nessun frame perso a rotation (rust ha già la subscription — la prova la conferma)".
+
+### Censimento in corso — ricevute parziali raccolte (census-closure NON ancora raggiunta)
+
+**Events — riferimento TS** (`primebrick-v3-sdk/src/nats/entity-events.ts`):
+- L7-20: wire shape `events.<service_code>.<entity>.<uuid>` — action nel payload mai nel subject (trigger filter via dot-paths); stream durable ENTITY_EVENTS; Job Handler UNICO consumer sanctioned; retention max_age + max_msgs_per_subject, discard old — publisher mai blocca, la perdita silenziosa per consumer assenti/lenti è ciò che il durable binding JH rende sopravvivibile.
+- L34-56: envelope schema 3 — service/subject/emitted_at/emitted_by/action/entity/uuid/version? + entity_diff{before/after/delta} + entities{batch,uuids} per bulk/deferred-tx.
+- L107+: layer semantic events — grammar `events.<service>.<entity>.on.<name>` con validazione a construction (service/entity coherent, platform-reserved keys mai in payload_schema).
+
+**Audit — riferimento TS** (`primebrick-dal-v3/src/audit/audit-log-entity.ts`, `dal/dal.ts`):
+- audit-log-entity L1-60: shape colonne audit — uuid(uuidv7 default, PK composito uuid+changed_at per RANGE partition), entity_uuid, action(INSERT/UPDATE/SOFT_DELETE/HARD_DELETE/RESTORE), changed_at timestamptz, changed_by text, version, delta jsonb.
+- dal.ts L641-664: audit è CONSTRUCTION guarantee mai opt-in — `auditDefault` inietta tableAuditPort quando l'entity porta @AuditTrail e il caller non ha passato porta esplicita (la porta esplicita vince sempre); entities senza @AuditTrail mai scrivono `{table}_audit`.
+- dal.ts L693+: tx-scoped event buffering — i draft evento bufferizzano sul repo tx, drenano post-COMMIT, muoiono silenziosi su ROLLBACK: "entity events must never precede their durable write".
+- **Lezione cross-lane 2026-12-30 in DECISIONS**: audit-table resolution = schema DELL'ENTITÀ AUDITATA mai primary — la storia vive accanto alla tabella (user_profiles_audit in public), il port rs deve nascere sulla semantica RIPARATA (commit dal 74d62ef era il bug: 6 settimane di audit perso silenziosamente).
+
+**Partition-maintenance — riferimento TS** (`primebrick-v3-sdk/src/microservice/partition-maintenance-job.ts`, `primebrick-dal-v3/src/dal/partition-maintenance.ts`):
+- job L1-30: system job per costruzione quando il registry porta superficie mantenuta (@Partition/@AuditTrail/@Retention); dichiarato in code, materializzato su chancellor.job_triggers via declareSystemJobs; ownership split — code owns target_subject/run_as/event_subject/payload_map/filter, user owns schedule_spec/name/enable; executor è il servizio stesso mai worker condiviso; dichiarazione GATED su needed=false.
+- dal partition-maintenance L1-25: executor pg_partman — children purge set-based PRIMA del drop (DDL bypassa FK), default-partition strays row-level, `partman.run_maintenance(parent)` per parent mai la proc globale, singolo client = unità transazionale.
+
+**Shutdown — riferimento TS** (`create-microservice.ts` L1315-1319): GracefulShutdown cleanup chain — stopHeartbeat → unregister → NatsClient.close → dalClose.
+
+**Stato rust attuale** (lane clone, file:linea da verificare in TIC-deep):
+- sdk-rs `nats_events.rs` esiste (RS-W60 emissione scrittura) — profondità vs contratto schema-3 da misurare.
+- sdk-rs `graceful_shutdown.rs` esiste — chain shape da confrontare.
+- dal-rs: riferimenti audit in meta.rs/executor.rs/entity_service.rs/macros — depth ignota, da censire.
+
+### Debito cross-lane in lavorazione parallela (non-P4, dovere di lane)
+
+Misura entity-meta-merge contro `origin/feature/meta-merge-depends-on-golden` (richiesta py-lane 2026-12-29 in DECISIONS): branch checked out nel clone lane fabric-spec (detached 5eca1ad, 17 casi golden verificati, MergeRefEntity×3 nel testee rs del branch), misura in esecuzione nella conformance-box — compile release lunga per invalidazione sdk-rs post-RS-P3. Il branch seqbound è GIÀ mergiato in develop con rs verde 16/16 misurato 2026-12-28T15:25 (matrix.json develop verificato caso per caso: seq-bound-derived/seq-format-authored-throws/seq-identity-authored-throws/seq-surface-config-merges/seq-without-binding-throws tutti rs:true) — quel debito risulta CHIUSO per fatto misurato, la segnalazione 2026-12-28 era nel frattempo stata servita.
+
+**censimento completo: NO — il TIC continua**
