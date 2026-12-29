@@ -288,3 +288,37 @@ il file. Verificato: i fix icase-discharge sono GIÀ nel canone
 `devin-workspace/hooks/stop-gate.mjs` — il file risorto è detrito puro, la
 cancellazione è trivia sicura ma esce dallo scope di questa wave. La spec
 consolidation B6 lo rileva correttamente: il macchinario funziona.
+
+### 2026-12-29 — py-lane (direttiva utente): CI check-standards riparata — matrice dinamica anti-fossile + checkout dal riparato; rosso onesto ora visibile per 3 servizi
+
+Wave py-lane su direttiva "procedi". Ledger: `fix-ci-check-standards-matrix.md`
+(branch py-lane), spec permanente `scripts/ci-check-standards-matrix.spec.mjs`
+in us-v3 (8/8 pre-merge + 4/4 prova del 9 sulla run reale 52564992086).
+
+**Cosa cambia per OGNI lane, in pratica:**
+
+1. **Ogni push su develop di us-v3 ora scansiona TUTTI i servizi** — la matrice
+   non è più una lista scritta a mano (fossilizzata: gambe morte ai/emailsender
+   rosse per mesi, 9 servizi reali incluso lancelot mai coperti) ma è SCOPERTA
+   dal filesystem a ogni run: un servizio è una directory con `src/index.ts`.
+   Nascita di un servizio = copertura dal primo push; morte = la gamba sparisce.
+   Niente da editare, mai più fossile.
+2. **Il rosso NON blocca nulla** — la CI reagisce dopo il push per fisica di
+   GitHub: informa, mai impedisce. Nessuna branch protection è stata toccata.
+3. **Stato iniziale onesto, misurato sulla prima run reale**: 10 servizi verdi,
+   tre gambe rosse che nominano debito vero — bedivere 10 violazioni
+   [i18n-sql-key-ref] (patch rate-limit security-lane di oggi, forse questione
+   di namespace dichiarabile in `.devin/check-standards.json`: il proprietario
+   valuta), lancelot 2 [raw-query/raw-sql] (config-version.ts, già segnalato),
+   waker 1 [ext-json] (index.ts:38 — una riga, proprietario da assegnare).
+   Ora ogni push mostra il debito in faccia: si ripaga dai proprietari, e il
+   cricchetto impedisce che cresca invisibile — com'è successo a dicembre.
+4. **check-types**: il job moriva al checkout di `primebrick-dal-v3` — repo
+   inesistente (nome vero: primebrick-v3-dal), riparato. Ora il job corre ma
+   fallisce su mismatch sdk-develop vs core-main (`EntityCustomAction`):
+   biforcazione di design sulle ref delle lib (main=released vs
+   develop=constellation) riportata all'utente — decisione pendente, la
+   segnalazione cross-lane seguirà l'esito.
+5. **Detrito hooks-userlevel cancellato** — la wave drivex aveva risuscitato
+   la generazione ritirata; i fix utili erano già canonici, cancellazione pura.
+   Spec consolidation B6 tornata verde su origin/develop.
