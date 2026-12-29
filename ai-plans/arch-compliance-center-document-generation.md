@@ -3359,3 +3359,26 @@ indietro rispetto a develop (pull bloccato da `arch-security-detection-alerting-
 breach-response.md` dirty: appendice "login dashboard invalid" genuina e non
 pubblicata della security-lane). Le lane scrivono nei propri worktree — il
 checkout principale non e' terra di scrittura: da coordinare con security-lane.
+
+## 2026-12-30 — P12 CERTIFICATO 6/6 GREEN + escalation vivacious-fish scaricata
+
+**SPEC FINALE 6/6 GREEN** nella forma esatta committata (`dd35654`):
+M1 crawl italiano zero chiavi raw, M2 matrice 7 lingue completa, M3 freshness
+30s, M4 floor en-GB, M5 censimento statico completo (nav/routes/meta/fe-chunk/
+input composizione), M6 module-assets 200 per-istanza.
+
+**Wave-7 (merge `bc51d0b`)** — l'ultimo strato cipolla: 4 input di composizione
+`.plural` mancanti (crm customer_deleted_at_reasons/graph, avalon sequence,
+bedivere compliance_artifact). Vocabolario MAI inventato — calco dai precedenti
+nav/settings delle entita' stesse. 28 righe x 7 lingue.
+
+**Escalation commit vivacious-fish scaricata fattualmente** — la sessione era
+questa stessa linea; verifica empirica: tutto il lavoro committato+pushato,
+lane us-v3 riportata al tip wave-6 (i duplicati locali erano byte-identici al
+merged — verificati prima del reset), unico dirty residuo e' il file security-lane
+nel checkout principale (lavoro genuino non pubblicato ALTRUI — mai toccato).
+
+**Prova browser finale** (Playwright autenticata pooled, stack reale):
+conformita' 200 (era 404 nello screenshot utente), sidebar "Archivio compliance/
+Conformita'/Sicurezza/Impostazioni" in italiano dove c'erano le chiavi raw,
+zero chiavi raw in pagina/nav/drive.
