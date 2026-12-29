@@ -4080,3 +4080,64 @@ superfici esistenti. Restano i debiti ledgered: composizione meta-derived
 validator nel write path del router (territorio field-value-validation,
 wave dedicata) e l'anomalia infrastrutturale hooksPath delle lane rs
 (decisione utente/infrastruttura, non riparata unilateralmente).
+
+
+## RS-W56 TIC — composizione meta-derived validator nel write path del router
+
+### Contesto e debito
+
+Debito ledgered alla chiusura RS-W55: il riferimento typescript applica le
+regole di validazione derivate dai metadati entità nel write path del router
+in DUE composizioni che il rust non cabla — in produzione un microservizio
+rust accetterebbe scritture che il riferimento rifiuta. Ratifica utente
+2026-12-29: "procedi 1+3" — questa wave e' il punto 1.
+
+### Census-closure — fonti lette con ricevute
+
+- Riferimento composizione create: `primebrick-v3-sdk/dist/http/entity-router.js:743-770`
+  — `validate = schemas?.createBody ?? entityFieldValidator(meta)`; envelope
+  check sul risultato; se hand-schema E meta: `assertDerivedEntityFields(meta,
+  rawEntity)` sul wire entity grezzo; ritorna validated.
+- Riferimento composizione update: stesso file `:875-900` — identica forma con
+  `{partial: true}` in entrambe le posizioni (fallbacck e assertDerived).
+- Riferimento bulk: stesso file `:255-266` — `assertDerivedEntityFields(meta,
+  set, {partial: true})` dopo la validazione allowlist — il changeset uniforme
+  rispetta gli invarianti meta per costruzione.
+- Riferimento validatori: `dist/http/entity-field-validator.js:23-86` —
+  entityFieldValidator = strict envelope (solo chiavi entity/translations,
+  entity object non-array) + checkEntityFields; assertDerived = solo le regole
+  derivate, mai bypassabili dallo hand schema; errore
+  `Entity validation failed: path: msg; ...` (+N more) con extra.issues tipizzato.
+- **Stato rust — il port dei validatori ESISTE GIA' completo**:
+  `primebrick-v3-sdk-rs/src/entity_field_validator.rs:63` validate_write_body
+  (strict envelope + check_entity_fields, specchio byte-exact) e `:103`
+  assert_derived_entity_fields. I predicati core `check_entity_fields`
+  (`primebrick-v3-core-rs/src/field_validation.rs:1420`) sono misurati verdi
+  dalla superficie field-value-validation 119/119.
+- **I tre gap di wiring misurati** in `primebrick-v3-sdk-rs/src/entity_router.rs`:
+  (1) create `:1607-1640` — solo envelope_validator(schemas.create_body), mai
+  fallback meta-derived, mai assertDerived; (2) update `:1643+` — identico con
+  partial; (3) bulk `:910-939` parse_bulk_update valida allowlist ma non compone
+  assertDerived sul set.
+- Perimetro regression: http-crud 11/11 verde attuale — la fixture meta della
+  batteria non dichiara regole di campo restrittive oltre nullable/required,
+  i body golden le soddisfano tutti — il rischio regressione esiste ma e'
+  basso; la rimisura e' il verdetto.
+
+Censimento completo: si.
+
+### Spec definitiva (RED prima dell'implementazione)
+
+Integration test in `primebrick-v3-sdk-rs/tests/` — il repo non ha ancora una
+directory tests: la wave la istituisce. La spec codifica il risultato end-user
+attraverso il router REALE invocato server-less (stesso idioma del testee
+http-crud): una scrittura che viola le regole derivate dai meta DEVE essere
+rifiutata con l'inviluppo di validazione esatto — sia quando il brick non
+dichiara schema (fallback meta-derived) sia quando lo dichiara (composizione
+assertDerived mai bypassabile); una scrittura conforme passa. RED atteso sul
+wiring attuale: le scritture violanti passano indenni.
+
+### Verifica
+
+Chain GREEN 6/6 + rimisura regressione http-crud 11/11 + spec GREEN in
+sessione + prova del 9: la batteria conformance resta byte-stabile.
