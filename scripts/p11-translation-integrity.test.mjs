@@ -272,18 +272,19 @@ test('M4 — contratto floor: chiave solo-en-GB mai raw in una richiesta it-IT',
 // chiave referenziabile deve ESISTERE nel DB — poi M2 copre le 7 lingue.
 test('M5 — censimento statico: ogni chiave referenziata da nav/routes/meta esiste nel DB', { timeout: 180_000 }, async () => {
   const referenced = new Map(); // key -> fonte
+  const compositionInputs = new Map(); // pluralKey -> fonte — input di composizione obbligatori
   // 1. registry canonical instances (mai lane — la verita' di produzione)
   const rows = psql('primebrick',
     `SELECT code, endpoints::text FROM public.service_registry WHERE status = 'online' AND base_url NOT LIKE '%compliance%' AND base_url NOT LIKE '%security%' AND base_url NOT LIKE '%drivex%' AND base_url NOT LIKE '%iam%' AND base_url NOT LIKE '%py-%' AND base_url NOT LIKE '%rs-%' AND base_url NOT LIKE '%uix%' AND endpoints IS NOT NULL`
   ).split('\n').filter(Boolean);
   assert.ok(rows.length > 0, 'registry vuoto — census rotto');
-  const walkNav = (nodes, code, out) => {
+  const walkNav = (nodes, code, out, composed = new Set()) => {
     for (const n of nodes ?? []) {
-      if (n.label_key) out.set(n.label_key, `${code}.nav.${n.id ?? '?'}`);
+      if (n.label_key && !composed.has(n.label_key)) out.set(n.label_key, `${code}.nav.${n.id ?? '?'}`);
       if (n.kind === 'group' && !n.label_key && n.id) {
         out.set(`${code}.nav.groups.${n.id}`, `${code}.nav.groups-convenzione.${n.id}`);
       }
-      if (n.children) walkNav(n.children, code, out);
+      if (n.children) walkNav(n.children, code, out, composed);
     }
   };
   const services = [];
@@ -296,10 +297,21 @@ test('M5 — censimento statico: ogni chiave referenziata da nav/routes/meta esi
     // endpoints.entities = lista entita' al top level
     const mod = endpoints.nav ?? {};
     services.push({ code, endpoints });
-    walkNav(mod.nav, code, referenced);
+    // composition doctrine (gate REDUNDANT_NAV_SEED, service-lifecycle-subscriber.ts):
+    // le label_key di rotte kind list/dict con entity sono COMPOSTE per costruzione —
+    // dict = plurale entita', list = app.nav.list_prefix + plurale. Mai seedate,
+    // mai esigibili nel DB: l'input di composizione (entities.<entity>.plural) e'
+    // cio' che va asserito. Lo raccogliamo a parte sotto.
+    const composed = new Set();
     for (const r of mod.routes ?? []) {
-      if (r.label_key) referenced.set(r.label_key, `${code}.routes.${r.route ?? r.id ?? '?'}`);
+      if ((r.kind === 'list' || r.kind === 'dict') && typeof r.entity === 'string' && r.entity) {
+        if (r.label_key) composed.add(r.label_key);
+        compositionInputs.set(`${code}.entities.${r.entity}.plural::${code}.routes.${r.route ?? r.entity}`);
+      } else if (r.label_key) {
+        referenced.set(r.label_key, `${code}.routes.${r.route ?? r.id ?? '?'}`);
+      }
     }
+    walkNav(mod.nav, code, referenced, composed);
   }
   // 2. entity meta label_keys — le colonne renderizzate dalle tabelle generiche
   const schemas = new Set();
@@ -339,6 +351,22 @@ test('M5 — censimento statico: ogni chiave referenziata da nav/routes/meta esi
   }
   assert.equal(missing.length, 0,
     `chiavi referenziate mai seedate (${missing.length}): ${missing.slice(0, 10).join(' ; ')}`);
+
+  // composition inputs: ogni rotta entita' compone la label dal plurale — se manca,
+  // la chiave raw raggiunge l'utente ESATTAMENTE come una chiave mai seedata
+  // (misura utente 2026-12-29: bedivere.settings.nav.sequences raw perche'
+  // bedivere.entities.sequence.plural non esisteva).
+  const missingInputs = [];
+  for (const [compound, source] of compositionInputs) {
+    const [pluralKey] = compound.split('::');
+    const schema = pluralKey.split('.')[0];
+    const exists = psql('primebrick',
+      `SELECT count(*) FROM ${schema}.translations WHERE key = '${pluralKey.replace(/'/g, "''")}'`
+    );
+    if (exists === '0') missingInputs.push(`${pluralKey} (${source})`);
+  }
+  assert.equal(missingInputs.length, 0,
+    `input di composizione mancanti (${missingInputs.length}) — le label entita' non possono comporsi: ${missingInputs.slice(0, 8).join(' ; ')}`);
 });
 
 // ─── M6 — module-assets serviti: le pagine module-owned devono rispondere ─────
