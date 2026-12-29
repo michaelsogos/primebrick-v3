@@ -66,3 +66,19 @@ machinery — se il port manca, expectations file come da dottrina surface-alert
 ## Ledger esecuzione
 
 - 2026-12-29 TIC: censimento chiuso, presa in carico diretta utente.
+
+### INCIDENTE ambientale lane-py — junction pnpm rotte (riparato in-wave)
+
+Durante l'estrazione golden: EACCES nativo su `primebrick-workspace/node_modules/.pnpm`.
+Misura: il 29/12 ore 15:14-15:21 un processo estraneo ha ricostruito lo store pnpm
+condiviso della lane scrivendo junction con target RELATIVI in forward-slash dentro
+i dati reparse (tag 0xa000001d) — NTFS esige path assoluti per le junction: rotto
+per TUTTI i nativi (node EACCES, bun ENOTDIR), funzionante solo per MSYS che risolve
+testualmente. Stato stabile-rotto da 3 ore, nessun owner a riparare. Lane sana di
+riferimento (rs): junction vere tag 0xa0000003 target assoluti. Diagnosi chirurgica:
+link ESTERNI repo (symlink relativi 0xa000000c) sani e nativamente funzionanti —
+rotture solo le 2820 junction interne .pnpm. Riparazione meccanica in-wave: script
+`rm`(MSYS)+`mklink /J`(target assoluto) per ogni link, procedura provata su singola
+junction prima della massa (node verify true). Lezione architetturale: il wiring
+condiviso della lane e' infrastruttura critica senza owner ne' watchdog — una sua
+rottura blocca ogni esecuzione nativa della lane in modo invisibile a chi la causa.
