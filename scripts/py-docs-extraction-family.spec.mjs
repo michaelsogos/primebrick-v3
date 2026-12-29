@@ -101,9 +101,9 @@ check("V5 oracle estrazione byte-identico in ogni repo", () => {
 // ── V6 content truth ────────────────────────────────────────────────────
 check("V6 verita' del contenuto: simboli pubblici presenti, privati assenti", () => {
   const EXPECT = {
-    "primebrick-v3-core-py": ["ext_json", "serialize"],
+    "primebrick-v3-core-py": ["dumps", "loads"],
     "primebrick-v3-dal-py": ["Column"],
-    "primebrick-v3-sdk-py": ["microservice"],
+    "primebrick-v3-sdk-py": ["verify_api_key"],
   };
   const bad = [];
   for (const repo of REPOS) {
@@ -152,7 +152,9 @@ check("V8 contratto pubblicazione: _order.json, frontmatter, marker", () => {
     const ref = join(ROOTS[repo], "docs", "dev-guide", "api-reference.mdx");
     if (!existsSync(ref)) continue;
     const text = readFileSync(ref, "utf8");
-    if (!/^---\n[\s\S]*?title:.+\n[\s\S]*?description:.+\n---/.test(text)) bad.push(`${repo}:frontmatter invalido`);
+    // the AUTO-GENERATED marker may lead the file — same shape as the TS
+    // reference pages already live on the site; frontmatter follows it
+    if (!/^(<!-- AUTO-GENERATED:reference -->\n)?---\n[\s\S]*?title:.+\n[\s\S]*?description:.+\n---/.test(text)) bad.push(`${repo}:frontmatter invalido`);
     if (!text.includes("AUTO-GENERATED")) bad.push(`${repo}:marker AUTO-GENERATED assente`);
   }
   return bad.length === 0 ? true : bad.join(" ; ");
