@@ -2584,3 +2584,77 @@ logout. Ogni fetta: spec RED prima, mai codice senza.
 della sostituzione: la catena misurata diventa codice di prodotto dietro il
 contratto browser che sopravvive).
 
+
+### E2.1 LEDGER — fetta password-only GREEN end-to-end (2026-12-29 notte, wrapper steps 3-5)
+
+**Implementazione scritta nel worktree lane** (`primebrick-us-v3`, branch
+`feature/iam-lane`), typecheck pulito in-container:
+
+- `lancelot/src/modules/auth/services/ory/ory-config.ts` — loader delle 8
+  chiavi config ory da `system.config_entries` (dottrina config-in-DB).
+- `lancelot/src/modules/auth/services/ory/ory-login.orchestrator.ts` — la
+  catena a 7 gambe misurata in laboratorio trapiantata in forma di
+  produzione: danza hydra server-side (cookie jar in memoria
+  dell'orchestratore, redirect intercettato mai seguito), verifica
+  credenziali su kratos, ispezione fattori, accept hydra con acr/amr
+  veritieri, scambio code→token.
+- `auth-session.service.ts` — dispatch per engine + metodo `loginOry`:
+  risposta costruita dal profilo locale (ruoli da `user_profiles.roles`),
+  gate "nessun ruolo → 403" replicato byte-per-byte dal ramo casdoor,
+  eventi login preservati, branch MFA esplicito (step-up → errore
+  dichiarato, confine di fetta ledgered).
+- `cookie-serialize.ts` — coppia engine-aware: ory minta `pb_at`/`pb_rt`
+  (D1), casdoor mantiene i nomi legacy; la tripletta clear+reale+refresh è
+  byte-esatta in entrambi i mondi (comportamento legacy replicato
+  deliberatamente — verificato in prova del 9).
+- `auth-credentialed.routes.ts` — dispatch login per engine; logout pulisce
+  ENTRAMBE le coppie (convivenza migrazione).
+- `auth.middleware.ts` — path ory: introspezione hydra admin sul cookie
+  `pb_at` (la stessa primitiva che la frontiera userà — marcata dev-path,
+  ritirata senza costo a E3), costruzione AuthUser dalla risposta.
+
+**Ambiente lane costruito da zero**: worktree reposizionato al cammino
+canonico `_lanes/iam/primebrick-us-v3` (husk vuoto rimosso con rmdir dopo
+verifica zero-file); 4 worktree sibling detached@develop (sdk/dal/core/
+decimal — read-only per la lane); install in-container via buildbox pnpm
+(dottrina docker-dev — misura empirica: bun non risolve `workspace:*`,
+pnpm sì; workspace lane-locale fuori dai repo); container `lancelot-iam`
+via comando governato `dev-stack lane lancelot iam` — lane su rete
+infra, nessuna porta host pubblicata (ratificato: test in-network o via
+gateway con pin di istanza). Boot verificato: registrazione fabric,
+discovery entità, zero errori.
+
+**Config rows additive** in `system.config_entries` (INSERT 0 8):
+`auth_engine=ory` + endpoint/client ory. Coesistenza per costruzione
+verificata: il codice vecchio ignora le chiavi per costruzione — la sonda
+UAT risponde ancora nel mondo casdoor (prova del 9, passo 6).
+
+**Spec GREEN genuino in sessione** — `login-ory-chain.spec.ts` 3/3 in
+esecuzione in-network dentro il container lane (vitest, env
+SPEC_BASE_URL/SPEC_KRATOS_ADMIN/SPEC_HYDRA_PUBLIC): happy path 502ms
+reale, contratto risposta, cookie rinominati, token-truth, sessione
+utilizzabile, negativi uniformi. Due passate vacue intercettate e
+corrette durante il cammino (skip-cleanly durante restart dev-watch —
+la passata finale è non-vacua per evidenza di timing e assenza della
+riga di skip).
+
+**Emendamento spec ledgered**: l'asserzione issuer originale
+(`iss` contains "hydra") era scritta sotto il frame sbagliato pre-reversal.
+Sostituita con pin PIÙ FORTE: `iss` byte-esatto contro l'issuer che hydra
+dichiara al proprio well-known (fetched live nel test) + ancora negativa
+non-casdoor. La verità non-vacua è preservata rafforzata.
+
+**Prova del 9 (evidenza end-user raw HTTP, fuori dal test harness)**:
+identità creata nel motore nuovo → login raw POST → `200 success=true
+user=prova9_* org=acme idp_code=<uuid identità kratos>` con cookies
+`pb_at/pb_rt` → `/auth/me` col cookie mintato → `200` (sessione utilizzabile
+via introspezione) → password errata → `401` zero cookie (anti-enumerazione
+preservata) → sonda UAT casdoor-engine → `401` uniforme (vecchio mondo
+intatto, convivenza live) → cleanup completo incluse 2 identità leaked
+di un tentativo harness fallito. Evidenza collaterale misurata: il gate
+403 nessun-ruolo è identico nei due engine (fixture a ruoli vuoti → 403
+in ory come in casdoor — parità byte-comportamentale).
+
+**Confini di fetta onesti**: utenti con MFA attivo ricevono errore
+esplicito (ritirato in E2.2); refresh/logout sulla catena ory sono E2.3;
+la validazione browser è dev-introspection fino a E3 (frontiera).
