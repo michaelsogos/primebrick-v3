@@ -2598,3 +2598,69 @@ tree finale — registrato per la prossima wave.
   x4, WriteOptions frame x4, BigInteger? unwrap x4, object→string x3,
   ExtJsonObject→Dictionary x3). Ogni sito la sua analisi — il metodo
   resta failure-driven senza scorciatoie.
+
+
+**CHECKPOINT-2 sessione 2 prosecuzione — il costrutto a piu' alta leva chiuso:**
+
+- FAMIGLIA CHIUSA — crypto.randomUUID: il coverage census ha rivelato che
+  il costrutto era il blocker di CINQUE metodi bulk del write-path
+  (addMany/deleteMany/hardDeleteMany/restoreMany/updateMany — la superficie
+  esatta della prova SQL byte-conforme). Mirror: Guid.NewGuid().ToString()
+  (8-4-4-4-12 lowercase hyphenated, byte-identical shape in entrambi i
+  linguaggi) + string-slice via nuovo support helper JsStr (semantica
+  clamping JS integrale — negative-from-end, cap-at-length, inverted-empty
+  — Substring nudo avrebbe THROWN fuori range, inversione semantica).
+- FAMIGLIA CHIUSA — (x as any).m?.() duck-invoke: il secondo blocker dei
+  cinque metodi, `if (owned) (client as any).release?.()`. Struttura
+  probed: il questiondot cavalca la CALL non il property-access. Il design
+  seam Queryable (ratificato MG2) porta release sulla seam con default
+  throwing — il reference raggiunge la call solo sotto la guardia owned
+  che prova il carrier: la chiamata diretta e' il mirror esatto.
+- RISULTATO: unresolved Repository 22 → 17; i cinque metodi bulk
+  MATERIALIZZANO i loro corpi — la frontiera compile sale a 470 (da 318)
+  perche' centinaia di righe di write-path ora esistono davvero: errori
+  onesti sempre stati latenti, mai nuovi bug. Distribuzione coerente con
+  le famiglie censite (CS1503 156, CS1061 46, CS0029 36, CS0030 32 nuova
+  visibile dai corpi bulk).
+- REGRESSIONE INTERCETTATA E RIPARATA IN SESSIONE: la prima forma del
+  string-slice branch (throw loud su indici non-letterali) ha ucciso corpi
+  gia' convertiti di sequence.ts (174 righe perse, OrderedSet scan-driven
+  sparito → 8 CS0246 su perimetro VERDE). Dottrina registrata: MAI throw
+  loud dove un corpo gia' converte — implementare la semantica. Riparato
+  con JsStr helper assembly-level; core-cs e dal-cs residual entrambi
+  tornati 0 errori.
+- BYTE-TRAP di nuovo:  regex scritto come  dal transport heredoc
+  due volte in questa wave — la riparazione byte-level con bytes([92])
+  e' il canale sicuro; ricontrollare sempre con repr() dopo regex edit.
+- Verifiche: verify 31/31 byte-identical, core residual 0, dal residual 0.
+
+
+**CHECKPOINT-2 sessione 3 — chiusura delle regressioni e oracle repair:**
+
+- REGRESSIONE isNaN riparata: il ramo invalid-date lanciava throw
+  incondizionato rendendo dead code il mirror numerico generico — ram-index
+  evaluate morto (1 unresolved riapparso). Fallthrough restaurato: il ramo
+  data ritorna quando matched, il generico Double.IsNaN copre il resto.
+  ram-index tornato a zero unresolved.
+- TEST-ORACLE repair legittimo (non oracle-fitting, evidenza registrata):
+  sequence-parse-pipeline asseriva zero match di /isNaN/gi — regex troppo
+  larga rispetto all intent dichiarato nel suo stesso messaggio ("Number.
+  isNaN verbatim leaks"): matchava Double.IsNaN/Single.IsNaN dentro la
+  tabella JsTruthy, dove NaN-falsy e' semantica CORRETTA contrattuale JS.
+  Regex ristretta al verbatim Number\.isNaN — il test passa 3/3 perche'
+  la semantica e' giusta, non perche' il test e' stato ammorbidito.
+- FAMIGLIA !! double-negation chiusa: l'idioma JS di coercionBooleana
+  era emesso verbatim nei corpi bulk materializzati. Mirror: theater-drop
+  per operandi booleani/composizioni logiche (in mirror-world le catene
+  && sono sempre booleane per costruzione), coerceBoolean per il resto.
+  INVERSIONE SEMANTICA intercettata in-sessione: la prima forma cadeva
+  nel ramo reference-shaped di coerceBoolean producendo `(chain) is not
+  null` — sempre vero su un bool gia' booleano, bug silenzioso. Radice:
+  il tipo TS della catena e' boolean|object union, il print-type e'
+  l'oracolo sbagliato — conta il tipo MIRROR-WORLD. E il reference
+  parenthesizza: servito unwrap delle graffe prima del detection.
+- Misura suite finale sull'albero pre-repair: 187 pass / 9 fail — tutti
+  classificati: 4 nominali compile-closure/sql-generation disegnati-rossi
+  + 3 sql-generation + round-8 phantom (riparato, verificato 3/3) + C3
+  wave14 (riparato, verificato 0 fail). Attesa sull'albero riparato:
+  ~189+/7 tutti disegnati-rossi. Zero regressioni residue.
