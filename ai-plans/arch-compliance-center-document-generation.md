@@ -3056,6 +3056,38 @@ Evidenza RED (1 pass / 4 fail):
   it-IT — renderizza raw. Amplificatore strutturale confermato.
 
 
+## P11bis — scoperta periodicReregister + gate instance_id (2026-12-29)
+
+Scoperta strutturale critica durante la verifica end-to-end: i brick si
+ri-registrano ogni 30 secondi PER DESIGN RATIFICATO (`periodicReregister`
+nel sdk service-registrar — 'routine maintenance, every 30s forever; a lost
+cycle is irrelevant by construction: the next tick converges'). La prima
+versione dell'hook P11 invalidava la cache traduzioni a OGNI registrazione
+— nella topologia reale questo neutralizzava la cache con flush continui
+(probe empirico: chiavi redis traduzioni morivano a riposo entro ~10s,
+correlate ai tick di registrazione osservati nei log lancelot).
+
+Raffinamento pubblicato come c236499: invalidazione gated su turnover di
+instance_id — stabile nei tick periodici di un boot, fresco a ogni riavvio
+fisico. In dubbio (prima registrazione, brick legacy senza instance_id)
+vince freshness-first e invalida. La semantica richiesta dall'utente —
+'le traduzioni devono essere fresche quando un servizio riparte' — e'
+preservata esattamente: il boot applica i seed prima di registrarsi.
+
+Nota di convergenza parallela: py-lane ha fuso in develop (95ab099) un fix
+trasversale complementare nello stesso file — lazy rediscovery-on-miss in
+resolveEntity (un modulo registrato dopo la prima discovery viene risolto
+al primo miss, chiudendo il 404 che il throttle riapriva). Integrazione
+git pulita, semantica composta verificata: floor en-GB e rediscovery
+coesistono su develop.
+
+Debito osservato non-P11: nimue canonical unhealthy per onnxruntime-node
+nativo mancante nell'immagine (embedding pipeline) — pre-esistente alla
+riconvergenza (era unhealthy anche prima), territorio della lane nimue.
+Violazioni check-standards pre-esistenti in lancelot modules/auth/
+config-version.ts (merge 70ad408, raw-sql) — non bloccanti (exit 0) ma
+da ledger per la lane proprietaria.
+
 ## P11 — GREEN certificato + publish (2026-12-29)
 
 Spec `p11-translation-integrity.test.mjs` FULL GREEN 4/4 sui byte lane
