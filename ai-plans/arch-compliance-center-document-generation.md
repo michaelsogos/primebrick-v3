@@ -3328,3 +3328,34 @@ fleet, lane dev containers compliance.
 4. spec RED/GREEN: la build di un brick non deve scrivere nulla sotto
    `D:/git/primebrick/.pnpm-store` (zero mtime nuovi) e lo store in-container
    deve risolvere nel volume nativo.
+
+## 2026-12-29 — P12 wave-6 chiusura censimento + spec NTFS verde (compliance-lane)
+
+**Wave-6 (merge `e6c5b72` su develop us-v3)** — i 9 residui del censimento
+post-ricottura: avalon object explorer (name/folder_path/size_bytes/mime/
+scan_state/versions_count — il file explorer visibile ora che il brick e' ricotto)
++ rate_limit_measurement/recommendation della security-lane (merged senza
+traduzioni — la spec-gate ha intercettato il debito appena atterrato, come da
+disegno). 63 righe x 7 lingue, patch `20270110160000_i18n_postrebuild_census.sql`
+firmate in avalon+bedivere, nel piano dati prima della canonizzazione.
+
+**Raffinamento spec M5** — `meta endpoint irraggiungibili` distingue ora il
+contratto deliberato (HTTP 400 = entita' senza meta dichiarato, precedente
+nimue.ai_conversation/ai_message: ownership-scoped nav:false renderizzate dalla
+chat custom, MAI dalle tabelle generiche — nessun label_key raggiunge l'utente
+via meta) dai fallimenti veri (500/rete/timeout = meta che dovrebbe servire e
+non serve — sempre rumorosi). Prova empirica: zero chiavi `nimue.entities.ai_conversation%`
+in tutto il DB e zero superficie di rendering meta-driven per quelle entita'.
+
+**Spec NTFS 4/4 verde** — la cura RS-W62 e' certificata nel canonico
+(misura via `git show origin/develop:` — robusta ai checkout sporchi/indietro
+per lavoro di altre lane; precedente 2026-12-29: security-lane lavora nel
+checkout principale del workspace e il pull resta bloccato dal loro file dirty —
+lavoro genuino non pubblicato, mai toccato). Probe S3 con execFileSync argv —
+il quoting cmd.exe mangia gli `sh -c` annidati nelle sonde docker.
+
+**Coordinamento aperto** — `primebrick-workspace` checkout principale resta
+indietro rispetto a develop (pull bloccato da `arch-security-detection-alerting-
+breach-response.md` dirty: appendice "login dashboard invalid" genuina e non
+pubblicata della security-lane). Le lane scrivono nei propri worktree — il
+checkout principale non e' terra di scrittura: da coordinare con security-lane.
