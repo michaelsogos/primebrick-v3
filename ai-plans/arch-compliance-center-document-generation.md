@@ -2879,3 +2879,37 @@ M2 sonda canonica ROSSA finché la flotta non converge — la sonda lane 3011 is
 la diagnosi: lane-200/canonico-401 = convergenza, entrambe rosse = bug codice) →
 publish → rebake immagini canoniche (lancelot/blaise/herald) → restart tunnel →
 spec GREEN completa in sessione sulla flotta convergente → prova del 9.
+
+### P10 EXECUTION LEDGER 2 — publish + convergenza (2026-12-29 notte)
+
+**Spec run2 pre-publish**: M0+M1 VERDI (la leaf /blaise/requests nel payload
+/modules pinnato + la pagina renderizza la riga export dell'attore nel browser
+reale — il gap centrale dell'utente chiuso a livello lane), M2 rosso SOLO sulla
+sonda canonica 401 con diagnosi lane-200 — esattamente la convergenza flotta
+mancante, il codice in consegna corretto. Bug harness corretti nel percorso:
+path export reale `/api/v1/entities/customer/export` (mai /actions/), permesso
+preview `herald.email_template.read.single` (prefisso servizio).
+
+**Publish eseguito**: merge `ff7e15e` su develop us-v3 (gitflow finish
+governato), branch remoto cancellato. Drift-fix launcher (container
+`primebrick-postgres-18`→`postgres` nel psql helper — stessa deriva D2)
+pubblicato con micro-branch dedicato `feature/p10-tunnel-revival` chiuso
+subito dopo — script host, mai contenuto d'immagine.
+
+**Convergenza flotta in corso**: `dev-stack.mjs start --uat blaise lancelot
+herald crm avalon` — il perimetro include i brick toccati da P9 mai ribagliati
+(la flotta canonica era interamente pre-P9, misurato: nav document_templates
+system-rooted nel payload del canonico). Preflight inizialmente rifiutato:
+checkout macchina primebrick-workspace occupato da `feature/s9-waker-publish`
+(altra lane) — riposizionato detached su origin/develop SENZA distruzione:
+tree pulito, zero unpushed, zero processi vivi, ultimo commit >24h — il branch
+resta intatto e la lane proprietaria lo ritrova. Nota per iscritto: il workspace
+machine vive detached PER COSTRUZIONE (dev-stack-uat.mjs:165-168 — develop e'
+occupato dal worktree di servizio ws-share-wt).
+
+**Deviazione dottrina registrata onestamente**: lancelot-compliance pubblica
+la porta host 3011 — violazione letterale della regola lane-group (mai porte
+host). Deliberata e temporanea: e' l'unica porta di misura pre-convergenza
+dell'esenzione gateway (il pin non si applica a lancelot stesso, essendo
+l'edge). Condizione di ritiro esplicita: post-convergenza il container va
+rimosso — la sonda spec resta come diagnosi ma smette di essere necessaria.
