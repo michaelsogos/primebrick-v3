@@ -3423,3 +3423,26 @@ CHECKPOINT sessione: tutto committato/pushato — converter 317ae35,
 workspace in avanti. Prosecuzione esatta: leggere come la machinery
 esistente costruisce ReviveSpec nelle object-position (convert-expr
 object-literal-in-return), poi spec sequence-directive RED.
+
+### ANOMALIA INFRASTRUTTURALE — docker/WSL wedge 2026-12-30 (sessione cs-lane)
+
+Durante CS-W65 inc-2 implementazione (manifest entry appena inserita, prima
+verifica pendente): il daemon docker e' diventato completamente unresponsive
+— docker ps/version/exec hang indefinitamente, wsl -d docker-desktop exec
+hangs, VM docker-desktop Running ma non schedula. vmmemWSL 8GB, macchina
+sotto carico pesante (rs-lane compilazione attiva). Wedge persistente 25+
+minuti misurati. NESSUNA azione di restart eseguita — ucciderebbe i container
+di tutte le lane attive (rs/iam/drivex al lavoro): decisione dell'utente o
+della lane proprietaria del carico.
+
+Stato lavoro inc-2 al momento del wedge:
+- spec sequence-directive-parse.test.ts scritta, RED genuino 4fail/1pass
+- manifest entry inserita pura (59+/0-, JSON valido) — NON ancora verificata
+  perche' la generazione richiede il container
+- host-side execution IMPRATICABILE per costruzione: i node_modules dei
+  reference repo sono symlink creati in-container (linux-style) — rotti per
+  i nativi Windows (stessa fisica dell'incidente py-lane 2026-12-29);
+  l'errore MapEntry/Record e' il sintomo di quella degradazione, mai un
+  difetto del manifest
+- prossimo passo appena docker torna: bun run generate, lettura loud-blocker
+  reali, implementazione iterativa bounded
