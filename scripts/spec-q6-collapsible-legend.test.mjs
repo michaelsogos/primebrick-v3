@@ -141,22 +141,22 @@ test('spec-q6: legenda quota collassabile dietro toggle', { timeout: 300_000 }, 
       const zone = document.querySelector('[data-testid="explorer-quota"]');
       const btn = zone?.querySelector('button[aria-label]');
       if (!zone || !btn) return { error: 'zona o toggle assente' };
-      const row = btn.closest('div');
-      const btnX = btn.getBoundingClientRect().x;
-      // misura il nodo TESTO vero del "usati di quota", mai il wrapper —
-      // il wrapper contiene il bottone come primo figlio e la sua x coincide
-      // con quella del bottone per costruzione (difetto di sonda misurato in
-      // sessione: x identiche 1335/1335 a implementazione corretta)
-      const wrapper = btn.parentElement;
+      // Q8 shape-independent: il chevron e' l'svg dentro il toggle, il testo
+      // della misura si trova ovunque nel DOM della zona (dentro il bottone
+      // nella forma Q8 — la sonda precedente misurava solo i text-node figli
+      // DIRETTI del wrapper e si rompeva sulla nuova geometria senza che la
+      // verita' end-user cambiasse: adattamento strumentale ledgered).
+      const svg = btn.querySelector('svg');
+      const btnX = (svg ?? btn).getBoundingClientRect().x;
       let textX = null;
-      if (wrapper) {
-        for (const n of wrapper.childNodes) {
-          if (n.nodeType === Node.TEXT_NODE && n.textContent.trim().length > 2) {
-            const range = document.createRange();
-            range.selectNodeContents(n);
-            textX = range.getBoundingClientRect().x;
-            break;
-          }
+      const walker = document.createTreeWalker(zone, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = walker.nextNode())) {
+        if (/\d.*\b(di|of)\b/.test(n.textContent) && n.textContent.trim().length > 4) {
+          const range = document.createRange();
+          range.selectNodeContents(n);
+          textX = range.getBoundingClientRect().x;
+          break;
         }
       }
       return { btnX, textX };
@@ -167,6 +167,38 @@ test('spec-q6: legenda quota collassabile dietro toggle', { timeout: 300_000 }, 
       probe.btnX < probe.textX,
       `il toggle (x=${probe.btnX.toFixed(0)}) NON precede il testo usato (x=${probe.textX.toFixed(0)}) — la ratifica e' toggle a sinistra prima del testo`,
     );
+  });
+
+  // ── Q8: anche il testo di misura e' cliccabile per togglare (ratifica 2026-12-28 sera) ──
+  await test('Q8: click sul testo "usati di quota" espande e ricollassa come il chevron', async () => {
+    // a questo punto della spec la legenda e' collassata (L3 l'ha richiusa)
+    const coords = await page.evaluate(() => {
+      const zone = document.querySelector('[data-testid="explorer-quota"]');
+      if (!zone) return null;
+      // il nodo testo della misura — shape-independent: lo misuro ovunque viva
+      // nel DOM, poi il click cade sulle sue coordinate reali. La verita'
+      // end-user e' il click sul testo, mai la presenza di un testid.
+      const walker = document.createTreeWalker(zone, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = walker.nextNode())) {
+        if (/\d.*\b(di|of)\b/.test(n.textContent) && n.textContent.trim().length > 4) {
+          const range = document.createRange();
+          range.selectNodeContents(n);
+          const r = range.getBoundingClientRect();
+          if (r.width > 0) return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+        }
+      }
+      return null;
+    });
+    assert.ok(coords, 'testo usato non trovato nella zona quota');
+    await page.mouse.click(coords.x, coords.y);
+    await page.waitForTimeout(600);
+    let probe = await legendProbe();
+    assert.ok(probe.hasCurrent && probe.hasHistory, `click sul testo NON espande la legenda: ${probe.text}`);
+    await page.mouse.click(coords.x, coords.y);
+    await page.waitForTimeout(600);
+    probe = await legendProbe();
+    assert.ok(!probe.hasCurrent && !probe.hasHistory, `secondo click sul testo NON ricollassa: ${probe.text}`);
   });
 
   // ── L5: regressione a riposo — testo+percentuale+barra sempre li' ────

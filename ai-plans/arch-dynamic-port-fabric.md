@@ -1887,3 +1887,251 @@ Misurato nel browser reale (playwright chromium, non teoria):
 - il comando di avvio non cambia: `pnpm dev` — la registrazione è un effetto del vite stesso, nessun orchestratore nuovo
 
 **Nota residua osservata**: esiste un mondo parallelo legacy ancora vivo — una sessione ha un vite su `localhost:5173` (tab browser osservata) e il machine-checkout gira su 5210. L'adozione piena (ogni lane passa al nome) è progressiva e non richiede migrazione forzata: il plugin è inerte senza PB_LANE.
+
+### EDGE-TRAEFIK.6 — TIC correzione dottrinale (2026-12-29 sera) — critica utente: naming inventato + edge-writer workaround non-production
+
+**Census-closure — fonti lette con ricevute, censimento completo: sì**
+- `docker ps -a` integrale (44 container): pattern naming misurato
+- `fe-v3/docs/ai/workflow.md:1-160` — TIC empirico, zero discovery in TOC, non-vacuity obbligatoria
+- `us-v3/docs/dev-guide/docker-images.mdx:1-60` — contratto pinning immagini (nessuna dottrina naming nel testo — la dottrina naming e' nella pratica flotta + decisione vault)
+- DECISIONS.md voce vault 2026-12-28: "il suffisso -dev era una mia invenzione: descrive il modo corrente, non la natura" — il precedente dottrinale esatto
+- doc.traefik.io providers/docker — labels su container = meccanismo nativo docker
+- doc.traefik.io providers/kv/redis — provider KV produzione, db selezionabile, keyspace notifications richieste
+- doc.traefik.io dynamic-configuration-methods — file/labels/kv/consul le forme documentate
+- redis live: pubblicato 127.0.0.1:6379 (docker inspect PortBindings), PONG senza auth, db0=74581 chiavi (app), unico db in uso, notify-keyspace-events VUOTO (disabilitate, default server)
+
+**IL PATTERN DEI NOMI — misurato, la risposta alla sfida:**
+il container porta il nome della cosa che E', mai il ruolo che qualcuno le immagina:
+- infra terze parti: `postgres`/`redis`/`nats`/`vault`/`seaweedfs`/`casdoor`/`hydra`/`kratos`/`oathkeeper` — nome = prodotto esatto
+- brick: `lancelot`/`avalon`/`herald`/`bedivere`/`blaise`/`crm`/`avscan`/`chancellor`/`kay`/`nimue`/`galahad`/`waker`/`echo` — nome = servizio
+- istanze lane: `<servizio>-<lane>` — `avalon-drivex`, `lancelot-iam`, `bedivere-compliance`…
+- uniche deviazioni: `polis` (boxyhq/jackson, territorio iam) e `dmz-proxy` (nato corrotto, gia' ledgered)
+
+**LE MIE VIOLAZIONE — registrate come fallimento (R8):**
+1. `edge` per il container traefik — stessa classe esatta dell'errore vault-dev gia' ratificato come invenzione agente: ho descritto il RUOLO invece della NATURA. Il container deve chiamarsi `traefik`.
+2. `edge-writer` — workaround handmade della stessa classe del dmz-proxy che l'utente ha condannato ("abbiamo gia' fatto una stronzata simile… e adesso rifacciamo di nuovo la stessa stronzata, manina?"). In produzione nessuno scrive file in volumi tramite sidecar che dormono. DA ELIMINARE.
+
+**LA FORMA PRODUZIONE — ricerca web ordinata dall'utente, verdetto:**
+per backend dinamici non-orchestrati la forma produzione documentata e' il **KV provider** (consul/etcd/redis — service discovery classica). Il file provider e' legittimo ma per config statiche gestite da config-management; il docker provider e' per carichi containerizzati (label) — il vite e' un processo host, non un container. Il redis provider di traefik v3 e' documentato e completo: endpoint, db logico selezionabile, rootKey, TLS, watch via keyspace notifications.
+
+**DESIGN CORRETTO (proposta — attesa ratifica):**
+1. container rinominato `traefik` (pattern flotta), `edge-writer` ELIMINATO, volume `edge-routes` eliminato
+2. provider redis: endpoint `host.docker.internal:6379`, db logico dedicato (15 — libero, app usa solo db0), rootKey `traefik`
+3. il vite-plugin scrive le chiavi DIRETTAMENTE via TCP su 127.0.0.1:6379 (redis e' gia' pubblicato loopback — misurato) con **TTL 30s + refresh ogni 10s** — la registrazione SCADE da sola se il processo muore: morte crash-proof per costruzione, zero logica di deregistrazione, zero file — e' il modello heartbeat delle service discovery produzione (consul/serf)
+4. dashboard: api.insecure su porta loopback dedicata 7001 (pattern dev documentato traefik) — bare :7000 risponde 404 onesto, zero semi da piantare
+5. redis server richiede `notify-keyspace-events` abilitate (oggi disabilitate — default) — CONFIG SET runtime + persistenza nel config infra = territorio dev-stack/infra condiviso, nota di coordinamento scritta per le lane infra
+6. spec prime-edge-traefik.spec.mjs aggiornata: stesse verita' end-user, write-path redis
+
+**Fatto architetturale bonus misurato durante il censimento**: nulla cambia per health check/identity-door/HMR — il provider e' solo la sorgente della config dinamica, la meccanica di routing e' identica.
+
+### EDGE-TRAEFIK.7 — TIC reframe containerizzazione vite (2026-12-29 sera) — precisazione utente + domanda keyspace
+
+**La precisazione utente (verbatim senso)**: vite mai piu' sulla macchina — containerizzato come i brick, lane dev e UAT entrambe container, la machine resta su develop e non avvia nulla mai piu'.
+
+**Census-closure — censimento completo: si. Fonti con ricevute:**
+- `dev-stack.mjs:83` — `{ name: 'fe', dir: primebrick-fe-v3, port: 5173 }` SENZA blocco docker: il fe e' l'ULTIMO processo host rimasto nella flotta
+- `dev-stack.mjs:84-90` — dottrina GIA' SCRITTA: "the WHOLE fleet migrates into containers, herald first — lane arch-dynamic-port-fabric… The host-process path is dead" — la migrazione container era gia' direzione ratificata, il fe e' il residuo
+- `dev-stack.mjs:~296-313` — precedente website astro: dev server containerizzato con 3 volumi shadow strutturali (node_modules linux-native, .wrangler, .astro) + store pnpm — "the host dev path is dead" (decisione utente 2026-12-21)
+- `docker inspect avalon-drivex` — brick lane: bind mount lane tree a path virtiofs host-identica `/mnt/host/d/git/primebrick/_lanes/drivex`, `dev-watch.mjs --watch src,db-meta,libs… (poll 500ms)` — il problema fsnotify-Windows e' GIA' risolto in piattaforma via POLLING
+- reti: avalon-drivex e edge entrambi su `primebrick-infra-net` (docker inspect) — la mesh condivisa esiste gia'
+- `dev-stack-uat.mjs` grep fe/frontend/vite/5173/uix: ZERO — la UAT frontend non esiste ancora, e' forma target (perimetro: solo quel file)
+- keyspace notifications costo (redis.io docs ufficiale + antirez issue #594 + academy): disabilitate di default perche' usano CPU; overhead esiste ANCHE senza subscriber ("not big, but measurable" — antirez); KEA=all-events stimato 5-15% CPU addizionale per-write su istanze write-heavy; il flag e' SERVER-WIDE — il traffico app di db0 genererebbe eventi a ogni write; classi limitabili (E/K/$/g…); fire-and-forget, zero garanzie di consegna
+- NATS overlap: NESSUNO — keyspace notifications sono pubsub interno redis per osservare redis stesso; NATS e' il bus di piattaforma. Traefik non parla NATS (provider KV documentati: consul/etcd/redis/zookeeper) — non e' una duplicazione, sono strati diversi
+
+**CONSEGUENZA ARCHITETTURALE MISURATA — il reframe dissolve il design redis:**
+se vite e' un container, e' un carico docker — e per i carichi docker la forma produzione nativa e' il DOCKER PROVIDER + labels: traefik osserva il socket, la rotta nasce e muore col container. La registrazione diventa il ciclo di vita stesso del container — zero scritture, zero TTL heartbeat, zero redis, zero keyspace notifications, zero plugin di registrazione. Il design redis risolveva il problema "processo host che si registra" — quel problema non esiste piu'.
+- bonus misurato: le porte dinamiche MUOIONO come problema — ogni container ha il suo namespace di rete, vite puo' ascoltare su 5173 interno in ogni lane senza collisioni, e non serve nemmeno pubblicare: traefik raggiunge il container dentro primebrick-infra-net per nome. Il titolo del piano (dynamic-port-fabric) resta come storia; la fabbrica vera e' l'edge.
+- vite-plugin-lane-edge muore quasi tutto — resta vite-plugin-lane-pin (ortogonale: riguarda il pin backend, non l'edge)
+
+**IL TRADEOFF ONESTO RIMASTO** (unica scelta architetturale): docker.sock montato in traefik = potere root-equivalente sulla flotta (documentato). In dev loopback e' la forma standard di ogni deployment traefik+docker (production-shape: e' letteralmente come gira in produzione su docker host). Alternativa hardened: socket-proxy — un container in piu', rimandabile. Alternativa redis: resta valida ma risolve un problema dissolto e costa il flag server-wide.
+
+**Sul "wildcard plugin" dell'utente**: non esiste un componente traefik con questo nome (perimetro: documentazione provider traefik v3). Cio' che esiste e copre quel senso: `providers.docker.defaultRule` — deriva l'hostname dal NOME del container automaticamente, zero labels — e il wildcard host matching nelle rule. La registrazione diventa: il container si chiama come la lane e la rotta esiste.
+
+**SUL KEYSPACE — la risposta se servisse comunque (es. backend non-container futuri)**: costo piccolo ma reale, server-wide, mai gratis; non duplica NATS; attivabile a runtime con CONFIG SET ma va persistito nel config infra. Se il docker provider vince — e vince — la questione muore qui.
+
+### EDGE-TRAEFIK.8 — design finale ratificato (2026-12-29 sera) — PROCEED utente: socket read-only si', resto approvato
+
+**Ratifiche**: socket docker montato read-only ✔; docker provider + labels ✔; vite containerizzato come i brick ✔; edge-writer/volume/edge-name muoiono ✔. "Wildcard plugin" — frase del vocale utente, confermato inesistente e non necessario: la registrazione sono le labels.
+
+**Census-closure esecutivo — censimento completo: si:**
+- `primebrick-v3-website/Dockerfile` — template canonico vite-family: node:24-bookworm-slim + pnpm@9.15.9 baked, ENV PRIMEBRICK_CONTAINER_DEV=1, boot chain loud-fail→install frozen→exec dev 0.0.0.0. Bonus misurato: il container CURA il vite-zombie (vitejs/vite#22432 — Windows file-locking race, incurable on host by construction) — la cache vive in volume linux-native
+- `dev-stack-uat.mjs:703-770` cmdLane — la meccanica lane: container `<brick>-<slug>` su primebrick-infra-net, bind lane root a path virtiofs host-identica, restart unless-stopped, env contract (PRIMEBRICK_DEV_CONTAINER=1, WORKSPACE_ROOT_IN_CONTAINER, ADVERTISE_URL), MAI porte pubblicate host — mesh-only. Ratifica embedded: service code MAI suffissato, multi-istanza round-robin e' la forma vera, "lo slug serve solo al nome container per il DNS fabric"
+- BRICKS table: lancelot port 3001 edge:true; lancelot-drivex mesh-only (PortBindings vuoto), advertise http://lancelot-drivex:3001; UAT lancelot pubblica 3001 host
+- vite.config.ts:16 — apiOrigin gia' parametrico via env.API_ORIGIN (default localhost:3001) — dentro il container sara' `http://lancelot-drivex:3001` (mesh diretta, lane-puro) — zero modifica config per il target
+- dev-server.md website (rule iniettata): mai docker run improvvisato, volumi shadow strutturali, polling watcher perche' "fs events do not cross the Windows→Linux bind mount"
+
+**Design esecutivo (TOC = trascrizione):**
+1. `infra/docker-compose.edge.yml` riscritto: service `traefik` (container_name traefik), socket `/var/run/docker.sock:ro`, providers.docker exposedByDefault=false network=primebrick-infra-net, api.insecure=true dev-posture, labels self-dashboard Host(localhost)→api@internal, zero volumi, zero writer
+2. `infra/docker-compose.fe-lane.yml` NUOVO (lane-local, parametrico su slug): service fe-drivex, build target dev del nuovo fe Dockerfile, bind lane root virtiofs, shadow volume node_modules + pnpm store condiviso, env API_ORIGIN=http://lancelot-drivex:3001 + PB_LANE=drivex + PRIMEBRICK_CONTAINER_DEV=1, labels traefik (rule Host(drivex.localhost), service port 5173, healthcheck /__lane-edge 10s/3s), MAI pubblicazione porte host
+3. `primebrick-fe-v3/Dockerfile` NUOVO: copia dottrinale del template website (node:24-bookworm-slim, pnpm pinned, boot chain install→exec vite --host)
+4. vite.config.ts: server.watch.usePolling + interval quando PRIMEBRICK_CONTAINER_DEV; vite-plugin-lane-edge ridotto alla sola identity door /__lane-edge + allowedHosts (registrazione file rimossa — morta)
+5. spec riscritta: fixture = container digest-pinned oven/bun con labels — la registrazione E' il container
+6. UAT frontend: NON in questa wave — il build statico prod-shaped e' wave successiva (ledgered)
+7. dev-stack integration (`dev-stack lane fe <slug>` in dev-stack-uat.mjs — territorio condiviso): NOTA DI COORDINAMENTO scritta, non implementazione di lane
+
+## TIC-2 ledger — pivot containerizzazione totale (2026-12-29 sera, ratifiche utente)
+
+**Ratifiche**: socket docker read-only in traefik APPROVATO · vite MAI PIU' host, containerizzato come i brick, dev e UAT · edge/edge-writer/edge-routes MORTI · registrazione = ciclo di vita container (labels), nient'altro.
+
+**Spec riscritta** `scripts/prime-edge-traefik.spec.mjs`: 19 verifiche, GREEN 0 fallimenti prima esecuzione post-implementazione (governance nome/pin/socket-ro, routing per nascita, lifecycle morte/rinascita, ridondanza, eviction, dashboard).
+
+**Scoperte misurate TOC (onesta' di processo — erano gap TIC)**:
+- il fe e' membro di pnpm-WORKSPACE monorepo (root primebrick-workspace/pnpm-workspace.yaml, 20+ progetti): `workspace:*` non risolve standalone — l'install corretta e' dalla root filtrata `--filter frontend...` (scope misurato "4 of 20": frontend+ui+core+decimal)
+- il lockfile REALE e' `primebrick-workspace/pnpm-lock.yaml` (aggiornato, lucide 1.2.152 presente) — il pnpm-lock.yaml repo-locale fe e' un artefatto LEGACY stantio (spec non allineati a package.json — il frozen-lockfile lo rifiuta). Il vite host girava su node_modules drifted — il container espone la deriva per costruzione: install byte-onesta al lockfile di workspace o niente
+- prompt interattivo pnpm "modules directories will be removed" — soppresso con CI=true; con le shadow vuote non si pone
+- shadow volumes necessari = uno per membro della chiusura + root virtual store (5 volumi lane-scoped) + pnpm store condiviso
+- vite.config: host/polling container-aware via PRIMEBRICK_CONTAINER_DEV (pattern website); lane-edge plugin cancellato (infrastruttura morta); API_ORIGIN fallback process.env (loadEnv non copre env reali); healthcheck `/@vite/client` (vite-core, sempre 200, mai app-dependent)
+
+## Coordinamento scritto — integrazione dev-stack (per la lane che possiede dev-stack)
+
+Lo stato al 2026-12-29 sera: `infra/docker-compose.fe-lane.yml` e' la forma di boot STANDALONE del frontend di lane — funziona oggi senza toccare dev-stack (coordinamento non bloccante, volutamente). L'integrazione naturale successiva: `dev-stack lane fe <slug>` — il fe entra nella macchina cmdLane come i brick. Note per chi la implementa:
+- il fe NON entra nella BRICKS table dei microservizi (non e' un brick: niente service registry, niente advertise — e' il consumatore del mesh, non un membro)
+- la boot chain vive nel Dockerfile (`primebrick-fe:dev`), dev-stack deve solo: bind lane tree al virtiofs path, iniettare WORKSPACE_ROOT_IN_CONTAINER/PB_LANE/API_ORIGIN/DATABASE_URL, applicare i 5 volumi shadow della chiusura + pnpm store, attaccare le labels traefik — il compose di lane e' la referenza esatta di ogni pezzo
+- PRIMEBRICK_CONTAINER_DEV=1 e' baked nell'immagine
+- il pin plugin risolve mesh-native via DATABASE_URL (mai docker exec in container)
+- UAT frontend: non esiste ancora — artifact statico servito in forma produzione, lavoro futuro (fuori scope questo piano)
+
+## Debito misurato aperto (ledger onesto)
+- pnpm store volume: downloads non riusati al primo boot ("reused 0") — il path dello store e' corretto ma la popolazione va misurata; costo = solo primo install per lane. Non bloccante.
+- prepare scripts dei membri workspace (decimal tsc etc) girano a ogni install — boot-time da misurare/ottimizzare; la dev flow consuma ui/core da SORGENTE via alias, il dist e' ridondante in dev ma richiesto dai typecheck.
+
+## TOC ledger — misure boot container (2026-12-29 notte)
+
+- morte onesta pre-boot MISURATA live: drivex.localhost → 503 "no available server" mentre vite non e' ancora su — il semantico corretto e' osservabile prima ancora del primo boot verde
+- docker provider su container reale: fe-drivex@docker registrato, server http://172.x:5173 DOWN finche' vite non ascolta — la healthcheck fa il suo lavoro
+- pin mesh-native MISURATO: il container interroga postgres:5432 direttamente (dns mesh), restituisce le istanze lane online — mai docker exec in container
+- i18n-fallback: supporta PB_BE_URL — aggiunto al compose (degradava graziosamente su localhost irraggiungibile)
+- bun: la catena predev invoca bun (check:standards/stringify → sdk tools TS) — la prima immagine node-only moriva con `bun: not found`. Variante ALPINE non gira su debian (misura diretta: ELF presente, exec "not found" — loader musl assente). Fix: COPY --from oven/bun:1.5.0-debian digest-pinnato — stesso major dei brick (1.5.0 misurato host+container)
+- TS5097: la estensione .ts esplicita negli import config viola il tsconfig (allowImportingTsExtensions assente) — il warning vite native-config-loader resta cosmetico accettato, revertito
+- svelte-check passa verde in container (0 errori) — la superficie tipi regge la forma nuova
+- costo misurato: svelte-kit sync + gates attraverso virtiofs sono il collo di bottiglia boot (wchan p9_client_rpc misurato — D-state su RPC filesystem) — ottimizzazione boot-time e' debito aperto da valutare (shadow .svelte-kit vs degradazione IDE — tradeoff non banale)
+
+## WAVE IO-9P — il muro fisico misurato e la cura vite-engineering (2026-12-29/30, ratifica utente opzione 1)
+
+### census-closure — fonti lette con ricevute (censimento completo: si)
+
+- vite.config.ts lettura integrale (fe-v3 lane) — alias sorgente ui/core, noExternal, optimizeDeps exclude, watch polling container-aware
+- vite 8 architettura (web, ricevute datate): vitejs/vite discussion #22746 (bundled dev design doc — lazy bundling default), vite.dev/blog/announcing-vite8 (rolldown rust, 10-30x), vite.dev/blog/announcing-vite8-1 (bundled dev phase1: 15x startup su 10k moduli), PR vitejs/vite#21626 merged 2026-11-13 (SSR bundled dev support), issue #22257 ecosystem-ci — **sveltekit FAILURE su bundled dev**: la strada bundled-dev e' sperimentale e rossa per il nostro framework — SCARTATA per dottrina produzione (R3)
+- popolazione albero misurata live: fe-v3 root 13.121 file di cui static/ 11.945 (86%!), src 818, docs 140, .svelte-kit 89; ui src/lib 398; core src 41
+- costo operazioni 9p misurato in-container: open+read+close seriale 17ms/op (x19 vs ext4); stat seriali ~10ms/op; **stat parallele -P8: 818 in 1057ms (~1.3ms/op)** — il canale pipelina, il parallelismo batte la latenza 7.5x
+- mount options misurate: il bind e' 9p drvfs cache=5 msize=65536 trans=fd — non virtiofs (chiave assente in settings-store.json), opzioni fisse di Docker Desktop non configurabili
+- wchan/threading misurati: thread vite in D-state p9_client_rpc; il processo non grinds ma WAIT — la saturazione del canale e' il collo
+- strace bloccato (no CAP_SYS_PTRACE nel container) — perimetro dichiarato: niente syscall trace per-path, il modello e' dedotto da misure aggregate mai da trace diretto
+
+### IL MODELLO UNIFICATO — perche' zero pagine in 30 minuti
+
+Il watcher chokidar in polling (interval 500ms, container profile) statua l'intero albero watchato a ogni ciclo. L'albero include static/ perche' vite watcha root ricorsivamente. 13.5k file x ~1.3ms parallel-best-case = **~17s per ciclo** — il watcher non finisce MAI un ciclo prima dell'interval successivo: saturazione permanente del canale 9p. Le letture SSR/transform muoiono di fame dietro la tempesta di stat — vite serve /@vite/client (memoria) in 23ms ma non completa mai fetchModule di una pagina. Il timeout 60s sul runtime @sveltejs/kit era la VITTIMA, non la causa: quel file vive sullo shadow ext4 (veloce), ma il suo fetch compete con la tempesta.
+
+Aritmetica della cura: ignorare static/docs/scripts/+generated riduce la popolazione watchata ~10x (13.5k -> ~1.3k: src 818 + ui 398 + core 41). Ciclo parallelo stimato 1.5-3s — duty tollerabile con interval 1000-2000ms, banda residua reale per le letture SSR. static/ NON necessita watch: i file statici sono serviti per-request dal disco senza cache ne' transform — l'HMR non li riguarda per costruzione.
+
+### Decisioni di wave (in attesa di riscontro misura — il riscontro decide)
+
+- .svelte-kit NON shadowed: le scritture in-container attraversano il bind verso l'host e mantengono i tipi freschi per l'IDE Windows (svelte-language-server consuma .svelte-kit/tsconfig + types generati). Shadowing = veloce ma IDE cieco. Costo piccolo (89 file), coerenza host gratis — si paga il piccolo costo.
+- bundled dev mode: scartato (sveltekit rosso ecosystem-ci, sperimentale phase-1/2)
+- host-watcher bridge / sync-daemon: FUORI dalla wave — sono infrastruttura nuova, l'utente ha ratificato vite-engineering zero infra. Se la misura fallisce, si torna con i numeri.
+
+### Spec end-user — scripts/prime-fe-container-io.spec.mjs
+
+Codifica le verita' dell'utente finale, non il meccanismo:
+- S1 prima pagina /login via drivex.localhost:7000 -> 200 HTML login entro 60s da vite-ready a freddo
+- S2 seconda pagina (rotta diversa mai visitata) entro 30s — il grafo parzialmente caldo aiuta ma nuovi moduli costano
+- S3 HMR: edit di un file sorgente -> vite emette update entro 6s dalla scrittura (evidenza nei log o via risposta modulo aggiornata)
+- S4 steady-state: /@vite/client risponde < 500ms MENTRE il watcher lavora (niente starvation)
+- S5 regressione catena API: /api/v1/auth/config 200 attraverso l'edge
+
+### WAVE IO-9P — VERDETTO: opzione 1 FALLITA la misura (2026-12-30, onesta' R8/R9)
+
+**Misure della wave (tutte live, container fe-drivex):**
+- spec RED genuino catturato: S1 cold page timeout 61s, S2/S3 FAIL, S4 PASS — la spec misura la malattia
+- cura implementata: watcher ristretto (ignore static/docs/scripts — popolazione 13.5k -> ~1.3k) + interval 1000 + flag diagnostico PB_NOWATCH — spec ancora ROSSA 2/5: la cura e' NECESSARIA ma NON SUFFICIENTE
+- contaminazione scoperta (R8 — errore mio di sessione): il vite di test 5174 della sessione prec era sopravvissuto — 3 vite concorrenti nel container, misure avvelenate; rimozione non ha curato (spec ri-rossa in ambiente pulito)
+- bulk throughput NON e' il muro: src intero (818 file) letto in 1.7s, ui src in 1.2s attraverso il 9p con parallelismo 8 — l'aggregato e' piccolo, il problema e' altrove
+- rottura qualitativa misurata: processi in D-state UCCIDIBILI con kill -9 impotente — operazioni 9p che si IMPALLANO, non solo lente (vite test 2738 zombie-stuck)
+- cpu profile: MainThread 450s + 4 libuv-worker ~380s cadauno in 2.5h — milioni di operazioni filesystem, costo kernel-side per-op sul canale 9p
+- bisect decisivo: vite MINIMALE (sveltekit puro, zero plugin app, zero alias) su porta 5178 — NON ready dopo 90s: la malattia e' INTRINSECA a vite+sveltekit sul boundary, non dei plugin dell'app
+- il modelo finale: vite dev genera un carico di MILIONI di micro-operazioni fs concorrenti (resolution stats, readdir, read) — sull'host costano microsecondi e il totale e' irrilevante; sul boundary 9p ogni op costa 100-1000x e alcune si impallano — nessuna configurazione vite cambia il prodotto op-count x costo-op: il boundary va RIMOSSO dal read path, non ingegnerizzato
+
+## W-NATIVE — la misura decisiva: albero lane su filesystem linux-nativo (2026-12-29 sera)
+
+Direzione utente verbatim: "e se invece la smettessimo di usare il file system
+windows? una docker che clona FE nel suo disco, lavora, avvia e testa — perché
+dobbiamo passare dal fs di win?" + "io non uso ide! sei l'unico a sviluppare!!!"
+— il presupposto editor su cui poggiava il bind muore: nessun consumatore
+umano dei file su Windows esiste.
+
+MISURA ESEGUITA (container scratch fe-native-test, immagine primebrick-fe:dev,
+volumi shadow lane montati su path neutri + ws-store al path di risoluzione
+reale, chiusura lane clonata via git-bundle in /ws su overlay nativo —
+zero bind 9p nel percorso di lettura):
+
+- cold first page /login: 200, 841KB, 178s — cascade re-optimize + compile
+  svelte CPU-bound (classe costo identica su qualunque macchina nativa)
+- warm /login: 200 in 344ms
+- HMR: `hmr update /src/app.css` nello STESSO secondo della scrittura —
+  inotify reale, zero polling
+- confronto 9p-bind: mai servita una pagina in 30+ minuti, processi D-state
+  inkilleabili (kill -9 impotente misurato)
+
+FATTI STRUTTURALI SCOPERTI nella misura:
+1. lo store pnpm reale sta nel volume workspace (primebrick-ws-nm-drivex):
+   i symlink node_modules dei repo sono relativi e risolvono a
+   /primebrick-workspace/node_modules — la chiusura nativa deve includere
+   primebrick-workspace (o il suo path di risoluzione).
+2. la chiusura di consumo vite e' 4 repo non 3: fe + ui + core + decimal
+   (core importa @primebrick/decimal — decimal era detached HEAD nella lane).
+3. gli escape-symlink @primebrick/* sono relativi (../../../): nel montaggio
+   a path neutri risolvono a root — nel design reale la topologia di lane
+   replica i path fratelli e il problema non esiste per costruzione.
+4. wget non esiste nell'immagine — sonde precedenti vacue per questo;
+   misura corretta in sessione con node fetch (R8 ledger: quasi-vacuita'
+   intercettata).
+5. git non e' nell'immagine fe — il design clone-in-container lo richiede
+   nel Dockerfile.
+6. fe-drivex (era-bind, malato, D-state) rimosso con docker rm -f in sessione.
+
+VERDETTO: la direzione utente e' vindicata dalla misura — il dev loop esiste
+completo (cold una tantum, warm sub-secondo, hmr immediato) SENZA nessun
+macchinario di sync: l'albero vive dove vite lo consuma. Design della forma
+reale (volume lane nativo, clone/pull git interno, editing agente via exec,
+credenziali push, orchestrazione dev-stack) = prossima wave, decisione utente.
+
+## W-NATIVE.2 — design forma nativa + ricevute doc-first (2026-12-30)
+
+RICEVUTE (file:linea, lette in sessione):
+- infra/docker-compose.fe-lane.yml:55 — il bind 9p della lane tree (la malattia)
+- infra/docker-compose.fe-lane.yml:65-69 — i 5 volumi shadow node_modules ai path virtiofs
+- infra/docker-compose.fe-lane.yml:76-87 — labels traefik: routing per nome + healthcheck /@vite/client
+- primebrick-fe-v3/Dockerfile:71 — boot chain: install workspace-root filtrata 'frontend...' + predev + vendor-ensure + exec vite — i path sono tutti derivati da WORKSPACE_ROOT_IN_CONTAINER: la chain SOPRAVVIVE al cambio forma, cambia solo il valore env
+- primebrick-fe-v3/Dockerfile:30 — bun debian digest-pin gia' presente
+- scripts/prime-fe-container-io.spec.mjs:12 — S3 scrive la sonda nel tree via path Windows host: era-assunzione bind, da adattare alla forma nativa (sonda scritta dentro il container — piu' fedele al nuovo modello editing, stessa verita' end-user)
+
+TENSIONE CROSS-LANE RS-W62 (DECISIONS 2026-12-30) — risolta per iscritto:
+la rs-lane misura che il compile-loop rust e' identico bind vs nativo perche'
+cargo legge i sorgenti UNA volta per compilazione (1.6MB, classe bulk-once)
+e avvisa: non migrate sorgenti in docker, compra ~zero. VERITA' PER CARGO,
+NON PER VITE — la misura drivex e' di classe diversa: vite dev e' un resolver
+continuo (milioni di stat/open sul grafo + watcher permanente), non un
+bulk-once; sul bind non e' mai arrivato a servire UNA pagina in 30+ minuti
+con processi D-state inkilleabili, sul nativo serve in 344ms warm con HMR
+immediato (W-NATIVE sopra). Il costo che rs teme (ponte sync permanente +
+git-truth spezzata) nella forma drivex NON ESISTE: l'albero vive in UNA
+sola copia dentro il volume, nessun bridge, il remoto git resta la fonte
+(come da dottrina morte be-v3). Scope: questa decisione e' per il workload
+vite/fe della lane drivex, mai una generalizzazione ad altre lane o linguaggi.
+
+DESIGN RATIFICATO DALLA MISURA (forma nativa lane-fe):
+1. volume primebrick-lane-src-<lane> — una copia sola della chiusura, cloni
+   git veri ai path fratelli /lane/primebrick-{fe-v3,v3-ui,v3-core,decimal,workspace}
+2. i volumi shadow node_modules ESISTENTI riusati, montati ai path-sibling
+   dentro /lane — i symlink relativi pnpm risolvono nella topologia replicata
+   per costruzione (verificato nella misura), zero rescue-hack
+3. bind 9p CANCELLATO dal compose — zero byte Windows nel percorso vite
+4. watcher: inotify nativo — PRIMEBRICK_CONTAINER_DEV/polling muore nel
+   profilo nativo (da verificare il punto esatto in vite.config.ts)
+5. boot chain invariata (Dockerfile:71) — install nativa veloce (link da store)
+6. editing: agente via docker exec nel container — mai piu' file Windows
+7. git transport: bundle host<->container nel pilota (zero credenziali nuove);
+   token-in-env come semplificazione futura — decisione operativa aperta
+8. spec prime-fe-container-io: S3 adattata — sonda scritta via docker exec
+   nel tree nativo; verita' end-user invariate
+Censimento completo: si' (compose+Dockerfile+spec letti integralmente).
