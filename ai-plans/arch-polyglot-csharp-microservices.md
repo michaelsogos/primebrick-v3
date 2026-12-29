@@ -3094,3 +3094,147 @@ CLOSEOUT SEQUENCESPECFOR PHASE-FLATTEN — INCREMENTO FIRMA+CARRIER (stessa sess
   zero, CS1503 146->150 (la superficie allocateAndRender compilata espone i suoi
   mismatch veri — fronte che avanza, non regressione). Spec famiglia 2/3: test 1
   red onesto disegnato (il corpo e' design-coupled — vedi sopra).
+
+## CS-W64 — TIC spec-suite memoization (2026-12-30, direttiva "procedi come meglio credi")
+
+### census-closure — fonti lette integralmente con ricevute
+
+- test/syntax-validity-batch.test.ts:73-78 — PRECEDENTE memoizzazione in-lane:
+  `let memoized: Harvest | undefined` + guard + assign intorno a
+  harvestParseErrorsUncached(). Il pattern e' gia' lane-native, questa wave lo
+  generalizza. Verdetto R3: compliant — memo di misura in layer test, mai nel
+  machinery di produzione.
+- src/generate-core.ts:2063 — firma generateAll(converterRoot, manifest) ->
+  { results, failures, nativeCoverages }. SINCRONO (grep "await generate" su
+  tutta la suite: zero occorrenze) — il riempimento del memo e' atomico nel
+  single-thread JS per costruzione, nessuna corsa possibile.
+- generate-core.ts — zero writeFile/mkdir nel file: generateAll e' pura
+  in-memory, nessun side-effect su disco. Memoizzare non sopprime side-effect.
+- test/sequence-carrier-plumbing.test.ts:32-42 — anatomia shape A
+  (function generate() no-args): loadManifest + generateAll + selezione cov.
+- test/equality-mirror.test.ts:32-43 — anatomia shape B
+  (function generate(source: string)): MISURA CRITICA — l'argomento NON riduce
+  il lavoro: la pipeline genera TUTTI i 31 target e poi seleziona il coverage
+  per source. Shape A e B costano identico: una pipeline intera per chiamata.
+- test/daltypes-inclusion-batch.test.ts:60-90 — anatomia shape C (inline nei
+  corpi test, indentazione 4-space): usa ANCHE load.manifest.targets — il memo
+  deve esporre il manifest, non solo results/failures.
+- Censimento invocazioni: 36 siti generateAll su 33 file — 35 con argomenti
+  identici (root, load.manifest), zero mutazioni sui risultati in tutta la
+  suite (grep assegnazioni su cov/results: zero) — memo e' isolation-safe.
+- Varianti escluse dal perimetro: skeleton.test.ts (loadManifest su dir
+  FIXTURE temporanee — testa il loader stesso, mai la pipeline),
+  lang-filter.test.ts (loadManifest(process.cwd(),"rs") — testa il filtro,
+  mai la pipeline). endgame-incr5-matchby-chain.test.ts destruttura solo
+  { results } — adattamento triviale.
+- SONDA PROCESS-MODEL (misurata in sessione nel container spec-waveg-cs):
+  bun test esegue TUTTI i file in UN processo (stesso pid), module-graph
+  condiviso, stato modulo condiviso tra file (counter incrementa 1->2->3
+  attraverso a.test.ts e b.test.ts). CONSEGUENZA: un helper condiviso
+  memoizzato esegue la pipeline UNA VOLTA PER INTERA SUITE, non una per file.
+  Robustezza: se il process-model cambiasse in futuro la semantica resta
+  identica (memo trasparente), degrada solo il guadagno — mai correttezza.
+- Misura costo attuale (sessione precedente, ledger ibrido): file da 3 test
+  = 164s wall di cui 140s user CPU — 93% CPU-bound, 3 pipeline identiche da
+  ~47s. Suite: timeout 2400s colpito a 109/~200 test; verbatim-failopen
+  misurato 630s su singolo file. Il filesystem e' irrilevante per questo
+  costo (misurato, ledger CS-W63).
+
+censimento completo: si
+
+### disegno
+
+1. Nuovo modulo test/pipeline.ts — helper condiviso memoizzato:
+   generatePipeline() -> { manifest, results, failures, nativeCoverages }.
+   Memo module-level sul risultato COMPLETO (incluso il fallimento:
+   l'asserzione failures resta per-test a valle, quindi anche in modalita'
+   rotta la pipeline gira una volta sola e ogni test fallisce uguale).
+   Il manifest entra nel memo perche' shape-C lo consuma (targets.find).
+2. Transform meccanico scripted sui 33 file pipeline: il preludio a 5 righe
+   (loadManifest/assert-loaded/unreachable/generateAll-destructure) collassa
+   in una destrutturazione da generatePipeline(); le asserzioni failures e
+   cov-presence restano byte-invariate per-file; import swap
+   loadManifest/generateAll -> generatePipeline (solo nei file dove non
+   restano altri usi — censiti: nessun uso extra oltre i preludi tranne
+   i 3 file shape-C che vanno adattati a mano).
+3. Spec converter-locale scripts/spec-cs-w64-memoization.spec.sh — RED prima:
+   scan strutturale (helper esiste, tutti i 33 file migrati, zero generateAll
+   dirette residuo) + probe dinamico misurato wall-time su file rappresentativo
+   + outcome-preservation (tally identico al baseline ledgered) + anti-vacuity
+   (i test devono essere davvero eseguiti, evidenza positiva).
+4. Prova del 9: la suite documentale bun test nel container — il risultato
+   end-user e' il tempo parete della suite intera e il tally invariato.
+
+### perimetro
+
+Converter repo solamente — zero modifiche src/ (la memo e' layer test,
+mai machinery di produzione — precedente R3-compliant). Zero modifiche
+ai test semanticamente: stesse asserzioni, stessi timeout, stesso ordine.
+
+## CS-W64 execution ledger — spec-suite memoization CHIUSA (2026-12-30)
+
+### misura end-user (prova del 9 — la suite documentale bun test nel container
+### pinned, geometria testbox integrale, mai completata prima in questa era)
+
+- PRE: suite mai completata — timeout 2400s colpito a 109/200 test, proiezione
+  ore; verbatim-failopen singolo misurato 630s senza mai finire (timeout 180s
+  infrastrutturale, mai semantico); file da 3 test = 84s wall di cui ~80s la
+  STESSA pipeline ripetuta tre volte (baseline sequence-const-init ledgered:
+  42.5s + 21.8s + 18.2s per-test).
+- POST: **200 pass / 7 fail in 268s wall — la suite COMPLETA end-to-end per la
+  prima volta**. I 7 fail sono INTEGRALMENTE gli oracoli designed-red censiti:
+  compile-closure x2 (exclusions zero + probe zero), patch-naming x1,
+  sql-generation x3 (exclusion/8-8-harness/no-scaffold), sequenceSpecFor x1
+  (corpo honest-red documentato). Zero regressioni, zero failure nuove.
+- verbatim-failopen-closure: 3/3 PASS — il test-sintomo del problema CPU e'
+  morto misurato: completa dentro il timeout per costruzione ora.
+- Prova memo cross-file: i test della famiglia sequence misurano 0.2-0.5ms
+  a memo caldo — il primo file pipeline-consumer della suite paga i ~42s una
+  volta sola, tutti gli altri ereditano. Il process-model probe (un pid,
+  module-graph condiviso misurato) prediceva esattamente questa forma.
+
+### implementazione (deviazioni: nessuna dal disegno TIC)
+
+- test/pipeline.ts — helper condiviso memoizzato: outcome COMPLETO nel memo
+  (manifest incluso per shape-C, failures incluse: ogni test ri-asserisce a
+  valle, in failure-mode la pipeline gira comunque una sola volta).
+- Transform scripted byte-esatto: 33 preludi collassati su 33 file pipeline,
+  pattern precedente syntax-validity-batch.test.ts:73 generalizzato.
+- 4 hand-fix shape-C: daltypes + sequence-module (siti interleaved con
+  manifest.targets.find — il manifest entra nella destrutturazione),
+  entity-decorators (load.manifest dangling nel return), endgame-incr5
+  (variante a 3 righe senza assert-loaded).
+- Perimetro blast-radius misurato: 33 file test + 2 nuovi, ZERO src/ — la
+  memo vive nel layer test, mai nel machinery (dottrina R3 del precedente).
+
+### incidenti e lezioni (R8 — i fallimenti col medesimo rilievo)
+
+1. INCIDENTE AMBIENTE pre-wave: il reference primebrick-v3-sdk era drifted —
+   4 file src (pin-chain/mesh-census/pin-context/uuid-v7, lavoro iam-lane del
+   12-28 commit ff1b9af) presenti in src ma MAI compilati in dist. La guardia
+   dist-completeness dell'entrypoint (scritta il 12-24 per l'anomalia
+   write-loss) ha fatto il suo lavoro: container nuovi exit-1, fail loud
+   invece di misura su sabbia. Riparazione: rebuild tsc in-container
+   (TESTBOX_SKIP_COPY=1 documentato), src=164 dist=164 verificato.
+   LEZIONE cross-lane: chi avanza i reference TS della cs-lane DEVE rieseguire
+   il build chain-order — il checkout lane non e' self-healing. La guardia
+   intercetta, ma costa il turnaround del container.
+2. LEZIONE VACUOUS-GREP: il test $'\r' e' un bashism — in busybox sh espande
+   letterale e il censimento CRLF misuro' zero falsamente. I file CRLF reali
+   (2, scritti via python host in sessioni recenti — newline translation
+   Windows) hanno rotto il primo transform per mismatch di regex. Riparato:
+   normalizzazione nel transform stesso, convergenza a .gitattributes eol=lf
+   a zero diff git (git normalizza gia' in add). Dottrina: mai fidarsi di una
+   negazione grep senza aver prima validato lo strumento su un positivo noto.
+3. LEZIONE QUOTING: awk dentro docker exec bash -c annidato triplo e' morto
+   per espansione set -u — riparato PER COSTRUZIONE spostando l'analisi nella
+   shell outer della spec sul testo estratto (zero nesting), mai per escaping
+   piu' profondo.
+4. RED-spec primo tentativo morto su infrastruttura (container entrypoint
+   exit-1 per l'incidente 1) — fail-closed corretto della spec, mai un green
+   vacuo: la rete ha tenuto.
+
+### commit
+
+- converter: test/pipeline.ts + 33 file migrati + spec cs-w64 — path-scoped.
+- workspace lane: questo ledger. Entrambi sui rispettivi branch di lane.
