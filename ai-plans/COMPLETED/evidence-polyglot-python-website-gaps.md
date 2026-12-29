@@ -56,17 +56,17 @@ Every turn, in this order, NO EXCEPTIONS:
 > è l'input che la sessione Python deve leggere, correggere se necessario e
 > trasformare in wave governed.
 
-## Status: 🟠 WIP — Plan date: 2026-12-18 / evidence pack ready for Python handoff
+## Status: 🟢 DONE — archived 2026-12-29 (task 5 → arch-polyglot-root.md#18; task 7 → feature-website-polyglot-code-tabs.md). Il vincolo python è sciolto: verde 46/46 superfici — le classificazioni PARTIAL/MISSING in questo file sono STORIA del 2026-12-18, non lo stato attuale
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | Raccogliere evidenza empirica TS/Python sui missing point website | ✅ done | 2026-12-18 | file:line e probe in questo documento |
 | 2 | Correggere i falsi missing point del piano website precedente | ✅ done | 2026-12-18 | `depends_on` non è assente; audit-write non è assente; events non sono assenti in assoluto |
 | 3 | Produrre il pack per la sessione Python | ✅ done | 2026-12-18 | questo file |
-| 4 | La sessione Python valida o smentisce ogni MP con doc receipts propri | ⏳ not done | — | handoff esplicito dell'utente |
-| 5 | Quick win: conformance/ufficializzazione cascade `depends_on` Python | ⏳ not done | — | non richiede port semantico; richiede misura e anti-regressione |
-| 6 | La sessione Python sceglie e pianifica le wave di port per MP-01…MP-13 | ⏳ not done | — | nessuna priorità imposta qui; evidenza soltanto |
-| 7 | La lane website implementa le tab solo dopo che i simboli usati esistono file:line | ⏳ not done | — | resta governed da `feature-website-polyglot-code-tabs.md` |
+| 4 | La sessione Python valida o smentisce ogni MP con doc receipts propri | ✅ done | 2026-12-21→12-28 | consumato per intero: gli MP sono citati come doc receipts delle wave (§13.111 del piano python) e chiusi uno a uno — MP-05 writeMode (W-WMODE.1), MP-01 display-joins (W-REFJOIN), MP-06/14 iana (W-IANA), MP-07 sequence (W-SEQNOW.1/2), MP-08 cache (W-CACHE.1/2), MP-12 FLE (W-FLE.1-7); MP-02/04/09/10/11/13 già coperti da superfici esistenti. Verdetto finale misurato: python verde su 46/46 superfici conformance, zero casi falsi |
+| 5 | Quick win: conformance/ufficializzazione cascade `depends_on` Python | ➡️ moved | 2026-12-29 | re-homed in `arch-polyglot-root.md` task 18 — mai eseguita come wave dedicata: la preservazione authored è verde nella superficie entity-meta-merge, ma il caso depends_on dedicato resta da aggiungere |
+| 6 | La sessione Python sceglie e pianifica le wave di port per MP-01…MP-13 | ✅ done | 2026-12-21→12-28 | le wave sono state scelte ed eseguite (vedi riga 4) — il programma python è completo e archiviato in `COMPLETED/arch-polyglot-python-microservices.md` |
+| 7 | La lane website implementa le tab solo dopo che i simboli usati esistono file:line | ➡️ moved | 2026-12-29 | governed da `feature-website-polyglot-code-tabs.md` — il vincolo python è sciolto: tutti i simboli esistono e sono conformance-misurati (46/46); la decisione di implementazione resta della lane website |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->
