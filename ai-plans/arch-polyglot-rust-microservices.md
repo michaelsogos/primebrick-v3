@@ -4778,3 +4778,60 @@ Debito scoperto e ledgered (NON fixato — scope orthogonale, decisione utente):
 
 Deviazioni: nessuna al design approvato. Detriti: volume rs-fs-test-native ancora presente — candidato cleanup.
 RS-W62: CHIUSA. Prossima wave: pilota P3 (actions/RBAC/RFC7807/config hot-reload).
+
+## RS-P3 — TIC pilota P3 actions/RBAC/RFC7807/config-hot-reload (2026-12-31, direttiva "procedi")
+
+### census-closure — fonti lette integralmente con ricevute
+
+**scope ratificato**: piano riga 2816 — "P3 actions/RBAC/config | test-ping/test-echo + RBAC reale + RFC7807 + config hot reload | 403 senza grant / 200 con grant via HTTP reale; config change senza restart".
+
+**reference TS**:
+- `primebrick-us-v3/boilerplate/src/controllers/http/test-actions-route.ts:27-76` — test-ping GET (pong/service/at) + test-echo POST con body validator che lancia ValidationError; auth "user", permissions [AUTHENTICATED_USER].
+- `primebrick-us-v3/boilerplate/src/service-routes.ts:30-60` — makeServiceRoutes unica dichiarazione: entities + rpc [testActionRoutes, configEntryRoutes].
+- `primebrick-us-v3/boilerplate/src/controllers/http/config-route.ts:51-53` — surface config_entry con permessi REALI `modules.config.read.single` / `modules.config.update.single` — UNICA surface a permessi reali del template; entity CRUD usa sentinel (entities-route.ts:22-23).
+- `primebrick-v3-sdk/src/auth/rbac-enforce.ts:29-43` — enforceHttpRbac throws RbacDeniedError; checkRbac in rbac.ts: ordering sentinel public → authenticated_user → admin bypass → system → filtered real perms.
+- `primebrick-v3-sdk/src/auth/auth-user-serializer.ts:89-140` — gateway-resolved: x-user-permissions comma-separated, x-user-is-admin "true"/"false", sealed proof-of-possession.
+- `primebrick-v3-sdk/src/http/rpc-router.ts:583-591` — non-public route senza permissions MUORE a costruzione; :829 enforceHttpRbac nel dispatch; :959 403 "Insufficient permissions" RFC7807; :474-497 sendRfcError shape {type:https://primebrick.io/errors/<code>,title,status,detail,instance,internal_code,severity,extra}.
+- `primebrick-v3-sdk/src/config/shared-config.ts:127-153` — config.get governed req/reply queue primebrick-api; config.changed broadcast shield-gated; payload {keys vestigial, config_version}.
+- `primebrick-v3-sdk/src/microservice/create-microservice.ts:804-830` — boot fetchSharedConfig con retry race 4×2s; :857-930 refreshConfigPlanes: reload locale configLoader.load() + invalidateAuthConfig + loadAuthConfig, poi shared re-fetch con guard anti-regressione config_version (stale serve rigettato, mai toccare holder su fetch fallita, total-replacement); :939-1015 broadcast handler convergenza bounded 20s/350ms verso target version; :1023-1055 adaptive reconcile — degraded 30s / healthy 5min self-scheduling unref'd.
+- `lancelot/src/modules/auth/services/config-entries.service.ts:885` — il write path system.config_entries pubblica config.changed dopo write (best-effort, warn su failure).
+- `lancelot/src/modules/auth/config-version.ts:30-50` — config_version = max(updated_at) epoch-ms, content-derived mai wall-clock.
+
+**reference python**:
+- `py-boilerplate/src/py_boilerplate/test_actions.py:52-110` — mirror byte-faithful test-ping/test-echo + terza action anonymize-test-item (oblio FLE — FUORI scope P3, richiede FLE che rs non ha).
+- `primebrick-v3-sdk-py/src/primebrick_sdk/create_microservice.py:219-235` — boot step 8 fetch_shared_config + redis wiring; NESSUNA subscription config.changed nella factory python (verificato: grep create_microservice.py vuoto) — python e' LAGGARD sul piano hot-reload.
+- py-boilerplate NON ha la surface config_entry CRUD (grep modules.config vuoto) — il template TS e' il riferimento completo, python laggard anche qui.
+
+**stato rust attuale**:
+- `sdk-rs/src/rbac.rs:1-40` — valutazione completa sentinel/wildcard/real-perms (conformance-backed, golden route-auth-rbac).
+- `sdk-rs/src/rpc_router.rs` 1329 righe — router completo con send_router_rfc_error (:160), enforce permessi, costruzione fail-closed.
+- `sdk-rs/src/service_routes.rs:77` — input.rpc gia' supportato (Vec<Vec<RpcRoute>>), :410/:560 wiring.
+- `sdk-rs/src/shared_config.rs:22-143` — fetch_shared_config + subscribe_config_changed + holder set/get — MAI CABLATI nella factory.
+- `sdk-rs/src/create_microservice.rs` — boot: 2.5 migrations, 2.6 vault, 3 config locale, 4 auth, 6 nats, 6b vault-hints, 7d entity-events, 10 route composition, 11 degraded gate. NESSUN fetch shared, NESSUNA subscription config, NESSUN reconcile.
+- `rs-boilerplate/src/service_routes.rs` — entity test_item con sentinel (READ authenticated_user, WRITE authenticated_admin), rpc: vec![] vuoto; tabella boilerplate.config_entries esiste (patch 20261227000001) seedata con chiavi infra (nats_url/service_code/http_port/service_base_url/be_base_url/db_migration.mode).
+- `sdk-rs/src/auth_gateway.rs:92-160` — deserializzazione x-user-* completa; entity_router.rs:1369 is_permission_granted live nel path entita'.
+- spec vehicle: `us-v3/scripts/entity-crud-rs.test.mjs:72-100` — probe firmata fabric-http in-container + x-user plane sanzionato; esecuzione nella specbox governata (RS-W61).
+
+**precedenti valutati (R3)**: TS boilerplate = template completo compliant; python boilerplate laggard (no config surface, no hot-reload wiring) — NON modello per queste superfici. Decisione design: il mirror fedele e' il template TS.
+
+censimento completo: si.
+
+### DESIGN RS-P3 (derivato dal censimento, zero invenzione)
+
+**A. actions** — port byte-faithful di test-ping/test-echo nel brick (mirror python che e' mirror TS): GET ping {pong,service,at}, POST echo con body validator ValidationError; auth user + sentinel authenticated_user. Wiring in service_routes rpc:. Nessuna terza action (anonymize richiede FLE, fuori scope).
+
+**B. RBAC reale** — la surface config_entry del template TS e' il dimostratore a permessi reali: meta/list/get/update su boilerplate.config_entries con modules.config.read.single / modules.config.update.single. Implementazione rust: servizio CRUD thin sul dal + 4 RpcRoute. Prove end-user: attore senza grant → 403 reale; con permesso in x-user-permissions → 200. Piu' la gamba sentinel: non-admin → 403 su create test_item; admin → 200.
+
+**C. RFC7807** — superficie di prova: 403 shape {type,title,status,detail,internal_code,severity}, validation error su echo body malformato, 404 su rotta ignota, 401 senza contesto utente. Implementazione attesa zero (macchinario conformance-backed) — la misura decide.
+
+**D. config hot-reload** — il pezzo grande, port fedele della reference TS create-microservice.ts:857-1055 nella factory rust:
+1. boot step 8: fetch_shared_config con retry race, log "Global configuration received" mirror;
+2. subscribe config.changed → bounded convergence 20s/350ms verso target version;
+3. refresh planes: reload config_entries locale + invalidate/reload auth config + shared re-fetch con guard anti-regressione version (stale rigettato, holder intoccato su failure);
+4. adaptive reconcile self-scheduling: degraded 30s / healthy 5min;
+5. effetto osservabile: log_level da telemetry shared config consumato dal logger rust (applyTelemetry mirror — filtering per livello nel logger).
+Fuori scope: redis/cache (nessun consumer rust oggi), telemetry otlp export.
+
+**prova del 9 end-user**: operatore scrive log_level=debug nel system config via write path reale lancelot → il brick applica senza restart (StartedAt invariato) → debug lines visibili in docker logs; piu' le gambe 403/200/RFC7807 via probe sanzionata.
+
+deviazioni note: python non vincolante su queste superfici (laggard misurato); Content-Type errori reference e' application/json in rpc-router ma application/problem+json nel degraded gate — si misura cosa fa il rust oggi e si decide al gap, mai prima.
