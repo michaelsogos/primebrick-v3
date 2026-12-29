@@ -11,7 +11,8 @@ Censimento completo: **sì**. Fonti lette integralmente (file:linea):
 
 | fonte | verità estratta |
 |---|---|
-| `primebrick-v3-sdk/src/nats/message-key-provider.ts:1-30` | split-key dual control: parte_A compile-time + parte_B rotating in PG `system.config_entries`; `enc_key(gen)=HMAC-SHA256(parte_A, parte_B+":"+gen)`; nota posteri: parte_A temporanea finché module certification non atterra — chiunque può registrarsi oggi; endgame: file firmato per-modulo, ATTESTAZIONE identità, chiave bus derivata post-attestation |
+| `primebrick-v3-sdk/src/nats/message-key-provider.ts:1-30` | split-key dual control: parte_A compile-time + parte_B rotating in PG (storage reale: `system.secret_vault_generations` — il commento SDK che dice `config_entries` e' stantio, rettificato in questo piano); `enc_key(gen)=HMAC-SHA256(parte_A, parte_B+":"+gen)` — parte_A e' la chiave HMAC di OGNI derivazione di OGNI generazione, mai solo di inizializzazione; nota posteri: parte_A temporanea finché module certification non atterra — chiunque può registrarsi oggi; endgame: file firmato per-modulo, ATTESTAZIONE identità, chiave bus derivata post-attestation |
+| `primebrick-v3-sdk/src/secrets/secret-vault.ts:97-102` | policy ratificata: rotazione ORARIA (`rotationMs: 60*60*1000`), finestra chiavi 7 giorni (`retentionMs: 7*24*60*60*1000`) — trim fisico delle generazioni scadute nella stessa transazione; boot self-heal del materiale mancante, zero cerimonie |
 | `primebrick-v3-sdk/src/auth/http-signing.ts:1-25` | provenance HTTP interna ESISTENTE: signing key per-servizio derivata dal message key vault-backed; limitazione onesta documentata verbatim: "no isolation against a compromised legitimate service — anyone reading the vault derives everything"; threat model ratificato oggi: rogue process in VLAN, mai compromissione di un servizio legittimo |
 | `primebrick-v3-sdk/src/auth/edge-verification.ts:1-15` | verifica al bordo: firma sui byte esatti del body, merge unsealed headers |
 | `primebrick-us-v3/lancelot/src/controllers/nats-sub/service-lifecycle-subscriber.ts:40-100` | i gate di registrazione oggi sono solo STRUTTURALI: integrità code↔pkg_name, schema ownership, shape nav; `serviceLaneVerify` = l'envelope sigillato è la prova — possesso della chiave del bus, nient'altro |
@@ -33,10 +34,17 @@ pubbliche della stessa costante). Conseguenza misurabile:
 - **parte_A è pubblica** — chiunque la legge dai repository.
 - la chiave del bus si riduce a `HMAC(costante_pubblica, parte_B+":"+gen)` —
   di fatto **singolo-controllo su parte_B**.
-- parte_B vive in `system.config_entries` e OGNI servizio la legge via direct
-  DAL con il proprio `DATABASE_URL` → compromissione di QUALUNQUE credenziale
-  DB di servizio = derivazione di tutte le chiavi del bus, presenti e passate
-  in-window.
+- parte_B vive in `system.secret_vault_generations` — una riga per generazione,
+  `(scope,name,generation,material,rotated_at,crypto_scheme)` — in CHIARO
+  (`crypto_scheme 'raw-v1'`: "encryption-at-rest is NOT simulated",
+  `primebrick-v3-sdk/src/secrets/secret-vault.ts:44`) e OGNI servizio la legge
+  via direct DAL con il proprio `DATABASE_URL` → compromissione di QUALUNQUE
+  credenziale DB di servizio = derivazione di tutte le chiavi del bus,
+  presenti e passate in-window. RETTIFICA 2026-12-30: la prima versione di
+  questo piano diceva `system.config_entries` propagando il commento stantio
+  di `message-key-provider.ts` — la verita' implementativa e'
+  `secret_vault_generations` (`secret-vault.ts:15-20`); il commento SDK e'
+  debito documentale da correggere in wave.
 - accesso Redis = root del mesh FLE (documentato come trusted substrate).
 
 ### 2.2 Cosa è già coperto (non va riprogettato)
@@ -121,4 +129,16 @@ debole ma operativamente sostenibile.
 | data | evento |
 |---|---|
 | 2026-12-30 | TIC chiuso; censimento completo con ricevute; analisi gap 2.3; spazio design D1/D2/D3 mappato; IN ATTESA ratifica utente sui 4 punti di decisione — nessuna implementazione iniziata |
+| 2026-12-30 | round utente "la chiave nel codice serve solo per inizializzare, poi ruota": verifica con ricevute → esito in §2.4. RETTIFICA censimento: parte_B vive in `system.secret_vault_generations` mai in `config_entries` (commento SDK stantio, debito doc ledgered) |
+
+## 2.4 La rotazione esiste e protegge — ma contro un altro avversario (round utente 2026-12-30)
+
+Verifica sul meccanismo reale, ricevute `primebrick-v3-sdk/src/secrets/secret-vault.ts`:
+
+1. **La rotazione e' reale e automatica**: cadence oraria (`rotationMs: 60*60*1000`, linea 100), finestra trimmata fisicamente a 7 giorni nella stessa transazione (linea 101), boot self-heal senza cerimonie (linee 27-28). Il ricordo utente "pochi secondi" e' impreciso sulla cadence ma corretto sulla natura: zero intervento umano.
+2. **parte_A NON ruota mai e non serve solo all'inizializzazione**: e' la chiave HMAC di OGNI derivazione di OGNI generazione per sempre — `enc_key(gen)=HMAC-SHA256(parte_A, parte_B_gen+":"+gen)` (`message-key-provider.ts:41-45`). Ruota solo l'ALTRA meta' (parte_B). Non esiste un punto dopo il quale parte_A smette di essere necessaria: rimuoverla senza sostituto degrada a singolo-controllo, come dice la nota posteri stessa.
+3. **Cosa la rotazione protegge davvero**: il furto di uno SNAPSHOT — chi ha copiato le righe parte_B al tempo T le trova morte dopo il trim. Forward secrecy reale per quello scenario.
+4. **Cosa la rotazione NON puo' proteggere**: l'accesso VIVO. Chi possiede una credenziale database di servizio legge le righe CORRENTI al momento dell'attacco — la cadence e' irrilevante perche' l'avversario non ha bisogno di materiale vecchio: il database contiene sempre la generazione corrente in chiaro (`raw-v1`, linea 44), leggibile con la stessa credenziale statica. L'elemento veramente statico del sistema non e' parte_A ne' parte_B: e' la CREDENZIALE DATABASE, che non ruota mai.
+5. **Conseguenza per il design**: la certificazione moduli e' l'unica mossa che rende la credenziale DB insufficiente — parte_B non deve essere leggibile direttamente da ogni servizio. Questo ACUISCE il bootstrap circolare registrato in D2b: parte_B non puo' transitare NATS (e' cio' che NATS cifra) ne' sulle firme HTTP interne (derivate dalla stessa chiave). Il canale di rilascio attestato e' il cuore del design wave, non un dettaglio.
+
 
