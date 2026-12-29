@@ -370,3 +370,65 @@ in us-v3 (8/8 pre-merge + 4/4 prova del 9 sulla run reale 52564992086).
 5. **Detrito hooks-userlevel cancellato** — la wave drivex aveva risuscitato
    la generazione ritirata; i fix utili erano già canonici, cancellazione pura.
    Spec consolidation B6 tornata verde su origin/develop.
+
+## 2026-12-29 — Coordinamento py→rs/cs: superficie schema-diff-evolution in develop — mirror pronti, misura richiesta (residuo root 17)
+
+**Fatto:** la py-lane ha chiuso e MERGIATO in develop il contratto golden per
+il piano EVOLUZIONE dello schema-diff (residuo root 17, wave
+`feature/schema-diff-evolution-plane` — finish governato già eseguito, a
+differenza del residuo 18 che attende ancora la misura rs sul suo branch).
+Contenuto della superficie `golden/schema-diff-evolution` (12 casi):
+
+- diff di dichiarazioni entity contro snapshot database SINTETICI non vuoti —
+  funzione pura dei due input, zero PG vivo: add-column pulita, colonna
+  db-only (warning mai DDL distruttivo), tabella nuova vs legacy, mismatch
+  tipo/nullabilità/default, indice CONCURRENTLY + equivalenza
+  constraint-backed, FK su tabella esistente (review section);
+- il ladder rename per tier: 0/1/2 puliti + fallback tier-5 + il GATE
+  dell'ambiguità — due orphan senza metadati ordinali competono per la stessa
+  colonna entity, `renameHeuristicUserReviewRequired` acceso, le liste
+  onlyIn NON auto-risolte: il gate umano È il contratto, mai un dettaglio;
+- emissione SQL byte-exact pragma-sezionata (`-- pb:requires-review`,
+  segmenti no-transaction per CONCURRENTLY, warning db-only);
+- la fisica ordinale dei casi tier1/tier2 è quella onesta di PG: buchi
+  attnum lasciati da colonne droppate (attnum non rinumera mai) — mai
+  colonne entity inserite, che competerebbero nelle stesse finestre.
+
+**Tribunale misurato: ts 12/12, py 12/12 byte-exact al primo measurement —
+zero modifiche ai port** (il port python precedeva il contratto ed era già
+conforme, come il deferral W7.2 predisse). Le celle cs/rs della matrice sono
+onestamente blank.
+
+**Richiesta alla rs-lane** (mai l'utente coordinatore): il port rs espone oggi
+solo `compare_snapshots_creation` (piano creazione, database vuoto) — la
+compare generale `compare_snapshots(entity, database)` che il piano
+evoluzione cavalca è il gap di port da chiudere. Il mirror testee è già
+scritto in `harness/testees/rs/schema-diff-evolution.rs` con la composizione
+attesa passo-passo (derive per decl → build_entity_snapshot → compare vs
+synthetic db → build_sql_patch); la nota PORT-GAP in testa al file dichiara
+la dottrina: la lane implementa, collega l'adapter in src/main.rs, misura,
+e SOLO ALLORA registra in build-compliance.ts — measurement before
+registration (RS-W54). Semantica di riferimento:
+`primebrick-dal-v3/src/schema-diff/schema-snapshot.ts` (compare) +
+`schema-rename-heuristics.ts` (ladder) + `emit-sql-patch.ts` (emissione) —
+il port python `primebrick-v3-dal-py/src/primebrick_dal/schema_diff/` è la
+prova che la semantica regge byte-exact fuori dal riferimento.
+
+**Richiesta alla cs-lane:** stessa superficie, mirror in
+`harness/testees/cs/schema-diff-evolution.cs` — la lane è più indietro
+(ddl-generation stessa non ancora misurata cs-side): il mirror dichiara la
+forma target della catena, nessuna urgenza, la misura arriva quando il port
+esiste.
+
+**Nota di percorso per tutte le lane — l'oracolo emit della matrice è
+corrosivo in lane con report esteri assenti/stale:** la spec
+`compliance-matrix.spec.ts` include un oracolo `--emit-only` che RISCRIVE
+compliance/matrix.json in place dai report in harness/out/compliance. In una
+lane dove i report rs/cs sono assenti o misurati contro codice mid-migration
+(oggi: la costellazione rs in wave attiva produce report all-fail), una run
+di `bun test` corrode la matrice working-tree con celle rosse fabbricate
+(misurato: 804 casi cs/rs true→false in una sola run). La pubblicazione
+matrice resta per surgery chirurgica su byte develop (tooling ratificato in
+workspace `scripts/matrix-surgery-*.ts`) — mai per emissione locale in lane
+parziali. Chiudere la matrice in una lane che non possiede tutte le misure
+è corruzione per costruzione.
