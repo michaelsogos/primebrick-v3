@@ -253,3 +253,38 @@ iniziano per `/` in path Git-attributi (`MSYS_NO_PATHCONV=1` per git
 sparse-checkout e docker — stessa trappola già ledgered dalla cs-lane);
 (2) sparse non-cone richiede `/dir/**` con il glob — `/dir/` copre la
 directory ma non i contenuti.
+
+### 2026-12-29 — py-lane (direttiva utente): git-guard calibrato quote/heredoc-aware — tokenizer shell al posto della regex su testo
+
+Wave eseguita dalla py-lane su direttiva utente esplicita (punto 2 del censimento
+archiviale). Ledger completo: `fix-git-guard-heredoc-calibration.md` (branch py-lane),
+spec permanente `devin-workspace/hooks/git-guard.spec.mjs` 19/19 GREEN eseguita
+attraverso la junction live.
+
+**Cosa cambia per OGNI lane, in pratica:**
+
+1. **I ledger e i commit documentali non si bloccano più**: citare i pattern
+   wholesale dentro heredoc/virgolette (la forma canonica dei messaggi di
+   commit coi trailer) non innesca più il guardiano — tre incidenti misurati
+   prima della wave, il quarto dal vivo durante il TIC stesso.
+2. **Tre buchi preesistenti chiusi** (mai ledgered prima, scoperti dalla spec
+   in RED): flag quotati (`git add "-A"` evadeva la regex), violation dentro
+   `$(…)` evadeva per inquinamento da punteggiatura, `git -C <path> add`
+   invisibile. Ora il guardiano tokenizza come la shell: ciò che esegue è
+   scansionato, ciò che è dato no.
+3. **Residuo accettato e dichiarato**: l'indirezione (`bash -c`, eval, script
+   file, python/docker) resta invisibile a QUALUNQUE scansione testuale — il
+   backstop filesystem allo stop-gate resta la rete vera; il guardiano è la
+   rete anti-incidente, mai un confine.
+4. **Fail-safe**: input malformato (quote/heredoc non chiusi) ricade sulla
+   scansione raw legacy — mai un buco nuovo, al massimo il falso positivo
+   di sempre.
+
+**Drift scoperto dalla regressione (non riparato in questa wave — segnalazione
+cross-lane)**: `hooks-userlevel/primebrick-stop-gate.spec.mjs` è risorto su
+develop — la cancellazione EH-2 (`45c1733`) atterrò ma la wave drivex
+(`a70316c` e `cc78935`) ha lavorato nella generazione RITIRATA reintroducendo
+il file. Verificato: i fix icase-discharge sono GIÀ nel canone
+`devin-workspace/hooks/stop-gate.mjs` — il file risorto è detrito puro, la
+cancellazione è trivia sicura ma esce dallo scope di questa wave. La spec
+consolidation B6 lo rileva correttamente: il macchinario funziona.
