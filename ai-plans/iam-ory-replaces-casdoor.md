@@ -2883,3 +2883,97 @@ sulla catena nuova la sessione muore davvero.
 refresh/logout (E2.3) — il cuore della sostituzione è verde end-to-end
 nella lane. Restano i confini onesti ledgered: webauthn-only step-up 501
 esplicito (E5), validazione dev-introspection fino a E3 (frontiera).
+
+### E3 TIC — census closure + slicing (2026-12-29, wrapper step 1 del mattone frontiera)
+
+Censimento chiuso. Fonti lette questa sessione:
+
+**Contratto ratificato (mai riaprire):**
+- `iam-edge-lancelot-contract.md:25-27` — R-IAM-1 keystone: Lancelot valida
+  SOLO l'attestazione di frontiera, MAI token utente.
+- `iam-edge-lancelot-contract.md:40-45` — attestation: RS256 JWT, iss = edge
+  issuer, keys distribuzione deploy-specific, ttl 1h allineato D4.
+- `iam-edge-lancelot-contract.md:53-68` — claims misurati: sub (kratos id
+  per utenti, client id per macchine), aud/scp propagati, acr/amr condizionali
+  (solo autenticazione utente, mai machine).
+- `iam-edge-lancelot-contract.md:98-124` — traffic-class table: BROWSER-USER
+  cookie→introspezione live; MACHINE-BEARER offline JWKS; API-KEY passthrough
+  anonimo (valida il servizio); PUBLIC passthrough.
+- `iam-edge-lancelot-contract.md:134-172` — public route table ESATTA (12
+  pre-login auth, 8 discovery/health, 5 MCP oauth). Corrections ledgered:
+  check-email/check-username NON public, kay webhooks api-key class.
+- `iam-edge-lancelot-contract.md:200-217` — il cookie originale passa
+  l'edge ma è INERTE a valle per costruzione (R-IAM-1 è il confine, mai lo
+  strip) — fondamentale per la spec: il pb_at che trapela non autentica nulla.
+- `iam-edge-lancelot-contract.md:219-234` — la metà downstream: validazione
+  standard OIDC, principal da sub/aud/scp, acr/amr letti dal token per
+  operazioni step-up-sensitive, mai introspezione downstream.
+
+**Superficie reale su cui si innesta (codice lane, mai inventata):**
+- `lancelot auth.middleware.ts:87-140` — verifyOryIntrospection (dev-interim
+  E2): la composizione downstream è GIÀ quella finale — resolveInternalUuid
+  per sub, ruoli dal profilo locale (mai dal token), expandPermissions,
+  buildAuthUser. E3 cambia SOLO la gamba di validazione: attestation JWT
+  offline invece di introspezione del token utente.
+- `sdk verify.ts:84-113` — verifyStandalone: verifyAccessToken offline JWKS
+  via discovery + normalizeIdpToken + resolve + expand — la macchina di
+  validazione attestation ESISTE, è la stessa forma. La differenza E3:
+  issuer=edge (non IdP), claims minimali (sub/aud/scp/acr/amr — niente
+  email/org/username nel token: risoluzione per sub come già nel path
+  introspezione), niente cookie-bridge (l'edge possiede il contratto
+  credenziale).
+- `sdk verify-http.ts:27` — SESSION_COOKIE="access_token" hardcoded:
+  il bridging cookie→bearer è STANDALONE-only per costruzione (GATEWAY
+  mode mai) — il punto esatto dove il cookie cessa di autenticare.
+- `config-entries.service.ts:112-126` — auth_mode GATEWAY esistente con
+  gateway_header_*: è un modo DIVERSO (trust di header da reverse proxy
+  con shield secret) dalla frontiera R-IAM-1 (validazione JWT standard).
+  Lettura del debito chiusa: i due modi non collidono — il frontier path
+  è una terza forma di validazione, selezionata da config propria.
+
+**Sonda misurata (riusare, mai reinventare):**
+- `oathkeeper.yml` probe — authenticator oauth2_introspection con
+  `token_from.cookie: access_token` (NOME VECCHIO: la produzione estrae
+  `pb_at` — derivazione obbligata); mutator id_token RS256 con template
+  claims aud/scp/acr/amr condizionali (guard misurata); jwt authenticator
+  offline per machine-bearer.
+- `access-rules.json` probe — 2 regole echo-shaped: la tabella produzione
+  deriva meccanicamente dal contratto §3 (public exact-match prima del
+  catch-all autenticato, api-key anonymous).
+- Container live: oathkeeper Up 19h su primebrick-infra-net, alias doppi
+  (primebrick-oathkeeper + oathkeeper) — la sonda echo funziona ancora;
+  la riscrittura produzione usa i nomi canonici lane (hydra, non
+  primebrick-hydra — entrambi risolvono oggi).
+
+**Questione topologia-dev RISPOSTA per derivazione (mai domanda — la
+risposta è nella dottrina lane ratificata):** la verifica E3 avviene
+in-network come ogni verifica della lane (DECISIONS 2026-12-28: le lane
+non pubblicano porte host, test in-network o gateway-pin). Il browser-path
+interattivo (vite→edge) è questione di installazione dev della migrazione
+(E4+), non della lane: la lane prova il contratto, l'installazione lo
+adotta.
+
+**Slicing E3 (ogni fetta wrapper completa):**
+- **E3.1 — il path di validazione attestation in Lancelot**: config-driven
+  (edge issuer + jwks), il middleware valida SOLO attestazioni quando il
+  modo è attivo; composizione downstream invariata. Verificabile in
+  isolamento: attestation mintata con le chiavi edge di sonda presentata
+  come Bearer → sessione risolta; token utente diretto → 401 (R-IAM-1
+  enforcement misurabile); cookie-only → inerte. Census aperto da chiudere
+  nella fetta: forma esatta della distribuzione chiavi (discovery
+  openid-configuration vs jwks diretto — oathkeeper espone solo
+  /.well-known/jwks.json, il verifier SDK fa discovery issuer: serve la
+  verità misurata, mai assunta).
+- **E3.2 — l'edge produzione-shaped davanti al lancelot lane**: riscrittura
+  access-rules dalla tabella contratto (public exact + api-key passthrough
+  + catch-all autenticato), estrazione cookie pb_at, upstream=lancelot-iam.
+  Spec end-to-end in-network: login→cookie→via edge→200; revocato→401 al
+  giro dopo; public passa anon; senza credenziale→401 json.
+- **E3.3 — ritiro dev-introspection + questioni di convivenza**: il path
+  interim E2 si smonta dove la frontiera è provata; la coesistenza dei
+  modi durante la migrazione (UAT casdoor-world senza edge vs lane
+  attestation-only) si fissa per iscritto.
+
+Censimento completo: sì per il perimetro slicing — le letture implementative
+di dettaglio (oidc-verifier discovery-shape, keygen machinery, MCP surface)
+sono receipted come debito delle singole fette.
