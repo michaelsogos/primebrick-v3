@@ -4757,3 +4757,24 @@ UTENTE: "a" — il fix chirurgico. Perimetro censito COMPLETO con ricevute:
 - chain tre lib-repo l'UNICO gap: chain.sh (primebrick-v3-sdk-rs/scripts/chain.sh:1-30) nessun controllo target; AGENTS.md invocazione documentata senza shadow volume; evidenza fisica 5.4GB/15k file su NTFS.
 - lezione lane preesistente corroborante (piano :640): fingerprint cargo incoerenti attraverso il mount gia' documentati come trappola operativa.
 Censimento completo: si.
+
+### RS-W62 — execution ledger, wave CHIUSA (2026-12-30 sera)
+
+Implementazione (tre lib-repo, branch feature/rs-w62-chain-target-shadow):
+- scripts/chain-container.sh — wrapper self-locating identico nei tre repo: risolve il proprio path, monta il named volume `primebrick-rs-chain-targets` su /cargo-targets, exec chain.sh in-container.
+- scripts/chain.sh — enforcement strutturale: in-container con CARGO_TARGET_DIR unset → export verso /cargo-targets/${REPO_NAME}. Vale per QUALUNQUE invocazione, anche quelle future non documentate (enforcement over verification).
+- AGENTS.md — il comando documentato e' ora il wrapper, con la motivazione misurata inline.
+
+Verifiche fresche di sessione:
+- chain GREEN x3 repo al primo giro (core 57s cold incl. fetch advisory-db; dal GREEN; sdk GREEN).
+- scritture host-tree durante le chain: ZERO file modificati nel target/ residuo — prova empirica del meccanismo.
+- artifact stantii cancellati: 258M core + 1.5G dal + 3.6G sdk = 5.4GB recuperati su NTFS (cache rigenerabile, mai sorgenti).
+- re-run a caldo: core 27s, sdk 34-46s chain COMPLETA — contro 67s del solo `cargo check` no-op pre-fix.
+- spec scripts/rs-w62-chain-target-shadow.spec.sh: RED 12/12 FAIL pre-implementazione → GREEN 12/12 PASS post.
+- prova del 9: comando documentato verbatim da operatore — chain GREEN sdk 33.8s.
+
+Debito scoperto e ledgered (NON fixato — scope orthogonale, decisione utente):
+- arch-lint in chain.sh usa `if grep` — un crash infrastrutturale di grep (osservato: "Aborted core dumped" sotto carico parallelo dal+sdk) passa VACUAMENTE come "nessuna violazione". Trappola cs-lane documentata. Fix proposto: catturare rc esplicito, rc>1 → chain RED. Transient non riprodotto al rerun (grep exit 1 pulito).
+
+Deviazioni: nessuna al design approvato. Detriti: volume rs-fs-test-native ancora presente — candidato cleanup.
+RS-W62: CHIUSA. Prossima wave: pilota P3 (actions/RBAC/RFC7807/config hot-reload).
