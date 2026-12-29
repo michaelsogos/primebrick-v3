@@ -3878,3 +3878,33 @@ DESIGN UPDATE — risoluzione attori con la rung macchina:
   fatto su branch del DAL secondo gitflow (mai nel checkout read-only di
   consumo) — coordinamento: la modifica e' ADDITIVA pura (nuovo rung
   opzionale), nessun consumer esistente cambia comportamento
+
+## MISURA R3.0 — attestazione frontiera live, tre anelli misurati (2026-12-29 notte, esecuzione)
+
+Misure empiriche sullo stack lane vivo (hydra localhost:4444/4445, oathkeeper
+decisions API localhost:4456, client probe-machine):
+
+ANELLO 1 — user-token client_credentials JWT claims:
+  sub == client_id == "probe-machine" — LA SEMANTICA DISCRIMINANTE E' REALE
+  (sub E' il client per macchine). aud array legato, scp array, iss hydra.
+
+ANELLO 2 — introspection response (cio' che finisce in session.Extra di
+  oathkeeper): client_id PRESENTE, sub, aud array, scope STRINGA
+  space-delimited (NON scp array!), token_type, exp/iat/nbf/iss.
+  → il mutator id_token PUO' emettere client_id da .Extra.client_id con
+  sola configurazione template — zero upgrade, zero codice oathkeeper.
+
+ANELLO 3 — attestazione frontiera OGGI (decisions API, claims reali):
+  { aud: ["https://probe.primebrick.local/mcp"], scp: [], sub:
+  "probe-machine", iss/iat/exp/nbf/jti } — FATTI:
+  a) aud propagate: il template funziona per aud (introspection aud=array)
+  b) scp SEMPRE VUOTO — il template legge .Extra.scp ma introspection
+     emette scope STRINGA: propagazione scope silenziosamente rotta oggi
+     (drift misurato, mai notato perche' nessun consumer la usa ancora)
+  c) client_id ASSENTE — il gap predetto dal design §3 confermato: senza
+     arricchimento lancelot NON PUO' discriminare macchina/persona
+  d) sub presente — per macchine e' il client_id stesso
+
+CONSEGUENZA DESIGN confermata attuabile: l'arricchimento e' configurazione
+pura del template claims in oathkeeper.yml (client_id + fix scp dalla
+stringa scope). Lancelot leggera' client_id dall'attestazione verificata.
