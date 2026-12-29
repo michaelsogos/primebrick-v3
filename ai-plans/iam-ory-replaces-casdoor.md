@@ -3436,3 +3436,38 @@ proprietà di wiring lancelot (mai attraversa il decision pipeline — kay valid
 in-service, ricevuta router.ts:68). Aperto: R3 — machine-plane completion,
 inclusa la questione design composizione identità machine (nessuna user_profile)
 che R3 DEVE sciogliere dal censimento MCP, mai inventare.
+
+## R3 CENSIMENTO + MISURA LIVE — il piano macchina ha un fork di design irrisolto (2026-12-29 notte)
+
+Censimento chiuso con ricevute prima della misura:
+- `oauth-public.routes.ts:254-337` — il facade MCP /mcp/oauth/token e'
+  ANCORA cablato su Casdoor (`/api/login/oauth/access_token`), supporta
+  solo authorization_code+refresh_token: superficie di migrazione aperta
+  che eccede R3 (piano migrazione E-successivi, non remediation topologia)
+- `user.service.ts:496-570` resolveInternalUuid — JIT provisioning:
+  subject sconosciuto = INSERT user_profiles self-attributed
+- probe-era misure (piano :313-330): jwt authenticator offline provato
+  12/12; audience NON auto-bound per client_credentials (aud=[] misurato)
+- audience enforcement: ZERO occorrenze in auth.middleware/mcp-server/
+  token-verifier — R-IAM-7 ratificato ma MAI implementato
+
+MISURA LIVE decisiva (fixture hydra probe-machine-*, creata e distrutta,
+riga garbage ripulita — DELETE 1 verificato):
+- token client_credentials vero (sub=client_id, aud=[], iss hydra) presentato
+  a GET /api/v1/auth/me → **200 OK** — la pipeline decision+attestazione lo
+  valida correttamente (e' un token hydra attivo)
+- MA: la composizione a valle ha JIT-provisionato un user_profile spazzatura
+  (email null, display_name null, created_by self) — la macchina e' diventata
+  una "persona" nella tabella utenti. Misurato, non supposto.
+
+IL FORK (domanda all'utente con ricevute, irrisolvibile dai doc):
+cosa deve succedere quando un client_credentials puro (nessun umano dietro)
+chiama la superficie API? Il piano MCP reale e' user-delegated (authorization
+code flow — il subject e' sempre una persona, la composizione funziona gia').
+Il client_credentials puro non esiste nel codebase (census :1295) e non ha
+consumatori oggi. Opzioni: (a) reject — macchine pure fuori finche' non
+esiste il modello; (b) principal macchina di prima classe (entita dedicata);
+(c) scope-based access senza composizione utente. La risposta e' prodotto,
+mai indovinabile — R3 resta IN PIEDI in attesa della ratifica, la negative
+path (expired/alien-signature/alien-audience) resta implementabile a
+prescindere perche' muore al decision layer prima della composizione.
