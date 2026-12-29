@@ -2709,3 +2709,59 @@ passkey casdoor-world di stamattina è tracciata a parte in chat e
 informa il design E5 (il bug discoverable-lookup bytea è casdoor-specifico,
 mai ereditato: kratos ha storage proprio misurato green a
 `iam-ory-replaces-casdoor.md:615-640`).
+
+### E2.2 LEDGER — MFA step-up GREEN end-to-end (2026-12-29, wrapper steps 2-5)
+
+**Spec RED verificata** (`login-ory-mfa-stepup.spec.ts`): il mondo attuale
+rispondeva 501 (boundary E2.1) invece del contratto `mfa_required` — RED
+genuino alla gamba 1. Due pinning corretti in corsa, entrambi ledgered:
+(1) la risposta mfa_required reale porta `success:false` — la spec
+pinningava undefined per errore di scrittura, corretto sulla verità del
+contratto esistente (`auth-credentialed.routes.ts:189`); (2) la verità di
+assurance atterra nel container `ext` del JWT access-token — locazione
+misurata 2026-12-28 nella sonda (`login-chain.spec.mjs:433-440`), la spec
+guardava al top-level. Nessuna delle due è un indebolimento: i pin sono
+spostati sulla verità misurata, mai rimossi.
+
+**Implementazione** (typecheck pulito):
+- orchestratore ristrutturato: catena pausabile — alla detection del
+  mandato step-up la login challenge hydra NON viene rigettata, resta
+  pending sul ttl di hydra; lo stato (challenge, session token aal1,
+  cookie jar della danza, metodi) viene restituito al chiamante. Coda
+  della danza (gambe 5-7) estratta in `completeHydraDance` condivisa.
+- `oryTotpStepUpChain`: il flow aal2 è ricreato FRESCO ad ogni tentativo
+  — design che elude per costruzione sia la scadenza flow kratos sia
+  eventuali semantiche di consumo-flow su submit fallito: ogni tentativo
+  è indipendente, gli errori di digitazione dell'utente non costano nulla.
+  Misurato vero nella spec: wrong-code poi right-code sulla stessa sfida
+  completa.
+- parking in cache-port (`mfa-ory-pending:{jti}`, fallback memoria —
+  stesso paradigma dello stash casdoor); consumo SOLO a successo.
+- challenge token: stessa machinery JWT di firma del mondo casdoor
+  (mfa-challenge-token.ts, segreto vault, ttl config) — contratto
+  byte-compatibile; sub/idp_code trasportano il loginId composito perché
+  l'identità kratos è WITHHELD ad aal1 (postura misurata kratos) e emerge
+  solo al completamento aal2.
+- `verifyOryLoginMfa` in auth-session.service con success-tail condiviso
+  `buildOryLoginSuccess` (estratto da loginOry — stessa risoluzione
+  profilo, stesso gate ruoli, stessi eventi audit).
+- route verify engine-aware: ory → cookie pb_at/pb_rt + user_override;
+  casdoor byte-invariato.
+- boundary onesto preservato: identità con SOLO webauthn ricevono ancora
+  il 501 esplicito — lo step-up passkey è territorio E5 (relay browser-flow,
+  macchina diversa).
+
+**Spec GREEN genuino in sessione**: 2/2 (happy path 762ms reale — sfida,
+wrong-code 401 sfida-viva, right-code 200+cookie+user shape, assurance
+veritiera ext.amr=totp, /auth/me 200, replay 401 single-use) + regressione
+E2.1 password-only 3/3 verde sulla catena ristrutturata.
+
+**Prova del 9 (raw HTTP fuori harness)**: enrollment TOTP → login 200
+`mfa_required=true` challenge presente factors=[totp] **zero cookie** →
+codice errato 401 zero cookie → codice giusto 200 success con pb_at/pb_rt
+→ /auth/me 200 → replay 401 → cleanup. Ogni gamba come la vive l'utente.
+
+**Confini onesti**: webauthn-only step-up resta 501 esplicito (E5);
+challenge/refresh endpoint (`mfa/challenge/refresh`) non coperto in questa
+fetta — la sfida ory vive 5 minuti, il refresh-token endpoint casdoor non
+la rigenera (da valutare in E5 con le superfici).
