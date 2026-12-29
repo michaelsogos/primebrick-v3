@@ -33,16 +33,18 @@ authenticators:
         - http://primebrick-hydra:4444/.well-known/jwks.json
       trusted_issuers:
         - https://localhost:4444/
-  # Browser-plane authentication (R-IAM-10): the browser carries the credential
-  # in the httpOnly access_token cookie, never an Authorization header. The edge
-  # validates LIVE per-request through hydra introspection — synced, never
-  # offline-only, no cache: revocation must be visible on the very next request.
+  # Browser+machine authentication (R-IAM-10): LIVE hydra introspection per
+  # request — synced, never offline-only, no cache: revocation visible on the
+  # very next request. token_from is deliberately ABSENT here (measured
+  # 2026-12-29: per-rule config MERGES with the global — a global cookie
+  # location poisons every other chain entry into a oneOf schema violation,
+  # platform 500). The two credential locations ride the per-rule chain in
+  # access-rules.json: cookie pb_at (browser plane) then Authorization header
+  # (machine bearer).
   oauth2_introspection:
     enabled: true
     config:
       introspection_url: http://primebrick-hydra:4445/admin/oauth2/introspect
-      token_from:
-        cookie: pb_at
 
 authorizers:
   allow:

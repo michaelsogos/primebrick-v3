@@ -1,7 +1,14 @@
 #!/usr/bin/env node
 /**
  * edge-lane-setup.mjs — idempotent lane environment setup for the edge
- * frontier (E3.1, iam-ory-replaces-casdoor.md).
+ * frontier (E3.1 + R1 decision-topology remediation 2026-12-29,
+ * iam-ory-replaces-casdoor.md incident section).
+ *
+ * TOPOLOGY NOTE (R1): oathkeeper runs BEHIND Lancelot as the verification
+ * decision service — the browser never talks to it. The access rules below
+ * still matter: they are the verdict table the decision API evaluates.
+ * The proxy-port upstream shape is inert deployment material (nothing in
+ * the browser path uses it) kept only because the rule schema requires it.
  *
  * What it does, in order:
  *  1. Extracts the PUBLIC JWKS from the oathkeeper key volume (the private
@@ -79,6 +86,10 @@ function upsertRow(key, value) {
 }
 upsertRow("edge_issuer_url", EDGE_ISSUER);
 upsertRow("edge_jwks", JSON.stringify(publicJwks));
+// R1: the decision-api base url — its presence selects the SUPPLIED topology
+// (verification delegated behind Lancelot). Absent + edge rows = enterprise
+// BYO-edge (injected transport). Config-driven selection, never code.
+upsertRow("edge_decision_url", "http://oathkeeper:4456");
 console.log("2. config rows written");
 
 // ── 3. edge configuration production-shaped ──────────────────────────────
@@ -165,7 +176,29 @@ const publicRules = [
         `|api/v1/system/translations/public/|\.well-known/|mcp/oauth/).*$>`,
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"],
     },
-    authenticators: [{ handler: "oauth2_introspection" }],
+    // R1 machine-plane uniformity (spec leg 3 — doc-verified shape):
+    // token_from admits exactly ONE location (ory docs: 'One and only one
+    // location must be specified'), so the two credential classes ride a
+    // per-rule authenticator CHAIN — cookie first (browser plane), header
+    // second (machine bearer). Chain semantics (doc-verified): the first
+    // authenticator able to HANDLE the present credentials wins and stops
+    // the chain — a garbage cookie fails closed, never falls through.
+    authenticators: [
+      {
+        handler: "oauth2_introspection",
+        config: {
+          introspection_url: "http://primebrick-hydra:4445/admin/oauth2/introspect",
+          token_from: { cookie: "pb_at" },
+        },
+      },
+      {
+        handler: "oauth2_introspection",
+        config: {
+          introspection_url: "http://primebrick-hydra:4445/admin/oauth2/introspect",
+          token_from: { header: "Authorization" },
+        },
+      },
+    ],
     authorizer: { handler: "allow" },
     mutators: [{ handler: "id_token" }],
   },
@@ -173,17 +206,23 @@ const publicRules = [
 writeFileSync(join(EDGE_DIR, "access-rules.json"), JSON.stringify(publicRules, null, 2) + "\n");
 console.log("3a. access-rules.json rewritten production-shaped (4 public rules + catch-all)");
 
-// oathkeeper.yml — patch cookie extraction + issuer alignment, keep the rest
+// oathkeeper.yml — issuer alignment + global token_from absence invariant,
+// keep the rest. Measured 2026-12-29: per-rule config MERGES with global —
+// a global token_from cookie poisons the machine-bearer chain entry into a
+// oneOf schema violation (platform 500 measured). The credential locations
+// live ONLY in the per-rule chain (access-rules.json step 3a).
 const ymlPath = join(EDGE_DIR, "oathkeeper.yml");
 const { readFileSync } = await import("node:fs");
 let yml = readFileSync(ymlPath, "utf-8");
-if (!yml.includes("cookie: access_token") && !yml.includes("cookie: pb_at")) {
-  throw new Error("oathkeeper.yml: token_from cookie line not found — refuse to patch blind");
-}
-yml = yml.replace("cookie: access_token", "cookie: pb_at");
 yml = yml.replace("issuer_url: http://localhost:4455/", `issuer_url: ${EDGE_ISSUER}`);
+// strip any global token_from block inside the introspection config — the
+// chain owns the locations now (idempotent: no-op when already absent)
+yml = yml.replace(/(\n\s+introspection_url: http:\/\/primebrick-hydra:4445\/admin\/oauth2\/introspect)\n\s+token_from:\n\s+cookie: \S+/, "$1");
+if (/introspection_url[^\n]*\n\s+token_from/.test(yml)) {
+  throw new Error("oathkeeper.yml: global token_from survived stripping — refuse to deploy a poisoned chain");
+}
 writeFileSync(ymlPath, yml);
-console.log("3b. oathkeeper.yml patched — cookie pb_at, issuer aligned");
+console.log("3b. oathkeeper.yml patched — issuer aligned, global token_from absent");
 
 // ── 4. restart + health ──────────────────────────────────────────────────
 sh("docker", ["restart", "oathkeeper"]);
@@ -204,4 +243,10 @@ while (Date.now() < deadline) {
     break;
   } catch { /* not up yet */ }
 }
-console.log(healthy ? "4. edge restarted — setup complete" : "4. edge restarted (health probe inconclusive — verify manually)");
+console.log(healthy ? "4. edge restarted" : "4. edge restarted (health probe inconclusive — verify manually)");
+
+// ── 5. lane lancelot restart — config rows cached 5min in the running
+// service; the psql write bypasses app-level invalidation. Restart is the
+// honest invalidation primitive for a lane dev container.
+sh("docker", ["restart", "lancelot-iam"]);
+console.log("5. lancelot-iam restarted — config cache cold, setup complete");

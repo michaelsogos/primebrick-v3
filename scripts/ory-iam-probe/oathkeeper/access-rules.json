@@ -130,7 +130,22 @@
     },
     "authenticators": [
       {
-        "handler": "oauth2_introspection"
+        "handler": "oauth2_introspection",
+        "config": {
+          "introspection_url": "http://primebrick-hydra:4445/admin/oauth2/introspect",
+          "token_from": {
+            "cookie": "pb_at"
+          }
+        }
+      },
+      {
+        "handler": "oauth2_introspection",
+        "config": {
+          "introspection_url": "http://primebrick-hydra:4445/admin/oauth2/introspect",
+          "token_from": {
+            "header": "Authorization"
+          }
+        }
       }
     ],
     "authorizer": {

@@ -3304,3 +3304,83 @@ forma decision e' costruita.
 - Fuori scope lane: come il Traefik `edge` di prime-infra si compone con
   questa topologia (TLS/instradamento verso lancelot) — coordinamento
   scritto con la lane proprietaria, mai interferenza.
+
+## R1 — REMEDIATION TOPOLOGIA ESEGUITA: la frontiera dietro Lancelot è viva e misurata (2026-12-29, sera tarda)
+
+> Wrapper governato completo: receipts → misure → spec RED → implementazione
+> → spec GREEN in sessione → prova del 9 → questo ledger. La topologia
+> vincolante della sezione incidente §5 è ora DEPLOYED nella lane, non solo
+> scritta.
+
+### Misure di piattaforma nuove (in-network, questa sessione)
+
+- il matching decision è method-sensitive: POST /api/v1/auth/login → 200
+  pubblico, GET stessa rotta → 404 nessuna-regola (la tabella pubblica è
+  method-specific e il lookahead esclude il path per OGNI metodo —
+  fail-closed by construction, mai un pass accidentale)
+- root `/` → 401 catch-all: authenticated-by-default confermato in decision
+- latenza decision warm 3-14ms sul fast-path 401
+- **token_from ammette UNA sola locazione** (doc ory verbatim: "One and only
+  one location (header, query, or cookie) must be specified") — la catena
+  cookie+bearer richiede due authenticator per-regola
+- **per-rule config fa MERGE con la config globale** — misurato nel modo
+  peggiore: un token_from globale cookie avvelena la entry header della
+  catena in una oneOf schema violation → 500 di piattaforma su ogni
+  richiesta non-cookie. Riparato rimuovendo token_from dal globale: le
+  locazioni vivono SOLO nella catena per-regola. Il setup script ora
+  impone l'assenza del token_from globale per costruzione (refuse-to-deploy)
+- chain semantics doc-verified: il primo authenticator che sa GESTIRE le
+  credenziali presenti vince e ferma la catena — garbage cookie fallisce
+  chiuso, mai fall-through al bearer
+
+### Implementazione (config-gated, selezione mai codice)
+
+- `edge-config.ts`: nuova row `edge_decision_url` — presente = topologia
+  SUPPLIED (verifica delegata dietro Lancelot); assente con edge rows =
+  ENTERPRISE BYO-edge (attestazione iniettata); half-config throw invariato
+- `auth.middleware.ts`: `verifyOryDecision` — inoltra metodo+path+credenziali
+  grezze a `/decisions<path>`, riceve verdict+attestazione nell'header
+  authorization della risposta, valida offline via `validateAttestationToken`
+  (machinery condivisa con la forma injected — una validazione, due transport).
+  Fail-closed: decision irraggiungibile/5xx = 503 onesto; verdict 200 senza
+  attestazione = misconfiguration loud; 401/403 = unauthorized pulito
+- `edge-lane-setup.mjs`: row edge_decision_url + catena a due authenticator
+  + invariante token_from-globale-assente + restart lancelot-iam (la cache
+  config 5min non si invalida via psql — restart è la primitiva onesta)
+- la spec `edge-frontier.spec.ts` riscritta integralmente: connessione SOLO
+  a lancelot-iam — la porta proxy di oathkeeper mai toccata per costruzione
+
+### RED genuino misurato (pre-attivazione, modo injected ancora attivo)
+
+3/7 falliti esattamente sulle gambe che codificano il comportamento mancante
+(leg 2 sessione diretta, leg 3 bearer, leg 6 revoca-end-to-end) — login reale
+1458ms, timing genuini. Le gambe negative passavano già (corrette in ogni
+topologia).
+
+### GREEN in sessione — spec 7/7, timing reali
+
+login diretto 522ms — sessione via decision 52ms — bearer machine 45ms —
+garbage 18ms — revoca end-to-end 492ms. Regressioni E2 ripuntate dirette
+(SPEC_BASE_URL=http://lancelot-iam:3001, mai l'edge): login-ory-chain 3/3,
+login-ory-mfa-stepup 2/2, login-ory-refresh-logout 3/3.
+
+### PROVA DEL 9 — 9/9 in HTTP crudo fuori dal harness
+
+login diretto 853ms → sessione 176ms → bearer machine → refresh ruotato →
+sessione post-refresh viva → logout con revoca istantanea (after: 401) →
+password errata uniforme 401 → no-credential 401 → discovery pubblica 200.
+
+### Stato finale della topologia lane — misurato, non narrato
+
+```
+browser/test ──solo──> lancelot-iam:3001
+                          rate limiting primo (invariato, mai toccato)
+                          └─> oathkeeper:4456/decisions<path> (server-to-server)
+                               └─> hydra introspection LIVE per request
+                          validazione offline attestazione RS256
+                          composizione downstream invariata
+```
+
+La porta proxy 4455 di oathkeeper esiste ancora nel container ma NULLA nel
+browser-path la usa — il piano-sonda echo/browser resta morto come ledgered.
+E2 intatto per costruzione: zero righe cambiate nell'orchestrazione.
