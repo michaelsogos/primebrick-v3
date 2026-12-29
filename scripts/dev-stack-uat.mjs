@@ -112,12 +112,14 @@ export const BRICKS = [
   // lane-repo bricks declare their own path. `image` is explicit per the
   // cross-lane design (naming collisions resolve by declaration — the python
   // boilerplate image would collide with the TS one — never implicit convention).
-  { name: 'boilerplate', port: 3020, laneOnly: true, dir: 'primebrick-us-v3/py-boilerplate', image: 'primebrick-py-boilerplate:dev' },
+  { name: 'py_boilerplate', port: 3020, laneOnly: true, dir: 'primebrick-us-v3/py-boilerplate', image: 'primebrick-py-boilerplate:dev' },
   { name: 'cs-dev-demo', port: 3022, laneOnly: true, dir: 'primebrick-v3-sdk-cs/fixtures/cs-dev-demo', image: 'primebrick-cs-dev-demo:dev' },
-  // rust — the rust implementation of the boilerplate logical brick: the handle
-  // is the directory name per the per-entry model; the service code it registers
-  // with is `boilerplate` pure (multi-instance cross-language — the python and
-  // rust implementations are interchangeable citizens of the same fleet).
+  // rust — the rust implementation of the boilerplate logical brick. DESIGN
+  // INVERSION 2026-12-29 (user directive, fix-py-boilerplate-service-identity.md):
+  // the cross-language shared `boilerplate` code — born as deliberate multi-instance
+  // interchangeability — is DEAD: the user wants citizens distinguishable. Each
+  // language registers its own snake code: rust `rs_boilerplate` (already in
+  // develop, rs-lane), python `py_boilerplate` (this wave).
   { name: 'rs-boilerplate', port: 3020, laneOnly: true, dir: 'primebrick-us-v3/rs-boilerplate', image: 'primebrick-rs-boilerplate:dev' },
 ];
 
