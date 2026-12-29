@@ -4457,3 +4457,49 @@ stampato e verificato contro la struttura reale del repo.
 us-v3/src/e2e/entity-crud-rs.test.mjs (brick vivo): nuovo caso — login admin,
 create row, read-back: created_by == uuid admin (NON system:boilerplate);
 update: updated_by == uuid admin. Oggi RED per costruzione: entrambe system:boilerplate.
+
+## RS-W59 closure ledger — actor per-request (wave chiusa in develop)
+
+### implementazione atterrata (tutte le repo su origin/develop, merge --no-ff)
+
+- dal-rs bfd3934: actor_supplier Box<dyn Fn() -> String + Send + Sync> — chain GREEN 6/6
+- sdk-rs e493fb9: session_context.rs (tokio task_local, mirror session-context.ts) +
+  router wrap al punto di cucitura unico (route.handler)(ctx) — chain GREEN 6/6,
+  clippy-driven if-let shape (ctx.user.as_ref().map + if let Some(session))
+- us-v3 ec7ed87: boilerplate wiring || require_actor(), SERVICE_ACTOR ritirata
+- fabric-spec 2dc0ab2: testee repair — closure costanti per contratto golden
+
+### misure (fresche, questa sessione)
+
+- spec RED pre-implementazione: 6b actor-per-request FAIL — created_by=system:boilerplate,
+  misurato nella conformance-box sul brick vivo
+- spec GREEN post-implementazione: 13/13 — il caso 6b misura created_by/updated_by/
+  deleted_by = uuid utente richiedente end-to-end
+- regressione conformance-box: 226/226 casi verdi su 13 superfici — entity-crud-core 14,
+  extended-ops 21, list-composition 42, export-engine 35, write-path 10, read-path 17,
+  fle-erasure 9, fle-query-plane 24, events 6, rpc-route-dispatch 18,
+  service-routes-composition 6, http-server-boot 11, write-modes-runtime 13
+- prova del 9 sulla flotta viva: due scritture HTTP con due identita diverse —
+  Alice (…0001) timbra created_by=…0001, Bob (…0099) timbra …0099: stesso processo,
+  stessa istanza EntityService, risoluzione per-richiesta misurata in PG, mai nei log
+- prova del 9 su origin/develop post-finish: merge commit al tip delle quattro repo,
+  actor_supplier presente in entity_service.rs su develop (verificato dopo fetch —
+  il primo controllo era su ref stale del root clone: falso allarme, rettificato subito)
+
+### deviazioni oneste della wave
+
+1. censimento testee iniziale incompleto: write-modes.rs sfuggito (forma &actor
+   inline nel braccio svc-list/svc-get). La batteria l'ha smascherato subito perche
+   i testee sono bin di UN solo crate — un file rotto invalida ogni misura. Repair
+   committato come fix separato. Lezione: il censimento si chiude col compilatore,
+   mai col grep da solo
+2. debito latente osservato, fuori scope: entity_events::EntityService (tipo parallelo
+   del write-path eventi) prende ancora actor &str a costruzione — MAI USATO in
+   produzione (zero costruttori in sdk/boilerplate, solo il testee events.rs lo
+   esercita). Se verra cablato senza supplier, il gap risorge: registrato qui perche
+   la decisione e del proprietario, non della wave
+
+### dottrina permanente ribadita
+
+misure nella conformance-box, fixture prime-bricks-specs, dev stack pinnato presente
+ad ogni turno, integrate come rito completo con verifica numerica, gitflow sempre.
