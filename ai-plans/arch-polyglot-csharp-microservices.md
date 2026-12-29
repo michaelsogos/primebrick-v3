@@ -3348,3 +3348,34 @@ specifico col censo dei siti esatti prima della spec RED.
 - VERDETTO ricognizione: incremento ben bounded — target-entry manifest per
   parseSequenceDirective + UUID_REGEX, dipendenze pesanti gia' convertite.
   Prossimo passo: TIC incremento + censimento seam Intl e regex.test.
+
+### CS-W65 incremento-2 TIC — parseSequenceDirective manifest-expansion (2026-12-30)
+
+SCOPE: conversione di parseSequenceDirective + UUID_REGEX da field-validation.ts
+come target parziale di modulo. Sblocca a cascata: resolveSeqRows (frontiera
+gia' misurata sul bare call) e sequenceSpecFor (stesso critical-path).
+
+DESIGN DETERMINATO dal censimento:
+1. TARGET-ENTRY nuova: source src/field-validation.ts referenceRepo core,
+   targetRepo core-cs, targetFile src/PrimeBrick.Core/Generated/FieldValidation.cs
+   — mirroring meccanico modulo-file come ogni altro target.
+2. symbols: parseSequenceDirective + UUID_REGEX soli. Tutti gli altri export
+   del modulo in exclusions esplicite — conversione parziale ONESTA e bounded
+   (meccanismo censito generate-core.ts:1106-1111: senza placement il simbolo
+   finirebbe unresolved-noise; exclusions lo dichiara deliberato).
+3. PLACEMENT: FieldValidation.ParseSequenceDirective /
+   FieldValidation.UuidRegex — coerente con la famiglia owner-class.
+4. SEAM timezone-validation: try FindSystemTimeZoneById catch-return-null —
+   esattezza probe-verified dal precedente FormatToParts (Sequence.cs:19-26,
+   stessa tzdata IANA su Linux, dense randomized probe zero divergence).
+5. Dipendenze pesanti GIA' convertite: parseSequencePattern,
+   validateSequencePartitions (SequenceMeta.*), tipi da sequence.ts.
+6. RISCHIO CENSITO: il corpo usa Object.keys con length-check esatto,
+   indexed access su Record, spread condizionale, Set, typeof-narrowing —
+   machinery standard ma la spec misurera' i gap reali; i costrutti non
+   coperti emergono come loud-blocking e riducono onestamente lo scope
+   dell'incremento (mai work-around).
+
+NON-SCOPES: nessun altro simbolo field-validation; nessuna conversione
+della famiglia validazione json-schema; nessun machinery nuovo oltre il
+caso timezone-validation bounded.
