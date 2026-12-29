@@ -39,7 +39,7 @@ Lazy rediscovery-on-miss in `resolveEntity()`:
 1. Probe loop come oggi (static → memoized → strip segmenti)
 2. Su miss completo: riscopri UNA volta (`discoverServiceEntities()` fresca) e riprova il probe loop
 3. Se ancora miss → 404 come oggi
-4. Throttle anti-hammering: massimo una riscoperta ogni 5s per processo (un attore autenticato non può martellare la registry con moduli inventati)
+4. ~~Throttle anti-hammering~~ — RITIRATO in corsa (vedi ledger): il contratto non menziona finestre e la spec ha misurato il difetto. Il costo scansione è irrilevante (query indicizzata su ~20 righe, endpoint dietro RBAC autenticato + rate-limit 500/5min)
 5. Zero invalidazione esplicita necessaria: il miss-trigger è auto-coerente per costruzione — i servizi esistenti non cambiano mai risoluzione
 
 Perché lazy e non event-driven (reset su service.register nel subscriber): il subscriber e il router non condividono l'istanza (ognuno costruisce la propria); il lazy-on-miss è self-contained, matcha il contratto documentato, e sopravvive a eventi persi. Il commento è la dottrina — il codice si allinea ad essa.
@@ -80,3 +80,12 @@ Fonti lette: tutte in DOC RECEIPTS sopra con file:linea. Censimento completo: **
 - Scelta utente "1": fix trasversale lancelot in modalità governed
 - Esperimento zzprobe documentato (vedi sopra) — causalità memoization misurata, non teorizzata
 - Rettifica onesta verso l'utente registrata in chat: la sua architettura live-propagation ESISTE per design (MCP callback), il caso traduzioni è l'unica eccezione misurata
+
+### 2026-12-29 — FALLIMENTO throttle + correzione di design (R8: i fallimenti nel ledger)
+
+- Prima implementazione con throttle 5s buildata e deployata (`uat-fc4822e5bc25` — verificato dentro l'immagine: probeEntity×5, en-GB floor×1). Spec ancora RED: 404 identico.
+- Causa misurata, non teorizzata: la spec forza la memoization ~2s prima del probe — il throttle `lastDiscoveryAt` (aggiornato ad OGNI discovery, inclusa la prima) impediva la riscoperta nella finestra. **Non artefatto di spec**: il caso reale identico è il brick che nasce entro secondi da un restart del gateway o da una discovery fresca — esattamente lo scenario che il fix esiste per chiudere.
+- Cross-lane: durante la wave la compliance-lane ha mergiato P11 in develop (floor en-GB nel dict + `invalidateModuleCache` a registrazione nel subscriber). Verificata ortogonalità riga per riga: il loro lavoro copre il CONTENUTO dei dizionari, il nostro la RISOLUZIONE dei moduli — layer diversi, composizione testuale pulita nel merge, entrambi necessari (la loro invalidazione non aggiunge moduli alla mappa di risoluzione; il nostro fix non tocca la freschezza del contenuto).
+- Correzione: throttle rimosso integralmente — riscoperta su ogni miss completo. Razionale costo: una query indicizzata su ~20 righe registry; superficie già governata da RBAC + rate-limit piattaforma.
+- Attrito machinery ledgered (non difetti del fix): ENOMEM transitorio nel prebuild, rumore docs-rigenerati dai build crashati ripristinato a mano (3 file, classe docs/licenses — la restoreBuildNoise non era intervenuta perché il build era morto prima), corsa strutturale align/ff-only con develop mosso due volte da rs-lane e compliance-lane durante la wave (integrazioni ff/reali eseguite, zero conflitti).
+
