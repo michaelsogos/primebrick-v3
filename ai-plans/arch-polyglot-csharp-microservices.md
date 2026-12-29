@@ -3303,3 +3303,26 @@ specifico col censo dei siti esatti prima della spec RED.
   spec): indexed `(rec, i)` -> `for (var i = 0; i < rows.Count; i++) {
   var rec = rows[i]; ... }`; non-indexed -> foreach. Dipende dal tipo
   mirror-world del receiver (T[] vs List<T> — Count vs Length: censire).
+
+### CS-W65 incremento-1 ESECUZIONE — indexed forEach mirror (sessione 2026-12-30)
+
+- SPEC test/indexed-foreach-mirror.test.ts scritta spec-first: oracoli
+  frontier-movement (il blocker rows.forEach sparisce dal detail) +
+  anti-vacuita' (resolveSeqRows resta misurato — conversione piu' profonda,
+  mai drop silenzioso) + boundedness (extractExpectedVersions new Array
+  invariato — zero collateral). RED genuino 1fail/2pass nella forma esatta
+  attesa (23.7s — memoizzazione W64 attiva: test 2/3 a 0.5ms).
+- IMPLEMENTAZIONE convert-stmt.ts ExpressionStatement handler — caso
+  bounded sibling del pop/catch-family: shape esatta censita (single arrow,
+  2 params, block body, sync, receiver side-effect-free ident/member/this).
+  Mirror: for-loop indicizzato int + copia per-iteration dell'indice
+  (esattezza per costruzione: mutazione/cattura closure nel corpo non puo'
+  MAI accoppiarsi al controllo di iterazione — zero detection fragile).
+  Loop variable machinery-named (indexParam__loop) scope-dichiarata —
+  collisioni rinominate dal machinery standard.
+- GREEN 3/3 in 25s. Evidenza frontiera: detail ora legge
+  "bare call 'parseSequenceDirective(...'" — conversione attraverso il loop
+  fino al bloccante incremento-2, esattamente la cascata predetta.
+- NON-REGRESSIONE: emissione byte-identica (git status vuoto post-generate)
+  — nessun membro completa diversamente, machinery additiva su shape prima
+  loud. Typecheck verde.
