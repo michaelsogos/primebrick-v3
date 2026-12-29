@@ -325,6 +325,7 @@ test('M5 — censimento statico: ogni chiave referenziata da nav/routes/meta esi
   }
   // 2. entity meta label_keys — le colonne renderizzate dalle tabelle generiche
   const schemas = new Set();
+  const metaFailures = [];
   for (const { code, endpoints } of services) {
     const schema = code.replace(/^primebrick-/, '');
     schemas.add(schema);
@@ -333,6 +334,12 @@ test('M5 — censimento statico: ogni chiave referenziata da nav/routes/meta esi
     for (const ent of names) {
       try {
         const res = await api(`/svc/${code}/api/v1/entities/${ent}/meta`, { cookie });
+        if (res.status !== 200) {
+          // un meta irraggiungibile rende il censimento incompleto — il silenzio
+          // qui e' il buco che ha nascosto il debito field-labels per mesi
+          metaFailures.push(`${code}.${ent} → HTTP ${res.status}`);
+          continue;
+        }
         const meta = res.json?.meta ?? res.json ?? {};
         const cols = meta.columns ?? meta.fields ?? [];
         for (const col of cols) {
@@ -343,7 +350,7 @@ test('M5 — censimento statico: ogni chiave referenziata da nav/routes/meta esi
         }
         if (meta.singular_key) referenced.set(meta.singular_key, `${code}.meta.${ent}.singular`);
         if (meta.plural_key) referenced.set(meta.plural_key, `${code}.meta.${ent}.plural`);
-      } catch { /* meta irraggiungibile — il census nav resta valido */ }
+      } catch { metaFailures.push(`${code}.${ent} → eccezione di rete`); }
     }
   }
   // 3. ogni chiave referenziata deve esistere nel DB del suo schema
@@ -361,6 +368,8 @@ test('M5 — censimento statico: ogni chiave referenziata da nav/routes/meta esi
   }
   assert.equal(missing.length, 0,
     `chiavi referenziate mai seedate (${missing.length}): ${missing.slice(0, 10).join(' ; ')}`);
+  assert.equal(metaFailures.length, 0,
+    `meta endpoint irraggiungibili (${metaFailures.length}) — il censimento e' incompleto e il silenzio nasconde debito: ${metaFailures.slice(0, 8).join(' ; ')}`);
 
   // composition inputs: ogni rotta entita' compone la label dal plurale — se manca,
   // la chiave raw raggiunge l'utente ESATTAMENTE come una chiave mai seedata
