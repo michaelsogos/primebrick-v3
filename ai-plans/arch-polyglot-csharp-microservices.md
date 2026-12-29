@@ -2519,3 +2519,22 @@ tree finale — registrato per la prossima wave.
    arity nel suo lambda) + applyWriteOnlyAuditDelta readonly-array;
 3. i costrutti smalls: randomUUID/createHash/Promise.all/new Array;
 4. la PROVA DEL 9 — oracle sql-generation 8/8 byte-conformant.
+
+
+### 2026-12-29 — round-15 wave-G increment-7 CHECKPOINT-2 TIC: compile closure integrale del perimetro (post integrate-develop + riparazione MG1)
+
+**census-closure** (ricevute file:linea, lette in questa sessione — censimento completo: si):
+
+| fonte | ricevuta | cosa porta |
+| --- | --- | --- |
+| oracle compile-closure | test/compile-closure-waveg.test.ts (converter repo) | la spec end-user disegnata-rossa esiste gia': csproj esclusioni ZERO, chain green perimetro completo, probe zero errori, withSeqTx converte — il debito spec e' pagato per costruzione (TIC inc-7: "la wave non scrive una spec endgame nuova, rende verdi quelle esistenti") |
+| spec wave-specifica | test/endgame-incr7-writepath-completion.test.ts | 4/7 in sessione checkpoint-1; i 3 residui misurano corpi reali/patch-naming/verbatim-leaks |
+| checkpoint-1 ledger | arch-polyglot-csharp-microservices.md (questo file, entry precedente) | famiglie censite CS8917/CS0030/CS1503/BigInteger/CS0411/CS9176 con radici note |
+| misura frontiera FRESCA | probe disarmato integrale in-container, questa sessione | 374 errori grezzi (build output duplicato, ~187 unici): CS1503 x94 dominante, CS0103 x48 (nomi inesistenti — famiglia nuova grande), CS1061 x30, CS8605 x24, CS0029 x24, CS0266 x20, CS0411 x18, CS0019 x18, CS8917 x14, CS7036 x14, CS0117 x12, CS8602 x8. Il perimetro include i 3 file preesistenti (Repository/ColumnPgIo/PatchNaming) — la closure oracle li vuole TUTTI dentro |
+| riparazione MG1 questa sessione | convert-expr.ts empty-literal provenance gate | regressione MessageEnvelope riparata: direzione typed-dictionary solo su provenienza annotazione-esplicita (esistenza, mai grafia — indexed-access incluso); perimetro residuo 0 errori misurato, sdk-cs tree pulito da solo |
+
+**Fatti decisivi:**
+
+1. La frontiera NON e' solo i sei file wave-7: la oracle vuole esclusioni ZERO totali — Repository.cs, ColumnPgIo.cs, PatchNaming.cs (esclusi da prima della wave) sono dentro il perimetro della closure per costruzione. La wave ampia e' davvero endgame: tutto il generato compila o niente.
+2. CS0103 x48 e' la famiglia nuova da censire per prima — nomi che non esistono nel contesto: probabile resolution cross-modulo o verbatim-leak di identificatori, mai inventato — si misura prima di toccare.
+3. Il metodo resta failure-driven un errore alla volta, ogni famiglia con la sua dottrina scritta nel macchinario, mai approssimazioni silenziose.
