@@ -3384,3 +3384,38 @@ browser/test ──solo──> lancelot-iam:3001
 La porta proxy 4455 di oathkeeper esiste ancora nel container ma NULLA nel
 browser-path la usa — il piano-sonda echo/browser resta morto come ledgered.
 E2 intatto per costruzione: zero righe cambiate nell'orchestrazione.
+
+## INTEGRATE DEVELOP — eseguito su direttiva utente (2026-12-29, notte)
+
+Direttiva verbatim: "integrat develop - gitflow - dottrina - workflow — subito".
+Esecuzione col comando governato `bun tools/gitflow.ts integrate feature/iam-lane`
+(semantica letta da tools/gitflow.ts:295-370 prima di operare — fetch, refuse
+dirty, merge --no-ff di origin/develop nella feature, push).
+
+### Risultato misurato
+
+- **primebrick-us-v3**: merge `f0defce` — 218 file, +65315/−750 da develop
+  (include security-lane 523bd02, p11-ratelimit-i18n, py-boilerplate wave).
+  Merge pulito, zero conflitti. Pushato.
+- **primebrick-workspace**: merge pulito, zero conflitti. Pushato.
+- **sibling repos (sdk/dal/core/decimal)**: detached HEAD al consumo librerie,
+  nessun branch di lane — nulla da integrare per costruzione. Il typecheck
+  post-merge verde prova la costellazione coerente.
+
+### Verifica post-merge (dottrina: mai dichiarare verde a scatola chiusa)
+
+- typecheck lancelot in-container: exit 0 reale
+- spec edge-frontier 7/7 GREEN sul codice unificato — la verticale R1 regge
+  il merge
+- dev-watch restartato autonomamente sul merge, servizio su
+
+### Anomalia misurata e NON riparata (territorio altrui — lane isolation)
+
+- `check:standards` lancelot: 60 violazioni — breakdown misurato:
+  58 [ext-json] (debito piattaforma preesistente in lancelot, campagna
+  ledgered in audit-extjson-external-boundaries.md — NON causato dal merge)
+  + 2 [raw-query/raw-sql] in modules/auth/config-version.ts:35-36 — il file
+  security-lane già ledgered in DECISIONS come territorio security-lane
+  (merge 523bd02). Il prebuild lancelot morirebbe su queste — ininfluente
+  per il dev-loop lane (dev-watch non gate-a su standards) ma bloccante per
+  la chiusura futura: la riparazione resta security-lane, mai mia.
