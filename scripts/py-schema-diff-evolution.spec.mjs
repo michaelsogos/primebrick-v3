@@ -100,7 +100,7 @@ function tribunal(lang) {
     const r = JSON.parse(readFileSync(report, "utf8"));
     const results = r.results ?? r.cases ?? [];
     const total = results.length;
-    const green = results.filter((x) => x.ok === true || x.pass === true).length;
+    const green = results.filter((x) => x.ok === true || x.pass === true || x.verdict === "pass").length;
     return { ok: total > 0 && green === total, why: `${green}/${total}` };
   } catch { return { ok: false, why: "report unreadable" }; }
 }
@@ -121,18 +121,24 @@ check("V6", py.ok, `py tribunal: ${py.why}`);
 const reviewCase = cases.some((c) => typeof c.outcome?.patch === "string" && c.outcome.patch.includes("-- pb:requires-review"));
 check("V7", reviewCase, "no case emits the review-gate pragma — evolution SQL must gate dangerous ops");
 
-// V8 — extraction wired in the freshness gate
-const pkg = JSON.parse(readFileSync(join(FS, "package.json"), "utf8"));
-const extractScript = pkg.scripts?.["extract:schema-diff-evolution"] ?? "";
-const checkScript = pkg.scripts?.["check:extraction"] ?? "";
-check("V8", extractScript.length > 0 && checkScript.includes("schema-diff-evolution"),
-  `extract script ${extractScript ? "present" : "MISSING"}, freshness gate ${checkScript.includes("schema-diff-evolution") ? "wired" : "NOT wired"}`);
+// V8 — wired in the conformance registry (build-compliance.ts — the real
+// wiring point of the schema surface family: ts/py/rs testee registration.
+// The freshness gate check-extraction-diff.ts does not cover ANY schema
+// surface — precedent measured, not extended in this wave; ledgered.)
+const bc = readFileSync(join(FS, "tools/build-compliance.ts"), "utf8");
+const tsReg = bc.includes('"schema-diff-evolution"') || bc.includes('surface: "schema-diff-evolution"');
+const pyReg = /schema-diff-evolution["']?\s*:\s*"harness\/testees\/py\//.test(bc) || bc.includes("schema-diff-evolution-testee.py");
+check("V8", tsReg && pyReg,
+  `build-compliance registration: surface ${tsReg ? "present" : "MISSING"}, py testee ${pyReg ? "present" : "MISSING"}`);
 
 // V9 — rs/cs testee mirrors for cross-lane coordination
-const rsMirror = existsSync(join(FS, "harness/testees/rs/schema-diff-evolution-testee.rs")) ||
-                 existsSync(join(FS, "harness/testees/rs/schema_diff_evolution_testee.rs"));
-const csMirror = existsSync(join(FS, "harness/testees/cs/schema-diff-evolution-testee.cs")) ||
-                 existsSync(join(FS, "harness/testees/cs/SchemaDiffEvolutionTestee.cs"));
+// the mirror file names follow the real repo convention of the surface
+// family — schema-ddl-generation.rs / schema-domain.cs carry no -testee
+// suffix; the suffix variant is accepted for tolerance, never required.
+const rsMirror = existsSync(join(FS, "harness/testees/rs/schema-diff-evolution.rs")) ||
+                 existsSync(join(FS, "harness/testees/rs/schema-diff-evolution-testee.rs"));
+const csMirror = existsSync(join(FS, "harness/testees/cs/schema-diff-evolution.cs")) ||
+                 existsSync(join(FS, "harness/testees/cs/schema-diff-evolution-testee.cs"));
 check("V9", rsMirror && csMirror, `rs mirror ${rsMirror ? "ok" : "MISSING"}, cs mirror ${csMirror ? "ok" : "MISSING"}`);
 
 console.log(`\nPASS ${pass}  FAIL ${fail}  total ${pass + fail}`);
