@@ -163,7 +163,7 @@ test('M0 — setup attore e browser', { timeout: 120_000 }, async () => {
     // supplisce il seed ruolo base (gap piattaforma trasversale ledgered)
     'access.blaise.requests',
     // render_template_preview e' read-level sui template herald
-    'email_template.read.single',
+    'herald.email_template.read.single',
   ]);
   cookie = `access_token=${await loginActor({ username: actor.username, password: actor.password })}`;
   ctx = await browser.newContext();
@@ -183,7 +183,7 @@ test('M1 — navigation + pagina richieste: leaf nel modules, pagina renderizza 
   );
 
   // 2. un export reale parte — la riga che la pagina deve mostrare
-  const exp = await api('/svc/crm/api/v1/entities/customer/actions/export', {
+  const exp = await api('/svc/crm/api/v1/entities/customer/export', {
     method: 'POST', cookie,
     body: { file_type: 'xlsx' },
   });
@@ -238,4 +238,16 @@ test('M2 — mail chrome: banda orizzontale + icona sinistra-titolo + logo, asse
   const laneProbe = await fetch(`http://127.0.0.1:3011/svc/avalon/api/v1/actions/serve_public_asset?key=${encodeURIComponent('email/v1/logo-mail.png')}`, { redirect: 'manual' }).catch(() => ({ status: 0 }));
   const probe = await fetch(`${GW}/svc/avalon/api/v1/actions/serve_public_asset?key=${encodeURIComponent('email/v1/logo-mail.png')}`, { redirect: 'manual' });
   assert.equal(probe.status, 200, `logo-mail.png non servita anonimamente dal gateway canonico (status ${probe.status}) — il logo resta invisibile nei client mail [diagnosi: lane-gateway status ${laneProbe.status} — ${laneProbe.status === 200 ? 'il codice in consegna e corretto, manca la convergenza flotta canonica' : 'il codice esenzione stesso fallisce'}]`);
+
+  // la superficie PUBBLICA vera — quella che il mail client risolve: il base
+  // url configurato in herald (il tunnel dev self-healing), internet →
+  // cloudflare → filtro → gateway → avalon. Se il tunnel e' morto le immagini
+  // nelle mail si spezzano anche con tutto il resto verde — esattamente il
+  // sintomo che l'utente ha misurato ("il logo non si vede").
+  const assetsBase = psql('primebrick', "SELECT value FROM herald.config_entries WHERE key = 'assets_base_url'").trim();
+  assert.ok(assetsBase.startsWith('http'), `herald.assets_base_url non configurato (${assetsBase}) — le mail non portano alcun logo risolvibile`);
+  const publicProbe = await fetch(`${assetsBase}${encodeURIComponent('email/v1/logo-mail.png')}`, { redirect: 'manual' }).catch((err) => ({ status: 0, err }));
+  assert.equal(publicProbe.status, 200, `logo-mail.png irraggiungibile attraverso la superficie pubblica configurata (status ${publicProbe.status}) — il tunnel dev e' morto o il filtro non risponde: le immagini nelle mail restano spezzate per ogni client`);
+  const iconProbe = await fetch(`${assetsBase}${encodeURIComponent('email/v1/file-check-sky.png')}`, { redirect: 'manual' }).catch(() => ({ status: 0 }));
+  assert.equal(iconProbe.status, 200, `file-check-sky.png irraggiungibile pubblicamente (status ${iconProbe.status}) — l'icona del document_ready non si vede nel client`);
 });
