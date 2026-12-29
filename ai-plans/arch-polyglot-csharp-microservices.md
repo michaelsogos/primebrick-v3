@@ -2801,6 +2801,49 @@ morte scan-side compositi.
   146; CS0029 36 -> 42 (shift atteso: i siti prima bloccati a monte ora
   espongono il mismatch vero a valle — la coda lunga continua).
 - Prossimo: la macinata CS1503/CS0029 residua sito-per-sito + i residui
+
+TIC round-15 wave-G inc-7 FIRE-AND-FORGET CONDMEMBER-CATCH (2026-12-29, sessione corrente):
+- Ricevute: reference repository.ts:1676 `void options.events?.emit(d).catch(...)`
+  vs :584 `events!.emit` null-asserted (converte — guard-proven da :561); macchinario
+  .catch convert-stmt.ts:698-740 (ccRecv conversion diretta — il condmember-callee
+  non ha path); IR csharp-emit.ts:27 condmember nativo + :137 call emission
+  `target(args)` = sintassi null-conditional C# valida; coverage REALE sondata
+  (mai da memoria): keys source/targetFile/symbols, Repository = UN simbolo con
+  detail aggregato `name body: unsupported construct: X` separati da `;` —
+  withSeqTx MAI simbolo singolo.
+- Spec test/fire-and-forget-condmember-catch.test.ts scritta RED prima
+  dell'implementazione: misura iniziale 1/2 — il pass era VACUO (coverage.unresolved
+  inesistente — riparato alla struttura reale sondata due volte; la dottrina di
+  precisione vale prima di tutto per le spec).
+- Decisione di forma: null-conditional chain `events?.emit(d)?.ContinueWith(...)`
+  — il mirror piu' vicino alla short-circuit chain JS; la guard-if e' il sibling
+  equivalente. Spec asserisce la famiglia semantica, mai il meccanismo.
+
+CLOSEOUT FIRE-AND-FORGET CONDMEMBER-CATCH (stessa sessione):
+- Implementazione convert-stmt.ts (ramo !awaited&&!emptySwallow): detection
+  ccRecv = CallExpression con callee PropertyAccess questionDot -> ricevitore IR
+  costruito come call(condmember) + continuazione condmember — il mirror
+  `options.events?.emit(d)?.ContinueWith(...)` e' la short-circuit chain JS esatta.
+- MISURA: spec famiglia 3/3 GREEN; oracolo compile-closure `withSeqTx converts`
+  GREEN; withSeqTx FUORI dagli irrisolti (16->15); il corpo converte INTEGRALMENTE
+  — mirror verificato: as-Pool erase corretto, RepoInternal cross-module risolto,
+  `eventBuffer = []` collection expression C# 12 esatta, `eventBuffer = null` per
+  undefined, rollback empty-swallow -> try/catch, `var @out` keyword escaping.
+- Vacuita' spec intercettata e riparata DUE volte in-session: coverage.unresolved
+  inesistente (struttura reale source/targetFile/symbols) + withSeqTx mai simbolo
+  singolo (detail aggregato) + meccanismo `new` assunto dove il mirror e' `[]`.
+  Lezione: le spec su coverage si scrivono SOLO dopo aver sondato la struttura
+  reale — la struttura non e' mai quella che uno si aspetta.
+- Oracolo compile-closure riparato in precisione (la finestra fissa 3000 char
+  ledgered come debito — col corpo materializzato colava in poolBound/querySequence).
+- Frontiera compile: 440 raw / 220 unici — PIATTA sul totale ma distribuzione
+  shiftata (CS0117 12->14, specimen nuovi CS0123/CS0173/CS0183/CS0403/CS1501/
+  CS9212 dalle superfici materializzate): il corpo withSeqTx non aggiunge errori
+  netti, la superficie esposta e' il fronte che avanza.
+- Residui 15: fleDecryptPorts/findAll/vectorSearch return-type cluster,
+  findByPage/sequenceRevive type-fallback intersections, + i meccanici censiti.
+
+
   conversione pura (16 membri) — la spec wave-7 e gli oracle closure
   restano la misura end-user.
 
