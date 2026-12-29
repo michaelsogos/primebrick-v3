@@ -103,8 +103,8 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 3 | TIC: struttura programma root/commons/languages + decisioni DR-1…DR-8 | ✅ done | 2026-12-09 | §3-§4 |
 | 4 | TIC: allineamento piani Python/C# al root (parent link, ownership) | ✅ done | 2026-12-09 | ledger dei sibling |
 | 5 | TOC WS0: governance operativa — decision log vivo, matrix/template compliance, registry struttura | ⏳ not done | — | post-PROCEED, leggero, continuo |
-| 6 | TOC WS1-COMMONS: fabric-contract spec repo, extraction tooling, golden vectors, conformance harness, compliance matrix | ⏳ not done | — | PRIMO workstream esecutivo — vedi §4 DR-2 |
-| 7 | TOC WS2-PY: implementazione Python (piano sibling) | ⏳ not done | — | parte dopo WS1 milestone M1 — vedi §5 |
+| 6 | TOC WS1-COMMONS: fabric-contract spec repo, extraction tooling, golden vectors, conformance harness, compliance matrix | ✅ done | 2026-12-11 | M1-M3 chiuse con exit review verdi (§24.14/§26); il deliverable esiste e serve: oggi 46 superfici × 4 linguaggi in compliance/matrix.json — l'evoluzione continua delle superfici è business-as-usual delle lane, non questo workstream |
+| 7 | TOC WS2-PY: implementazione Python (piano sibling) | ✅ done | 2026-12-29 | programma python COMPLETO e archiviato in `COMPLETED/arch-polyglot-python-microservices.md`: 46/46 superfici conformance verdi py (zero casi falsi), lib 3.0.1 su PyPI pubblico, brick pilota cittadino production-shape (UAT 11/11 lane-autonoma + prova browser), cucitura pip verificata |
 | 8 | TOC WS3-CS: implementazione C#/.NET (piano sibling) | ⏳ not done | — | parte in parallelo o dopo WS2 secondo capacity — §5 |
 | 9 | TOC WS4: Rust evaluation (consumatore terzo, costo misurato da WS1 spec) | ⏳ not done | — | futuro, D2 |
 | 10 | TOC WS5: module certification/attestation (debito piattaforma amplificato dal polyglot) | ⏳ not done | — | piano dedicato, non risolto qui |
@@ -114,6 +114,9 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 14 | TOC M2.1: crypto harness testee TS + replayable crypto golden | ✅ done | 2026-12-10 | merge cee5b45 — RED 0/5→GREEN 5/5, suite 64/64, prova del 9 byte-visible |
 | 15 | TOC M2.2: SQL golden extraction in fabric-spec | ✅ done | 2026-12-10 | fabric-spec `3e64137` → merge `2578907` — GREEN spec 10/10, suite 74/74, extraction-diff 5/5 fresh, prova del 9 transcript add/update |
 | 16 | TOC M2.3: SQL harness testee TS in fabric-spec | ✅ done | 2026-12-10 | fabric-spec `c0451cc` → merge `a3dca9f` — RED 0/8 → GREEN 8/8, suite 82/82, prova del 9 tripla (calibration/corrupted/black-box stdio) |
+| 17 | Schema-diff evolution plane (add-column/drift/rename heuristics) — estrazione golden + port per linguaggio | ⏳ not done | — | from COMPLETED/arch-polyglot-python-microservices.md W7.2: deferito dal boundary W7.1 nel CONTRATTO stesso (il golden non lo esercita — creation-plane sola); la struttura compare_snapshots è pronta senza redesign in tutte le lingue. È frontiera fabric-wide, mai debito python |
+| 18 | Misura conformance depends_on cascade (preservazione authored column-level nel meta-merge + anti-regressione) | ⏳ not done | — | from COMPLETED/evidence-polyglot-python-website-gaps.md task 5: nessun port semantico richiesto (meta-merge già preserva — probe 2026-12-18); serve un caso dedicato nella superficie entity-meta-merge. Abilita gli esempi website del cascade ref |
+| 19 | Variante python della docs-site extraction family (docs-dev-guide/docs-order/docs-pipeline) — decidere/implementare | ⏳ not done | — | from COMPLETED/arch-polyglot-python-microservices.md WP1.a: deferita by-design "quando esiste il primo contenuto dev-guide" — il contenuto ORA esiste (`primebrick-v3-sdk-py/docs/dev-guide/getting-started.mdx`, `microservice-anatomy.mdx`). Nota: il capitolo authoring in us-v3 (`python-brick-authoring.mdx`) fluisce già nella pipeline TS di us-v3 |
 
 
 ---

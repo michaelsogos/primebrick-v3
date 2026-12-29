@@ -27,7 +27,7 @@
 | piano | prossimo passo | stato |
 |---|---|---|
 | `arch-object-storage` | T4 implementazione v1 a slices — artefatti T3/T3bis GREEN con prova transazionale live | 🟡 |
-| `arch-polyglot-root` + `arch-polyglot-python-microservices` | GATE WS2 APERTO — WP2 python chiuso (175 casi, 13/13 superfici); prossima slice WP3 boot-scaffolding sdk-py / W4b events emission | 🟡 |
+| ~~`arch-polyglot-root` + `arch-polyglot-python-microservices`~~ | RISOLTO 2026-12-29 — programma python COMPLETO e archiviato in `COMPLETED/`: 46/46 superfici verdi, lib 3.0.1 PyPI, pilota production-shape; residui re-homed in arch-polyglot-root tasks 17/18/19 | ✅ |
 | `licensing-compliance-engine` | J5 FE surface — badge VersionsPanel + service.record sheet; RED spec pinnata; zero BE transport change | 🟡 |
 | `feature-user-locked-event-transactional-email` | ratifiche residue D-N1/D-DED1/D-L2/D-C1/D-AUTHOR + census autonomi (indipendenti dalla primitiva) | 🟡 |
 | `security-auth-bruteforce-hardening` rows 12/8/11/6 | paste-filtering NON-FARE doc → indice auth_events → hardening guide → detection job (ordine crescente) | 🟡 |
