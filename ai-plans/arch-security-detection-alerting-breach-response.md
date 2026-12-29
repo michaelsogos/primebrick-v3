@@ -2542,3 +2542,58 @@ Censimento completo: si (write-path, frame continuo, meccanica, spec oracolo).
 - A. lancelot sottoscrive lei stessa `config.changed` → reloadCache() dal DB: ogni istanza si rifresca entro ms da qualunque scrittura, la divergenza muore alla nascita; + reconcile periodico serve-side per la dottrina self-heal. Variante minima, coerente con l'architettura esistente.
 - B. config.get legge il DB direttamente per richiesta (righe piccole) — la memoria sparisce come fonte di stantia', costo una query per fetch.
 - D. version/updated_at nel payload SharedConfig: il brick non applica MAI uno snapshot piu' vecchio del proprio — uccide le regressioni anche sotto serve divergente (difesa in profondita', complementare non alternativa).
+
+### TASK 25 DOC RECEIPTS — fix propagazione config A+D (ratifica utente "a+d" 2026-12-29, wrapper step 1)
+
+**Censimento chiuso. Fonti lette questa sessione con ricevute:**
+
+1. `lancelot/src/modules/auth/services/config-entries.service.ts:872-895` — reloadCache: sequenza refresh completa (loadAuthConfig, telemetry, rate-limit, detection); invocata SOLO su scritture processate dall'istanza stessa (:552,:655,:752,:775,:820,:842). La divergenza multi-lancelot e' strutturale.
+2. `lancelot/src/observability/telemetry.ts:137-153` — **il publish config.changed vive DENTRO applyTelemetryConfigFromDb** — wiring ingenuo della sottoscrizione lancelot creerebbe tempesta di broadcast infinita (ogni reload ripubblica). Vincolo di design: separare refresh da publish.
+3. `lancelot/src/index.ts:374-379` — responder config.get compone da memoria in-process: getAuthConfig + getTelemetryShared + getSecurityRateLimitShared + getSecurityDetectionShared.
+4. `sdk/src/config/shared-config.ts:120-127` — subscribeConfigChanged esiste gia' come helper sdk, riusabile da lancelot identico. :176-232 fetchSharedConfig TRI-STATE + holder total-replacement setSharedConfig (:225-231) — il vettore di regressione.
+5. `sdk/src/microservice/create-microservice.ts` refreshConfigPlanes — punto di inserzione guardia D: fetch → null=keep → setSharedConfig totale → applyTelemetry; chiamato da subscription broadcast + reconcile adattivo 30s/5min.
+6. `lancelot/src/modules/auth/config_entry_entity.ts` — ConfigEntryEntity extends ConfigEntityBase; `dal-v3/src/entities/config-entity-base.ts:28` audit columns standard (updated_at mantenuto dal write-path). Verifica empirica live: updated_at bumpa a ogni write (23:04/23:17 dell'esperimento visibili), max(updated_at) sulla tabella e' la versione candidata — singolo clock DB, niente skew.
+7. `dev-stack-uat.mjs` cmdLane — lane containers montano lane-root vivo (`-v laneRoot:vroot`), service code PURO (multi-istanza, pin x-pb-instance-pin), immagini dev gia' presenti per crm/lancelot/bedivere (verificato docker images).
+8. Precedente lane lancelot: iam/compliance lane ledger — `dev-stack lane lancelot <slug>` forma ratificata in uso.
+9. broadcast payload.keys: consumatori ignorano il contenuto (handler :124 rinfresca tutto) — sicuro estendere con config_version.
+
+**Design che ne deriva (A+D ratificati):**
+- A: lancelot sottoscrive config.changed → reload completo SENZA publish (loop impossibile per costruzione: publish solo nel write-path, mai nel refresh-path). applyTelemetryConfigFromDb de-purificata del publish; il publish si sposta esplicito nel write-path con payload {keys, config_version}.
+- D: config_version = max(updated_at) epoch-ms di system.config_entries, computata a ogni refresh lancelot, servita nel payload config.get e nel broadcast. Brick: mai applicare snapshot con versione mancante/piu' vecchia della baseline versioned; retry bounded (8×500ms) sul broadcast finche' la versione non avanza — convergenza in secondi anche in flotta mista per lotteria.
+- Finestra residua dichiarata onesta: il broadcast da lancelot NON aggiornate non porta versione — il retry degrada a "avanzato rispetto alla baseline" che resta corretto perche' qualunque write bumpa il max globale.
+
+**Censimento completo: si.**
+
+### TASK 25 — TOC: propagazione config end-to-end RIPARATA (ratifica A+D) — spec GREEN 7/7 x3 consecutive (2026-12-29 mattina)
+
+Wrapper completo eseguito in sessione: censimento → spec RED genuino (flip mai convergente in 35s,
+TTL fisso 298) → implementazione → GREEN. Tre bug veri catturati dal loop spec-first:
+
+1. **ext-json bigint**: il wire format della mesh decodifica gli interi come bigint — `baseline + 1`
+   esplodeva TypeError nel broadcast handler (log crm-security 10:42:35). Il flip convergeva solo
+   perche' la baseline era undefined. Normalizzazione una-tantum al confine di deserializzazione.
+   Lezione permanente: i contratti numerici wire vanno normalizzati all'ingresso.
+2. **Budget retry insufficiente**: 8 tentativi x 500ms perdevano la lottery 1/5 della flotta mista
+   nel 17% dei casi per gamba (prova9 rossa: "convergence exhausted" dopo 8/8 stale serve — firma
+   stocastica run2/run4 alternate). Deadline 20s/~350ms: fallimento <0.01% anche nel fleet peggiore,
+   costo zero nel fleet sano (primo tentativo converge sempre).
+3. **Rumore di campionamento TTL**: la falsa "convergenza" run2 (TTL 295 nel punto-medio) era una
+   chiave invecchiata 5s, non finestra 290 — l'onesta' della misura richiede bande TTL non
+   sovrapponibili; i valori freschi veri sono 288 vs 298.
+
+**A — lancelot self-healing** (us-v3 lane): publish de-accoppiato da applyTelemetryConfigFromDb
+(vive SOLO nel write-path — loop-free per costruzione); config-version.ts (max(updated_at) epoch-ms,
+SQL validata live: 1798539779448); reloadCacheFromBroadcast senza publish; subscription in index.ts;
+config.get serve config_version; osservabilita' permanente nei log.
+
+**D — brick anti-regressione + convergenza budget** (sdk lane): config_version nel contratto;
+guardia total-replacement (stale/no-version rifiutati — security_event shared_config_stale_rejected,
+degraded 30s healing); merge target broadcast sovrapposti (versioni monotone + snapshot totale).
+
+**Misura finale** — spec-config-propagation.mjs, oracolo end-user (convergenza <25s + zero
+regressioni, attore efimero, write-path canonica, TTL inference chiave redis fresca):
+run3 7/7 (3.8s/4.2s), run4 7/7, run5 7/7 (3.1s/4.0s). Dal MAI-convergente del RED a 3-4 secondi
+nella flotta mista peggiore (4 lancelot non riparate su 5). Verifiche: tsc sdk 0 err, tsc lancelot
+0 err, bun test sdk/config 103/103, bun test config-entries-router 4/4. Catena osservabile:
+lancelot reload 11:14:23.045 -> brick converged 11:14:26.620 in log. Canonico 500/300 shadow
+ripristinato nel DB.
