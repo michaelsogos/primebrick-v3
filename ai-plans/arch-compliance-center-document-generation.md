@@ -3145,3 +3145,38 @@ il suo valore: intercetta il debito i18n delle altre lane appena atterra su
 develop. Resta in convergenza background: rebuild immagini per il gate
 instance_id (round 2) + blaise/bedivere (round 3) — il piano dati e' gia'
 completo, la ricottura e' coerenza immagini, non comportamento visibile.
+
+
+## P12 — census-closure: la prova del 9 utente 2026-12-29 sera (ricevute)
+
+Due ferite misurate sullo stack reale dallo screenshot utente:
+
+A. CHIAVI RAW MAI SEEDATE — `bedivere.nav.groups.security`,
+   `bedivere.settings.nav.label`, `bedivere.settings.nav.sequences` visibili
+   nel sidebar. Misura DB: zero righe per queste chiavi — il buco cieco M2
+   documentato (matrice valida solo chiavi esistenti). Sorgenti delle chiavi:
+   - nav declaration registry bedivere: gruppo settings porta
+     `label_key: bedivere.settings.nav.label` DICHIARATO ma mai seedato
+     (service_registry endpoints.nav — misura diretta 2026-12-29);
+   - gruppo security SENZA label_key — il FE compone per convenzione
+     `bedivere.nav.groups.<id>` (composizione machinery, mai seedata).
+   Lezioni: serve CENSIMENTO STATICO delle chiavi (registry nav + entity
+   meta label_keys + convenzioni gruppi) diff contro DB — la misura M5.
+
+B. 404 MODULE-ASSETS — `/svc/bedivere/api/v1/module-assets/compliance-pages.js`
+   HTTP 404 nel browser utente. Ricevute:
+   - `bedivere/src/controllers/http/module-assets-route.ts:27` —
+     ASSETS_ROOT = resolve(process.cwd(), "fe", "dist");
+   - `bedivere/Dockerfile` runtime COPY list: package.json node_modules dist
+     db-meta scripts docs licenses — **fe/dist ASSENTE** (misura: nel
+     container canonico `ls /app/fe` → No such file or directory);
+   - dottrina `docs/dev-guide/adding-a-service.mdx:141-144` — i chunk vivono
+     in `<svc>/fe/` → `fe/dist/` serviti da module-assets-route: il contratto
+     esiste, la copertura immagine no — bug strutturale per OGNI brick con
+     pagine module-owned;
+   - aggravante topologica: 3 istanze bedivere online (canonico, security,
+     compliance) in round-robin — solo compliance porta fe/dist (mount lane
+     con build locale): il 404 colpisce ~2 richieste su 3.
+
+censimento completo: no — manca inventario integrale chiavi statiche (in
+corso, misura M5 RED lo produce meccanicamente).
