@@ -2841,6 +2841,32 @@ CLOSEOUT FIRE-AND-FORGET CONDMEMBER-CATCH (stessa sessione):
   CS9212 dalle superfici materializzate): il corpo withSeqTx non aggiunge errori
   netti, la superficie esposta e' il fronte che avanza.
 - Residui 15: fleDecryptPorts/findAll/vectorSearch return-type cluster,
+
+TIC round-15 wave-G inc-7 SEQUENCESPECFOR PHASE-FLATTEN (2026-12-29, sessione corrente):
+- Ricevute reference: repository.ts:1903-1908 firma `Promise<SequenceRowSpec &
+  { partitions: SequencePartitions; at?: Date }>`; :1912 costruzione spread-merge
+  base+partizioni (sempre scritta, anche vuota) + at solo quando presente;
+  :1943/:1531/:1126 consumo `spec.at ?? new Date()` — i consumatori trattano at
+  come possibilmente-assente SEMPRE; :243-255 SequenceRowSpec interfaccia
+  module-local flat (mai partitions); SequencePartitions da @primebrick/core
+  (mirror misurato Dictionary<string,string> in MergeSequencePartitions gen :829).
+- Ricevute macchinario: analyzeInlineIntersection convert-class.ts:52-102 —
+  il gate `cur.getKind() !== TypeReference` respinge il literal inline -> null ->
+  loud path; annotationToCs intersection branch convert-class.ts:130-151;
+  convertInternalInterfaceCarrier support-emit.ts:177 — nessun hook enrichment;
+  PRECEDENTE RATIFICATO SequenceDecl uuid/name support-emit.ts:975-979 — il
+  flattening phase-boundary con absent-in-phase come verita' runtime +
+  erase-side generate-core:321 (SequenceBound erases to flattened).
+- Design: (A) enrichment carrier SequenceRowSpec con partitions/at nullable
+  resolution-time — dottrina SequenceDecl applicata al canale interface interne;
+  (B) erasure annotationToCs — famiglia bounded name-exact: intersezione con
+  esattamente un object-reference (SequenceRowSpec) + un inline-literal ->
+  erase al carrier base. I due lati accoppiati dalla STESSA chiave misurata —
+  mai erasure senza enrichment fisico (sarebbe perdita semantica silenziosa).
+- Fuori scope bounded: allocateAndRender `Awaited<ReturnType<...>>` — costrutto
+  type-level diverso, censito, famiglia sua. vectorSearch TResult-intersection:
+  type-parameter, gate analysis fallisce correttamente, erasure doctrine sua.
+
   findByPage/sequenceRevive type-fallback intersections, + i meccanici censiti.
 
 
@@ -2860,3 +2886,66 @@ CLOSEOUT FIRE-AND-FORGET CONDMEMBER-CATCH (stessa sessione):
 - Pushato: converter 4b7fc63, dal-cs ab4960f (-241 righe: la morte dei
   compositi), workspace ledger. Perimetro commit pulito ovunque.
 
+CLOSEOUT SEQUENCESPECFOR PHASE-FLATTEN — INCREMENTO FIRMA+CARRIER (stessa sessione):
+- Implementazione A+B accoppiate sulla chiave condivisa PHASE_FLATTENED_MEMBERS
+  (support-emit.ts, esportata): (A) enrichment convertInternalInterfaceCarrier —
+  partitions/at nullable mappati attraverso lo STESSO memberMapper delle property
+  dichiarate (mai tipi scritti a mano) — mirror misurato Dictionary<string,string>?
+  e DateTimeOffset?; (B) erasure nel canale TESTUALE typeNodeToCs (convert-stmt.ts)
+  — non nel ramo node di annotationToCs: la shape misurata vive solo ANNIDATA in
+  Promise<> e la ricorsione generic-application e' testuale, un ramo node sarebbe
+  dead code speculativo (scritto, misurato dead, rimosso in-session — la dottrina
+  failure-driven vale anche per il proprio lavoro). Validazione exact member-set:
+  qualsiasi deviazione (membro extra/mancante, reference estranea) resta loud.
+- Fallback strutturale annotationToCs (convert-class.ts): Awaited<ReturnType<
+  Repository["sequenceSpecFor"]>> — il checker print espande esattamente
+  l'intersezione misurata, l'erasure la risolve. Ordinato DOPO la name-resolution
+  esistente — zero blast radius sui path esistenti per costruzione.
+- Scan-extension frame carrier nelle arrow locali dei corpi metodo (generate-core):
+  la shape ctx `{ partitions: SequencePartitions; at?: Date }` della base-helper
+  non era mai visitata — posizioni scan erano solo funzioni/metodi top-level.
+  Scansione DOPO le posizioni del metodo — first-wins ordering outer preservato.
+- MISURA: irrisolti Repository 15->14 — allocateAndRender convertito INTEGRALMENTE
+  (firma + corpo: destructuring, spec.at ?? DateTimeOffset.UtcNow mirror esatto di
+  ?? new Date(), ternary render paths, validation throw interpolato). Diff rigenerato
+  +39 righe SOLO INSERTI, solo Repository.cs — core/sdk/decimal byte-identici:
+  scan-extension blast radius zero misurato. sequenceSpecFor: firma convertita
+  esatta `Task<SequenceRowSpec> SequenceSpecFor(Queryable, SequenceDecl,
+  SequenceDirective?, string)` — il corpo degrada alla seam onesta.
+- Spec famiglia: test 2 (enrichment) GREEN, test 3 (erasure in emissione) GREEN
+  dopo riparazione precisione — difetto vacuity-class: memberRegion ancora SUL
+  NOME metodo che nell'emissione SEGUE il return type, la regione escludeva
+  strutturalmente il testo misurato (oracolo impossibile anche a conversione
+  corretta). Riparato con walk-back al modificatore di accesso — intento invariato.
+  Test 1 (membro fuori dagli irrisolti) resta RED onesto: il corpo richiede
+  costrutti design-coupled — vedi sotto.
+- BLOCCANTE CORPO sequenceSpecFor censito e classificato DESIGN-COUPLED, non
+  meccanico: `if ("uuid" in s)` narrowing su unione object-erased — la conversione
+  onesta dipende dalla RAPPRESENTAZIONE runtime dell'oggetto seq, che dipende da
+  parseSequenceDirective (non convertito, in coda meccanica). La catena: seq e'
+  `string | ({uuid}&Ctx) | (SequenceDecl&Ctx)` — primitive-mixed, erasure a object
+  forzata; il test in standalone (non &&-congiunto — il collapse esistente non
+  copre); la presenza in mirror-world flattened sarebbe slot-null-check MA solo
+  se la costruzione produce il carrier flattened — decisione accoppiata. Dietro
+  l'in-operator: Object.fromEntries su catena filter+map (fuori dalla forma
+  bounded esistente), indexed access s[k] su unione erased, spread condizionale.
+  PROSSIMO PASSO NATURALE: la famiglia parseSequenceDirective viene prima —
+  decide la rappresentazione, poi il corpo sequenceSpecFor si sblocca a cascata.
+- CROSS-MODULE TYPE-POSITION QUALIFICATION (stessa sessione, fall-out della firma):
+  la firma materializzata referenziava `SequenceDirective` bare — CS0246 nel probe.
+  Causa radice censita: la registrazione cross-assembly (generate-core, ramo union
+  alias importati) copriva la member-access identity ma mai la posizione-tipo —
+  interface/class erano coperte dal ramo dedicato, i type alias union no. Fix
+  bounded: stesso oracolo ownership del ramo interface/class, mirror qualificato
+  `global::PrimeBrick.Core.SequenceDirective` — firma misurata corretta.
+- LEZIONE MISURA-INTEGRITA' CRITICA — la cascata soppressiva CS0246: UN tipo
+  mancante in una firma sopprime l'INTERA superficie errori dei corpi in Roslyn
+  (misurato: 440 errori -> 2 col tipo mancante, 444 col tipo risolto). Il probe
+  nonvacuity passava (2 errori in Generated/) ma la misura era VACUA — il census
+  collassato non significava errori risolti ma analisi soppressa. DOTTRINA: ogni
+  misura probe con CS0246/CS0234 nel perimetro va scartata come vacua a prescindere
+  — la famiglia missing-type e' sempre la prima da chiudere, mai una tra tante.
+- MISURA FRONTIERA post-incremento: 444 raw / 222 unici (da 440/220) — CS0246
+  zero, CS1503 146->150 (la superficie allocateAndRender compilata espone i suoi
+  mismatch veri — fronte che avanza, non regressione). Spec famiglia 2/3: test 1
+  red onesto disegnato (il corpo e' design-coupled — vedi sopra).
