@@ -1813,3 +1813,77 @@ Il gate B2 resta rosso finche' la forca non e' decisa.
 - `vite-plugin-lane-pin.ts` coda — il pin NASCE dentro vite al momento del proxy: su `/svc/<service>` inietta l'instance-id della lane per quel servizio; su `/api/v1/modules` inietta tutti gli id lane comma-joined (discovery merge). Pin esplicito vince sempre (dottrina "never silently rerouted", proxy-service.ts:266).
 - Consumo gateway: `lancelot/src/modules/proxy/proxy-service.ts:252` — il pin forza la delivery all'istanza pinnata; `lancelot/src/index.ts:137-140` — threading nell'aggregazione.
 - Verdetto: il pin esiste SOLO sulla tratta vite→lancelot. L'edge Traefik porta traffico browser↔vite, dove il pin non esiste ancora. **Traefik è pin-agnostic per costruzione — niente da configurare, niente da preservare, niente da gestire.** Il punto di iniezione resta vite, ed è il punto corretto: è l'unico pezzo della catena garantito lane-locale. Con l'edge, l'hostname (drivex.localhost) porta l'identità lane visivamente e il pin la porta tecnicamente — due espressioni indipendenti della stessa lane, zero accoppiamento richiesto. Scenario E2E brick-XYZ + frontend: invariato, la lane pinna come oggi.
+
+### EDGE-TRAEFIK.3 — DESIGN ESECUTIVO depositato (2026-12-29, lane drivex) — coordinamento scritto per lane iam/dev-stack
+
+**Census-closure tecnico — ricevute misurate questa sessione:**
+- `*.localhost` NON risolve a livello OS-DNS su Windows (node dns.lookup → ENOTFOUND) ma **risolve nel browser reale**: playwright chromium naviga `http://qualunque-test.localhost:17899/` e riceve `EDGE-PROBE-OK host=qualunque-test.localhost:17899` — misura decisiva in-sessione. I browser chromium/firefox trattano `*.localhost` internamente (loopback hardcoded). Le spec non-browser useranno Host-header su 127.0.0.1 o playwright.
+- Compose infra: progetto `name: prime-infra` (docker-compose.postgres.yml:35), file per-servizio in `primebrick-workspace/infra/` — il pattern della campagna prime-infra.
+- vite fe-v3: nessun host/port override (default localhost:5173), catena `predev` = gate lint/typecheck/standards, `dev` = vendor-ensure + vite dev; PB_LANE in `.env.local` (gitignored) è il meccanismo identità lane già esistente — lo stesso che attiva il pin plugin.
+- traefik v3.8.3 corrente stabile (rilascio 2026-12-20, 9 giorni — finestra sicurezza supply-chain rispettata), digest manifest-list `sha256:1b619d8d1a5b81c0669c88bb131d09e8fbf578f5105e6d4bc516121ef7db0a09` — pinning per dottrina docker-images.
+- dev-stack.mjs gestisce container imperativamente (docker run con network primebrick-infra-net, :72-204), le compose prime-infra sono la casa governata per la nuova infra — l'edge va lì.
+- `_platform/` esiste come zona neutrale machine-level (contiene workspace-develop).
+- instance-pin: edge-agnostic per costruzione (census EDGE-TRAEFIK.2).
+
+**DESIGN — tre pezzi, nessuno nostro oltre la colla:**
+
+**Pezzo 1 — il bordo: `infra/docker-compose.edge.yml` (workspace repo, progetto prime-infra)**
+- Servizio `edge`, container name `edge` (dottrina nome-nudo: il gruppo porta l'informazione), immagine `traefik:v3.8.3@sha256:1b61...` digest-pinnata.
+- Porta pubblicata: `127.0.0.1:7000:7000` — solo loopback, mai LAN (la superficie esposta alla rete resta zero per costruzione).
+- Static config inline nel compose (command args, zero file config montati — stesso pattern dmz-proxy): entrypoint web :7000, api.dashboard=true, providers.file directory `/edge-routes` watch=true (hot-reload a ogni scrittura, mai restart), log INFO, access log off.
+- Bind mount read-only: `D:\git\primebrick\_platform\edge-routes` → `/edge-routes` — la directory machine-shared fuori da ogni repo (runtime state, non codice — per questo non vive nel workspace git: ogni lane ha la sua copia del workspace, la verità delle rotte è UNA per macchina).
+- Router built-in nel compose (file `00-edge-self.yaml` scritto dal compose stesso? NO — più pulito: una label-less file statico committato `infra/edge-static.yml` montato su /edge-static): bare `Host("localhost")` → `api@internal` — la dashboard traefik È il catalogo delle lane vive (rotte, servizi, health) — zero componenti indice da costruire, la console del bordo è la console.
+
+**Pezzo 2 — l'auto-registrazione: `vite-plugin-lane-edge.ts` (fe-v3, accanto a vite-plugin-lane-pin)**
+- Dottrina convergente coi brick: BRICK START → REGISTER. Il dev server si registra da solo al listen, si deregistra all'uscita — nessun orchestratore esterno, nessuna modifica al modo in cui le lane avviano (`pnpm dev` resta il comando, i gate predev invariati).
+- Attivo SOLO se `PB_LANE` è settato — assente = inerte, zero impatto su CI/preview/checkout non-lane (stessa filosofia del pin plugin, stessa variabile).
+- `config` hook: `server.host = true` (il container deve raggiungere vite — vedi nota sicurezza), `server.allowedHosts` += `.localhost`, porta dinamica: probe listen(0)/close, strictPort lasciato false come rete — la porta VERA viene comunque letta all'evento `listening` da `httpServer.address()` e scritta nello yaml — la registrazione descrive sempre la realtà, mai l'intenzione.
+- Al `listening`: scrittura ATOMICA (tmp + rename) di `<lane>.yaml` in `_platform/edge-routes/` — router `Host("<lane>.localhost")` → service `<lane>` → server `http://host.docker.internal:<porta-reale>`, con health check attivo (`/`, interval 10s) così i backend morti vengono estromessi per costruzione (postura ridondanza-corretta anche quando il file muore col processo).
+- All'uscita (close/exit signals): rimozione del file. File residui da crash: puntano a porte morte → traefik health check li marca down → 502 onesto, mai contenuto sbagliato servito — la morte rumorosa è per costruzione.
+- Nota sicurezza onesta: `server.host=true` espone vite sulla LAN — unica via pratica su Windows (docker host networking è linux-only); postura dev standard di `vite --host`, firewall-able. Il bordo stesso resta loopback-only: l'esposizione LAN è del vite, non dell'edge.
+
+**Pezzo 3 — la spec: `scripts/prime-edge-traefik.spec.mjs` (workspace, pattern prime-infra-dmz-proxy.spec.mjs)**
+Verità end-user codificate:
+1. container `edge` up nel progetto prime-infra, digest pinnato
+2. routing per nome misurato con backend finti della spec stessa: due http server effimeri registrati come `alpha.localhost`/`beta.localhost` — ognuno serve il SUO contenuto al SUO nome (Host-header probe + playwright path reale `http://alpha.localhost:7000/`)
+3. deregistrazione: rimosso lo yaml, il nome muore (404/502) entro il ciclo di watch
+4. ridondanza (il requisito utente): DUE backend sotto UN nome condiviso — entrambi ricevono traffico (la capacità è nativa traefik, la spec la prova)
+5. morte backend: un server ucciso → health check lo estromette, l'altro serve tutto il traffico
+6. bare `localhost:7000` → dashboard/catalogo risponde
+7. prova del 9: il vite drivex reale dietro `drivex.localhost:7000` — contenuto lane (icone gradient, chevron), HMR attraverso l'edge (edit file → hot update senza reload, websocket inoltrato)
+- RED atteso pre-implementazione: tutto fallisce (l'edge non esiste).
+
+**Scope esplicito FUORI** (ratifiche utente): backend brick mai dietro l'edge per adesso; dmz-proxy non migrato (è fermo per mandato, la direzione passthrough è ledgered); HTTPS/mkcert rimandato; dev-stack adoption del lifecycle edge = coordinamento successivo con lane iam (il compose è standalone, `docker compose up -d` lo porta su — dev-stack potrà integrarlo quando iam lo ritiene).
+
+**Domande di design risolte nel censimento, mai aperte all'utente**: perché non portless (modello 1:1, no balancing — critica utente); perché file per lane e non per processo (la ridondanza multi-istanza è un esperimento deliberato, si scrive a mano lo yaml con N server — la spec lo prova con backend finti; l'automazione multi-istanza delle lane è over-engineering prematuro); perché `_platform/edge-routes` e non nel repo (runtime state machine-shared, il workspace è per-copia).
+
+### EDGE-TRAEFIK.4 — esecuzione round 1 (2026-12-29) — SPEC GREEN, verità misurate in-sessione
+
+**Stato: `scripts/prime-edge-traefik.spec.mjs` GREEN — 0 fallimenti su 6 verità end-user** (E1 edge governato digest-pinnato loopback-only; E2 routing per nome zero contaminazione; E3 deregistrazione; E4 ridondanza due-backend-un-nome; E5 morte rumorosa con finestra di estromissione limitata; E6 bare localhost → dashboard/catalogo).
+
+**Verità misurate che hanno formato l'implementazione — mai memoria:**
+
+1. **fsnotify NON attraversa i bind mount Windows di Docker Desktop** — misurato: file scritti dall'host VISIBILI dentro il container ma traefik non ricarica MAI (nessun "Configuration received"). La write-path corretta: named volume nativo `edge-routes` + sidecar `edge-writer` (alpine stock digest-pinnato, `sleep infinity`, zero rete) — scritture via `docker exec edge-writer sh -c "cat > ..."`, cancellazioni via `docker exec edge-writer rm`. Dentro il volume nativo inotify funziona e l'hot-reload è misurato (rotta viva in ~1-2s). Traefik scratch non ha shell — il sidecar è la porta di scrittura, niente codice custom.
+2. **`fetch` di node (undici) SOPPRIME l'header Host in override** — misurato: stesso probe, curl → 302, fetch → 404. Le spec che testano routing per nome DEVONO usare `http.request` raw, mai fetch — altrimenti misurano una finzione.
+3. **vite 8 blocca Host sconosciuti (403)** — il traffico proxato (Host `drivex.localhost:7000`, porta inclusa) passa con `allowedHosts: ['.localhost']` — il match suffisso gestisce la porta correttamente. I health check traefik invece arrivano con Host `host.docker.internal:<porta>` (authority della server URL) → vite risponde 403 "host not allowed" → edge marca il backend down → 503 no available server. Fix misurato: `host.docker.internal` in allowedHosts.
+4. **Kill hard del vite (Windows): gli handler SIGINT/exit NON salvano** — il file rotta resta residuo. Misurato lo scenario crash: vite morto → edge risponde **503 onesto, zero contenuto sbagliato** grazie al health check. La porta identitaria `/__lane-edge` (servita solo dal vite della lane) chiude anche il caso port-reuse: se l'OS riassegna la porta a un processo estraneo, il probe fallisce → estromissione → contaminazione impossibile per costruzione.
+5. **La finestra di estromissione è fisica condivisa con ogni bilanciatore produzione** — nei primi secondi dopo la morte alcune richieste possono colpire il backend morto (spec misurava success=9/10 pre-convergenza). La verità end-user onesta codificata: recupero completo ENTRO la finestra (health interval+timeout), zero errori dopo.
+6. alpine:3.23.3 digest `sha256:25109184c71bdad752c8312a8623239686a9a2071e8825f20acb8f2198c3f659` — pull verificato.
+
+**Prova del 9 — in corso al momento del ledger**: vite drivex reale su porta dinamica 63303, registrazione misurata `[lane-edge] drivex → http://drivex.localhost:7000`, routing browser e HMR da completare.
+
+### EDGE-TRAEFIK.5 — PROVA DEL 9 COMPLETA (2026-12-29, lane drivex) — l'edge serve la lane reale
+
+Misurato nel browser reale (playwright chromium, non teoria):
+
+1. **`http://drivex.localhost:7000/` carica la lane drivex reale** — browser risolve `*.localhost` nativamente, la pagina login si renderizza completa (logo, gradiente, layout, indicatore "Online", v3.6.7) — indistinguibile dall'accesso diretto al vite.
+2. **La catena API completa passa attraverso l'edge**: `/api/v1/auth/refresh`, `/api/v1/system/services`, `/api/v1/auth/me` → 401 corretti (non autenticato) — edge → vite → proxy vite → gateway → backend. Il pin lane resta iniettato dal vite come sempre, l'edge non lo vede mai (per costruzione, census EDGE-TRAEFIK.2).
+3. **HMR attraverso l'edge, zero reload**: edit su `src/routes/login/+page.svelte` → il modulo hot-swappato ri-esegue nel browser (`+page.svelte?t=1798550280135` — il frame HMR viaggia nel websocket proxato da traefik) → il marcatore `window.__hmr_probe_marker` sopravvive intatto = la pagina NON si è ricaricata. La promessa "lavori su drivex.localhost:7000 esattamente come lavoravi sulla porta" è misurata, non dichiarata.
+4. **Morte onesta misurata**: kill hard del vite (Windows, nessun handler può correre) → file rotta residuo MA l'edge risponde 503 — mai contenuto sbagliato, mai la lane di un altro. Riavvio → ri-registrazione automatica alla nuova porta dinamica → servizio ripristinato senza nessun intervento.
+
+**Meccanica finale in produzione dev**:
+- vite drivex su porta dinamica OS-assegnata (misurate 63303, 62494, 59292 — mai 5173, mai fissa)
+- yaml auto-registrato nel volume `edge-routes`: router `Host("drivex.localhost")` → `http://host.docker.internal:<porta-reale>`, health check su `/__lane-edge` (porta identitaria anti-contaminazione — solo il vite della lane risponde 200)
+- il comando di avvio non cambia: `pnpm dev` — la registrazione è un effetto del vite stesso, nessun orchestratore nuovo
+
+**Nota residua osservata**: esiste un mondo parallelo legacy ancora vivo — una sessione ha un vite su `localhost:5173` (tab browser osservata) e il machine-checkout gira su 5210. L'adozione piena (ogni lane passa al nome) è progressiva e non richiede migrazione forzata: il plugin è inerte senza PB_LANE.

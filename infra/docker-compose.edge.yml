@@ -1,0 +1,78 @@
+# Primebrick dev EDGE — the canonical border (arch-dynamic-port-fabric.md,
+# user ratifications 2026-12-29: traefik, port 7000, HTTP plain, scope
+# frontend/infra — never backend bricks for now).
+#
+# What this is: ONE stable door for every lane's dev frontend. Lane vite
+# servers live on dynamic OS-assigned ports and self-register here by NAME —
+# http://<lane>.localhost:7000 always reaches that lane, whoever else is up
+# or down. No lane ever competes for a port again (the 2026-12-28 incident
+# class is extinct by construction).
+#
+# Lifecycle (standalone until dev-stack adoption, coordinated with iam-lane):
+#   docker compose -f infra/docker-compose.edge.yml up -d
+#   docker compose -f infra/docker-compose.edge.yml down
+#
+# One-time machine seeding (documented, static truth): copy
+#   infra/edge-self.yaml → <PRIMEBRICK_ROOT>/_platform/edge-routes/edge-self.yaml
+# so that bare http://localhost:7000 serves the edge dashboard (the live
+# catalog of registered lanes). If the routes dir is wiped, re-copy.
+#
+# Lane registration: vite-plugin-lane-edge (fe-v3) writes <lane>.yaml into
+# the routes dir at listen time and removes it at exit — hot-reloaded by the
+# file provider, never a restart.
+
+name: prime-infra
+
+services:
+  edge:
+    image: traefik:v3.8.3@sha256:1b619d8d1a5b81c0669c88bb131d09e8fbf578f5105e6d4bc516121ef7db0a09
+    container_name: edge
+    restart: unless-stopped
+    command:
+      # the single entrypoint — HTTP plain per user ratification 2026-12-29
+      - --entrypoints.web.address=:7000
+      # dashboard+api enabled; routed securely through the edge itself via the
+      # seeded edge-self.yaml (Host localhost → api@internal). Never published
+      # as a raw port — one door, one surface.
+      - --api.dashboard=true
+      # dynamic lane routes — hot-reloaded, machine-shared runtime state
+      - --providers.file.directory=/edge-routes
+      - --providers.file.watch=true
+      - --log.level=INFO
+      - --accesslog=false
+    ports:
+      # loopback only — the edge never exposes anything to the LAN by
+      # construction; what is reachable is the lane vite itself (vite --host),
+      # which is the documented dev-server posture.
+      - "127.0.0.1:7000:7000"
+    volumes:
+      # NAMED volume, never a Windows bind mount — measured 2026-12-29:
+      # fsnotify events do NOT propagate through Docker Desktop Windows bind
+      # mounts, so the file provider would never hot-reload (content visible,
+      # events absent — silent death). Inside a native volume inotify works.
+      # Write path: vite-plugin-lane-edge pipes yaml through the edge-writer
+      # sidecar (stock alpine, shell present — traefik scratch has none).
+      - edge-routes:/edge-routes:ro
+    networks:
+      - primebrick-infra-net
+
+  # edge-writer — the write door of the routes volume. Traefik's image is
+  # scratch (no shell, no way to write/delete files inside); this stock
+  # alpine sleeps and exists only so `docker exec edge-writer sh` can write
+  # and remove route files in the shared volume. No custom code, no custom
+  # images — stock plumbing for a stock kernel limitation.
+  edge-writer:
+    image: alpine:3.23.3@sha256:25109184c71bdad752c8312a8623239686a9a2071e8825f20acb8f2198c3f659
+    container_name: edge-writer
+    restart: unless-stopped
+    command: ["sleep", "infinity"]
+    volumes:
+      - edge-routes:/edge-routes
+    networks: []  # no network — it writes files, it never talks
+
+volumes:
+  edge-routes:
+
+networks:
+  primebrick-infra-net:
+    external: true
