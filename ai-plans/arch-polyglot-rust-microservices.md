@@ -4694,3 +4694,14 @@ brick vivo 14/14 — il risultato come lo vede chi lo usa, mai il meccanismo.
 censimento completo: si — perimetro: dottrina immagini, precedente conformance-box,
 anatomia probe della spec, stato esecuzione corrente, sonda empirica end-to-end.
 
+### RS-W61 execution ledger — chiusura wave (2026-12-30)
+
+| passo | evidenza | ricevuta |
+|---|---|---|
+| RED pre-implementazione | immagine primebrick-us-specbox:dev assente; header entity-crud-rs ancora `Run: node ... host`; invocazione canonica fallita image-not-found | misura in sessione |
+| implementazione | us-v3 f3e329b — scripts/specbox/Dockerfile (pin fleet dottrina, mirror conformance-box), specbox.spec.sh self-measurement, header spec canonical-invocation | branch feature/rs-w61-specbox-migration |
+| GREEN in sessione | specbox spec **4/4 PASS** dentro il box: bun esatto 1.5.0, cli raggiunge il daemon, header canonico, spec al path canonico | esecuzione fresca |
+| prova del 9 end-user | il comando documentato verbatim nel Dockerfile header eseguito fresco: **spec entity-crud-rs 14/14 PASS** contro il brick vivo — zero runtime host consumuto, il file di misura byte-invariato (sonda TIC) | esecuzione fresca |
+| deviazione registrata | il file .sh nato CRLF dal write tool host-side — il `.gitattributes` del repo (`*.sh text eol=lf`) lo copre a commit; normalizzato LF prima della misura, errore mio di scrittura non di design | onesta' di ledger |
+| scope onesto | migrata entity-crud-rs sola; le altre spec host di us-v3 (py-boilerplate-mirror, lancelot-translations...) restano host — l'immagine e' generica, la migrazione e' decisione delle lane proprietarie | scope dichiarato nel TIC |
+
