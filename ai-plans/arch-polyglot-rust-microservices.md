@@ -4141,3 +4141,56 @@ wiring attuale: le scritture violanti passano indenni.
 
 Chain GREEN 6/6 + rimisura regressione http-crud 11/11 + spec GREEN in
 sessione + prova del 9: la batteria conformance resta byte-stabile.
+
+### Execution state — 2026-12-29 (spec GREEN, chain in corso)
+
+**RED certificato**: 4/6 falliti sul wiring preesistente — esattamente i tre
+gap censiti (fallback create, composizione hand-schema, partial update,
+bulk set) piu' il controllo vacuous/conforming verde come atteso. Falso
+verde intercettato nella prima stesura della spec bulk: gli items erano
+stringhe uuid invece di oggetti {uuid, version} — la rejection veniva dalla
+shape, non dalle regole derivate; spec corretta, RED ri-verificato.
+
+**Implementazione**: (1) canale lossless ValidatorThrow.preformed in
+rpc_router.rs — il ValidationError byte-exact del port entity-field-validator
+(prefix + extra.issues tipizzato) attraversa la tassonomia verbatim invece di
+essere ricostruito perdendo il prefix; (2) wiring create/update in
+entity_router.rs — fallback meta-derived senza hand schema, composizione
+assertDerived sul raw entity con hand schema, partial su update; (3) bulk —
+assertDerived sul set dopo la validazione allowlist. Cascata meccanica del
+nuovo campo riparata in tutti i siti (sdk + due testees + spec).
+
+**Spec GREEN 6/6 eseguita in sessione** — ogni scenario al suo posto.
+
+**ANOMALIA R8 ledgered — contaminazione cross-clone**: gli edit implementativi
+sono stati inizialmente scritti nel clone ROOT su develop (non nel lane clone
+sul feature branch) per errore di path — la trappola topologica gia' nota si
+e' ripetuta. Intercettata prima di qualsiasi commit: le basi erano identiche
+(4950fd4 entrambi), recovery byte-safe con copia file e ripristino root
+pulito. Zero perdite, zero contaminazione di develop. Lezione operativa: il
+comando di verifica branch va eseguito IMMEDIATAMENTE prima di ogni write,
+non all'apertura della wave.
+
+### Chiusura — 2026-12-29 — RS-W56 write-validation composition GREEN, debito pagato
+
+**Wave chiusa.** Le tre composizioni del riferimento sono cablate e misurate:
+
+- Spec definitiva GREEN 6/6 in sessione (tests/write_validation_composition.rs,
+  ora in develop — prova del 9: il file esiste nel merge 6cb756a).
+- Regressione batteria router COMPLETA verde: http-crud 11/11, entity-crud-core
+  14/14, entity-extended-ops 21/21, entity-list-composition 42/42,
+  entity-export-engine 35/35, service-routes-composition 6/6,
+  rpc-route-dispatch 18/18 — 147/147 casi byte-stabili. La composizione non
+  rompe nessun caso congelato: le fixture golden soddisfano le regole derivate
+  per costruzione (sono estratte dal riferimento che le applica).
+- Finish gitflow: sdk-rs merge 6cb756a, fabric-spec merge 97dd610 — entrambe
+  in origin/develop. Root clones ripristinati puliti su develop.
+- Matrice compliance INVARIATA per costruzione: nessuna superficie nuova —
+  allineamento machinery dentro superfici esistenti, tutte gia' misurate verdi.
+
+**Confini onesti della prova**: la verifica end-to-end su un brick vivo che
+rifiuta una scrittura violante in produzione-shaped e' territorio della wave
+del boilerplate reale (punto 3 ratificato) — qui la prova e' il contratto
+byte sulle superfici congelate piu' la spec server-less sul router reale.
+
+**debito hooksPath lane rs**: ancora aperto, invariato — decisione utente.
