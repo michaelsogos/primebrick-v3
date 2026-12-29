@@ -1896,6 +1896,32 @@ chain green + costrutti mirrorati presenti, negativa sui verbatim.
   Promise-literal return, findIndex, randomUUID — misurato, mai inventato).
 
 
+### 2026-12-30 — HYBRID decomposition measured: artifact-shadowing captures 86-92% of the full-volume win (rs-shape verdict for cs)
+
+Cross-lane evidence: rs-lane RS-W62 (arch-polyglot-rust-microservices.md ledger 2026-12-30 sera)
+measured the same wall and chose artifact-only shadowing: M7 rust incremental compile native 20.1s
+vs bind 19.4s IDENTICAL (CPU-bound, sources read once); M8 write 90x / read-back 447x microbench;
+M10 no-op cargo check 67s bind vs 3s shadowed — the tax is artifact/metadata IO, never source reads.
+
+cs-lane decomposition measured 2026-12-30 (dal-cs, nuget cache in volume in every leg):
+- cold build: full-bind 48063ms vs HYBRID (bind sources + volume artifacts via UseArtifactsOutput)
+  11272ms vs full-volume 5281ms — hybrid captures **86%** of the full-volume win
+- incremental (one source touched — the iteration case): full-bind 17639ms vs HYBRID 4772ms vs
+  full-volume 3654ms — hybrid captures **92%**, statistically indistinguishable from full-volume
+- hybrid no-op: 3614ms — the residual bind metadata tax is small
+
+VERDICT: the rs-lane shape is correct for cs — shadow artifact paths (obj/bin) into a native
+volume, keep sources on the host bind. All the full-volume costs die unneeded: no git credential
+redesign, no git-truth split, no agent edit friction, no migration. Residual costs honestly
+labeled: cold builds keep a source-read penalty (rare — once per fresh artifact root); the spec
+suite is untouched by ANY filesystem design (93% CPU — memoization is its only remedy).
+
+Implementation shape (mirroring RS-W62, enforcement over verification):
+chain-container.sh wrapper self-locating + structural default in chain.sh + spec RED→GREEN +
+stale NTFS artifact cleanup. dotnet-specific wrinkle vs cargo: obj/bin are per-project scattered —
+the redirection mechanism (UseArtifactsOutput vs Base*OutputPath props conditioned on env) plus
+`dotnet test`/standards-step compatibility is the design detail of the wave.
+
 ### 2026-12-29 — filesystem geometry measurement wave (user-directed): bind-mount cost quantified, volume-mode verified feasible
 
 User question verbatim: "il mount win serva solo per la cache eventuale delle libs, fatte una volta fatte per sempre, ma il codice per viaggiare veloce deve rimanere nella docker senza FS su WIN — verifica con test di scrittura codice e interazione per le iterazioni nei 2 casi, sempre in dev stack controllato e governato".
