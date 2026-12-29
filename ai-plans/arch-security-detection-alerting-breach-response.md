@@ -2710,3 +2710,7 @@ Spec RED catturata prima dell'implementazione: burst 555/555 reale, zero serie �
 - rumore reco-rows tra corse = artifact dei cleanup manuali dev (state-flap insufficient<->too_tight ai DELETE), mai flap in continuita' — anti-spam corretto per costruzione.
 
 verifiche: typecheck bedivere+herald verdi, unit test 13/13 (aggregazione sweep + verdetto + wiring), spec GREEN 13/13.
+
+### TASK 26 — CHIUSURA IN DEVELOP (2026-12-29 sera, wrapper steps 7-8)
+
+Integrate-develop eseguito nella feature (drift 12 — un solo conflitto: MANIFEST.json firmato, risolto union+re-sign dev-micha, 15 patch verificate hash-by-hash dal machinery canonico `primebrick-db sign` che ricalcola da disco EOL-normalized). Riverifica sui byte integrati: typecheck bedivere+herald verdi post-merge, **spec GREEN 13/13 eseguita sui byte esatti entrati in develop** (corsa 14:21 — terzo verde consecutivo dopo 14:06 e 14:12). Docs: bedivere dev-guide sezione continuous measurement (chirurgico anti-rewrite), sdk extraction rigenerata coi 6 permessi (12 refs). **Finish governati: sdk + us-v3 merged in develop, pushed, branch cancellati local+remote, audit puliti.** Contenuto verificato byte-level in origin/develop (job + regola herald presenti). Noise ambientale notato durante le corse: vault-custody probe failures in py_boilerplate-py (bun assente — territorio py-lane), churn rigenerazione continua flotta UAT nel checkout neutro (stash etichettati, mai distrutto).
