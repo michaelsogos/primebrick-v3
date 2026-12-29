@@ -3583,3 +3583,118 @@ tenere separati? Analisi ledgered:
   piattaforma-fissa arriva — oggi zero consumatori, non si costruisce
 - MCP user-delegated: il principal e' l'UTENTE (sub=user) — la tabella
   macchine non c'entra; MCP machine-pure = lo stesso client_credentials
+
+---
+
+# TIC — R3 PIANO MACCHINA: identita' machine unificata (2026-12-29 notte)
+
+Fase TIC richiesta dall'utente: approfondimento, scope dentro/fuori, domande.
+Fatti empirici soltanto; web limitato agli ultimi 6 mesi.
+
+## CENSUS-CLOSURE — fonti lette integralmente
+
+Codice (perimetro: lane iam, us-v3 + sdk):
+- lancelot/src/modules/auth/auth.middleware.ts:1-399 — lettura integrale
+- lancelot/src/modules/auth/services/user.service.ts:470-560 — JIT provisioning
+- primebrick-v3-sdk/src/auth/verify-api-key.ts:1-107 — lettura integrale
+- primebrick-v3-sdk/src/auth/api-key-hash.ts:1-45 — lettura integrale
+- lancelot/src/modules/auth/api_key_entity.ts:1-65 — lettura integrale
+- kay/src/controllers/http/router.ts:40-110 — webhook ingress
+- herald/src/controllers/nats-sub/webhook-subscriber.ts:1-110 — lettura integrale
+- lancelot/src/controllers/http/mcp/oauth-public.routes.ts:255-306 — casdoor coupling
+- lancelot/src/domain/entities/registry.ts:20,37 — registrazione entity
+- primebrick-v3-sdk/src/http/rpc-router.ts:58,499,602,763 — dispatch auth api_key
+
+Misure live (container):
+- information_schema: created_by/updated_by = TEXT in public/blaise/herald
+  (15+ tabelle misurate) — attore polimorfo e' fisico, non convenzione
+- hydra client model live: metadata {} libero, audience[] per-client,
+  client_secret_expires_at, scope, owner, grant_types per-client
+- hydra ttl: access_token 1h, refresh 24h (hydra.yml)
+- private_key_jwt SUPPORTATO misurato: create client senza jwks ->
+  invalid_client_metadata esplicito (jwks/jwks_uri obbligatori)
+- generateApiKey() LANCIA "not implemented yet" per costruzione
+  (api-key-hash.ts:40-43) — la generazione chiavi non e' mai esistita
+
+Web (vincolo ultimi 6 mesi rispettato):
+- SEP-1046 FINAL (2025-07-23): OAuth client credentials flow entrato nella
+  spec MCP per machine-to-machine; RFC 7523 JWT assertions RACCOMANDATO,
+  client secrets ammessi — modelcontextprotocol.io/seps/1046
+- MCP spec 2025-11-25 (corrente): RFC 8707 resource indicators MUST per
+  client; audience validation MUST per server; estensione client-credentials:
+  client PRE-REGISTRATI out-of-band, Dynamic Client Registration NON usata
+  in quel flusso — modelcontextprotocol.io/specification/2025-11-25
+- industry workload-identity (2026): SPIFFE/SPIRE dentro il mesh, OAuth
+  client credentials ai confini di trust; tabella leak: chiave statica
+  rubata = valida ovunque finche' non ruotata, audit dice solo "una chiave
+  e' stata usata"; client_credentials dice QUALE client ha chiamato
+
+censimento completo: si
+
+## FATTI CHE IL DESIGN DEVE ASSORBERE
+
+1. La composizione middleware (composeOryAuthUser auth.middleware.ts:132) e'
+   UNICA per tutti i percorsi ory e NON distingue classi di subject: qualunque
+   sub sconosciuto viene JIT-provisionato in user_profiles
+   (user.service.ts:~540 "4. Not found → just-in-time provisioning") — il
+   fantasma macchina misurato e' questo meccanismo, non un bug isolato.
+2. Il frontier NON accetta chiavi statiche oggi: nessun percorso del
+   middleware legge ApiKey/pbk_ (lettura integrale); l'UNICA rotta
+   auth:"api_key" di tutto us-v3 e' il webhook ingress di kay
+   (router.ts:68) — surface-binding de facto, mai scritto come legge.
+3. L'attore macchina oggi e' la STRINGA `apikey:<uuid>`
+   (verify-api-key.ts:79); system-class: id "system" + permessi `*`.
+   Le colonne audit created_by/updated_by sono TEXT ovunque — il
+   polimorfismo attore (utente/macchina/system/pseudonimo) e' gia' fisico.
+4. La tabella api_keys e' uno scheletro ereditato: zero righe, generazione
+   mai implementata (throw), nessuna UI dedicata; entity registrata in
+   registry.ts:37 → la superficie CRUD generica esiste per costruzione.
+5. Hydra e' gia' attrezzata: metadata libero (binding riga↔client),
+   audience per-client, secret-expiry per-client, private_key_jwt —
+   niente da costruire lato idp per la classe macchina.
+6. La direzione MCP industry e' esattamente il modello utente: client
+   pre-registrati da un admin (MAI auto-registrazione dinamica per M2M),
+   client_credentials con preferenza per credenziali asimmetriche.
+7. Il facade MCP token endpoint e' ancora cablato su casdoor
+   (oauth-public.routes.ts:261,294-306) — superficie di migrazione separata.
+
+## SCOPE — dentro / fuori
+
+DENTRO R3:
+- D1. Modello identita' macchina unificato: UNA tabella (evoluzione/rinomina
+  di api_keys) gemella di user_profiles; riga = la macchina; credenziale =
+  attributo tipato (oauth_client hydra | static_key); permessi RBAC sulla
+  riga; is_system mantenuto; auditata.
+- D2. Discriminazione classi di subject nella composizione: sub utente →
+  user_profiles come oggi; sub macchina (client_id hydra) → lookup tabella
+  macchine MAI JIT — macchina non registrata = rigetto fail-closed; il
+  fantasma diventa impossibile per costruzione.
+- D3. Binding registrazione macchina ↔ client hydra (client_id sulla riga,
+  metadata hydra di rimando); creazione macchina = AZIONE orchestrata
+  (riga + client hydra + materiale segreto) mai semplice INSERT CRUD.
+- D4. Audience enforcement R-IAM-7 (ratificato 2026-12-26, mai
+  implementato): il token deve essere emesso per la risorsa che lo consuma —
+  anche la spec MCP 2025-11-25 lo esige. Dentro perche' il piano macchina
+  senza audience e' scorretto per costruzione.
+- D5. Legge di surface-binding scritta e enforced: la chiave statica e'
+  credenziale debole onorata SOLO al webhook ingress; mai al frontier.
+- D6. Negative-path frontier macchina: token scaduto, firma forgiata,
+  audience aliena, macchina revocata — spec dedicata.
+- D7. Generazione segreti: implementare il mint (oggi throw) sia per
+  static_key sia per il flusso di provisioning client hydra.
+
+FUORI R3 (registrato, non perso):
+- F1. Migrazione facade MCP off casdoor (F superficie grande: include i
+  flussi user-delegated, consent, DCR — piano a parte dopo R3).
+- F2. Adapter HMAC piattaforma-fissa (Stripe-class): zero consumatori oggi;
+  la tabella non lo preclude (credential_type estendibile).
+- F3. SPIFFE/workload-identity in-mesh: futuro, mai un consumatore oggi.
+- F4. UI admin dedicata alle macchine: la CRUD generica basta in R3;
+  una UX dedicata (wizard, mostra-segreto-una-volta) e' superficie FE
+  successiva.
+- F5. Riparazione debito security-lane config-version raw-sql: territorio
+  altrui, gia' segnalato cross-lane.
+
+## DOMANDE APERTE → utente (ricevute inline nel testo chat)
+
+Q1 forma attore audit · Q2 rinomina tabella e nome · Q3 scope facade MCP
