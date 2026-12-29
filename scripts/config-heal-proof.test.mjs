@@ -40,7 +40,7 @@ function check(id, desc, ok, detail = "") {
 }
 function psql(sql) {
   try {
-    return execSync(`docker exec -i primebrick-postgres-18 psql -U primebrick -d primebrick -qAt -c "${sql.replace(/"/g, '\\"')}"`, { stdio: ["ignore", "pipe", "ignore"], encoding: "utf8" }).trim();
+    return execSync(`docker exec -i postgres psql -U primebrick -d primebrick -qAt -c "${sql.replace(/"/g, '\\"')}"`, { stdio: ["ignore", "pipe", "ignore"], encoding: "utf8" }).trim();
   } catch { return ""; }
 }
 function docker(cmd, timeoutMs = 30000) {

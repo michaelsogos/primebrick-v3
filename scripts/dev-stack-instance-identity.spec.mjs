@@ -101,7 +101,7 @@ await check(`5. live: il container prova '${PROOF || "<assente>"}' porta identit
   assert.equal(inside, PROOF, `hostname in-container '${inside}' ≠ '${PROOF}' — os.hostname() legge il random`);
   // la conseguenza nel mesh: l'ultima registrazione del brick porta il nome parlante
   const row = shq("docker", [
-    "exec", "primebrick-postgres-18", "psql", "-U", "primebrick", "-d", "primebrick", "-tA", "-c",
+    "exec", "postgres", "psql", "-U", "primebrick", "-d", "primebrick", "-tA", "-c",
     `select instance_id from public.service_registry where instance_id is not null order by updated_at desc limit 20`,
   ]);
   const ids = row.split("\n").filter(Boolean);

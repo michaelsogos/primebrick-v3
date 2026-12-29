@@ -35,7 +35,7 @@ import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 const BE = 'http://127.0.0.1:3001';
 
 function psql(sql) {
-  const r = spawnSync('docker', ['exec', 'primebrick-postgres-18', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-t', '-A', '-c', sql], { encoding: 'utf8', timeout: 15000 });
+  const r = spawnSync('docker', ['exec', 'postgres', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-t', '-A', '-c', sql], { encoding: 'utf8', timeout: 15000 });
   return (r.stdout ?? '').trim();
 }
 
