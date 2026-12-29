@@ -95,6 +95,9 @@ esistente, teniamoli separati e collegati tra loro!"** — quindi:
 | 10 | Piano canali post-email (sms/push/whatsapp/teams/slack) — verificato: NESSUN piano file dedicato esiste (perimetro: ai-plans listing + grep); taxonomy herald estendibile per aggiunta mai redesign (`arch-notification-system.md:168`) — il piano va creato quando si apre il fronte, NON qui | ⏳ not done | — | fuori scope questo piano — citato per completezza |
 | 11 | Naming brick security + scaffold bedivere (copia boilerplate mai da zero) — nome RATIFICATO: bedivere (R-D11) | ✅ done | 2026-12-23 | spec RED→GREEN 6/6: brick nato+registrato+serving sullo stack reale — evidenza in sezione dedicata |
 | 12 | Doc OCSF sul website Astro pubblico — binding verbatim D2: 'segnati che poi voglio documentarlo e renderlo chiaro anche sul website ASTRO' | ⏳ not done | — | deliverable del TIC-6 emissione o successivo — NON PERDERLA |
+| 13 | Licensing engine bricks — aggiornamento/estensione del motore di validazione licenze (multilinguaggio) se serve, nel contesto shipping componenti third-party nell'installer | ⏳ not done | — | direttiva utente verbatim 2026-12-29 (§ SCAN-OSSERVABILITY); engine owned by compliance-lane per DECISIONS 2026-12-27 — coordinamento scritto, mai territorio invaso |
+| 14 | Distribution docker image HYPER-COMPLIANCE — costruzione delle immagini di distribuzione dei componenti third-party shipped con esclusione upfront di `/ee` e qualunque cartella/artifact sotto licenza non clean; byte-verification delle community build (es. SigNoz community senza ee/) come prova, mai assunzione | ⏳ not done | — | direttiva utente verbatim 2026-12-29: "facciamo attenzione a fare bene la docker image di distribuzione per non avere le cartelle /ee o altre cose che possiamo subito escludere per essere iper compliance" |
+| 15 | Testbench osservabilità — installazione banco di prova SIEM/APM/error-tracking in infra privata per collaudo emissione OTel/OCSF end-to-end; scelta componenti in valutazione utente (scan in § SCAN-OSSERVABILITY) | ⏳ not done | — | dipende dalla decisione utente su Wazuh vs OpenSearch SecAnalytics + OpenObserve vs SigNoz |
 
 ---
 
@@ -2714,3 +2717,54 @@ verifiche: typecheck bedivere+herald verdi, unit test 13/13 (aggregazione sweep 
 ### TASK 26 — CHIUSURA IN DEVELOP (2026-12-29 sera, wrapper steps 7-8)
 
 Integrate-develop eseguito nella feature (drift 12 — un solo conflitto: MANIFEST.json firmato, risolto union+re-sign dev-micha, 15 patch verificate hash-by-hash dal machinery canonico `primebrick-db sign` che ricalcola da disco EOL-normalized). Riverifica sui byte integrati: typecheck bedivere+herald verdi post-merge, **spec GREEN 13/13 eseguita sui byte esatti entrati in develop** (corsa 14:21 — terzo verde consecutivo dopo 14:06 e 14:12). Docs: bedivere dev-guide sezione continuous measurement (chirurgico anti-rewrite), sdk extraction rigenerata coi 6 permessi (12 refs). **Finish governati: sdk + us-v3 merged in develop, pushed, branch cancellati local+remote, audit puliti.** Contenuto verificato byte-level in origin/develop (job + regola herald presenti). Noise ambientale notato durante le corse: vault-custody probe failures in py_boilerplate-py (bun assente — territorio py-lane), churn rigenerazione continua flotta UAT nel checkout neutro (stash etichettati, mai distrutto).
+
+---
+
+## SCAN-OSSERVABILITY — panorama SIEM/APM/error-tracking open-source self-hostabili (2026-12-29 notte, ricerca fonti primarie + direttive utente)
+
+Contesto: l'utente ha chiesto una scansione di soluzioni open-source installabili in private infra per (a) collaudare concretamente l'emissione OTel/OCSF (TASK 6) e (b) valutare la productization come dashboard shipped. Ricerca su fonti primarie (licenze verbatim, docs ufficiali) — MAI memoria.
+
+### Chiave architetturale (vincolante per ogni valutazione)
+
+Primebrick emette OTLP. I consumatori si dividono in OTLP-nativi (zero adattatori) e non-nativi (serve l'OpenTelemetry Collector come fan-out adapter — un receiver, N exporter, architettura ufficiale documentata). **La scelta del backend NON vincola l'emissione**: il collector e' l'adattatore universale e puo' alimentare piu' sistemi in parallelo. Receipts: `opentelemetry.io/docs/collector/architecture/`, `observability.opensearch.org/docs/send-data/opentelemetry/collector/` (exporter otlp/opensearch via Data Prepper documentato), syslog exporter contrib esistente (`github.com/open-telemetry/opentelemetry-collector-contrib/exporter/syslogexporter` — RFC5424/3164 TCP/UDP, stability ALPHA logs — nota per productization).
+
+### CORREZIONE LICENZE — l'asse giusto e' REDISTRIBUTION, mai USE (correzione utente 2026-12-29)
+
+Errore mio ledgered onestamente: la prima valutazione era sull'asse uso interno. L'asse che conta per il prodotto e' **"possiamo metterlo nel NOSTRO installer e darlo ai clienti?"**. Verdetti per famiglia di licenza:
+
+| licenza | redistribuibile nell'installer | chi |
+|---|---|---|
+| Apache 2.0 | SI pulito — attribution/notice soli | OpenSearch + Security Analytics, Jaeger |
+| MIT | SI pulito | GlitchTip, SigNoz community-core (da byte-verificare) |
+| AGPLv3/GPLv2 | SI ma con condizioni — la GPL/AGPL non vieta MAI la redistribuzione commerciale: la permette esplicitamente; condizioni: componente resta AGPL/GPL, source offer, modifiche copyleft; mere-aggregation (container separati via HTTP) lascia il prodotto attorno intatto — interpretazione mainstream FSF. NON un muro legale: decisione di postura prodotto → verdetto MATRICE licensing (territorio compliance-lane, DECISIONS 2026-12-27) | OpenObserve, Grafana LGTM, Wazuh, Elasticsearch open-core |
+| FSL (Sentry) | **NO** — verbatim licenza: vietato "making the Software available to others in a commercial product or service that substitutes for the Software" — esattamente l'embedding. Conversione Apache dopo 2 anni per versione = non-opzione (software vecchio) | Sentry self-hosted — fuori definitivamente |
+| SSPL/ELv2 | NO/zona tossica per embedding | Elastic default distribution, Splunk (proprietario) |
+
+Attribution machinery esistente: THIRD-PARTY-NOTICES generati (precedente CC-BY-4.0 in sdk, DECISIONS 2026-12-27) — gli obblighi Apache/MIT si assolvono per costruzione estendendo lo stesso meccanismo ai componenti shipped.
+
+### Matrice candidati verificata (receipts fonti primarie)
+
+| candidato | famiglia | licenza | ingestion da OTel | peso | note |
+|---|---|---|---|---|---|
+| **Wazuh** | SIEM/XDR completo | GPLv2 (engine AGPLv3) — matrix verdict needed | NON nativo: chain collector syslog-exporter → manager syslog → JSON decoder built-in → decoder YAML custom (check/parse/normalize) → WCS. Indexer OpenSearch-based, detectors su rules, findings. Architettura v5 verificata in docs ufficiali | il piu' pesante: manager+indexer(JVM)+dashboard | dashboards security piu' curate, compliance pack GDPR/PCI/NIS2, threat hunting, MITRE, active response (unico che chiude il loop); feature agent-centric (FIM/vuln/SCA) irrilevanti per il nostro caso — si usa il core SIEM |
+| **OpenSearch Security Analytics** | SIEM | Apache 2.0 — la piu' pulita | documentato: collector → otlp/opensearch exporter → Data Prepper → OpenSearch | pesante JVM 2-4GB | 2200+ sigma rules prepackaged, custom log types/rules, findings/alerts/correlation — il SIEM vero licenza-pulita |
+| **SigNoz** | APM/observability | MIT core + cartella `ee/` enterprise separata — community build da byte-verificare (TASK 14) | OTLP-nativo dal giorno zero | medio-pesante: ClickHouse+query-service+frontend+collector | APM piu' profondo: service maps, RED metrics, exceptions, traces-first |
+| **OpenObserve** | APM/observability | AGPLv3 — matrix verdict needed | OTLP-nativo | il piu' leggero: singolo binario Rust, centinaia MB (vendor-claimed) | logs-first, SQL query, dashboards+alert+RUM, meno profondo di SigNoz su APM pura |
+| **GlitchTip** | error tracking | MIT — verbatim "permission to ... sell copies" | NON OTLP — canale proprio Sentry-SDK-compatible (envelope), serve mini-integrazione SDK nei brick | leggero: 512MB, solo Postgres | error tracking+performance+uptime; workflow issue/regression/release — famiglia diversa da APM, non si sostituiscono |
+| Grafana LGTM | APM | AGPLv3 | OTLP-nativo | multi-componente | standard industria visualizzazione, assemblaggio |
+| Jaeger | traces-only | Apache 2.0 | OTLP-nativo | leggero | solo un pezzo |
+
+### Frame overlap (analisi consegnata in chat, accettata implicitamente dall'utente che ha proseguito sulle scelte)
+
+Sensori dentro / analisi fuori — gia' ratificato in R-D6 2026-12-23. Zero overlap reale: detection mass-export/rate-limit-measurement/anomaly-store/breach-workflow NON sono delegabili (semantica applicativa, stato interno, processo legale); batch auth detection parzialmente replicabile da SIEM ma resta dentro per: funziona senza SIEM, puo' agire in tempo reale, alimenta il workflow GDPR. NON stiamo costruendo: storage long-term, indexing, correlazione, dashboard investigation — delegato per design.
+
+### DIRETTIVE UTENTE 2026-12-29 (verbatim-binding)
+
+1. **"inseriamo nel piano di fare anche un aggiornamento al motore delle license dei bricks per validare eventualmente meglio le licenze (multi linguaggio) se serve"** → TASK 13. Engine owned by compliance-lane (DECISIONS 2026-12-27: matrice UNICA condivisa, enforcement nativo per-linguaggio) — questa lane origina il bisogno, il lavoro si coordina per iscritto.
+2. **"facciamo attenzione a fare bene la docker image di distribuzione per non avere le cartelle /ee o altre cose che possiamo subito escludere per essere iper compliance"** → TASK 14. Hyper-compliance posture: esclusione upfront alla build, byte-verification come prova mai assunzione. Candidato primo test: SigNoz community senza ee/.
+3. Preferenza utente dichiarata: **"avrei preferito wazuh"** — analisi costi/benefici consegnata in chat (non escluso: scelta legittima, prezzo = peso + chain syslog alpha + matrix verdict GPL); OpenObserve vs SigNoz confronto consegnato; GlitchTip ok.
+4. Decisione componenti testbench APERTA — attende utente (TASK 15).
+
+### Nota di postura (memoria di lavoro, mai vetrina)
+
+La scansione e' stata fatta interamente su fonti primarie in-session (licenze verbatim lette, docs ufficiali). Le stime RAM sono vendor-claimed dove dichiarato — mai misurate. Prima della productization di qualunque componente: la misura reale del footprint sul deployment minimo (PC singolo) e' parte del testbench, non un'assunzione.
