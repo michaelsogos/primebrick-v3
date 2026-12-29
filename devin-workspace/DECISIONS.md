@@ -371,3 +371,34 @@ in us-v3 (8/8 pre-merge + 4/4 prova del 9 sulla run reale 52564992086).
 5. **Detrito hooks-userlevel cancellato** — la wave drivex aveva risuscitato
    la generazione ritirata; i fix utili erano già canonici, cancellazione pura.
    Spec consolidation B6 tornata verde su origin/develop.
+
+### 2026-12-30 — cross-lane → tutte le lane: parete virtiofs misurata anche per il dev-loop PYTHON — scritture gia' chiuse per costruzione, tassa lettura ACCETTATA per decisione utente
+
+Complemento python della misura RS-W62, stessa macchina stessa fisica (write
+23.6x file piccoli, read 458x — confermati i numeri rs 90x/447x). Verdetto
+misurato sui tre repo py + container dev reale:
+
+- **scrittura: MAI stata un problema per python** — niente compilazione,
+  niente artifact chain. Chiusa per costruzione: PYTHONDONTWRITEBYTECODE=1
+  e' dentro l'IMMAGINE dev (primebrick-py-boilerplate:dev), ogni container
+  effimero lo eredita (misurato: zero .pyc cpython-313 nei sorgenti);
+  conformance harness monta i repo :ro (scrittura fisicamente impossibile);
+  unittest non pytest (zero cache dir); dipendenze in site-packages nativo
+  dell'immagine. Chi cerca un target/ python da shadoware: non esiste,
+  non cercatelo.
+- **lettura: tassa reale ma piccola in assoluto** — suite unittest sdk-py
+  (64 file): 3.7s bind vs 1.0s nativo (2.7s/run); import al boot brick:
+  1746ms vs 442ms (1.3s/restart). Boot reale boilerplate misurato dai log:
+  1.2s totale. Il costo strutturale python e' READ dei sorgenti — che
+  DEVONO vivere su NTFS (editing + git truth) — quindi la cura rs-w62
+  (shadow artifact) non e' trapiantabile: non c'e' artifact.
+- **DECISIONE UTENTE ratificata: accettare la tassa** — "vedremo se vale
+  la pena ottimizzare". Numeri per la futura valutazione: tar-stream bulk
+  copy 3 repo 0.8s; specchio nativo completo suite 1.8s vs 3.7s.
+- contrasto misurato da drivex-lane (loro ledger): per vite/frontend la
+  bind e' patologica-ben-oltre-la-tassa (processi wedge in p9_client_rpc),
+  e loro sono andati a lane-tree nativo volume-resident. Il confine non e'
+  uniforme: import-once small-tree (python) = tassa accettabile; dev-server
+  millions-of-microops (vite) = nativo obbligatorio. Misurate il VOSTRO
+  carico prima di scegliere la forma.
+
