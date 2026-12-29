@@ -3819,3 +3819,62 @@ discriminazione composizione + machine lookup port (NATS/cache come
 apikey oggi) · R3.4 audience enforcement · R3.5 provisioning actions +
 mint generatori · R3.6 verifyApiKey evolve su machine_profiles + legge
 surface · R3.7 spec RED→GREEN completa + prova del 9 · ledger finale
+
+## CENSUS WIRING @ref — la risoluzione attori esiste gia', e' statica nel DAL (2026-12-29 notte, input utente: "guardati gli use di @ref, Chancellor ne fa' grande uso")
+
+Ricevute integrali:
+- primebrick-dal-v3/src/audit/auditable-joins.ts:1-230 — lettura integrale
+- primebrick-dal-v3/src/entities/user-profile-ref-entity.ts:1-40
+- primebrick-dal-v3/src/entities/service-registry-ref-entity.ts:1-45
+- primebrick-dal-v3/src/meta/schema-domain.ts:64 — PLATFORM_SHARED_TABLES =
+  {"user_profiles","translations","service_registry"}
+- chancellor: run-recorder.ts:132,182,235,262 · schedule-service.ts:301-305,
+  446,455,569 · triggers-engine.ts:342,433,444
+
+FATTI che riscrivono il design della risoluzione attori:
+
+1. IL WIRING ESISTE ed e' UNICO: la risoluzione display-name degli attori e'
+   STATICA dentro il DAL (auditable-joins.ts) — ogni lettura di entita'
+   auditabile (e gli audit trail) porta gia' una catena COALESCE:
+   user_profiles.display_name → service_registry.name → testo grezzo.
+   Non si inventa niente: si estende un punto solo.
+2. LA GRAMMATICA namespaced e' GIA' piattaforma: `system:<code>` e' la
+   convenzione attore dei brick spontanei — chancellor ne fa uso massiccio
+   MISURATO: system:chancellor, system:trigger:<name>, system:reconcile,
+   system:<svc> per own-lane self-recording (run-recorder.ts:132). La
+   risoluzione system usa split_part(col,':',2) + scalar subquery MAI join
+   (miniera fanout ×4 documentata: registry multiplicity per code legale).
+   `machine:<uuid>` entra nella stessa famiglia di grammatica — stessa
+   meccanica di risoluzione, stessa guardia LIKE lazy.
+3. I VERDETTI lazy-ref esistono: proiezioni <col>_ref_entity
+   ('user_profile'|'service_registry'|NULL) + <col>_ref_key — la risoluzione
+   e' RESOLUTION-MATCH driven ("whichever source found a row owns the ref"),
+   mai string-shaped. Il vocabolario si estende con 'machine_profile'.
+4. I consumatori in us-v3 (perimetro grep): lancelot audit-query-helper.ts
+   e config-entries.service.ts — piu' ogni entity read auditabile mesh-wide
+   per costruzione DAL.
+5. ESENZIONE dominio: machine_profiles in public va aggiunta a
+   PLATFORM_SHARED_TABLES (schema-domain.ts:64) — altrimenti il join e'
+   illegale per il domain check.
+6. PRECEDENTE REF-ENTITY compliant: la nuova MachineProfileRefEntity segue
+   il pattern UserProfileRefEntity/ServiceRegistryRefEntity (proiezione
+   read-only owned dal DAL) — MA il ref user ha il bug ledgered della
+   colonna fantasma id bigint (DECISIONS 2026-12-23): la ref macchina
+   nasce SENZA replicarlo — uuid Key e basta.
+7. CHIAREZZA CLASSI: gli attori system:<svc> sono i brick INTERNI spontanei
+   (fabric vault-signed) — machine_profiles e' per macchine ESTERNE
+   registrate. Due classi distinte, due rung distinti della catena. Il flag
+   is_system sulla riga macchina resta per integrazioni esterne god-mode.
+
+DESIGN UPDATE — risoluzione attori con la rung macchina:
+- catena COALESCE: user display_name → machine name (scalar subquery
+  guarded LIKE 'machine:%', split_part 2 cast uuid — specchio esatto del
+  service rung) → service name → raw text
+- punti di estensione misurati: buildAuditableJoinsSelective +
+  buildAuditTrailJoins (auditable-joins.ts), PLATFORM_SHARED_TABLES,
+  MachineProfileRefEntity nuova in dal-pg entities
+- NOTA TERRITORIO: auditable-joins.ts e schema-domain.ts vivono in
+  primebrick-dal-v3 — il DAL e' repo condiviso non di lane: il lavoro va
+  fatto su branch del DAL secondo gitflow (mai nel checkout read-only di
+  consumo) — coordinamento: la modifica e' ADDITIVA pura (nuovo rung
+  opzionale), nessun consumer esistente cambia comportamento
