@@ -3088,8 +3088,10 @@ Scoperta harness trasversale: bun:test uccide gli hook a 5000ms esatti
 (riprodotto con test minimo); la catena vault-custody del mint attori impiega
 33-51s cold; idp_client_secret non esiste piu' in config_entries
 (post-migrazione vault) — OGNI spec che minta attori deve budgettare gli hook
-con beforeAll/afterAll(fn, 180_000). P9/P10 rieseguite oggi fallirebbero per
-questo — debito aperto sulle spec storiche.
+con beforeAll/afterAll(fn, 180_000). Verifica a posteriori: P9/P10 portano gia'
+il budget (180s beforeAll, 30s afterAll) e i loro GREEN post-migrazione lo
+provano — nessun debito sulle spec storiche; il contratto e' che ogni spec
+nuova nasca col budget, come fa P11.
 
 Rinuncia documentata: gli utenti base non-admin continuano a non vedere la
 leaf richieste (chiave access.blaise.* esplicita, ruoli base non la coprono)
