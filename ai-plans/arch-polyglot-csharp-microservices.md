@@ -2538,3 +2538,28 @@ tree finale — registrato per la prossima wave.
 1. La frontiera NON e' solo i sei file wave-7: la oracle vuole esclusioni ZERO totali — Repository.cs, ColumnPgIo.cs, PatchNaming.cs (esclusi da prima della wave) sono dentro il perimetro della closure per costruzione. La wave ampia e' davvero endgame: tutto il generato compila o niente.
 2. CS0103 x48 e' la famiglia nuova da censire per prima — nomi che non esistono nel contesto: probabile resolution cross-modulo o verbatim-leak di identificatori, mai inventato — si misura prima di toccare.
 3. Il metodo resta failure-driven un errore alla volta, ogni famiglia con la sua dottrina scritta nel macchinario, mai approssimazioni silenziose.
+
+
+**CHECKPOINT-2 progressi sessione corrente (dopo il TIC, stessa giornata):**
+
+- INTEGRATE DEVELOP eseguito su tutta la lane: i 5 repo a zero da develop,
+  workspace merged (7 commit archival py-lane) e pushato 200abdc.
+- RIPARAZIONE PRELIMINARE MG1: la direzione empty-literal Record ora e'
+  gated su provenienza annotazione-esplicita (esistenza, mai grafia) —
+  regressione MessageEnvelope morta alla radice, sdk-cs tree pulito da solo.
+- Famiglia CS0103 chiusa: risoluzione §6.5 generalizzata alle posizioni
+  VALUE (DAL_NOW/DAL_NOW_SQL) — gate binding-exact ImportSpecifier +
+  guard child-exact PropertyAssignment nome/valore. 48 → 12 raw.
+- Famiglia Boolean chiusa: helper JsTruthy (tabella truthiness JS esatta
+  sul dominio mirror: assenza, stringa vuota, zero numerico su ogni tipo
+  mirror, NaN, oggetti truthy) — call Boolean(x) e method-group some/
+  filter/every via contravarianza.
+- Famiglia CS8917 chiusa: strip iterativo a fixpoint del resolution-mode
+  noise annidato nel print checker — le arrow locali materializzano
+  dichiarazioni Func tipizzate (dbKeySig census schema-snapshot).
+- Misura frontiera: 374 → 342 errori raw. CS1503 x94 dominante e
+  distribuita — ogni sito distinto, coda lunga di type-shape mismatch:
+  e' il grosso della campagna restante, un sito alla volta.
+- Verifiche: perimetro residuo 0 errori, core/sdk 0 errori, verify
+  byte-identical GREEN. Pushato: converter 09f8131, dal-cs 4d95d4c,
+  core-cs f185951.
