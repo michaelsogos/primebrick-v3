@@ -105,3 +105,21 @@ L'utente vede la prova riportata in chat con i numeri della run.
 ## Ledger esecuzione
 
 - 2026-12-29 TIC: censimento chiuso, design scritto, PROCEED utente ricevuto.
+- 2026-12-29 TOC: implementazione completata in scratch `_scratch-ci/primebrick-us-v3`,
+  spec 8/8 GREEN pre-merge in sessione (RED vera 4 fail sul fossile: V2/V3/V5/V6).
+  Chiusura governata gitflow finish → merge `60fb0f4` in develop, pushato.
+  PROVA DEL 9 sulla run reale 52564992086: spec --verify-run 4/4 GREEN —
+  discover success, 13 gambe esatte, zero gambe morte, ogni esito uguale alla
+  misura locale (10 verdi; bedivere/lancelot/waker rossi onesti), check-types
+  supera il checkout dal. Fallimento check-types residuo = mismatch sdk-develop
+  vs core-main (EntityCustomAction): biforcazione design ref lib riportata
+  all'utente, NON decisa unilateralmente (R9).
+- Detrito hooks-userlevel cancellato in workspace develop (merge via
+  feature/hooks-userlevel-detritus-cleanup, commit 8318aa6f) — B6 verde su
+  origin/develop misurato (0 occorrenze). Nota cross-lane in DECISIONS mergiata
+  (commit bb50630b), copia di servizio pullata.
+- Deviazione di wave ledgered: la spec iniziale scritta via heredoc perse i
+  backslash doppi (shell mangling) — falso PASS iniziale di V2 scoperto e
+  corretto riscrivendo la spec col canale file diretto; RED vera rieseguita.
+  Due branch remoti fossili ci-matrix-* censiti: zero commit avanti a develop,
+  riguardano build-docker non standards — nessuna collisione.
