@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 /**
- * dev-stack-uat.mjs — UAT pipeline + lane instance machinery (dev-stack v1.1,
- * arch-devstack-uat-naming.md DESIGN v1.1, ratified as amended 2026-12-27).
+ * dev-stack-uat.mjs — UAT pipeline + lane instance machinery.
+ * Version chain: v1.1 naming/polyglot base (2026-12-27/28), v1.2 spec-env,
+ * v1.3 rust lane profile, v1.4 python UAT dispatch, v1.5 fleet board + doctor
+ * (2026-12-28, cs-lane) — the design doctrine lives in
+ * arch-devstack-uat-naming.md DESIGN v1.1, ratified as amended 2026-12-27.
  *
  * Doctrine carried by construction:
  *  - UAT = production shape: zero host mounts, pinned dependencies vendored
@@ -38,6 +41,30 @@ export function machineRoot() {
   const li = parts.lastIndexOf('_lanes');
   if (li !== -1 && li === parts.length - 2) return parts.slice(0, li).join('/');
   return SCRIPT_ROOT;
+}
+
+/**
+ * The constellation the UAT pipeline builds from. Lane-autonomy (design
+ * W-LANEGEO.1, pilot-measured by security-lane in devstack-uat-pilot.md):
+ * when this script lives inside a lane workspace copy
+ * (`<machine>/_lanes/<slug>/primebrick-workspace/scripts`), the lane root IS
+ * the constellation — the pipeline never falls back to machine checkouts,
+ * so no foreign occupation of a machine checkout can ever block a lane.
+ * Content truth is unchanged: align() ff-only-merges origin/develop either
+ * way, so the build input is develop-tip in both geometries.
+ * cmdLane must NEVER use this — lanes physically live under the machine
+ * root, so lane resolution stays on machineRoot().
+ */
+export function constellationRoot() {
+  const parts = SCRIPT_ROOT.replace(/\\/g, '/').split('/');
+  const li = parts.lastIndexOf('_lanes');
+  if (li !== -1 && li === parts.length - 2) return parts.slice(0, li + 2).join('/');
+  return SCRIPT_ROOT;
+}
+
+/** True when the pipeline runs inside a lane constellation copy. */
+function laneGeometry(root) {
+  return root.replace(/\\/g, '/').includes('/_lanes/');
 }
 
 /** The artifact-input constellation — the repos whose code enters brick images. */
@@ -85,12 +112,14 @@ export const BRICKS = [
   // lane-repo bricks declare their own path. `image` is explicit per the
   // cross-lane design (naming collisions resolve by declaration — the python
   // boilerplate image would collide with the TS one — never implicit convention).
-  { name: 'boilerplate', port: 3020, laneOnly: true, dir: 'primebrick-us-v3/py-boilerplate', image: 'primebrick-py-boilerplate:dev' },
+  { name: 'py_boilerplate', port: 3020, laneOnly: true, dir: 'primebrick-us-v3/py-boilerplate', image: 'primebrick-py-boilerplate:dev' },
   { name: 'cs-dev-demo', port: 3022, laneOnly: true, dir: 'primebrick-v3-sdk-cs/fixtures/cs-dev-demo', image: 'primebrick-cs-dev-demo:dev' },
-  // rust — the rust implementation of the boilerplate logical brick: the handle
-  // is the directory name per the per-entry model; the service code it registers
-  // with is `boilerplate` pure (multi-instance cross-language — the python and
-  // rust implementations are interchangeable citizens of the same fleet).
+  // rust — the rust implementation of the boilerplate logical brick. DESIGN
+  // INVERSION 2026-12-29 (user directive, fix-py-boilerplate-service-identity.md):
+  // the cross-language shared `boilerplate` code — born as deliberate multi-instance
+  // interchangeability — is DEAD: the user wants citizens distinguishable. Each
+  // language registers its own snake code: rust `rs_boilerplate` (already in
+  // develop, rs-lane), python `py_boilerplate` (this wave).
   { name: 'rs-boilerplate', port: 3020, laneOnly: true, dir: 'primebrick-us-v3/rs-boilerplate', image: 'primebrick-rs-boilerplate:dev' },
 ];
 
@@ -146,7 +175,7 @@ nelle lane.`);
 
 // ─── preflight ──────────────────────────────────────────────────────────────
 
-function preflight(root) {
+function preflight(root, { laneMode = false } = {}) {
   const violations = [];
   for (const repo of [...UAT_REPOS, WORKSPACE_REPO]) {
     const repoPath = join(root, repo);
@@ -163,7 +192,18 @@ function preflight(root) {
     // occupato dal worktree di servizio ws-share-wt (infrastruttura di merge
     // delle lane). La fotocopia detached e' valida — l'allineamento ff-only
     // misura la verita' del contenuto, non l'attaccatura della testa.
-    if (branch !== 'develop' && !(repo === WORKSPACE_REPO && branch === 'HEAD')) {
+    // Geometria lane (W-LANEGEO.1): il branch-check 'develop' e' impossibile per
+    // costruzione nei worktree di lane — develop appartiene al checkout macchina e
+    // git vieta la condivisione. La verita' che serve e' contenuto == develop tip,
+    // imposta dal gate reale: align() ff-only merge a seguire, che fallisce loud se
+    // la lane porta lavoro non mergiato. Il branch-check resta intero in geometria
+    // macchina; in lane-mode si verifica solo che la testa sia attaccata.
+    if (laneMode) {
+      if (branch === 'HEAD') {
+        violations.push({ repo, problem: 'checkout detached — la lane lavora su branch', remedy: `git -C ${repoPath} checkout feature/<lane>-lane allineato a origin/develop` });
+        continue;
+      }
+    } else if (branch !== 'develop' && !(repo === WORKSPACE_REPO && branch === 'HEAD')) {
       violations.push({
         repo, problem: `branch '${branch}' invece di develop`,
         remedy: `una lane lo occupa — falla chiudere/migrare al proprio worktree; poi: git -C ${repo} checkout develop`,
@@ -381,6 +421,24 @@ async function buildPythonBrick(root, brick, dir, key, log) {
     throw new Error(`${brick}: dir '${dir}' fuori primebrick-us-v3 — la build UAT python vendora solo brick us-v3 (contratto deploy-python-service.mjs)`);
   }
   const service = dir.slice(USV3_PREFIX.length);
+  // cucitura pip (W-PILOT.1): il brick e' FROM primebrick/python-brick-runtime:<pin>
+  // — la base image e' la DIPENDENZA di costruzione. Il pin si legge dal FROM
+  // dichiarato nel Dockerfile del brick (sorgente di verita' unica lato brick);
+  // se l'immagine manca la si costruisce dal Dockerfile di flotta — self-relative
+  // a questo script, stessa geometria in machine e lane. Il buildkit risolve
+  // il resto. Se il build fallisce la pipeline muore qui, mai a meta' brick.
+  const brickDockerfile = join(root, dir, 'Dockerfile');
+  const fromMatch = readFileSync(brickDockerfile, 'utf8').match(/^FROM primebrick\/python-brick-runtime:([\d.]+)/m);
+  if (!fromMatch) {
+    throw new Error(`${brick}: il Dockerfile non dichiara FROM primebrick/python-brick-runtime:<versione> — la cucitura pip e' la forma prod ratificata (W-PILOT.1)`);
+  }
+  const baseTag = `primebrick/python-brick-runtime:${fromMatch[1]}`;
+  if (!docker(['image', 'inspect', baseTag], { allowFail: true })) {
+    log(`  ${brick.padEnd(12)} base image ${baseTag} mancante — build dal Dockerfile di flotta…`);
+    const selfDir = dirname(fileURLToPath(import.meta.url));
+    const bb = spawnSync('docker', ['build', '-f', join(selfDir, 'python-brick-runtime.Dockerfile'), '-t', baseTag, selfDir], { encoding: 'utf8', timeout: 600000, windowsHide: true });
+    if (bb.status !== 0) throw new Error(`${brick}: build base image fallita — ${(bb.stderr ?? bb.stdout ?? '').slice(-300)}`);
+  }
   log(`  ${brick.padEnd(12)} build artefatto vendored python (${service})…`);
   const vroot = virtiofsRoot(root);
   const hostOut = join(root, 'temp', 'deploy-out', service);
@@ -499,7 +557,8 @@ function reconcileBrick(brick, tag, log) {
 // ─── uat pipeline ───────────────────────────────────────────────────────────
 
 export async function cmdUatStart(brickNames) {
-  const root = machineRoot();
+  const root = constellationRoot();
+  const inLane = laneGeometry(root);
   const log = (s) => console.log(s);
   const targets = brickNames.length ? brickNames : BRICKS.filter((b) => !b.laneOnly).map((b) => b.name);
   const unknown = targets.filter((t) => !BRICKS.some((b) => b.name === t));
@@ -508,8 +567,8 @@ export async function cmdUatStart(brickNames) {
     process.exit(1);
   }
 
-  console.log('== UAT pipeline — fase 1/4: preflight checkout macchina ==');
-  const violations = preflight(root);
+  console.log(`== UAT pipeline — fase 1/4: preflight ${inLane ? 'costellazione lane (geometria autonoma)' : 'checkout macchina'} ==`);
+  const violations = preflight(root, { laneMode: inLane });
   if (violations.length) {
     console.error('\nRIFIUTO — i checkout macchina non sono la fotocopia pulita di develop:');
     for (const v of violations) console.error(`  ${v.repo}: ${v.problem}\n    rimedio: ${v.remedy}`);
@@ -780,6 +839,11 @@ const SPEC_ENV_FIXTURES = [
     name: 'spec-nats-lifecycle',
     image: 'nats:2.14.3',
     publish: [{ host: '4229', container: '4222' }],
+    // jetstream obbligatorio: il contratto service-lifecycle misura stream
+    // persistenti — il broker dev di costellazione nasce gia' con [-js];
+    // senza il flag ogni testee misura 'jetstream is not enabled' (rosso
+    // ambientale misurato 2026-12-28, mai pubblicare quella cella).
+    cmdArgs: ['-js'],
     why: 'broker dedicato del contratto service-lifecycle (fabric-spec)',
   },
 ];
@@ -816,6 +880,7 @@ export async function cmdSpecEnvStart() {
       '--restart', 'unless-stopped',
       ...portArgs,
       f.image,
+      ...(f.cmdArgs ?? []),
     ]);
     console.log(`${f.name}: creato nel gruppo ${GROUP_SPECS} — ${f.why}`);
     if (f.publish.length > 0) {
@@ -848,4 +913,127 @@ export function specEnvStatus() {
     lines.push(`  ${f.name}: ${state}`);
   }
   return lines;
+}
+
+// ─── fleet board + doctor (v1.5) ────────────────────────────────────────────
+//
+// The end-user surface the guidance has promised since v1.1 and the
+// implementation never delivered: `dev-stack status` answers "la flotta come
+// sta: UAT, lane, gruppi" and `dev-stack doctor` exists as the read-only
+// conformance report. Both read docker truth live — never state files, never
+// assumptions (the status of a container is what docker says it is).
+
+// prime-infra measured live 2026-12-28 (R9 correction in session): the iam-lane
+// prime-infra campaign (arch-prime-infra.md) governs edge infrastructure —
+// dmz-proxy measured in the fleet with compose project prime-infra. Its
+// doctrine per their spec (prime-infra-dmz-proxy.spec.mjs D1/D2): zero host
+// binds, restart unless-stopped; host port publish IS the design of an edge
+// proxy — never a violation there.
+const FLEET_GROUPS = [
+  { label: 'prime-bricks', title: 'UAT (production-shape)' },
+  { label: 'prime-bricks-dev', title: 'lane instances (sviluppo)' },
+  { label: 'prime-bricks-specs', title: 'spec fixtures (misura)' },
+  { label: 'prime-infra', title: 'edge infrastructure (dmz)' },
+];
+
+function fleetContainers() {
+  const out = docker(['ps', '-a', '--format', '{{.Names}}'], { allowFail: true });
+  if (!out) return [];
+  return out.split('\n').filter(Boolean).map((name) => {
+    let ins = null;
+    try { ins = JSON.parse(docker(['inspect', name]))[0]; } catch { /* vanished between ps and inspect — race-tolerant */ }
+    if (!ins) return null;
+    const labels = ins.Config?.Labels ?? {};
+    const group = labels['com.primebrick.group'] ?? labels['com.docker.compose.project'] ?? null;
+    return {
+      name,
+      group,
+      running: ins.State?.Running === true,
+      status: ins.State?.Status ?? 'unknown',
+      mounts: ins.Mounts ?? [],
+      portBindings: ins.HostConfig?.PortBindings ?? {},
+      restartPolicy: ins.HostConfig?.RestartPolicy?.Name ?? '',
+    };
+  }).filter(Boolean);
+}
+
+/** The fleet board lines — grouped, one line per container, the docker truth
+ *  as the user sees it in docker ps but organized by the governed groups. */
+export function fleetBoard() {
+  const all = fleetContainers();
+  const lines = [];
+  for (const g of FLEET_GROUPS) {
+    const members = all.filter((c) => c.group === g.label).sort((a, b) => a.name.localeCompare(b.name));
+    lines.push(`  ${g.label} — ${g.title} (${members.length}):`);
+    for (const m of members) {
+      lines.push(`    ${m.name.padEnd(34)} ${m.running ? 'up' : 'DOWN'}  (${m.status})`);
+    }
+    if (members.length === 0) lines.push('    (nessun container)');
+  }
+  const ungrouped = all.filter((c) => !FLEET_GROUPS.some((g) => g.label === c.group));
+  if (ungrouped.length > 0) {
+    lines.push(`  fuori gruppo governato (${ungrouped.length}):`);
+    for (const m of ungrouped.sort((a, b) => a.name.localeCompare(b.name))) {
+      lines.push(`    ${m.name.padEnd(34)} ${m.running ? 'up' : 'DOWN'}  gruppo: ${m.group ?? 'nessuno'}`);
+    }
+  }
+  return lines;
+}
+
+/** The doctrine conformance of one container, by group — RATIFIED RULES ONLY
+ *  (R9 correction 2026-12-28: the first implementation generalized dmz-proxy's
+ *  spec onto all infra and flagged config binds/manual-restart datastores as
+ *  violations — invented doctrine, never ratified anywhere. The ratified
+ *  doctrine lives in arch-devstack-uat-naming and covers exactly the UAT and
+ *  lane groups; everything else is reported transparently WITHOUT a verdict —
+ *  an invented red is worse than no red). Returns null for unmeasured groups,
+ *  else the violations list — empty means conforme. */
+function conformanceViolations(c) {
+  const binds = c.mounts.filter((m) => m.Type === 'bind');
+  const published = Object.keys(c.portBindings ?? {});
+  if (c.group === 'prime-bricks') {
+    const v = [];
+    if (binds.length > 0) v.push(`UAT con host bind mount (${binds.map((b) => b.Source).join(', ')}) — il codice deve vivere nell'immagine`);
+    const bare = c.name;
+    if (published.length > 0 && !(bare === 'lancelot' && published.length === 1)) {
+      v.push(`UAT pubblica porte host (${published.join(', ')}) — solo lancelot:3001 ha quel privilegio`);
+    }
+    if (c.restartPolicy !== 'unless-stopped') v.push(`restart policy '${c.restartPolicy || 'assente'}' — UAT e' persistente unless-stopped`);
+    return v;
+  }
+  if (c.group === 'prime-bricks-dev') {
+    const v = [];
+    if (binds.length > 1) v.push(`lane instance con ${binds.length} bind mount — la dottrina e' esattamente uno (la root di lane)`);
+    if (published.length > 0) v.push(`lane instance pubblica porte host (${published.join(', ')}) — il fabric interno basta`);
+    return v;
+  }
+  return null; // prime-infra / prime-bricks-specs / ungrouped — outside ratified doctrine perimeter
+}
+/** `dev-stack doctor` — the read-only conformance report: every live
+ *  container against the doctrine of its group. Exit zero always — the
+ *  report IS the answer, red content included. */
+export async function cmdDoctor() {
+  const all = fleetContainers();
+  if (all.length === 0) {
+    console.log("nessun container in flotta — il mondo e' pulito (o docker e' spento).");
+    return;
+  }
+  let conformi = 0;
+  let nonConformi = 0;
+  let fuoriPerimetro = 0;
+  for (const c of all.sort((a, b) => a.name.localeCompare(b.name))) {
+    const violations = conformanceViolations(c);
+    if (violations === null) {
+      fuoriPerimetro++;
+      console.log(`  ${c.name.padEnd(34)} (fuori perimetro dottrina ratificata — gruppo: ${c.group ?? 'nessuno'})`);
+    } else if (violations.length === 0) {
+      conformi++;
+      console.log(`  ${c.name.padEnd(34)} conforme (${c.group})`);
+    } else {
+      nonConformi++;
+      console.log(`  ${c.name.padEnd(34)} NON CONFORME: ${violations.join('; ')}`);
+    }
+  }
+  console.log(`
+${conformi} conformi, ${nonConformi} non conformi, ${fuoriPerimetro} fuori perimetro — report read-only, zero side-effect.`);
 }

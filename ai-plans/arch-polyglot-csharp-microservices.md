@@ -1469,3 +1469,235 @@ VERIFICA INCROCIATA decisiva: la spec py-lane lane-command.spec.mjs (portata dal
 passa 15/15 sul machinery fuso — boot python reale, health intra-fabric, registrazione
 a codice puro, logs/stop docker-aware — e la spec cs L1-L5 verde. La convergenza e'
 empirica nei due sensi, non argomentata.
+
+
+## ENDGAME incremento-3 — TIC census-closure (2026-12-28) — seam query alias + famiglie misurate
+
+Censimento completo: si. R9 FRAME CORRECTION ledgered: il frame ereditato dal riassunto
+sessione ("catch e' la famiglia piu' grande") e' SBAGLIATO — il censimento completo dei
+48 membri irrisolti (coverage-report detail esteso a 4000 char in sessione, prima troncato
+a 400) dimostra che .catch e' primo-bloccante di UN solo metodo (bulkAbort); le famiglie
+vere per primo-bloccante: (a) seam query `this.db.query/q.query/db.query` ~15 membri,
+(b) parametri `options` 9 membri + altri parametri tipati 4, (c) bare module-fn calls 4,
+(d) return types 3, (e) misc 4. Lezione: la conversione tutto-o-niente per metodo fallisce
+al PRIMO costrutto non supportato — il censimento per primo-bloccante misura l'ordine di
+sblocco, non la copertura latente (catch resta dentro i corpi di insert/update come
+bloccante latente che emergera' a valle).
+
+DOC RECEIPTS (letti/misurati in sessione):
+1. reference `primebrick-dal-v3/src/repository/repository.ts:512` — `private readonly db:
+   Queryable` — il tipo e' l'alias reference, mai il driver diretto.
+2. `converter/src/convert-expr.ts:2759-2767` — la seam query/connect/release dell'inc-1
+   esiste ma interroga solo `getSymbol()`/type-text/union-constituents.
+3. `converter/src/convert-expr.ts:4332-4340` — seamTypeNamesInUnion: i membri del
+   Pick-union sono object anonimi `__type` — mai nomi seam.
+4. PROBE empirica in sessione (testbox, ts-morph sul reference): `db` type — getSymbol()
+   (none), getAliasSymbol() "Queryable", isUnion true, membri Pick<...> sym __type.
+   Il nome vive SOLO nell'alias-symbol: la seam non scatta per costruzione.
+5. coverage-report.json target repository — 48 unresolved members censiti integralmente
+   (detail esteso, lista completa nel ledger sessione).
+6. reference repository.ts:584/730/1676/1681/2460/3891/4055/4219/4353/4598 — 11 siti
+   .catch in tre forme: fire-and-forget voidata, fire-and-forget nuda (audit chain),
+   awaited swallow `await x.catch(() => {})`.
+7. `converter/src/convert-expr.ts:3402-3403` — IR kind "await" esistente; nessun handling
+   void-operator censito.
+
+DESIGN incremento-3 (bounded, failure-driven):
+- M1 SEAM ALIAS FIX: la rilevazione seam consulta anche `getType().getAliasSymbol()` —
+  fix chirurgico di una riga-concetto, sblocca il primo-bloccante di ~15 metodi.
+  Atteso: i corpi sbloccati rivelano i bloccanti a valle (misura failure-driven).
+- M2 CATCH FAMILY (le tre forme censite): awaited-swallow `await x.catch(() => {})` ->
+  `try { await x; } catch { }` (mirror semanticamente esatto); fire-and-forget ->
+  continuazione OnlyOnFaulted con err bound a t.Exception — la lambda converte col
+  macchinario esistente. Bounded: solo quando il receiver e' Promise surface.
+- Iterazione failure-driven sui bloccanti a valle misurati dopo M1 — la wave si ampia
+  solo su evidenza, mai su invenzione.
+
+SPEC RED (prima dell'implementazione): (1) compile-probe posizioni/RAW non regrediscono;
+(2) metodi seam-family escono dagli stub misurato sul generato (regioni metodo-delimitate,
+lezione spec-bug inc-2); (3) le forme catch mirror-asserite quando i corpi sbloccano.
+PROVA DEL 9 end-user: probe compile + chain dal-cs verdi, blast radius censito sul generato.
+
+
+### 2026-12-28 — round-15 wave-G increment-3 CLOSEOUT: seam query alias + catch family — 13 metodi sbloccati, frontiera compile misurata
+
+**Currency misurata (il risultato end-user):** unresolved members 48 → 35
+(coverage-report detail esteso — censimento completo mai troncato); spec
+incremento 4/4 GREEN in sessione (count/sequenceSet convertiti, bulkAbort col
+mirror try/catch esatto, zero .catch verbatim nel file). Probe compile:
+4 → 58 RAW — REGRESSIONE ONESTA LEDGERED, non nascosta: i corpi appena
+convertiti portano massa reale al confine wire-shape — gli stub compilavano
+perche' vuoti. La frontiera e' censita per famiglie (il materiale inc-4+):
+CS0103 x12 SequenceEntity/SequenceCounterEntity (dichiarazioni entita' native
+MANCANTI nel mirror — slice governata separata classe C, non macchinario
+converter — le entita' non sono target di conversione per D-CS6), CS1503 x16
+(object→SequenceRowSpecRaw hydration, ActorFrame→WriteOptions, List→array
+params), CS0266/CS0029 x12 (cast wire-boundary assenti), CS1061 x4 (row.first/
+row.last duck-typed su object — hydration ExtJsonObject mancante in quella
+posizione), CS0183 x2 (typeof-validation su frame statically-typed — tensione
+semantica profonda: la validazione e' reale nel reference duck-typed, morta
+nel mirror tipizzato — questione di design frame), CS0173 x2, CS0403 x2,
+CS860x x6. 58/58 in Repository.cs, regione 342-695 (la massa sequence+query).
+
+**Meccanismi implementati (due, evidence-driven):**
+1. M1 SEAM ALIAS FIX — una riga-concetto: la rilevazione seam query/connect/
+   release consulta anche getType().getAliasSymbol(). Probe empirico decisivo
+   pre-implementazione: `this.db` tipato Queryable — getSymbol() (none),
+   getAliasSymbol() "Queryable", union members anonymous Pick __type. Il nome
+   vive SOLO nell'alias symbol: la seam inc-1 era cieca alla forma receiver
+   dominante del reference per costruzione. Blast: 13 metodi sbloccati.
+2. M2 CATCH FAMILY — statement-position bounded: awaited-swallow
+   `await X.catch(() => {})` → try { await X; } catch { } (mirror esatto —
+   rollback compensation); fire-and-forget → ContinueWith OnlyOnFaulted con
+   err bound a t.Exception! (lambda IR esistente, pushScope/popScope pattern
+   ratificato). Posizioni non-statement cadono loud — mai inventate.
+
+**R9 FRAME CORRECTION ledgered:** il frame ereditato ("catch e' la famiglia
+piu' grande") era SBAGLIATO — censimento completo: catch primo-bloccante di
+UN metodo, seam query ~15. La conversione tutto-o-niente fallisce al primo
+costrutto — il censimento per primo-bloccante misura ordine di sblocco, mai
+copertura latente (catch resta latente dentro insert/update).
+
+**LEZIONI LEDGERED:**
+- Spec-bug mio corretto in volata: l'asserzione count negava il verbatim
+  lowercase — ma il verbatim IS il mirror ratificato MG2 per i membri seam
+  (la shell Queryable.cs porta query verbatim per costruzione). La spec
+  contraddiceva la dottrina — corretta sul contratto vero.
+- CONTAMINAZIONE DI MISURA autoindotta: probe compile e suite completa NON
+  devono mai correre in parallelo — condividono il csproj (probe disarma/
+  ripristina esclusioni). Il +1 fail suite (152/7 vs baseline 149/6) e'
+  l'artifact della race — DalTypes chain-gate verde in isolamento (18.8s
+  chain reale), mai regressione di prodotto. Strumento: chain-gate test in
+  suite parallela + probe manuale = misura contaminata.
+- Nota non-vacuita' onesta: spec test-4 (zero .catch verbatim) verde
+  vacuamente in RED (i corpi erano stub) — resta gate valido in GREEN.
+  Shape-B fire-and-forget implementata ma non ancora esercitata end-to-end:
+  i siti audit-chain vivono dentro insert/update bloccati su options-params
+  — emergera' con quella famiglia.
+
+**Verifiche:** typecheck pulito; spec inc-3 4/4; adiacenze 14/14 (equality/
+structural/element-access/method-placement); verbatim-failopen 3/3 (il
+contratto round-13 regge con M2); suite 152 pass — fail solo oracle
+disegnati-rossi + artifact race documentato; blast radius CHIRURGICO
+(Repository.cs +169/-14 unico file modificato, QueryBuilder byte-identico,
+core/sdk/decimal zero diff); chain dal-cs verde sul tree (esclusioni
+intatte — il rosso probe e' censimento cantiere, mai gate).
+
+**Instrumentazione ratificata:** coverage detail cap 400 → 4000 con
+motivazione in codice — il censimento 48-membri non entrava in 400 char;
+senza il detail completo la R9 correction era impossibile.
+
+
+## DEV-STACK v1.5 — TIC census-closure (2026-12-28) — integrate v1.2-1.4 verificato + superficie end-user
+
+Censimento completo: si. Mandato utente verbatim: integrate develop del dev-stack
+aggiornato, verificarlo, verificare se la parte cs rientra/migliora, produrre la
+versione 1.x+1 e metterla in develop; problemi -> stop e domanda.
+
+DOC RECEIPTS (letti/misurati in sessione):
+1. piano cs-lane :1400-1448 — la wave polyglot W-LANE-CS: LANGUAGE_PROFILES,
+   detectLanguage, fixture cs-dev-demo, residui ledgered (status lane enumeration,
+   doctor inesistente, bare-start exit 0).
+2. git rev-list feature/cs-lane..origin/develop = 25 commit — incoming waves:
+   v1.2 spec-env governato (a225296), v1.3 rust lane profile (57d0808, RS-W44),
+   v1.4 python UAT dispatch dir-semantics (63dea6f). Next = v1.5.
+3. merge origin/develop -> feature/cs-lane (2525951) PULITO zero conflitti.
+4. `scripts/dev-stack-uat.mjs:642-653` — profilo cs INTATTO post-merge;
+   :88-94 entry laneOnly boilerplate/cs-dev-demo/rs-boilerplate convergenti;
+   :614-621 detectLanguage intatta; rust profile :672-690 con dottrina misurata
+   (per-instance target volume, NODE_ENV=production obbligatorio).
+5. `scripts/dev-stack.mjs:784-806` — cmdStatus legacy: SERVICES + spec-env soltanto;
+   :1009 — `dev-stack status` esegue SOLO cmdStatus legacy.
+6. `scripts/dev-stack-uat.mjs:137` — guidance PROMETTE "status la flotta come sta:
+   UAT, lane, gruppi"; :140 — guidance pubblicizza `dev-stack doctor` che NESSUNA
+   riga implementa (grep integrale entrambi i file — perimetro dichiarato).
+7. `scripts/dev-stack.mjs:959-962` — bare start stampa guidance ed esce 0
+   (residuo R-N4 borderline ledgered, NON in perimetro v1.5).
+8. VERIFICA EMPIRICA post-merge in sessione: `dev-stack lane cs-dev-demo cs` ->
+   container creato, health `{"status":"ok","service":"cs-dev-demo"}` misurato sul
+   network fabric via container-DNS, forma corretta (bind solo lane-root
+   _lanes/cs rw, volume primebrick-nuget-cache, PortBindings {} vuoto, gruppo
+   prime-bricks-dev). Il machinery integrato FUNZIONA per il cs — zero regressioni.
+9. `scripts/devstack-uat.spec.mjs` merged — 27 check: A-E flotta, L1-L5 cs,
+   R1-R6 rust, P1-P6 python. ASIMMETRIA MISURATA: la sezione cs manca del check
+   shape-doctrine che R2/P2 hanno (bind-only/volumes/no-publish/env) — L2 copre
+   solo gruppo+nome+running. Registry truth (R5/P5) NON applicabile al fixture:
+   cs-dev-demo e' attore di misura ASP.NET minimale senza sdk — mai brick con
+   citizenship fabric; scope boundary onesta, non gap.
+10. Qualita' incoming waves valutata: rust profile con rationale misurati inline,
+    spec R/P esercitano boot reali con polling-deadline (lezione impazienza
+    onorata ovunque), spec-env governato. Verdetto: fatto bene, convergente.
+
+DESIGN v1.5 (bounded, end-user surface — le tre chiusure misurate):
+- V5.1 STATUS FLEET BOARD: `dev-stack status` enumera la verita' docker viva —
+  sezioni prime-bricks (UAT), prime-bricks-dev (lane instances), prime-bricks-specs
+  — chiude la menzogna guidance :137. Read-only docker ps+inspect raggruppato,
+  mai side-effect. Superficie cross-linguaggio benefica per TUTTE le lane.
+- V5.2 DOCTOR IMPLEMENTATO: il comando pubblicizzato esiste davvero — report
+  conformita' read-only dei container vivi contro la dottrina (label gruppo
+  presente, zero host bind per UAT, publish solo lancelot:3001 in UAT/zero in
+  dev, restart unless-stopped UAT). La logica esiste gia' codificata nei check
+  B/C della spec — porting meccanico alla superficie live, mai duplicazione
+  inventata. Chiude la porta morta :140.
+- V5.3 CS SPEC PARITY: la sezione L guadagna il check shape-doctrine (mirror
+  R2/P2) — la forma cs passa gia' empiricamente (misura punto 8) — GREEN per
+  costruzione, il valore e' il gate permanente anti-deriva.
+NON in perimetro v1.5 (ledgered): bare-start exit-0 borderline; registry truth
+per il fixture cs; overlay bin/obj per performance dev-loop (boot misurato
+accettabile 15-20s, mai collo di bottiglia lamentato).
+
+SPEC RED (prima dell'implementazione): sezione V in devstack-uat.spec.mjs —
+V1 status enumera i tre gruppi con le istanze lane visibili; V2 doctor esiste,
+exit zero, stampa conformita' reale; V3 shape-doctrine cs; V4 doctor red-flag
+su container non conforme fabbricato (non-vacuita' positiva del detector).
+PROVA DEL 9 end-user: `dev-stack status` e `dev-stack doctor` come li vede
+l'utente sulla flotta viva reale.
+
+TOC v1.5 — closeout (2026-12-28) — implementato, verificato, correzioni R9 in rotta:
+
+IMPLEMENTATO (scripts/dev-stack-uat.mjs + dev-stack.mjs):
+1. FLEET BOARD — fleetContainers() legge la verita' docker viva (ps -a + inspect
+   per container, race-tolerant), fleetBoard() raggruppa per i gruppi governati.
+   Gruppi censiti: prime-bricks (UAT), prime-bricks-dev (lane), prime-bricks-specs
+   (fixture), prime-infra (edge — vedi correzione R9.1). I container fuori gruppo
+   governato appaiono in sezione dedicata, mai silenziati.
+2. DOCTOR — cmdDoctor() read-only, exit zero sempre: il report E' la risposta.
+   conformanceViolations() applica SOLO dottrina ratificata (vedi R9.2) — UAT e
+   lane groups hanno verdict conforme/NON CONFORME; tutto il resto e' riportato
+   come "fuori perimetro dottrina ratificata" senza verdict.
+3. WIRING — doctor intercettato nel dispatcher prima della validazione legacy;
+   cmdStatus stampa il fleet board IN TESTA (docker-only, secondi) prima della
+   tabella processi legacy (enumerazione PowerShell full-system 45-90s misurati
+   — difetto legacy preesistente ledgered come residuo UX, fuori perimetro v1.5).
+4. CS SPEC PARITY — V3 = shape-doctrine check mirror R2/P2 per la lane cs.
+5. Header version chain v1.1→v1.5 nel file (deriva documentale chiusa).
+
+CORREZIONI R9 IN SESSIONE (evidenza ha rovesciato il frame, rotta corretta):
+- R9.1 CENSIMENTO GRUPPI INCOMPLETO: il primo doctor flaggava dmz-proxy come
+  "nessun gruppo governato" — il gruppo prime-infra della campagna iam
+  (arch-prime-infra.md) mancava dal mio frame. Aggiunto ai gruppi censiti.
+- R9.2 DOTTRINA INVENTATA SCOPERTA DAL VIVO: il primo doctor condannava 14
+  container di infrastruttura legittima (postgres/redis/nats restart 'no',
+  config bind mounts di casdoor/seaweedfs/ory-probes, docker.sock del waker).
+  La dottrina prime-infra che avevo scritto era GENERALIZZAZIONE INVENTATA
+  della spec dmz-proxy — mai ratificata per datastore/waker/probe. Correzione
+  dottrinale onesta: verdict SOLO dove la dottrina e' ratificata (UAT+lane per
+  arch-devstack-uat-naming); tutto il resto riportato trasparentemente senza
+  verdict — un rosso inventato e' peggiore di un rosso mancante.
+- R9.3 V4 RIDISEGNATO su dottrina ratificata: la prima versione fabbricava un
+  rogue ungrouped — ma nessuna dottrina ratificata copre gli ungrouped, quindi
+  il rosso avrebbe misurato dottrina inventata. Ora fabbrica un fake-UAT
+  (label prime-bricks) con host bind mount — violazione ratificata vera.
+  Risultato misurato post-correzione: 18 conformi, 0 non conformi, 16 fuori
+  perimetro — la flotta viva e' doctrine-clean dove la dottrina esiste.
+- R9.4 STATUS REORDERING: la spec V1 falliva per timeout — lo status impiega
+  45-90s per la processTable legacy. Cura in perimetro: board veloce in testa
+  (l'utente interattivo legge la flotta in secondi, mai un minuto di silenzio)
+  + timeout spec onesto 150s. Il costo legacy resta residuo misurato.
+
+LEZIONI: (a) la trappola heredoc backslash/apostrofi-italiani-in-single-quote
+colpita 4 volte in questa wave — il token placeholder e la doppia virgoletta
+per l'italiano sono la prassi, applicarla dal primo colpo; (b) il doctor ha
+prodotto valore immediato misurando il mondo reale — incluso primebrick-pg-proxy
+vivo che la spec iam D5 voleva morto (evidenza per la iam-lane, mai azione mia).
+

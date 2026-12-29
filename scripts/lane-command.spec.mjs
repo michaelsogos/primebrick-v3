@@ -138,8 +138,9 @@ await check("health intra-fabric 200 — il brick python boota nella forma lane"
   throw new Error("health 200 mai raggiunto — il boot nella forma lane non regge");
 });
 
-await check("registrazione: riga online codice puro, instance=container id, advertise container-DNS", async () => {
-  const short = docker(["inspect", "-f", "{{.Id}}", CONTAINER]).slice(0, 12);
+await check("registrazione: riga online codice puro, instance=identita' parlante (hostname=nome container, dottrina instance-pin), advertise container-DNS", async () => {
+  // contratto instance-identity: instance_id = os.hostname() = nome container
+  const short = CONTAINER;
   let found = false;
   for (let i = 0; i < 20; i++) {
     const rows = psql("select instance_id from service_registry where code='boilerplate' and status='online'").split("\n").filter(Boolean);

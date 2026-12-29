@@ -28,7 +28,7 @@ services:
 
   pg-init:
     image: postgres:18.4
-    container_name: primebrick-ory-pg-init
+    container_name: ory-pg-init
     networks: [infra]
     volumes:
       - ./pg-init:/init:ro
@@ -43,7 +43,7 @@ services:
 
   tls-certgen:
     image: postgres:18.4
-    container_name: primebrick-ory-tls-certgen
+    container_name: ory-tls-certgen
     volumes:
       - probe-tls:/tls
     entrypoint: ["/bin/sh", "-c"]
@@ -53,7 +53,7 @@ services:
 
   hydra-migrate:
     image: oryd/hydra:v26.2.0@sha256:ff67c7fb5f95074fa53374d41151713554960504b340cd3f95b09e65deaea2a9
-    container_name: primebrick-ory-hydra-migrate
+    container_name: ory-hydra-migrate
     networks: [infra]
     environment:
       DSN: postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/hydra?sslmode=require&max_conns=20
@@ -65,8 +65,12 @@ services:
 
   hydra:
     image: oryd/hydra:v26.2.0@sha256:ff67c7fb5f95074fa53374d41151713554960504b340cd3f95b09e65deaea2a9
-    container_name: primebrick-hydra
-    networks: [infra]
+    container_name: hydra
+    networks:
+      infra:
+        aliases:
+          # transitional alias (arch-prime-infra rename brick)
+          - primebrick-hydra
     ports:
       - "4444:4444"
       - "4445:4445"
@@ -83,7 +87,7 @@ services:
 
   kratos-migrate:
     image: oryd/kratos:v26.2.0@sha256:2a13bb8d362c7a7ae33bd7c0f5168aee46921f15c916a06346db91c06dc76643
-    container_name: primebrick-ory-kratos-migrate
+    container_name: ory-kratos-migrate
     networks: [infra]
     command:
       - migrate
@@ -97,8 +101,12 @@ services:
 
   kratos:
     image: oryd/kratos:v26.2.0@sha256:2a13bb8d362c7a7ae33bd7c0f5168aee46921f15c916a06346db91c06dc76643
-    container_name: primebrick-kratos
-    networks: [infra]
+    container_name: kratos
+    networks:
+      infra:
+        aliases:
+          # transitional alias (arch-prime-infra rename brick)
+          - primebrick-kratos
     ports:
       - "4433:4433"
       - "4434:4434"
@@ -112,7 +120,7 @@ services:
 
   oathkeeper-keygen:
     image: oryd/oathkeeper:v26.2.0@sha256:467329abde34feefca217b7af76fff59e77fe1795a19376e9d479f33c7c198fc
-    container_name: primebrick-ory-oathkeeper-keygen
+    container_name: ory-oathkeeper-keygen
     user: root
     volumes:
       - oathkeeper-keys:/keys
@@ -123,8 +131,12 @@ services:
 
   oathkeeper:
     image: oryd/oathkeeper:v26.2.0@sha256:467329abde34feefca217b7af76fff59e77fe1795a19376e9d479f33c7c198fc
-    container_name: primebrick-oathkeeper
-    networks: [infra]
+    container_name: oathkeeper
+    networks:
+      infra:
+        aliases:
+          # transitional alias (arch-prime-infra rename brick)
+          - primebrick-oathkeeper
     ports:
       - "4455:4455"
       - "4456:4456"
@@ -139,8 +151,12 @@ services:
 
   polis:
     image: boxyhq/jackson:26.2.0@sha256:9165f3db9d9f5d3262f23446e860f4929f462d1d9c954af13f3bb44910c3a699
-    container_name: primebrick-polis
-    networks: [infra]
+    container_name: polis
+    networks:
+      infra:
+        aliases:
+          # transitional alias (arch-prime-infra rename brick)
+          - primebrick-polis
     ports:
       - "5225:5225"
     environment:
@@ -157,8 +173,12 @@ services:
 
   echo:
     image: oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645
-    container_name: primebrick-ory-echo
-    networks: [infra]
+    container_name: echo
+    networks:
+      infra:
+        aliases:
+          # transitional alias (arch-prime-infra rename brick)
+          - primebrick-ory-echo
     volumes:
       - ./echo:/app:ro
     working_dir: /app
