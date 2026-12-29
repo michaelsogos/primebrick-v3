@@ -3948,3 +3948,25 @@ Alternativa valutata e documentata: matcher hand-rolled ~40 righe (zero dep nuov
 **Gitflow audit dal-rs** (eseguito questa sessione, ricevuta): branch corretto feature/rs-w54-fle-query-plane, uncommitted atteso; `core.hooksPath` unset su TUTTE le lane rs (condizione uniforme preesistente — il layout `_lanes/rs/` non ha il sibling primebrick-v3-sdk TS che il path relativo `../primebrick-v3-sdk/tools/githooks` si aspetta) — anomalia infrastrutturale lane segnalata all'utente, non riparata unilateralmente.
 
 **Workspace lane rs**: verificato che `_lanes/rs/primebrick-workspace` è un clone indipendente su feature/rs-w44-instance-pin (la sede canonica del ledger rs — sfugge al multiplexing del checkout principale, che questa sessione era stato trovato su feature/s9-waker-publish di un'altra lane). Questo ledger è scritto lì.
+
+### RS-W54 execution ledger — CHIUSURA (2026-12-28 notte, misura 24/24 GREEN, matrice pubblicata)
+
+**Decisione ammissione regex RATIFICATA dall'utente** (verbatim 2026-12-28: "Assolutamente, ammettiamo la libreria"). La domanda architetturale utente — "non avrebbe senso metterla nella core e la core la porta giù?" — risposta tecnica data in chat: cargo non ha il concetto di dipendenza "ereditata" a valle — ogni crate dichiara il proprio grafo; il pin identico `=1.13.2` nei tre crate è la deduplicazione idiomatica (il lockfile unifica a UNA versione, un solo artifact compilato). Re-esportare regex da core creerebbe un accoppiamento falso: core è zero-I/O pure-logic per D-RS6 e regex non è una primitiva di dominio. La dipendenza è entrata in `crates/primebrick-dal-pg/Cargo.toml` con lo stesso pin esatto.
+
+**Sequenza eseguita a dottrina** (ricevute git in develop):
+
+1. Chain GREEN 6/6 sul lavoro completo (fmt/clippy/test/deny/audit/arch-lint) — un solo lint residuo (collapsible-if in ram_index upsert_entry) corretto a mano, mai auto-fix.
+2. Commit dal-rs `6341349` (lavoro wave: ram_index 726 righe + planner + write-through + redesign Client) → misura RED-first intercettata storicamente assente, la prima esecuzione harness è stata la misura vera.
+3. **Prima misura 22/24** — due bug reali intercettati dall'oracolo, entrambi anatomia documentata: (a) comparatore sort_uuids: il null-placement direction-aware veniva INVERTITO una seconda volta dalla reversal desc finale — il riferimento ha early-return che la mia traduzione a espressione-unica aveva perso (desc nulls-first collassava in nulls-last); (b) i messaggi FleSecuredQueryError portavano whitespace multiplo — la continuazione backslash delle stringhe rust preserva l'indentazione sorgente, il riferimento è single-space. Fix `e85bc19`, chain rilanciata verde.
+4. **Misura finale 24/24 GREEN su PG vivo** (harness/out/fle-query-plane.rs.json, started 2026-12-28T23:37:19Z) — tutti i casi: filtri equality/ilike/like-wildcard/in/is-null/tri-state/numerici/misti-cross-plane/impossible-AND, search union SQL+RAM con scope-secured-zero, sort secured asc/desc/null-ordering/typed/paginato, cold-plane rifiuti tipizzati ValidationError+FleSecuredQueryError byte-exact.
+5. Testee `harness/testees/rs/fle-query-plane.rs` (415 righe, specchio python) + registrazione composite + migrazione Arc del testee erasure (mesh OnceLock process-lifetime) — commit fabric-spec poi matrice: surgery emit-only verificata cella-per-cella contro git base, esattamente UNA superficie toccata, zero drift foreign.
+6. Gitflow finish: dal-rs merge `a560f49`, fabric-spec merge `6a12fb6` — entrambi in origin/develop, branch feature cancellati local+remote. Prova del 9 eseguita: `git show origin/develop:compliance/matrix.md` riporta la riga `| fle-query-plane | + | + |  | + |`.
+
+**Scoperta di misura registrata per le wave future**: il registry process-globale del RAM index regge il pattern multi-scenario del testee perche' l'arrangement golden e' IDENTICO per tutti i 24 casi (sha256 verificato) — il warm scan del primo scenario cattura il dataset e i successivi riusano correttamente. La connessione testee e' process-lifetime (mai scenario-scoped: chiuderla avvelenerebbe il registry con canali morti — nota specchio del python).
+
+**Residui aperti onesti**:
+
+- `core.hooksPath` unset su tutte le lane rs — condizione uniforme preesistente (il layout `_lanes/rs/` non ha il sibling `../primebrick-v3-sdk` TS che il path relativo si aspetta). Il finish tool esegue audit a valle: la violazione hooks non ha impedito la chiusura ma l'audit finale resta sporco. Anomalia infrastrutturale di lane, decisione tra lane o utente — NON riparata unilateralmente.
+- La cross-lane note DECISIONS W-SEQDER (entity-meta-merge seq derivation port) resta il prossimo debito rs misurato — la matrice non può pubblicare entity-meta-merge finché rs resta assente lì.
+
+**Wave RS-W54 CHIUSA. Stato matrice misurato su matrix.json post-pubblicazione: esattamente UNA superficie con golden congelato resta non-misurata in rs — http-crud. Debito cross-lane aggiuntivo: il port seq-derivation di entity-meta-merge (nota DECISIONS W-SEQDER, fixture MergeSeqEntity pronta).**
