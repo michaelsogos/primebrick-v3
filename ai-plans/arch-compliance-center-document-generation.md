@@ -3029,3 +3029,28 @@ spec ha misurato.
 
 **Censimento completo: no** — manca la misura end-user Playwright (quali
 chiavi raw, dove) e l'audit statico di copertura. La spec RED E' la misura.
+
+
+## P11 — RED certificato (2026-12-29, spec `p11-translation-integrity.test.mjs` run 5)
+
+Harness rotto e riparato in tre mosse misurate: (1) bun:test uccide gli hook a
+5000ms esatti di default — riprodotto con test minimo, la catena vault-custody
+impiega 33-51s cold; fix `beforeAll(fn, 180_000)`; (2) contratto loginActor e'
+object-destructured e risolve il token nudo, non positional/{cookie}; (3) la
+chiave `idp_client_secret` non esiste piu' in system.config_entries
+(post-migrazione vault) — la catena custody e' ora obbligatoria in OGNI spec che
+minta attori (regressione trasversale: P9/P10 rieseguite oggi fallirebbero
+allo stesso modo — debito ledgered).
+
+Evidenza RED (1 pass / 4 fail):
+- M1 FAIL — crawl italiano: home, /crm/customer e dialog export PULITI;
+  /blaise/requests renderizza raw: app.nav.roots.blaise (mai seedata in alcuna
+  lingua dopo il self-rooting P10!) + tutti i fields generation_log. La ferita
+  utente concentrata sulle superfici blaise nuove.
+- M2 FAIL — matrice: 2374 coppie chiave-lingua mancanti (avalon 1412, herald
+  285, blaise 216, bedivere 180, nimue 142, public 88, system 20, crm 11,
+  chancellor 10, vault 10).
+- M3 PASS — freshness read-side FUNZIONA gia': insert SQL diretto servita in
+  <1s senza flush. Il meccanismo di coerenza cache non e' il problema.
+- M4 FAIL — nessun floor en-GB: chiave solo-inglese MAI servita nel dict
+  it-IT — renderizza raw. Amplificatore strutturale confermato.

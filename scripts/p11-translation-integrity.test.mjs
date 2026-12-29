@@ -133,15 +133,15 @@ let page = null;
 
 beforeAll(async () => {
   await ensureLaneFe();
+  // mint+grants+login nel hook con budget esteso — bun uccide gli hook a 5s di
+  // default e la catena vault-custody del mint impiega ~50s a freddo (misurato).
+  // Contratto harness: loginActor({username,password}) risolve il TOKEN nudo.
   actor = await mintEphemeralUserActor();
   await grantFieldsecurity(actor.username, [
-    'customer.export', 'customer.read.all', 'avalon.download',
+    'customer.export', 'customer.read.all', 'access.crm.*', 'access.avalon.*',
+    'access.blaise.*', 'access.system.*',
   ]);
-  psql('primebrick', `INSERT INTO public.role_mappings (idp_role, permissions, is_admin, created_by, updated_by)
-    SELECT 'p11-spec-role', jsonb_build_array('access.blaise.*','access.crm.*','access.avalon.*','access.system.*'), false, 'p11-spec', 'p11-spec'
-    WHERE NOT EXISTS (SELECT 1 FROM public.role_mappings WHERE idp_role = 'p11-spec-role')`);
-  const login = await loginActor(actor.username, actor.password);
-  cookie = login.cookie;
+  cookie = `access_token=${await loginActor({ username: actor.username, password: actor.password })}`;
   browser = await chromium.launch();
   context = await browser.newContext({ locale: 'it-IT', extraHTTPHeaders: { 'accept-language': 'it-IT,it;q=0.9' } });
   await pinLaneTraffic(context);
@@ -154,7 +154,7 @@ afterAll(async () => {
   try { if (actor) await revokeFieldsecurityGrants(actor.username); } catch { /* best-effort */ }
   try { if (actor) await destroyEphemeralActor(actor.username); } catch { /* best-effort */ }
   try { psql('primebrick', `DELETE FROM blaise.translations WHERE key LIKE 'blaise.p11probe.%'`); } catch { /* best-effort */ }
-});
+}, 180_000);
 
 test('M1 — crawl italiano: nav + home + clienti + dialog export + pagina richieste senza chiavi raw', { timeout: 300_000 }, async () => {
   await page.goto(`${FE_BASE}/login`, { waitUntil: 'domcontentloaded' });
