@@ -3972,3 +3972,43 @@ Codice: api_key_entity.ts eliminata, machine_profile_entity.ts creata
 registry aggiornato, DomainApiKeyPort evoluto su static_key_hash,
 integration test small-services-governed aggiornato alla nuova shape.
 Typecheck tsc --noEmit pulito.
+
+## R3.3 — attestazione arricchita MISURATA LIVE + regressione 8/8 (2026-12-29 notte)
+
+Template claims del mutator id_token in ory-iam-probe/oathkeeper/oathkeeper.yml
+evoluto (config pura, zero codice — come predetto dal design):
+- `client_id` emesso quando presente in introspection: la primitiva di
+  discriminazione macchina/persona per R3.2
+- `scp` FIX del drift misurato in R3.0: il mondo introspection emette scope
+  STRINGA space-delimited, non scp array — il template ora copre entrambi
+  i mondi (scp array del mondo jwt-authenticator vince; altrimenti
+  splitList sprig della stringa scope, guardia anti-empty-string)
+
+MISURA LIVE post-restart (decisions API, token probe-machine):
+  claims = { aud: ["https://probe.primebrick.local/mcp"], client_id:
+  "probe-machine", scp: ["probe:echo"], sub: "probe-machine", iss/iat/exp/
+  nbf/jti } — client_id PRESENTE, scp POPOLATO (era sempre vuoto prima).
+
+REGRESSIONE piano utenti: 3 spec ory (chain + mfa-stepup + refresh-logout)
+in container monouso in-network — 8/8 PASSED, zero skip. Gli claim
+aggiuntivi sono additivi: la validazione offline non si rompe.
+
+STABILITA': edge-lane-setup.mjs patcha oathkeeper.yml chirurgicamente
+(issuer + token_from strip), NON lo rigenera — la modifica sopravvive ai
+re-run dello script di setup.
+
+INCIDENTE + SCOPERTA INTEGRITA' MISURE (importante per il futuro):
+- lancelot-iam era MORTO durante la sessione (dev-watch kill-chain: le
+  modifiche multi-file di R3.1 hanno riavviato il child a meta' boot,
+  query pg cancellata 57014, exit 1, "waiting for changes"). Rivivo dopo
+  touch. Il 502 misurato sulla catena edge era QUESTO, non il template.
+- HOST localhost:3001 = MAIN LANE `lancelot` (develop, casdoor, avviato
+  12:54 UTC) — MAI la lane iam! lancelot-iam non pubblica alcuna porta
+  host: e' raggiungibile solo in-network (lancelot-iam:3001) o via edge
+  :4455. Le spec DEVONO girare in container in-network con
+  SPEC_BASE_URL=http://lancelot-iam:3001 — il fallback di default
+  localhost:3001 nelle spec e' una trappola se lanciato dall'host.
+  La RED-run di machine-identity era corretta perche' in-network.
+- frontier.spec.mjs (spike ory-iam-probe) gambe echo rosse: archeologia
+  dello spike — la regola probe/echo fu rimossa deliberatamente dalle
+  access-rules lane (upstream echo non esiste piu'), NON una regressione.

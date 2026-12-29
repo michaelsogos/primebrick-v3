@@ -63,7 +63,14 @@ mutators:
       # audience (and scope) — the jwt authenticator copies ALL user-token
       # claims into session.Extra (measured in authenticator_jwt.go:
       # session.Extra = claims); the template re-emits them here.
-      claims: '{"aud": [{{ range $i, $a := .Extra.aud }}{{ if $i }},{{ end }}{{ printf "%q" $a }}{{ end }}], "scp": [{{ range $i, $s := .Extra.scp }}{{ if $i }},{{ end }}{{ printf "%q" $s }}{{ end }}]{{ if index .Extra "acr" }}, "acr": {{ printf "%q" (index .Extra "acr") }}{{ end }}{{ if index .Extra "amr" }}, "amr": [{{ range $i, $m := index .Extra "amr" }}{{ if $i }},{{ end }}{{ printf "%q" $m }}{{ end }}]{{ end }}}'
+      # R3.3 (measured 2026-12-29): the oauth2_introspection world differs —
+      # introspection emits `scope` as a SPACE-SEPARATED STRING and never
+      # `scp` (the array exists only in the jwt-authenticator world, from
+      # hydra's raw token claims). The template covers both: scp array wins,
+      # else the scope string is split. `client_id` is emitted when present
+      # — it is the machine/person discrimination primitive (R3.2): a
+      # machine token carries sub == client_id, a user token never does.
+      claims: '{"aud": [{{ range $i, $a := .Extra.aud }}{{ if $i }},{{ end }}{{ printf "%q" $a }}{{ end }}], "scp": [{{ if index .Extra "scp" }}{{ range $i, $s := index .Extra "scp" }}{{ if $i }},{{ end }}{{ printf "%q" $s }}{{ end }}{{ else if ne (print (index .Extra "scope")) "" }}{{ range $i, $s := splitList " " (print (index .Extra "scope")) }}{{ if $i }},{{ end }}{{ printf "%q" $s }}{{ end }}{{ end }}]{{ if index .Extra "client_id" }}, "client_id": {{ printf "%q" (index .Extra "client_id") }}{{ end }}{{ if index .Extra "acr" }}, "acr": {{ printf "%q" (index .Extra "acr") }}{{ end }}{{ if index .Extra "amr" }}, "amr": [{{ range $i, $m := index .Extra "amr" }}{{ if $i }},{{ end }}{{ printf "%q" $m }}{{ end }}]{{ end }}}'
 
 access_rules:
   repositories:
