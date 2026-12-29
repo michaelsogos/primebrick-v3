@@ -3980,3 +3980,39 @@ La nota DECISIONS.md del 2026-12-28 ("cross-lane → rs-lane: port derivazione s
 - testee: `harness/testees/rs/entity-meta-merge.rs` porta già `MergeSeqEntity` (verificato al census di questa sessione — il lavoro TIC avrebbe duplicato codice esistente: il censimento chiuso prima del design ha evitato il disastro, lezione R1 confermata).
 
 Conseguenza per le lane: la superficie entity-meta-merge è pubblicabile per costruzione (16/16 ts+py+rs in develop) — il blocco di pubblicazione segnalato dalla py-lane non sussiste più. L'unica cella bianca rs residua con golden congelato resta **http-crud** — prossima wave della lane, ratificata dall'utente 2026-12-28 ("poi il punto 2 come wave successiva").
+
+## RS-W55 — TIC census-closure: http-crud rs port (2026-12-29, "procedi" utente post-rettifica seq)
+
+**Ratifica utente**: la sequenza seq-derivation → http-crud era il piano approvato; il seq-derivation è risultato già pagato (rettifica ledger sopra) — http-crud è l'unica cella bianca rs residua con golden congelato (misura matrix.json: ts 11/11, py 11/11, rs null).
+
+### Census-closure — fonti lette con ricevute
+
+1. `primebrick-v3-fabric-spec-rs/golden/http/vectors.json` — 11 casi integrali: meta/success, list/success+unauthenticated, create/success+validation-error-envelope+forbidden-rbac, get/success+not-found, update/success, delete/success+not-found. Shape input `{method, path, user, body?, store}` — response `{status, body}` byte-exact. Invariants golden: "no server, no NATS, no PG — transport is fabricated, persistence is recording-backed" + "responder content-truthful per query shape: RETURNING→fixture row, count→1, SELECT→fixture row unless case store is empty".
+2. `tools/http-fixture.ts` (147 righe integrale) — il riferimento TS: la catena REALE (`makeEntityRouter` da dist sdk) invocata server-less con trasporto fabbricato + pool pg registrante patchato (`http-recording-pool.ts`); il boundary mapDalError applicato fuori dal router come in produzione.
+3. `harness/testees/py/http-testee.py` (57 righe integrale) + `primebrick-v3-sdk-py/src/primebrick_sdk/service.py` (227 righe integrale) — la via python: serve() VIRTUALE nel sdk, reimplementazione delle semantiche. Divergenza architetturale tra lane già ratificata in matrice — per rs NON si copia (R3): esiste la via a fedeltà piena.
+4. `primebrick-v3-sdk-py/src/primebrick_sdk/entity_meta.py` (152 righe integrale) — la catena di derivazione TEST_ITEM_META: with_column_constraints → assemble_meta con registered-permission-derived → strip-undefined. Entity decl mirror del boilerplate test_item (Auditable+Deletable mixin order, uuid Key, name Unique varchar(120), Ref user_profile sugli audit actor).
+5. `primebrick-v3-sdk-rs/src/entity_router.rs` — la machinery rust REALE: `make_entity_router` :1155 produce RouteHandler; **EntityService sdk :816 è duck-typed a closure opzionali** (Arc<dyn Fn(A)->BoxFuture<OpResult>>) — la seam di persistenza esiste PER COSTRUZIONE, zero refactoring invasivo: il testee costruisce closures registranti che rispondono il contenuto fixture e sollevano errori dal-shaped — esattamente il ruolo del recording-pool TS.
+6. `primebrick-v3-sdk-rs/src/http_server.rs` :92-190 — HttpRequest/HttpResponse fabbricati server-less per design; RouteHandler :183 è Arc<dyn Fn(HttpRequest,HttpResponse)->BoxFuture<Result<(HttpResponse,bool),PipelineError>>> — invocabile senza socket. rfc_error_body :197 key-order type/title/status/detail/instance/internal_code/severity.
+7. `primebrick-v3-sdk-rs/src/auth_gateway.rs` :36 init_auth_config + load_auth_config — il bootstrap fixture esiste già nel precedente route-auth-rbac.rs :44-46 (config gateway-mode fixture).
+8. `primebrick-v3-sdk-rs/src/dal_error_mapper.rs` :119 map_dal_error — ERR03 :158 e NOT_FOUND :400 mappati nel boundary; il testee applica il boundary fuori dal router come invokeHttp TS.
+9. `harness/testees/rs/route-auth-rbac.rs` — il precedente di wiring auth+router nelle testee rs.
+
+**Censimento completo: sì.**
+
+### Architettura della wave — la via a fedeltà piena (TS-faithful)
+
+Il testee rs esercita la catena PRODUZIONE reale: make_entity_router + auth gateway deserialization + RBAC sentinels + validazione shape + map_dal_error boundary. La persistenza è un doppione registrante costruito SULLE CLOSURE EntityService (la seam nativa) — mai una reimplementazione virtuale delle semantiche di routing. Zero nuovo codice prodotto atteso in sdk/dal: il wiring è fixture-side come il recording-pool TS. Se la misura rivelasse gap reali della machinery (ordini chiave, envelope, gate ordering) si corregge la machinery in sdk-rs — mai il testee.
+
+La derivazione TEST_ITEM_META avviene fixture-side attraverso la machinery reale: entity macro rust TestItemEntity (mirror del decl) → with_column_constraints → assemble_meta con registered permission-derived. L'entity fixture richiede Ref user_profile sugli audit actor — verificare la forma macro esistente (precedente MergeSecuredEntity in entity-meta-merge.rs testee).
+
+### Dichiarazione dipendenze §8.3
+
+**Zero nuove dipendenze attese** — tokio/ext-json/futures-util già ammessi e in uso nelle superfici route-*. Se il censimento esecutivo rivelasse una mancanza, domanda receipt-bearing all'utente PRIMA dell'uso (dovere esplicito 2026-12-28).
+
+### Sequenza wave
+
+1. Branch feature/rs-w55-http-crud in sdk-rs (se servono fix machinery) + fabric-spec (testee).
+2. Testee harness/testees/rs/http-crud.rs — wiring fixture + recording closures + invoke server-less + describe byte-exact.
+3. RED misurato prima del primo verde (l'assenza strutturale è il RED: nessun testee rs http-crud esiste).
+4. Misura 11 casi su harness reale → GREEN.
+5. Surgery matrice (rito emit-only + verifica cella-per-cella) + finish gitflow + ledger + prova del 9 su origin/develop.
