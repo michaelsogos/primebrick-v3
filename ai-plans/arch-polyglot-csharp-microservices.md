@@ -2804,3 +2804,16 @@ morte scan-side compositi.
   conversione pura (16 membri) — la spec wave-7 e gli oracle closure
   restano la misura end-user.
 
+- SUITE FINALE sull'albero congelato: 193 pass / 8 fail — classificazione
+  integrale: 3 compile-closure disegnati-rossi (withSeqTx body, csproj
+  esclusioni, probe zero) + patch-naming closure + 3 sql-generation prova
+  finale + 1 oracolo inc-4 design-soppresso. ZERO regressioni.
+- REALIGNMENT inc-4 documentato (mai indebolimento): la spec misurava il
+  design composito soppresso — asserzione delete ribaltata a positiva sul
+  carrier unificato + divieto erasure bare-object invariato; asserzione
+  matchBy-field rilocata a DalTypes.cs dove il carrier fisicamente emette,
+  stessa forma anti-vacuita' (field declaration, mai token nudo). GREEN
+  6/6 misurato post-realignment.
+- Pushato: converter 4b7fc63, dal-cs ab4960f (-241 righe: la morte dei
+  compositi), workspace ledger. Perimetro commit pulito ovunque.
+
