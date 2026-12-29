@@ -6,16 +6,16 @@
  *
  * What the user sees, measurably:
  *
- *   dev-stack start --uat boilerplate
+ *   dev-stack start --uat py_boilerplate
  *
- * must produce the container `boilerplate` — production shape as ratified:
+ * must produce the container `py_boilerplate` — production shape as ratified:
  * ZERO bind mounts (the artifact is vendored INSIDE the image), zero published
  * host ports, group prime-bricks, restart unless-stopped — registered online
  * with the pure service code, answering health inside the fabric.
  *
- * The boilerplate python is laneOnly in the BRICKS table: never part of the
+ * The py_boilerplate python is laneOnly in the BRICKS table: never part of the
  * bare fleet build (the clone-source is not a UAT citizen, mirroring the TS
- * boilerplate absence) but explicitly targetable — which makes it the perfect
+ * py_boilerplate absence) but explicitly targetable — which makes it the perfect
  * measurement subject: this spec exercises the FULL pipeline against it
  * without violating fleet doctrine.
  *
@@ -35,7 +35,7 @@ import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DEV_STACK = resolve(HERE, "dev-stack.mjs");
-const CONTAINER = "boilerplate";
+const CONTAINER = "py_boilerplate";
 
 function docker(args, allowFail = false) {
   const r = spawnSync("docker", args, { encoding: "utf8", timeout: 60000, windowsHide: true });
@@ -65,7 +65,7 @@ function cleanup() {
 }
 process.on("exit", cleanup);
 // a same-named leftover from a previous interrupted measure is measurement
-// garbage by construction — the boilerplate is never a fleet citizen.
+// garbage by construction — the py_boilerplate is never a fleet citizen.
 docker(["rm", "-f", CONTAINER], true);
 
 console.log("=== dev-stack UAT pipeline — python brick spec (W-UAT.1) ===");
@@ -89,11 +89,11 @@ for (const img of docker(["images", "--format", "{{.Repository}}:{{.Tag}}"], tru
   console.log(`base image ${img} rimossa — la pipeline la ricostruisce o muore`);
 }
 
-await check("dev-stack start --uat boilerplate → pipeline exit 0 con fasi visibili", async () => {
-  const r = spawnSync("node", [DEV_STACK, "start", "--uat", "boilerplate"], { encoding: "utf8", timeout: 900000, windowsHide: true });
+await check("dev-stack start --uat py_boilerplate → pipeline exit 0 con fasi visibili", async () => {
+  const r = spawnSync("node", [DEV_STACK, "start", "--uat", "py_boilerplate"], { encoding: "utf8", timeout: 900000, windowsHide: true });
   const out = `${r.stdout ?? ""}${r.stderr ?? ""}`;
   if (r.status !== 0) throw new Error(`pipeline rc=${r.status}: ${out.slice(-500)}`);
-  assert.ok(/boilerplate/.test(out), "il brick non appare nella corsa");
+  assert.ok(/py_boilerplate/.test(out), "il brick non appare nella corsa");
   assert.ok(/riconciliazione|creato|conforme/.test(out), "fase reconcile mai raggiunta");
   containerAlive = true;
 }, 900000);
@@ -101,7 +101,7 @@ await check("dev-stack start --uat boilerplate → pipeline exit 0 con fasi visi
 await check("immagine production-shape presente: primebrick-boilerplate:uat-<chiave>", async () => {
   const imgs = docker(["images", "--format", "{{.Repository}}:{{.Tag}}"], true).split("\n")
     .filter((i) => i.startsWith("primebrick-boilerplate:uat-"));
-  assert.ok(imgs.length > 0, "nessuna immagine uat per boilerplate — la build non e' avvenuta");
+  assert.ok(imgs.length > 0, "nessuna immagine uat per py_boilerplate — la build non e' avvenuta");
 });
 
 await check("FORMA PRODUZIONE: zero bind mount, zero porte host, gruppo prime-bricks, restart unless-stopped", async () => {
@@ -136,13 +136,13 @@ await check("registrazione: riga online codice PURO, instance=identita' parlante
   const short = CONTAINER;
   let found = false;
   for (let i = 0; i < 20; i++) {
-    const rows = psql("select instance_id from service_registry where code='boilerplate' and status='online'").split("\n").filter(Boolean);
+    const rows = psql("select instance_id from service_registry where code='py_boilerplate' and status='online'").split("\n").filter(Boolean);
     if (rows.includes(short)) { found = true; break; }
     await sleep(1500);
   }
   assert.ok(found, `istanza ${short} mai registrata online`);
-  const url = psql(`select base_url from service_registry where code='boilerplate' and instance_id='${short}'`);
-  assert.equal(url, `http://${CONTAINER}:3020`, `base_url ${url} — atteso http://boilerplate:3020`);
+  const url = psql(`select base_url from service_registry where code='py_boilerplate' and instance_id='${short}'`);
+  assert.equal(url, `http://${CONTAINER}:3020`, `base_url ${url} — atteso http://py_boilerplate:3020`);
 });
 
 await check("artefatto cucitura-pip: ZERO source tree primebrick in /app/libs — l'autore esterno non ha i sorgenti, installa da pip", async () => {
@@ -177,15 +177,15 @@ await check("migrazioni — verita' database: le patch del brick risultano APPLI
   // motore migrazioni — patch assenti o failed = contratto rotto. Le patch
   // python sono la famiglia 2026121* (nate col brick, prima dell'arrivo di
   // ts/rs nello stesso schema condiviso — misurato 2026-12-28: lo schema
-  // 'boilerplate' e' storicamente condiviso tra le tre lane nel db dev).
-  const rows = psql("select patch_name || '|' || status from boilerplate.primebrick_database_patches where patch_name like '2026121%' order by patch_name").split("\n").filter(Boolean);
+  // 'py_boilerplate' e' storicamente condiviso tra le tre lane nel db dev).
+  const rows = psql("select patch_name || '|' || status from py_boilerplate.primebrick_database_patches where patch_name like '2026121%' order by patch_name").split("\n").filter(Boolean);
   assert.ok(rows.length >= 3, `patch python assenti nel ledger (${rows.length}) — il contratto schema del brick non e' soddisfatto`);
   const failed = rows.filter((r) => r.endsWith("|failed"));
   assert.equal(failed.length, 0, `patch python fallite: ${failed.join(", ")}`);
 });
 
-await check("idempotenza: seconda corsa --uat boilerplate → cache colpisce, brick conforme, zero rebuild inutili", async () => {
-  const r = spawnSync("node", [DEV_STACK, "start", "--uat", "boilerplate"], { encoding: "utf8", timeout: 600000, windowsHide: true });
+await check("idempotenza: seconda corsa --uat py_boilerplate → cache colpisce, brick conforme, zero rebuild inutili", async () => {
+  const r = spawnSync("node", [DEV_STACK, "start", "--uat", "py_boilerplate"], { encoding: "utf8", timeout: 600000, windowsHide: true });
   const out = `${r.stdout ?? ""}${r.stderr ?? ""}`;
   assert.equal(r.status, 0, `seconda corsa rc=${r.status}: ${out.slice(-300)}`);
   assert.ok(/gia' presente|conforme/.test(out), `la cache non colpisce — ricostruzione a ogni corsa: ${out.slice(-300)}`);
