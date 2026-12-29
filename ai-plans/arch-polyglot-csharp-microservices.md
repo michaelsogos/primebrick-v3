@@ -2664,3 +2664,73 @@ tree finale — registrato per la prossima wave.
   + 3 sql-generation + round-8 phantom (riparato, verificato 3/3) + C3
   wave14 (riparato, verificato 0 fail). Attesa sull'albero riparato:
   ~189+/7 tutti disegnati-rossi. Zero regressioni residue.
+
+**CHECKPOINT-2 sessione 3 — type-parameter scope plumbing + primitive-union erasure (direttiva "integrate develop e poi procedi"):**
+
+- INTEGRATE DEVELOP: workspace merged 3599bf2 (solo il workspace era indietro
+  di 7 — converter/dal-cs/core-cs/sdk-cs gia' a zero). Tutti i repo lane a zero.
+- COORDINAMENTO MULTI-LANE chiarito (lezione): il workspace repo usa git
+  WORKTREE per lane — feature/cs-lane vive in _lanes/cs/primebrick-workspace,
+  il checkout D:/git/primebrick/primebrick-workspace e' della uix-lane (HEAD
+  detached). Mai leggere il piano dal checkout condiviso: il piano di lane
+  e' sempre nel worktree di lane.
+- FAMIGLIA CHIUSA — method type-parameter scope: il plumbing dei type-param
+  del metodo (analyzeGenerics.typeParamNames) ora raggiunge annotationToCs
+  sia nei parametri sia nel return type. Effetto misurato: Promise<T> con T
+  type-param converte in Task<T>; il parametro fn typed (r: Repository) =>
+  Promise<T> materializza Func<Repository, Task<T>>. withSeqTx firma
+  convertita integralmente: `private async Task<T> WithSeqTx<T>(
+  WriteOptions<dynamic> options, Func<Repository, Task<T>> fn)` — il mirror
+  esatto del reference repository.ts:1662. Bonus: fleDecryptPorts convertito
+  interamente (sparito dal censimento irrisolti).
+- FAMIGLIA CHIUSA — primitive opaque-value union erasure: `bigint | string`
+  (findById id) e `number[] | string` (vectorSearch queryVector) -> object.
+  Dottrina: il consumo misurato e' opaque-value (id fluisce alla posizione
+  valore del filtro e all'interpolazione errori, mai discriminato a runtime)
+  — object e' la stessa erasure che TypeScript esegue a runtime. Bounded
+  alle due shape misurate per member-set esatto, mai generalizzato alla
+  cieca. findById convertito integralmente; vectorSearch migrato oltre il
+  parametro (ora blocca sul return type).
+- Censimento irrisolti Repository: 17 -> 16; con withSeqTx/fleDecryptPorts/
+  findById fuori o migrati downstream, la frontiera return-type ora mostra
+  il cluster intersection-in-return (findAll AsyncIterable union,
+  vectorSearch TResult & {similarity...}, sequenceSpecFor) — la famiglia
+  strutturale intersection-carrier censita in sessione 2 resta NON DECISA
+  in attesa del censimento costruttori/consumatori.
+- RIPARAZIONE ORACOLO (precisione, mai indebolimento — stessa dottrina
+  isNaN): il test write-bodies scansionava una finestra fissa di 4000 char
+  dopo EnforceSecuredUniqueness; quando withSeqTx ha materializzato la sua
+  firma adiacente, la seam onesta del corpo (NotImplementedException) e'
+  entrata nella finestra e l'oracolo misurava il metodo sbagliato. Scansione
+  ora scopata al corpo del metodo (boundary = prossima dichiarazione membro
+  a indentazione classe). Spec wave-7 tornata 6/7 — il fail residuo e' solo
+  l'oracolo di closure disegnato-rosso (zero-unresolved ovunque).
+- BYTE-TRAP heredoc colpita di nuovo: `
+` nella regex di boundary e'
+  finita come newline letterale nel file test (illegale in regex literal JS)
+  — SyntaxError totale del file test misurato come 0 pass, riparato byte-per-
+  byte con costruzione esplicita bytes([92])+b'n'. Lezione confermata:
+  dopo OGNI edit regex via heredoc, repr() dei byte e' obbligatorio.
+- Verifiche pre-commit: core-cs 0 errori, dal-cs perimetro residuo 0 errori,
+  spec wave-7 6/7.
+
+- CENSIMENTO INTERSECTION-CARRIER (read-only, per la decisione design della
+  prossima sessione — ricevute fresche): (a) repository.ts:2145-2160 — il
+  reference usa OVERLOAD TypeScript: add() ha due firme pubbliche (auditable
+  con AuditableWriteOptions, non-auditable con WriteOptions) + implementazione
+  sull'unione — theater compile-time, il runtime tratta il bag; (b) il
+  reference stesso prova il duck-typing: repository.ts:562 e 2168 ri-leggono
+  options con as-cast ad AuditableWriteOptions — un cast che sarebbe una
+  menzogna se il contratto runtime non fosse il bag aperto; (c) consumatori
+  misurati costruiscono letterali con combinazioni ARBITRARIE di membri:
+  test/write-once-freeze.test.ts:212 `{ actor: "test-user", matchBy: "uuid" }`
+  — actor (Auditable) + matchBy (MatchByOptions) nello stesso letterale,
+  combinazione che NESSUNA gerarchia a ereditarieta' singola C# puo'
+  modellare; (d) assertWriteActor repository.ts:366 — il contratto actor e'
+  RUNTIME-enforced (throw se mancante su entity auditabile), mai solo
+  type-level. Evidenza convergente verso il carrier wide-flattened unico
+  (tutti i membri di tutte le varianti intersection su una sola classe
+  WriteOptions, object-initializer C# copre ogni combinazione) — ma la
+  decisione resta APERTA finche' il censimento costruttori non e' completo
+  (UpsertOptions/MatchByOptions varianti + i siti consumer convertiti).
+
