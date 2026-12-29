@@ -4194,3 +4194,26 @@ del boilerplate reale (punto 3 ratificato) — qui la prova e' il contratto
 byte sulle superfici congelate piu' la spec server-less sul router reale.
 
 **debito hooksPath lane rs**: ancora aperto, invariato — decisione utente.
+
+
+## RS-W57 TIC-apertura — rs-boilerplate P2: entità reali cablate (punto 3 ratificato)
+
+### Perimetro censito finora (census-closure NON ancora dichiarata)
+
+- rs-boilerplate P1 completo: boot/migrations/registration/heartbeat/health/
+  openapi/graceful shutdown (`src/main.rs`, `dal.rs` connessione unica,
+  `service_routes.rs` entities vec VUOTO — "Entities arrive in P2").
+- La patch tabella test_items esiste gia': `db-meta/patches/
+  20261227000002_create_rs_boilerplate_test_items.sql` + seed.
+- Il riferimento: `primebrick-us-v3/boilerplate/src/modules/test/
+  test-items.service.ts` + `test-item.meta.ts`.
+- **Il pezzo di machinery che NON esiste in nessun posto**: il ponte di
+  produzione dal EntityService concreto → closure duck-typed del sdk
+  EntityService (scoperto nel censimento http-crud: la wiring non e' mai
+  stata scritta perche' P1 non aveva entita'). E' il cuore della wave.
+- Domande aperte da censire: come il service TS costruisce le risposte
+  write/read, come il ponte propaga i DalError nel canale RouterError,
+  ENTITY_REGISTRY, la registrazione in service_routes entities.
+
+Prossimo passo: completare il censimento (TIC completo con census-closure),
+poi spec RED end-user sullo stack reale (il servizio vivo nel dev fleet).
