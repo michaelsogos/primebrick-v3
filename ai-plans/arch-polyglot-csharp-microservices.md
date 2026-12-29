@@ -1896,6 +1896,96 @@ chain green + costrutti mirrorati presenti, negativa sui verbatim.
   Promise-literal return, findIndex, randomUUID — misurato, mai inventato).
 
 
+### CS-W63 — execution ledger, wave CHIUSA (2026-12-30)
+
+Implementazione specchio RS-W62 adattata alla forma dotnet (obj/bin per-progetto sparsi,
+mai un target/ unico — il meccanismo è UseArtifactsOutput condizionato, non CARGO_TARGET_DIR):
+- Directory.Build.props ×4 byte-identical conditioned block (decimal incluso — obbligatorio
+  per coerenza ProjectReference cross-repo: dal-cs compila sorgenti decimal+core a ogni chain).
+- scripts/chain-container.sh ×3 byte-identical self-locating wrapper (volume
+  primebrick-cs-chain-artifacts:/cs-artifacts + env CS_ARTIFACTS_ROOT per-repo).
+- scripts/chain.sh ×3 enforcement: in-container + unset → default export — ogni invocazione
+  in docker è native-artifact per costruzione.
+- AGENTS.md ×3: l'invocazione documentata è ora il wrapper con motivazione misurata inline.
+
+Verifiche fresche di sessione:
+- spec cs-w63-chain-artifact-shadow.spec.sh: RED 0/18 pre-implementazione → GREEN 18/18 post,
+  rieseguita GREEN dopo la pulizia finale. R4 anti-vacuità: 478 file artifact fisicamente
+  nel volume (prova positiva, mai assenza-di-errore).
+- chain GREEN ×3 attraverso il wrapper (dal 33s, core, sdk — tutte rc=0, standards 0 violazioni,
+  test verdi). Prova del 9: comando documentato verbatim caso iterazione — 37s chain completa GREEN.
+- host-tree artifact files dopo le chain: ZERO in tutti e 4 i repo — l'esito end-user fisico.
+- path inattivo verificato: decimal standalone senza env var builda byte-invariato (23.5s, 0 errori)
+  — il blocco condizionato è inerte fuori dal perimetro wrapper, come da design.
+
+INCIDENTE IN-WAVE registrato onestamente: la prima chain fallì 3/4 test — interazione non prevista
+fra artifact-shadow e risoluzione fixture: FieldSealMirrorVectors ancorava la scansione antenati
+fabric-spec su AppContext.BaseDirectory (l'assembly), che nel mondo shadowed vive nel volume e non
+risale mai al checkout. Riparato ri-ancorando su [CallerFilePath] — il path sorgente compile-time
+è sempre dentro il checkout qualunque sia la geometria artifact. Censimento blast radius: nessun
+altro test dei 4 repo usa ancore assembly (grep perimetro integrale) — superficie unica confermata.
+Lezione ledgered per le lane future: artifact-redirection invalida SILENZIOSAMENTE ogni risoluzione
+fixture assembly-anchored — cercare AppContext.BaseDirectory/Assembly.Location prima della wave.
+
+Residui accettati e dichiarati: decimal-cs standalone dev loop (raw docker invocations, no chain.sh)
+senza env var scrive obj/bin in-tree come pre-wave — perimetro piccolo (lib foglia, 17 file),
+decisione TIC; upgrade possibile documentando volume+env nelle sue invocazioni se il workflow
+diventa frequente. TestResults di dotnet test restano in-tree (pochi file piccoli — il grosso
+della massa artifact è obj/bin, shadowed). verify-package.sh invocations idem.
+CS-W63: CHIUSA.
+
+### CS-W63 — TIC chain artifact-shadow wave (2026-12-30, user ratification "procedi")
+
+User direction: adopt the rs-lane shape — shadow build artifacts into a native volume, sources
+stay on the host bind. Measured basis in the 2026-12-30 ledger entry above (hybrid captures
+86-92% of the full-volume win, zero workflow cost).
+
+census-closure — sources read this session, with receipts:
+- rs wrapper precedent: `_lanes/rs/primebrick-v3-sdk-rs/scripts/chain-container.sh:1-47` —
+  self-locating, computes REL under D:/git/primebrick, docker run with /ws mount +
+  primebrick-rs-chain-targets volume + explicit env + workdir, byte-identical across repos.
+  Precedent compliance vs doctrine: YES — host-side glue only, never compiled code; temp-free;
+  machine-doctrine mount law enforced by refusal outside D:/git/primebrick (fail-closed).
+- rs enforcement precedent: `_lanes/rs/primebrick-v3-sdk-rs/scripts/chain.sh:15-22` —
+  `/.dockerenv` detection + default export when unset — enforcement over verification ratified
+  doctrine. Compliance: YES.
+- rs spec shape: `_lanes/rs/primebrick-workspace/scripts/rs-w62-chain-target-shadow.spec.sh` —
+  R1 wrapper+doc existence, R2 chain enforcement, R3 end-user outcome (zero artifact files in
+  host tree). Compliance: YES — end-user outcome, not mechanism.
+- cs chain reality: `_lanes/cs/primebrick-v3-dal-cs/scripts/chain.sh:1-27` — three steps
+  (standards cross-repo sibling-resolved / build / test), byte-identical in sdk-cs (diff empty),
+  core-cs has chain.sh too; `dotnet test --nologo` at :20 writes TestResults in-tree (small).
+- DECISIVE structural fact: dal-cs references core-cs AND decimal-cs by **cross-repo
+  ProjectReference** (`primebrick-v3-dal-cs/src/PrimeBrick.Dal.Pg/PrimeBrick.Dal.Pg.csproj`) —
+  every dal chain compiles decimal+core sources writing THEIR obj/bin. Directory.Build.props
+  resolves per-project-directory upward, so the conditioned redirection block must exist in
+  ALL FOUR repos or the perimeter leaks. Present in all four today (verified ls).
+- decimal-cs divergent geometry: no chain.sh, raw `docker run -v "$PWD:/src"` invocations
+  (`primebrick-decimal-cs/AGENTS.md` commands table). Perimeter decision: props block yes
+  (mandatory for reference coherence); wrapper no — its artifacts redirect automatically when
+  built as reference inside chain containers (env var is process-wide); standalone decimal dev
+  keeps current shape (tiny lib, accepted residue ledgered).
+- MSBuild mechanism choice: `UseArtifactsOutput`+`ArtifactsPath` — empirically verified green
+  in the 2026-12-30 hybrid measurement (build rc=0), one switch covering bin+obj+restore with
+  automatic per-project disambiguation. The BaseIntermediateOutputPath classic alternative
+  carries MSBuildProjectExtensionsPath ordering subtleties — rejected as unverified.
+- artifact inventory today: dal-cs 4 dirs/54 files, core-cs 2/17, decimal-cs 2/17, sdk-cs 8/88 —
+  small now, but the per-run cost is already measured (incremental build 17.6s through bind).
+- nuget cache already volume-resident (primebrick-nuget-cache) — verified in bench runs.
+censimento completo: sì.
+
+DESIGN (mirroring RS-W62, enforcement over verification):
+1. Directory.Build.props ×4 byte-identical conditioned block: when CS_ARTIFACTS_ROOT set →
+   UseArtifactsOutput=true + ArtifactsPath=$(CS_ARTIFACTS_ROOT). Host-native behavior unchanged
+   when unset (zero impact on any invocation outside the wrapper).
+2. scripts/chain-container.sh ×3 byte-identical self-locating wrapper: named volume
+   primebrick-cs-chain-artifacts at /cs-artifacts, env CS_ARTIFACTS_ROOT=/cs-artifacts/$REPO_NAME,
+   nuget cache volume preserved, /ws mount + workdir resolution identical to rs shape.
+3. scripts/chain.sh ×3 enforcement block: in-container + unset → export default — any invocation
+   inside docker is native-artifact by construction, even hand-written ones.
+4. AGENTS.md ×3: documented invocation becomes the wrapper, motivation measured inline.
+5. Spec RED→GREEN + prova del 9 with the documented command verbatim + stale NTFS obj/bin cleanup.
+
 ### 2026-12-30 — HYBRID decomposition measured: artifact-shadowing captures 86-92% of the full-volume win (rs-shape verdict for cs)
 
 Cross-lane evidence: rs-lane RS-W62 (arch-polyglot-rust-microservices.md ledger 2026-12-30 sera)
