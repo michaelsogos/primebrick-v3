@@ -1,146 +1,210 @@
-# TASK 4 DESIGN — the edge↔Lancelot frontier contract on measured facts
+# The edge↔Lancelot frontier contract — decision topology (rewritten 2026-12-29, R2 remediation)
 
-> ⚠️ SUPERSEDED nella parte TRANSPORT 2026-12-29 sera — la forma
-> proxy-davanti-a-Lancelot (edge che inietta l'attestazione nella request
-> del browser) e' rottamata: vedi iam-ory-replaces-casdoor.md sezione
-> INCIDENTE TOPOLOGIA E3. RESTANO VALIDI: claims table, RS256 standard
-> OIDC validation, traffic classes, public route table — la topologia
-> vincolante (oathkeeper decision-api dietro Lancelot) riusa tutta la
-> parte validation. Il documento va riscritto nella forma decision+BYO
-> (task R2 della remediation).
-
-> Design artifact of the iam-lane. TIC phase: this document is DESIGN ONLY —
-> no product code is touched. Every claim carries receipts: probe measurements
-> ledgered in `iam-ory-replaces-casdoor.md` (§RESIDUO 2, §RESIDUO 3,
-> §MISURA EDGE-PIPE), the census of today's surface (file:line in us-v3-wt),
-> or source receipts of the Ory components. Companion document:
-> `iam-fe-lancelot-contract.md` (the browser-facing contract — this one is
-> the boundary-facing one). Status: DRAFT on measured facts — authoring per
-> residuo 1 of the TIC audit.
+> Living contract of the iam-lane, rewritten in the corrected topology after
+> the E3.1 topology incident (full forensic anatomy: `iam-ory-replaces-casdoor.md`
+> section "INCIDENTE TOPOLOGIA E3" — the retired proxy-in-front form lives in
+> git history, never rewritten). Every claim carries measured receipts:
+> probe measurements ledgered in the main plan, platform facts measured live
+> in the lane on 2026-12-29, or source receipts of the Ory components.
+> Companion document: `iam-fe-lancelot-contract.md` (the browser-facing
+> contract — this one is the boundary-facing one).
 
 ## 0. What this contract is
 
-The frontier contract is the exact agreement between the authentication
-terminator at the edge (oathkeeper today, any standards-compliant gateway
-tomorrow — R-IAM-2/R-IAM-3) and Lancelot downstream. It has three parts:
+The frontier contract is the exact agreement about HOW a request's
+authentication is verified before Lancelot composes identity downstream.
+The keystone is unchanged and non-negotiable (R-IAM-1): **Lancelot NEVER
+validates user credentials** — no introspection of its own, no JWT validation
+of user tokens, no credential logic. The verification is owned by the
+terminator (oathkeeper today, any standards-compliant replacement tomorrow
+— R-IAM-3). What Lancelot validates is ONLY the terminator's attestation:
+a plain RS256 JWT verifiable offline with standard OIDC machinery.
 
-1. **the frontier attestation** — the JWT the edge mints after authenticating
-   a request, what claims it carries, how Lancelot validates it;
-2. **the traffic-class table** — how each class of inbound traffic crosses
-   the edge (authenticated, passthrough, rejected);
-3. **the public route table** — the exact exception list of routes that pass
-   the edge without authentication, because they serve pre-login flows.
+The ratified topology invariants (user doctrine 2026-12-29, plan incident §3):
 
-R-IAM-1 is the keystone: Lancelot NEVER validates user tokens — it validates
-only the frontier attestation. Everything below derives from that plus the
-measured facts.
+1. **The frontend connects ONLY to Lancelot** — in every deployment, in no
+   deployment does the browser speak to oathkeeper or even know it exists.
+2. **Lancelot is the first application hop** — rate limiting in front of
+   everything; verification cost is paid AFTER the rate limiter, never before.
+3. **Lancelot owns no verification logic** — it delegates to oathkeeper,
+   which knows how to call hydra/kratos/polis as needed.
+4. **Revocation bites instantly** (R-IAM-10) — user-token verification is
+   LIVE introspection per request, never cached, never offline-only.
 
-## 1. The frontier attestation — exact claims contract
+## 1. The two transports — one validation machinery
 
-### 1.1 Validation configuration (standard OIDC — R-IAM-3)
+The attestation is produced by the terminator in one of two shapes,
+selected by configuration, never by code (lane implementation receipt:
+`edge-config.ts` rows `edge_issuer_url`/`edge_jwks`/`edge_decision_url`).
 
-The frontier token is a plain RS256 JWT. Lancelot validates it with standard
-OIDC machinery — the same `oidc-verifier.ts` shape already inventoried
-(census: primebrick-v3-sdk/src/auth/oidc-verifier.ts:85-93 — JWKS discovery,
-sig/exp/iss/aud verification). Nothing Oathkeeper-specific exists in the
-contract: any terminator that can mint a signed JWT with these claims
-satisfies it.
+### 1.1 SUPPLIED topology — the decision transport (the default product shape)
+
+```
+browser/FE ──only ever──> Lancelot
+                             1. rate limiting — first, always
+                             2. authenticated route → call internally
+                                oathkeeper /decisions<original-path>
+                                forwarding method + the raw credential
+                                exactly as received (cookie / bearer)
+                             3. oathkeeper: rule match → authenticate
+                                (live introspection for the cookie class)
+                                → verdict + fresh RS256 attestation in the
+                                response authorization header
+                             4. Lancelot validates the attestation OFFLINE
+                                (JWKS + iss, never a network call) and
+                                composes the session downstream
+```
+
+Measured platform facts the transport relies on (all live-measured
+2026-12-29, ledgered in the main plan R1 section):
+
+- the decision API is native to oathkeeper — same binary, same rules file
+  as the proxy mode, both ports served by `serve` (lane: proxy :4455 inert,
+  api :4456 authoritative);
+- in decision mode the `id_token` mutator materializes the attestation in
+  the RESPONSE headers (there is no upstream forwarding to mutate);
+- public-table routes answer 200 WITHOUT attestation material — Lancelot
+  treats a 200-without-attestation on a route it protects as a loud
+  misconfiguration (route-table disagreement), never as a pass;
+- the verdict is method-aware: the public table is method-specific and a
+  wrong-method public path matches NO rule (fail-closed), never an
+  accidental pass;
+- `token_from` admits exactly ONE credential location per authenticator
+  (ory docs verbatim) — the cookie class and the bearer class ride a
+  per-rule authenticator CHAIN: cookie first (browser plane), Authorization
+  header second (machine plane); chain semantics doc-verified: the first
+  authenticator able to HANDLE the present credentials wins and stops the
+  chain — a garbage cookie fails closed, never falls through;
+- per-rule authenticator config MERGES with the global config — a global
+  `token_from` poisons the other chain entries into a schema violation
+  (measured: platform 500 on every non-cookie request). The credential
+  locations live ONLY in the per-rule chain; the lane setup refuses to
+  deploy a poisoned configuration by construction.
+
+### 1.2 ENTERPRISE BYO-edge — the injected transport
+
+A customer whose infrastructure mandates its own gateway (their IdP, their
+termination) puts it in front BY THEIR OWN CHOICE: the gateway authenticates
+the request and INJECTS the attestation as the request's Authorization
+header. Lancelot executes the SAME offline validation — one machinery, two
+transports. In this shape the attestation arrives IN the request; user
+credentials are inert downstream exactly as in the supplied shape. The
+selection is purely the presence/absence of the `edge_decision_url` config
+row: present = decision, absent+edge rows = injected, neither = no frontier
+(dev-interim only).
+
+### 1.3 What is invariant across both transports
+
+- the attestation format, claims, validation (§2);
+- R-IAM-1: Lancelot never validates user credentials in either shape;
+- semantic authorization (audience, scope, RBAC, step-up) stays intrinsic
+  in Lancelot downstream (R-IAM-7) — cryptographic authentication is the
+  terminator's, semantic judgment is the application's.
+
+## 2. The frontier attestation — exact claims contract
+
+Unchanged from the measured probe-era contract — revalidated in the lane:
+the decision-minted attestation measured live on 2026-12-29 carries exactly
+these claims.
+
+### 2.1 Validation configuration (standard OIDC — R-IAM-3)
 
 | parameter | value | receipt |
 |---|---|---|
 | alg | RS256 | probe mutator config, measured tokens decode |
-| iss | the edge issuer URL (probe: `http://localhost:4455/` — production: the edge public issuer) | oathkeeper.yml issuer_url |
-| keys | edge JWKS — distribution is deploy-specific (probe: shared file; production: well-known or mesh-distributed) | oathkeeper.yml jwks_url |
+| iss | the edge issuer URL (lane: `http://oathkeeper:4455/`) | oathkeeper.yml issuer_url |
+| keys | edge JWKS — mesh-distributed: the PUBLIC half rides a config row (`edge_jwks`), the private key never leaves the edge volume. Measured 2026-12-29: oathkeeper hosts no jwks endpoint, so inline distribution is the honest shape; rotation = row rewrite | edge-lane-setup.mjs |
 | ttl | 1h — aligned with the ratified session policy AT lifetime | oathkeeper.yml ttl; D4 ratification |
 
-### 1.2 Claims table — measured, not designed
+Offline validation is correct for the attestation itself: it is short-lived
+and the LIVE revocation check already happened inside the verification leg
+(live introspection of the user token, R-IAM-10) — the liveliness is a
+property of the chain, not of the offline leg. In the decision transport the
+attestation is additionally FRESH-PER-REQUEST — minted inside the decision
+that just introspected — so it can never be replayed meaningfully: stealing
+one buys nothing the decision wouldn't re-verify anyway.
 
-Every claim listed here is measured in the probe frontier tokens
-(frontier.spec.mjs, browser-edge.spec.mjs, login-chain.spec.mjs EDGE PIPE
-check — all green):
+### 2.2 Claims table — measured, not designed
 
 | claim | presence | source | semantics downstream |
 |---|---|---|---|
 | iss | always | edge issuer | terminator identity — validated |
-| sub | always | authenticated subject | the principal — for user tokens: the kratos identity id, continuity measured end-to-end; for machine tokens: the client id |
-| aud | always | original token audience, propagated | R-IAM-7.3: semantic audience enforcement survives the boundary — measured propagating on both planes |
+| sub | always | authenticated subject | the principal — user tokens: the kratos identity id (continuity measured end-to-end); machine tokens: the client id |
+| aud | always | original token audience, propagated | R-IAM-7.3: semantic audience enforcement survives the boundary |
 | scp | always | original token scopes | scope enforcement input |
 | exp/iat/nbf | always | edge minting | standard temporal validation |
 | jti | always | edge minting | attestation uniqueness |
-| acr | **conditional** — present iff user authentication produced assurance | Lancelot injection at hydra consent → ext container → introspection flattening → mutator re-emission | the authentication level (measured: `urn:primebrick:aal2`) — downstream step-up-sensitive operations read it WITHOUT introspection |
+| acr | **conditional** — present iff user authentication produced assurance | Lancelot injection at hydra consent → ext container → introspection flattening → mutator re-emission | the authentication level (measured: `urn:primebrick:aal2`) — step-up-sensitive operations read it WITHOUT introspection |
 | amr | **conditional** — same condition as acr | same pipe | the methods used (measured: `["password","totp"]`) |
 
 The conditional-presence contract is exact: machine tokens
 (client_credentials) never carry acr/amr — no user authentication happened,
 and there is no injection point in the client_credentials flow. The mutator
 template emits the keys only when present (guard measured: output valid in
-both cases).
+both cases — revalidated in the lane decision attestation: `acr`/`amr`
+present for password-authenticated users).
 
-### 1.3 The assurance pipe — the measured end-to-end path
-
-This is the pipe the EDGE PIPE check proved green (login-chain spec 12/12):
+### 2.3 The assurance pipe — the measured end-to-end path
 
 ```
-Lancelot consent accept          hydra token           introspection           edge mutator        frontier JWT
+Lancelot consent accept          hydra token           introspection           edge mutator        attestation JWT
 session.access_token:      →     access_token ext:  →  ext flattens into  →   template re-emit →  acr/amr top-level
 {acr, amr}                       {acr, amr}            session.Extra                              (standard names)
 ```
 
-Receipts: injection→ext measured (§MISURA EDGE-PIPE fact 1); ext-flattening
-is a source receipt (oathkeeper authenticator_oauth2_introspection.go:
-`Extra map[string]interface{} json:"ext"` — the ext object IS the Extra map,
-merged top-level alongside username/client_id/scope/aud); mutator re-emission
-measured in the probe frontier token.
+Receipts: injection→ext measured (§MISURA EDGE-PIPE fact 1 in the main
+plan); ext-flattening is a source receipt (oathkeeper
+authenticator_oauth2_introspection.go: `Extra map[string]interface{}
+json:"ext"`); mutator re-emission measured in probe and lane tokens.
 
 Design consequence ratified by measurement: Lancelot MUST inject acr/amr in
 the consent accept session claims — it is the only injection point in the
 chain, and it is exactly the orchestrator that knows the truth about the
 authentication it just verified.
 
-## 2. The traffic-class table
+## 3. The traffic-class table
 
-Four classes of traffic cross the edge. The class of a route determines its
-edge treatment. Census receipts: us-v3-wt lancelot+kay auth-field census
-(26 explicit public, 3 user, 1 api_key in the scanned surface, plus the
-rbac-registered entity/action surface) and the MCP surface census.
-
-| class | how the credential travels | edge treatment | downstream validation | measured receipt |
+| class | how the credential travels | verification | downstream validation | measured receipt |
 |---|---|---|---|---|
-| **BROWSER-USER** | httpOnly cookie `access_token` (D1 ratified) | extract from cookie → **live introspection per request** (R-IAM-10) → mint frontier attestation | Lancelot validates the attestation only | browser-edge spec 10/10: extraction native, revocation instant (next request 401), p50 10-12ms edge cost |
-| **MACHINE-BEARER** | `Authorization: Bearer` JWT (hydra client_credentials / service tokens, MCP audience tokens) | offline JWKS validation → mint frontier attestation | same | frontier spec 12/12: machine chain green; audience propagation measured |
-| **API-KEY** | integration key material (transport owned by the service contract) | **anonymous passthrough** — the edge does not authenticate it | the SERVICE validates: PG entities + redis cache via `auth.apikey.byHash` NATS subject — never Casdoor, never hydra | kay router: `POST /webhook/:service_code/:intent*` declared `auth: "api_key"` — the api_key wall is the first verification inside the service |
-| **PUBLIC** | none | anonymous passthrough | nothing — pre-login surface by definition | census table in §3 |
+| **BROWSER-USER** | httpOnly cookie `pb_at` (D1 rename ratified) | extract from cookie → **live introspection per request** (R-IAM-10) inside the decision call → fresh attestation | Lancelot validates the attestation only | R1 spec: revocation visible next request; session leg 52ms end-to-end |
+| **MACHINE-BEARER** | `Authorization: Bearer` JWT (hydra client_credentials / service tokens, MCP audience tokens) | the chain's second authenticator — see the design note below | same | R1 spec leg 3: user-token-as-bearer validates through the same pipeline |
+| **API-KEY** | integration key material (transport owned by the service contract) | **never crosses the authentication pipeline at all** — the service validates: PG entities + redis cache via `auth.apikey.byHash` NATS subject — never hydra | the service itself, as the first wall | kay router.ts:68 — `auth: "api_key"` declared in-service |
+| **PUBLIC** | none | none needed — pre-login surface by definition | nothing | census table in §4 |
 
 Design notes on the classes:
 
-- **Why introspection for browser and offline for machine**: R-IAM-10 is
-  ratified for the browser plane — user revocation must bite instantly
-  (measured: it does). Machine tokens are short-lived client_credentials
-  whose revocation is a rare operational event; offline validation keeps the
-  machine hot path free of a hydra dependency per request. Deploy-time
-  upgrade path exists (add introspection to the bearer class) without
-  contract change — noted, not prescribed.
-- **The two authenticated classes are disjoint by extraction source**: the
-  browser authenticator reads only the cookie, the machine authenticator
-  reads only the Authorization header. One access rule can carry both
-  authenticators — first success wins, no ambiguity in practice (the probe
-  keeps them on separate routes only because the echo upstream is a test
-  harness).
-- **API-key traffic is unauthenticated-at-edge BY DESIGN**: the key is a
-  PrimeBrick entity the mesh validates with redis-cached lookups. The edge
-  cannot validate it and must not try — its job is routing, not key
-  knowledge. This class was the residual's open question and the census
-  answered it from source.
+- **The api-key class never touches the decision pipeline**: api-key routes
+  (kay webhooks) do not run Lancelot's user-authentication middleware — the
+  service validates the key as its first wall. The decision layer is
+  consulted only on routes Lancelot protects as user/machine surface, so no
+  api-key can ever die a spurious 401 there. This is a wiring property of
+  Lancelot, not a rule-table exception.
+- **The machine-bearer verification shape today**: the lane chain currently
+  introspects the bearer class too (same hydra primitive, uniform code path).
+  The original contract prescribed offline JWKS validation for machine
+  tokens (client_credentials are short-lived; revocation is a rare
+  operational event; offline keeps the machine hot path free of a per-request
+  hydra dependency). The introspection shape is CORRECT but costlier than
+  prescribed — the upgrade to the offline `jwt` authenticator for the bearer
+  chain entry is R3 work, a configuration change, never a contract change.
+- **The two authenticated classes are disjoint by extraction source**:
+  cookie first, then header — first handler able to handle wins (chain
+  semantics in §1.1).
 
-## 3. The public route table — the exact exception list
+## 4. The public route table — the exact exception list
 
-These routes pass the edge unauthenticated. Census receipt: explicit
-`auth: "public"` fields in the us-v3-wt route registrations (lancelot http
-surface + MCP oauth surface), scanned on the iam-lane worktree. Everything
-NOT in this table is authenticated at the edge or downstream-validated
+These routes are public. Census receipt: explicit `auth: "public"` fields in
+the lancelot route registrations (http surface + MCP oauth surface).
+Everything NOT in this table is authenticated traffic or downstream-validated
 (api-key class) — missing auth field is NOT public.
 
-### 3.1 Pre-login auth flows (browser needs them before having tokens)
+The table's role in the decision topology: it is the verdict table the
+decision API evaluates. Lancelot's wiring already knows which routes need
+authentication (the middleware runs there); the oathkeeper table is the
+independent second voice — agreement is mandatory, disagreement is the loud
+misconfiguration of §1.1.
+
+### 4.1 Pre-login auth flows (browser needs them before having tokens)
 
 ```
 POST /api/v1/auth/login
@@ -157,7 +221,7 @@ POST /api/v1/auth/welcome/verify
 POST /api/v1/auth/welcome/verify-otp
 ```
 
-### 3.2 Discovery, health, static public data
+### 4.2 Discovery, health, static public data
 
 ```
 GET  /api/v1/auth/config
@@ -170,7 +234,7 @@ GET  /.well-known/oauth-authorization-server
 GET  /.well-known/oauth-protected-resource/mcp
 ```
 
-### 3.3 MCP oauth machinery (protocol endpoints — the MCP server is the audience)
+### 4.3 MCP oauth machinery (protocol endpoints — the MCP server is the audience)
 
 ```
 GET    /mcp/oauth/authorize
@@ -180,81 +244,82 @@ DELETE /mcp/oauth/register/:clientId
 POST   /mcp/oauth/token
 ```
 
-### 3.4 Census corrections ledgered honestly
-
-Two corrections to earlier census wording, verified in source during this
-authoring:
+### 4.4 Census corrections ledgered honestly (carried over, still true)
 
 - `GET /api/v1/auth/users/check-email` and `check-username` are **NOT
   public**: registered with `rbacHandler([Permission.USER_PROFILE_READ_ALL])`
-  in auth-check.router.ts — they are authenticated user-management surface
-  and cross the edge in the browser-user class. Earlier census notes that
-  listed them as public were wrong.
-- Kay webhooks are NOT anonymous-public: the single route is declared
-  `auth: "api_key"` — they belong to the api-key class (validated in-service
-  as the first wall), not to the public table.
+  in auth-check.router.ts — authenticated user-management surface.
+- Kay webhooks are NOT anonymous-public: declared `auth: "api_key"` — the
+  api-key class, validated in-service as the first wall.
 
-### 3.5 The authenticated remainder
+### 4.5 The authenticated remainder
 
-Everything else on the `/api/v1/**` surface — the entity CRUD and action
-routes registered through rbacHandler (44 routes without an explicit auth
-field in the scanned surface) plus the `auth: "user"` collaboration presence
-routes — is authenticated traffic: browser-user class when the browser
-calls, machine-bearer class when a machine calls. The edge needs no
-per-route rules for them: the default authenticated rule applies, and
-semantic authorization (RBAC) stays downstream where it lives today.
+Everything else on the `/api/v1/**` surface — entity CRUD and action routes
+registered through rbacHandler plus the `auth: "user"` collaboration
+presence routes — is authenticated traffic: browser-user class when the
+browser calls, machine-bearer class when a machine calls. The decision
+needs no per-route rules for them: the catch-all authenticated rule applies
+(measured platform facts: exactly-one-rule is law — overlapping rules are a
+runtime 500, never priority; negative lookahead IS supported, enabling the
+correct posture AUTHENTICATED-BY-DEFAULT with public-by-exact-exception —
+any new route is born protected) and semantic authorization (RBAC) stays
+downstream where it lives today.
 
-## 4. The original-cookie question — measured fact and prescription
+## 5. The credential-minimization question — both transports honest
 
-Measured fact (§RESIDUO 2): the original `access_token` cookie PASSES the
-edge and reaches upstream — oathkeeper forwards headers as they arrive; the
-mutation replaces only the Authorization header.
+SUPPLIED (decision) topology: the original credential travels exactly one
+leg — browser → Lancelot — plus the server-to-server forward into the
+decision call. It never crosses any additional boundary: there is nothing
+to strip because there is no proxy leg. Credential minimization is satisfied
+by construction.
 
-Contract prescription, derived from ratified doctrine:
+ENTERPRISE (injected) topology: the original credential MAY pass the
+customer gateway and reach Lancelot alongside the injected attestation
+(measured probe-era fact: oathkeeper forwards headers as they arrive).
+The prescription stands unchanged: the security boundary is R-IAM-1, not
+the strip — downstream treats any user credential as inert, so a
+leaked-through cookie authenticates nothing; the strip itself is a
+deploy-time hygiene property of the terminator, documented per deployment.
 
-1. **the security boundary is R-IAM-1, not the strip**: downstream MUST
-   treat any user credential as inert — Lancelot never validates user
-   tokens, so a leaked-through cookie cannot authenticate anything
-   downstream. This is ratified and not negotiable.
-2. **the edge SHOULD strip the original credential** after mutation
-   (credential minimization — the token should not travel further than
-   needed). Probe reality: oathkeeper does not strip it and offers no
-   native strip mechanism — ledgered as an accepted probe deviation.
-   Production prescription: the strip is a deploy-time property of the
-   terminator (gateway config or a mesh-side filter), and any terminator
-   replacement must document how it satisfies it. This is hygiene, never
-   the security boundary — the contract states both halves honestly.
+## 6. What Lancelot does on an authenticated request — the downstream half
 
-## 5. What Lancelot validates — the downstream half of the contract
-
-On every authenticated request Lancelot receives the frontier attestation
-in the Authorization header and:
-
-1. validates it as a standard OIDC JWT — signature against edge JWKS, iss,
-   exp/nbf — the ONLY token validation Lancelot ever performs (R-IAM-1);
-2. extracts sub/aud/scp as the request principal context — never
+1. runs rate limiting first — always, in front of everything;
+2. SUPPLIED shape: calls the decision API forwarding method+path+the raw
+   credential; receives verdict+attestation. ENTERPRISE shape: reads the
+   injected attestation from the request;
+3. validates the attestation OFFLINE — RS256 signature against the
+   mesh-distributed public JWKS, iss byte-exact, exp/nbf — the ONLY token
+   validation Lancelot ever performs (R-IAM-1). Fail-closed: decision
+   unreachable/erroring = honest 503, verdict-without-attestation = loud
+   misconfiguration, never a half-authenticated request;
+4. extracts sub/aud/scp as the request principal context — never
    re-deriving identity from any other source;
-3. applies semantic enforcement: audience per R-IAM-7 (MCP audience tokens
-   for MCP surface), scope and RBAC as today;
-4. reads acr/amr when present for step-up-sensitive operations — the
-   assurance travels in the token, no introspection needed downstream
-   (measured pipe §1.3);
-5. treats any other credential material arriving at the boundary (the
-   pass-through cookie, stray headers) as inert input — never as evidence.
+5. composes the session downstream EXACTLY as before the migration: resolve
+   the idp subject to the internal uuid, load identity facts from the LOCAL
+   user_profiles master record (never token claims), expand roles to
+   permissions — the pipeline downstream stays validation-ignorant;
+6. applies semantic enforcement: audience per R-IAM-7, scope and RBAC as
+   today; reads acr/amr when present for step-up-sensitive operations (§2.3);
+7. treats any other credential material arriving at the boundary as inert
+   input — never as evidence.
 
-## 6. Probe reference implementation
+## 7. Reference implementation
 
-The probe access-rules.json is the minimal proof of shape, not the
-production table: two rules (machine-bearer on /probe/*, browser-user on
-/browser/*) against the echo upstream. The production rule set derives from
-this contract mechanically: exact-match public rules (§3) before the
-catch-all authenticated rule (§2), api-key routes anonymous with downstream
-validation. Writing that file is an execution-phase task — the contract
-here is what it must implement.
+The lane implementation IS the reference — measured green 2026-12-29:
+`edge-lane-setup.mjs` (idempotent environment: key distribution, config
+rows, rule chain, deploy invariants), `auth.middleware.ts verifyOryDecision`
+(the decision leg), `validateAttestationToken` (the shared offline half),
+the R1 spec 7/7 (end-user contract) and the 9/9 raw-HTTP journey. The
+retired proxy-era probe rules are dead deployment material, ledgered.
 
-## 7. Open points
+## 8. Open points
 
-None blocking. One deploy-time note: machine-bearer introspection upgrade
-(§2 note) is a configuration choice, not a contract change. The contract is
-complete for authoring purposes: claims exact, classes exact, public table
-exact, downstream validation exact — all on measured facts.
+- **R3 — machine-plane completion**: client_credentials verification through
+  the pipeline with its own spec (the negative paths: expired token, alien
+  audience, alien signature) and the offline-jwt-authenticator upgrade of
+  the bearer chain entry (§3 design note). Machine identity composition
+  downstream (no user_profiles row exists for machines) is the design
+  question R3 must answer from the MCP census, never by guessing.
+- Traefik edge composition (prime-infra territory): TLS/routing in front of
+  Lancelot is orthogonal to this contract — the edge carries no identity
+  logic in either shape.

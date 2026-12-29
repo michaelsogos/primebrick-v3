@@ -3419,3 +3419,20 @@ dirty, merge --no-ff di origin/develop nella feature, push).
   (merge 523bd02). Il prebuild lancelot morirebbe su queste — ininfluente
   per il dev-loop lane (dev-watch non gate-a su standards) ma bloccante per
   la chiusura futura: la riparazione resta security-lane, mai mia.
+
+## R2 CHIUSO — contratto edge riscritto nella forma decision+BYO (2026-12-29 notte)
+
+`iam-edge-lancelot-contract.md` riscritto integralmente in place (la forma
+proxy-in-front vive nella git history — mai riscritta): due trasporti (decision
+supplied / injected enterprise-BYO) una sola machina di validazione offline;
+tutti i fatti di piattaforma misurati il 29/12 incorporati (decision-api nativa,
+mutator materializza in response, token_from one-location, merge globale veleno,
+catch-all fail-closed). Le parti validation probe-era (claims table, assurance
+pipe, public route table) sono state portate nel documento vivo con le correzioni
+di censimento intatte. La tabella traffico-classi corregge onestamente la forma
+machine-bearer: oggi introspezione uniforme (corretta ma più costosa), upgrade
+offline-jwt-authenticator è R3 per config. La classe api-key è chiarita come
+proprietà di wiring lancelot (mai attraversa il decision pipeline — kay valida
+in-service, ricevuta router.ts:68). Aperto: R3 — machine-plane completion,
+inclusa la questione design composizione identità machine (nessuna user_profile)
+che R3 DEVE sciogliere dal censimento MCP, mai inventare.
