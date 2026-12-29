@@ -3054,3 +3054,43 @@ Evidenza RED (1 pass / 4 fail):
   <1s senza flush. Il meccanismo di coerenza cache non e' il problema.
 - M4 FAIL — nessun floor en-GB: chiave solo-inglese MAI servita nel dict
   it-IT — renderizza raw. Amplificatore strutturale confermato.
+
+
+## P11 — GREEN certificato + publish (2026-12-29)
+
+Spec `p11-translation-integrity.test.mjs` FULL GREEN 4/4 sui byte lane
+(203s): M1 crawl italiano zero chiavi raw (nav, home, /crm/customer, dialog
+export, /blaise/requests), M2 matrice 7-lingue completa su tutti gli schemi,
+M3 freshness seed-style servita in <1s senza flush, M4 floor en-GB servito
+in <1s. M2 resa probe-immune per costruzione (le sonde sono strumentazione,
+mai verita' di prodotto).
+
+Cure implementate e pubblicate su develop come `ca8fa5a` (merge
+feature/p11-translation-integrity):
+- floor en-GB composto pre-cache in readI18nDict — la chiave solo-inglese
+  degrada all'inglese invece di renderizzare raw (M4 lo misura);
+- invalidazione cache traduzioni a service.register — il boot applica i seed
+  prima di registrarsi, quindi la registrazione e' il momento in cui la
+  piattaforma sa per costruzione che righe fresche possono esistere;
+- authoring completo: 2300+ coppie chiave-lingua in 9 schemi (avalon 284
+  chiavi, herald 57, blaise 50 incluse le colonne P9 mai seedate in alcuna
+  lingua + app.nav.roots.blaise, nimue 43, bedivere 34, public 24, chancellor
+  16, crm 10, system 4, vault 2) — patch firmate dev-micha, applicate e
+  misurate complete nel DB;
+- flush Redis translations:i18n:* eseguito (ordine esplicito utente) —
+  5 residui azzerati, ricostruzione a primo read con composizione floor;
+- dottrina emendata: lancelot/docs/ai/translations-cache-invalidation.md
+  documenta le tre cinture strutturali. La dottrina 'never deferred — all
+  seven languages at birth' era GIA' ratificata: i gap erano bug dottrinali
+  pre-esistenti, non mancanza di contratto.
+
+Scoperta harness trasversale: bun:test uccide gli hook a 5000ms esatti
+(riprodotto con test minimo); la catena vault-custody del mint attori impiega
+33-51s cold; idp_client_secret non esiste piu' in config_entries
+(post-migrazione vault) — OGNI spec che minta attori deve budgettare gli hook
+con beforeAll/afterAll(fn, 180_000). P9/P10 rieseguite oggi fallirebbero per
+questo — debito aperto sulle spec storiche.
+
+Rinuncia documentata: gli utenti base non-admin continuano a non vedere la
+leaf richieste (chiave access.blaise.* esplicita, ruoli base non la coprono)
+— questione di piattaforma trasversale ledgered in P10, non territorio P11.
