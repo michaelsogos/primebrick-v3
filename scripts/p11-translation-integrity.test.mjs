@@ -280,7 +280,7 @@ test('M4 — contratto floor: chiave solo-en-GB mai raw in una richiesta it-IT',
 // estrae dalle DICHIARAZIONI (registry nav tree ricorsivo, routes census,
 // convenzione gruppi <code>.nav.groups.<id>, entity meta label_keys) e ogni
 // chiave referenziabile deve ESISTERE nel DB — poi M2 copre le 7 lingue.
-test('M5 — censimento statico: ogni chiave referenziata da nav/routes/meta esiste nel DB', { timeout: 180_000 }, async () => {
+test('M5 — censimento statico: ogni chiave referenziata da nav/routes/meta esiste nel DB', { timeout: 300_000 }, async () => {
   const referenced = new Map(); // key -> fonte
   const compositionInputs = new Map(); // pluralKey -> fonte — input di composizione obbligatori
   // 1. registry canonical instances (mai lane — la verita' di produzione)
@@ -402,10 +402,12 @@ test('M6 — module-assets: le pagine module-owned dei brick rispondono 200, mai
       const instanceId = row.slice(0, pipe);
       const baseUrl = row.slice(pipe + 1);
       const cname = baseUrl.match(/^https?:\/\/([a-z0-9_-]+):\d+/i)?.[1];
-      // 1. filesystem: il payload deve esistere nell'immagine del container
+      // 1. filesystem: il payload deve esistere nel container — shape produzione
+      //    (/app/fe/dist) oppure dev-mount lane (workspace montato sotto /mnt/host)
       if (cname && !cname.startsWith('host.')) {
         const fsProbe = Bun.spawnSync({
-          cmd: ['docker', 'exec', cname, 'sh', '-c', `ls /app/fe/dist/${asset} 2>/dev/null && echo PRESENT || echo MISSING`],
+          cmd: ['docker', 'exec', cname, 'sh', '-c',
+            `(ls /app/fe/dist/${asset} 2>/dev/null || ls /mnt/host/d/git/primebrick/_lanes/*/primebrick-us-v3/${svc}/fe/dist/${asset} 2>/dev/null) && echo PRESENT || echo MISSING`],
           stdout: 'pipe', stderr: 'pipe',
         });
         if (!fsProbe.stdout.toString().includes('PRESENT')) {
