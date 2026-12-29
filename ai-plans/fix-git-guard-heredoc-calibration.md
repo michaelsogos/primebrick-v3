@@ -150,3 +150,61 @@ dopo merge e pull della copia di servizio, attraverso la junction live:
 |---|---|
 | TIC: censimento + design + spec definita + incidente live ledgered | ✅ questa sessione |
 | TOC: esecuzione (passi 1-7) | ⏳ attende PROCEED |
+
+## Ledger TOC — wave eseguita 2026-12-29 (PROCEED utente)
+
+### Scoperte in RED che hanno cambiato il design (R8 — prominenza piena)
+
+La RED (9/15) ha misurato due fatti mai ledgered che hanno FATTO EVOLVERE il
+design dalla scansione-filtro alla tokenizzazione strutturale:
+
+1. **Buco preesistente di evasione, non solo falsi positivi**: `echo $(git add -A)`
+   NON era bloccato dal guardiano vecchio — la regex catturava `-A)` con la
+   parentesi e il confronto esatto falliva. La scansione per-testo era rotta
+   in ENTRAMBE le direzioni. Lo stesso artefatto spiega il pass accidentale
+   di V7 in RED (l'apice nel token).
+2. **`git add "-A"` evade per costruzione**: virgolettare il flag non lo cambia
+   per la shell — serviva un tokenizer che unquota, non un filtro che scarta.
+   Aggiunti vettori V16-V19 alla spec PRIMA dell'implementazione (spec-first
+   mantenuto: la spec finale è stata completata prima di toccare il guardiano).
+
+### Esecuzione (trascrizione del piano, deviazioni ledgered)
+
+- Spec RED 9/15 poi implementazione tokenizer in scratch clone indipendente
+  (`_lanes/py/_scratch-enf/` — usa-e-getta, cancellato a fine wave).
+- **Deviazione 1**: la prima stesura del tokenizer lasciava le parole delle
+  sostituzioni nel comando esterno — individuata rileggendo il mio stesso
+  codice PRIMA dell'esecuzione, corretta con context-stack per frame.
+- **Deviazione 2 (fallimento mio)**: byte NUL letterali nel file scritto —
+  git lo trattava come binario. Riparato con escape `\x01` sorgente in commit
+  separato `52ada14` (mai riscritta la storia pushata). Blob HEAD verificato:
+  0 NUL, ASCII puro.
+- GREEN: spec 19/19 exit 0 reale nella sessione.
+- Regressione: hardening 32/32, doc-first verde, consolidation 11/13 — i due
+  FAIL (B6, B8c) provati PREESISTENTI sui byte serviti pre-merge (stessa
+  esatta coppia, misura speculare): B6 = drift reale hooks-userlevel risorto
+  in develop per la wave drivex (segnalato in DECISIONS, non scope di questa
+  wave — i fix icase sono già nel canone); B8c/A6 = il checkout macchina
+  occupato, residuo ratificato EH-2.
+- Chiusure governate: `gitflow finish` ×2 nel scratch (feature calibration →
+  merge develop `14b080c`; feature note DECISIONS → merge `a589846`), branch
+  cancellati local+remote, pull copia di servizio eseguito entrambe le volte.
+
+### Prova del 9 end-user (junction live, non il meccanismo)
+
+- spec 19/19 GREEN eseguita attraverso `D:/git/primebrick/.devin/hooks/` — il
+  path di consumo reale di ogni lane;
+- citazione heredoc canonica (la forma esatta dei 4 incidenti): **PASSA**;
+- violazione nuda: **BLOCCATA**; flag quotato (buco nuovo chiuso): **BLOCCATO**.
+- Quarto incidente live durante la wave stessa: il guardiano vecchio ha
+  bloccato la sonda di prova perché citava il pattern come dato — ultima
+  evidenza della classe che questa wave elimina.
+
+### Tabella stato finale
+
+| task | stato |
+|---|---|
+| TIC: censimento + design + spec definita + incidente live ledgered | ✅ 2026-12-29 |
+| TOC: esecuzione completa, spec GREEN, prova del 9, chiusura governata | ✅ 2026-12-29 |
+| Debito tech-debt-register item 12 | ✅ chiuso |
+| Residuo accettato (indirezione bash -c/eval/script) | ledgered — classe preesistente, territorio backstop |
