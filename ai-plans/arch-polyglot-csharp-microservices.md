@@ -3326,3 +3326,25 @@ specifico col censo dei siti esatti prima della spec RED.
 - NON-REGRESSIONE: emissione byte-identica (git status vuoto post-generate)
   — nessun membro completa diversamente, machinery additiva su shape prima
   loud. Typecheck verde.
+
+### CS-W65 incremento-2 ricognizione (parseSequenceDirective — pre-TIC)
+
+- MECCANISMO: nessun machinery nuovo necessario — la risoluzione cross-target
+  §6.5 ESISTE (ctx.importedSymbols, convert-expr.ts:3585): i simboli importati
+  che sono target di conversione risolvono al loro placement qualificato.
+  L'incremento e' espansione MANIFEST, non machinery.
+- GRANULARITA' PER-SIMBOLO confermata: il manifest mappa singoli simboli a
+  placement ("parseSequencePattern": "SequenceMeta.ParseSequencePattern") —
+  il modulo da 1491 righe NON entra in blocco, solo i simboli nominati.
+- CLOSURE CENSITA di parseSequenceDirective (field-validation.ts:269-309):
+  * UUID_REGEX (const regex letterale :260) — banale
+  * parseSequencePattern — GIA' target convertito (SequenceMeta placement)
+  * validateSequencePartitions — GIA' target convertito (stesso placement)
+  * tipi SequenceDirective/SequenceDecl/SequencePartitions — type-level
+  * new Date().getTime() — machinery JsDate esistente
+  * Intl.DateTimeFormat timeZone validation — seam da verificare (precedenti
+    wave-G date machinery?)
+  * Object.keys/Array.isArray/typeof/Set — machinery standard
+- VERDETTO ricognizione: incremento ben bounded — target-entry manifest per
+  parseSequenceDirective + UUID_REGEX, dipendenze pesanti gia' convertite.
+  Prossimo passo: TIC incremento + censimento seam Intl e regex.test.
