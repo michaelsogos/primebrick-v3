@@ -2765,3 +2765,121 @@ codice errato 401 zero cookie → codice giusto 200 success con pb_at/pb_rt
 challenge/refresh endpoint (`mfa/challenge/refresh`) non coperto in questa
 fetta — la sfida ory vive 5 minuti, il refresh-token endpoint casdoor non
 la rigenera (da valutare in E5 con le superfici).
+
+### E2.3 DOC RECEIPTS — refresh + logout sulla catena ory (2026-12-29, wrapper step 1)
+
+Censimento chiuso. Fonti lette questa sessione:
+
+**Design misurato (piano + sonde, mai memoria):**
+- `iam-ory-replaces-casdoor.md:654-665` — ROTAZIONE misurata: ogni refresh
+  restituisce una RT NUOVA; la vecchia muore al primo tentativo di riuso
+  (400 invalid_grant); la AT predecessore muore alla rotazione; la rotazione
+  normale non danneggia mai la AT fresca. REUSE DETECTION: presentare una RT
+  usata revoca l'INTERA catena del grant istantaneamente (detonazione
+  stolen-token, ereditata gratis). fosite flow_refresh.go:109-111: la scadenza
+  RT si resetta a now+lifespan ad ogni refresh — TTL SLIDING per costruzione.
+  Policy utente D4 implementabile esattamente: AT 1h, RT 24h sliding.
+- `iam-ory-replaces-casdoor.md:582-588` — CASCATA di revoca misurata: revocare
+  la refresh token uccide la access token dello stesso grant all'introspezione
+  — logout istantaneo architetturale.
+- `iam-ory-replaces-casdoor.md:682-686` — propagazione revoca 34ms misurata
+  (revoke → introspection inactive) — "subito synced" è misurato-istantaneo.
+- `iam-ory-replaces-casdoor.md:667-696` — R-IAM-10: validazione edge =
+  introspezione live per-request; nella lane dev il middleware usa la stessa
+  primitiva — la morte del token è osservabile immediatamente nel test.
+- `scripts/ory-iam-probe/measure-refresh-rotation.mjs:45-52` — la chiamata
+  misurata: POST /oauth2/token grant_type=refresh_token + client_id/secret.
+- `scripts/ory-iam-probe/measure-introspection-cost.mjs:57-60` — la revoca
+  misurata: POST /oauth2/revoke form {token, client_id, client_secret}.
+
+**Contratto browser che sopravvive (codice lane):**
+- `auth-credentialed.routes.ts:207-225` — refresh oggi: legge cookie
+  `refresh_token`, set-cookie legacy, risposta {success,user}, fallimento →
+  clear SOLO il refresh cookie (comportamento esatto legacy preservato).
+- `auth-credentialed.routes.ts:226-244` — logout oggi: clear entrambe le
+  coppie di cookie (già engine-agnostico da E2.1), MAI revoca server-side.
+- `auth-session.service.ts:690-696` — refresh è puro scambio token: NESSUN
+  sync profilo, NESSUN audit event (razionale
+  bugfix-refresh-sync-requires-actor.md) — la parità ory rispetta entrambi.
+- `user.service.ts:221` — getByIdpCode: lookup profilo diretto — al refresh
+  il sub del token è la kratos identity id = idp_code della riga.
+
+**Ambiente:**
+- `scripts/ory-iam-probe/hydra/hydra.yml` — NESSUN ttl esplicito: default
+  hydra (AT 1h conforme a D4; RT 720h DEVIA dalla policy ratificata 24h) —
+  allineamento additivo lane-only `ttl.refresh_token: 24h`, chiave nello
+  stesso namespace misurato `ttl.login_consent_request` (piano :1689).
+
+**Decisione derivata dai fatti (mai domanda — la risposta è nel contratto
+fisico): il dispatch refresh avviene PER-COOKIE, non per-config.** Il cookie
+presente è la prova del motore che ha mintato la sessione: `pb_rt` → ory,
+`refresh_token` → legacy casdoor. Una sessione casdoor aperta prima del flip
+continua a refresharsi su casdoor anche dopo — la finestra di migrazione è
+corretta per costruzione, nessuna sessione utente muore al flip. Parità
+legacy: il percorso casdoor resta byte-invariato.
+
+Censimento completo: sì.
+
+**MEASUREMENT — revoke semantics direction (2026-12-29, probe in-lane,
+revoke-semantics-probe.mjs):** revoking the ACCESS token at /oauth2/revoke
+kills the ENTIRE grant — the refresh token of the same grant answers 400
+invalid_grant immediately after. Direction is symmetric with the measured
+RT→AT cascade: whatever token is presented, the grant dies whole. DESIGN
+CONSEQUENCE (solves the cookie-path constraint): pb_rt is path-scoped to
+/api/v1/auth/refresh and NEVER reaches the logout endpoint — but pb_at
+(path /) always does. Revoking the access token at logout is therefore
+COMPLETE: no RT resurrection residue, instant logout end-to-end with the
+cookie the browser actually sends.
+
+### E2.3 LEDGER — refresh rotation + logout revocation GREEN end-to-end (2026-12-29, wrapper steps 2-5)
+
+**Spec RED verificata** (`login-ory-refresh-logout.spec.ts`): il mondo attuale
+falliva tutte e tre le scene — refresh 401 (la route leggeva solo il cookie
+legacy), logout cosmetico (sessione viva dopo logout, 200). RED genuino,
+nessuna vacuità.
+
+**Misura nuova prodotta e ledgered prima del design** (mai indovinare):
+revocare la ACCESS token a /oauth2/revoke uccide l'INTERO grant — la refresh
+token dello stesso grant risponde 400 subito dopo (probe in-lane). Cascata
+simmetrica: qualunque token si presenti, il grant muore intero. Questo
+risolve il vincolo del cookie path-scoped: pb_rt non raggiunge mai il logout
+(path /api/v1/auth/refresh), ma non serve — basta pb_at.
+
+**Implementazione** (typecheck pulito):
+- `oryRefreshGrant` + `oryRevokeToken` nell'orchestratore — primitive
+  hydra della forma misurata (measure-refresh-rotation.mjs /
+  measure-introspection-cost.mjs).
+- `refreshOry` in auth-session: grant hydra, refusal uniforme (invalid_grant
+  non rivela mai il PERCHÉ — la detonazione reuse è silenziosa per design),
+  lookup profilo per sub=idp_code (nessun JIT, nessun audit, nessun sync —
+  parità refresh casdoor), roles gate identico al login applicato ad OGNI
+  emissione token.
+- estrazione `oryUserResultFromProfile` — costruzione pura condivisa da
+  login/stepup/refresh; audit resta solo nel login.
+- route refresh: dispatch PER-COOKIE mai per-config — pb_rt→ory,
+  refresh_token→casdoor byte-invariato. Sessione pre-flip continua a
+  refresharsi sul motore che l'ha mintata: la migrazione non uccide
+  nessuna sessione utente al flip.
+- route logout: revoca best-effort della pb_at PRIMA del clear — l'utente
+  deve sempre poter uscire, un singhiozzo hydra è loggato mai bloccante.
+- hydra.yml: `ttl.refresh_token: 24h` (policy D4 ratificata — AT 1h era già
+  default; sliding per costruzione fosite). Chiave verificata contro lo
+  schema ufficiale ory/hydra. Restart pulito, lane-only.
+
+**Spec GREEN genuino in sessione**: 3/3 — rotazione (nuova RT diversa,
+predecessore morto istantaneamente, continuità sul nuovo token), reuse
+detonation (RT ruotata riusata → rifiuto + l'intera catena del grant morta:
+anche la RT successora legittima muore — stolen-token semantics misurata
+end-user), logout revocation (/auth/me 200→401 istantaneo, refresh morto).
+Regressioni E2.1+E2.2: 5/5 verdi sulla costruzione ristrutturata.
+
+**Prova del 9 (raw HTTP fuori harness)**: login → refresh 200 user veritiero
+RT ruotata → vecchia AT 401/nuova AT 200 → logout 200 → /auth/me 401
+istantaneo + refresh 401 (nessuna resurrezione) → legacy-path invariato →
+cleanup. Il miglioramento è visibile: oggi su casdoor il logout è cosmetico,
+sulla catena nuova la sessione muore davvero.
+
+**E2 CHIUSO per intero**: login password-only (E2.1) + step-up MFA (E2.2) +
+refresh/logout (E2.3) — il cuore della sostituzione è verde end-to-end
+nella lane. Restano i confini onesti ledgered: webauthn-only step-up 501
+esplicito (E5), validazione dev-introspection fino a E3 (frontiera).
