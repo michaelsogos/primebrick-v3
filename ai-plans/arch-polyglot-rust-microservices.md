@@ -4306,3 +4306,55 @@ Teardown onesto: le righe create dal test vengono soft-deleted a fine spec.
 - crash_mapping invoca map_dal_error PRIMA del fallback, specchio http-server.ts:225 — mai dopo.
 - il bridge entities.rs resta brick-local ma diventa sottile: il canale lossless e' machinery sdk, il brick dichiara solo la composizione.
 - ZERO cambi di vocabolario errori: js_name/code/dal taxonomy invariati — la wave e' trasporto+invocazione, mai semantica nuova.
+
+
+## Ledger RS-W58 — dal-error-channel lossless + crash boundary dal-aware (chiuso 2026-12-29 sera)
+
+**Verdetto: GREEN e chiuso in develop.** La catena errori dal rust ora porta il payload
+jsonb di pg_raise end-to-end (DalError.detail → ServiceError.detail → PipelineError.detail
+come Value::Str) e il crash boundary invoca map_dal_error PRIMA del fallback: le risposte
+ERR04/ERR05 escono byte-canoniche con extra tipizzati, mai più 401-ServiceError muto.
+
+**Misura (tutta in conformance-box, mai host):** spec entity-crud-rs 12/12 sul brick vivo
+(3 casi nuovi ERR04/ERR05/notfound — RED genuino certificato 3/3 prima dell implementazione:
+il boundary rispondeva 401 titolo ServiceError, nemmeno il codice errore sopravviveva);
+regressione 201/201 su 11 superfici (http-server-boot, http-crud, entity-crud-core 14,
+extended-ops 21, list-composition 42, export-engine 35, rpc-route-dispatch 18,
+service-routes-composition 6, write-path 10, read-path 17, entity-meta-merge 16).
+Chain GREEN 6/6 in dal-rs e sdk-rs. Tre finish gitflow in develop, prova del 9 su
+origin/develop confermata (detail in executor.rs, map_dal_error in http_server.rs,
+Value::Str nel testee).
+
+### Incidente della sessione — il branch fossile (R8, prominenza piena)
+
+Ho creato i branch W58 dalla develop LOCALE del lane clone fabric-spec — stantia di 4
+wave (pre-W53/54/55/56) perché il rito integrate del mattino aveva fatto checkout ma NON
+pull --ff-only con verifica behind=0. Conseguenza: ore perse a diagnosticare errori di
+compilazione che erano il fossile, non la realtà; e un allarme R9 CHE HO EMesso ERRATO —
+ho scritto che la cascata FLE-era non era mai stata committata e che le misure W55/W56
+non erano riproducibili. FALSO: la cascata era pagata in develop commit per commit, le
+misure erano genuine, il rotto era solo il mio branch. Rettifico qui con evidenza: dopo
+merge di origin/develop nel branch repair, TUTTI i fix che credevo mancanti erano gia
+committati; l unico gap reale era il cascata detail del mio stesso W58 in http-crud.rs.
+
+**Lezione strutturale (da non perdere):** il rito INTEGRATE DEVELOP vale zero senza la
+prova del 9 per-clone: per OGNI clone di lane — fetch, checkout develop O feature,
+pull --ff-only, e verifica numerica behind=0 contro origin/develop prima di creare
+qualsiasi branch. Un checkout senza pull e una base del passato travestita da presente.
+
+### Dottrine permanenti riaffermate per ordine utente (2026-12-29, verbatim-bearing)
+
+1. **prime-bricks-specs** — i fixture di misura vivono nel gruppo docker
+   prime-bricks-specs (dev-stack-uat.mjs:851, dottrina ARC: nome spec-*, zero bind
+   mount, persistenti fino a stop spec-env). Mai lo stack condiviso per le misure.
+2. **Le misure girano nella conformance-box** — harness/run.ts dentro
+   primebrick-rs-conformance:dev, mai host node. L header (host) nella spec
+   entity-crud-rs era un mio errore W45: il precedente mostra cosa ESISTE mai cosa
+   e GIUSTO (R3) — quel runner va portato dentro il veicolo canonico.
+3. **Il dev stack pinnato non sparisce mai dalla memoria** — ad ogni turno il contesto
+   include: quale istanza e pinnata, dove girano le misure, su quale branch sono i clone.
+4. **INTEGRATE DEVELOP = rito completo** — tutti i clone della lane (incluso fe-v3),
+   fetch + pull --ff-only + verifica behind=0 per ciascuno, poi merge di develop nelle
+   feature aperte, poi il lavoro. Mai parziale, mai a memoria.
+5. **Gitflow sempre presente** — chiusura solo via gitflow finish, integrazione solo
+   nella feature mai nella base.
