@@ -278,7 +278,7 @@ Binding: il brick security-detection si chiama **bedivere** — famiglia mito ar
 ### Stato vero del lavoro (2026-12-28):
 - CHIUSO: taxonomy ratificata, brick bedivere nato, rivelatore mass-export (TASK 14), rivelatori auth_events spraying+bruteforce (TASK 15), Surface-2 wiring+seed (TASK 20/21)
 - IN CORSO: campagna rate-limit — famiglia delle curve (user X1-X4 + smartbot) misurata 2026-12-28 spec GREEN 6/6; comparison artifact `bedivere/tools/traffic-histogram/out/curves-comparison.json`
-- PROSSIMO: (1) trade-off analyzer — propose.mjs riscritto nel frame canonico: entrambe le curve -> banda di trade-off con evidenza; (2) misura continua + surfacing recommendation (il deliverable vero); (3) task 6 OTel emissione, task 7 breach workflow, task 9 docs — mai iniziati
+- PROSSIMO: task 6 OTel emissione, task 7 breach workflow, task 9 docs — mai iniziati. CHIUSI: trade-off analyzer (propose.mjs frame canonico) e misura continua + surfacing recommendation (TASK 26 — spec GREEN 13/13 corsa 2026-12-29T14:06, mail path sent verificata in sender_log)
 
 
 ## FRAME CANONICO — rate limiting, curve, trade-off (LEGGE — verbatim utente 2026-12-27 sera, mai riaprire)
@@ -2628,3 +2628,85 @@ develop, non posso fare l'integrate develop se non e' in develop". Esecuzione co
    "dev-fleet regen churn — pre-finish security-lane 2026-12-29" — mai distrutto.
 5. ANOMALIA ALTRUI riportata mai toccata: feature/py-lane in sdk e' ORPHAN (fully merged,
    mai chiusa) — territorio py-lane.
+
+### TASK 26 — misura continua + surfacing recommendation: DOC RECEIPTS + census-closure (2026-12-29 sera, wrapper step 1)
+
+Task dichiarato dal piano :281 "(2) misura continua + surfacing recommendation (il deliverable vero)" — il motore che produce insight in continuazione, mai una tantum (FRAME CANONICO :321-326).
+
+#### census-closure — fonti lette integralmente con ricevute:
+
+| fonte | ricevuta | cosa ha prodotto nel design |
+|---|---|---|
+| FRAME CANONICO §deliverable | piano :321-326 | "misura continua... recommendation per l'utente — mail o paginetta — troppo lasche/strette, evidenza+suggerimento" — la legge del task |
+| analyzer propose.mjs riscritto | `bedivere/tools/traffic-histogram/propose.mjs:60-75` | canonico letto LIVE dal DB — mai hardcoded; il job riusa la stessa dottrina |
+| system-job precedent | `lancelot/src/modules/auth/security-detection-job.ts:1-44` | LA FORMA: durable callable nel processo + declareSystemJobs trigger row su chancellor, schedule user-editable, config fresh dal DB per sweep, strictly-observe |
+| chancellor jobs machinery | `chancellor/src/modules/jobs/jobs.service.ts:1-30` | job_trigger/schedule/run entita'; target validato su census.callables |
+| anomaly intake machine-door | `bedivere/src/controllers/nats-sub/anomaly-report.ts:1-70` | dedup cooldown config-governed, zod schema, serviceLaneVerify, actorSession system:<service> |
+| security_anomaly entity+meta | `bedivere/src/modules/security/security-anomaly.meta.ts:1-50` | l'entita' e' paginetta gratis per costruzione (list page, entities_ns labels) |
+| herald product-defaults | `herald/src/modules/rules/product-defaults.ts:71-120` | LA REGOLA QUARANTINE: wildcard `events.avalon.quarantine_case.>`, filter action=create, recipients config_ref sec_it_email, variables da entity_diff.after.*, materialize creation-only |
+| census live entity-events | query service_registry 2026-12-29 | `events.bedivere.security_anomaly.>` presente per costruzione — la registrazione deriva gli emits dagli entities dichiarati: herald wiring gratis per OGNI nuova entita' bedivere |
+| sec_it_email | herald.config_entries live | esiste (=about@primebrick.dev dev) — il recipients config_ref risolve |
+| template chain herald | `herald/db-meta/patches/20261218193000_seed_quarantine_notification_templates.sql` | template = entita' email_templates seedata via patch SQL, 7 canon languages, design-language byte-derived, variables contract in colonna jsonb |
+| redis rate-limit keys | `primebrick-v3-sdk/src/http/traffic/rate-limit.ts:55-58` + spec-config-propagation | chiavi `primebrick:security_rate_limit:class:authed:<user>` — count monotono in-window, TTL=finestra residua, scadono a fine finestra |
+| would-block emission | `rate-limit.ts:596-606` | gli eventi sono LOG-ONLY — mai queryable: la misura continua NON puo' basarsi sui log |
+| CachePort interface | `primebrick-v3-sdk/src/cache/cache-port.ts:21-46` | NO scan nella porta — la misura usa getRedisClient raw (esportato sdk index.ts:579) |
+| scanIterator precedent | `redis-cache-port.ts:60-68` | SCAN mai KEYS — la stessa dottrina per lo sweep |
+| emitSubjectKnown wildcard | `chancellor/src/services/callable-catalog.ts:201-232` | coverage wildcard-aware — la regola herald su subject entita' valida |
+
+censimento completo: si.
+
+#### FATTORE DECISIVO del censimento — sorgente dati della misura:
+
+Il frame esige verdicti in ENTRAMBE le direzioni (troppo lasca/troppo stretta). Gli eventi would-block sono log-only e coprono solo il troppo-stretta. **La scansione redis e' l'UNICA sorgente che copre entrambe**: il count per chiave e' ground truth condivisa cross-brick, funziona coi brick dormienti, zero nuova emission machinery. Limite onesto dichiarato: campionamento a cadenza — finestre mai osservate se azzerate tra sweep; count osservato = lower bound del finale. Mitigazione: cadence seed 1m vs finestra 300s = ~5 campioni/finestra; continuita' cross-sweep in redis job-owned (max-observed per chiave).
+
+#### DESIGN TIC (cade dal censimento, ogni pezzo un precedente R3-compliant):
+
+**Entita' nuove (bedivere-owned, audit trail default):**
+1. `rate_limit_measurement` — serie append-only, una riga per sweep: sweep_at, traffic_class, active_keys, max_count, over_threshold_keys, near_threshold_keys, count_distribution jsonb, canonical_points/duration snapshot. Costo storage: ~1440 righe/giorno a cadenza 1m, righe piccole.
+2. `rate_limit_recommendation` — righe sparse, l'INSIGHT: verdict chiuso (`validated`/`too_tight`/`too_loose`/`insufficient_evidence`), period_start/end, evidence jsonb, recommendation_text italiano, config snapshot. Creazione: SOLO su cambio verdetto vs ultima row + heartbeat digest (config `security_rate_limit_recommendation_heartbeat_hours` default 168) — anti-spam per costruzione, stessa dottrina dedup anomaly.
+
+**Job `bedivere.rate_limit_measurement`** — system-job precedent integrale: durable callable nel processo bedivere, trigger row declareSystemJobs seed `@every 1m` (user-editable dopo), strictly-observe (mai tocca il traffico), config fresh dal DB per sweep.
+
+**Verdetto = evidenza + suggerimento, mai decisione** (dottrina piano :2497 — la ri-decisione e' SEMPRE dell'utente): too_loose se max consumption finestra < soglia x margine config; too_tight se consumption over-threshold con shape burst-like dichiarata in evidence; la discriminazione bot/utente NON la risolve la machinery — l'evidence espone shape e drill-down, il testo presenta fatti + suggerimento.
+
+**Surfacing doppio** (precedente quarantine integrale, R3-compliant):
+- paginetta gratis: entity meta delle due entita' sotto navigation security — list pages standard
+- mail: product-default rule herald su `events.bedivere.rate_limit_recommendation.>` filter create, recipients config_ref sec_it_email, template `rate_limit_recommendation` seedato in patch herald 7-lingue byte-derived dal design-language ratificato
+
+**Mondi separati (frame :328-330)**: v1 scansiona la classe authed (trade-off machinery-generalist); auth-public resta territorio taratura separata — mai mischiati.
+
+### TASK 26 — misura continua + surfacing recommendation: IMPLEMENTATION + GREEN (2026-12-29 sera, wrapper steps 2-6)
+
+Spec RED catturata prima dell'implementazione: burst 555/555 reale, zero serie — 12/13 FAIL (`spec-continuous-measurement.mjs`, corsa 13:36). Implementazione completa nel censimento-design, poi **GREEN 13/13** (corsa 14:06, evidence `out/spec-continuous-measurement.json`).
+
+#### ricevute implementazione — cosa esiste adesso:
+
+| pezzo | ricevuta |
+|---|---|
+| entita' `rate_limit_measurement` + `rate_limit_recommendation` | `bedivere/src/domain/entities/rate_limit_*_entity.ts` — machine-written, read-only exposure (compliance_artifact precedent), evidence per riferimento mai copia dati |
+| migration + seeds | `bedivere/db-meta/patches/20261229130802_create_*` + `20261229131000_seed_*` — generate dal compare machinery, manifest firmato dev-micha, applicate dal boot |
+| job `bedivere.rate_limit_measurement` | `bedivere/src/modules/security/rate-limit-measurement-job.ts` — system-job verbatim: durable callable + declareSystemJobs seed `@every 1m`, strictly-observe, scansione redis SCAN mai KEYS |
+| verdetto | computeVerdict puro: positive-capture too_tight escape dalla density guard (serie>=2 — la cattura e' fatto), absence-claims dietro min_sweeps; zero-traffico = insufficient_evidence mai validated; too_loose con suggestion numerica; testo italiano evidence+suggerimento MAI decisione |
+| surfacing mail | herald product-default rule `herald.default.rate_limit_recommendation` + template 7-lingue `20261229131500_seed_*` — trigger `events.bedivere.rate_limit_recommendation.>` -> herald.notify verificato live in chancellor.job_triggers |
+| permessi sdk | `BEDIVERE_RATE_LIMIT_MEASUREMENT_READ_*` + `BEDIVERE_RATE_LIMIT_RECOMMENDATION_READ_*` — read-set only, mai write grant |
+| paginetta | entity meta sotto navigation security — list pages standard, zero UI custom |
+
+#### bug veri catturati dalla spec/prova (nessuno visibile al typecheck):
+
+1. **EntityListResult shape `{rows}` non `{items}`** — la lettura serie/latest silenziosamente vuota: verdetto insufficient_evidence perenne + riscrittura ogni fire. Riparato coi metodi dedicati DSL `svc.query`/`svc.find` (precedente listFailureSignalsInWindow) — mai shape guessing.
+2. **page_size cap 250** — la list governed cappata; i metodi DSL non hanno il cap.
+3. **positive-capture dietro density guard** — il verdetto too_tight non maturava entro il tempo utente: ristrutturato, la cattura positiva e' fatto a serie>=2, le assenza-claim restano conservative.
+4. **zero-traffico = validated** — semanticamente falso: senza consumo nulla e' validato — insufficient_evidence.
+5. **flakiness lottery paginetta** — la zuppa multi-lane (3 repliche bedivere) rendeva l'oracle stocastico; la mesh esige proof-of-possession direct (AUTH_SIGNATURE_MISSING — postura vera): l'oracle misura il path canonico gateway con copertura round-robin deterministica (misurata 404 200 404 404 200…).
+
+#### prova mail path end-to-end:
+
+`herald.sender_log` — email `sent` template rate_limit_recommendation ai secondi esatti delle reco-row (13:58:30 e 14:05:30 — la catena burst->sweep->row->evento->trigger->herald->SMTP misurata dal vivo).
+
+#### note ambientali osservate (non lane-security, riportate):
+
+- **FLE custody transiente sotto burst**: a 13:52 il customer/list ha degradato (500 FleCustodyUnsealedError "no root key present in the memory-mesh") per ~1 minuto sotto concorrenza 12 — sonda successiva 10/10 sana. Possibile fragilita' unseal sotto carico — territorio FLE lane, segnalato.
+- **patch i18n_coverage_completion timestamp futuro** (20261229160800 vs applicazione 13:2x) — artifact di altra lane/sessione, riportato mai toccato.
+- rumore reco-rows tra corse = artifact dei cleanup manuali dev (state-flap insufficient<->too_tight ai DELETE), mai flap in continuita' — anti-spam corretto per costruzione.
+
+verifiche: typecheck bedivere+herald verdi, unit test 13/13 (aggregazione sweep + verdetto + wiring), spec GREEN 13/13.
