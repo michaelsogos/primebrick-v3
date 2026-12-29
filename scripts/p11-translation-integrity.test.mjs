@@ -372,14 +372,42 @@ test('M5 — censimento statico: ogni chiave referenziata da nav/routes/meta esi
 // ─── M6 — module-assets serviti: le pagine module-owned devono rispondere ─────
 // La pagina conformita' dell'utente e' morta in 404 perche' il Dockerfile
 // produzione non copia fe/dist — ogni brick con pagine proprie deve servirle.
-test('M6 — module-assets: le pagine module-owned dei brick rispondono 200, mai 404', { timeout: 60_000 }, async () => {
+// Misura per-istanza: il gateway fa round-robin fra canonico e lane, quindi una
+// sonda singola e' una lotteria — ogni istanza online va provata direttamente
+// nel suo container, e il filesystem /app/fe/dist va ispezionato per costruzione.
+test('M6 — module-assets: le pagine module-owned dei brick rispondono 200, mai 404', { timeout: 120_000 }, async () => {
   const targets = [
     ['bedivere', 'compliance-pages.js'],
+    ['py_boilerplate', 'boilerplate-pages.js'],
   ];
   const failures = [];
   for (const [svc, asset] of targets) {
-    const res = await api(`/svc/${svc}/api/v1/module-assets/${asset}`, { cookie });
-    if (res.status !== 200) failures.push(`${svc}/${asset} → HTTP ${res.status}`);
+    // ogni istanza online del servizio — niente lotteria round-robin
+    const rows = psql('primebrick',
+      `SELECT instance_id, base_url FROM public.service_registry WHERE code='${svc}' AND status='online'`
+    ).split('\n').filter(Boolean);
+    if (!rows.length) failures.push(`${svc}: nessuna istanza online nel registry`);
+    for (const row of rows) {
+      const pipe = row.indexOf('|');
+      const instanceId = row.slice(0, pipe);
+      const baseUrl = row.slice(pipe + 1);
+      const cname = baseUrl.match(/^https?:\/\/([a-z0-9_-]+):\d+/i)?.[1];
+      // 1. filesystem: il payload deve esistere nell'immagine del container
+      if (cname && !cname.startsWith('host.')) {
+        const fsProbe = Bun.spawnSync({
+          cmd: ['docker', 'exec', cname, 'sh', '-c', `ls /app/fe/dist/${asset} 2>/dev/null && echo PRESENT || echo MISSING`],
+          stdout: 'pipe', stderr: 'pipe',
+        });
+        if (!fsProbe.stdout.toString().includes('PRESENT')) {
+          failures.push(`${svc}/${asset} assente dal filesystem di ${cname} — immagine senza fe/dist`);
+          continue;
+        }
+      }
+      // 2. HTTP via gateway con pin deterministico sull'istanza
+      const headers = { Cookie: cookie, 'x-pb-instance-pin': instanceId };
+      const res = await fetch(`${GW}/svc/${svc}/api/v1/module-assets/${asset}`, { headers, redirect: 'manual' });
+      if (res.status !== 200) failures.push(`${svc}/${asset} @${instanceId.slice(0, 8)} → HTTP ${res.status}`);
+    }
   }
   assert.equal(failures.length, 0, `module-assets irraggiungibili: ${failures.join(' ; ')} — la pagina module-owned muore nel browser`);
 });
