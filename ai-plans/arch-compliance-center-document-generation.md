@@ -3128,3 +3128,20 @@ nuova nasca col budget, come fa P11.
 Rinuncia documentata: gli utenti base non-admin continuano a non vedere la
 leaf richieste (chiave access.blaise.* esplicita, ruoli base non la coprono)
 — questione di piattaforma trasversale ledgered in P10, non territorio P11.
+
+
+## P11 — chiusura verificata su flotta canonica (2026-12-29, sera)
+
+Spec 4/4 GREEN sulla flotta canonica ricostruita, puntando il frontend reale
+dell'utente (5173): M1 crawl italiano zero chiavi raw (22s), M2 matrice
+completa, M3 freshness <2s, M4 floor <2s. Durante la verifica la spec-gate
+ha intercettato due debiti ulteriori, entrambi riparati e pubblicati nel
+giro: (1) patch blaise 20261227201141 fuori MANIFEST — migration_failed
+attivo su entrambe le istanze blaise, ri-firma pubblicata come 06ae7b8;
+(2) entita' rate_limit_measurement/recommendation seedate solo en-GB+it-IT
+(merge lane parallela) — 95 coppie authorate, matrice di nuovo zero,
+pubblicato come 2a2d145 e applicato al DB condiviso. Il gate M2 ha dimostrato
+il suo valore: intercetta il debito i18n delle altre lane appena atterra su
+develop. Resta in convergenza background: rebuild immagini per il gate
+instance_id (round 2) + blaise/bedivere (round 3) — il piano dati e' gia'
+completo, la ricottura e' coerenza immagini, non comportamento visibile.
