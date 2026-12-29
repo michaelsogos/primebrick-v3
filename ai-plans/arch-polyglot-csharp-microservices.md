@@ -1896,6 +1896,35 @@ chain green + costrutti mirrorati presenti, negativa sui verbatim.
   Promise-literal return, findIndex, randomUUID — misurato, mai inventato).
 
 
+### 2026-12-29 — filesystem geometry measurement wave (user-directed): bind-mount cost quantified, volume-mode verified feasible
+
+User question verbatim: "il mount win serva solo per la cache eventuale delle libs, fatte una volta fatte per sempre, ma il codice per viaggiare veloce deve rimanere nella docker senza FS su WIN — verifica con test di scrittura codice e interazione per le iterazioni nei 2 casi, sempre in dev stack controllato e governato".
+
+MEASURED — microbench (500x2KB files, same container, three geometries plus overlay reference):
+- write: bind 7971ms vs volume 21ms — **380x slower on bind**
+- delete: bind 1877ms vs volume 9ms — **200x**
+- read: bind 7968ms vs volume 648ms — **12x**
+- rewrite 20x250KB (Repository.cs regeneration pattern): bind 798ms vs volume 48ms — **17x**
+
+MEASURED — real workflows:
+- dotnet clean build dal-cs (nuget cache in volume both cases): bind 48063ms vs volume 5281ms — **9.1x**
+- dotnet incremental build (one file touched — the iteration case): bind 17639ms vs volume 3654ms — **4.8x**
+- converter spec test file (3 tests): real 164s / user 140s / sys 13s — **93% CPU-bound**: the spec cost is the repeated type-graph construction, NOT filesystem — the testbox tmpfs already fixed spec I/O; volume migration does NOT speed up specs, per-file memoization does (~140s → ~50s per 3-test file, orthagonal wave).
+- docker exec roundtrip from host: ~770ms/op — the agent edit-channel cost in volume-mode (host-side edit tools cannot reach volume-resident files).
+
+VERIFIED — migration feasibility (chain.sh inside volume-resident copies):
+- chain GREEN end-to-end in volume: standards PASS 0 violations, build 0 errors, tests 4/4 — wall 22.3s
+- chain.sh is topology-agnostic by design (sibling-relative standards resolution, never hardcoded /ws)
+- FieldSealMirrorVectors resolves fabric-spec by ancestor-scan — topology-agnostic
+- nuget cache ALREADY lives in named volume primebrick-nuget-cache — the "libs once forever" part exists today
+- tar-pipe copies are reliable; plain cp -r through the virtiofs bind LOST files (test .cs/.csproj missing in first copy — consistent with the write-loss anomaly documented in testbox-entrypoint.sh since 2026-12-24). Migration must use fresh git clone, never copies.
+- git inside container exists (2.43) but HTTPS clone requires a credential channel — THE one open engineering point (options: injected token at operation time / host-gateway mirror). Not yet implemented — user decision.
+- the lane host checkouts are git WORKTREES of machine checkouts (.git pointer files) — volume clones would be independent full clones, simpler topology.
+
+Open design cost, honestly labeled: agent edit friction — host edit tools write the Windows filesystem; volume-resident code is editable only through docker exec (~770ms/op spawn overhead) or script-pipe. Net still strongly positive: typical iteration cycle = handful of edits vs 1-3 verification runs saving 14-44s each.
+
+Ledger note: no repos modified by this wave — measurement only; scratch volume bench-vol-cs retained for the follow-up decision.
+
 ### 2026-12-29 — round-15 wave-G increment-7 TIC: la wave ampia ENDGAME — write-path completion + compile closure in una sola campagna (direttiva utente "wave piu ampie")
 
 **census-closure** (ricevute file:linea, lette in questa sessione — censimento completo: si):
