@@ -4503,3 +4503,137 @@ update: updated_by == uuid admin. Oggi RED per costruzione: entrambe system:boil
 
 misure nella conformance-box, fixture prime-bricks-specs, dev stack pinnato presente
 ad ogni turno, integrate come rito completo con verifica numerica, gitflow sempre.
+
+## RS-W60 TIC — entity events: censimento chiuso (doc receipts)
+
+### census-closure — fonti lette, ricevute file:linea
+
+- reference TS events contract: primebrick-dal-v3/src/entity/events.ts:1-30 — emissione
+  BY-CONSTRUCTION dentro il write path standard: "the Dal gateway injects the port into
+  every dal.entityService(cfg)"; NON esiste un tipo servizio parallelo in TS
+- reference TS emission point: primebrick-dal-v3/src/repository/repository.ts:562 —
+  `actor = options.actor ?? options.eventActor ?? "system"`; :570 emitted_by timbrato
+  con l'attore PER-OPERAZIONE del write path; :875 events port fluisce nella repo config
+- reference TS config: primebrick-dal-v3/src/entity/entity-service.ts:201-211 — UN solo
+  EntityService porta sia `events?: EntityEventPort` che `actor?: () => string` (supplier)
+- pilot python: primebrick-v3-dal-py/src/primebrick_dal/entity_service.py:327-336 —
+  emissione INTEGRATA nel servizio principale (W-EV.1), port construction-injected,
+  fire-and-forget sync; :1380 `_emit_write_event` anatomia; :30 importa solo gli HELPER
+  (build_draft/create_delta/diff_delta) dal modulo events
+- python parallel type: primebrick-v3-dal-py/src/primebrick_dal/entity_events.py:132-152 —
+  la classe EntityService parallela esiste MA (a) non e' usata in produzione (zero import
+  in sdk-py/us-py, verificato grep integrale), (b) supporta GIA' il supplier:
+  `_actor_source() if callable` a riga 148-152 — il port rust ha PERSO la semantica
+  supplier della sua stessa reference
+- rust parallel type: primebrick-v3-dal-rs/crates/primebrick-dal-pg/src/entity_events.rs:3 —
+  dichiara "faithful port of entity_events.py" ma actor: &str statico a costruzione
+  (entity_events.rs:156-166): deviazione dalla reference python misurata
+- rust main service: entity_service.rs — ZERO riferimenti a entity_events/events:
+  il servizio principale rust non puo' emettere affatto (grep integrale, perimetro
+  crates/primebrick-dal-pg/src/entity_service.rs)
+- rust boilerplate: rs-boilerplate/src — ZERO wiring NATS (grep integrale perimetro
+  src/*.rs): il brick non si connette nemmeno al fabric — anche col port pronto,
+  nessun evento potrebbe partire
+- sdk-rs: nats_events.rs:125 implementa EntityEventPort; :134 make_nats_entity_event_port
+  esiste — macchinario pronto, mai cablato in produzione
+- golden events: fabric-spec-rs/golden/events/vectors.json — 6 casi, shape arrange+op
+  singola, actor per-op nel vettore ("fixture-actor"); nessuna shape multi-op esiste
+- testee events.rs:447-459 — costruisce il servizio PER-OP con l'attore del vettore:
+  il golden passa oggi perche' la costruzione-per-op maschera il freeze, ma nessuna
+  istanza long-lived e' mai misurata
+
+### la scoperta che cambia il frame (R9)
+
+Il task ratificato era "ripara l'attore statico del tipo events". Il censimento misura:
+1. il tipo parallelo e' machinery test-only in ENTRAMBE le lane polyglot — in produzione
+   python non lo usa nessuno; la forma produzione e' l'integrazione nel servizio principale
+2. il gap produzione vero del rust e' piu' profondo: il servizio principale non emette
+   eventi di dominio affatto — i brick TS emettono by-construction ad ogni write, il brick
+   rust e' muto: nessun evento = nessuna partecipazione al fabric dei trigger
+3. la riparazione piccola chiude la deviazione latente ma lascia il brick muto;
+   l'integrazione chiude entrambi per costruzione (l'emissione eredita l'attore
+   supplier-resolved del write path)
+
+censimento completo: si
+
+### RS-W60 design — integrazione eventi nel write path (mirror python W-EV.1, deviazione zero)
+
+Scope ratificato dall'utente: opzione A — integrazione completa. Framing utente:
+"rust ancora non ha il wire con l'event sourcing".
+
+ricevute design (censimento chiuso sopra):
+- emission anatomy: entity_service.py:1416-1490 — create/update/delete/restore:
+  before=fetch_full_row pre-write, after post-write, delta=create_delta/diff_delta,
+  emissione dopo successo, zero eventi se il write throw
+- gates: entity_service.py:1386-1395 — audit_trail entities mai emettono;
+  no port = eventless by construction; fire-and-forget mai fallisce il write
+- port seam: sdk-py nats_events.py:174-186 — singleton processo set/get, le
+  composizioni leggono al momento della costruzione del servizio
+- boot wiring: sdk-py nats_events.py:189-215 — ensure stream (72h/100-per-subject/
+  discard-old, tollerante) + port sul provider di processo + install singleton
+- rust factory: create_microservice.rs:215-257 — provider Arc<MessageKeyProvider>
+  esiste a boot step 2.6, NATS connect step 6: il punto di inserimento e' dopo il connect
+- rust port: nats_events.rs — NatsEntityEventPort<'a> borrowa il provider; per il
+  singleton di processo serve 'static: il port passa ad Arc<dyn MessageKeyWindow+Send+Sync>
+  (impl window per Arc esiste: message_key_provider.rs:212)
+- rust meta: meta.rs:113 audit_trail flag esiste — il gate e' implementabile byte-mirror
+- rust main service: entity_service.rs:1850/1870/1890 — create/update/delete i soli
+  write methods esistenti (restore/bulk territorio non ancora portato: emissione copre
+  cio' che esiste, mai inventare metodi)
+- helper emissione lane-proven: entity_events.rs create_delta:72 diff_delta:84
+  build_draft:117 fetch_full_row:186 create_order:218 — riuso, mai duplicazione
+
+step:
+1. dal-rs: helper entity_events resi pub(crate); EntityService integra
+   event_port Option<Arc<dyn EntityEventPort+Send+Sync>> + with_event_port builder
+   (mirror with_fle_custody:462); emissione in create/update/delete
+2. dal-rs: tipo parallelo entity_events::EntityService — actor &str diventa supplier
+   (la riparazione ratificata originaria; python entity_events.py:148-152 la supporta
+   gia', il port l'aveva persa)
+3. sdk-rs: port ad Arc provider; seam processo OnceLock in nats_events; factory step
+   post-connect: ensure stream tollerante + construct port + install seam
+4. us-v3 boilerplate: entities.rs with_event_port(entity_event_port());
+   probe bin fabric-events.rs — veicolo di lettura stream per la spec end-user
+   (precedente fabric-http, stessa forma)
+5. fabric-spec: testee events.rs adeguato (supplier + Arc); golden events 6/6 deve
+   restare verde — contratto invariato
+6. spec RED end-user in entity-crud-rs.test.mjs: caso events — scrittura HTTP viva
+   -> evento nel stream ENTITY_EVENTS con schema 3/action/emitted_by=uuid utente/
+   entity_diff.after. Oggi RED per costruzione: zero emissione esiste
+
+---
+
+## RS-W60 — ledger esecuzione (2026-12-30)
+
+implementazione atterrata come disegnato, UNA deviazione registrata onesta:
+- deviazione: il port NatsEntityEventPort NON e' passato ad Arc<dyn MessageKeyWindow>
+  — il borrow del provider resta, il requisito 'static e' risolto a monte: il provider
+  Arc vive in una static OnceLock del wiring (WIRING_PROVIDER) da cui il borrow deriva
+  'static per costruzione. Diff minore, stessa semantica, zero clone della catena chiavi.
+  Arbitrata dal compilatore: cargo check verde su entrambe le lib.
+
+ricevute fresche della sessione:
+1. dal-rs 31eb82c — emissione integrata in create/update/delete + helper pub(crate)
+   + supplier nel tipo parallelo. chain verde 6/6 nel dev container pinnato.
+2. sdk-rs — wire_entity_events + get_entity_event_port (nats_events) + boot step 7d
+   (create_microservice, posizione mirror di create-microservice.py:201-212).
+   chain verde 6/6.
+3. fabric-spec — testee events.rs adeguato al supplier (7 insertions). compile-check
+   workspace testee verde nel dev container (4m28s, zero errori sui sorgenti riparati).
+4. us-v3 04c5b0f — boilerplate entities.rs with_event_port(get_entity_event_port()).
+
+prova end-user (la misura che conta, mai il claim):
+- spec entity-crud-rs GREEN 14/14 in sessione sul brick vivo ricostruito:
+  caso 6c — create/update/delete eventi catturati DALO STREAM (unseal con
+  materiale vault di produzione), schema 3, entity=test_item, emitted_by =
+  uuid utente richiedente (00000000-...-0001), entity_diff.after truth.
+- RED certificato prima dell'implementazione: stream ESISTE (evidenza
+  infrastruttura positiva), zero eventi — non-vacuo per costruzione.
+
+scope notes oneste:
+- restore/bulk non esistono nel servizio principale rust: emissione copre cio'
+  che esiste — quando il territorio restore verra' portato, l'emissione va
+  estesa li', mai riscoperta (python entity_service.py:1467 la emette).
+- il tipo parallelo entity_events::EntityService resta test-only in entrambe
+  le lane — la riparazione supplier e' fedelta' al reference, mai produzione.
+
