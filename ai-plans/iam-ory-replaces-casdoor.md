@@ -3939,3 +3939,36 @@ evidenza di timing (4.31s, 8 test eseguiti, assenza righe skip).
 INCIDENTE ANNOTATO: la sonda health risponde idp Casdoor — verificato che e'
 la lane reale (coesistenza per costruzione: la config idp_type resta casdoor
 nel mondo ibrido), non il container sbagliato.
+
+## R3.1 — migrazione machine_profiles applicata e drift-zero (2026-12-29 notte, esecuzione)
+
+Patch db-meta/patches/20261229191621_machine_profiles_rename.sql scritta e
+applicata sul lane DB (primebrick-postgres-18 → database primebrick):
+
+FATTI MISURATI post-apply:
+- rinomina onesta eseguita: public.api_keys NON esiste piu', esiste
+  public.machine_profiles — zero righe migrate (tabella era vuota per
+  costruzione: generateApiKey mai implementata)
+- shape fisica: uuid PK (MONDO POST-uuid_pk_swap! la PK e' uuid stesso,
+  nessuna colonna id bigint — il baseline init SQL letto era pre-swap),
+  uuidv7() default, static_key_hash/prefix NULLABLE (macchina puo' non
+  avere la credenziale debole), hydra_client_id unique nullable,
+  permissions jsonb, is_system/is_active/expires_at, audit completo
+- indici: machine_profiles_static_key_hash_uq + hydra_client_id_uq;
+  residuo cosmetico annotato: la pkey si chiama ancora api_keys_pkey
+  (nome ereditato dalla rinomina, zero impatto funzionale — da sistemare
+  in una patch cosmetica futura se si vuole)
+- patch registrata applied in system.primebrick_database_patches
+- primebrick-db compare: "no drift — no patch written" — entity registry
+  e DB fisico coincidono
+
+TRAPPOLA TRUST INTERCETTATA: il container lancelot-iam gira con
+NODE_ENV=production → allowedTrust ["release"] rifiuta la chiave dev-micha.
+Il flusso ordinario di lane usa l'override dev-trust esplicito
+(PRIMEBRICK_DB_TRUSTED_KEYS/allow dev) — annotato per le prossime apply.
+
+Codice: api_key_entity.ts eliminata, machine_profile_entity.ts creata
+(uuid Key, nessun id fantasma — lezione dal bug UserProfileRefEntity),
+registry aggiornato, DomainApiKeyPort evoluto su static_key_hash,
+integration test small-services-governed aggiornato alla nuova shape.
+Typecheck tsc --noEmit pulito.
