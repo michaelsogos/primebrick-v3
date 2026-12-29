@@ -3260,3 +3260,26 @@ corso, misura M5 RED lo produce meccanicamente).
   eseguita nel loro workspace montato (output gitignored, zero modifiche
   sorgente) — la loro istanza ora serve compliance-pages. Resta il tema
   topologico: lane dev nel round-robin di produzione — da decidere con l'utente.
+
+## Sessione 2026-12-29 sera tardi — quarta classe: chiavi interne ai chunk fe
+
+- **Scoperta la classe piu' subdola**: i chunk fe dei moduli (i file .svelte compilati
+  che formano pagine/sheet module-owned) chiamano t() con chiavi proprie — il censimento
+  meta NON le vede perche' non passano da label_key dichiaration-driven.
+- **13 chiavi mancanti misurate**: 6 avalon `storage.credential_secret.*`, 6 nimue
+  `app.smart.*`/`app.common.*`, 1 chancellor `app.errors.load_failed`.
+- **Lezione strutturale — ownership dei namespace**: il DB impone prefix=schema con
+  CHECK constraint (prova empirica: insert di `storage.probe.test` in avalon rifiutato).
+  `storage` non e' ne' core module (app/system/custom) ne' servizio — quelle chiavi
+  erano IRRISOLVIBILI PER COSTRUZIONE, non mancanti perche' mai seedate: nessun seed
+  avrebbe mai potuto salvarle.
+- **Cura**: (1) fix codice — le chiavi di CredentialSecretSheet rinominate storage.* →
+  avalon.credential_secret.* (i seed avalon ESISTEVANO GIA', copia security-critical
+  ben scritta: il bug era solo il prefisso nel codice); (2) 49 righe wave-4 seedate in
+  public per le 7 chiavi app.* (nimue cerebellum/regex-cache, retry, load_failed);
+  patch `20270110150000_i18n_app_chunk_keys.sql` in lancelot.
+- **Spec M5 estesa**: censimento statico dei chunk fe — chiave con prefisso senza
+  proprietario = failure costruzione, chiave con proprietario ma non seedata = failure
+  dati. La trappola storage non puo' piu' nascere inosservata.
+- Rimane da chiudere: merge wave-3 (branch pronto e pushato), ricottura avalon col
+  fix, spec finale 6/6, prova browser canonica.
