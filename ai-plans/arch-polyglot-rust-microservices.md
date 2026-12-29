@@ -4860,7 +4860,7 @@ Gambe misurate sullo stack vivo: actions ping/echo con validazione e openapi (A1
 ### Scoperte misurate (valore oltre la wave)
 
 1. **BigInt È la forma wire degli interi ext-json anche in rust** — la lezione security-lane confermata empiricamente due volte in una wave: config_version mai coercizzato = convergenza irraggiungibile (refresh perfetti, proof mai soddisfatto); version nella PUT mai coercizzato = conflict spuri. La coercizione vive al boundary del consumatore, una volta.
-2. **Lane isolation empirica** — il brick compila contro il clone lane  (path relativo nel Cargo.toml), NON contro il master clone: la dev-stack mounta solo . Edit iniziali erroneamente nel master clone — intercettati al compile-check, trasferiti, master ripristinato pulito. Lezione operativa: mai assumere quale copia compila — verificare i mount del container.
+2. **Lane isolation empirica** — il brick compila contro il clone lane `_lanes/rs/primebrick-v3-sdk-rs` (path relativo nel Cargo.toml), NON contro il master clone: la dev-stack mounta solo `_lanes/rs`. Edit iniziali erroneamente nel master clone — intercettati al compile-check, trasferiti, master ripristinato pulito. Lezione operativa: mai assumere quale copia compila — verificare i mount del container.
 3. **La macchina di minting fe-v3 gira in-process nella specbox** — l'unico plumbing necessario è un forwarder loopback casdoor (la macchina riscrive i nomi container-only su 127.0.0.1, corretto sull'host); login edge emette DUE cookie access_token (quello vuoto in scadenza prima) — la cattura deve scansionarli tutti.
 4. Write API lancelot: envelope rigoroso {entity} — flat body = 400 hard.
 
@@ -4873,7 +4873,10 @@ Gambe misurate sullo stack vivo: actions ping/echo con validazione e openapi (A1
 
 ### Prova del 9 — evidenza operatore diretta (docker logs del mattone)
 
-
+```
+2026-12-29T23:14:41.187Z debug [boilerplate#0.1.0]  rpc GET /api/v1/actions/test-ping
+2026-12-29T23:14:42.848Z info  [boilerplate#0.1.0]  config.changed applied — fresh configuration converged
+```
 
 StartedAt container immutato attraverso la scrittura (uptime >1 giorno — il processo riavviano solo i rebuild dev-watch, mai la config). Le righe debug esistono SOLO perché la scrittura operatore ha abbassato il floor — effetto reale misurato, mai teatrale.
 
