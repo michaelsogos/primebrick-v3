@@ -2951,3 +2951,81 @@ spec ha misurato.
 
 **Aperto per il dopo**: retirement lane compliance (brick+persistenza porta
 3011) — la spec li usa come substrato di misura, la decisione e' dell'utente.
+
+---
+
+# P11 — translation integrity: mai una chiave raw (ordine utente 2026-12-29 notte, verbatim)
+
+> "Devi imparare a mettere le traduzioni e a svuotare la cache Redis e a fare
+> in modo che quando il servizio si registra e che ti manda le traduzioni a
+> Lancelope, Lancelot non faccia un aggiornamento della Redis cache in
+> automatico [...] guardati tu col Playwright, perché io sono veramente
+> stanco. Tutto tradotto, cazzo, non ci deve essere neanche una chiave fuori
+> posto" + "fai un cazzo di integrated development".
+
+## P11 EXECUTION LEDGER
+
+### INTEGRATE DEVELOP eseguito (2026-12-29, prima di tutto)
+
+- workspace lane: merge origin/develop (161 commit) in feature/compliance-lane
+  — 4 conflitti risolti NELLA feature: vault-custody-read.mjs preso develop
+  INTERO (la versione canonica security-lane 2026-12-28 SUBSUME la nostra:
+  stessi nomi env override + discovery zero-config — header del file:63-71),
+  waker-avscan-wake.test.mjs union (tripletta grant P8 e' superset),
+  i due piani condivisi union controllata (develop wholesale + blocchi ledger
+  lane-unique preservati in appendice marcata, righe stale di conflitto
+  eliminate). Push fatto.
+- us-v3/sdk lane: gia' detached al tip di develop. fe-v3 lane: branch
+  feature/p10-close-the-loop senza commit unici (misurato: 0) — cancellato,
+  detached a origin/develop (48f32f31, include fe-multiservice-form-threading).
+
+### P11 census-closure — fonti lette con ricevute (2026-12-29)
+
+**Catena cache/serving:**
+- `primebrick-v3-sdk/src/translations/translations-cache.ts:24` — cache key
+  `translations:i18n:{schema}:{language}`; TTL 6h; invalidation best-effort.
+- `lancelot/src/modules/system/translations.service.ts:389-403` — freshness
+  PROVATO READ-SIDE gia' esistente: cached dict piu' vecchio di max(updated_at)
+  della tabella viene ricostruito. Il meccanismo anti-stale esiste — i seed
+  patch avanzano updated_at e il rebuild scatta.
+- `lancelot/src/modules/system/translations.service.ts:427` — ANOMALIA
+  candidata: `const entry = wrapCacheEntry(dict)` non awaited (wrapCacheEntry
+  e' async nel sdk) — entry restituito sarebbe un Promise. Da verificare.
+- `lancelot/src/controllers/nats-sub/service-lifecycle-subscriber.ts:98-100` —
+  "migrations/manual SQL write translations before registration" — la
+  registrazione e' il primo checkpoint post-seed; NESSUNA invalidazione cache
+  avviene li' oggi (grep invalidate: zero hit nel subscriber).
+- `translations.service.ts:547-580` — invalidation-on-write esiste SOLO sul
+  path CRUD gateway (editing UI), mai sui seed SQL.
+
+**Catena FE:**
+- `fe-v3/src/lib/i18n/use-module-translations.svelte.ts:46-98` — il fetch e'
+  SOLO della lingua corrente; il "EN floor" e' solo da localStorage CACHED —
+  niente fetcha mai en-GB per i moduli servizio se l'utente non passa mai a
+  inglese. `loadTranslationsByKeys` invece porta tutte le lingue (floor gratis).
+- `fe-v3/src/lib/i18n/index.ts:30-37` — CORE_DICT_MODULES = app/custom/system;
+  il fallback statico en-GB copre SOLO chiavi app.* — mai chiavi dei moduli.
+- `fe-v3/src/lib/i18n/store.svelte.ts` — localStorage last-known-good senza
+  TTL + in-memory LOADED_MODULES 1h; revalidation ETag/304 sempre attiva.
+
+**Verita' dati misurata live (redis+pg, 2026-12-29):**
+- redis: 15 entry SOLO it-IT (l'utente naviga italiano); blaise cache == DB
+  7/7 chiavi; public cache 1239 vs DB 1243 — mancano 4 chiavi error-scope
+  emailsender (stale lieve, si auto-cura al prossimo read per la freshness
+  read-side — se funziona).
+- blaise seed `20261223142000_seed_blaise_translations.sql`: chiavi entity
+  (`blaise.entities.generation_log.*` ecc.) solo en-GB — ZERO it-IT e zero
+  altre 5 lingue. Colonne P9/P10 (tracking_token, opened_at, pesi) mai seedate.
+- Il dict jsonb_object_agg e' per-lingua secca: niente floor en-GB lato server
+  (grep floor/fallback in translations.service: zero hit nel compose).
+
+**Ipotesi di causa radice (da confermare con la misura Playwright):**
+1. Chiavi mai seedate nella lingua dell'utente (it-IT) — il cache non c'entra:
+   la chiave non esiste proprio. Classe dominante attesa per le pagine entity.
+2. Stale cache residua (4 chiavi public misurate) — classe minore ma reale.
+3. Nessuna invalidazione a registration — il gap architetturale chiesto
+   dall'utente: anche con freshness read-side, la registration e' il momento
+  canonico in cui i seed sono appena stati applicati.
+
+**Censimento completo: no** — manca la misura end-user Playwright (quali
+chiavi raw, dove) e l'audit statico di copertura. La spec RED E' la misura.
