@@ -2135,3 +2135,70 @@ DESIGN RATIFICATO DALLA MISURA (forma nativa lane-fe):
 8. spec prime-fe-container-io: S3 adattata — sonda scritta via docker exec
    nel tree nativo; verita' end-user invariate
 Censimento completo: si' (compose+Dockerfile+spec letti integralmente).
+
+## W-NATIVE.3 — la spec e' VERDE contro la forma reale (2026-12-30 sera)
+
+RED→GREEN misurato, stessa spec, nessun ritocco ai budget:
+- S5-api-chain 200 in 36ms | S1-first-page 200 in 273ms (budget 60s)
+- S2-warm 168ms | S4-no-starvation 8ms | S3-hmr-detection 8ms
+Confronto era-bind: zero pagine in 30+ minuti, HMR morto, api-chain
+degradata a 8.4s dalla fame di IO. Sull'host era nativo-window la
+malattia zombie della deps-cache era incurabile per costruzione.
+
+FATTI OPERATIVI MISURATI nella costruzione della forma reale:
+- la chiusura RUNTIME (fe/ui/core/decimal) non basta: la catena dei gate
+  invoca i tools via sibling path ../primebrick-v3-sdk/tools — il sesto
+  clone e' obbligatorio (sdk detached-head d57e382, come il worktree host)
+- typescript dei tools risolve senza sdk/node_modules — verificato
+  empiricamente: standards exit 0, stringify scoped gira
+- install warm 16s nel volume nativo; boot chain completa fino a vite
+  ready in ~3.5min; vendor-ensure build 30s (era: moltiplicati per 9p)
+- trasporto git host->container via bundle PROVATO end-to-end:
+  commit path-scoped a5917f9c (fe) + 04ba8336 (ws) pullati nei cloni
+- lancelot-drivex era crashato il 29 sera (nats/pg) — dev-watch su bind
+  non riceve eventi, mai ripartito: restart manuale onesto, child sano
+- primo boot dopo compose-up: optimizer cache fredda — primo /login
+  completa in pochi minuti poi grafo caldo persistente (misura del
+  mattino in corso: restart + tempo alla prima pagina)
+Residui: directory "D:" stray nel workspace repo (incidente path-msys,
+untracked) da rimuovere; import extensionless vite-plugin-lane-pin
+(avviso configLoader native futuro) da risolvere in wave dedicata.
+
+## W-NATIVE.4 — verde finale + numero del mattino + prova del 9 (2026-12-30 sera)
+
+LA MISURA DEL MATTINO (restart freddo del container, end-to-end):
+109 secondi dal docker restart alla prima pagina completa (842KB, 200)
+servita attraverso l'edge — include install warm (~20s), tutti i gate
+(typecheck ~35-60s, standards, stringify, lint), vendor-ensure, vite
+ready (1.9s) e il compile freddo del grafo. Era-bind: MAI, a nessun
+costo temporale (30+ minuti di vite up senza una pagina).
+
+SPEC FINALE 5/5 PASS: S5 33ms | S1 161ms | S2 139ms | S4 8ms | S3 7ms.
+HMR end-user attraverso l'edge: SETTE millisecondi — inotify nativo.
+
+PROVA DEL 9 (browser engine reale, playwright): /login renderizza
+completa — form italiano, assets statici, indicatore "Online" (il
+health check applicativo verso il backend passa), versione v3.6.7.
+Console pulita: il solo 401 di auth/refresh e' comportamento corretto
+di sessione assente. La tempesta di 503 osservata alla primissima
+navigazione era transitorio da compile fredda + healthcheck flapping:
+sparita a grafo caldo, mai piu' riapparsa.
+
+DEBITI APERTI onesti (wave future, mai nascosti):
+1. directory "D:" stray nel workspace repo windows — residuo incidente
+   path-msys, untracked: da rimuovere con conferma utente
+2. import extensionless vite-plugin-lane-pin — avviso configLoader
+   'native' di vite futuro: fix meccanico in wave dedicata
+3. la prima navigazione a compile fredda puo' flappare l'healthcheck
+   (timeout 3s sotto saturazione): valutare timeout piu' generoso o
+   warmup — ma solo se il mattino reale lo mostra, mai a sensazione
+4. i checkout Windows dei 6 repo della lane restano allineati ai cloni
+   del volume solo via trasporto bundle manuale: il piano operativo di
+   lungo periodo (token in-container vs mediazione host) e' decisione
+   utente ancora aperta — nel pilota: io trasporto, zero credenziali
+5. decimal detached-head d57e382 e sdk detached-head: coerenti coi
+   worktree host — se la lane converge su branch nominati, i cloni
+   seguono lo stesso ref
+Lezione di metodo ledgered: sonde a grep su log accumulati producono
+falsi positivi (match di boot precedenti) — misurare sempre la porta
+viva, mai il testo storico.
