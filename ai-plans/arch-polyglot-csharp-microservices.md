@@ -3405,3 +3405,21 @@ FATTI acquisiti oltre il TIC:
 STATO ESECUZIONE: incremento-1 chiuso e pushato (converter 317ae35);
 incremento-2 in corso — prossimo passo: lettura precedenti union-type,
 poi spec sequence-directive RED.
+
+### CS-W65 incremento-2 — precedente union-type RISOLTO (2026-12-30, checkpoint)
+
+PRECEDENTE VINCOLANTE misurato: ReviveSpec — union reference a due forme
+discriminate da kind — converte come CLASSE SEALED collapsed nel generato
+(Sequence.cs:386): unica classe con l'unione dei campi, object-initializer
+syntax, return nullable (ReviveSpec?). ParseReviveSpec :799 lo costruisce.
+DESIGN CONSEGUENTE per SequenceDirective: sealed class collapsed — ma con
+complicazione strutturale censita: la discriminazione non e' un tag kind,
+e' la FORMA di seq (string | uuid-form | decl-form) — seq stesso e' union
+annidata. Il design del mirror (campo seq come collapsed-type proprio vs
+object? con narrowing all'uso) e la costruzione nested con spread nelle
+object-position sono il primo passo implementativo della prosecuzione —
+con machinery object-construction-in-typed-position gia' precedente.
+CHECKPOINT sessione: tutto committato/pushato — converter 317ae35,
+workspace in avanti. Prosecuzione esatta: leggere come la machinery
+esistente costruisce ReviveSpec nelle object-position (convert-expr
+object-literal-in-return), poi spec sequence-directive RED.
