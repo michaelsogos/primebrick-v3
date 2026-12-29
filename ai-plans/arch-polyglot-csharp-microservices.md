@@ -3379,3 +3379,29 @@ DESIGN DETERMINATO dal censimento:
 NON-SCOPES: nessun altro simbolo field-validation; nessuna conversione
 della famiglia validazione json-schema; nessun machinery nuovo oltre il
 caso timezone-validation bounded.
+
+### CS-W65 incremento-2 — censimento approfondito, questione aperta sui tipi (2026-12-30)
+
+FATTI acquisiti oltre il TIC:
+- 48 export in field-validation.ts — la exclusions-list dell'incremento e'
+  lunga ma meccanica (precedente MessageKeyProvider: ogni esclusione con
+  ragione one-line documentata).
+- I tipi della famiglia sequence convertono come CLASSI REALI nel generato
+  (SequencePattern, SequenceDirectiveContext esistono in Sequence.cs) —
+  non erasure.
+- QUESTIONE APERTA da risolvere nel primo passo della prosecuzione:
+  SequenceDirective e' un tipo UNIONE a tre forme ({seq:string} |
+  {seq:{uuid,...ctx}} | {seq:{...decl,...ctx}}). Il consumatore
+  sequenceSpecFor lo re-serializza con extJsonStringify — coerente con
+  erasure a ExtJsonObject; ma la famiglia converte tipi reali. Il design
+  (tipo reale discriminated vs erasure wire-tree) va letto dai precedenti
+  di conversione union-type nel machinery prima della spec — mai deciso
+  a memoria. Il punto di lettura: come transpile.ts/convert-module.ts
+  tratta oggi le union object-shaped nei tipi di ritorno.
+- Tutto il resto del perimetro e' chiuso: seam timezone probe-verified,
+  regex machinery esistente, dipendenze sequence gia' convertite,
+  exclusions meccanismo censito.
+
+STATO ESECUZIONE: incremento-1 chiuso e pushato (converter 317ae35);
+incremento-2 in corso — prossimo passo: lettura precedenti union-type,
+poi spec sequence-directive RED.
