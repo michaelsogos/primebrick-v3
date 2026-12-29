@@ -129,4 +129,8 @@ L'utente vede la prova riportata in chat con i numeri della run.
   misurata: 4 ref:main), implementazione refs→develop, spec 9/9 GREEN in
   sessione, chiusura governata merge `ac3abdb`. Verificato pre-volo: tutti i
   branch develop delle 5 lib esistono (HTTP 200). Prova del 9 = run reale
-  52567179137 osservata a completamento.
+  52567179137 osservata a completamento: spec --verify-run 4/4 GREEN e
+  check-types SUCCESS — la costellazione develop compila, la decisione A e'
+  validata empiricamente. La run resta failure solo per le tre gambe di
+  debito onesto (bedivere/lancelot/waker): esattamente lo stato finale
+  disegnato. Wave chiusa, scratch puliti.
