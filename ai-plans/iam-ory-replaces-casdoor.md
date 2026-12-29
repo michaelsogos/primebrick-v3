@@ -3471,3 +3471,34 @@ esiste il modello; (b) principal macchina di prima classe (entita dedicata);
 mai indovinabile — R3 resta IN PIEDI in attesa della ratifica, la negative
 path (expired/alien-signature/alien-audience) resta implementabile a
 prescindere perche' muore al decision layer prima della composizione.
+
+## INSEGNAMENTO UTENTE — la tabella credenziali ESISTE GIA' ed e' la gemella di user_profiles per le macchine (2026-12-29 notte, direzione in discussione — mai trattare come ratifica finale)
+
+Verbatim concettuale utente: le credenziali machine-to-machine esistono gia'
+(tabella api_keys con tutta la machinery); lo scopo originale era consentire a
+qualunque client esterno di connettersi alle API PrimeBrick, e la stessa cosa
+vale per MCP perche' il machine-to-machine e' esattamente questo. Il created_by
+dell'audit NON e' necessariamente un utente vero: talvolta pseudonimo, talvolta
+utente morto di test, talvolta uuidv7, talvolta UNA MACCHINA — i brick si
+autofirmano nelle catene spontanee (job) salvo giro as-system. Direzione: prima
+capire cosa farne delle credenziali odierne (macchina vecchia, forse da
+riportare in hydra, forse da tenere per scopi non coperti da hydra — NON
+DECISO); la parte segreta (hash/secret) magari esce perche' la detiene hydra;
+la TABELLA RESTA (eventualmente rinominata) perche' diventa LA TABELLA DEGLI
+UTENTI PER LE MACCHINE — gemella di user_profiles, 1:1 con la machine, una
+sola credential per machine (rigeneri se serve, mai due), il display name
+della machine interlaccia in UI/audit al posto di quello utente.
+
+CENSIMENTO verifica-delle-affermazioni (ricevute):
+- `lancelot/src/modules/auth/api_key_entity.ts:1-58` — public.api_keys: uuid,
+  key_hash (SHA-256 solo selettore, MAI la chiave), key_prefix, name,
+  description, permissions jsonb RBAC, is_system, is_active, expires_at;
+  auditable, no soft-delete (revoca = is_active=false o hard delete)
+- `primebrick-v3-sdk/src/auth/verify-api-key.ts:1-70` — verifyApiKey:
+  header `ApiKey <key>` o `Bearer pbk_…`, hash lookup via port, AuthUser con
+  i permissions della chiave; is_system → id "system" bypass RBAC
+- `lancelot/src/controllers/nats-sub/internal-request-routes.ts:21` —
+  subject `auth.apikey.byHash` mesh-wide + CachingApiKeyPort (redis be:api_keys)
+- entity registrata in registry.ts (superficie CRUD admin esistente)
+- consumatore misurato oggi: kay webhooks (auth: api_key, prima parete)
+- DB lane: ZERO righe in api_keys (misurato)
