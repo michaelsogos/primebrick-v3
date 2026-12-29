@@ -107,7 +107,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 7 | TOC WS2-PY: implementazione Python (piano sibling) | ✅ done | 2026-12-29 | programma python COMPLETO e archiviato in `COMPLETED/arch-polyglot-python-microservices.md`: 46/46 superfici conformance verdi py (zero casi falsi), lib 3.0.1 su PyPI pubblico, brick pilota cittadino production-shape (UAT 11/11 lane-autonoma + prova browser), cucitura pip verificata |
 | 8 | TOC WS3-CS: implementazione C#/.NET (piano sibling) | ⏳ not done | — | parte in parallelo o dopo WS2 secondo capacity — §5 |
 | 9 | TOC WS4: Rust evaluation (consumatore terzo, costo misurato da WS1 spec) | ⏳ not done | — | futuro, D2 |
-| 10 | TOC WS5: module certification/attestation (debito piattaforma amplificato dal polyglot) | ⏳ not done | — | piano dedicato, non risolto qui |
+| 10 | TOC WS5: module certification/attestation (debito piattaforma amplificato dal polyglot) | 🔄 TIC chiuso, attesa ratifica | arch-module-certification.md | piano dedicato aperto 2026-12-30: censimento completo, spazio design D1/D2/D3, 4 punti di decisione allutente |
 | 11 | TOC DAL-FIX: array element-wise driver + hydration prima dell'estrazione | ✅ done | 2026-12-10 | `primebrick-dal-v3@21b101e` — RED 7/7 → GREEN 7/7, full suite 1017/1017, prova del 9 live bigint/Decimal veri |
 | 12 | TOC M1.7: type-mapping golden extraction in fabric-spec | ✅ done | 2026-12-10 | §20.7 execution log — RED 0/6 → GREEN 6/6, full suite 54/54, oracle byte-identico, prova del 9 implementatore stampata |
 | 13 | TOC M1.8: extraction-diff locale freshness gate in fabric-spec | ✅ done | 2026-12-10 | cc8a108 → merge 34831ac — RED 1/5→GREEN 5/5, suite 59/59, prova del 9 self-healing visibile |
