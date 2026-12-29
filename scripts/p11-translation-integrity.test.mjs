@@ -1,0 +1,251 @@
+/**
+ * p11-translation-integrity — spec RED dell'ordine utente 2026-12-29:
+ * "Tutto tradotto, non ci deve essere neanche una chiave fuori posto" +
+ * "guardati tu col Playwright" + aggiornamento cache automatico a registration.
+ *
+ * Il risultato END-USER misurato, mai il meccanismo:
+ *
+ *   M1 — crawl browser italiano: le pagine della journey (nav, home, clienti
+ *        + dialog export, /blaise/requests) non mostrano NESSUNA chiave raw
+ *        nel testo renderizzato — il sintomo esatto che l'utente vede.
+ *   M2 — matrice copertura: ogni chiave presente in qualunque translations
+ *        table esiste in TUTTE le 7 lingue canoniche dello schema — la
+ *        completezza che "tutto tradotto" significa in pratica.
+ *   M3 — contratto freshness: una chiave scritta direttamente in tabella
+ *        (la forma dei seed patch, che bypassano il CRUD gateway) diventa
+ *        servita nel dict entro 30s SENZA flush manuale della cache.
+ *   M4 — contratto floor: una chiave presente solo in en-GB non renderizza
+ *        MAI raw in una richiesta it-IT — degrada all'inglese.
+ *
+ * Esecuzione: bun test scripts/p11-translation-integrity.test.mjs (dalla workspace lane)
+ */
+
+import assert from 'node:assert/strict';
+import { test, beforeAll, afterAll } from 'bun:test';
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { mintEphemeralUserActor, loginActor, destroyEphemeralActor, grantFieldsecurity, revokeFieldsecurityGrants } from './test-auth-actor.mjs';
+
+const GW = process.env.BE_BASE_URL ?? 'http://127.0.0.1:3001';
+const FE_PORT = process.env.P11_FE_PORT ?? '5174';
+const FE_BASE = `http://localhost:${FE_PORT}`;
+const FE_LANE_ROOT = 'D:/git/primebrick/_lanes/compliance/primebrick-fe-v3';
+const feRequire = createRequire(FE_LANE_ROOT + '/package.json');
+const { chromium } = feRequire('@playwright/test');
+
+function psql(db, sql) {
+  const r = Bun.spawnSync({
+    cmd: ['docker', 'exec', 'postgres', 'psql', '-U', 'primebrick', '-d', db, '-tAX', '-c', sql],
+    stdout: 'pipe', stderr: 'pipe',
+  });
+  if (r.exitCode !== 0) throw new Error(`psql failed: ${r.stderr.toString().slice(0, 300)}`);
+  return r.stdout.toString().trim();
+}
+
+const LANE_PINS = {};
+function lanePinFor(code) {
+  if (LANE_PINS[code]) return LANE_PINS[code];
+  const row = psql('primebrick',
+    `SELECT instance_id FROM public.service_registry WHERE code = '${code}' AND status = 'online' AND base_url LIKE '%compliance%' ORDER BY updated_at DESC LIMIT 1`);
+  if (!row) throw new Error(`no online ${code} lane instance in the registry`);
+  LANE_PINS[code] = row;
+  return row;
+}
+function allLanePins() {
+  return ['crm', 'blaise', 'herald'].map((c) => lanePinFor(c)).join(',');
+}
+async function pinLaneTraffic(target) {
+  for (const code of ['crm', 'blaise', 'herald']) {
+    const pin = lanePinFor(code);
+    await target.route(`**/svc/${code}/**`, async (route) => {
+      const headers = { ...route.request().headers(), 'x-pb-instance-pin': pin };
+      await route.continue({ headers });
+    });
+  }
+  await target.route('**/api/v1/modules**', async (route) => {
+    const headers = { ...route.request().headers(), 'x-pb-instance-pin': allLanePins() };
+    await route.continue({ headers });
+  });
+}
+
+async function api(path, { method = 'GET', cookie, body } = {}) {
+  const headers = {};
+  if (cookie) headers.Cookie = cookie;
+  for (const code of ['crm', 'blaise', 'herald']) {
+    if (path.startsWith(`/svc/${code}/`)) headers['x-pb-instance-pin'] = lanePinFor(code);
+  }
+  if (path.startsWith('/api/v1/modules')) headers['x-pb-instance-pin'] = allLanePins();
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const res = await fetch(`${GW}${path}`, {
+    method, headers, redirect: 'manual',
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  const text = await res.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch { /* non-json */ }
+  return { status: res.status, json, text, headers: res.headers };
+}
+
+// vite lane — mai il 5173 dell'utente, mai uccidere server altrui
+let viteProc = null;
+async function ensureLaneFe() {
+  const probe = await fetch(FE_BASE, { redirect: 'manual' }).then((r) => r.status).catch(() => 0);
+  if (probe > 0) return;
+  viteProc = spawn('node', ['node_modules/vite/bin/vite.js', 'dev', '--port', FE_PORT, '--strictPort'], {
+    cwd: FE_LANE_ROOT, stdio: 'ignore', shell: false,
+  });
+  const deadline = Date.now() + 90_000;
+  for (;;) {
+    const s = await fetch(FE_BASE, { redirect: 'manual' }).then((r) => r.status).catch(() => 0);
+    if (s > 0) return;
+    if (Date.now() > deadline) throw new Error('lane vite never came up');
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+}
+
+/** Il pattern della chiave raw: namespace noto + dot-path minuscolo 2+ segmenti. */
+const RAW_KEY_RE = /\b(?:app|system|custom|blaise|herald|avalon|crm|bedivere|nimue|kay|chancellor|galahad|lancelot|drivex|job)(?:\.[a-z0-9_]+){2,}\b/g;
+
+async function visibleRawKeys(page) {
+  const text = await page.evaluate(() => {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let out = '';
+    let node;
+    while ((node = walker.nextNode())) {
+      const el = node.parentElement;
+      if (!el || el.closest('script,style,noscript')) continue;
+      out += ' ' + (node.textContent ?? '');
+    }
+    for (const el of document.querySelectorAll('[placeholder],[aria-label],[title]')) {
+      out += ' ' + (el.getAttribute('placeholder') ?? '') + ' ' + (el.getAttribute('aria-label') ?? '') + ' ' + (el.getAttribute('title') ?? '');
+    }
+    return out;
+  });
+  const hits = text.match(RAW_KEY_RE) ?? [];
+  return [...new Set(hits)].sort();
+}
+
+let actor = null;
+let cookie = null;
+let browser = null;
+let context = null;
+let page = null;
+
+beforeAll(async () => {
+  await ensureLaneFe();
+  actor = await mintEphemeralUserActor();
+  await grantFieldsecurity(actor.username, [
+    'customer.export', 'customer.read.all', 'avalon.download',
+  ]);
+  psql('primebrick', `INSERT INTO public.role_mappings (idp_role, permissions, is_admin, created_by, updated_by)
+    SELECT 'p11-spec-role', jsonb_build_array('access.blaise.*','access.crm.*','access.avalon.*','access.system.*'), false, 'p11-spec', 'p11-spec'
+    WHERE NOT EXISTS (SELECT 1 FROM public.role_mappings WHERE idp_role = 'p11-spec-role')`);
+  const login = await loginActor(actor.username, actor.password);
+  cookie = login.cookie;
+  browser = await chromium.launch();
+  context = await browser.newContext({ locale: 'it-IT', extraHTTPHeaders: { 'accept-language': 'it-IT,it;q=0.9' } });
+  await pinLaneTraffic(context);
+  page = await context.newPage();
+});
+
+afterAll(async () => {
+  try { await browser?.close(); } catch { /* best-effort */ }
+  try { if (viteProc) viteProc.kill(); } catch { /* best-effort */ }
+  try { if (actor) await revokeFieldsecurityGrants(actor.username); } catch { /* best-effort */ }
+  try { if (actor) await destroyEphemeralActor(actor.username); } catch { /* best-effort */ }
+  try { psql('primebrick', `DELETE FROM blaise.translations WHERE key LIKE 'blaise.p11probe.%'`); } catch { /* best-effort */ }
+});
+
+test('M1 — crawl italiano: nav + home + clienti + dialog export + pagina richieste senza chiavi raw', { timeout: 300_000 }, async () => {
+  await page.goto(`${FE_BASE}/login`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('input[type="password"]', { timeout: 30_000 });
+  await page.fill('input[type="text"]', actor.username);
+  await page.fill('input[type="password"]', actor.password);
+  await page.click('button[type="submit"]');
+  await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 30_000 }).catch(() => {});
+  const dismiss = page.locator('[data-testid="auth-method-enforcer-dismiss-button"]');
+  if (await dismiss.count()) await dismiss.click().catch(() => {});
+  await page.waitForTimeout(4000);
+
+  const inventory = {};
+  inventory['home+nav'] = await visibleRawKeys(page);
+
+  await page.goto(`${FE_BASE}/crm/customer`, { waitUntil: 'domcontentloaded' }).catch(() => {});
+  await page.waitForTimeout(5000);
+  inventory['crm/customer'] = await visibleRawKeys(page);
+
+  const exportBtn = page.locator('[data-testid="elt-export-button"], button:has-text("Export"), button:has-text("Esporta")').first();
+  if (await exportBtn.count()) {
+    await exportBtn.click().catch(() => {});
+    await page.waitForTimeout(2500);
+    inventory['export-dialog'] = await visibleRawKeys(page);
+    await page.keyboard.press('Escape').catch(() => {});
+  }
+
+  await page.goto(`${FE_BASE}/blaise/requests`, { waitUntil: 'domcontentloaded' }).catch(() => {});
+  await page.waitForTimeout(5000);
+  inventory['blaise/requests'] = await visibleRawKeys(page);
+
+  const total = Object.values(inventory).flat();
+  const report = Object.entries(inventory).map(([where, keys]) => `${where}: [${keys.slice(0, 10).join(', ')}${keys.length > 10 ? ` …+${keys.length - 10}` : ''}]`).join(' | ');
+  assert.equal(total.length, 0, `chiavi raw visibili nel browser italiano — ${report}`);
+});
+
+test('M2 — matrice copertura: ogni chiave esiste in tutte le 7 lingue canoniche dello schema', { timeout: 120_000 }, async () => {
+  const LANGS = ['de-DE', 'en-GB', 'en-US', 'es-ES', 'fr-FR', 'it-IT', 'pt-PT'];
+  const schemas = psql('primebrick',
+    `SELECT table_schema FROM information_schema.tables WHERE table_name = 'translations' AND table_schema NOT IN ('pg_catalog','information_schema','partman') ORDER BY table_schema`
+  ).split('\n').filter(Boolean);
+  assert.ok(schemas.length > 0, 'nessuno schema translations trovato — census rotto');
+  const gaps = [];
+  for (const schema of schemas) {
+    const rows = psql('primebrick',
+      `SELECT key, string_agg(DISTINCT language, ',' ORDER BY language) AS langs FROM ${schema}.translations GROUP BY key`
+    ).split('\n').filter(Boolean);
+    for (const row of rows) {
+      const pipe = row.lastIndexOf('|');
+      const key = row.slice(0, pipe);
+      const present = row.slice(pipe + 1).split(',');
+      const missing = LANGS.filter((l) => !present.includes(l));
+      if (missing.length > 0) gaps.push(`${schema}|${key}|manca:${missing.join(',')}`);
+    }
+  }
+  const bySchema = {};
+  for (const g of gaps) { const s = g.split('|')[0]; bySchema[s] = (bySchema[s] ?? 0) + 1; }
+  assert.equal(gaps.length, 0,
+    `copertura incompleta — chiavi con lingue mancanti per schema: ${JSON.stringify(bySchema)} — esempi: ${gaps.slice(0, 6).join(' ; ')}`);
+});
+
+test('M3 — contratto freshness: chiave scritta via SQL diretto servita entro 30s senza flush manuale', { timeout: 60_000 }, async () => {
+  psql('primebrick', `DELETE FROM blaise.translations WHERE key = 'blaise.p11probe.freshness'`);
+  psql('primebrick', `INSERT INTO blaise.translations (key, language, value, created_by, updated_by) VALUES ('blaise.p11probe.freshness', 'it-IT', 'sonda-freschezza-p11', 'p11-spec', 'p11-spec')`);
+  const deadline = Date.now() + 30_000;
+  let served = false;
+  let lastStatus = 0;
+  while (Date.now() < deadline) {
+    const res = await api(`/api/v1/system/translations/blaise/it-IT`, { cookie });
+    lastStatus = res.status;
+    const dict = res.json ?? {};
+    if (dict['blaise.p11probe.freshness'] === 'sonda-freschezza-p11') { served = true; break; }
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  psql('primebrick', `DELETE FROM blaise.translations WHERE key = 'blaise.p11probe.freshness'`);
+  assert.ok(served, `chiave seed-style mai servita entro 30s (ultimo status ${lastStatus}) — la cache non si aggiorna da sola`);
+});
+
+test('M4 — contratto floor: chiave solo-en-GB mai raw in una richiesta it-IT', { timeout: 60_000 }, async () => {
+  psql('primebrick', `DELETE FROM blaise.translations WHERE key = 'blaise.p11probe.floor'`);
+  psql('primebrick', `INSERT INTO blaise.translations (key, language, value, created_by, updated_by) VALUES ('blaise.p11probe.floor', 'en-GB', 'floor-probe-english', 'p11-spec', 'p11-spec')`);
+  const deadline = Date.now() + 30_000;
+  let verdict = 'mai-servita';
+  while (Date.now() < deadline) {
+    const res = await api(`/api/v1/system/translations/blaise/it-IT`, { cookie });
+    const dict = res.json ?? {};
+    const got = dict['blaise.p11probe.floor'];
+    if (got === 'floor-probe-english') { verdict = 'floor-ok'; break; }
+    if (got !== undefined) { verdict = `valore-inatteso:${got}`; break; }
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  psql('primebrick', `DELETE FROM blaise.translations WHERE key = 'blaise.p11probe.floor'`);
+  assert.equal(verdict, 'floor-ok', `chiave solo-en-GB in dict it-IT: ${verdict} — senza floor la chiave tecnica raggiunge l'utente italiano raw`);
+});
