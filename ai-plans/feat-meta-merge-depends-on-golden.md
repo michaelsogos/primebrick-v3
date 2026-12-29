@@ -82,3 +82,18 @@ rotture solo le 2820 junction interne .pnpm. Riparazione meccanica in-wave: scri
 junction prima della massa (node verify true). Lezione architetturale: il wiring
 condiviso della lane e' infrastruttura critica senza owner ne' watchdog — una sua
 rottura blocca ogni esecuzione nativa della lane in modo invisibile a chi la causa.
+
+### Ledger esecuzione — contratto estratto e misurato (2026-12-29 sera)
+
+| passo | evidenza |
+|---|---|
+| spec RED | 3 fail misurati (V1 caso assente, V7/V8 tribunale mai corso) — commit `3bf0d34` |
+| implementazione | fixture MergeRefEntity in meta-merge-fixture.ts (due colonne uuid @Ref customer/local_address), caso merge/ref-depends-on-preserved nell'estrattore (specchio produzione crm customer_accounts/list-config.ts:31), mirror py testee (Column ref_entity) + mirror rs testee (#[ref_entity] — macro verificata primebrick-dal-macros lib.rs:396) |
+| INCIDENTE junction | vedi sezione sopra — ~2800 junction riscritte con target assoluti; errore intermedio mio: prefisso DD: doppio nel batch (mklink non valida i target — FAILMK zero ma junction spazzatura; lezione: verificare UN item nativamente prima della massa, non dopo) |
+| estrazione | 17 casi, ok su tutti i returned attesi; outcome riferimento ispezionato: depends_on verbatim + ref derivato su entrambe + fatti fisici — contratto esatto |
+| census | registry/test-cases.json rigenerato (805 casi totali), manifest count 16→17 |
+| TRIBUNALE | **ts 17/17, py 17/17 byte-exact** — zero modifiche ai port; spec end-user **8/8 GREEN** |
+| commit contratto | fabric-spec feature/meta-merge-depends-on-golden pushato |
+| coordinamento rs | nota in devin-workspace/DECISIONS.md mergiata in develop `fa17ebe` (conflitto append con iam-lane risolto tenendo entrambe) — visibile a tutte le lane al prossimo session start |
+| misura rs in-lane | decisione: misurare qui (mount read-only, mai mutazione foreign). Docker NON attraversa junction NTFS nei bind mount (misurato) → copie lane-locali; worktree rs-lane in mutazione attiva E con API EntityService rotta sul branch (fle testees non compilano) → **copie da `git archive develop`** — target semanticamente esatto; meta_merge.rs+macros gia' verificati byte-identici a develop |
+| compliance full-run | completato come evidenza ambiente: ts tutte verdi, py verde ovunque eccetto secret-vault-reader 1/6 FAIL 5 (FOREIGN, mai mio perimetro), cs/rs falliti per repos assenti al momento della fase — matrice rigenerata locale NON committabile (blanking celle estere), da scartare; surgery su base develop come da procedura ratificata |
