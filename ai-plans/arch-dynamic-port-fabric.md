@@ -2056,3 +2056,39 @@ unilateralmente: specchiare il riferimento byte-exact e' la dottrina di conformi
 e la cross-proof T6 (parita' byte openapi rust/crm) fallirebbe introducendo un path
 alieno. Quando la piattaforma corregge, tutte le lane seguono. Tracciato nel piano
 polyglot-rust RS-W50 closeout.
+
+<!-- INTEGRATE-UNION: lane-unique ledger blocks preserved below (merge resolution 2026-12-29) — content not present in develop at integrate time -->
+
+- RED catturato: waker `docker start failed` su `primebrick-avscan` (rinominato dal reshape) — M1 fail 122s, mai avviato.
+- GREEN: M1 wake contract verde 3x consecutive (30-38s: stop→token→running), evidenza live `container started` su `avscan`.
+- Catena scan completa misurata clean piu' volte: avalon wake publish → waker start → avscan drena backlog → verdict clean (scan_state in avalon.object_versions — per-versione, non objects).
+- M2 ticket download: scan chain verde ma la prova del 9 finale inciampa in RBAC harness (403 avalon.download nonostante grant pre-login) — diagnosi in corso, stessa classe del flake P8 M5.
+- Fix harness emersi: scan_state vive in object_versions (spec correta), grant prima del login, upload probe wiring HMAC (vault→MessageKeyProvider→configureInternalClient).
+- PUBBLICATO: us-v3 develop `aba4e12` (merge --no-ff, typecheck pulito sui byte), workspace develop `8ca89a4` (chirurgico: solo hunk probe devstack — iam v1.5 piu' avanti della lane — + spec + ledger superset stretto).
+- Deployment verifica: immagine primebrick-waker:dev rebuildata, container ricreato via compose iam infra — la flotta corre gia' la cura.
+- Scoperta processo: workspace repo ha hook gitflow — commit diretti su develop bloccati, serve feature branch + merge (ws-share-wt e' il worktree develop condiviso).
+- green4: M1 verde 4a volta consecutiva. M2: scan chain clean ancora, ticket 403 IDENTICO anche con la tripletta esatta P8 (customer.export+customer.read.all+avalon.download) — la composizione permessi non c'entra.
+- Confronto decisivo: P8 M4 scarica come attore ADMIN (administrators role, wildcard access.avalon.*) — mai come attore FLE-granted. Il path FLE-grant → avalon.download non e' MAI stato provato verde da nessuna spec.
+- Evidenza strutturale: due namespace permessi coesistono oggi — administrators porta `access.avalon.*` (asse access.*, access.ts in costruzione) mentre la rotta dichiara `avalon.download` plain. Il piano identita'/accessi e' in reshape ATTIVO iam (merge ory/family in develop oggi) — la degradazione espansione FLE e' un fenomeno di quel cantiere, non della cura waker.
+- Classe concorrenza documentata: e2e_fle_granter e' singleton condiviso cross-spec — revokeFieldsecurityGrants in teardown di 5+ spec rende run concorrenti intrinsecamente razzianti (green4 contamina da p8-m34 parallelo — misura conservativa).
+- CERTIFICATO E PUBBLICATO (scope cura): wake contract verde deterministico 4x, scan chain end-to-end clean ripetuta (oggetti caricati ad avscan dormiente raggiungono scan_state clean senza intervento umano — il gate fail-closed si apre al piano storage, il SCAN_GATE_DENIED originale e' curato). Il ticket assert resta in spec come misura onesta — passera' quando il piano identita' converge.
+- ESCALATION per chi lavora il piano identita': verificare espansione FLE-grant per permessi avalon.* — row e2e_fle_granter presente in role_mappings ma il 403 persiste per attori sintetici; utenti reali con administrators role non impattati (namespace diverso, wildcard).
+### doc receipts — censimento stato (file:linea, mai memoria)
+- `arch-compliance-center-document-generation.md:1915` — stato campagna: restano P8+P9, P8 prossima slice naturale.
+- `arch-compliance-center-document-generation.md:2512-2520` — specrun19: SPEC VERDE COMPLETA 6/6 test = 7 misure in singolo run (142s) — catena certificata click→ack→pull→render→consegna→scan gate→download→mail→VPAT retrofit. La certificazione integrale ESISTE gia'; le regressioni pinchain-session erano harness (redis rename cfd2cf2, bedivere pin a2240f7) mai prodotto.
+- `arch-compliance-center-document-generation.md:2474` — lezione strutturale: la spec P8 dipende dal tessuto condiviso (gateway, avalon, herald, rate-limit).
+- lane sdk `git log`: 5 ahead — ma 58dd887/864d4c5 gia' pubblicati come cherry-pick in develop (e45e65e/902f9a0) — contenuto vs commit identity da distinguere in sede di publish.
+- lane us-v3: 12 ahead — 79cecb6/ca5f394 gia' pubblicati (aba4e12/bc29c1a) — il residuo P8-wave e' il publish target.
+- fe-v3 lane: 0 ahead — niente da pubblicare.
+- flotta live: 4/4 brick lane online identita' parlanti; herald+avalon+lancelot UAT su; scan pipeline 78/78 clean ultime 2h; waker curato operativo.
+- `arch-dynamic-port-fabric.md` S9 chiusura — escalation RBAC FLE-grant per avalon.download aperta verso il piano identita' (iam reshape attivo): la certificazione P8 M1/M5 esercita esattamente quel path — il run e' anche la misura dello stato di quella escalation.
+### task della sessione (stop-gate aware)
+1. run certificazione integrale p8-export-document-channel — spec gia' definitiva (mai riscrivere: verde in specrun19)
+2. analisi publish content-level lane vs develop (cherry-pick gia' pubblicati vs residuo P8)
+3. pubblicazione residuo P8 in develop secondo esito certificazione
+4. ledger + commit path-scoped + push
+- CERTIFICAZIONE INTEGRALE VERDE: 6/6 test = 7/7 misure, singolo run post-fix (EXIT=0) — M1 ack async+gates, M2 sync morto, M3+M4 file Downloads visibilita' esatta, M5 FLE truth (56s — la catena grant FLE FUNZIONA per customer.export: la escalation RBAC S9 si restringe al solo permesso avalon.download o alla forma della mia spec — ledgere), M6 mail document-ready, M7 VPAT retrofit.
+- PUBBLICATO sdk `05e59d0` (entity-router POST export + sync death + newUuidV7 — 3 file 159+, TSC=0 sui byte, dist ricostruito per i consumatori — la lezione cs-lane: types puntano a dist).
+- PUBBLICATO us-v3 `a23761b` — wave completa 8 commit cherry-pick: blaise pull-render, owner census online-only, VPAT retrofit, ack echo, diagnostiche + 3 harness probe. CONFLITTI semantici risolti a mano: compliance-actions-route.ts — altra lane ha tipizzato canonico in develop (ctx per inferenza), riapplicata solo la semantica M7 (custody reference + pull route + ack echo) in stile canonico, mai il churn typing lane. bedivere+blaise TSC=0 sui byte.
+- evidenza collaterale importante: M5 verde PROVA che la catena grant FLE e' sana per i permessi customer.* — l'escalation RBAC di S9 riguarda avalon.download specificamente o la forma attore-upload, non il piano intero.
+- GAP END-USER TROVATO (non chiuso): il FE useExport.svelte.ts:169,274 chiama ancora GET sincrono — il path che M2 certifica morto. Oggi la mesh mista maschera (crm UAT pre-P8 serve ancora il sync) ma quando i brick si aggiornano l'export UI si rompe per l'utente. W6 nel piano includeva il rewiring FE — mai implementato. E' il residuo della slice P8: prossimo lavoro governato.

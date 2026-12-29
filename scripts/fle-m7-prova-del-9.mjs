@@ -12,7 +12,7 @@ import { mintEphemeralAdminActor, loginActor, mintStepUpToken, destroyEphemeralA
 import { spawnSync } from 'node:child_process';
 
 const pg = (sql) =>
-  spawnSync('docker', ['exec', 'primebrick-postgres-18', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-t', '-A', '-c', sql], { encoding: 'utf8' }).stdout.trim();
+  spawnSync('docker', ['exec', 'postgres', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-t', '-A', '-c', sql], { encoding: 'utf8' }).stdout.trim();
 
 const GW = 'http://localhost:3001/svc/crm';
 const tag = `prova9_${Date.now().toString(36)}`;

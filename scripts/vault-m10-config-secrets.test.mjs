@@ -56,7 +56,7 @@ const BE = 'http://localhost:3001';
 
 function psql(sql) {
   const res = spawnSync('docker', [
-    'exec', '-i', 'primebrick-postgres-18',
+    'exec', '-i', 'postgres',
     'psql', '-U', 'primebrick', '-d', 'primebrick', '-t', '-A', '-c', sql,
   ], { encoding: 'utf8' });
   if (res.status !== 0) throw new Error(`psql failed: ${res.stderr?.slice(0, 300)}`);

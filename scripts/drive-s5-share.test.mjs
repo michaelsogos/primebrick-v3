@@ -68,7 +68,7 @@ const feRequire = createRequire(FE_ROOT + '/package.json');
 const { chromium } = feRequire('@playwright/test');
 
 function psql(sql) {
-  const r = spawnSync('docker', ['exec', 'primebrick-postgres-18', 'psql', '-U', 'primebrick', 'primebrick', '-tAc', sql], { encoding: 'utf8' });
+  const r = spawnSync('docker', ['exec', 'postgres', 'psql', '-U', 'primebrick', 'primebrick', '-tAc', sql], { encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`psql failed: ${r.stderr.slice(0, 300)}`);
   return r.stdout.trim();
 }

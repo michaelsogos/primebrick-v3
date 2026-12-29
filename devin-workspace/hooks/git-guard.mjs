@@ -5,12 +5,22 @@
 // Path-scoped staging is the lane-discipline contract — never negotiable.
 // Prints nothing and exits 0 when the command is clean.
 //
-// EH-2b consolidation (2026-12-24): ported from the retired user-level
-// primebrick-git-guard into the canonical workspace system; stdin reading
-// hardened to the workspace async-cap form (never hang the harness).
-// Known limitation carried over, ledgered: the regex scans the command TEXT —
-// heredoc bodies merely QUOTING git commands false-positive (measured live
-// 2026-12-24 on a ledger write that cited the guard's own patterns).
+// Calibration wave 2026-12-29 (plan: ai-plans/fix-git-guard-heredoc-calibration.md,
+// spec: git-guard.spec.mjs — 19 vectors). The guard no longer scans raw TEXT:
+// it tokenizes the command the way the shell would — quotes group inside words
+// and are unquoted, heredoc bodies are data lines, substitutions nest as their
+// own command sequences — then inspects the word structure of git commands.
+// What the shell never executes (citations inside strings/heredocs) is never
+// flagged; what it executes laundered through quoting (`git add "-A"`) or
+// substitution (`$(git add -A)`) is flagged exactly like the naked form.
+//
+// Fail-safe: malformed input (unterminated quote/heredoc/substitution) falls
+// back to scanning the raw text with the legacy regexes — never a new hole,
+// at worst the old false positive.
+//
+// Accepted residual, ledgered in the plan: indirection (bash -c, eval, script
+// files, python/docker) was never visible to ANY text scan — the filesystem
+// backstop at the stop-gate owns the results; this hook is the accident net.
 
 function readStdin() {
   // Async with a hard cap — NEVER sync-read fd 0: on Windows it blocks until
@@ -33,19 +43,272 @@ function readStdin() {
   });
 }
 
-const data = await readStdin();
-try {
-  const cmd = data?.tool_input?.command ?? "";
-  if (typeof cmd !== "string" || cmd.length === 0) process.exit(0);
+// ─── shell lexer ────────────────────────────────────────────────────────────
+// Tokenize the command text into shell structure. Returns:
+//   { commands: [ [word, ...], ... ] } — every simple command's words, fully
+//     unquoted; substitution contents contributed as their own commands
+//   null — malformed input (unterminated quote/substitution/heredoc)
+//
+// Frames: base live shell; squote/dquote group INSIDE the current word;
+// subst/bquote suspend the outer word+command context and parse their content
+// as an independent shell sequence (restored at close). A placeholder char
+// keeps the outer word's fragments from merging around the substitution.
+// Heredoc bodies are consumed line-wise once the operator's line ends —
+// never scanned, never executed by construction.
 
-  // Scan every shell segment — pipes/&&/; don't hide the violation.
+function lexShell(input) {
+  const commands = [];
+  const stack = []; // {type, depth, saved} — saved = outer ctx for subst/bquote
+  let cur = [];
+  let word = "";
+  let wordActive = false;
+  const heredocs = []; // pending {delim, stripTabs}
+  let i = 0;
+  const n = input.length;
+
+  const endWord = () => {
+    if (wordActive) { cur.push(word); word = ""; wordActive = false; }
+  };
+  const endCommand = () => {
+    endWord();
+    if (cur.length > 0) commands.push(cur);
+    cur = [];
+  };
+  const top = () => (stack.length ? stack[stack.length - 1] : null);
+  const topType = () => (stack.length ? stack[stack.length - 1].type : "live");
+  const inShell = () => {
+    const t = topType();
+    return t === "live" || t === "subst" || t === "bquote";
+  };
+  const pushSubst = (type) => {
+    stack.push({ type, depth: 1, saved: { cur, word, wordActive } });
+    cur = [];
+    word = "";
+    wordActive = false;
+  };
+  const popSubst = () => {
+    const frame = stack.pop();
+    endCommand(); // finalize the inner command sequence
+    if (frame && frame.saved) {
+      cur = frame.saved.cur;
+      word = frame.saved.word;
+      wordActive = frame.saved.wordActive;
+    }
+  };
+
+  while (i < n) {
+    // ── heredoc bodies have priority at line start, whatever the depth ──
+    if (heredocs.length > 0 && input[i] !== undefined && inShell() && (i === 0 || input[i - 1] === "\n")) {
+      while (heredocs.length > 0 && i < n) {
+        const nl = input.indexOf("\n", i);
+        const line = nl === -1 ? input.slice(i) : input.slice(i, nl);
+        const { delim, stripTabs } = heredocs[0];
+        const cmp = stripTabs ? line.replace(/^\t+/, "") : line;
+        if (cmp === delim) heredocs.shift();
+        if (nl === -1) { i = n; break; }
+        i = nl + 1;
+      }
+      continue;
+    }
+    if (i >= n) break;
+
+    const ch = input[i];
+    const frame = top();
+    const t = topType();
+
+    // ── single-quote frame: everything literal into the word ──
+    if (t === "squote") {
+      if (ch === "'") stack.pop();
+      else word += ch;
+      i++;
+      continue;
+    }
+
+    // ── double-quote frame: literal into the word, but $( and ` nest shell ──
+    if (t === "dquote") {
+      if (ch === '"') { stack.pop(); i++; continue; }
+      if (ch === "\\" && i + 1 < n) { word += input[i + 1]; i += 2; continue; }
+      if (ch === "$" && input[i + 1] === "(") {
+        word += "";
+        pushSubst("subst");
+        i += 2;
+        continue;
+      }
+      if (ch === "`") {
+        word += "";
+        pushSubst("bquote");
+        i++;
+        continue;
+      }
+      word += ch;
+      i++;
+      continue;
+    }
+
+    // ── shell frames (live / subst / bquote) ──
+    if (ch === "\\") {
+      // escape: next char is literal word content — \n is line continuation
+      if (i + 1 < n) {
+        if (input[i + 1] !== "\n") { word += input[i + 1]; wordActive = true; }
+        i += 2;
+      } else i++;
+      continue;
+    }
+    if (ch === "'") { stack.push({ type: "squote" }); wordActive = true; i++; continue; }
+    if (ch === '"') { stack.push({ type: "dquote" }); wordActive = true; i++; continue; }
+    if (ch === "`") {
+      if (t === "bquote") {
+        popSubst();
+      } else {
+        word += "";
+        wordActive = true;
+        pushSubst("bquote");
+      }
+      i++;
+      continue;
+    }
+    if (ch === "$" && input[i + 1] === "(") {
+      word += "";
+      wordActive = true;
+      pushSubst("subst");
+      i += 2;
+      continue;
+    }
+    if (t === "subst" && ch === "(") { frame.depth++; i++; continue; }
+    if (t === "subst" && ch === ")") {
+      frame.depth--;
+      if (frame.depth === 0) popSubst();
+      i++;
+      continue;
+    }
+
+    // heredoc operator — delimiter must follow immediately (POSIX strict;
+    // whitespace-tolerant forms misparse as non-heredoc, which fails SAFE:
+    // their body lines scan as shell)
+    if (ch === "<" && input[i + 1] === "<" && input[i + 2] !== "<") {
+      let j = i + 2;
+      let stripTabs = false;
+      if (input[j] === "-") { stripTabs = true; j++; }
+      let raw = "";
+      let k = j;
+      while (k < n && /[A-Za-z0-9_'"\\]/.test(input[k])) { raw += input[k]; k++; }
+      const delim = raw.replace(/['"\\]/g, "");
+      if (delim.length > 0) {
+        heredocs.push({ delim, stripTabs });
+        i = k;
+        continue;
+      }
+      i++;
+      continue;
+    }
+
+    // comments: # at word start runs to end of line
+    if (ch === "#" && !wordActive) {
+      const nl = input.indexOf("\n", i);
+      if (nl === -1) { i = n; continue; }
+      i = nl;
+      continue;
+    }
+
+    // command separators
+    if (ch === ";" || ch === "&" || ch === "|") {
+      endCommand();
+      i++;
+      if ((ch === "&" && input[i] === "&") || (ch === "|" && input[i] === "|")) i++;
+      continue;
+    }
+    if (ch === "\n") {
+      endCommand();
+      i++;
+      continue;
+    }
+    // subshell parens in live shell separate commands for scanning purposes
+    if ((ch === "(" || ch === ")") && t !== "subst") {
+      endCommand();
+      i++;
+      continue;
+    }
+
+    // whitespace separates words
+    if (ch === " " || ch === "\t" || ch === "\r") {
+      endWord();
+      i++;
+      continue;
+    }
+    // redirection targets are ordinary words — harmless for scanning
+    if (ch === ">" || ch === "<") { i++; continue; }
+
+    word += ch;
+    wordActive = true;
+    i++;
+  }
+
+  // malformed: anything left open means the parse cannot be trusted
+  if (stack.length > 0) return null;
+  if (heredocs.length > 0) return null;
+  endCommand();
+  return { commands };
+}
+
+// ─── git command analysis ───────────────────────────────────────────────────
+
+const ADD_WHOLESALE = new Set([".", "-A", "--all", "*", "./", "-u", "--update"]);
+// git-commit options that consume the NEXT word as a value — the value is
+// data, never a flag position
+const COMMIT_VALUE_OPTS = new Set([
+  "-m", "-F", "-C", "-c", "-t",
+  "--message", "--file", "--author", "--date", "--cleanup", "--reuse-message",
+]);
+
+function analyzeCommands(commands) {
+  const violations = [];
+  for (const words of commands) {
+    if (words.length === 0 || words[0] !== "git") continue;
+    // skip git global options: -C <path>, -c <cfg>, --git-dir/--work-tree forms
+    let p = 1;
+    while (p < words.length) {
+      const w = words[p];
+      if (w === "-C" || w === "-c" || w === "--git-dir" || w === "--work-tree") { p += 2; continue; }
+      if (w.startsWith("--git-dir=") || w.startsWith("--work-tree=") || (w.startsWith("-C") && w.length > 2)) { p += 1; continue; }
+      if (w.startsWith("-")) { p += 1; continue; }
+      break;
+    }
+    const sub = words[p];
+    const args = words.slice(p + 1);
+    if (sub === "add") {
+      for (const a of args) {
+        if (!a) continue;
+        if (ADD_WHOLESALE.has(a)) {
+          violations.push(`git add ${a}`);
+        } else if (a.endsWith("/")) {
+          violations.push(`git add ${a} (directory — stage files explicitly)`);
+        }
+      }
+    } else if (sub === "commit") {
+      let skipNext = false;
+      for (const a of args) {
+        if (skipNext) { skipNext = false; continue; }
+        if (COMMIT_VALUE_OPTS.has(a)) { skipNext = true; continue; }
+        if (/^-[a-zA-Z]*a[a-zA-Z]*$/.test(a) || a === "--all") {
+          violations.push("git commit -a (bypasses path-scoped staging)");
+          break;
+        }
+      }
+    }
+  }
+  return violations;
+}
+
+// ─── legacy raw scan — the fail-safe fallback for malformed input ───────────
+
+function legacyScan(cmd) {
   const violations = [];
   const addRe = /git\s+add\s+([^;&|]*)/g;
   let m;
   while ((m = addRe.exec(cmd)) !== null) {
     const args = m[1].trim().split(/\s+/).filter((a) => !a.startsWith("-") || a === "-A" || a === "-u");
     for (const a of args) {
-      if (a === "." || a === "-A" || a === "--all" || a === "*" || a === "./" || a === "-u" || a === "--update") {
+      if (ADD_WHOLESALE.has(a)) {
         violations.push(`git add ${a}`);
       } else if (a.endsWith("/")) {
         violations.push(`git add ${a} (directory — stage files explicitly)`);
@@ -59,6 +322,16 @@ try {
       violations.push("git commit -a (bypasses path-scoped staging)");
     }
   }
+  return violations;
+}
+
+const data = await readStdin();
+try {
+  const cmd = data?.tool_input?.command ?? "";
+  if (typeof cmd !== "string" || cmd.length === 0) process.exit(0);
+
+  const lexed = lexShell(cmd);
+  const violations = lexed === null ? legacyScan(cmd) : analyzeCommands(lexed.commands);
 
   if (violations.length > 0) {
     process.stdout.write(

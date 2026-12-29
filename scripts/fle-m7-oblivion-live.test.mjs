@@ -46,7 +46,7 @@ const BE_BASE = process.env.BE_BASE_URL ?? 'http://localhost:3001';
 
 const pg = (sql) => {
   const res = spawnSync('docker', [
-    'exec', 'primebrick-postgres-18', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-t', '-A', '-c', sql,
+    'exec', 'postgres', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-t', '-A', '-c', sql,
   ], { encoding: 'utf8', timeout: 15000 });
   return (res.stdout ?? '').trim();
 };

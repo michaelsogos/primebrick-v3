@@ -36,7 +36,7 @@ const EDIT_MARKER = '<!-- LOOP-PROOF-MARKER-7f3a9 -->';
 
 function psql(sql) {
   return execSync(
-    `docker exec primebrick-postgres-18 psql -U primebrick -d primebrick -t -A -c "${sql.replace(/"/g, '\\"')}"`,
+    `docker exec postgres psql -U primebrick -d primebrick -t -A -c "${sql.replace(/"/g, '\\"')}"`,
     { encoding: 'utf-8' },
   ).trim();
 }
