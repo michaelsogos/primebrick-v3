@@ -2658,3 +2658,54 @@ in ory come in casdoor — parità byte-comportamentale).
 **Confini di fetta onesti**: utenti con MFA attivo ricevono errore
 esplicito (ritirato in E2.2); refresh/logout sulla catena ory sono E2.3;
 la validazione browser è dev-introspection fino a E3 (frontiera).
+
+### E2.2 DOC RECEIPTS — MFA step-up sulla catena ory (2026-12-29, wrapper step 1)
+
+Censimento chiuso. Fonti lette questa sessione:
+
+**Design misurato (piano, mai memoria):**
+- `iam-ory-replaces-casdoor.md:571-573` — password login su identità
+  MFA-enrolled COMPLETA ad aal1: kratos non forza il secondo fattore, il
+  mandato è policy di prodotto, la colla Lancelot orchestra lo step-up
+  PRIMA di dire a hydra "authenticated".
+- `iam-ory-replaces-casdoor.md:575-577` — STEP-UP GREEN misurato: flow aal2
+  + sessione esistente + submit TOTP → la STESSA sessione promossa aal2,
+  amr [password, totp], mai una sessione nuova.
+- `iam-ory-replaces-casdoor.md:591-593` — la machinery MFA hand-rolled
+  (challenge token, parking redis) ha un rimpiazzo nativo misurato.
+- `iam-ory-replaces-casdoor.md:886-892` — step-up native doc ory
+  (kratos/mfa/step-up-authentication).
+
+**Contratto browser che sopravvive (codice lane):**
+- `auth-session.service.ts:87-97` — LoginMfaRequiredResult:
+  `{mfa_required: true, mfa_challenge_token}` — la risposta che il FE
+  conosce, nessun cookie emesso al login con fattori attivi.
+- `auth-session.service.ts:216-254` — la branch attuale: challenge token
+  mintato, casdoor tokens parcheggiati server-side, rilasciati solo dopo
+  verify.
+- `auth-mfa.router.ts:86-90` — POST /api/v1/auth/mfa/verify è PUBLIC
+  (challenge-token gated, mai session-gated); al successo emette i cookie.
+- `mfa.service.ts:802` — mintLoginChallenge: la machinery di parking
+  esistente.
+
+**Disegno di fetta che ne deriva (da verificare contro la spec RED):**
+1. Password verificata su kratos + ispezione fattori: TOTP enrolato →
+   hydra login challenge NON accettata — resta parcheggiata server-side.
+2. L'orchestratore crea il flow aal2 su kratos con la sessione aal1
+   (cookie jar server-side, mai nel browser) e minta il challenge token
+   che trasporta: riferimento alla login challenge hydra parcheggiata +
+   flow id aal2 + stato di sessione — stesso paradigma redis di oggi.
+3. Risposta `mfa_required` byte-identica al contratto attuale.
+4. `/auth/mfa/verify` col codice TOTP → submit al flow aal2 kratos →
+   sessione promossa → hydra accept con acr/amr veritieri
+   [password, totp] → completamento danza → cookie pb_at/pb_rt.
+5. Utenti senza fattori: il cammino E2.1 invariato. Utenti senza MFA
+   policy: invariato. Il confine di fetta E2.1 (errore esplicito) viene
+   ritirato da questa fetta stessa.
+
+**Censimento completo: sì** — per la superficie step-up password+TOTP.
+WebAuthn/passkey resta fetta successiva (E5) — la triage del fallimento
+passkey casdoor-world di stamattina è tracciata a parte in chat e
+informa il design E5 (il bug discoverable-lookup bytea è casdoor-specifico,
+mai ereditato: kratos ha storage proprio misurato green a
+`iam-ory-replaces-casdoor.md:615-640`).
