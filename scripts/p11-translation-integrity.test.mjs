@@ -366,6 +366,53 @@ test('M5 — censimento statico: ogni chiave referenziata da nav/routes/meta esi
     );
     if (exists === '0') missing.push(`${key} (${source})`);
   }
+  // 4. fe-chunk keys — i chunk module-owned referenziano chiavi col proprio
+  //    t() interno: la trappola storage.credential_secret.* (chiavi con prefisso
+  //    che NESSUN dict serve) e' stata scoperta solo per ispezione — mai piu'.
+  //    Il censimento legge i sorgenti fe del checkout canonico e verifica che
+  //    il prefisso di ogni chiave abbia un proprietario che la possa servire.
+  const US_CANONICAL = process.env.P11_US_ROOT ?? 'D:/git/primebrick/primebrick-us-v3';
+  const feChunkMissing = [];
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const dictOwners = new Set(['app', 'system', 'custom']);
+  for (const svc of services) dictOwners.add(svc.code.replace(/^primebrick-/, '').replace(/-/g, '_'));
+  for (const svc of services) {
+    const brick = svc.code.replace(/^primebrick-/, '');
+    for (const feRoot of [path.join(US_CANONICAL, brick, 'fe', 'src'), path.join(US_CANONICAL, brick, 'fe')]) {
+      if (!fs.existsSync(feRoot)) continue;
+      const stack = [feRoot];
+      while (stack.length) {
+        const dir = stack.pop();
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            if (!['dist', 'node_modules'].includes(entry.name)) stack.push(full);
+            continue;
+          }
+          if (!/\.(svelte|ts|js)$/.test(entry.name)) continue;
+          const src = fs.readFileSync(full, 'utf8');
+          for (const m of src.matchAll(/\bt\(\s*['`]([a-z][a-z0-9_]+(?:\.[a-z0-9_]+){2,})['`]/g)) {
+            const key = m[1];
+            const prefix = key.split('.')[0];
+            if (!dictOwners.has(prefix)) {
+              feChunkMissing.push(`${key} (${brick}/fe — prefisso '${prefix}' senza proprietario: nessun dict la servira' mai)`);
+              continue;
+            }
+            const schema = prefix === 'app' ? 'public' : prefix;
+            const exists = psql('primebrick',
+              `SELECT count(*) FROM ${schema}.translations WHERE key = '${key.replace(/'/g, "''")}'`
+            );
+            if (exists === '0') feChunkMissing.push(`${key} (${brick}/fe)`);
+          }
+        }
+      }
+      break;
+    }
+  }
+  assert.equal(feChunkMissing.length, 0,
+    `chiavi referenziate dai chunk fe mai seedate o senza proprietario (${feChunkMissing.length}): ${feChunkMissing.slice(0, 10).join(' ; ')}`);
+
   assert.equal(missing.length, 0,
     `chiavi referenziate mai seedate (${missing.length}): ${missing.slice(0, 10).join(' ; ')}`);
   assert.equal(metaFailures.length, 0,
