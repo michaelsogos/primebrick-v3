@@ -3539,3 +3539,47 @@ ma e' un problema DIVERSO (autenticazione eventi in ingresso; industry
 standard HMAC-signature per-provider) che non appartiene alla tabella
 identita' macchine. Se Brevo possa emettere Authorization custom: non
 censito — da verificare prima di qualunque riprogettazione del piano webhook.
+
+## VERIFICA provider webhook + DOMANDA DESIGN utente: una tabella macchine o due mondi separati? (2026-12-29 notte)
+
+Verifiche doc ufficiali sulle affermazioni utente:
+- Stripe (docs.stripe.com/webhooks): NESSUN custom header possibile — il
+  meccanismo e' FIRMA HMAC per-payload: header Stripe-Signature, segreto
+  endpoint `whsec_…` GENERATO DA STRIPE alla creazione endpoint, verifica =
+  raw body + signature + secret. Rolling secret con finestra di overlap
+  fino a 7gg (piu' segreti attivi insieme — raffinamento onesto: anche
+  l'industry ammette overlap in rotazione, la mia affermazione precedente
+  "finestra di discontinuita' sempre" era troppo assoluta). IP allowlist
+  come secondo layer raccomandato.
+- Brevo (developers.brevo.com/docs/secured-webhooks — VERIFICATO il claim
+  utente): supporta basic (user:pass in URL), BEARER token definito da noi
+  (`auth:{type:"bearer",token}`), e CUSTOM HEADERS ARBITRARI — noi dettiamo
+  la credenziale, loro la presentano. Bonus misurato: la stessa API Brevo
+  accetta ora OAuth client_credentials — anche i provider adottano forma 2.
+
+QUADRO INDUSTRY verificato: due sapori di verifica, stessa radice —
+(a) sender configurabile → chiave statica che NOI emettiamo e loro
+presentano (compare-hash); (b) sender piattaforma-fissa (Stripe) → firma
+HMAC per-payload con segreto condiviso (compute-HMAC — richiede il segreto
+in chiaro a rest, encrypted: hash-only NON basta perche' la verifica e'
+computazione non confronto — il KMS esiste per questo).
+
+DOMANDA utente: cumulare webhook-machine e api-machine in UNA tabella o
+tenere separati? Analisi ledgered:
+- il principale e' LO STESSO concetto: sistema esterno registrato, named,
+  permissioned, auditable, 1:1 con la machine — la direzione non differisce
+  (entrambi chiamano DENTRO), differisce solo la superficie di accesso
+- forma unificata proposta: UNA tabella machine (gemella user_profiles),
+  credential-type come attributo — oauth_client (segreto in hydra) /
+  static_key (hash nostro) — una attiva per tipo per machine; la stessa
+  integrazione (es. Odoo che chiama API E manda eventi) e' UNA macchina
+- REGOLA DI SICUREZZA cardine: la chiave statica e' credenziale DEBOLE
+  (viaggia verbatim, mai scade) → onorata SOLO all'ingresso webhook (kay),
+  MAI al frontier middleware — surface-binding nel verification layer,
+  non nella tabella. Il token hydra e' la credenziale forte del frontier.
+- permessi unificati sulla riga (stessa grammatica RBAC degli utenti):
+  e' gia' il modello misurato oggi (HERALD_LOG_CREATE_SINGLE sulla chiave)
+- HMAC Stripe-class: adapter futuro quando la prima integrazione
+  piattaforma-fissa arriva — oggi zero consumatori, non si costruisce
+- MCP user-delegated: il principal e' l'UTENTE (sub=user) — la tabella
+  macchine non c'entra; MCP machine-pure = lo stesso client_credentials
