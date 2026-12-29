@@ -2734,3 +2734,73 @@ tree finale — registrato per la prossima wave.
   decisione resta APERTA finche' il censimento costruttori non e' completo
   (UpsertOptions/MatchByOptions varianti + i siti consumer convertiti).
 
+### 2026-12-29 — round-15 wave-G increment-7 OPTIONS-CARRIER TIC: la famiglia strutturale intersection — censimento chiuso, decisione misurata wide-carrier
+
+**census-closure** (ricevute file:linea, lette in questa sessione — censimento completo: si):
+
+| fonte | ricevuta | cosa porta |
+| --- | --- | --- |
+| algebra options integrale | types/types.ts:156-277 | WriteOptions 9 membri tutti opzionali (audit/events/eventActor/logger/tableName/onConflict/conflictKeys/reasons/returning); AuditableWriteOptions = WriteOptions & {actor: string REQUIRED type-level}; MatchByOptions {matchBy?}; BulkOptions {batchSize?,timeoutMs?}; UpsertOptions {conflictTarget?} — algebra CHIUSA, 14 membri totali |
+| composizioni nelle firme | repository.ts:601,1663,2149-2160,3467-3478,3916-3927,4081-4092,4245-4256 | overload theater: firme pubbliche auditable/non-auditable + implementazione union; bulk: (WriteOptions\|AuditableWriteOptions) & MatchByOptions; UpsertOptions solo in codice COMMENTATO (3279-3296) |
+| runtime duck-contract | repository.ts:562,2168,3488,3937,4102 | cinque siti as-cast identici: (options as AuditableWriteOptions).actor — il reference ri-legge lo STESSO oggetto con la shape arricchita: il contratto runtime e' il bag aperto |
+| enforcement runtime | repository.ts:366-369 assertWriteActor | actor richiesto e' enforced a RUNTIME con throw — mai dipende dal type-level required |
+| consumer combinations | test/write-once-freeze.test.ts:212 | {actor:"test-user", matchBy:"uuid"} — combinazione arbitraria che NESSUNA gerarchia single-inheritance modella |
+| emissione corrente as-cast | Generated/Repository.cs:365 | var actor = options.actor! ?? ... — gli as-cast GIA' emettono accesso diretto: il CS1061 e' solo il membro mancante nel carrier, mai meccanica di cast |
+| composite degradation | Generated/Repository.cs:2996-3040 | WriteOptionsMatchByOptions flatten per-modulo con membri DEGRADED (events object? vs EntityPort tipizzato in DalTypes) + WriteOptionsMatchByOptionsBulkOptions:3092 — proliferazione di copie divergenti |
+| macchinario intersezioni | convert-class.ts:43-95 analyzeInlineIntersection + :107-133 | union-collapse checker-driven gia' attivo (WriteOptions\|Auditable -> WriteOptions base); intersezioni flatten a carrier concatenated-names |
+| dottrina union-erasure | convert-class.ts M2 stringish + primitive opaque union | precedente ratificato: erasure onesta dove il consumo misurato e' duck/opaqu |
+
+**DECISIONE MISURATA (mai preferenza — il censimento la impone): il wide-carrier unico.**
+WriteOptions<TEntity> guadagna actor?/matchBy?/conflictTarget?/batchSize?/timeoutMs? come
+membri opzionali; ogni riferimento type-position ad AuditableWriteOptions/MatchByOptions/
+intersezioni dell'algebra collassa a WriteOptions; i carrier compositi muoiono. Perche'
+e' il mirror esatto e non una scorciatoia: (1) il contratto RUNTIME del reference e' il
+bag aperto — provato dai cinque as-cast che sarebbero menzogne altrimenti; (2) le combinazioni
+consumer arbitrarie non sono modellabili altrimenti in single-inheritance; (3) l'algebra e'
+chiusa e censita integralmente — nessun membro puo' apparire oltre i 14; (4) l'enforcement
+di actor e' runtime in entrambi i mondi (assertWriteActor mirrorato gia' converte). Il costo
+type-theater (overloads auditable/non-auditable) e' compile-time-only nel reference stesso —
+zero semantica runtime persa. Dottrina anti-invenzione rispettata: non si inventa struttura,
+si materializza la closure dell'algebra che il reference USA a runtime.
+
+**SPEC RED prossima**: test/options-carrier-unification.test.ts — il carrier wide porta i
+membri, i compositi muoiono, le firme unificano, gli accessi actor compilano nella forma
+emessa. Poi implementazione in tre punti: enrichment carrier, collapse type-positions,
+morte scan-side compositi.
+
+**OPTIONS-CARRIER CLOSEOUT (stessa giornata, sessione corrente):**
+
+- SPEC RED onesta misurata 1/4 pre-implementazione (il pass era evidenza
+  positiva gia' vera: gli as-cast emettono accesso diretto da prima della
+  wave — mai vacuita'). Spec: test/options-carrier-unification.test.ts, 5
+  asserzioni end-state.
+- IMPLEMENTAZIONE in tre punti, tutti bounded-loud: (1) enrichment carrier —
+  convertTypeAliasCarrier support-emit.ts: quando l'alias e' esattamente
+  WriteOptions e i sibling dell'algebra esistono nel modulo, i membri delta
+  (actor/matchBy/conflictTarget/batchSize/timeoutMs) si risolvono dalle
+  dichiarazioni REALI dei sibling e si appendono forced-optional (il
+  required type-level di actor e' theater — il contratto runtime e'
+  assertWriteActor, mirrorato); (2) collapse type-position — annotationToCs
+  intersection branch: membri tutti nell'algebra -> WriteOptions<args>
+  invece del composite concatenato; typeNodeToCs: riferimenti diretti ai
+  sibling collassano a WriteOptions con recursion sugli argomenti; (3)
+  morte emissione sibling — generate-core: AuditableWriteOptions/
+  MatchByOptions/UpsertOptions/BulkOptions non emettono classi separate,
+  coverage marca converted-via-collapse. I compositi scan-side muoiono
+  gratis per demand-gate (mai piu' referenziati).
+- INCIDENTE in-sessione registrato (R8): il secondo edit anchor
+  `prop.hasQuestionToken()` colpi' la prima occorrenza nel file
+  (convertInternalInterfaceCarrier:198) invece del loop dentro
+  convertTypeAliasCarrier — typecheck TS2304 lo intercetto' subito.
+  Riparato con targeting posizionale; lezione: anchor di due righe non
+  unique in file grandi, servono ancora + verifica grep post-edit.
+- SPEC GREEN 5/5 eseguita in sessione. Verifiche: typecheck verde, verify
+  31/31 byte-identical, perimetri residui core/dal 0 errori.
+- MISURA FRONTIERA (probe disarmato): 470 -> 440 RAW (220 unici).
+  CS1061 46 -> 12 — la famiglia actor-member quasi morta; CS1503 156 ->
+  146; CS0029 36 -> 42 (shift atteso: i siti prima bloccati a monte ora
+  espongono il mismatch vero a valle — la coda lunga continua).
+- Prossimo: la macinata CS1503/CS0029 residua sito-per-sito + i residui
+  conversione pura (16 membri) — la spec wave-7 e gli oracle closure
+  restano la misura end-user.
+
