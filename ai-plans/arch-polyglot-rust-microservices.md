@@ -3970,3 +3970,13 @@ Alternativa valutata e documentata: matcher hand-rolled ~40 righe (zero dep nuov
 - La cross-lane note DECISIONS W-SEQDER (entity-meta-merge seq derivation port) resta il prossimo debito rs misurato — la matrice non può pubblicare entity-meta-merge finché rs resta assente lì.
 
 **Wave RS-W54 CHIUSA. Stato matrice misurato su matrix.json post-pubblicazione: esattamente UNA superficie con golden congelato resta non-misurata in rs — http-crud. Debito cross-lane aggiuntivo: il port seq-derivation di entity-meta-merge (nota DECISIONS W-SEQDER, fixture MergeSeqEntity pronta).**
+
+## Cross-lane rettifica — il debito W-SEQDER è PAGATO (2026-12-29, rs-lane)
+
+La nota DECISIONS.md del 2026-12-28 ("cross-lane → rs-lane: port derivazione seq-bound in meta_merge.rs") è **stantia**: il port è stato chiuso da una sessione parallela della rs-lane il 2026-12-28 pomeriggio, prima che questa lane riprendesse il lavoro. Ricevute misurate in questa sessione (prova del 9 su origin/develop, mai memoria):
+
+- dal-rs: merge `c89e5ac` "Merge branch 'feature/rs-seq-meta-derivation'" in origin/develop — commit `6f82d75` emissione format/system_generated/seq + guardie costruzione, `20057e2` fmt; branch feature cancellato dal remoto (finish governato completo).
+- fabric-spec: `git show origin/develop:compliance/matrix.json` — entity-meta-merge totals_rs `{pass: 16, fail: 0}`, measured_at_rs 2026-12-28T15:25:15Z, tutti e 6 i casi seq (`seq-bound-derived`, `seq-surface-config-merges`, `seq-format-authored-throws`, `seq-identity-authored-throws`, `seq-without-binding-throws`, `system-generated-authored-throws`) rs:true.
+- testee: `harness/testees/rs/entity-meta-merge.rs` porta già `MergeSeqEntity` (verificato al census di questa sessione — il lavoro TIC avrebbe duplicato codice esistente: il censimento chiuso prima del design ha evitato il disastro, lezione R1 confermata).
+
+Conseguenza per le lane: la superficie entity-meta-merge è pubblicabile per costruzione (16/16 ts+py+rs in develop) — il blocco di pubblicazione segnalato dalla py-lane non sussiste più. L'unica cella bianca rs residua con golden congelato resta **http-crud** — prossima wave della lane, ratificata dall'utente 2026-12-28 ("poi il punto 2 come wave successiva").
