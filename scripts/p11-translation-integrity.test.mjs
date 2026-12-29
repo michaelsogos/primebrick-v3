@@ -34,12 +34,21 @@ const feRequire = createRequire(FE_LANE_ROOT + '/package.json');
 const { chromium } = feRequire('@playwright/test');
 
 function psql(db, sql) {
-  const r = Bun.spawnSync({
-    cmd: ['docker', 'exec', 'postgres', 'psql', '-U', 'primebrick', '-d', db, '-tAX', '-c', sql],
-    stdout: 'pipe', stderr: 'pipe',
-  });
-  if (r.exitCode !== 0) throw new Error(`psql failed: ${r.stderr.toString().slice(0, 300)}`);
-  return r.stdout.toString().trim();
+  // docker exec su Windows flake-a con exitCode≠0 e stderr VUOTO sotto
+  // pressione di spawn (misurato in M5: centinaia di exec seriali, il daemon
+  // ne rifiuta qualcuno senza messaggio). Un errore SQL vero stampa sempre
+  // ERROR: — stderr vuoto = flake di trasporto, retry legittimo; stderr
+  // pieno = errore vero, failure immediato.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const r = Bun.spawnSync({
+      cmd: ['docker', 'exec', 'postgres', 'psql', '-U', 'primebrick', '-d', db, '-tAX', '-c', sql],
+      stdout: 'pipe', stderr: 'pipe',
+    });
+    if (r.exitCode === 0) return r.stdout.toString().trim();
+    const err = r.stderr.toString().slice(0, 300);
+    if (err.trim().length > 0) throw new Error(`psql failed: ${err}`);
+  }
+  throw new Error('psql failed: docker exec flake — 3 tentativi a stderr vuoto');
 }
 
 const LANE_PINS = {};
