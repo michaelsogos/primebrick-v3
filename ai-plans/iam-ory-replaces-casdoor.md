@@ -3698,3 +3698,124 @@ FUORI R3 (registrato, non perso):
 ## DOMANDE APERTE → utente (ricevute inline nel testo chat)
 
 Q1 forma attore audit · Q2 rinomina tabella e nome · Q3 scope facade MCP
+
+---
+
+# DESIGN R3 DEFINITIVO — machine_profiles (post-ratifiche utente 2026-12-29)
+
+Ratifiche incorporate: attore namespaced `machine:<uuid>` (Q1-B), tabella
+`machine_profiles` (Q2), facade MCP nel suo piano seedato (Q3 — vedi
+ai-plans/iam-mcp-facade-migration.md). Indice DECISIONS.md aggiornato.
+
+## 1. La tabella machine_profiles (rinomina+evoluzione di api_keys)
+
+`public.machine_profiles` — la gemella di user_profiles: la riga E' la
+macchina. Colonne:
+- uuid (key, uuidv7) · name (display per interlaccio audit) · description
+- **credenziali come attributi tipati, 1:1 per tipo per macchina**:
+  - `hydra_client_id` text unique nullable — binding 1:1 col client hydra
+    (credenziale forte: secret in hydra, mai da noi)
+  - `static_key_hash` text unique nullable + `static_key_prefix` — la
+    credenziale debole webhook (SHA-256 selector, mai la chiave)
+  - estendibile per costruzione: futura colonna per segreto HMAC cifrato
+    (Stripe-class) senza redesign
+- `permissions` jsonb array — RBAC sulla riga (stessa grammatica utenti)
+- `is_system` boolean — macchine piattaforma-interne (attore system-class)
+- `is_active` boolean · `expires_at` nullable
+- Auditable (version + stamps), NON soft-deletable (postura api_keys
+  ereditata: revoca = is_active=false; hard delete ammesso — l'audit tollera
+  riferimenti morti per dottrina attore-polimorfo)
+- migrazione: rinomina api_keys → machine_profiles + add colonne; zero righe
+  esistenti — costo nullo (misurato 2026-12-29)
+- binding inverso: il client hydra porta metadata
+  `primebrick_machine_uuid` → la riga (doppio puntatore, la riga e' master)
+
+## 2. Attore e audit
+
+- Attore macchina: stringa `machine:<uuid>` — ovunque: created_by, session
+  actor, NATS propagation. L'omonimia col piano utenti e' impossibile per
+  costruzione (mai per caso: colonne TEXT non vincolano, il prefisso si').
+- Risoluzione display-name: prefisso `machine:` → machine_profiles.name;
+  `system` → system; altrimenti uuid → user_profiles (regola scritta).
+- verifyApiKey evolve: attore da `apikey:<uuid>` a `machine:<uuid>` —
+  zero continuita' da preservare (zero righe, zero chiavi mai generate).
+
+## 3. Discriminazione subject-class nella composizione (il cuore)
+
+Problema: sub macchina (client_credentials) e sub utente nuovo sono entrambi
+"sconosciuti" al primo incontro — il JIT deve valere SOLO per gli utenti.
+Discriminante (semantica OAuth): in un token client_credentials il subject
+E' il client — `sub == client_id`; nei flussi user-delegated sub e' la
+persona, client_id il client OAuth — mai uguali per costruzione.
+Conseguenza architetturale MISURATA come gap: l'attestazione oathkeeper oggi
+porta solo sub — DEVE portare anche client_id (o la classe subject)
+perche' lancelot valida solo quella, mai re-introspetta (dottrina
+delegazione). L'arricchimento del mutator id_token e' parte
+dell'implementazione (misura: cosa il mutator puo' templatare dalla
+sessione di introspection — da verificare su ory docs/config live).
+Composizione:
+- sub == client_id → MACCHINA: lookup machine_profiles by hydra_client_id —
+  mai JIT; non trovata/inactive/scaduta → 401 fail-closed (il fantasma
+  muore qui); trovata → actor `machine:<uuid>`, permessi dalla riga,
+  is_system → semantica system-class ereditata
+- altrimenti → PERSONA: percorso user_profiles invariato, JIT come oggi
+
+## 4. Surface-binding come legge scritta
+
+La chiave statica e' credenziale DEBOLE (viaggia verbatim, mai scade):
+onorata SOLO dove una rotta dichiara auth:"api_key" — oggi esclusivamente
+il webhook ingress di kay (misura integrale us-v3). Il frontier middleware
+non la legge mai (gia' vero per costruzione). La legge si scrive nel
+contratto edge + doc modulo auth: chi collega verifyApiKey altrove viola.
+Una macchina con ENTRAMBE le credenziali usa la statica solo per webhook,
+la oauth per le API — la riga permessi e' unica, la superficie decide il
+verificatore.
+
+## 5. Audience enforcement (R-IAM-7, ratificato mai implementato)
+
+Il token deve essere emesso PER la risorsa che lo consuma:
+- hydra: audience per-client esiste (misurato) — la registrazione macchina
+  restringe audience alla risorsa PrimeBrick
+- l'attestazione deve portare aud (stesso arricchimento mutator del §3)
+- lancelot valida aud contiene la propria risorsa canonica (config-driven)
+  — fail-closed su mancata/aliena, uniforme per macchine E persone
+  (spec MCP 2025-11-25: obbligatorio per MCP server; qui generalizzato)
+Misure di implementazione: formato aud nell'attestazione oggi, resource-id
+canonico da fissare per iscritto.
+
+## 6. Provisioning come azione orchestrata (mai INSERT CRUD)
+
+Creare una macchina = azione: crea client hydra (grant client_credentials,
+audience ristretta, metadata binding) + riga machine_profiles + segreto
+mostrato UNA volta. Rotazione = ri-emit sullo stesso client (hydra: un
+segreto alla volta per client — la rotazione e' sostituzione, overlap
+tecnico possibile ma fuori scope R3). Mint static key = azione separata
+(genera pbk_ — implementare il generatore oggi throw api-key-hash.ts:40 —
+mostra una volta, conserva solo hash+prefix). Revoca = is_active false:
+statica muore al lookup prossimo (cache 5min bounded), oauth muore
+all'introspection hydra immediata + compose-check bounded.
+Permesso RBAC dedicato (gramma chiusa: aggiunta nuova voce permessa).
+
+## 7. Cosa la spec RED codifica (end-user truths)
+
+1. una macchina registrata con client_credentials ottiene token hydra e
+   chiama /api/v1/auth/me → 200 con identita' macchina (nome dalla riga)
+2. una macchina NON registrata (client hydra creato a mano, nessuna riga)
+   → 401, e NESSUNA riga fantasma in user_profiles (query DB di prova)
+3. macchina revocata (is_active=false) → 401 alla richiesta successiva
+4. token con audience aliena → 401/403
+5. token scaduto/firma forgiata → 401 (negative frontier)
+6. chiave statica mintata chiama il webhook kay → catena herald verde con
+   attore machine:<uuid>; la stessa chiave sul frontier API → mai accettata
+7. il provisioning orchestrato produce riga+client+segreto una-volta
+8. regressione: spec frontier 7/7 persone invariata (il piano utenti non
+   cambia di una virgola)
+
+## 8. Fette esecutive proposte
+
+R3.1 migrazione tabella+entity+registry (rename+colonne) · R3.2 arricchimento
+mutator attestazione (client_id+aud) — misura preliminare · R3.3
+discriminazione composizione + machine lookup port (NATS/cache come
+apikey oggi) · R3.4 audience enforcement · R3.5 provisioning actions +
+mint generatori · R3.6 verifyApiKey evolve su machine_profiles + legge
+surface · R3.7 spec RED→GREEN completa + prova del 9 · ledger finale
