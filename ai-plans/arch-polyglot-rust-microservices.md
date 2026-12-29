@@ -4779,7 +4779,7 @@ Debito scoperto e ledgered (NON fixato — scope orthogonale, decisione utente):
 Deviazioni: nessuna al design approvato. Detriti: volume rs-fs-test-native ancora presente — candidato cleanup.
 RS-W62: CHIUSA. Prossima wave: pilota P3 (actions/RBAC/RFC7807/config hot-reload).
 
-## RS-P3 — TIC pilota P3 actions/RBAC/RFC7807/config-hot-reload (2026-12-31, direttiva "procedi")
+## RS-P3 — TIC pilota P3 actions/RBAC/RFC7807/config-hot-reload (2026-12-29 sera, direttiva "procedi"; data corretta in wave — il ledger era misdatato 31)
 
 ### census-closure — fonti lette integralmente con ricevute
 
@@ -4835,3 +4835,46 @@ Fuori scope: redis/cache (nessun consumer rust oggi), telemetry otlp export.
 **prova del 9 end-user**: operatore scrive log_level=debug nel system config via write path reale lancelot → il brick applica senza restart (StartedAt invariato) → debug lines visibili in docker logs; piu' le gambe 403/200/RFC7807 via probe sanzionata.
 
 deviazioni note: python non vincolante su queste superfici (laggard misurato); Content-Type errori reference e' application/json in rpc-router ma application/problem+json nel degraded gate — si misura cosa fa il rust oggi e si decide al gap, mai prima.
+
+
+---
+
+## RS-P3 — pilot slice P3: actions/RBAC/RFC7807/config hot-reload (2026-12-29 notte) — CHIUSA
+
+### Scope (piano riga 2816)
+
+test-ping/test-echo + RBAC reale + RFC7807 + config hot reload. Prova del 9 ratificata: 403 senza grant / 200 con grant via HTTP reale; config change senza restart.
+
+### Spec end-user (scripts/actions-rbac-config-rs.test.mjs, us-v3 lane — 15 gambe)
+
+RED certificato pre-implementazione: 1 PASS preesistente onesto (404 shape), 14 FAIL — D15 falliva esattamente sul lato mattone (la scrittura operatore riusciva, il mattone non applicava mai). GREEN in sessione e prova del 9 verbatim post-commit: **15/15 PASS**, entrambe dentro la specbox governata col comando documentato in header.
+
+Gambe misurate sullo stack vivo: actions ping/echo con validazione e openapi (A1-A4); RBAC reale sulla surface config_entry — dimostratore del template con permessi veri modules.config.read.single/update.single: 403 senza grant, 200 col grant, grant per-azione distinti mai blob booleano, controllo sentinel incrociato (B5-B9); shape RFC7807 su 401/403/404/validation (C10-C13); hot-reload — la scrittura operatore vera (attore effimero mintato dalla macchina sanctioned fe-v3, login reale all'edge, write API entità — mai SQL) converge sul mattone entro la finestra bounded SENZA restart del container (D14-D15).
+
+### Implementazione
+
+**sdk-rs** (chain 6/6 verde): config_plane.rs nuovo — orchestrazione boot fetch tri-state con retry di gara, applicazione live telemetry, sottoscrizione config.changed con convergenza esatta (proof di versione, bounded 20s/350ms, overlap merge), reconcile adattivo 30s/5min; logger.rs facade runtime — gate di livello applicato LIVE, righe byte-exact format_host_line, orologio civile ISO-8601 hand-rolled (precedente ratificato lane, zero nuova superficie dipendenze); shared_config.rs — fetch tri-state (shape legacy congelata: la superficie conformance la misura) + coercizione BigInt del config_version; rpc_router.rs — una riga debug operativa per request dispatched.
+
+**brick** (cargo check verde, rebuild live dev-watch): actions.rs — ping/echo mirror byte del riferimento TS; config_entries.rs — surface completa meta/list/get/PUT con envelope {entity}, optimistic concurrency, guard chiavi statiche, escape hatch 404 raw-response.
+
+### Scoperte misurate (valore oltre la wave)
+
+1. **BigInt È la forma wire degli interi ext-json anche in rust** — la lezione security-lane confermata empiricamente due volte in una wave: config_version mai coercizzato = convergenza irraggiungibile (refresh perfetti, proof mai soddisfatto); version nella PUT mai coercizzato = conflict spuri. La coercizione vive al boundary del consumatore, una volta.
+2. **Lane isolation empirica** — il brick compila contro il clone lane  (path relativo nel Cargo.toml), NON contro il master clone: la dev-stack mounta solo . Edit iniziali erroneamente nel master clone — intercettati al compile-check, trasferiti, master ripristinato pulito. Lezione operativa: mai assumere quale copia compila — verificare i mount del container.
+3. **La macchina di minting fe-v3 gira in-process nella specbox** — l'unico plumbing necessario è un forwarder loopback casdoor (la macchina riscrive i nomi container-only su 127.0.0.1, corretto sull'host); login edge emette DUE cookie access_token (quello vuoto in scadenza prima) — la cattura deve scansionarli tutti.
+4. Write API lancelot: envelope rigoroso {entity} — flat body = 400 hard.
+
+### Deviazioni ledgered onestamente
+
+- Applicazione log_level solo quando la riga esiste — una rimozione non resetta il floor (semplificazione pilot-scope della semantica setLogOptions del riferimento).
+- Version-conflict wire shape è 400 validation (la tassonomia conflitto dal del riferimento è scope P4+).
+- Actor stamping updated_by via require_actor — coerente col write path entity.
+- Guard del subscription intenzionalmente leaked nel lifetime del servizio (std::mem::forget — la sottoscrizione vive quanto il servizio).
+
+### Prova del 9 — evidenza operatore diretta (docker logs del mattone)
+
+
+
+StartedAt container immutato attraverso la scrittura (uptime >1 giorno — il processo riavviano solo i rebuild dev-watch, mai la config). Le righe debug esistono SOLO perché la scrittura operatore ha abbassato il floor — effetto reale misurato, mai teatrale.
+
+**Stato slice aggiornato**: P1/P2/P3 CHIUSE. Resta P4 (events/audit/shutdown deep — parzialmente anticipata da RS-W60 emissione eventi scrittura).
