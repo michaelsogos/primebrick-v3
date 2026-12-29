@@ -148,11 +148,17 @@ beforeAll(async () => {
   // mint+grants+login nel hook con budget esteso — bun uccide gli hook a 5s di
   // default e la catena vault-custody del mint impiega ~50s a freddo (misurato).
   // Contratto harness: loginActor({username,password}) risolve il TOKEN nudo.
-  actor = await mintEphemeralUserActor();
-  await grantFieldsecurity(actor.username, [
-    'customer.export', 'customer.read.all', 'access.crm.*', 'access.avalon.*',
-    'access.blaise.*', 'access.system.*',
-  ]);
+  // Override per finestre di churn iam (migrazione casdoor→ory): un attore
+  // pooled sopravvissuto via env salta il mint senza cambiare il contratto.
+  if (process.env.P11_ACTOR_USERNAME && process.env.P11_ACTOR_PASSWORD) {
+    actor = { username: process.env.P11_ACTOR_USERNAME, password: process.env.P11_ACTOR_PASSWORD, pooled: true };
+  } else {
+    actor = await mintEphemeralUserActor();
+    await grantFieldsecurity(actor.username, [
+      'customer.export', 'customer.read.all', 'access.crm.*', 'access.avalon.*',
+      'access.blaise.*', 'access.system.*',
+    ]);
+  }
   cookie = `access_token=${await loginActor({ username: actor.username, password: actor.password })}`;
   browser = await chromium.launch();
   context = await browser.newContext({ locale: 'it-IT', extraHTTPHeaders: { 'accept-language': 'it-IT,it;q=0.9' } });
@@ -163,8 +169,12 @@ beforeAll(async () => {
 afterAll(async () => {
   try { await browser?.close(); } catch { /* best-effort */ }
   try { if (viteProc) viteProc.kill(); } catch { /* best-effort */ }
-  try { if (actor) await revokeFieldsecurityGrants(actor.username); } catch { /* best-effort */ }
-  try { if (actor) await destroyEphemeralActor(actor.username); } catch { /* best-effort */ }
+  // l'attore pooled (override anti-churn iam) NON e' di proprieta' della spec:
+  // mai revocare i suoi grant ne' distruggerlo — sopravvive per i run futuri
+  if (actor && !actor.pooled) {
+    try { await revokeFieldsecurityGrants(actor.username); } catch { /* best-effort */ }
+    try { await destroyEphemeralActor(actor.username); } catch { /* best-effort */ }
+  }
   try { psql('primebrick', `DELETE FROM blaise.translations WHERE key LIKE 'blaise.p11probe.%'`); } catch { /* best-effort */ }
 }, 180_000);
 
