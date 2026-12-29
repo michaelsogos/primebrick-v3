@@ -2977,3 +2977,125 @@ adotta.
 Censimento completo: sì per il perimetro slicing — le letture implementative
 di dettaglio (oidc-verifier discovery-shape, keygen machinery, MCP surface)
 sono receipted come debito delle singole fette.
+
+### E3 slicing AMENDED (2026-12-29, misura di coerenza green) — E3.1+E3.2 fusi in una fetta verticale
+
+**Motivazione dell'emendamento (onesta, mai narrativa):** lo slicing originale
+separava "validazione attestation in Lancelot" (E3.1) da "edge davanti al
+lane" (E3.2). Misura di coerenza: attivare la frontier mode rende i token
+utente INERTI a Lancelot per costruzione (R-IAM-1) — le spec E2.1/E2.2/E2.3
+esercitano `/auth/me` con cookie diretto e cadrebbero rosse al close di E3.1,
+violando la disciplina regressione-sempre-verde. La sequenza corretta e'
+quella della migrazione reale: edge davanti + frontier mode + ripuntamento
+spec attraverso l'edge nella STESSA mozione. E3.1 diventa la fetta verticale
+completa (validazione + edge + vertical browser-user), E3.2 diventa la
+completezza contrattuale (tabella public esatta, api-key passthrough,
+machine-bearer, negative-path), E3.3 invariato (ritiro dev-introspection).
+
+**Decisioni derivate con receipts (mai domande — evidenza sufficiente):**
+
+1. **Distribuzione chiavi = mesh-distributed inline public JWKS in config
+   rows** (`edge_issuer_url`, `edge_jwks`). Receipts: contratto
+   `iam-edge-lancelot-contract.md:44` ("production: well-known or
+   mesh-distributed" — scelta lecita); misura live 2026-12-29: oathkeeper
+   NON ospita alcun endpoint jwks/discovery (404 su `/:4456/keys` e
+   `/:4455/.well-known/jwks.json`) — well-known impossibile senza hosting
+   terzo, quindi mesh-distributed e' la forma onesta; dottrina config-in-DB
+   (mai env var); la chiave PRIVATA resta nel volume dell'edge
+   (`prime-infra_oathkeeper-keys` — ispezionato: volume docker, non bind),
+   la config porta SOLO la parte pubblica. Rotazione = riscrittura row.
+2. **La spec non minta attestazioni** — esercita l'edge reale in-network:
+   nessuna chiave privata esce dal volume edge, nessuna fixture crittografica
+   nei test. L'inertness si verifica presentando credenziali utente DIRETTE.
+3. **Estrazione cookie `pb_at`** (derivazione obbligata dalla sonda che
+   usava `access_token` — il cookie rinominato E2 e' il contratto reale).
+4. **Aud non enforced** in validazione E3: il contratto richiede propagazione
+   per consumer downstream, la validazione e' sig+iss+exp — claims table
+   `:53-68`.
+
+**Macchinari letti questa sessione (receipts implementativi E3.1):**
+- `sdk oidc-verifier.ts:52-102` — verifyAccessToken: discovery strict +
+  createRemoteJWKSet + jwtVerify(iss,aud?) — la FORMA di validazione; per
+  l'attestation serve la variante local-JWKS (createLocalJWKSet, jose gia'
+  dependency) perche' la distribuzione e' inline, mai discovery.
+- `oathkeeper.yml` sonda — template claims con guard condizionali acr/amr,
+  issuer `http://localhost:4455/`, ttl 1h, mutator id_token file-keys.
+- `access-rules.json` sonda — shape delle regole; le regole produzione
+  matchano host-agnostic (la lane colpisce `http://oathkeeper:4455`, la
+  produzione il pubblico — la tabella deriva dal contratto §3 per path).
+- Contratto §3 (`:134-172`) — tabella public esatta 12+8+5, corrections
+  check-email/check-username NON public, kay api-key class.
+
+### E3.1 COMPLETATO — la verticale della frontiera vive end-to-end (2026-12-29)
+
+Wrapper completo: spec RED 7/7 genuino (edge 404 pre-regole) → implementazione
+→ GREEN 7/7 in sessione → prova del 9 raw-HTTP tutte le gambe verdi.
+
+**Cosa è stato costruito:**
+- `edge-config.ts` — loader config frontier: rows `edge_issuer_url` +
+  `edge_jwks` (JWKS PUBBLICO inline, mesh-distributed); fail-loud su
+  mezza-configurazione. Chiave privata mai uscita dal volume edge.
+- `auth.middleware.ts` — `verifyEdgeAttestation`: validazione RS256 offline
+  (createLocalJWKSet cached, jwtVerify iss byte-exact) del SOLO bearer;
+  cookie mai letti su questo path (inerti per costruzione, contratto §4).
+  Composizione downstream ESTRATTA in `composeOryAuthUser` condivisa con il
+  path introspezione — la pipeline è identica, cambia solo la gamba di
+  validazione. Selezione: edge rows presenti ⇒ attestation-only (R-IAM-1
+  enforcement); assenti ⇒ path interim E2 invariati (coesistenza migrazione).
+- `scripts/edge-lane-setup.mjs` — setup ambiente lane idempotente governato:
+  estrazione jwks pubblico dal volume, rows, riscrittura rules produzione,
+  patch cookie pb_at + issuer, restart. Rieseguibile (rotazione = rerun).
+- Edge riscritto produzione-shaped: 4 regole pubbliche esatte dalla tabella
+  contratto §3 + catch-all autenticato. Cookie estratto `pb_at`, upstream
+  lancelot-iam:3001, issuer `http://oathkeeper:4455/`.
+
+**Fatti di piattaforma MISURATI questa sessione (nuovi, critici):**
+1. **exactly-one-rule è legge oathkeeper**: regole sovrapposte = 500 runtime,
+   mai ordering/priorità (ory/oathkeeper#934). Il catch-all DEVE escludere
+   le pubbliche — e il negative lookahead **funziona** (misurato live:
+   "Access request granted" su regola con `(?!...)`). Postura corretta
+   ottenuta: AUTHENTICATED-BY-DEFAULT — qualunque rotta nuova è autenticata
+   automaticamente, rendere pubblica una rotta richiede un atto esplicito
+   sulla tabella edge. Esattamente l'intento del contratto §3.5.
+2. Il matching avviene su `scheme://host/path` — SENZA query string,
+   auto-ancorato: niente tolleranze query nei pattern.
+3. Il `lancelot` condiviso UAT è sulla stessa rete: hostname bare `lancelot`
+   risolve al CONDIVISO — la lane usa sempre `lancelot-iam` esplicito.
+4. Attestation validation latency misurata nella catena reale: /auth/me
+   attraverso edge (introspezione live + minting + validazione + comporre)
+   ~94ms end-to-end nella lane.
+
+**Correzioni oneste ledgered:**
+- Spec leg-2: pin inventato sulla shape di /auth/me (`user.username`) —
+  la shape reale è `{success, profile, is_admin, ...}` (auth-session.router.ts:125).
+  Corretto sul contratto reale: `profile.idp_username` + `profile.uuid`.
+- Prima stesura access-rules: catch-all sovrapposto = 500 misurato — il
+  design ordering-assumptions è morto alla prima misura, rifatto sul fatto
+  di piattaforma.
+- Health-check dello setup script era troppo lasco (dichiarava healthy su
+  evidenza inconcludente) — la spec ha colto la vacuità, non il contrario.
+
+**Evidenza green (questa sessione):**
+- edge-frontier.spec 7/7 — timing reali: login-through-edge 567ms, me 94ms,
+  revoca 543ms; legs inertness 3/4 misurano R-IAM-1 (cookie+bearer diretti
+  401), leg 5 revoca visibile alla richiesta successiva (R-IAM-10).
+- Regressioni ripuntate attraverso l'edge (env-only, zero modifiche codice):
+  E2.1 3/3, E2.2 2/2 (richiede SPEC_KRATOS_PUBLIC harness-env, censito),
+  E2.3 3/3. Il contratto end-user delle fette E2 sopravvive identico nella
+  topologia di frontiera reale.
+- Prova del 9 raw-HTTP: login→sessione→inertezza diretta→refresh ruotato→
+  sessione ruotata→logout-kills-next-request→password errata uniforme —
+  tutte le gambe verdi.
+
+**Nota di ciclo-vita onesta:** le regole probe-shaped (echo, /probe
+/browser) sono state SOSTITUITE — la campagna sonda è chiusa e ledgerata,
+lo stesso container è diventato l'edge della lane. Le spec sonda
+frontier/browser-edge sono artefatti storici non più eseguibili sulle
+regole correnti.
+
+**Resta per E3.2 (completezza contrattuale):** machine-bearer jwt
+authenticator nel catch-all (classe machine + superficie MCP), verifica
+copertura integrale della tabella pubblica route-per-route, negative-path
+completa (token scaduto, aud macchina, firma attestazione aliena),
+api-key passthrough se presente sulla superficie lancelot. E3.3: ritiro
+dev-introspection + fissare per iscritto la coesistenza modi in migrazione.

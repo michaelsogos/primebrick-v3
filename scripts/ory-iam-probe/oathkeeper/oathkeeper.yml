@@ -42,7 +42,7 @@ authenticators:
     config:
       introspection_url: http://primebrick-hydra:4445/admin/oauth2/introspect
       token_from:
-        cookie: access_token
+        cookie: pb_at
 
 authorizers:
   allow:
@@ -54,7 +54,7 @@ mutators:
   id_token:
     enabled: true
     config:
-      issuer_url: http://localhost:4455/
+      issuer_url: http://oathkeeper:4455/
       jwks_url: file:///keys/jwks.json
       ttl: 1h
       # R-IAM-7 point 3: the frontier token MUST carry the original token's
