@@ -2913,3 +2913,41 @@ host). Deliberata e temporanea: e' l'unica porta di misura pre-convergenza
 dell'esenzione gateway (il pin non si applica a lancelot stesso, essendo
 l'edge). Condizione di ritiro esplicita: post-convergenza il container va
 rimosso — la sonda spec resta come diagnosi ma smette di essere necessaria.
+
+### P10 CLOSURE LEDGER — convergenza + tunnel + GREEN finale (2026-12-29 notte fonda)
+
+**Convergenza flotta eseguita** (chiave costellazione 7f74124d64ca): tutti e 5
+i brick canonici del perimetro (blaise/lancelot/herald/crm/avalon) ribagliati
+production-shape da develop e riconciliati healthy. Due blocchi emersi e risolti
+in corso — entrambi debiti strutturali veri, non rumore:
+
+1. **standards debt blaise** (P9): tre siti wire JSON diretti nella pipeline
+   export — check-standards blocca l'immagine UAT, il gate funziona come
+   progettato. Fix meccanico (extJson helpers, gia' importati negli stessi
+   file), pubblicato con `feature/p10-standards-debt` → merge ff73a44.
+2. **docs-extraction debt sdk** (P8/P9): api-reference.mdx + api.json mai
+   rigenerati sui tipi export — ogni build UAT sporcava il checkout macchina
+   e il preflight successivo avrebbe rifiutato per sempre. Rigenerazione
+   committata con `feature/p10-api-reference-debt` → merge 2624267.
+   **Lezione strutturale**: la rigenerazione dei docs estratti e' parte del
+   publish, non opzionale — altrimenti il loop preflight si avvelena.
+
+**Tunnel asset resuscitato**: launcher avviato dalla copia committata main
+checkout — filtro + cloudflared + rewrite config rows + self-verified public
+reachability. Nuovo URL `origins-skills-complimentary-nest.trycloudflare.com`
+(il vecchio britney era di 8 giorni prima — morto da allora, ecco perche'
+il logo era sparito dalle mail). Verifica indipendente internet: fetch
+anonimo logo 200/6649 bytes. Persistenza reboot ripristinata: il VBS wrapper
+HKCU era sparito da temp — ricreato con path node assoluto (nvm4w shim).
+Deriva corretta nel percorso: launcher psql puntava al nome container fossile
+`primebrick-postgres-18` — fix pubblicato con `feature/p10-tunnel-revival`.
+
+**SPEC FINALE GREEN: 3/3 pass, 0 fail** sulla flotta convergente — M0 setup,
+M1 leaf /blaise/requests nel modules + pagina renderizza la riga export
+dell'attore nel browser reale (24s), M2 chrome famiglia completo + esenzione
+canonica 200 + sonde internet pubbliche logo+icona 200 (0.9s). Il giro e'
+chiuso end-to-end: quello che l'utente vedra' e' esattamente cio' che la
+spec ha misurato.
+
+**Aperto per il dopo**: retirement lane compliance (brick+persistenza porta
+3011) — la spec li usa come substrato di misura, la decisione e' dell'utente.
