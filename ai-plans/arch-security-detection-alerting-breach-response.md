@@ -2597,3 +2597,34 @@ nella flotta mista peggiore (4 lancelot non riparate su 5). Verifiche: tsc sdk 0
 0 err, bun test sdk/config 103/103, bun test config-entries-router 4/4. Catena osservabile:
 lancelot reload 11:14:23.045 -> brick converged 11:14:26.620 in log. Canonico 500/300 shadow
 ripristinato nel DB.
+
+### TASK 25 — CONSEGNA IN DEVELOP COMPLETATA (2026-12-29 pomeriggio, ordine utente verbatim)
+
+Ordine utente: "se non lo porti in develop nessuno lo sapra' mai — bisogna che tu lo porti in
+develop, non posso fare l'integrate develop se non e' in develop". Esecuzione completa:
+
+1. INTEGRATE DEVELOP nelle feature (dottrina ratificata 2026-12-25): sdk 30 commit di drift,
+   us-v3 104 commit — merge di origin/develop nelle feature, conflitti risolti NELLE feature:
+   7 file in us-v3, TUTTI artifact generati (blaise db-meta MANIFEST/snapshots, openapi.json,
+   generation_logs mdx) — risolti theirs per territorio non-nostro (blaise: la lane non lo tocca,
+   develop e' l'unione corretta), bedivere rigenerato dai boot di lane. Catena dipendenze
+   decimal/core/dal integrate (snapshot puri, zero commit propri): il sdk integrato esigeva
+   EntityCustomAction dal core develop — typecheck rotto post-merge finche' la catena non era
+   allineata, poi verde ovunque. Lezione: in lane il grafo dipendenze va integrato IN CATENA,
+   mai solo il repo di lavoro.
+2. Riverifica post-integrazione mai-assunta: tsc sdk/core/dal/decimal/lancelot verdi, spec
+   propagazione 7/7 sul codice integrato (3.5s/3.2s) — la prova vale sui byte che entrano in
+   develop, non su quelli pre-merge.
+3. Docs: microservice-anatomy.mdx sdk (sezione versioned-snapshots: guardia, convergenza a
+   budget, normalizzazione bigint) + environment-configuration.mdx lancelot (propagazione
+   fleet: publish solo nel write-path, self-heal per replica, versioni) + export
+   ConfigChangedPayload + extraction TypeDoc rigenerata 946 simboli. Nota tooling: npx manca
+   nelle immagini bun — shim in-container /tmp (dottrina temp-file rispettata).
+4. Finish governati via tools/gitflow.ts dai checkout principali (develop vive li' per
+   costruzione worktree): sdk 40a3384, us-v3 1151c99, decimal/core/dal chiusi per igiene
+   (branch satellite zero-delta). Branch cancellati local+remote ovunque. Lane worktree
+   lasciati detached al contenuto post-merge (= develop) — pattern delle altre lane.
+   Churn regen flotta canonica nel checkout neutro us-v3 preservato in stash etichettato
+   "dev-fleet regen churn — pre-finish security-lane 2026-12-29" — mai distrutto.
+5. ANOMALIA ALTRUI riportata mai toccata: feature/py-lane in sdk e' ORPHAN (fully merged,
+   mai chiusa) — territorio py-lane.
