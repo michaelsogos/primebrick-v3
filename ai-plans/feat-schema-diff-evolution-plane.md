@@ -58,3 +58,4 @@ censimento completo: sì — perimetro dichiarato: semantica compare/emit/rename
 | ts | evento |
 |---|---|
 | TIC chiuso | censimento completo con ricevute sopra; scoperta chiave: il port python del modulo è COMPLETO e mai misurato — la wave è prima di tutto contratto+misura, il porting residuo si vedrà alla misura |
+| spec RED | 0/9 misurata — tutti i vettori falliscono sulla superficie mancante, zero falsi pass; V1-V9 coprono census/gate/masking/tribunale/pragma/wiring/mirror |
