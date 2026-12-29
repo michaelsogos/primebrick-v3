@@ -262,3 +262,96 @@ test('M4 — contratto floor: chiave solo-en-GB mai raw in una richiesta it-IT',
   psql('primebrick', `DELETE FROM blaise.translations WHERE key = 'blaise.p11probe.floor'`);
   assert.equal(verdict, 'floor-ok', `chiave solo-en-GB in dict it-IT: ${verdict} — senza floor la chiave tecnica raggiunge l'utente italiano raw`);
 });
+
+// ─── M5 — censimento statico: ogni chiave che la piattaforma puo' referenziare ─
+// Il buco cieco misurato dalla prova del 9 utente (2026-12-29 sera): la matrice
+// M2 valida solo chiavi che ESISTONO in almeno una lingua — una chiave mai
+// seedata e' invisibile. Qui la verita' si ribalta: l'universo delle chiavi si
+// estrae dalle DICHIARAZIONI (registry nav tree ricorsivo, routes census,
+// convenzione gruppi <code>.nav.groups.<id>, entity meta label_keys) e ogni
+// chiave referenziabile deve ESISTERE nel DB — poi M2 copre le 7 lingue.
+test('M5 — censimento statico: ogni chiave referenziata da nav/routes/meta esiste nel DB', { timeout: 180_000 }, async () => {
+  const referenced = new Map(); // key -> fonte
+  // 1. registry canonical instances (mai lane — la verita' di produzione)
+  const rows = psql('primebrick',
+    `SELECT code, endpoints::text FROM public.service_registry WHERE status = 'online' AND base_url NOT LIKE '%compliance%' AND base_url NOT LIKE '%security%' AND base_url NOT LIKE '%drivex%' AND base_url NOT LIKE '%iam%' AND base_url NOT LIKE '%py-%' AND base_url NOT LIKE '%rs-%' AND base_url NOT LIKE '%uix%' AND endpoints IS NOT NULL`
+  ).split('\n').filter(Boolean);
+  assert.ok(rows.length > 0, 'registry vuoto — census rotto');
+  const walkNav = (nodes, code, out) => {
+    for (const n of nodes ?? []) {
+      if (n.label_key) out.set(n.label_key, `${code}.nav.${n.id ?? '?'}`);
+      if (n.kind === 'group' && !n.label_key && n.id) {
+        out.set(`${code}.nav.groups.${n.id}`, `${code}.nav.groups-convenzione.${n.id}`);
+      }
+      if (n.children) walkNav(n.children, code, out);
+    }
+  };
+  const services = [];
+  for (const row of rows) {
+    const pipe = row.indexOf('|');
+    const code = row.slice(0, pipe);
+    let endpoints;
+    try { endpoints = JSON.parse(row.slice(pipe + 1)); } catch { continue; }
+    // forma registry misurata: endpoints.nav = oggetto modulo {nav[], routes[]},
+    // endpoints.entities = lista entita' al top level
+    const mod = endpoints.nav ?? {};
+    services.push({ code, endpoints });
+    walkNav(mod.nav, code, referenced);
+    for (const r of mod.routes ?? []) {
+      if (r.label_key) referenced.set(r.label_key, `${code}.routes.${r.route ?? r.id ?? '?'}`);
+    }
+  }
+  // 2. entity meta label_keys — le colonne renderizzate dalle tabelle generiche
+  const schemas = new Set();
+  for (const { code, endpoints } of services) {
+    const schema = code.replace(/^primebrick-/, '');
+    schemas.add(schema);
+    const entitiesDecl = endpoints.entities;
+    const names = Array.isArray(entitiesDecl) ? entitiesDecl.map((e) => (typeof e === 'string' ? e : e?.name ?? e?.entity)).filter(Boolean) : [];
+    for (const ent of names) {
+      try {
+        const res = await api(`/svc/${code}/api/v1/entities/${ent}/meta`, { cookie });
+        const meta = res.json?.meta ?? res.json ?? {};
+        const cols = meta.columns ?? meta.fields ?? [];
+        for (const col of cols) {
+          const lk = col.label_key ?? col.labelKey;
+          if (lk) referenced.set(lk, `${code}.meta.${ent}.${col.key ?? col.name ?? '?'}`);
+          const tk = col.tooltip_key ?? col.tooltipKey;
+          if (tk) referenced.set(tk, `${code}.meta.${ent}.tooltip`);
+        }
+        if (meta.singular_key) referenced.set(meta.singular_key, `${code}.meta.${ent}.singular`);
+        if (meta.plural_key) referenced.set(meta.plural_key, `${code}.meta.${ent}.plural`);
+      } catch { /* meta irraggiungibile — il census nav resta valido */ }
+    }
+  }
+  // 3. ogni chiave referenziata deve esistere nel DB del suo schema
+  const missing = [];
+  for (const [key, source] of referenced) {
+    if (key.includes('.p11probe.')) continue;
+    // app.* e' il namespace condiviso della shell — vive in public.translations
+    // (misura: 8715 righe app.* in public, zero schema app nel catalogo)
+    const prefix = key.split('.')[0];
+    const schema = prefix === 'app' ? 'public' : prefix;
+    const exists = psql('primebrick',
+      `SELECT count(*) FROM ${schema}.translations WHERE key = '${key.replace(/'/g, "''")}'`
+    );
+    if (exists === '0') missing.push(`${key} (${source})`);
+  }
+  assert.equal(missing.length, 0,
+    `chiavi referenziate mai seedate (${missing.length}): ${missing.slice(0, 10).join(' ; ')}`);
+});
+
+// ─── M6 — module-assets serviti: le pagine module-owned devono rispondere ─────
+// La pagina conformita' dell'utente e' morta in 404 perche' il Dockerfile
+// produzione non copia fe/dist — ogni brick con pagine proprie deve servirle.
+test('M6 — module-assets: le pagine module-owned dei brick rispondono 200, mai 404', { timeout: 60_000 }, async () => {
+  const targets = [
+    ['bedivere', 'compliance-pages.js'],
+  ];
+  const failures = [];
+  for (const [svc, asset] of targets) {
+    const res = await api(`/svc/${svc}/api/v1/module-assets/${asset}`, { cookie });
+    if (res.status !== 200) failures.push(`${svc}/${asset} → HTTP ${res.status}`);
+  }
+  assert.equal(failures.length, 0, `module-assets irraggiungibili: ${failures.join(' ; ')} — la pagina module-owned muore nel browser`);
+});
