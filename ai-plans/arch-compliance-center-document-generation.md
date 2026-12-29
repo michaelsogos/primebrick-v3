@@ -3180,3 +3180,33 @@ B. 404 MODULE-ASSETS — `/svc/bedivere/api/v1/module-assets/compliance-pages.js
 
 censimento completo: no — manca inventario integrale chiavi statiche (in
 corso, misura M5 RED lo produce meccanicamente).
+
+
+## P12 ledger — scoperta composition doctrine + correzione rotta (2026-12-29 sera)
+
+### Il giro completo della ferita
+
+1. RED certificato: M5 censimento statico + M6 module-assets — 29 chiavi
+   referenziate mai seedate + compliance-pages.js 404.
+2. PRIMO AUTHORING ERRATO (R8 — stessa prominenza): ho seedato le chiavi
+   `.nav` delle entita' copiandole dai plurali — e il brick crm lane e'
+   morto in registration loop: il gate enrollment REDUNDANT_NAV_SEED
+   (service-lifecycle-subscriber.ts:390) RIFIUTA seed `.nav` byte-identici
+   alla composizione. Dottrina censita tardi, mai dalla memoria d'ora in
+   poi: rotte kind list/dict con entity → label COMPOSTA per costruzione
+   (dict = plurale; list = app.nav.list_prefix + plurale) — mai seedare.
+3. CORREZIONE: rimossi i seed ridondanti (18 chiavi × 7 lingue), seedati
+   gli INPUT di composizione mancanti (entities.sequence.* mirror herald
+   in bedivere+blaise, singular/plural entita' py_boilerplate) e le chiavi
+   genuinamente non-componibili (gruppi, settings label, enumerators,
+   create labels). crm lane tornato ONLINE — prova end-to-end del gate.
+4. M5 riscritto composition-aware: esclude le chiavi composte dall'esigenza
+   di seed e asserisce gli input di composizione.
+
+### Cosa resta aperto
+
+- M6 (module-assets 404): la cura e' pubblicata (deploy-service + Dockerfile
+  + fe:build bedivere) ma serve la ricottura delle immagini — round 4.
+- py_boilerplate: field labels delle entita' test restano debito py-lane
+  (fuori perimetro utente — brick demo).
+- crm post-apply drift warning: pre-esistente, non di questa wave.
