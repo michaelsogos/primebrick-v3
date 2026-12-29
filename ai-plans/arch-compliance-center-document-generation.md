@@ -3210,3 +3210,30 @@ corso, misura M5 RED lo produce meccanicamente).
 - py_boilerplate: field labels delle entita' test restano debito py-lane
   (fuori perimetro utente — brick demo).
 - crm post-apply drift warning: pre-esistente, non di questa wave.
+
+### P12 wave-2 — field labels meta + merge + ricottura (2027-01-10, sera)
+
+- **Censimento field-keys**: la spec M5 (meta-extraction autenticata) ha parlato:
+  16 chiavi esposte dal meta e mai seedate. Visibili 10 (troncamento display a
+  `slice(0,10)`): crm.customer email/tax_code/anonymized_at (FLE + GDPR),
+  avalon file.folder_path, py_boilerplate test entities ×6. Le hidden-6 erano
+  nelle stesse entità — coperte per supersetto: seedati TUTTI i campi dichiarati
+  mancanti di quelle entità (30 chiavi × 7 lingue = 210 righe, di cui 189 py).
+- **Scoperta fonte-meta**: il meta compone le label_keys dalle DICHIARAZIONI
+  entità, non dallo snapshot DB — crm.customer.email e' nella dichiarazione TS
+  ma non nello snapshot (colonna FLE born-secured). Il censimento snapshot-driven
+  e' cieco a queste: solo il meta vivo o la dichiarazione dicono il vero.
+- **Patch wave-2 canonizzate**: crm/avalon/py-boilerplate + nimue/blaise
+  `20270110130000_i18n_fields_static_census.sql`, manifest ri-firmati dev-micha.
+- **Merge develop `22792f0`**: conflitto manifest bedivere con security-lane
+  (parallel rate-limit i18n) risolto per unione + ri-firma — 16 patch, entrambe
+  le lane presenti. Branch feature/p12-static-census chiuso e cancellato.
+- **M6 indurito**: sonda per-istanza pinnata (`x-pb-instance-pin` per instance_id
+  del registry) + filesystem check `/app/fe/dist` in ogni container online —
+  la lotteria round-robin canonico/lane non puo' piu' mascherare ne' falsare.
+- **Blocco cross-lane**: mint attori rotto dalla migrazione iam in corso
+  (idp_client_secret assente dal vault a intermittenza + casdoor add-user type
+  error) — la prova browser autenticata attende che iam-lane sedimenti.
+- **In corso**: ricottura flotta UAT con la cura module-assets — a completamento
+  la verifica filesystem `/app/fe/dist/compliance-pages.js` su bedivere canonico
+  e' la prova costruttiva del fix (auth-free), poi spec 6/6 e prova browser.
