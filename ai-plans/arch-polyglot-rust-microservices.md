@@ -4016,3 +4016,67 @@ La derivazione TEST_ITEM_META avviene fixture-side attraverso la machinery reale
 3. RED misurato prima del primo verde (l'assenza strutturale è il RED: nessun testee rs http-crud esiste).
 4. Misura 11 casi su harness reale → GREEN.
 5. Surgery matrice (rito emit-only + verifica cella-per-cella) + finish gitflow + ledger + prova del 9 su origin/develop.
+
+### Execution state — 2026-12-29 (implementazione in corso)
+
+**Testee scritto e prima misura eseguita** — risultato onesto 10/11 al primo
+colpo, un solo fallimento diagnosticato come drift di machinery reale:
+
+- `harness/testees/rs/http-crud.rs` — adapter server-less sulla chain REALE
+  (make_entity_router + auth gateway + RBAC + map_dal_error boundary),
+  recording persistence sulla seam nativa a closure del sdk EntityService —
+  la controparte esatta del recording-pool TS un livello sopra, perché il
+  rust non ha un driver seam da patchare (tokio-postgres è concrete, non
+  monkey-patchabile). Le closure costruiscono gli errori ERR03/NotFound
+  attraverso i costruttori dal reali (record_vanished_error/not_found_error)
+  — byte prodotto-costruiti, mai testo inventato fixture-side.
+- Prima misura: PASS 10 FAIL 1 — unico rosso `create/validation-error-envelope`
+  (status drift: expected 400 got 201).
+- **Drift di machinery misurato e corretto in sdk-rs** (feature/rs-w55-http-crud):
+  i campi schema di EntitySchemas erano tipati `Fn(Value) -> Value` — il
+  validatore del brick non poteva MAI sollevare ValidationError, mentre il
+  riferimento (entities-route.ts entityBody) solleva eccome. Portati a
+  `Fn(Value) -> Result<Value, ValidatorThrow>` in entity_router.rs, con
+  propagazione nel envelope_validator e nel list query validator. Cascata
+  misurata prima dell'edit: tutti i consumatori esistenti passano
+  EntitySchemas::default() — zero rotture.
+- Fixture-side: il testee ora dichiara entity_body_schema — specchio byte-exact
+  della entityBody del brick (strict, translations sibling mai accettato,
+  entity object non-array, validated body {entity}-only).
+- **Debito residuo ledgered** (fuori perimetro dei 11 casi): il riferimento
+  compone anche entityFieldValidator derivato dai meta come default e
+  assertDerivedEntityFields quando lo hand schema esiste — la composizione
+  meta-derived nel write path rust non è wired. Coperto a valle dalla
+  superficie field-value-validation per la semantica dei predicati, ma la
+  COMPOSIZIONE nel router è territorio da misurare in una wave dedicata.
+
+Ricevute: sdk lane clone branch feature/rs-w55-http-crud; chain in corso al
+momento di questo ledger. Prossima ricevuta: rimisura 11 casi dopo sync root.
+
+### Chiusura — 2026-12-29 — RS-W55 http-crud GREEN 11/11, matrice pubblicata in develop
+
+**Superficie chiusa.** Rimisura dopo il fix machinery: PASS 11 FAIL 0 —
+report `harness/out/http-crud.rs.json` (measured_at 2026-12-29T10:24:50Z).
+Tutti gli 11 scenari byte-exact: meta derivata, list con paginazione, 401
+unauthenticated, create 201 + validation envelope strict + 403 RBAC, get
+200/404, update, delete + 404 ERR03 vanished.
+
+**Ricevute gitflow:**
+
+- sdk-rs: fix machinery su feature/rs-w55-http-crud (68dd490), chain GREEN
+  6/6, finish → merge 4950fd4 in develop, branch cancellati.
+- fabric-spec-rs: testee + registrazione compliance + surgery matrice su
+  feature/rs-w55-http-crud, finish → merge 00e3c72 in develop.
+- Surgery matrice verificata token-per-token: un solo hunk nel blocco
+  http-crud di matrix.json, una sola riga tabella in matrix.md, footnote
+  aggiornata della sola superficie aggiunta — zero foreign, zero corruption.
+- Prova del 9: `| http-crud | + | + |  | + |` in origin/develop.
+- Clone root sdk ripristinato su develop post-misura (hazard cross-lane
+  chiuso).
+
+**Stato matrice rust dopo la wave**: ogni superficie con batteria golden
+congelata è misurata anche in rust — nessuna cella bianca rs residua sulle
+superfici esistenti. Restano i debiti ledgered: composizione meta-derived
+validator nel write path del router (territorio field-value-validation,
+wave dedicata) e l'anomalia infrastrutturale hooksPath delle lane rs
+(decisione utente/infrastruttura, non riparata unilateralmente).
