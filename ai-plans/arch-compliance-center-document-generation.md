@@ -3237,3 +3237,26 @@ corso, misura M5 RED lo produce meccanicamente).
 - **In corso**: ricottura flotta UAT con la cura module-assets — a completamento
   la verifica filesystem `/app/fe/dist/compliance-pages.js` su bedivere canonico
   e' la prova costruttiva del fix (auth-free), poi spec 6/6 e prova browser.
+
+### P12 wave-3 — censimento autenticato completo, 1211 righe, zero mancanti (2027-01-10, notte)
+
+- **Il censimento autenticato ha rivelato la scala vera: 173 chiavi** (non 16 —
+  la spec leggeva solo una frazione perche' 2+ meta fallivano in silenzio).
+  Famiglie: sequence machinery in OGNI schema (avalon/galahad/kay/chancellor),
+  avalon domain (object/quarantine_case/scan/s3), herald email_template,
+  bedivere compliance_artifact (la nostra lane!), GDPR anonymized_at su crm/herald,
+  py reason dictionaries.
+- **1211 righe applicate, verifica post-seed: MANCANTI 0 su 658 referenziate.**
+- Patch `20270110140000_i18n_fields_meta_census.sql` in 8 brick, merge wave-3.
+- **Spec indurita anti-silenzio**: meta irraggiungibili ora contano come failure —
+  il catch muto era il buco che ha nascosto il debito per mesi.
+- **Debiti editoriali ereditati (non inventati, registrati non corretti)**:
+  herald sequence `revive_grace` → "Activation/Attivazione" e' semanticamente
+  sbagliato (grace period, non attivazione); `revive_every` → "Renew/Rinnovo"
+  e' debole (revive = riattivazione). Le wave copiano i precedenti herald per
+  coerenza lessicale — la corretta sede di fix e' herald stesso con validazione
+  prodotto, non una wave strutturale.
+- **Sollievo cross-lane**: bedivere-security non aveva fe/dist — build vite
+  eseguita nel loro workspace montato (output gitignored, zero modifiche
+  sorgente) — la loro istanza ora serve compliance-pages. Resta il tema
+  topologico: lane dev nel round-robin di produzione — da decidere con l'utente.
