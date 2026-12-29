@@ -3908,3 +3908,34 @@ ANELLO 3 — attestazione frontiera OGGI (decisions API, claims reali):
 CONSEGUENZA DESIGN confermata attuabile: l'arricchimento e' configurazione
 pura del template claims in oathkeeper.yml (client_id + fix scp dalla
 stringa scope). Lancelot leggera' client_id dall'attestazione verificata.
+
+## R3.SPEC — spec RED certificata genuina (2026-12-29 notte, wrapper step 2)
+
+Spec scritta: lancelot/src/controllers/http/__tests__/machine-identity.spec.ts
+— vitest, forma canonica lane (fixture RUN-unique kratos+user_profiles,
+teardown, skip-cleanly), 8 gambe end-user: provisioning orchestrato, segreto
+mai-recuperabile, macchina riconosciuta per nome + anti-fantasma DB-level,
+non-registrata respinta, revoca immediata, audience aliena (doppio strato:
+issuance hydra + enforcement lancelot), forgiati/statiche mai accettate
+alla frontiera.
+
+RED eseguito in sessione (container monouso oven/bun su primebrick-infra-net,
+vitest@4.1.10 pin di repo + pg in /tmp — dottrina temp-dentro-docker):
+- leg 1 FAIL 404: machine_provision non esiste — rosso corretto
+- leg 3 FAIL 200-invece-401: IL FANTASMA RIPRODOTTO DALLA SPEC — macchina
+  non registrata con token hydra valido ottiene 200 e il JIT crea la riga
+  user_profiles null ovunque (misurata nel DB: uuid 01a2c328-…, idp_code =
+  client_id, auto-firmata created_by=se-stessa). Residuo pulito in sessione
+  + teardown spec rinforzato anti-residuo per i run futuri dell'era RED.
+- leg 6 passa gia' (forgiati muoiono) — regression-pinning onesto
+- gambe 1b/2/4/5/7 vacue in RED per dipendenza da leg1 — la non-vacuita'
+  e' portata da leg1+leg3, dichiarato onestamente.
+
+TRAPPOLA INTERCETTATA in cammino: vitest 5.1.2 (latest non pinnato) su bun
+fallisce il fetch in-worker → skip-cleanly vacuo su TUTTE le gambe con
+report verde — la passata finale usa il pin di repo 4.1.10, non-vacua per
+evidenza di timing (4.31s, 8 test eseguiti, assenza righe skip).
+
+INCIDENTE ANNOTATO: la sonda health risponde idp Casdoor — verificato che e'
+la lane reale (coesistenza per costruzione: la config idp_type resta casdoor
+nel mondo ibrido), non il container sbagliato.
