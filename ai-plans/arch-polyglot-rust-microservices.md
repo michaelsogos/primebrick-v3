@@ -4748,3 +4748,12 @@ DIRETTIVA verbatim utente: "lavorare in docker con FS misto con WIN su mount di 
 RICONCILIAZIONE del paradosso (ipotesi utente vs misura): la parete è reale e massiva (M8) ma il compile-iterate rust non la paga (M7) perché il costo è CPU-bound con deps precompilate. La pagano: (a) le chain run delle lib — artifact write+read attraverso il confine, migliaia di file per run; (b) il polling continuo watcher; (c) i no-op a metadati freddi. CONCLUSIONE che emerge: il fix corretto NON è migrare il codice sorgente in docker (guadagno misurato ~zero, costo: bridge sync + split git-truth) ma shadoware OGNI percorso artifact-scrivente con volumi nativi — la forma già provata dal brick stesso.
 
 **M10 — VERDETTO END-TO-END** (sdk-rs reale, target-on-NTFS come documentato in AGENTS.md): primo cargo check 2m10s (include compile artifact check mancanti — confound dichiarato), secondo no-op puro consecutivo **67s** — confronto brick shadowed 3s: **tassa 22× su OGNI invocazione chain, prima di qualunque lavoro reale**. Quando clippy/test ricompilano davvero si aggiunge la write-wall 90× su migliaia di artifact. Container di controllo rimossi a fine misura (rs-fs-control, rs-fs-bindctl).
+
+### RS-W62 — decisione utente A + census-closure perimetro (2026-12-30 sera)
+
+UTENTE: "a" — il fix chirurgico. Perimetro censito COMPLETO con ricevute:
+- brick dev-loop CORRETTO per costruzione: dev-stack-uat.mjs:751 per-instance target volume.
+- conformance testee CORRETTI per costruzione: harness/run.ts:109 "CARGO_TARGET_DIR is a linux-native named volume, never the virtiofs" — target testee su host 0 file conferma.
+- chain tre lib-repo l'UNICO gap: chain.sh (primebrick-v3-sdk-rs/scripts/chain.sh:1-30) nessun controllo target; AGENTS.md invocazione documentata senza shadow volume; evidenza fisica 5.4GB/15k file su NTFS.
+- lezione lane preesistente corroborante (piano :640): fingerprint cargo incoerenti attraverso il mount gia' documentati come trappola operativa.
+Censimento completo: si.
