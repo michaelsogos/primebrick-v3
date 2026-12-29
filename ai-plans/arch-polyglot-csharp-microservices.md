@@ -2563,3 +2563,38 @@ tree finale — registrato per la prossima wave.
 - Verifiche: perimetro residuo 0 errori, core/sdk 0 errori, verify
   byte-identical GREEN. Pushato: converter 09f8131, dal-cs 4d95d4c,
   core-cs f185951.
+
+
+**CHECKPOINT-2 sessione 2 — la macinata CS1503 (stessa giornata, dopo il primo blocco):**
+
+- FAMIGLIA CHIUSA — list/array params: la seam Queryable allargata a
+  IEnumerable<object?> (shell hand-written, edit legittimo) — il reference
+  passa array JS piani che il mirror materializza List alle posizioni
+  map-chain; 16 siti CS1503 morti + cascate. Frontiera 342 → 318 raw.
+  Chain GREEN integrale misurata (standards 0, build 0, test 4/4).
+  Pushato dal-cs 0e513ca.
+
+- CENSIMENTO STRUTTURALE — la famiglia grossa identificata per la prossima
+  sessione: intersection-type options carriers. Ricevute misurate:
+  types/types.ts:156 WriteOptions<T> object-literal alias;
+  types/types.ts:220 AuditableWriteOptions<T> = WriteOptions<T> & {...}
+  INTERSEZIONE; repository.ts:562 `(options as AuditableWriteOptions).
+  actor` — il reference ri-vede lo STESSO oggetto con la shape arricchita.
+  Nel mirror i carrier sono sealed class indipendenti flattened — nessuna
+  conversione tra siblings compila per costruzione. Le opzioni di design
+  da valutare: (a) ereditarieta' dei carrier modellando le intersezioni,
+  (b) il cast mirror come ri-lettura shape (improprio — i membri mancano
+  fisicamente), (c) accesso duck-typed via ShapeRead/ExtJson reflection
+  dove il reference usa l'as-intersection. NON DECISO — e' la famiglia
+  che copre i cluster WriteOptions.actor x5, e parte dei CS0029/CS1503
+  sparsi. Serve il censimento dei costruttori (chi costruisce le options
+  nei consumatori) prima della scelta — il tipo che serve dipende da cosa
+  i brick passano davvero.
+
+- Censimento code lunghe confermate distribuite: CS1061 x32 (WriteOptions
+  actor x5 + WithSeqTx x3 mancante su Repository + sparsi), CS0029 x26
+  (ExtJsonObject→TResult x3 generics boundary + dictionary-shape mismatch),
+  CS1503 residui 64 (frame-carrier mismatch ReturningClause/ReturningRow
+  x4, WriteOptions frame x4, BigInteger? unwrap x4, object→string x3,
+  ExtJsonObject→Dictionary x3). Ogni sito la sua analisi — il metodo
+  resta failure-driven senza scorciatoie.
