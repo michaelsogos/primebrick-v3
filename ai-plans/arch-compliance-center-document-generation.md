@@ -3283,3 +3283,48 @@ corso, misura M5 RED lo produce meccanicamente).
   dati. La trappola storage non puo' piu' nascere inosservata.
 - Rimane da chiudere: merge wave-3 (branch pronto e pushato), ricottura avalon col
   fix, spec finale 6/6, prova browser canonica.
+
+## Wave NTFS-VIRTIOFS — allineamento modalita' rust (direttiva utente 2026-12-30)
+
+Direttiva verbatim utente: "continua e allineati con la modalita RUST di non
+usare nelle docker il disco ntfs di windows".
+
+### census-closure — fonti lette con ricevute
+
+- `dev-stack-uat.mjs:328` e `:386` — la buildbox UAT riceve
+  `npm_config_store_dir=${vroot}/.pnpm-store` — path HOST bind-mounted:
+  ogni pnpm deploy di ogni brick legge/scrive lo store attraverso virtiofs.
+- `dev-stack-uat.mjs:384` — deploy-out e' GIA' tmpfs in-container (allineato,
+  commento cita il precedente cs-lane e la misura EACCES exceljs).
+- `dev-stack-uat.mjs:~370-380` — il tar del contesto fluisce in streaming
+  stdout→docker build, mai virtiofs (misura corruzione nimue 2026-12-28).
+  La pipeline UAT e' gia' virtiofs-aware nei punti curati — il store e'
+  il residuo scoperto.
+- `dev-stack.mjs:310` — il dev fleet canonico usa GIA' il named volume
+  `primebrick-pnpm-store` montato in `/root/.local/share/pnpm/store` —
+  il precedente ratificato in-piattaforma, stessa forma della cura rs-lane.
+- `deploy-service.mjs:84` — stessa env store sul path host.
+- dottrina misurata rs-lane: `arch-polyglot-rust-microservices.md` RS-W62
+  ledger — write 90x / read 447x attraverso il bind NTFS; cura = named volume
+  per i percorsi artifact-scriventi, MAI migrare sorgenti in docker.
+- misura fresca della superficie: `D:/git/primebrick/.pnpm-store` =
+  **11 GB / 367.114 file** su NTFS. Il volume docker `primebrick-pnpm-store`
+  esiste gia' ma e' vuoto (4KB — mai popolato).
+- lane dev containers (`docker inspect bedivere-compliance`): un solo bind
+  mount, zero shadow — ma le scritture runtime sono piccole (docs regen);
+  la superficie pesante e' la build chain, non il dev-loop lane.
+
+Censimento completo: si — perimetro: catena build UAT, deploy-service, dev
+fleet, lane dev containers compliance.
+
+### disegno cura (da eseguire)
+
+1. UAT buildbox: montare `primebrick-pnpm-store:/pnpm-store` (named volume
+   nativo) e puntare `npm_config_store_dir` li' — stessa cura in entrambe
+   le invocazioni (:328 chain lib, :386 brick).
+2. deploy-service.mjs:84 — stessa cura quando spawna in-container.
+3. Seed una tantum del volume dal store host via tar-streaming (la lezione
+   nimue: grandi write mai via bind), poi ritiro della copia host (11GB).
+4. spec RED/GREEN: la build di un brick non deve scrivere nulla sotto
+   `D:/git/primebrick/.pnpm-store` (zero mtime nuovi) e lo store in-container
+   deve risolvere nel volume nativo.
