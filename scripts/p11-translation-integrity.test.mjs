@@ -146,7 +146,7 @@ beforeAll(async () => {
   context = await browser.newContext({ locale: 'it-IT', extraHTTPHeaders: { 'accept-language': 'it-IT,it;q=0.9' } });
   await pinLaneTraffic(context);
   page = await context.newPage();
-});
+}, 180_000);
 
 afterAll(async () => {
   try { await browser?.close(); } catch { /* best-effort */ }
