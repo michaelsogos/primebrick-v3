@@ -1,5 +1,10 @@
 # ops-py-lane-clone-migration — chiusura orfani + migrazione lane a clone indipendenti
 
+> **🟢 FULLY COMPLETED — archived 2026-12-29** (archival census diretto dall'utente).
+> Zero drift: orfani chiusi governed, lane migrata a clone indipendenti, warming
+> eseguito e provato, anomalia security-lane notificata in DECISIONS.md (territorio
+> altrui, non residuo di questo piano).
+
 > Wave ops del 2026-12-29 — innescata dal report utente: py-lane ORFANA dopo integrazione.
 > Causa radice: chiusura eseguita con chirurgia object-store raw (proibita da
 > `primebrick-us-v3/docs/gitflow.md:14-16`) invece del `gitflow finish` canonico,
