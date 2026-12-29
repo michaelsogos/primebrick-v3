@@ -4358,3 +4358,49 @@ qualsiasi branch. Un checkout senza pull e una base del passato travestita da pr
    feature aperte, poi il lavoro. Mai parziale, mai a memoria.
 5. **Gitflow sempre presente** — chiusura solo via gitflow finish, integrazione solo
    nella feature mai nella base.
+
+
+## Ledger 2026-12-29 sera — sessione verifica cross-lane + igiene lane (doc-first rite eseguito)
+
+### Risposta cross-lane alla py-lane — la richiesta seq-bound e SCARICATA (evidenza fresca)
+
+La entry DECISIONS 2026-12-28 (port seq-bound in meta_merge.rs, rs laggard) e STANTIA:
+fu scritta dalla py-lane la mattina del 28; lo stesso pomeriggio il port rs atterro
+in develop (dal-rs merge c89e5ac, commit 6f82d75 ore 16:09) e la matrice fu pubblicata
+10-16 con evidenza tripla ts/py/rs (fabric-spec c7c35a9 ore 16:31). Verifica fresca
+DI QUESTA SESSIONE, mai il claim del commit: entity-meta-merge PASS 16/16 FAIL 0
+misurato nella conformance-box su develop tip (report harness/out/compliance/
+entity-meta-merge-rs-fresh.json), root clone sincronizzati behind=0 dirty=0.
+La matrice pubblicata regge. Nessuna wave RS-W59 necessaria — il lavoro esisteva gia.
+
+### Fallimento della sessione (R8, prominenza piena)
+
+Per un ora ho creduto che il port seq fosse sparito da develop perche il mio grep
+cercava in src/meta_merge.rs mentre il file vive in crates/primebrick-dal-pg/src/
+— violazione R4 da manuale (negazione con perimetro sbagliato non dichiarato).
+Il working tree era sempre stato corretto; la storia git non aveva mai perso nulla.
+Lezione: prima di dichiarare una regressione, il perimetro della negazione va
+stampato e verificato contro la struttura reale del repo.
+
+### Igiene lane eseguita (rito gitflow audit di apertura sessione, gitflow.md:60-62)
+
+1. us-v3: la spec entity-crud-rs W58 (RED+GREEN, 2 commit) non era mai entrata in
+   develop — la wave W58 era incompleta su 1 repo di 4. Integrate pulito (zero
+   overlap misurato: diff merge su territorio rs-boilerplate/spec vuoto), finish
+   governato eseguito: la spec ora e in develop, branch cancellato local+remote.
+2. fabric-spec: fossili remote rs-w53/54/55 (fully merged, detrito puro) chiusi
+   via finish idempotente ricostruito (branch locale ripristinato da origin,
+   finish, cancellati local+remote). Origin ora pulito.
+3. fe-v3: fossile rs-brick-citizenship fully-merged NON chiuso — il checkout
+   macchina occupa develop e porta lavoro altrui in volo (i18n fallback dirty):
+   vietato interferire. Parcheggiato: zero lavoro a rischio, e solo detrito.
+4. Protezione hooks installata in TUTTI i clone di lane — il debito aperto da 4
+   wave e chiuso: worktree primebrick-v3-sdk aggiunto nella lane con la forma
+   esatta delle altre lane (detached origin/develop, pattern compliance/cs/
+   drivex/iam misurato in git worktree list), install-hooks eseguito nei 5
+   clone indipendenti (core-rs/dal-rs/sdk-rs/fabric-spec-rs/us-v3). Audit
+   finale: 0 violazioni in ogni clone. La protezione anti-commit-su-develop
+   ora esiste fisicamente nella lane.
+5. Scoperta topologica misurata: i clone TS di lane (fe-v3) sono worktree dello
+   store macchina (config condivisa, hooksPath ereditato); i clone rust e us-v3
+   sono clone indipendenti (config propria — erano i non protetti).
