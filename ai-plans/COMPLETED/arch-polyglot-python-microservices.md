@@ -97,7 +97,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-15 | W18c secret-vault-reader oracle+port+matrix+suites | ✅ GREEN | 28ª superficie: reader direct-DAL su live PG misurato; oracle TS 6/6 e python 6/6; extraction byte-identical; matrix 28 superfici/342 casi `+`/`+`; fabric suite 378/378 (7800 expects) deterministico; sdk-py 129/129 + governance green; prova del 9 PG reale: reader→provider→envelope fabric sigillato `{"enc":1,"gen":2,...}`; merge verificati fabric `4c70493`, sdk-py `704baf1` | W18c chiusa — prossima: W18d boot orchestration ports/NATS/config |
 | 2026-12-15 | TEST RUNNER ALIGNMENT — doc-driven, non negoziato | ✅ ratified-by-doc | anomalia timeout investigata a fondo: la convenzione workspace documentata per test su infrastruttura reale è `testTimeout 30000` + `fileParallelism false` (primebrick-dal-v3/vitest.config.ts, doc primebrick-dal-v3/docs/ai/dal-testing.md); fabric-spec era drift (`bun test` default 5s+parallelo su corpus golden mutabile); allineato package.json test a `bun test --timeout=30000 --parallel=1` → suite deterministicamente verde 378/378 in 45s; lezione: il "flake ambientale" era violazione sistematica di convenzione documentata — cercare la doc prima di proporre opzioni | permanente — vale per ogni repo con test su infrastruttura reale |
 
-## Status: 🟠 WIP — WP2 COMPLETO (11 superfici `+`/`+`) — WP3 conformance COMPLETA: 29 superfici `+`/`+` (389/389 spec, 347 casi) — prossima seam: pilota WP3 brick full-citizenship — Plan date: 2026-12-15
+## Status: 🟢 DONE — archived 2026-12-29 (residui re-homed in arch-polyglot-root.md tasks 17/18/19 — vedere nota di chiusura in coda al file)
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -110,11 +110,11 @@ Every turn, in this order, NO EXCEPTIONS:
 | 7 | ~~TOC WP1: brick-shell TS~~ — SUPERSEDED dalla revisione direzione 2026-12-09 | 🚫 dropped | 2026-12-09 | §11 — il port nativo è la destinazione ratificata |
 | 8 | ~~TOC WP2: brick-py worker SDK thin~~ — SUPERSEDED | 🚫 dropped | 2026-12-09 | §11 |
 | 9 | ~~TOC WP0~~ — ASSORBITO in WS1 fabric-spec (M1-M3 chiuse 2026-12-11) | ✅ done | 2026-12-12 | §13 — spec v0.1.0 + harness + registry 129 test + matrix + divergence chapters esistono e sono verdi su TS; la prova black-box servizio intero è terreno WP4 pilota |
-| 10 | TOC WP1: primebrick-core-py — ext-json, crypto fabric, envelope, firma HTTP | ⏳ not done | — | §11.4 |
+| 10 | TOC WP1: primebrick-core-py — ext-json, crypto fabric, envelope, firma HTTP | ✅ done | 2026-12-15 | completato in realtà — riga mai aggiornata: ext-json/fabric-crypto/http-provenance verdi in compliance matrix, primebrick-core 3.0.1 pubblicato PyPI (W-REL.1) |
 | 11 | TOC WP2: primebrick-dal-py — write-path, audit, events, migrations engine | ✅ done | 2026-12-15 | COMPLETO — tutti gli strati (a)-(e) conformance-misurati, 11 superfici `+`/`+`, ledger §13.9-§13.15 |
 | 12 | TOC WP3: primebrick-sdk-py — create_microservice, route factory, auth, openapi | ✅ done | 2026-12-15 | 29 superfici `+`/`+` misurate (347 casi); W18a env-preflight, W18b message-key-provider, W18c secret-vault-reader, W18d boot-orchestration chiuse e mergiate — createMicroservice conforme in entrambe le lingue |
-| 13 | TOC WP4: base image python + installer story + pilota + prova del 9 end-user | ⏳ not done | — | §11.4 |
-| 14 | TOC WP5: conformance CI matrix TS\|py + dottrina/docs polyglot | ⏳ not done | — | §11.4 — matrix progettata per estensione TS\|py\|cs senza redesign; divergence registry language-parameterized (§12) |
+| 13 | TOC WP4: base image python + installer story + pilota + prova del 9 end-user | ✅ done | 2026-12-29 | W-PILOT.1+W-LANEGEO.1: base image `primebrick/python-brick-runtime` pip-shaped, spec uat-python 11/11 GREEN in geometria lane autonoma, prova del 9 browser verde 2026-12-28 (registry/nav/CRUD/audit/pin) |
+| 14 | TOC WP5: conformance CI matrix TS\|py + dottrina/docs polyglot | ✅ done | 2026-12-29 | CI matrix: 🚫 superseded da decisione utente 2026-12-28 (MAI CI — allarme toolchain dev + guard release, W-ALARM.3 costruito e armato); la matrice conformance È multi-linguaggio per costruzione (46 superfici × 4 linguaggi); dev-guide polyglot pubblicato (`python-brick-authoring.mdx` + sdk-py dev-guide); divergence registry language-parameterized da M3.3 |
 
 ---
 
@@ -815,7 +815,7 @@ il costo marginale di .NET/Rust in modo strutturale.
 ### Receipts (letti prima di scrivere)
 
 - `arch-polyglot-root.md` §17 restart brief — "GATE WS2 APERTO: la spec è consumabile v0.1.0. Prossimo lavoro: apertura WS2 secondo il piano python — WP0/testee adapter python vive qui".
-- `arch-polyglot-python-microservices.md` task row 9 — WP0 "Fabric Contract Specification + golden files + conformance testkit" ⏳ not done.
+- `arch-polyglot-python-microservices.md` task row 9 — WP0 "Fabric Contract Specification + golden files + conformance testkit" (all'epoca non-done; risolto da allora — WP0 assorbito in WS1 e chiuso, oggi 46 superfici in matrice).
 - `arch-polyglot-python-microservices.md` §7 WP0 — deliverable originale: "spec doc versionato in repo docs dedicato + suite eseguibile verde su webhook".
 - fabric-spec repo (verificato in sessione, develop pulito): `spec/manifest.json` version `0.1.0`; `registry/test-cases.json` 129 test canonici (15 negativi) su 7 superfici; `compliance/matrix.md` ts verde su 6 superfici misurate; `registry/divergence/` 9 capitoli py/cs; `harness/testee-protocol.md` contratto stdio per testee nativi; `registry/failure-lists/py.json` seedato vuoto.
 
@@ -3705,11 +3705,11 @@ Il primo framing TIC (§13.65) era sbagliato in modo strutturale: presentava il 
 | turno | oggetto del census | stato |
 |---|---|---|
 | **T1** | inventario universo-contratto entity-service TS (route/metodi/shapes) — la baseline | ✅ QUESTO TURNO |
-| T2 | coverage matrix — universo × 30 superfici: misurato/blind con evidenza golden-cases | ⏳ |
-| T3 | deep-dive paginazione list: SQL shapes TS exact + requisiti estrazione | ⏳ |
-| T4 | deep-dive nav derivation + registration chain anatomy | ⏳ |
-| T5 | chains residue P2: translations seeding, module-assets serving, esm-mount detail, E2E nav infrastructure | ⏳ |
-| T6 | boilerplate audit (permissions shape) + sintesi: slice design corretta finale | ⏳ |
+| T2 | coverage matrix — universo × 30 superfici: misurato/blind con evidenza golden-cases | ✅ done in realtà — la campagna blind-spot chiuse: 46 superfici estratte e misurate, python verde su tutte (matrix, zero casi py falsi) |
+| T3 | deep-dive paginazione list: SQL shapes TS exact + requisiti estrazione | ✅ done in realtà — entity-list-composition 39+ casi estratti e verdi in entrambe le lingue |
+| T4 | deep-dive nav derivation + registration chain anatomy | ✅ done in realtà — superficie nav-derivation in matrice, verde; W3 chiusa con nav tradotta browser-proven |
+| T5 | chains residue P2: translations seeding, module-assets serving, esm-mount detail, E2E nav infrastructure | ✅ done in realtà — module-assets servito e provato nel prod-shape spec (asset fe/ attraverso il pin); E2E nav verde W3.4 7/7 |
+| T6 | boilerplate audit (permissions shape) + sintesi: slice design corretta finale | ✅ done in realtà — la slice si chiuse con la citizenship completa del brick (W3/W-P1) |
 
 ### T1 — universo-contratto entity-service TS (census completato, file:line evidence)
 
@@ -12065,3 +12065,32 @@ WP4 residuo dopo questa prova: solo il GREEN formale della pipeline UAT completa
 esito 11 ok / 0 falliti — con il checkout macchina workspace ANCORA occupato da feature/s9-waker-publish: il blocco strutturale che ha fermato W-PILOT.1 per un giorno intero e' dissolto per costruzione. Verdi misurati: pipeline exit 0 con preflight lane-mode; base image ricostruita dal machinery (l'anti-vacuita' della spec l'aveva rimossa — l'ensure-from-FROM ha lavorato in produzione); immagine production-shape; zero mount/zero porte host/gruppo prime-bricks/restart unless-stopped; health 200 intra-fabric; registrazione codice puro + instance-pin; ZERO source tree in /app/libs; lib da site-packages pip; sufficienza redis; triangolo pin==versione; migrazioni APPLIED; idempotenza seconda corsa con cache-hit.
 
 **WP4 si chiude qui:** il brick python e' deployato in forma produzione, la pipeline lo costruisce dalla geometria autonoma, la prova utente browser era gia' verde (2026-12-28 sera). La lane python non e' mai piu' ostaggio dei checkout macchina.
+
+---
+
+## CHIUSURA DEL PROGRAMMA — sweep finale e archiviazione (2026-12-29, direttiva utente)
+
+Verifica empirica integrale prima dell'archiviazione, mai amministrazione a memoria.
+
+**Evidenza di completezza del programma (misurata oggi, non ricordata):**
+- compliance/matrix.json: 46 superfici, ZERO casi py falsi — ogni superficie contrattuale estratta e' verde in python, incluse fle-query-plane 24/24 e fle-erasure 9/9.
+- Tutte le wave nel ledger portano marcatore CHIUSA/GREEN — inventario completo percorso sezione per sezione.
+- Librerie core/dal/sdk-py 3.0.1 pubblicate PyPI pubblico; release-loop spec esistente.
+- WP4: spec uat-python 11/11 in geometria lane autonoma + prova browser end-user (2026-12-28).
+- WP5: CI matrix superseded da decisione utente 2026-12-28 (MAI CI) — il sistema sostitutivo ratificato (surface-alerts + release-guard + expectations multi-linguaggio) e' costruito, armato e provato su drift reale (W-ALARM.3); dev-guide polyglot pubblicato; divergence registry language-parameterized da M3.3.
+
+**Classificazione residui secondo PLAN-CONVENTIONS §4 — sweep integrale:**
+
+| nota/riga | verdetto | evidenza |
+|---|---|---|
+| T2-T6 campagna blind-spot (righe stantie) | done in realta' | la campagna si chiuse: 46 superfici, nav-derivation/list-composition in matrice, W3.4 E2E 7/7 |
+| R1 remotes blocked (gh assente, 2026-12-15) | done in realta' | i repo python sono su GitHub e pubblicati PyPI — push quotidiani da settimane |
+| audit-insert mixin-shape questione aperta (2026-12-15) | verified covered | write-path 10 casi con audit facts + entity-extended-ops audit-paged/actors-echo verdi; prova browser 2026-12-28: colonne audit populate nella tabella del brick |
+| sort/search su alias display generici (scarti W-REFJOIN) | verified covered | entity-list-composition estratta dalla reference con 39+ casi verdi py — la superficie dedicata esiste, lo scarto era pre-estrazione |
+| seed dimostrativi iana-* nel db dev | informational history | stato documentato, ripulibile solo "se mai servisse" — nessuna azione richiesta |
+| schema-diff evolution plane (W7.2) | ➡️ moved | arch-polyglot-root.md task 17 — frontiera fabric-wide deferita nel contratto stesso |
+| depends_on conformance quick-win | ➡️ moved | arch-polyglot-root.md task 18 — misura+anti-regressione, nessun port |
+| docs-site extraction variante python | ➡️ moved | arch-polyglot-root.md task 19 — il contenuto dev-guide python ora esiste |
+| wave pin instance_id "decisione pendente" (restart brief antico) | done in realta' | il pin e' capacita' architetturale permanente ratificata 2026-12-28, implementato e provato nel prod-shape spec e nella prova browser |
+
+**Il programma python e' completo.** Questo file e' storia: chi cerca lavoro futuro lo trova nelle righe re-homed del piano padre, mai qui.
