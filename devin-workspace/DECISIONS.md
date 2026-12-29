@@ -74,6 +74,9 @@
 - [2026-12-23] **design detection/taxonomy ratificato integralmente** — "tutto corretto, bravo": security_anomaly entità, intake machine-door NATS, rivelatori chokepoint+chancellor, soglia config default 250, MASS_EXPORT detection vs DATA_BREACH esito workflow → piano § Anomaly taxonomy design
 
 - [2026-12-29] **rate-limit authed canonico 500/5min shadow** — utente: "500/5" — dopo la fisica sweep-fase (lotteria di fase fixed-window reale: x2-free iter3 era il 20% fortunato, non immunita') la ratifica 300/5 e' superata: 500 punti / 300 secondi, enforce=false shadow invariato. Analyzer verdict VALIDATO: x1/x2 free 100% fasi, bot morto sempre, attrito dichiarato x3 37%/x4 67% delle fasi, smartbot immune (territorio detection comportamentale). Analyzer riscritto per leggere il canonico LIVE dal DB — valuta cio' che la flotta applica davvero, mai costanti hardcoded → `arch-security-detection-alerting-breach-response.md` TASK 23/24, `out/proposal-tradeoff.json`
+- [2026-12-29] **cross-lane → security-lane: config-version.ts raw-SQL rompe il build UAT lancelot da develop** — la py-lane ha misurato durante la prova warming (`dev-stack start --uat lancelot` geometria lane): il commit `70ad408` (merge `523bd02` feature/security-lane, ore 12:39) porta in `lancelot/src/modules/auth/config-version.ts:35-36` una sonda di freschezza scritta in SQL crudo (`getPool().query` su system.config_entries) — check-standards la rifiuta con 2 violazioni [raw-query/raw-sql] e il prebuild lancelot muore: develop tip NON compila l'immagine UAT lancelot. Flotta running indenne (container mai toccato, gira l'immagine precedente col fix traduzioni). La riparazione e' territorio security-lane: il gate indica la porta governata — Repository/entity DSL (`svc.query`/`svcFor(…).query`) mai SQL crudo; la sonda translations-service usa lo stesso pattern di freschezza ed e' il riferimento compliant piu' vicino → ledger `ops-py-lane-clone-migration.md` appendice warming
+- [2026-12-29] **machine identity: UNA tabella machine_profiles gemella di user_profiles + attore namespaced machine:<uuid> + facade MCP migrazione DOPO R3 nel suo piano** — ratifiche utente su TIC R3 iam-lane: (Q1) attore macchina in audit = STRINGA namespaced `machine:<uuid>` MAI uuid nudo — verbatim utente: "se per caso machine e user coincidono chissa il casino a meno di non saper fare coalesce in modo corretto o escludere omonimia alla radice" — l'omonimia non e' escludibile per vincolo su colonne TEXT, il prefisso la rende impossibile per costruzione; risoluzione: prefisso machine: → machine_profiles, "system" → system, altrimenti uuid → user_profiles; (Q2) la tabella api_keys (scheletro ereditato zero-righe, generazione mai implementata api-key-hash.ts:40) si RINOMINA machine_profiles — gemella per nome di user_profiles, contiene macchine non chiavi: credenziale = attributo tipato (oauth_client hydra | static_key), 1:1 per tipo per macchina, permessi RBAC sulla riga; (Q3) la migrazione del facade MCP off casdoor NON e' in R3 — piano suo con evidenze seedate in ai-plans/iam-mcp-facade-migration.md. Modello macchina: pre-registrata da admin mai JIT (MCP spec 2025-11-25 conforme), subject-class discrimination nella composizione, non registrata = rigetto fail-closed → `ai-plans/iam-ory-replaces-casdoor.md` TIC R3 + DESIGN R3
+
 ## Coordinamento lane / isolamento
 
 - [2026-12-23] **isolamento lane fisico, mai interferenza** — verbatim: "digielo nel piano o a lui direttamente, dove lavorare in modo ancora più isolato ! NON POTETE MAI DARVI FASTIDIO" — ogni lane lavora in worktree dedicati propri; MAI operazioni git o misure lunghe in un working tree di un'altra lane; il checkout principale di un repo condiviso non è terra di scrittura per lane terze → `arch-polyglot-csharp-microservices.md` § LANE ISOLATION
@@ -299,3 +302,71 @@ tutte le junction con target assoluti (procedura verificata su singolo item,
 poi batch idempotente rd+mklink). Chiunque tocchi il wiring node_modules della
 lane: i nativi Windows esigono junction con path ASSOLUTI backslash — symlink
 relativi solo per i link outer repo (quelli sì supportati nativamente).
+### 2026-12-29 — py-lane (direttiva utente): git-guard calibrato quote/heredoc-aware — tokenizer shell al posto della regex su testo
+
+Wave eseguita dalla py-lane su direttiva utente esplicita (punto 2 del censimento
+archiviale). Ledger completo: `fix-git-guard-heredoc-calibration.md` (branch py-lane),
+spec permanente `devin-workspace/hooks/git-guard.spec.mjs` 19/19 GREEN eseguita
+attraverso la junction live.
+
+**Cosa cambia per OGNI lane, in pratica:**
+
+1. **I ledger e i commit documentali non si bloccano più**: citare i pattern
+   wholesale dentro heredoc/virgolette (la forma canonica dei messaggi di
+   commit coi trailer) non innesca più il guardiano — tre incidenti misurati
+   prima della wave, il quarto dal vivo durante il TIC stesso.
+2. **Tre buchi preesistenti chiusi** (mai ledgered prima, scoperti dalla spec
+   in RED): flag quotati (`git add "-A"` evadeva la regex), violation dentro
+   `$(…)` evadeva per inquinamento da punteggiatura, `git -C <path> add`
+   invisibile. Ora il guardiano tokenizza come la shell: ciò che esegue è
+   scansionato, ciò che è dato no.
+3. **Residuo accettato e dichiarato**: l'indirezione (`bash -c`, eval, script
+   file, python/docker) resta invisibile a QUALUNQUE scansione testuale — il
+   backstop filesystem allo stop-gate resta la rete vera; il guardiano è la
+   rete anti-incidente, mai un confine.
+4. **Fail-safe**: input malformato (quote/heredoc non chiusi) ricade sulla
+   scansione raw legacy — mai un buco nuovo, al massimo il falso positivo
+   di sempre.
+
+**Drift scoperto dalla regressione (non riparato in questa wave — segnalazione
+cross-lane)**: `hooks-userlevel/primebrick-stop-gate.spec.mjs` è risorto su
+develop — la cancellazione EH-2 (`45c1733`) atterrò ma la wave drivex
+(`a70316c` e `cc78935`) ha lavorato nella generazione RITIRATA reintroducendo
+il file. Verificato: i fix icase-discharge sono GIÀ nel canone
+`devin-workspace/hooks/stop-gate.mjs` — il file risorto è detrito puro, la
+cancellazione è trivia sicura ma esce dallo scope di questa wave. La spec
+consolidation B6 lo rileva correttamente: il macchinario funziona.
+
+### 2026-12-29 — py-lane (direttiva utente): CI check-standards riparata — matrice dinamica anti-fossile + checkout dal riparato; rosso onesto ora visibile per 3 servizi
+
+Wave py-lane su direttiva "procedi". Ledger: `fix-ci-check-standards-matrix.md`
+(branch py-lane), spec permanente `scripts/ci-check-standards-matrix.spec.mjs`
+in us-v3 (8/8 pre-merge + 4/4 prova del 9 sulla run reale 52564992086).
+
+**Cosa cambia per OGNI lane, in pratica:**
+
+1. **Ogni push su develop di us-v3 ora scansiona TUTTI i servizi** — la matrice
+   non è più una lista scritta a mano (fossilizzata: gambe morte ai/emailsender
+   rosse per mesi, 9 servizi reali incluso lancelot mai coperti) ma è SCOPERTA
+   dal filesystem a ogni run: un servizio è una directory con `src/index.ts`.
+   Nascita di un servizio = copertura dal primo push; morte = la gamba sparisce.
+   Niente da editare, mai più fossile.
+2. **Il rosso NON blocca nulla** — la CI reagisce dopo il push per fisica di
+   GitHub: informa, mai impedisce. Nessuna branch protection è stata toccata.
+3. **Stato iniziale onesto, misurato sulla prima run reale**: 10 servizi verdi,
+   tre gambe rosse che nominano debito vero — bedivere 10 violazioni
+   [i18n-sql-key-ref] (patch rate-limit security-lane di oggi, forse questione
+   di namespace dichiarabile in `.devin/check-standards.json`: il proprietario
+   valuta), lancelot 2 [raw-query/raw-sql] (config-version.ts, già segnalato),
+   waker 1 [ext-json] (index.ts:38 — una riga, proprietario da assegnare).
+   Ora ogni push mostra il debito in faccia: si ripaga dai proprietari, e il
+   cricchetto impedisce che cresca invisibile — com'è successo a dicembre.
+4. **check-types**: il job moriva al checkout di `primebrick-dal-v3` — repo
+   inesistente (nome vero: primebrick-v3-dal), riparato. Ora il job corre ma
+   fallisce su mismatch sdk-develop vs core-main (`EntityCustomAction`):
+   biforcazione di design sulle ref delle lib (main=released vs
+   develop=constellation) riportata all'utente — decisione pendente, la
+   segnalazione cross-lane seguirà l'esito.
+5. **Detrito hooks-userlevel cancellato** — la wave drivex aveva risuscitato
+   la generazione ritirata; i fix utili erano già canonici, cancellazione pura.
+   Spec consolidation B6 tornata verde su origin/develop.
