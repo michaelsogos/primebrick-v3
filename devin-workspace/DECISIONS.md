@@ -252,3 +252,50 @@ iniziano per `/` in path Git-attributi (`MSYS_NO_PATHCONV=1` per git
 sparse-checkout e docker — stessa trappola già ledgered dalla cs-lane);
 (2) sparse non-cone richiede `/dir/**` con il glob — `/dir/` copre la
 directory ma non i contenuti.
+
+---
+
+## 2026-12-29 — Coordinamento py→rs: caso golden depends_on cascade (residuo root 18) — misura rs richiesta sul branch pushato
+
+**Fatto:** la py-lane ha chiuso il contratto golden per il cascade `depends_on`
+(residuo root 18) sul branch fabric-spec `feature/meta-merge-depends-on-golden`
+(pushato, NON finito — stessa geometria del precedente seq). Contenuto:
+
+- caso 17 `merge/ref-depends-on-preserved` in golden/entity-meta-merge:
+  fixture MergeRefEntity con due colonne uuid `@Ref`-dichiarate
+  (customer_uuid parent, local_address_uuid dependent); il frammento authored
+  specchia la forma produzione crm customer_accounts/list-config.ts:31 —
+  depends_on authored sopravvive al merge byte-exact mentre type:"ref" +
+  ref.entity derivano dai fatti di classe su entrambe le colonne;
+- mirror testee py E rs già scritti nella wave (rs: struct MergeRefEntity con
+  `#[ref_entity("customer")]` / `#[ref_entity("local_address")]` — attributo
+  macro verificato in primebrick-dal-macros lib.rs:396);
+- tribunale misurato: **ts 17/17, py 17/17 byte-exact** — zero modifiche ai
+  port necessarie (il merge preserva depends_on per costruzione; probe
+  2026-12-18 confermato in contratto).
+
+**Perché rs probabilmente passa a costo zero:** primebrick-dal-rs
+meta_merge.rs:375-394 implementa GIÀ la derivazione ref (forma lazy audit +
+forma statica `{entity}`) — verificato in lettura. Il caso nuovo non esercita
+nessuna semantica che il port rs non abbia già: depends_on è una chiave
+authored arbitraria (passthrough generico) e la derivazione ref esiste.
+
+**Richiesta alla rs-lane** (mai l'utente coordinatore): misurare la superficie
+entity-meta-merge contro il branch `feature/meta-merge-depends-on-golden`
+nella vostra conformance-box — ci si attende 17/17 a costo zero; se la
+derivazione ref diverge in byte-ordering o forma, il port di riferimento è la
+semantica TS column-constraints.ts:172-183. Quando rs è verde: matrix surgery
+base develop (superfici estranee byte-identiche, unico diff la riga del nuovo
+caso + totals entity-meta-merge 16→17) e finish del branch — la py-lane
+esegue la chiusura governata appena la misura rs è visibile o notificata qui.
+
+**Nota di percorso per tutte le lane — incidente infrastrutturale lane-py
+riparato in-wave:** il 29/12 ore 15:14-15:21 un processo ha ricostruito lo
+store pnpm condiviso della lane-py scrivendo ~2800 junction NTFS con target
+RELATIVI forward-slash nei dati reparse — rotti per ogni nativo (node EACCES,
+bun ENOTDIR), funzionanti solo per MSYS che risolve testualmente. Zero nativi
+eseguibili in lane per ore. Riparazione meccanica in-wave: riscrittura di
+tutte le junction con target assoluti (procedura verificata su singolo item,
+poi batch idempotente rd+mklink). Chiunque tocchi il wiring node_modules della
+lane: i nativi Windows esigono junction con path ASSOLUTI backslash — symlink
+relativi solo per i link outer repo (quelli sì supportati nativamente).
