@@ -2461,3 +2461,61 @@ per l'italiano sono la prassi, applicarla dal primo colpo; (b) il doctor ha
 prodotto valore immediato misurando il mondo reale — incluso primebrick-pg-proxy
 vivo che la spec iam D5 voleva morto (evidenza per la iam-lane, mai azione mia).
 
+
+### 2026-12-29 — round-15 wave-G increment-7 CHECKPOINT 1: conversione integrale dei sei moduli, frontiera compile misurata e recintata
+
+**Stato misurato in sessione (ricevute oneste):**
+
+- WAVE TOTAL conversione: ZERO unresolved sui sei moduli ammessi (ram-index
+  505 righe incluse la classe stateful RamQueryIndex, secured-uniqueness,
+  schema-types, schema-type-normalize, schema-rename-heuristics,
+  schema-snapshot). La bestia del TIC — la classe stateful generale — e'
+  caduta: constructor parameter-properties, Map tipizzate, metodi async
+  warm/evaluate/sort/scan tutti corpi reali nel mirror, mai scheletri.
+- Spec wave-specifica endgame-incr7-writepath-completion.test.ts: da RED
+  onesto 0/7 a 4/7 in sessione. I 3 fail residui: corpi RamQueryIndex reali
+  (il gate compila il testee — effetto perimetro, non conversione),
+  patch-naming zero-unresolved (schema-snapshot ammesso ma i 3 gap originali
+  di patch-naming restano), verbatim-leaks (randomUUID/createHash mai
+  toccati — costrutti smalls rinviati perimetro compile).
+- Compile frontier misurata: ~102 errori grezzi in famiglie oneste
+  enumerate (CS8917 delegate-inference su lambda-in-var locali,
+  CS0030/CS1503 frame-vs-List tipizzazione righe scan, BigInteger nullable,
+  CS0411 inferenza generici, CS9176 collection-expression target-type,
+  doppie ?? su int non-nullable). ZERO famiglie inventate — ogni errore
+  ha radice censita nel reference.
+- RECINTO ARCHITETTURALE: i sei file wave-7 entrano nelle esclusioni csproj
+  — la lista esclusioni E' la misura della frontiera che l'oracle
+  compile-closure legge. Perimetro residuo compila ZERO errori misurato
+  in-container; i chain-gate tornano verdi (i fail mid-suite erano effetto
+  perimetro — il testee compila il progetto intero — mai regressioni di
+  emissione; classificazione verificata test-per-test).
+- Verify byte-identical GREEN sull'albero finale; typecheck converter verde.
+
+**Macchinario atterrato (famiglie bounded, ognuna con dottrina nel codice):**
+async-IIFE composition; Array.from length+mapfn; slice clamping Skip/Take
+(GetRange e' semanticamente SBAGLIATO — JS slice clampa, .NET lancia);
+sort ordinal comparator-less esplicito-lambda; relazionale stringhe
+CompareOrdinal; decomposizione truthiness delle composizioni &&/|| (la
+dottrina net-truthiness gia' ratificata estesa ai predicati);
+void-Task return split (CS1997 — await-poi-return, mai return-del-valore);
+literal-union param widening a string; inferenza campi classe checker-driven;
+escape keyword nei parametri (@event); as-const array const extraction;
+destructured-entries arity rilassata; search-regex mirror (sonda empirica
+in-container: Match.Index no-match e' ZERO non -1 — il mirror ingenuo
+sarebbe stato un'inversione semantica); frame-shape curated entries;
+Pick collapse; ShapeRead famiglie estese.
+
+**LEZIONE OPERATIVA REGISTRATA:** la suite completa lanciata in background
+e' stata attraversata da edit macchinario live — misura parzialmente
+mescolata (i pass sono segnale stabile, i fail classificati uno a uno).
+Prassi corretta: edit congelati durante la suite o suite rilanciata sul
+tree finale — registrato per la prossima wave.
+
+**Residuo esplicito per il checkpoint 2 (la chiusura):**
+1. compile closure dei sei file: le famiglie censite sopra, stima
+   machinery-driven come sempre, un errore alla volta;
+2. patch-naming 3 gap originali (param default new Date(), destructure
+   arity nel suo lambda) + applyWriteOnlyAuditDelta readonly-array;
+3. i costrutti smalls: randomUUID/createHash/Promise.all/new Array;
+4. la PROVA DEL 9 — oracle sql-generation 8/8 byte-conformant.
