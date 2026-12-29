@@ -4404,3 +4404,56 @@ stampato e verificato contro la struttura reale del repo.
 5. Scoperta topologica misurata: i clone TS di lane (fe-v3) sono worktree dello
    store macchina (config condivisa, hooksPath ereditato); i clone rust e us-v3
    sono clone indipendenti (config propria — erano i non protetti).
+
+
+## RS-W59 TIC — attore per-richiesta nel write path rust (session-context port)
+
+### census-closure — fonti lette con ricevute (censimento completo: si)
+
+- TS reference session machinery: primebrick-v3-sdk/src/auth/session-context.ts:1-120
+  (AsyncLocalStorage Session, runWithSession/getSession/requireActor/runAsSystem;
+  actor = user.id uuid interno; "system" riservato ai path non-HTTP)
+- TS wiring point: primebrick-v3-sdk/src/http/rpc-router.ts:800-824 — il router
+  rispecchia user in ALS DOPO la risoluzione auth e wrappa l intero dispatch;
+  rotte public girano SENZA sessione e requireActor() throws li per design
+- TS service contract: primebrick-dal-v3/src/entity/entity-service.ts:18,209-210 —
+  actor e un SUPPLIER () => string invocato per-operazione (US passa requireActor),
+  mai un valore statico: la risoluzione e per-chiamata per costruzione
+- rust user resolution: sdk-rs/src/rpc_router.rs:997-1012 — verify_auth_gateway_resolved
+  produce user Value per rotte auth=user; la chiave uuid e "id"
+  (auth_gateway.rs:256 user.insert("id", ...) — stessa chiave del TS user.id)
+- rust dal write path: dal-rs executor.rs:971 (actor: &str parametro esplicito),
+  entity_service.rs:1856/1877/1894 — la timbratura created_by/updated_by e gia
+  threaded end-to-end; UNICO anello mancante: la risoluzione per-richiesta
+- rust gap attuale: entity_service.rs:297,358,449 — actor_token e STATO DI
+  COSTRUZIONE (String statica), non supplier: deviazione dalla forma reference
+- boilerplate wiring: us-v3/rs-boilerplate/src/entities.rs:76-99 — SERVICE_ACTOR
+  system:boilerplate baked at construction, commento onesto che dichiara il debito
+- python pilot: dal-py entity_service.py:293-298 — anche il pilot python prende
+  actor a costruzione: il per-request e territorio vergine in ENTRAMBE le lane
+  polyglot, il riferimento resta il TS
+
+### design (mirror della reference, deviazione zero)
+
+1. sdk-rs session_context.rs — tokio::task_local! SESSION; Session struct
+   {actor, roles, idp_code, idp_org, idp_username, permissions, client_session_id};
+   run_with_session/get_session/require_actor/run_as_system. require_actor panics
+   loud quando assente (mirror del throw TS — errore di costruzione, mai runtime)
+2. rpc_router.rs — dopo la risoluzione user (l.997-1012), wrap del dispatch in
+   SESSION.scope quando user presente; actor = user["id"], client_session_id
+   da header x-client-session. Rotte public: niente scope (require_actor panics
+   — semantica reference identica)
+3. dal-rs entity_service.rs — actor_token: String diventa supplier
+   Box<dyn Fn() -> String + Send + Sync>: invocato per-op in create/update/delete;
+   il dal resta ignaro del task-local (dependency direction pulita — il supplier
+   e iniezione, come il TS)
+4. boilerplate entities.rs — wiring passa || require_actor() (zero capture,
+   risoluzione per-chiamata nel task della richiesta corrente)
+5. testee fabric-spec — repair meccanico: costruzione con closure costante
+   (la semantica golden write-path invariata: attore fisso per contratto)
+
+### spec RED end-user
+
+us-v3/src/e2e/entity-crud-rs.test.mjs (brick vivo): nuovo caso — login admin,
+create row, read-back: created_by == uuid admin (NON system:boilerplate);
+update: updated_by == uuid admin. Oggi RED per costruzione: entrambe system:boilerplate.
