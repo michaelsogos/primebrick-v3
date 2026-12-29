@@ -3285,3 +3285,21 @@ ai test semanticamente: stesse asserzioni, stessi timeout, stesso ordine.
 
 censimento completo: si — per l'apertura; ogni incremento porta il suo TIC
 specifico col censo dei siti esatti prima della spec RED.
+
+### CS-W65 incremento-1 ricognizione machinery (indexed forEach — pre-TIC)
+
+- Il canale call-expression (convert-expr.ts:2279+) e' una catena di casi
+  bounded specializzati, ognuno con shape-recognition precisa e semantica
+  exact-mirror documentata inline (precedente: async-IIFE.finally, il
+  duck-typed optional-invoke sul seam Queryable). Il forEach handler sara'
+  un caso bounded in questa famiglia — MAI un caso generico.
+- FATTO ARCHITETTURALE decisivo: rows.forEach e' posizione STATEMENT
+  (expression-statement) e il mirror e' un LOOP (statement), mai una
+  espressione — l'intercettazione va a livello convert-stmt sugli
+  expression-statement la cui espressione e' la call forEach, non dentro
+  convertExpr che produce espressioni. Posizione-expression di forEach
+  (usa il return undefined) resta loud per costruzione.
+- Mirror shape candidata (da ratificare nel TIC dell'incremento con la
+  spec): indexed `(rec, i)` -> `for (var i = 0; i < rows.Count; i++) {
+  var rec = rows[i]; ... }`; non-indexed -> foreach. Dipende dal tipo
+  mirror-world del receiver (T[] vs List<T> — Count vs Length: censire).
