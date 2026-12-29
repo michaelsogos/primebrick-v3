@@ -65,9 +65,9 @@ Browser reale: pagina `/system/py_boilerplate/test_items` continua a renderizzar
 | 1 | piano + ricevute + design | ✅ 2026-12-29 |
 | 2 | spec RED scritta e misurata | ✅ RED 3ok/1fail — 404 esatto sul servizio nato a lancelot acceso |
 | 3 | implementazione lazy rediscovery | ✅ resolveEntity + probeEntity + throttle 5s |
-| 4 | rebuild immagine lancelot UAT + restart governato | ⏳ |
-| 5 | spec GREEN in sessione | ⏳ |
-| 6 | prova del 9 browser | ⏳ |
+| 4 | rebuild immagine lancelot UAT + restart governato | ✅ uat-8f124a8f1997 riconciliato |
+| 5 | spec GREEN in sessione | ✅ GREEN 4/4 sulla flotta reale |
+| 6 | prova del 9 browser | ✅ pagina tradotta, zero errori console |
 | 7 | ledger + commit + merge develop byte-verificato | ⏳ |
 
 ## census-closure
@@ -89,3 +89,9 @@ Fonti lette: tutte in DOC RECEIPTS sopra con file:linea. Censimento completo: **
 - Correzione: throttle rimosso integralmente — riscoperta su ogni miss completo. Razionale costo: una query indicizzata su ~20 righe registry; superficie già governata da RBAC + rate-limit piattaforma.
 - Attrito machinery ledgered (non difetti del fix): ENOMEM transitorio nel prebuild, rumore docs-rigenerati dai build crashati ripristinato a mano (3 file, classe docs/licenses — la restoreBuildNoise non era intervenuta perché il build era morto prima), corsa strutturale align/ff-only con develop mosso due volte da rs-lane e compliance-lane durante la wave (integrazioni ff/reali eseguite, zero conflitti).
 
+
+### 2026-12-29 — GREEN 4/4 + prova del 9 — wave chiusa in lane
+
+- Spec GREEN 4/4 sulla flotta reale (`uat-8f124a8f1997`): servizio nato a processo acceso risolve live, regressione zero, cleanup probe verificato.
+- Prova del 9 browser: login reale → `/system/py_boilerplate/test_items` renderizza in italiano (titolo, colonne principali, azioni, breadcrumb), **zero errori console**. Le chiavi raw residue sono gap di copertura seed pre-esistenti (parità misurata col modulo vecchio nella wave precedente) — territorio P11 compliance-lane che le sta chiudendo in queste ore, non regressione.
+- Chiusura: merge object-store route (come wave precedenti — machine checkout occupa develop, gitflow finish inapplicabile perché cancellerebbe il branch persistente di lane).
