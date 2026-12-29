@@ -4705,3 +4705,46 @@ anatomia probe della spec, stato esecuzione corrente, sonda empirica end-to-end.
 | deviazione registrata | il file .sh nato CRLF dal write tool host-side — il `.gitattributes` del repo (`*.sh text eol=lf`) lo copre a commit; normalizzato LF prima della misura, errore mio di scrittura non di design | onesta' di ledger |
 | scope onesto | migrata entity-crud-rs sola; le altre spec host di us-v3 (py-boilerplate-mirror, lancelot-translations...) restano host — l'immagine e' generica, la migrazione e' decisione delle lane proprietarie | scope dichiarato nel TIC |
 
+
+## RS-W62 — TIC migrazione filesystem-native: censimento empirico del costo di confine Windows/virtiofs (2026-12-30, direttiva utente)
+
+DIRETTIVA verbatim utente: "lavorare in docker con FS misto con WIN su mount di volumi con tante write (come il codice che scrivi) rallenta tutto e tutti di brutto — il mount win serva solo per la cache eventuale delle libs, fatte una volta fatte per sempre, ma il codice per viaggiare veloce deve rimanere nella docker senza FS su WIN — verifica la possibilità di migrare boilerplate e quant'altro di RUST a questa modalità facendo dei test di scrittura codice, e interazione anche per te che diventa un collo per le tue iterazioni nei 2 casi — sempre rimanendo in dev stack controllato e governato".
+
+### doc receipts (letti questa sessione, mai memoria)
+
+- `rs-boilerplate/Dockerfile:5-9` — header dev stage: "the brick sources are bind-mounted at runtime, cargo builds inside the container with the target dir volume-cached (virtiofs small-file IO over a Windows bind mount would otherwise dominate the dev loop)" — la tensione era già nota al design, l'utente ora la porta alla radice.
+- `rs-boilerplate/scripts/dev-watch.sh:5-8` — "fs events do NOT propagate through Windows bind mounts — the virtiofs lesson is lane doctrine" — il watcher polls mtime su cadenza lenta: la latenza di rilevamento edit è strutturale, non configurabile a zero.
+- `dev-watch.sh:26-40` — la firma watch copre brick + 4 lib sibling: ogni poll stat-za centinaia di file attraverso virtiofs, costo continuo anche a idle.
+- docker inspect rs-boilerplate-rs mounts (misurato live 2026-12-30): cargo registry+git volumi named (già nativi), target volume named `rs-boilerplate-rs-target` (già nativo), **codice bind `D:/git/primebrick/_lanes/rs`** — il codice è l'UNICA cosa che attraversa ancora il confine nel loop di build.
+- DECISIONS.md cross-lane cs-lane 2026-12-24: "virtiofs re-read wall — bind-mounted workspaces re-fetch every small file from the Windows host at ~460KB/s effective: one type-graph-loading test measured 178s in-container vs seconds of real CPU. Fix: copy the hot READ-ONLY input trees onto exec-enabled tmpfs fresh at every container start" — la cs-lane ha GIÀ misurato e risolto il suo caso (input read-only). Il caso rs è diverso: il codice è READ-WRITE (lo edito io, lo riedita l'utente, il watcher lo ripollinga) — la soluzione cs non si travasa per copia, va disegnata.
+- piano rs §11 (riga 1300-1316): RS-W62 resta inframestrata prima del pilota P3 — il costo iterazione è moltiplicatore di ogni wave futura, misurarlo prima è la sequenza corretta.
+
+### domande empiriche da misurare (mai assumere)
+
+1. costo poll watcher a idle (find stats attraverso virtiofs) — quanto dura un ciclo sig()?
+2. costo rebuild incrementale: touch 1 file lib → quanto tempo fino a serving?
+3. costo cargo build con sorgenti su tmpfs nativo vs bind-mount — la parete di lettura
+4. costo esecuzione spec conformance-box (anch'essa bind-mmounta il workspace)
+5. costo iterazione agente end-to-end nei due modi: edit → serving → misura → lettura risultato
+
+### vincoli di design (dottrina, mai negoziabili)
+
+- dev-stack governato: qualunque modalità nuova vive DENTRO il machinery dev-stack, mai bypass (direttiva verbatim)
+- git truth resta sul host (le clone di lane sono la verità dei commit — il container è ambiente di esecuzione, mai detentore di verità git)
+- la catena chain.sh e le misure conformance devono restare identiche di forma — cambia il filesystem sotto, mai il contratto
+
+### RS-W62 — misure empiriche sessione 2026-12-30 sera (tutte fresche, container reali)
+
+**M1 — ciclo firma watcher** (find stat di 92 file sorgenti): bind 0.798s vs nativo 0.009s — **89×** (costo continuo ogni 3s di vita container).
+**M2 — no-op cargo build brick** (target nativo-volume, metadati caldi): 3.0s — il floor è il fingerprinting cargo stesso, non la parete.
+**M3 — iterazione reale brick vivo** (touch core-rs/lib.rs → rebuild catena → serving): 27.3s totali, ~24s build+restart.
+**M4 — sync-in albero sorgenti lane in volume nativo** (tar pipe, 164 file 2.1MB): 0.73s — costo irrilevante, una tantum.
+**M5 — COLD build completo** (cache cargo calda, target freddo, stessa immagine in parallelo): nativo 1m45s vs bind 1m50s — **differenza irrilevante, il cold è CPU-bound**.
+**M6 — no-op rebuild a metadati freddi**: nativo 3.05s vs bind 9.44s — la prima rilettura fredda paga la parete, poi la cache metadati virtiofs ammortizza.
+**M7 — INCREMENTALE catena** (touch core-rs/lib.rs, rebuild core→dal→sdk→brick, misura pulita sequenziale): **nativo 20.1s vs bind 19.4s — IDENTICI entro il rumore**. Il compile rust NON paga la parete: le dipendenze sono rlib precompilati nel target nativo, i 92 file sorgenti (1.6MB) si leggono una volta a compile (~1s su 20s).
+**M8 — microbenchmark fisica pura** (2000 file piccoli, stesso container): write bind 28.0s vs nativo 0.31s — **90×**; read-back bind 26.8s vs nativo 0.06s — **447×**. La parete virtiofs ESISTE ed è enorme per small-file IO.
+**M9 — inventario artifact su NTFS** (misurato live): core-rs/target 258MB 1226f, dal-rs/target 1.5GB 5428f, sdk-rs/target 3.6GB 8142f — **5.4GB ~15.000 file** scritti sul filesystem Windows. Causa censita: chain.sh non shadowa il target e AGENTS.md:47-49 documenta l'invocazione senza volume target — ogni chain run (clippy/test) riscrive artifact-tree attraverso la parete. rs-boilerplate/target e testees/rs/target sul host: 0 file — lo shadow volume del brick funziona correttamente (dev-stack-uat.mjs:751).
+
+RICONCILIAZIONE del paradosso (ipotesi utente vs misura): la parete è reale e massiva (M8) ma il compile-iterate rust non la paga (M7) perché il costo è CPU-bound con deps precompilate. La pagano: (a) le chain run delle lib — artifact write+read attraverso il confine, migliaia di file per run; (b) il polling continuo watcher; (c) i no-op a metadati freddi. CONCLUSIONE che emerge: il fix corretto NON è migrare il codice sorgente in docker (guadagno misurato ~zero, costo: bridge sync + split git-truth) ma shadoware OGNI percorso artifact-scrivente con volumi nativi — la forma già provata dal brick stesso.
+
+**M10 — VERDETTO END-TO-END** (sdk-rs reale, target-on-NTFS come documentato in AGENTS.md): primo cargo check 2m10s (include compile artifact check mancanti — confound dichiarato), secondo no-op puro consecutivo **67s** — confronto brick shadowed 3s: **tassa 22× su OGNI invocazione chain, prima di qualunque lavoro reale**. Quando clippy/test ricompilano davvero si aggiunge la write-wall 90× su migliaia di artifact. Container di controllo rimossi a fine misura (rs-fs-control, rs-fs-bindctl).
