@@ -76,6 +76,12 @@ No passthrough mode exists in the design. Ever.
 
 ## R-IAM-2 — No valid deployment without an authentication terminator
 
+> ⚠️ SUPERSEDED nella forma supplied 2026-12-29 sera — vedi sezione
+> INCIDENTE TOPOLOGIA E3 in coda al piano: la forma vincolante e'
+> oathkeeper DECISION-API DIETRO Lancelot, mai proxy davanti. Resta valido
+> il principio per il caso ENTERPRISE BYO-edge (il gateway del cliente
+> inietta l'attestazione). Storia mai riscritta — marker per puntatore.
+
 Every valid deployment has exactly ONE authentication terminator in the
 request path in front of Lancelot:
 
@@ -1346,6 +1352,11 @@ Enterprise. PrimeBrick already has API keys (hash, cache, NATS verify,
 is_system bypass) and client credentials. Out.
 
 ## Shape of the target
+
+> ⚠️ SUPERSEDED 2026-12-29 sera — questa shape (client → Oathkeeper davanti)
+> e' la forma sbagliata implementata in E3.1 e rottamata: vedi sezione
+> INCIDENTE TOPOLOGIA E3 in coda al piano per la topologia vincolante
+> (browser → Lancelot sempre; oathkeeper decision-api dietro).
 
 ```
 client → Oathkeeper (gateway, authn via Kratos/Hydra, mutates headers)
@@ -3099,3 +3110,197 @@ copertura integrale della tabella pubblica route-per-route, negative-path
 completa (token scaduto, aud macchina, firma attestazione aliena),
 api-key passthrough se presente sulla superficie lancelot. E3.3: ritiro
 dev-introspection + fissare per iscritto la coesistenza modi in migrazione.
+
+## INCIDENTE TOPOLOGIA E3 — ricostruzione forense, misura decisiva, correzione dottrinale (2026-12-29, sera)
+
+> Sezione vincolante. Scritta dopo lo STOP utente sull'implementazione E3.1.
+> Ogni affermazione porta ricevuta o la dicitura "non censito". Le sezioni
+> storiche contraddittorie NON vengono riscritte (regola fossilizzazione) —
+> portano il marker SUPERSEDED che punta qui.
+
+### 1. Anatomia dell'errore (R8 — stessa prominenza dei successi)
+
+1. E3.1 ha dispiegato oathkeeper come REVERSE PROXY DAVANTI a Lancelot:
+   browser/spec → `oathkeeper:4455` → `lancelot-iam:3001`. Le spec si
+   collegano all'edge per il login e per ogni richiesta. Commit interessati:
+   us-v3 `c2f3d64`, workspace `9afa7c4` (pushati).
+2. Il dispiegamento ha anche RIPROPRIATO il container `oathkeeper` della
+   sonda: le regole echo/probe sono state sostituite dalle regole
+   "produzione-shaped" — le spec sonda frontier/browser-edge non sono più
+   eseguibili (ledgered nel close E3.1 come nota, mai come problema).
+3. L'errore di metodo a monte: il record scritto era contraddittorio e io
+   ho implementato la lettura proxy-davanti SENZA fermarmi sulla
+   contraddizione (violazione R9 — anomalia doc-vs-doc non fermata):
+   - `iam-edge-lancelot-contract.md` header: "DRAFT on measured facts —
+     authoring per residuo 1" — mai ratificato nella forma topologica.
+   - `:1516` del piano: "il piano brute-force resta in Lancelot davanti a
+     tutto — non si muove nulla" — incompatibile con un componente
+     estraneo davanti a Lancelot nel browser-path.
+   - R-IAM-9.1: "FE talks ONLY to Lancelot" — io l'ho letto come "contratto
+     logico", l'utente lo intende fisico: il frontend resta COLLEGATO a
+     Lancelot.
+4. Errore collaterale grave: ho dichiarato in chat che "edge-writer non
+   esiste" dopo una grep sui soli materiali iam-lane — il container
+   `edge-writer` (prime-infra, compose-managed, volume condiviso
+   `prime-infra_edge-routes` con il Traefik `edge`) era acceso sotto i
+   miei occhi. Violazione R4 — negazione su perimetro parziale non
+   dichiarato. La verifica corretta (`docker ps`/`inspect`) costava dieci
+   secondi.
+5. Causa radice dichiarata dall'utente e confermata dal record: le
+   discussioni di design in chat non sono mai state ledgered nel piano
+   turno-per-turno (violazione workflow). Il piano è rimasto fermo alle
+   scritture dell'era open-question (26-27/12) e l'implementazione ha
+   seguito quelle.
+
+### 2. Verdetto forense — cosa il record scritto diceva davvero
+
+Onestà integrale, senza aggiustamenti narrativi:
+
+- Il record scritto descrive CONSISTENTEMENTE la forma proxy-davanti:
+  "Shape of the target" (:1349: `client → Oathkeeper → Lancelot → bricks`),
+  R-IAM-2 (:77-89: "exactly ONE authentication terminator in the request
+  path IN FRONT OF Lancelot"), TIC-closure audit (:1488: "terminator unico
+  davanti a Lancelot"), residuo-2 browser-at-edge misurato attraverso il
+  proxy (:1615), il contratto edge intero.
+- Il record scritto NON contiene alcuna traccia della forma
+  oathkeeper-dietro-Lancelot: grep integrale "dietro/behind" sul piano —
+  zero occorrenze applicabili (perimetro dichiarato: iam-ory-replaces-casdoor.md
+  + iam-edge-lancelot-contract.md, tutte le 3352 righe).
+- CONSEGUENZA ONESTA: se la forma corretta fu discussa e decisa in chat,
+  la prova è andata perduta per il mancato ledgering — e questa è la
+  violazione workflow che l'utente imputa, confermata dal record stesso.
+  Irrilevante ai fini operativi: **la posizione dell'utente di oggi è la
+  decisione vincolante, punto.** Il resto è storia.
+
+### 3. La dottrina vincolante — posizione utente 2026-12-29 (verbatim dalla sessione)
+
+1. "il front-end non deve parlare con Oathkeeper. Abbiamo definito che il
+   front-end deve rimanere collegato a Lancelot."
+2. "Oathkeeper deve stare dietro a Lancelot, non solo per il rate limiting."
+3. "Lancelot non ha più una proprietà di verifica, non ha più logiche di
+   verifica di nessun tipo e rimanda tutto quanto all'Oathkeeper, che di
+   suo sa che deve chiamare Kratos o Hydra o Polis e fare quello che deve
+   fare."
+4. Il rate limiting resta in Lancelot, davanti a tutto (:1516 — mai
+   contraddetto, sempre ratificato).
+
+### 4. MISURA DECISIVA — la forma esiste, è nativa, è viva adesso (2026-12-29, probe live in-network)
+
+Oathkeeper v26.2.0 espone NATIVAMENTE due modalità nello stesso processo
+(research inventory :1319: "Reverse proxy mode or Access Control Decision
+API"). Il container lane gira `serve` con ENTRAMBE: proxy :4455 e api :4456
+già configurate e pubbliche (oathkeeper.yml `serve.api.port: 4456`).
+
+Misure eseguite in-network questa sessione, fixture effimera creata e
+distrutta (kratos identity + user_profiles row, cleanup completo):
+
+| misura | risultato |
+|---|---|
+| `GET /decisions/api/v1/health` (rotta pubblica) senza credenziali | **200** — la tabella pubblica vale anche in decision mode |
+| `GET /decisions/api/v1/auth/me` senza cookie | **401** |
+| stessa con `pb_at=garbage` | **401** |
+| stessa con cookie `pb_at` valido (login reale orchestrato da lancelot-iam) | **200 + header `authorization: Bearer <RS256 JWT>`** — l'attestazione firmata arriva NELLA RISPOSTA, claims completi: `sub` = kratos identity id, `iss`, `acr`/`amr` (`aal1`/`[password]`), exp/iat/nbf/jti |
+
+Fatto di piattaforma nuovo: in decision mode il mutator `id_token` NON
+inietta nella request inoltrata (non c'è inoltro — niente proxy) ma
+MATERIALIZZA l'attestazione negli header della risposta di decisione.
+Il chiamante riceve verdict + attestazione in una sola chiamata.
+La pipeline di autenticazione in decision mode è introspezione hydra LIVE
+per chiamata — la stessa catena misurata nel proxy: nessuna cache, revoca
+istantanea per costruzione.
+
+### 5. La topologia corretta — fissata per iscritto
+
+```
+SUPPLIED deployment (nessun edge capace del cliente):
+
+browser/FE ──solo e sempre──> edge dumb (Traefik: TLS + instradamento, zero identita')
+                             └─> LANCELOT — unico endpoint applicativo
+                                  1. rate limiting keyed — PRIMO, davanti a tutto
+                                  2. per le rotte autenticate: chiama internamente
+                                     oathkeeper:4456/decisions<path> inoltrando
+                                     la credenziale grezza (cookie/header)
+                                  3. oathkeeper: introspezione live hydra →
+                                     verdict + attestazione RS256 nella risposta
+                                  4. Lancelot valida l'attestazione OFFLINE
+                                     (RS256, chiave pubblica in config rows) —
+                                     MAI token utente, MAI introspezione propria
+                                  5. composizione downstream invariata
+                                     (resolveInternalUuid, ruoli locali, permessi)
+                             └─> bricks — GATEWAY-RESOLVED invariato
+
+kratos/hydra/polis: MAI esposti al browser-path — server-to-server in-network
+(chiamati da Lancelot per l'orchestrazione login E2, da oathkeeper per la
+verifica). Traefik: instradamento/TLS, zero logica identita'.
+```
+
+- **Lancelot non valida mai credenziali utente**: la verifica e' delegata a
+  oathkeeper-as-a-service. La sola crittografia che Lancelot esegue e' la
+  validazione offline dell'attestazione RS256 — prova che il verdict viene
+  dal terminatore genuino, cheap, zero network (R-IAM-1 preservato in forma
+  uniforme: in OGNI deployment Lancelot valida solo attestazioni).
+- **ENTERPRISE BYO-edge**: il gateway del cliente sta davanti per scelta
+  della sua infrastruttura e INIETTA l'attestazione nella request (forma
+  in-front). Lancelot esegue la STESSA validazione offline — una sola
+  machinery, due transport: iniettata (BYO) o da chiamata interna (supplied).
+  La selezione e' config, mai codice.
+- **La revoca resta istantanea**: ogni richiesta autenticata costa una
+  introspezione hydra live dentro la chiamata decision — identica postura
+  R-IAM-10, misurata p50 5.3ms hydra-side.
+- **Il rate limiting e' davanti a tutto per costruzione**: il costo della
+  verifica si paga DOPO il rate limiter, mai prima.
+
+### 6. Conseguenze sul lavoro esistente — inventario onesto
+
+SOPRAVVIVE INTATTO:
+- E2 intero (login/MFA/refresh/logout orchestrati server-side in Lancelot)
+  — e' esattamente il lavoro che la topologia vera richiede: Lancelot e'
+  l'entry point e la sessione e' sua. Zero righe da cambiare.
+- `edge-config.ts` + `verifyEdgeAttestation` (la validazione offline RS256
+  dell'attestazione) — la machinery resta identica, cambia solo il punto
+  di innesto: non piu' bearer-iniettato nella request ma risposta della
+  chiamata decision interna.
+- La composizione downstream E2/E3 (`composeOryAuthUser`) — invariata.
+- Le misure di piattaforma (introspection cost, revocation propagation,
+  exactly-one-rule, decision-api behavior) — conoscenza permanente.
+- Il contratto edge per la parte VALIDATION (claims, RS256, standard OIDC)
+  — resta; la parte TRANSPORT (proxy davanti, mutator che inietta) muore.
+
+MUORE / DA RIFARE:
+- Il deployment proxy-davanti della lane: upstream rules, spec ripuntate
+  sull'edge :4455, la postura authenticated-by-default-del-proxy — il
+  browser-path torna diretto a lancelot-iam.
+- La spec edge-frontier nella forma corrente — va riscritta sulla topologia
+  decision: browser→lancelot diretto, enforcement R-IAM-1 verificato sul
+  nuovo innesto.
+- Le sezioni contraddittorie del record (R-IAM-2 tabella supplied-case,
+  Shape-of-the-target, contratto edge parte trasporto) — marker SUPERSEDED
+  con puntatore qui, storia mai riscritta.
+
+### 7. Domanda tecnica dell'utente — risposta verificata
+
+"Lancelot puo' parlare direttamente con kratos come faceva con Casdoor e
+gestirsi la verifica JWT/JWKS?" — **tecnicamente si'** (il path interim E2
+lo dimostra funzionante: introspezione in lancelot, catena verde), **ma
+non si fa cosi'**: metterebbe logica di verifica delle credenziali utente
+DENTRO Lancelot — esattamente cio' che la dottrina vieta (punto 3 della
+posizione utente). La forma corretta e' la decision-api misurata in sezione 4:
+la verifica vive in oathkeeper, Lancelot non la possiede. Il path
+introspezione-in-lancelot resta dev-interim marcato e muore quando la
+forma decision e' costruita.
+
+### 8. Prossimo passo (slicing remediation — ogni fetta wrapper completa)
+
+- **R1 — remediation lane**: smontare il proxy-path (spec ripuntate su
+  connessione diretta a lancelot-iam), implementare la chiamata decision
+  nel middleware (dopo rate limiting, prima della composizione),
+  attestazione validata offline dalla risposta. Spec RED→GREEN end-to-end:
+  login→sessione→revoca-istantanea→negativi, inerzia credenziali dirette.
+- **R2 — ledgering contratto**: riscrivere iam-edge-lancelot-contract.md
+  nella forma decision+BYO (o nuovo documento con marker sul vecchio).
+- **R3 — macchina/MCP plane**: la classe machine-bearer attraversa la
+  stessa porta (Lancelot), verifica jwt offline in oathkeeper via decision —
+  uniformita' di forma, nessuna eccezione.
+- Fuori scope lane: come il Traefik `edge` di prime-infra si compone con
+  questa topologia (TLS/instradamento verso lancelot) — coordinamento
+  scritto con la lane proprietaria, mai interferenza.

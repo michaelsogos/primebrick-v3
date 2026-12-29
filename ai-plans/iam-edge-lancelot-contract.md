@@ -1,5 +1,14 @@
 # TASK 4 DESIGN — the edge↔Lancelot frontier contract on measured facts
 
+> ⚠️ SUPERSEDED nella parte TRANSPORT 2026-12-29 sera — la forma
+> proxy-davanti-a-Lancelot (edge che inietta l'attestazione nella request
+> del browser) e' rottamata: vedi iam-ory-replaces-casdoor.md sezione
+> INCIDENTE TOPOLOGIA E3. RESTANO VALIDI: claims table, RS256 standard
+> OIDC validation, traffic classes, public route table — la topologia
+> vincolante (oathkeeper decision-api dietro Lancelot) riusa tutta la
+> parte validation. Il documento va riscritto nella forma decision+BYO
+> (task R2 della remediation).
+
 > Design artifact of the iam-lane. TIC phase: this document is DESIGN ONLY —
 > no product code is touched. Every claim carries receipts: probe measurements
 > ledgered in `iam-ory-replaces-casdoor.md` (§RESIDUO 2, §RESIDUO 3,
