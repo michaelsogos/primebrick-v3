@@ -113,4 +113,12 @@ debole ma operativamente sostenibile.
    completa (Redis+PG+RAM insieme restano il trusted substrate). Ratifica del
    perimetro onesto.
 4. **Polyglot**: la macchina di attestazione va nel contratto multilingua —
-   golden vectors pe
+   golden vectors per verifica firme e derivazione, 4 implementazioni
+   misurate. Costo programma in chiaro.
+
+## 5. Stato e ledger
+
+| data | evento |
+|---|---|
+| 2026-12-30 | TIC chiuso; censimento completo con ricevute; analisi gap 2.3; spazio design D1/D2/D3 mappato; IN ATTESA ratifica utente sui 4 punti di decisione — nessuna implementazione iniziata |
+
