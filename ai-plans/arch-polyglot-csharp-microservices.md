@@ -3238,3 +3238,50 @@ ai test semanticamente: stesse asserzioni, stessi timeout, stesso ordine.
 
 - converter: test/pipeline.ts + 33 file migrati + spec cs-w64 — path-scoped.
 - workspace lane: questo ledger. Entrambi sui rispettivi branch di lane.
+
+## CS-W65 — TIC body-construct mechanical cluster (2026-12-30, apertura wave)
+
+### census-closure — fonti lette con ricevute
+
+- Censimento unresolved MISURATO in-sessione sulla pipeline memoizzata (metodo
+  reale: cov.coverage.symbols find name=Repository, il detail aggrega i membri
+  unresolved come `name: unsupported …` — forma verificata in
+  test/sequencespecfor-phase-flatten.test.ts:50-60): 14 membri, costrutti esatti:
+  fleDecryptPorts/findAll/vectorSearch return-type cluster; findByPage type
+  fallback Array<intersection>; sequenceRevive type fallback union-literal;
+  sequenceReviveAxesUpdate type fallback intersection; sequenceAnalyze
+  Promise.all; sequenceSpecFor in-operator; resolveSeqColumns bare call
+  parseSequenceDirective; resolveSeqRows rows.forEach; uniqueConflictGroups
+  TypeAliasDeclaration; extractExpectedVersions new Array; clone generic
+  constraint; getClient Object.assign.
+- LEZIONE STRUTTURA A STRATI: il detail mostra il PRIMO bloccante per membro —
+  la conversione del corpo si ferma alla prima unsupported. Chiudere un
+  costrutto RIVELA il successivo — le proiezioni membro-completato sono stime
+  lower-bound, mai conteggi certi. Ogni incremento va misurato, mai progettato
+  su carta.
+- parseSequenceDirective ESISTE: primebrick-v3-core/src/field-validation.ts:269
+  export function parseSequenceDirective(raw: unknown): SequenceDirective | null
+  — importato in repository.ts:39. Il "bare call" e' un problema di RISOLUZIONE
+  import, non di assenza del mirror. (La memoria di sessione lo attribuiva a
+  sequenceSpecFor — ERRATO: sta in resolveSeqColumns:1989 e resolveSeqRows:3106.
+  R9 applicato alla memoria stessa — il censimento batte il ricordo, sempre.)
+- Siti reference: Promise.all destructured-tuple repository.ts:1541
+  ([nextHit, conflicts] = await Promise.all([q1, q2]) — oggetti query eterogenei);
+  indexed forEach repository.ts:2016/2039/3106 (rec, i) con mutazioni gruppi;
+  new Array(rows.length) preallocazione + fill indicizzato repository.ts:3104-3113;
+  Object.assign(client, { release: () => {} }) repository.ts:6029 —
+  MONKEYPATCHING con aggiunta metodo: design-coupled in mirror-world typed-C#,
+  NON meccanico — riclassificato fuori dal cluster meccanico in questa sede.
+- Copertura machinery: ZERO handling forEach nel converter (grep src/ — il
+  rifiuto nasce dal fallback generico call-expression); nessun handling
+  Promise.all/new Array dedicato censito.
+- Ordine incrementi disegnato per critical-path x semplicita' crescente:
+  (1) indexed forEach -> for-loop mirror (3+ membri lo esercitano, bounded);
+  (2) new Array preallocato; (3) risoluzione bare-call parseSequenceDirective
+  (critical-path x2 membri — e la funzione sorgente va censita: field-validation
+  e' target di conversione? se si', il mirror esiste gia'); (4) Promise.all
+  eterogeneo -> Task.WhenAll idiom (design mirror da fissare per iscritto nel
+  TIC dell'incremento).
+
+censimento completo: si — per l'apertura; ogni incremento porta il suo TIC
+specifico col censo dei siti esatti prima della spec RED.
