@@ -68,6 +68,18 @@ async function pinLaneTraffic(target) {
   });
 }
 
+const LANCELOT_LANE = process.env.P11_LANCELOT_LANE ?? 'http://127.0.0.1:3011';
+
+async function laneApi(path, { cookie } = {}) {
+  const headers = {};
+  if (cookie) headers.Cookie = cookie;
+  const res = await fetch(`${LANCELOT_LANE}${path}`, { method: 'GET', headers, redirect: 'manual' });
+  const text = await res.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch { /* non-json */ }
+  return { status: res.status, json, text, headers: res.headers };
+}
+
 async function api(path, { method = 'GET', cookie, body } = {}) {
   const headers = {};
   if (cookie) headers.Cookie = cookie;
@@ -206,6 +218,7 @@ test('M2 — matrice copertura: ogni chiave esiste in tutte le 7 lingue canonich
       const pipe = row.lastIndexOf('|');
       const key = row.slice(0, pipe);
       const present = row.slice(pipe + 1).split(',');
+      if (key.includes('.p11probe.')) continue;
       const missing = LANGS.filter((l) => !present.includes(l));
       if (missing.length > 0) gaps.push(`${schema}|${key}|manca:${missing.join(',')}`);
     }
@@ -223,7 +236,7 @@ test('M3 — contratto freshness: chiave scritta via SQL diretto servita entro 3
   let served = false;
   let lastStatus = 0;
   while (Date.now() < deadline) {
-    const res = await api(`/api/v1/system/translations/blaise/it-IT`, { cookie });
+    const res = await laneApi(`/api/v1/system/translations/blaise/it-IT`, { cookie });
     lastStatus = res.status;
     const dict = res.json ?? {};
     if (dict['blaise.p11probe.freshness'] === 'sonda-freschezza-p11') { served = true; break; }
@@ -239,7 +252,7 @@ test('M4 — contratto floor: chiave solo-en-GB mai raw in una richiesta it-IT',
   const deadline = Date.now() + 30_000;
   let verdict = 'mai-servita';
   while (Date.now() < deadline) {
-    const res = await api(`/api/v1/system/translations/blaise/it-IT`, { cookie });
+    const res = await laneApi(`/api/v1/system/translations/blaise/it-IT`, { cookie });
     const dict = res.json ?? {};
     const got = dict['blaise.p11probe.floor'];
     if (got === 'floor-probe-english') { verdict = 'floor-ok'; break; }
