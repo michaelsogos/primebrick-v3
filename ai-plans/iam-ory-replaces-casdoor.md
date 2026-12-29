@@ -3502,3 +3502,40 @@ CENSIMENTO verifica-delle-affermazioni (ricevute):
 - entity registrata in registry.ts (superficie CRUD admin esistente)
 - consumatore misurato oggi: kay webhooks (auth: api_key, prima parete)
 - DB lane: ZERO righe in api_keys (misurato)
+
+## CENSIMENTO genesi api_keys — la risposta alla domanda utente "perche' esiste la forma 1" (2026-12-29 notte)
+
+Domanda utente verbatim: credevo fosse tutto forma 2 OAuth, perche' esiste la
+forma 1 statica? C'e' qualcosa che la rende necessaria? Altrimenti e' solo piu'
+grezza e va buttata. (E nota utente: esiste gia' l'OAuth consent screen per
+MCP user-delegation.)
+
+Ricevute censite:
+- nascita: pre-usv3 (copia verbatim 2026-12-20 in 97aedef — genesi in be-v3,
+  archiviato, non indagata oltre perche' i consumatori vivi bastano)
+- consumatori verifyApiKey in TUTTO us-v3 (perimetro dichiarato): DUE soli —
+  kay/src/controllers/http/router.ts (parete ingress) e
+  herald/src/controllers/nats-sub/webhook-subscriber.ts (rivalidazione +
+  enforcement RBAC HERALD_LOG_CREATE_SINGLE sul consumer NATS)
+- la catena completa e' UNA sola: provider esterno → POST kay
+  /webhook/{service}/{intent} con chiave statica → precheck → JetStream
+  (auth material forwardato negli header NATS) → il brick target rivalida
+  la stessa chiave E enforcea il permesso RBAC della chiave
+- provider realmente integrato oggi: UNO — Brevo (eventi mail: delivered/
+  bounced ecc., herald/src/services/webhook-service.ts:41)
+- righe api_keys nel DB condiviso (postgres container, serve lane+UAT):
+  ZERO misurato — la superficie e' costruita ma mai popolata
+- zero documentazione dev-guide sulle api keys (perimetro: us-v3/docs)
+
+VERDETTO analitico ledgered: la forma 1 NON e' mai nata come sistema
+credenziali machine-to-machine per le API (il commento entity aspirazionale
+"machine-to-machine" non ha consumatori reali in quel piano). E' nata per il
+piano INBOUND WEBHOOK — emettitori SaaS terzi configuration-only che non
+possono mai fare la danza OAuth. Le due questioni "buttare la forma 1" sono
+DIVERSE: (a) per client API machine-to-machine programmabili → forma 2 copre
+tutto, forma 1 duplicato grezzo — il giudizio utente e' corretto; (b) per il
+piano webhook SaaS → una forma statica e' inevitabile per natura del chiamante,
+ma e' un problema DIVERSO (autenticazione eventi in ingresso; industry
+standard HMAC-signature per-provider) che non appartiene alla tabella
+identita' macchine. Se Brevo possa emettere Authorization custom: non
+censito — da verificare prima di qualunque riprogettazione del piano webhook.
