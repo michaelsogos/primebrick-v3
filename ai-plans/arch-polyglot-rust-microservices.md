@@ -4262,3 +4262,47 @@ deve coprire sia develop sia i branch di lane — la sola base pubblica mente.
    dichiara onestamente: il mapper dal gira ma nessun errore pipeline porta
    attributi dal — il canale lossless W56 copre il router, il boundary
    census port resta una wave dedicata gia' ledgered.
+
+
+## RS-W58 TIC — dal-error channel end-to-end: detail lossless + boundary mapper (2026-12-29)
+
+### census-closure — fonti lette con ricevute
+
+| fonte | ricevuta | fatto usato |
+|---|---|---|
+| boundary TS | sdk `src/http/http-server.ts:225-231` | nel catch il mapper gira PER PRIMO: `mapDalError(err, path)` — se mapped → RFC 7807 tipizzato; altrimenti fallback auth/500 |
+| mapper TS | sdk `src/errors/dal-error-mapper.ts:8-11,97-165` | il contratto: err.detail jsonb (pg_raise) o oggetto; ERR01-ERR07 con status tipizzati; ERR03 bulk porta rows in extra.issues; ERR04/05 409 con messaggi canonicali; 57014 query_canceled → ERR07 |
+| pg_raise live | psql pg_proc 2026-12-29 | `RAISE EXCEPTION '%', p_message USING ERRCODE = p_code, DETAIL = p_detail` — il wire porta SQLSTATE=codice errore e DETAIL=payload jsonb |
+| sql insert rust | dal-rs `executor.rs:1164` | l'insert usa la STESSA pg_raise del riferimento con jsonb_build_object(entity/table/uuid/constraint/keys) — il payload ESISTE sul wire in rust |
+| traduzione rust | dal-rs `entity_service.rs:1795-1830` | il ServiceError legge err.code (sqlstate) ma NON legge detail — js_name/code/message soli: **il payload muore qui** |
+| ServiceError shape | dal-rs `entity_service.rs` struct | tre campi soli {js_name, code, message} — nessun carrier detail |
+| bridge brick | us-v3 rs-boilerplate `entities.rs` to_router_error | mappa js_name: ValidationError→Validation, NotFoundError→404, `_`→Other(status None) → **conflitto unique oggi = 500 INTERNAL_ERROR** al posto di 409 |
+| PipelineError | sdk-rs `http_server.rs:165-172` | {type_name,message,internal_code,status} — nessun campo detail/extra |
+| crash boundary rust | sdk-rs `http_server.rs:408-413` | il commento dichiara onestamente: "no error type in the current rs pipeline carries dal attributes, so the mapper outcome is structurally None" — e il mapper non e' nemmeno invocato: zero reference a map_dal_error nel file |
+| mapper rust | sdk-rs `dal_error_mapper.rs:119` | map_dal_error(&DalErrorFact{message,code,detail}) esiste e la superficie conformance e' verde 26/26 — il pezzo mancante e' SOLO il trasporto + l'invocazione boundary |
+| spec citizenship | us-v3 `scripts/entity-crud-rs.test.mjs` | 9/9 verde — ma NESSUN caso misura errori dal-originati: il gap e' invisibile alla spec esistente |
+
+**censimento completo: si** — perimetro: boundary+mapper TS, wire PG live, traduzione dal rust, bridge brick, pipeline sdk rust, spec esistente.
+
+### Il gap misurato — finestra end-user
+
+Catena del conflitto unique oggi: SQL pg_raise(ERR04+detail) → wire corretto → traduzione butta detail → ServiceError senza carrier → bridge `_` → PipelineError(status None) → crash_mapping → **500 INTERNAL_ERROR "An unexpected error occurred"**. Il riferimento serve **409 + "A record with these unique fields already exists." + extra{entity,table,constraint,keys}**. Stessa divergenza per ERR05 (deleted-restore), ERR03 bulk rows, ERR07 timeout.
+
+### Spec definitiva RED — risultato END-USER (estensione scripts/entity-crud-rs.test.mjs, stesso veicolo live)
+
+Il risultato utente: il brick rust risponde agli errori dati ESATTAMENTE come il riferimento — status tipizzato, internal_code canonico, messaggio byte-canonico, extra dal detail.
+
+1. **duplicate-create-409**: create name=X (200/201), re-create name=X → **409**, internal_code ERR04, detail "A record with these unique fields already exists.", extra porta entity=test_item + table + constraint + keys — mai 500.
+2. **duplicate-deleted-err05**: soft-delete la riga, re-create stesso nome → 409 internal_code **ERR05** con la hint restore ("already exists but is deleted. Restore it instead.") + extra.deleted=true.
+3. **detail-lossless-proof**: la riga in conflitto identificabile — extra.keys/uuid del record esistente raggiungibile nel payload (prova che il detail jsonb viaggia integro, non ricostruito).
+4. **regression-guard**: i 9 casi citizenship esistenti restano verdi immutati — il canale nuovo non rompe il felice.
+
+Teardown onesto: le righe create dal test vengono soft-deleted a fine spec.
+
+### Slice constraints
+
+- ServiceError guadagna detail come Value parsata (ext-json) — il parse avviene UNA volta in traduzione, mai per-consumer.
+- PipelineError guadagna il carrier detail — costruttori riparati ovunque (testee inclusi).
+- crash_mapping invoca map_dal_error PRIMA del fallback, specchio http-server.ts:225 — mai dopo.
+- il bridge entities.rs resta brick-local ma diventa sottile: il canale lossless e' machinery sdk, il brick dichiara solo la composizione.
+- ZERO cambi di vocabolario errori: js_name/code/dal taxonomy invariati — la wave e' trasporto+invocazione, mai semantica nuova.
