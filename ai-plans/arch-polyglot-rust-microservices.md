@@ -4217,3 +4217,48 @@ byte sulle superfici congelate piu' la spec server-less sul router reale.
 
 Prossimo passo: completare il censimento (TIC completo con census-closure),
 poi spec RED end-user sullo stack reale (il servizio vivo nel dev fleet).
+
+
+## RS-W57 closeout — consegna rs-boilerplate P2 in develop (2026-12-29) + RETTIFICA FRAME
+
+### La rettifica (R8/R9 — il fallimento registrato come i successi)
+
+Il report all'utente di apertura punto-3 descriveva il boilerplate rust come
+"guscio vuoto" da costruire. **Il frame era sbagliato**: il censimento RS-W57
+ha misurato che il lavoro P2 esisteva GIA' completo e verde nel branch di
+lane `feature/rs-w44-pin-citizenship` (us-v3) — entita' macro-authored,
+ponte dal→sdk completo (entities.rs), migrazioni, meta merged, nav derivata,
+spec GREEN 8/8 del 2026-12-28 + check-exists W50 — mai mergiato in develop.
+Il residuo rimasto fuori era il solo browser end-user (bloccato dal debito
+round-robin multi-implementazione, censito RS-W49b → C9 territorio lancelot).
+Vero in develop = "guscio vuoto"; vero in lane = lavoro chiuso non consegnato.
+Lezione: prima di descrivere lo stato di un lavoro all'utente, la misura
+deve coprire sia develop sia i branch di lane — la sola base pubblica mente.
+
+### Esecuzione (tutto misurato in sessione)
+
+| passo | evidenza |
+|---|---|
+| escalation spec-run hurricane-wormhole scaricata | uix-lane ledgera spec GREEN 4/4 in 40.4s forma finale committata 2026-12-29 — evidenza in feature-uix-selected-left-border-chrome.md task table |
+| integrate develop nel branch lane | merge 5a97f40 — pulito, zero conflitti; Cargo.lock cascata regex committato prima |
+| spec ri-eseguita sul sorgente mergiato | **GREEN 9/9** — container ricostruito dal watcher sul merge (22.56s+3.28s), misura live PG+fabric, zero scarti dal 2026-12-28 |
+| consegna in develop | worktree temporaneo + merge --no-ff c8547bd + push — delta verificato: solo rs-boilerplate/* + 2 spec lane + .gitattributes (regola LF universale ratificata W44); worktree rimosso |
+| prova del 9 su origin/develop | entities.rs con test_item_router_service presente; spec scripts presenti — `git show origin/develop:...` verificato |
+
+### Cosa resta aperto (onesto)
+
+1. **Browser end-user proof** — il residuo W45/W49: nav+meta+CRUD wire sono
+   verdi machine-visible, ma il rendering browser reale attende il debito
+   affinita' sessione (RS-W49b → C9 campagna arch-dynamic-port-fabric,
+   territorio lancelot typescript). Finche' py+rs servono forme divergenti
+   in round-robin, il browser valza — NON e' debito rust, e' consistenza
+   rolling-upgrade generalizzata.
+2. **Attore per-request** — il pilot timbra `system:boilerplate` (onesta'
+   dichiarata in entities.rs): il machinery ALS-ambient (task-local) che
+   risolve l'attore reale per richiesta non esiste ancora nella lane rust.
+   Wave futura quando un secondo brick lo richiede — per il pilot e'
+   conforme al mirror python.
+3. **Error boundary dal-aware nel server reale** — http_server.rs:408-412
+   dichiara onestamente: il mapper dal gira ma nessun errore pipeline porta
+   attributi dal — il canale lossless W56 copre il router, il boundary
+   census port resta una wave dedicata gia' ledgered.
