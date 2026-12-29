@@ -4012,3 +4012,33 @@ INCIDENTE + SCOPERTA INTEGRITA' MISURE (importante per il futuro):
 - frontier.spec.mjs (spike ory-iam-probe) gambe echo rosse: archeologia
   dello spike — la regola probe/echo fu rimossa deliberatamente dalle
   access-rules lane (upstream echo non esiste piu'), NON una regressione.
+
+
+## LEDGER R3.2 GREEN + PROVA DEL 9 (2026-12-29 sera, sessione iam-lane)
+
+### R3.2 composizione macchina — IMPLEMENTATA e misurata GREEN
+
+Superfici implementate (tutte typecheck-verdi):
+- `lancelot/src/modules/auth/services/machine-profile.service.ts` — il cuore: composizione identità macchina (lookup per hydra_client_id, fail-closed MACHINE_NOT_REGISTERED), provisioning orchestrato (client hydra audience-ristretto + riga registry + segreto mostrato una volta), mint chiave statica hash-only.
+- `lancelot/src/modules/auth/auth.middleware.ts` — discriminazione `sub === client_id` nella composizione ory (linee 196-215): macchina → composeMachineAuthUser, MAI JIT user. Il fantasma è strutturalmente impossibile.
+- `lancelot/src/modules/auth/services/auth-session.service.ts` — branch macchina in getMe: attore `machine:<uuid>` → profilo macchina dalla riga registry (master record), passkey/mfa onestamente false.
+- `lancelot/src/controllers/http/auth/machine-profiles.router.ts` — superficie entity governata (meta/list/get/update/audit) + actions `/api/v1/actions/machine_provision` e `machine_mint_static_key`. CREATE entity ASSENTE per costruzione — la nascita è solo orchestrata.
+- sdk: permessi `MACHINE_PROFILE_*`, `generateApiKey()` WebCrypto implementata (era throw-non-implementata), verify-api-key attore `machine:<uuid>`.
+
+### Misura GREEN eseguita in sessione (non-vacua, timings reali)
+- machine-identity.spec.ts **8/8 PASS** in 5.7s reali: provisioning orchestrato, secret mai rileggibile, macchina riconosciuta per nome, non-registrata respinta SENZA fantasma, revoca immediata, audience aliena morta, credenziali forgiata morte, chiave statica mai alla frontiera API.
+- Regressione piano persone **8/8 PASS** (login-ory-chain + mfa-stepup + refresh-logout): la composizione utenti è byte-intatta.
+
+### Lezione di dottrina piattaforma scoperta dalla leg-4 (RED intermedio)
+PUT full-entity read-modify-write risponde 400 PER CONTRATTO: chiavi immutable nel payload d'update = violazione a presenza (misurato in role-mappings.router.test.ts:122 — la dottrina è enforcement deliberato, mai bug). La semantica piattaforma è partial-update: solo i campi scritti + version guard. Spec corretta alla semantica canonica.
+
+### Prova del 9 — topologia misurata, non assunta
+- **DIRECT-to-lancelot (la topologia SUPPLIED della lane — lancelot primo hop, verifica delegata alla decisions API in-network): macchina registrata → 200 con identità macchina completa** (`display_name` dalla riga registry, `machine:true`, uuid match). Token non-registrato → 401. Zero righe fantasma in user_profiles nel DB intero.
+- La porta proxy 4455 NON è il percorso di produzione in questa topologia: inoltra l'attestazione come credenziale che la decisions API non può introspectare (doppia verifica dell'oggetto sbagliato) — è il wiring della topologia ENTERPRISE BYO-edge (edgeCfg senza decision_url), deployment shape diversa non configurata in lane. Trappola ledgered: mai misurare la lane attraverso 4455 come se fosse il frontier — il frontier della lane è lancelot stesso con delega decisions.
+
+### Verifica NTFS virtiofs (richiesta utente — modello rust RS-W62 applicato alla lane bun/ts)
+Misurate le tre classi di costo:
+1. **Artifact-write amplification: INESISTENTE nella lane TS/bun** — bun esegue TS direct-from-source, zero output di compilazione nel dev loop. Il problema rust (migliaia di artifact per compile chain) non esiste strutturalmente. Le build tsc di sdk/lancelot le ho eseguite su HOST nativo (typecheck), mai in-container.
+2. **Install pnpm: scrive nel tree NTFS attraverso virtiofs** (node_modules in-tree, 45K junction farm + contenuto .pnpm) — MA è evento raro di lane-setup, non loop continuo. La brick website ha gli shadow volume (primebrick-website-nm ecc.), lancelot no — asimmetria misurata, candidata a livellamento SE gli install diventano frequenti.
+3. **Costo continuo reale: il polling dev-watch** — misurato: scan completo di lancelot/src (237 file) costa 0.70s attraverso virtiofs; gli alberi watched totali ~750 file → il watcher è in polling permanente sul bridge. MA è metadata-only (stat), non contenuto: costo CPU trascurabile (sys 0.02s), il dev loop riavvia in secondi come misurato tutta la sessione. NON è la classe write-wall 90x di rust.
+VERDETTO: la lane TS/bun non richiede la migrazione artifact su volumi nativi — il modello rust si applica dove esistono artifact di compilazione; qui non esistono. L'unico livellamento candidato (shadow volume node_modules per install più veloci) è decisione utente, non urgente.
