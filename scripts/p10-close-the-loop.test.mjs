@@ -57,6 +57,15 @@ function lanePinFor(code) {
   return row;
 }
 
+/** Il pin multi-valore (comma-separated, la forma ratificata E5): un header
+ *  porta tutte le lane-istanze — per OGNI codice vince la propria istanza
+ *  lane. Serve per /api/v1/modules, endpoint di lancelot stesso (mai proxy
+ *  /svc/): il census nav è pin-aware ma solo se l'header lo raggiunge —
+ *  unpinned vincerebbe il blaise canonico pre-P10 e la leaf sparirebbe. */
+function allLanePins() {
+  return ['crm', 'blaise', 'herald'].map((c) => lanePinFor(c)).join(',');
+}
+
 async function pinLaneTraffic(target) {
   for (const code of ['crm', 'blaise', 'herald']) {
     const pin = lanePinFor(code);
@@ -65,6 +74,10 @@ async function pinLaneTraffic(target) {
       await route.continue({ headers });
     });
   }
+  await target.route('**/api/v1/modules**', async (route) => {
+    const headers = { ...route.request().headers(), 'x-pb-instance-pin': allLanePins() };
+    await route.continue({ headers });
+  });
 }
 
 async function api(path, { method = 'GET', cookie, body } = {}) {
@@ -73,6 +86,7 @@ async function api(path, { method = 'GET', cookie, body } = {}) {
   for (const code of ['crm', 'blaise', 'herald']) {
     if (path.startsWith(`/svc/${code}/`)) headers['x-pb-instance-pin'] = lanePinFor(code);
   }
+  if (path.startsWith('/api/v1/modules')) headers['x-pb-instance-pin'] = allLanePins();
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const res = await fetch(`${GW}${path}`, {
     method, headers,
@@ -216,8 +230,12 @@ test('M2 — mail chrome: banda orizzontale + icona sinistra-titolo + logo, asse
     'logo orizzontale assente nel header della mail',
   );
 
-  // l'asset logo risponde 200 ANONIMAMENTE attraverso il gateway — il mail
-  // client non porta mai sessione; in UAT solo lancelot pubblica la porta host
+  // l'asset logo risponde 200 ANONIMAMENTE attraverso il gateway canonico —
+  // il mail client non porta mai sessione; in UAT solo lancelot pubblica la
+  // porta host. La sonda lane (3011) isola la diagnosi: lane-200/canonico-401
+  // = gap di convergenza flotta (immagine baked pre-P10), entrambe rosse =
+  // bug del codice esenzione in consegna.
+  const laneProbe = await fetch(`http://127.0.0.1:3011/svc/avalon/api/v1/actions/serve_public_asset?key=${encodeURIComponent('email/v1/logo-mail.png')}`, { redirect: 'manual' }).catch(() => ({ status: 0 }));
   const probe = await fetch(`${GW}/svc/avalon/api/v1/actions/serve_public_asset?key=${encodeURIComponent('email/v1/logo-mail.png')}`, { redirect: 'manual' });
-  assert.equal(probe.status, 200, `logo-mail.png non servita anonimamente (status ${probe.status}) — il logo resta invisibile nei client mail`);
+  assert.equal(probe.status, 200, `logo-mail.png non servita anonimamente dal gateway canonico (status ${probe.status}) — il logo resta invisibile nei client mail [diagnosi: lane-gateway status ${laneProbe.status} — ${laneProbe.status === 200 ? 'il codice in consegna e corretto, manca la convergenza flotta canonica' : 'il codice esenzione stesso fallisce'}]`);
 });

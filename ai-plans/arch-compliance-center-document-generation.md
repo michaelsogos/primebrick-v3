@@ -2822,3 +2822,60 @@ Verbatim utente: "Va benissimo quello che c'e' adesso — document_delivery_mode
 - M1 nav: /modules payload autenticato porta la leaf /blaise/requests nel tree blaise; browser: la voce è visibile nel launcher e la pagina renderizza righe ownership-scoped.
 - M2 chrome: render-preview document_ready → html porta pb-band + img icona sinistra-titolo + logo img; probe anonimo degli URL asset = 200 per logo+icona.
 - M3 regressione: P9 spec suite ancora verde (journey invariata).
+
+### P10 EXECUTION LEDGER (2026-12-29 notte)
+
+**Correzione di rotta W1 — self-rooting obbligato (anomalia misurata, STOP→reframe):**
+il disegno dual-prefix `/system/blaise`+`/blaise` è stato RIFIUTATO all'enrollment —
+il validator nav impone esattamente UNA radice per modulo ("roots are fused, never
+multi-rooted", `primebrick-v3-sdk/src/service/nav-declaration.ts` R1-R5). La forma
+coerente col precedente avalon è il self-rooting integrale: `partOf system→blaise`,
+prefisso `/blaise`, namespace `access.blaise` (blaise/src/index.ts, nav-declaration.ts
+committati `85f8728`). Grant admin live aggiornata `access.blaise.*` + cache redis
+invalidata; spec P9/P10 migrati al nuovo namespace. Enrollment accettato al primo
+tentativo, registry porta leaf `/blaise/requests` e ns corretti (verificato psql).
+`/modules` pinnato (`x-pb-instance-pin`, forma multi-valore comma-separated E5)
+porta il gruppo personal_area + leaf per attore con grant — W1 verificato al piano
+dati. La leaf derivata generation_log/generation_request/document_templates deriva
+in automatico sotto /blaise (nessun placement hardcoded nelle entity).
+
+**Debito piattaforma ledgered (NON P10)**: il meccanismo di visibilità per utenti
+BASE (nessun ruolo base seedato; le foglie personali derivano chiavi grant-gated —
+vale identico per avalon files_personal/vault_personal: questione trasversale,
+territorio iam). La spec P10 supplisce con grant esplicita `access.blaise.requests`.
+
+**W2 mail chrome — fatto, verifiche:**
+- icona `email/v1/file-check-sky.png` rasterizzata da lucide file-check v1.70.0
+  (path verbatim, stroke #0ea5e9 = sky-500 famiglia primary), 112x112 (2x del
+  box 56px), upload platform-assets + publish immutabile ATTIVA (verificato psql).
+  Nota operativa: il namespace platform-assets è ownerless — il write-gate ACL
+  esige grant esplicita mintata ad hoc per l'attore effimero e rimossa in finally.
+- document_ready re-chrome 7 lingue: anatomia famiglia primary ESATTA specchio
+  drive_share_link (band strip `band-primary-d465527d.png` 550x6 + fallback
+  #6366f1, icona 56px nella row titolo, bottone #6366f1). Copy preservato
+  byte-per-byte — solo chrome. Patch `20261229130000_document_ready_family_chrome.sql`
+  firmata+applicata. D2 spec: document_ready in MATRIX + fix drift preesistenti
+  (container postgres rinominato, harness path rilocato 24e8f66) — **GREEN 198/198**.
+- Esenzione gateway: `serve_public_asset` montato prima del session wall in
+  proxy.router.ts con giustificazione per iscritto (la route avalon è auth:public
+  per design; il mail-client contract; il confine di sicurezza è il scan-gate al
+  publish, non la segretezza della chiave). Verificata end-to-end: lancelot-compliance
+  lane (spawnato :3011, dev-watch, modello lancelot-drivex) serve anon 200 byte-exact
+  PNG reale per logo-mail.png E file-check-sky.png.
+- assets_base_url: la causa radice del logo rotto è il config che punta a tunnel
+  trycloudflare MORTO (`britney-related-guest-leave...` — ephemeral, scaduto).
+  L'anatomia dev ratificata 2026-12-20 ESISTE GIÀ: assets-dev-exposure-launcher.mjs
+  (HKCU autostart, self-healing, riscrive i config rows, verifica end-to-end pubblica).
+  Il filtro era rotto per deriva topologica (avalon:3009 host non più pubblicato in
+  UAT) — RIPUNTATO attraverso il gateway `127.0.0.1:3001` + riscrittura path
+  `/svc/avalon` interna: la superficie pubblica del tunnel resta la sola
+  serve_public_asset (il filtro è l'invariante, il tunnel intercambiabile).
+  Dipende dall'esenzione gateway — attivazione post-convergenza.
+- Il launcher NON è in esecuzione (nessun processo assets-dev-exposure): il tunnel
+  va riavviato post-convergenza e la verifica pubblica end-to-end chiude W2.
+
+**Sequenza rimanente ratificata dal framing**: spec P10 run (M1 verde atteso,
+M2 sonda canonica ROSSA finché la flotta non converge — la sonda lane 3011 isola
+la diagnosi: lane-200/canonico-401 = convergenza, entrambe rosse = bug codice) →
+publish → rebake immagini canoniche (lancelot/blaise/herald) → restart tunnel →
+spec GREEN completa in sessione sulla flotta convergente → prova del 9.
