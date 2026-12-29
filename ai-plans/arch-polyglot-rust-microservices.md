@@ -4637,3 +4637,60 @@ scope notes oneste:
 - il tipo parallelo entity_events::EntityService resta test-only in entrambe
   le lane — la riparazione supplier e' fedelta' al reference, mai produzione.
 
+---
+
+## RS-W61 — specbox: migrazione della spec end-user nel contenitore canonico
+
+### TIC — censimento con ricevute (2026-12-30)
+
+debito ratificato: la spec del mattone vivo `scripts/entity-crud-rs.test.mjs` si
+esegue col node dell'host — eccezione alla dottrina "development executes inside
+docker, the host is never consumed" nata con la spec stessa (RS-W45/P2, 2026-12-28)
+e mai riparata.
+
+doc receipts:
+- fabric-spec-rs/harness/conformance-box.Dockerfile (integrale) — il precedente
+  canonico nella lane: oven/bun:1.5.0-alpine digest-pin + docker cli copiato da
+  docker:28-cli digest-pin + socket mount + tree mount /mnt/host — docker-outside-docker
+  misurato funzionante su questa macchina
+- us-v3/docs/dev-guide/docker-images.mdx:30-33 — i pin di flotta sono dottrina:
+  oven/bun:1.5.0-alpine sha256:7e147893..., digest obbligatorio mai tag mutabile
+- arch-polyglot-rust-microservices.md:3135 — la spec e' sempre stata eseguita
+  `node scripts/entity-crud-rs.test.mjs` su host (ledger RS-W45/P2)
+- entity-crud-rs.test.mjs:38 — il contratto di invocazione corrente dichiara host node
+- entity-crud-rs.test.mjs:67-95 — anatomia probe: TUTTO passa per `docker exec`
+  (fabric-http/fabric-events dentro il dev container, psql dentro postgres) —
+  zero rete diretta, zero filesystem workspace: i soli requisiti sono runtime
+  js + docker cli + socket
+- DECISIONS.md 2026-12-21 docker-dev — sviluppo in docker, host mai consumato
+
+sonda empirica TIC (mai design su carta):
+- esecuzione reale della spec dentro la conformance-box esistente (bun 1.5.0 +
+  docker cli + socket + tree mount): **14/14 PASS** — la spec gira immutata
+  sotto bun, zero modifiche al file di misura. Fattibilita' provata, non stimata.
+
+design (evidence-closed, zero domande):
+1. immagine `primebrick-us-specbox:dev` posseduta da us-v3 — mirror della
+   costruzione conformance-box (stessi pin, stessa copia docker-cli), mai
+   dipendenza cross-repo sull'immagine altrui: ogni repo possiede il proprio
+   machinery, i pin sono condivisi per dottrina
+2. casa: `us-v3/scripts/specbox/Dockerfile` + header con comandi build/run
+   documentati (forma conformance-box, mai wrapper inventati)
+3. la spec aggiorna il proprio header: invocazione canonica in-container,
+   mai piu' host node
+4. scope: entity-crud-rs sola in questa wave — l'immagine e' generica per
+   costruzione, le altre spec host migrano quando le loro lane decidono
+
+spec RED end-user (`scripts/specbox/specbox.spec.sh`, eseguita DENTRO il
+container — self-measurement, precedente enforcement-home.spec):
+- R1 l'immagine primebrick-us-specbox:dev esiste localmente
+- R2 dentro: bun versione esatta 1.5.0 + docker cli presente e raggiunge il daemon
+- R3 l'header della spec dichiara l'invocazione canonica in-container e MAI
+  piu' il node dell'host come via
+- R4 il file di spec esiste al path canonico del mount
+prova del 9: il comando documentato eseguito fresco dall'operatore misura il
+brick vivo 14/14 — il risultato come lo vede chi lo usa, mai il meccanismo.
+
+censimento completo: si — perimetro: dottrina immagini, precedente conformance-box,
+anatomia probe della spec, stato esecuzione corrente, sonda empirica end-to-end.
+
