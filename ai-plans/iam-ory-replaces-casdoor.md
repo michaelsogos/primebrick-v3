@@ -4585,3 +4585,36 @@ censimento completo: si.
   inline-code per interpolazione backtick della shell — riparato subito con
   commit correttivo 15f52b6. Lezione: mai backtick in stringhe python dentro
   comandi bash; usare heredoc quotato.
+
+## WAVE DOC-AUTH-ORY — riscrittura authentication.mdx era Ory (2026-12-30, direttiva "si")
+
+**Direttiva**: risposta "si" alla proposta di riscrivere la dev-guide auth
+come ultimo atto pre-merge. La riscrittura INTEGRALE e' giustificata dalla
+clausola della stessa dottrina anti-rewrite: "unless the source code has
+fundamentally changed" — l'intero IDP e' stato sostituito (Casdoor→Ory).
+
+**Ricevute doc/code controllate (census-closure di questa wave):**
+- `lancelot/docs/dev-guide/authentication.mdx` integrale (457 righe) — stato
+  stale misurato: Casdoor password grant, cookie access_token/refresh_token,
+  config idp_* casdoor, GATEWAY-mode contratto era-casdoor.
+- `lancelot/src/http/cookie-serialize.ts:98` — ORY_COOKIE_NAMES pb_at/pb_rt.
+- `lancelot/src/controllers/http/auth/auth-credentialed.routes.ts:177-411` —
+  superficie endpoint reale: login/refresh/logout, webauthn signin begin/finish,
+  mfa verify + challenge/refresh, welcome verify/send-otp/verify-otp/complete,
+  login-alert.
+- `lancelot/src/controllers/http/auth/auth-public.routes.ts:38-96` — config,
+  password-policy, translations, health pubblici.
+- `lancelot/src/modules/auth/services/ory/ory-login.orchestrator.ts:2-22` —
+  catena orchestrata: danza hydra avviata all'initiation, kratos verifica la
+  password, fattori ispezionati, hydra "authenticated" solo ad auth completa.
+- `lancelot/src/modules/auth/auth.middleware.ts:208-238` — composeOryAuthUser:
+  enforceAudienceBinding prima di tutto, discriminazione macchina
+  (sub===client_id → composeMachineAuthUser), risoluzione uuid interna,
+  profilo master locale entity-cached, expandPermissions.
+- `lancelot/src/modules/auth/services/ory/ory-config.ts:22-34` — chiavi
+  ory_hydra_public/admin_url + ory_kratos_public/admin_url, fail-loud.
+- DECISIONS 2026-12-30 audience-enforcement + audit-resolution entries —
+  verita' ratificate da riflettere nella doc.
+- `lancelot/docs/dev-guide/machine-identity.mdx` — gia' scritta in lane:
+  cross-link, mai duplicazione.
+censimento completo: si.
