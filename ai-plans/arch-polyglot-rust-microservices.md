@@ -1549,6 +1549,65 @@ pubblicato deve essere esattamente il tip di develop verificato.
 
 censimento completo: **si**.
 
+### RS-H3b TIC — release CI trusted publishing nei 4 repo lib (2026-12-31)
+
+Scope: workflow `release.yml` tag-driven nei 4 repo lib rust — pubblicazione
+continua OIDC zero-token, speculare al precedente npm. Il bootstrap RS-H3 ha
+reso i crate esistenti: il prerequisito documentato per il trusted publishing
+e' soddisfatto. Config crates.io lato utente = passo manuale documentato
+(web-only, nessuna API la copre).
+
+#### census-closure — fonti lette con ricevute
+
+- crates.io trusted publishing doc (via search-index capture, la pagina
+  diretta 403 ai non-browser): per-crate config web UI — owner/repo/
+  **workflow filename in `.github/workflows/`**/environment opzionale;
+  token OIDC scade in 30 minuti; revoca automatica a fine job;
+  "initial publish requires an API token" — gia' assolto da RS-H3;
+- RFC 3691 (rust-lang.github.io/rfcs/3691): la workflow-filename nel config
+  limita la superficie d'attacco — la scelta del nome e' un atto di sicurezza,
+  non estetica; raccomanda revisione delle action usate nel release workflow;
+- crates-io-auth-action README + action.yml (raw.githubusercontent main):
+  output `token` da consumare negli step successivi come env; post-job
+  revoca automatica; input `url` default https://crates.io; runtime node24;
+- precedente npm `primebrick-v3-sdk/.github/workflows/ci.yml` ("Release"):
+  trigger tags `[0-9]+.[0-9]+.[0-9]+`, permissions contents:read +
+  id-token:write, verify-release-invariant (tag == versione manifest),
+  publish --provenance. Precedente compliant: si' — e' il contratto di
+  release ratificato della piattaforma, lo specchio rust lo segue;
+- lane ci.yml esistenti (4 repo, byte simili): rustup toolchain 1.100.1
+  pinned minimal, ubuntu-latest, actions/checkout — stesse convenzioni
+  nel release workflow;
+- remote GitHub misurati: michaelsogos/primebrick-decimal-rs, -v3-core-rs,
+  -v3-dal-rs, -v3-sdk-rs — i nomi repo per la config utente trusted
+  publishing (attenzione: col suffisso -rs, diversamente dai link metadata
+  crates.io che puntano ai repo TS omonimi — discrepanza da verificare:
+  decimal metadata punta a michaelsogos/primebrick-decimal che e' il repo
+  TS! il remote vero della lane e' primebrick-decimal-rs);
+- RS-H3 closure ledger: cerimonia consumata, token revocato dall'utente
+  ("fatto" 2026-12-31) — zero credenziali di pubblicazione esistenti al
+  mondo finche' la CI non e' configurata: questa wave le crea nella forma
+  corretta.
+
+censimento completo: si'
+
+#### design vincoli misurati
+
+- un tag numerico `[0-9]+.[0-9]+.[0-9]+` su un repo lib = pubblicazione del
+  crate/delle crate di quel repo a quella versione;
+- release invariant: tag == version in ogni manifest pubblicato (npm
+  precedent) — per dal-rs ENTRAMBI i crate devono matchare il tag: il
+  treno si muove accoppiato per ora; se un domani le versioni divergono la
+  workflow va rivista (vincolo ledgered, non nascosto);
+- ordine interno dal-rs: macros poi dal-pg con index-wait tra i due
+  (chicken-and-egg cargo assoluto, misurato in RS-H2/H3);
+- idempotenza: "already exists" = successo (re-run di workflow falliti a
+  meta' e' pratica standard — mai un falso rosso);
+- dry-run prima di ogni live publish (pattern cerimonia RS-H3: il verify
+  compile intercetta rotture packaging PRIMA dell'upload irrevocabile);
+- zero secrets.* nel workflow: l'unico token e' l'output OIDC dell'action,
+  auto-revocato — e' il punto della wave.
+
 ### RS-H3 closure ledger — il treno rust 3.0.0 e' PUBBLICO su crates.io (2026-12-30 notte)
 
 **Esito: DONE — cinque crate pubblicati in cascata, cerimonia exit 0,
