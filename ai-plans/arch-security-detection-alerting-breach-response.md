@@ -3181,3 +3181,64 @@ SCOPERTA-ARCHITETTURA — v5 layout diverso: manager in /var/wazuh-manager (non 
 Bug di spec corretti durante la misura (onestà: erano misura sbagliata, mai prodotto): list è GET `/list` non collezione nuda; page_size max 50 (paginazione onesta); M5 dedup-aware su finestra run.
 
 **Chiusura**: lane commit `808492f` → merge --no-ff develop → integrato origin/develop (5 commit altrui, rs-release) → push `5b48a00`; branch lane pushato. Flotta ripristinata: bedivere uat riavviato. avscan ora esiste come container (stato waker-compatibile ripristinato). Scope html export template ledgered follow-up opzionale. Gap avscan-existence ledgered come candidato follow-up infrastrutturale.
+
+## FOLLOW-UP AVSCAN-HEAL — substrato scansione auto-riparante (2026-12-30 sera, direttiva utente "sistema 1 per bene") — TIC census-closure
+
+### Censimento chiuso: sì — ricevute (R2)
+
+1. **Fallimento misurato oggi**: container `avscan` INESISTENTE (non fermo — rimosso); backlog scan 495 versioni pending (ultimo clean 08:32); layer l3_clamav mai più corso — layer presenti solo l1/l2 (`avalon.scan_events` misurato live).
+2. **Waker — confine ratificato**: `primebrick-us-v3/waker/src/index.ts:5-10` — "It cannot create containers, cannot exec, cannot stop or remove, cannot pull — even fully compromised, the worst it can do is start an already-existing primebrick container. The ACL is the implementation". Allowlist hardcoded `avscan→avscan` (:28-33); start idempotente 204/304.
+3. **Dottrina tiering ratificata**: `arch-service-tiering.md:170` (Parte G) — "può solo avviare container primebrick fermi, mai crearne/eseguire arbitrari"; :156 — deployment target easy-install docker engine, NON host-level agent perché "romperebbe la install story docker-only su win/mac/lnx" (:170). Self-shutdown idle = codice prodotto; wake = subject NATS; design effimero RATIFICATO, mai riaprire.
+4. **Compose canonica**: `infra/docker-compose.postgres.yml:240-268` — avscan `restart: "no"` load-bearing: "after exit it stays stopped-but-existing, which is the only state the waker can start"; volume clamav-db named mai orfanare; avscan ephemeral BY DESIGN (drain backlog JetStream + self-exit idle).
+5. **Self-heal esistente ma solo al boot**: `scripts/dev-stack.mjs:840-858` — `ensureScanSubstrate()` probe waker+avscan+images e invoca `provision-avscan.mjs` (idempotente compose-reconciling, owner dichiarato di "image builds and the prime-infra group", :836-838) MA solo a `dev-stack start/restart` (:983) — zero copertura mid-life. Fallimento documentato come loud-by-design in commento (:838-839 "unprovisioned substrate strands every upload in scan-pending forever") — ma la loudness resta nella console di un comando manuale.
+6. **Vettore di rimozione**: avscan fermo = carne da `docker container/system prune` (rimuove container STOPPED — avscan è fermo per design il 99% del tempo); removal mid-life non guarisce mai finché nessuno riesegue dev-stack start o compose up manualmente. Evento di rimozione non ricostruibile retroattivamente (docker events non persistono) — il fix copre la CLASSE, non il singolo incidente.
+7. **Primitivo chiave verificato**: `docker compose create` esiste e crea SENZA avviare — compose up invece avvierebbe, rompendo l'economia effimera (avscan non dormirebbe mai).
+8. **Waker non può essere il riparatore**: creazione esplicitamente vietata dal confine ratificato (ricevuta 2/3); host-agent vietato dalla install-story docker-only (ricevuta 3); brick di dominio non hanno docker.sock (solo waker lo detiene, :1-10).
+
+### Tensione di design aperta → domanda utente con ricevute in chat (R6)
+
+### FOLLOW-UP AVSCAN-HEAL — DESIGN ratificato OPZIONE B (utente, 2026-12-30 sera) + spec
+
+**Ratifica utente verbatim**: "OPZIONE B" — il waker impara a creare il container avscan con forma byte-hardcoded. La lettera del confine ACL originale ("cannot create containers") è RI-RATIFICATA dall'utente in forma evoluta: creazione ammessa solo per specifiche fissate byte-per-byte nel codice sorgente, zero input-derived. DECISIONS.md va aggiornato nel dovere di ledger.
+
+**Ricevute aggiuntive post-censimento:**
+9. Waker sorgente completo `waker/src/index.ts` — raw HTTP su unix socket, zero deps, POST-only; dockerApi scrive Content-Length:0 senza body (va esteso per create).
+10. Wake publisher: `avalon/src/services/bytepath.ts:830` — `system.wake.avscan` fire-and-forget quando lavoro scan si accoda.
+11. Compose avscan `infra/docker-compose.postgres.yml` — env inline dev secrets (stessa exposure class del resto del file), volume primebrick-clamav-db, network primebrick-infra-net con alias primebrick-avscan, restart "no".
+12. Live inspect avscan: image primebrick-avscan:dev, entrypoint /app/docker-entrypoint.sh, bind primebrick-clamav-db:/var/lib/clamav:rw, label set compose completo (project prime-infra, config-hash, container-number 1, oneoff False).
+13. provision-avscan.mjs:85-104 — il provisioner NON raw-crea mai: delega a `docker compose up -d waker avscan` (compose reconcile). Se il container esiste senza label compose → conflitto nome → reconcile rotto. CONSEGUENZA DESIGN: il waker DEVE attachare le label compose byte-identiche affinché compose adotti il container.
+14. attacco bruteforce wave misurata: 5×401 poi 7×429 — rate-limit login attivo nella flotta era-ory (gateway 3001 = lancelot uat, failure_reason forma hydra invalid_grant).
+
+**Design OPZIONE B:**
+1. Flusso wake modificato: probe esistenza (`GET /containers/<name>/json`) → esiste: start come oggi (204/304 idempotente). 404: create con spec hardcoded + start, entrambi loggati loud. Fallimento create (es. image mancante): errore loud, comportamento identico alla classe start-failure di oggi (mai silent).
+2. Spec creazione byte-hardcoded nel sorgente TRANNE i valori env avscan: struttura/label/network/volume/image fissi in codice; i VALORI env (secrets incluse) arrivano da env del waker stesso — compose waker guadagna le chiavi AVSCAN_* (stessi valori, stesso file, edit point unico visivo). Secrets mai duplicate nel codice, produzione fluisce via compose interpolation identica.
+3. Label compose byte-copiate dal live inspect (incluso config-hash odierno): compose adotta il container come proprio (prova: `docker compose ps` lo vede). Se il service compose drifta in futuro, hash mismatch → compose ricrea al prossimo up → auto-convergenza corretta in entrambe le direzioni.
+4. Invarianti sicurezza preservati: zero byte input-derived nella spec (NATS token seleziona solo QUALE spec hardcoded, mai il contenuto); niente exec/stop/remove/pull; nessun nuovo subject; nessuna nuova superficie di input.
+5. Edge onesto: wake fuoco una volta per accodamento — se create fallisce (image assente), il job scan persiste in JetStream e la prossima upload ri-innesca il wake. Image provisioning resta del provisioner al boot, mai del waker.
+
+**SPEC RED→GREEN definitiva** (`primebrick-workspace/scripts/avscan-selfheal-proof.test.mjs`):
+- Esito end-user: un file caricato non resta MAI bloccato in scan-pending anche se il container avscan viene rimosso mentre la flotta gira.
+- M1 preflight: avscan esiste, waker running, backlog scan vuoto.
+- M2 fixture distruttiva controllata: `docker rm -f avscan` (dev fleet, la self-heal è l'oggetto del test — mandato utente esplicito).
+- M3 upload reale via gateway (attore efimero, file piccolo) → polling scan status dell'object version.
+- RED atteso pre-fix: object stranded scan-pending oltre timeout (wake spara, waker non può creare, silenzio).
+- GREEN atteso post-fix: (a) object raggiunge scan clean entro timeout; (b) container avscan ri-esiste (ricreato); (c) adozione compose: `docker compose -f infra/docker-compose.postgres.yml ps avscan` lo elenca; (d) seconda upload: path normale intatto (wake su running = no-op).
+- M4 prova del 9 end-user: download del file servito — il gate fail-closed si apre per contenuto scansionato.
+
+### FOLLOW-UP AVSCAN-HEAL — GREEN COMPLETO 14/14 (2026-12-30 sera, eseguito in sessione)
+
+**Implementazione**: waker/src/index.ts — dockerApi esteso con payload JSON; CREATE_SPECS byte-hardcoded (avscan: image/env-keys/label-compose-byte-copiate/bind/restart-no/network+alias); wake flow probe→create-if-404→start; healing fail-closed su env mancanti; header comment ri-ratificato OPZIONE B. Compose: waker service guadagna AVSCAN_* passthrough (stessi valori dell'avscan service, edit point unico visivo, drift-guard nella spec M5).
+
+**RED verbatim misurato pre-fix sulla flotta viva** (spec contro il vecchio waker): `M4a FAIL — container still missing` dopo rimozione+wake-demand; M4b/M4c FAIL (rinascita+adozione assenti). Il gap era reale e silenzioso.
+
+**GREEN verbatim finale — 14 pass 0 fail (155s)**, ciclo distruttivo reale completo:
+- M1 preflight ✓ — M2 `docker rm -f avscan` eseguito su container RUNNING (la forma prune esatta) ✓
+- M3 upload reale via gateway (attore efimero era-ory, personal drive JIT-provisioned via files_tree, ticketed bytepath) → **scan verdict clean raggiunto DOPO la rimozione mid-life** ✓ — la wake ha innescato la creazione dal nulla
+- M4 rinascita: container ricreato ✓, label compose project prime-infra ✓, `docker compose ps avscan` lo vede come proprio ✓ (adozione verificata — nessun conflitto nome al prossimo compose up)
+- M5 env parity waker ✓ — M6 prova del 9 end-user: download servito attraverso il gate fail-closed per contenuto clean ✓
+
+**Lezioni spec ledgered**: (1) entity-create di namespace probe ritorna 201 ma non materializza righe per attori SQL-minted — il path end-user vero è il personal drive JIT-provisioned al primo files_tree; (2) user_profiles non ha colonna `username` — l'identità è `idp_username`; (3) schema live `avalon` non `storage` (la spec writeback è d'era pre-rename); (4) download ticket mint vuole `object_uuid` non version_uuid.
+
+**Incidente topologico evitato**: i file workspace erano dirty nel checkout macchina su branch decisions (stessa trappola di ieri) — lavoro traslato nella lane worktree prima del commit; il checkout macchina resta fisicamente patchato perché la flotta live consuma quel file compose (converge al merge in develop).
+
+**Debito residuo onesto**: (a) i 3 cadaveri scan-pending pre-incidente (job consumati-e-persi nell'era pre-heal) non rientrano da soli — serve re-queue manuale se mai rilevante; (b) i template scanning l1/l2 non erano coperti dalla spec, solo il path clamav completo; (c) lo spraying OCSF dell'onda serale non appare nel relay (bruteforce sì — verificato) — gap emissione da investigare, non bloccante.
