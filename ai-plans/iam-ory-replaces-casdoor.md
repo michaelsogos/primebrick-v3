@@ -4546,3 +4546,42 @@ legacy relativi nei throw-site ("/errors/verification-failed") restano inerti
 morte-weight, cleanup opzionale futuro. Errori plain (non-RFC): comportamento
 invariato — nessuna superficie nuova di leak (err.message gia' oggi in detail).
 censimento completo: si.
+
+## WAVE ERR-ENVELOPE — CHIUSA VERDE (2026-12-30)
+
+- SPEC RED certificata genuina non-vacua: error-envelope.spec.ts 2/2 rossa,
+  `expected 'ApiError' to be 'Verification failed'` — timings reali 27ms/9ms.
+  Indurimento anti-vacuita': assert serverReachable esplicito (il pattern
+  ereditato `if (!serverReachable) return` passa VACUO — misurato sulla
+  prima run quando il dev-watch riavvio' per la scrittura della spec stessa).
+- IMPLEMENTAZIONE: primebrick-v3-sdk src/http/http-server.ts — catch-all ora
+  mappa le props RFC 7807 duck-typed dell'errore (title/detail/severity/extra);
+  sendRfcError esteso con extra. Type canonico invariato (zero drift
+  d'identita'). typecheck sdk exit 0.
+- SPEC GREEN in sessione: 2/2 — e in-suite nella regressione completa.
+- PROVA DEL 9 sullo stack reale: POST verify-otp garbage →
+  {"type":"https://primebrick.io/errors/WELCOME_OTP_VERIFICATION_FAILED",
+  "title":"Verification failed","status":422,"detail":"The verification code
+  could not be verified",...,"severity":"MEDIUM"} — titolo umano sul wire.
+- GOLDEN migration rigenerati con la capture governata CAPTURE_BASELINE=1
+  (operazione progettata nelle spec stesse): credentialed 9, welcome 5,
+  public 7, oauth 19 probe — freeze della verita' corrente corretta; il drift
+  residuo era SOLO il type canonico (deliberato) dopo che il fix ha
+  ripristinato i titoli umani attesi dai golden originali casdoor-era.
+- REGRESSIONE FINALE full-harness: da 102verde/18rossi a **121verde/1rosso**.
+  Suite contratto-vivo lane TUTTE verdi: machine-identity 13/13, edge-frontier,
+  login-ory x3, auth-uniform-responses, migration x4, error-envelope.
+  Residui rossi TUTTI debito preesistente ledgered (CLOSURE 2), zero regressioni:
+  (a) 5 unit-test .test.ts — zod resolution in vi.mock, riprodotto in
+  isolamento, eredita' BE-copy mai eseguita in lane;
+  (b) oauth-success-path + oauth-authorization-security — config MCP-facade
+  non seeded (idp_client_secret), workstream non attivo;
+  (c) oauth-migration contract 6 — register DCR 500, gia' rosso IDENTICO
+  prima del fix (matrice CLOSURE 2), cluster MCP-facade.
+- Nota onesta: sdk http-server.test.ts in-container ha 1 fail ambientale
+  PREESISTENTE (bind host 0.0.0.0 vs 127.0.0.1 — NODE_ENV=production nel
+  container, zero connessione col fix: il test non tocca la superficie errori).
+- Incidente wave: il primo commit DECISIONS (bc5e602) perse due segmenti
+  inline-code per interpolazione backtick della shell — riparato subito con
+  commit correttivo 15f52b6. Lezione: mai backtick in stringhe python dentro
+  comandi bash; usare heredoc quotato.
