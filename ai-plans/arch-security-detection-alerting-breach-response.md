@@ -3254,3 +3254,33 @@ Bug di spec corretti durante la misura (onestà: erano misura sbagliata, mai pro
 - USER_LOCKED: il codice di emissione esiste post-merge (`auth-session.service.ts:210`) ma ZERO emissioni durante le onde — il rate-limit neutralizza prima che qualsiasi freeze semantico si attivi; in era-ory il freeze IDP per account non misurato (hydra invalid_grant non porta freeze). La risposta onesta: gli eventi user_lock non arrivano perché la meccanica li previene a monte — la superficie di emissione resta per il caso di lockout reale su utenti esistenti, mai esercitata in queste onde (utenti inesistenti).
 
 **Osservabilità — stato misurato**: namespace prime-infra-observability tutti pod Running (openobserve, otel-collector 2/2, wazuh stack completo, glitchtip+valkey, postgres). Accessi NodePort: OpenObserve 30580, GlitchTip 30274, Wazuh dashboard 30443 (host gsw-pb-srv 100.119.124.7 — ssh user `michael` non `micha`; l'IP 100.64.15.6 dei ledger precedenti è STALE). Relay OTLP vivo: findings.jsonl 17.5MB in crescita continua. Credenziali OpenObserve root@example.com rifiutate in misura diretta (401) — l'accesso UI dell'utente va verificato a mano sua; la misura di contenuto passa per la catena relay che è provata viva.
+
+### OBS-EXPAND — observability deepening (2026-12-31, direttiva utente post-verifica visiva)
+
+**Feedback utente verbatim**: (1) OO logs fluiscono MA: istanze indistinguibili, service_code vuoto/confuso con service_name, service catalog assente, TRACCE VUOTE "è lì il vero valore"; (2) Wazuh trova cose interessanti — sfruttarlo al massimo: container come agent? tutta la K3s? namespaces selezionati?; (3) GlitchTip vuoto — "vorrei vedere arrivare qualcosa di concreto, altrimenti che lo abbiamo fatto a fare" + stessa cosa visibile in OO come tracce/error logs.
+
+**CENSUS-CLOSURE — ricevute (censimento completo: sì per la wave tracce)**:
+- `lancelot/src/observability/telemetry.ts:71-74` — `otel_traces_sampler` composizione: valore DB → SharedConfig.telemetry.sampler; "always_off" passa verbatim, default sempre_on se assente
+- DB live misurato 2026-12-31: `otel_traces_sampler=always_off`, `telemetry_enabled=true`, endpoint `http://192.168.0.50:30418` — **root cause tracce vuote: il sampler butta via OGNI span alla nascita**; config hot-swap (config.changed broadcast, mai restart) — flip a always_on propaga vivo
+- seed: `otel_traces_sampler` NON seedato in nessuna fonte censita (workspace infra grep zero hit; observability repo server-side zero hit) — il valore è stato impostato a mano nel setup iniziale del banco; nessuna persistenza seed da allineare
+- `primebrick-v3-sdk/src/telemetry/otel.ts:100-103` — resource OTel = SOLO service.name+service.version: **service.instance.id assente per costruzione** (convenzione OTel semconv `service.instance.id`) — root cause istanze indistinguibili
+- `otel.ts:108-150` — traces: BatchSpanProcessor → OTLPTraceExporter `${endpoint}/v1/traces`; logs: BatchLogRecordProcessor; findings: SimpleLogRecordProcessor dedicato non-batchato
+- collector cm `otel-collector-config` (server) — pipeline traces ESISTE: otlp→batch→otlphttp/openobserve; nessun errore export nei log collector (misurato 2026-12-31) — il vuoto è solo a monte nel sampler
+- `create-microservice.ts:832-843` — initTelemetry chiamata con options.serviceName + version, PRIMA della registrazione istanza — l'instance identity di registry non esiste ancora al momento della costruzione resource
+- lancelot serviceName = "primebrick-api" (`telemetry.ts:41`) — spiega il valore primebrick-api visto nei log OO
+
+### Esito flip traces_sampler → always_on (2026-12-31 ~22:45 UTC) — ✅ GREEN misurato
+
+**Riparazione debito uuid-v4 scoperta nel percorso**: le tre righe config telemetry (`otel_traces_sampler`, `otel_exporter_otlp_endpoint`, `telemetry_enabled`) erano state seedate a mano nel setup banco con uuid **v4** — il validation entity-layer esige v7 → righe immutabili via API governata (400 `'uuid' must be a uuid v7 value`). Riparazione eseguita: DELETE sql della sola riga sampler + POST create via path governato (`/api/v1/entities/config_entry`, gateway root) → uuid v7 corretto (`01a2c91e-72a8-7ec0-...`), shape preservata verbatim (type=string, label_key, group_key=telemetry, reserved=true). **Debito residuo ledgered**: le altre due righe (endpoint, enabled) restano v4 — stessa riparazione da applicare quando servirà mutarle.
+
+**Prova del 9 empirica**:
+1. `config.changed` broadcast partito dal path create (refreshCache→publishConfigChanged) — brick hot-reload misurato nei log: `bedivere-security` 22:43:03 "OTel pipeline restarted", `lancelot` 22:42:25 idem — nessun restart container, hot-swap come da design
+2. OpenObserve traces stream `default` popolato: query diretta 30min → span reali (`nats.consume events.api.>` service primebrick-api, span_kind, duration μs); **primebrick-api 384 span in 30min**; correlazione trace/span id già presente nei log brick (es. `trace=e5c9388028714da990e917b4b141c2ba span=ab267a0f976cb9cc` nel log lancelot)
+3. service catalog OO si popola dalle tracce — verifica visiva utente pendente
+
+**service_code mystery risolto**: il campo NON esiste nei record log reali (sample misurato: `_timestamp, attempt, body, dropped_attributes_count, instrumentation_library_name, service_name, service_version, severity, tags`) — `service_code` compare nel field-tree OO solo come campo schema storico/parse di payload annidati, mai popolato dalla pipeline OTel SDK. Non un bug: campo mai emesso, mai promesso. La distinzione servizi è già corretta via `service_name` OTel (crm/bedivere/herald/avalon/blaise/primebrick-api misurati distinti).
+
+**Ancora aperti dal feedback utente** (wave successive):
+- W2 `service.instance.id` — wiring HOSTNAME env → resource attrs SDK (design tension censita: initTelemetry precede registry instance uuid, ma HOSTNAME è disponibile dal primo istante — è la identity semconv corretta per container)
+- W3 GlitchTip wiring — Sentry-envelope emission SDK/bricks + error visibility OO
+- W4 Wazuh expansion — proposta utente con ricevute (agent host-level: Windows dev machine? k3s node? container-per-brick è anti-pattern architetturale — da insegnare)
