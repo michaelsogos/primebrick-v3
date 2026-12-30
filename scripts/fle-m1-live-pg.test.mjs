@@ -4,7 +4,7 @@
  * The result as the platform developer sees it, never the mechanism:
  *   1. the dal emits patch SQL for a fixture registry carrying `@FieldSecured`
  *      — artifacts `<entity>_pii` + `<schema>.crypto_keys` appear;
- *   2. applied to the real dev postgres (primebrick-postgres-18, throwaway
+ *   2. applied to the real dev postgres (postgres, throwaway
  *      fixture schema), the tables physically exist in information_schema;
  *   3. a real ciphertext produced by the dal seal operation roundtrips
  *      through the ext table — stored bytes are enc:v1, opened bytes are
@@ -23,7 +23,7 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const CONTAINER = 'primebrick-postgres-18';
+const CONTAINER = 'postgres';
 const FIXTURE_SCHEMA = 'fle_m1_fixture';
 
 function psql(sql, database = 'primebrick') {

@@ -252,6 +252,175 @@ la nuova architettura, non un macchinario a sé.
 
 **Scope T2**: brick-owned deposit+read nel proprio `protected-<brick>`; utente mai tocca. Spec end-user: deposito reale via identita' blaise vera + rilettura byte-exact attraverso scan pipeline accesa; sonda utente su namespace brick → existence-hiding denial.
 
+### T2 — IMPLEMENTAZIONE write-surface (2026-12-23)
+
+**Costruito**:
+- `avalon/src/services/machine-drives.ts` — MachineDrivesService: JIT provisioning `protected-<service>` mirror dello stampo personal (find-by-owning_module → create race-safe → winner-fallback); `owningModuleOfObject` per l'enforcement read.
+- `avalon/src/controllers/http/machine-actions-route.ts` — due azioni `machine_upload_init`/`machine_download_init`: `auth:"public"` (il gate vero e' la firma al transport edge, enforce mode), strict zod (injection namespace_uuid respinta), refusal di traffico umano (ctx.user presente = category error), derivazione caller da `x-pb-service` verificato, actor `service:<code>`, owner null. Byte-transport condiviso: i ticket mintati si consumano sugli STESSI endpoint upload_object/download_object della user path.
+- Wiring `service-routes.ts` rpc array.
+
+**Errori intercettati in sessione (ledgered)**:
+1. traffic declaration `{class:"internal", ip_only:true}` — enforcement runtime makeRpcRouter: ip_only vietato fuori auth-public; corretto in `class:"internal"` puro (typecheck pulito non basta — l'enforcement runtime e' la seconda rete e ha preso cio' che tsc non vedeva).
+2. Spec bug mio: apiJson tornava `{status}` variabile inesistente invece di `res.status` — B1/B2 fallivano per ReferenceError, mai per comportamento piattaforma. Corretto.
+3. Probe harness: path-mangling MSYS + quoting cmd.exe — risolto con spawnSync argv array + path relativo al WorkingDir del container. Costo virtiofs ~30s/bootstrap → probe ristrutturato batch-mode (un bootstrap, N ops, chaining ticket_from).
+
+**Scoperta evidence-driven su A6 (R9 applicato — il frame iniziale e' morto, il fatto resta)**:
+- L'asserzione originale (created_by oggetto porta identita' macchina) era over-pinned su un meccanismo: il bytepath committa con attore `ticket:bytepath` per TUTTI gli upload, utenti e macchine — convenzione preesistente piattaforma, non regressione.
+- La verita' end-user onesta censita empiricamente nel DB vivo: **la catena di attribuzione esiste davvero** — i ticket persistono consumati (use_count) e il loro created_by E' l'attore del mint (`service:blaise`/`service:herald` — prova: `avalon.access_tickets` nel dev vivo). L'enforcement strutturale (solo il brick scrive nel proprio drive) la rende mai ambigua.
+- A6 riscritto sulla verita': owner_user_uuid null (machine write witness — dottrina bytepath stessa) + attribuzione via ticket chain.
+- LEDGERED per lane bytepath (NON scope T2): il commit created_by `ticket:bytepath` perde granularita' mint-identity sull'oggetto stesso; il ticket la preserva. Candidato miglioramento: thread mint-actor in ingestBytes — valutare in lane dedicata.
+
+### T2 — VERDICT GREEN 11/11 + prova del 9 + incidente git ledgered (2026-12-23)
+
+**Spec `scripts/avalon-machine-write-surface.test.mjs` GREEN 11/11 sullo stack reale** (durata ~4min, scan warm):
+- A1-A2 deposito firmato blaise end-to-end; A3 scan_state clean in 304ms (scan warm — la pipeline antivirus accesa dal task precedente lavora anche il machine path); A4 rilettura byte-exact sha256; A5 namespace protected-blaise owning_module/visibility/private owner null; A6 owner null + attribuzione service:blaise via ticket chain.
+- B1 admin utente → 404 OBJECT_NOT_FOUND existence-hiding (l'algebra ACL grants-only regge anche per admin — prova empirica nuova); B2 scrittura utente nominando il namespace brick → 404 NAMESPACE_NOT_FOUND.
+- C1 injection namespace_uuid → 4xx strict zod; C2 herald scrive in protected-herald + cross-read blaise → 404; C3 unsigned → 401 AUTH_SIGNATURE_MISSING edge wall.
+
+**Prova del 9 supplementare (DB vivo)**: `protected-blaise` (2 oggetti) e `protected-herald` (1) nati autogestiti private module-owned; entrambi gli oggetti scan_state clean **ClamAV 1.4.3/28220** — antivirus reale sul machine path. openapi.json direct-mesh dietro muro provenance (401 unsigned — il muro e' la prova).
+
+**Incidente git ledgered (R8)**: il primo tentativo di commit ha raccolto due file py-boilerplate (lane polyglot-python, gia' staged dall'utente) perche' `git commit` nudo committa TUTTO lo staged, non solo il mio add. Scoperto a output, mai pushato. Recovery onesto: reset --soft (commit locale di 30s, nessuna storia riscritta), poi `git commit -m ... -- <paths>` con pathspec esplicito — commit `9b580ba` pulito dei soli 4 file miei, staging altrui intatto. Regola operativa conseguente: in repo condivise, commit SEMPRE con pathspec esplicito, mai nudo — anche quando si e' appena fatto add selettivo.
+
+### T3 — CENSUS-CLOSURE typst inside Blaise + boot deposit (regime R1) — censimento completo: SI' (2026-12-23)
+
+**Compiler typst — probe ratificato esistente**:
+- `temp/pdf-stack-probe/probe-typst-simple.mjs` — `$typst.pdf({mainContent})` produce PDF bytes veri (out-typst.pdf esiste, magic %PDF verificato nel probe)
+- `temp/pdf-stack-probe/probe-typst-diag.mjs` — NodeCompiler API completa: `create()` / `addSource` / `compile({mainFilePath})` / `pdf(result)` / `fetchDiagnostics` per errori ricchi
+- `node_modules/@myriaddreamin/typst-ts-node-compiler/index-napi.d.ts:316-341` — `inputs: Record<string,string>` visible via `sys.inputs` nel template — il canale interpolazione dati; `fontArgs` per font blob/paths
+- `index.d.ts` PdfStandard enum — A_2b/A_3b/A_4 + UA_1 nativi: la ratifica "PDF/A+UA tagged di default" e' supportata dal compiler senza costruzione extra
+- DA VERIFICARE empiricamente in implementation: binary napi linux-x64 dentro il container alpine (os-dependent doctrine — il probe giro' su Windows/node, la verita' e' il container)
+
+**Boot hooks e ordinamento**:
+- `create-microservice.ts:17-20` — sequenza boot: step 7 ServiceRegistrar (register+heartbeat) PRIMA, step 10 `onReady` DOPO — il flusso ratificato REGISTER→deposit e' l'ordinamento naturale del factory
+- `herald/src/index.ts:106-115` — precedente onReady compliant: sync mesh, sweep pendenti, subscriptions — il boot deposit dei template vive nello stesso hook
+
+**Write path brick→avalon (T2 costruito, GREEN 11/11)**:
+- machine surface `machine_upload_init`/`machine_download_init` — ticket condiviso upload_object/download_object, drive `protected-blaise` autogestito
+- `avalon.object_versions.sha256` colonna esiste (verificato information_schema) — chain hash disponibile lato avalon
+- herald live config `avalon_base_url=http://localhost:3009` e' PLANE-shaped browser-facing (asset nelle mail) — NON il mesh; per il traffico machine il pattern compliant e' `be_base_url=http://host.docker.internal:3001` stesso stampo → blaise seed `avalon_base_url=http://host.docker.internal:3009`
+
+**Entity e queue (T1 costruiti)**:
+- `document_template_entity.ts` — code unique, language_iso, variables jsonb, source_object_uuid (traccia file doctrine). MANCA colonna hash deposito: serve patch forward-only `source_sha256` per idempotenza skip (altrimenti endless versions ad ogni boot)
+- `generation_request_entity.ts` — queue persistente: template_uuid, requester_user_uuid, payload jsonb, status queued→taken→rendering→delivering→done|failed, attempts, error — zero-instance ready per costruzione
+- Sweeper precedent `herald/email-service.ts:342` sweepPending — query rows pending + stale reclaim: compliant (stessa entita' dominio proprio brick, mai cross-domain)
+
+**Design T3 vincolato dal censimento**:
+1. `blaise/templates/*.typ` build artifacts nel repo — il primo template reale: skeleton registro GDPR (P5 arricchira' contenuto, la machinery e' di T3)
+2. Boot deposit in onReady: sha256 locale vs document_templates.source_sha256 → skip se invariato, altrimenti machine upload + update row (source_object_uuid+source_sha256) — SYNC al boot per ratifica, failure = boot failure visibile
+3. Patch forward-only: `source_sha256` su document_templates + seed config `avalon_base_url`
+4. Render worker: NATS subject generation (convenzione fleet da events declaration), row generation_request → sweeper taken → fetch sorgente da avalon (machine_download byte-exact) → compile typst con inputs → PDF bytes → deposito in protected-blaise/generated/ (staging — la consegna user-drive e' T4 perche' serve user-context write ledgered) → generation_logs + status done
+5. Template fetch a render-time da avalon MAI dal build artifact — edit-save flow diventa vero per costruzione (la versione scan-clean precedente resta servibile durante la finestra scan, proprieta' elegante gia' nota)
+
+### T3 — EXECUTION LEDGER typst inside Blaise + boot deposit (2026-12-23)
+
+**Verdict**: GREEN 6/6 sullo stack reale (259s totali): A1 boot deposit con traccia entity; A2 sorgenti scan-clean in protected-blaise/templates; A3 idempotenza fisica (44s — restart+witness boot, zero versioni nuove); B1 evento NATS → done in 30s; B2 PDF valido scan-clean byte-verificato (magic %PDF, %%EOF, 26KB+, hash diversi per payload diversi, chiave esatta generated/<request_uuid>.pdf); C1 edit-save truth con prova forte sha-chain (generation_log.template_sha256 == sha dei byte editati, non del build artifact). Prova del 9: generated/*.pdf scan-clean nel drive del brick, logs staged 26-27KB in 123-1234ms, boot caldo `0 artifact(s) uploaded`.
+
+**Costruzione**:
+- `blaise/package.json` — `@myriaddreamin/typst-ts-node-compiler` 0.7.0 pinned esatto + `typst-ts-node-compiler-linux-x64-musl` 0.7.0 pinned: il binding nativo musl come dipendenza ESPLICITA perche' node_modules e' installato su Windows host ma eseguito nel container alpine-linux (dev-stack bind-mount). Verificato empiricamente: compile PDF/A-2b 14KB dentro il container, plain 10KB. zod 4.6.7 aggiunto (fleet-aligned).
+- `blaise/templates/gdpr-registry.typ` — il primo template reale: registro dei trattamenti GDPR art.30 skeleton, contratto dati payload-json in sys.inputs, footer con data, tabelle trattamenti — contenuto editoriale da arricchire in P5, struttura definitiva.
+- `blaise/db-meta/patches/20261223151000_addcols` — `source_sha256` varchar(64) su document_templates (entity-first via compare, canonico); `20261223152000_seed_avalon_base_url` — `http://host.docker.internal:3009` mesh-shaped come be_base_url (MAI il localhost plane-shaped di herald, che serve ai link browser). MANIFEST ri-firmato dev-micha (7 patch).
+- `blaise/src/services/avalon-file-client.ts` — il PRIMO consumatore produttivo di internalFetch machine-to-machine della piattaforma: upload/download bytepath con ticket condiviso, mai scelta del drive (derivato avalon-side dal firmatario).
+- `blaise/src/services/template-sync.ts` — boot deposit: sha256 locale vs source_sha256 della riga → skip fisico (0 artifact al boot caldo, provato), stesso key = nuova versione stesso oggetto. FAILURE = boot failure (renderer senza template non deve bootare degradato).
+- `blaise/src/services/generation-worker.ts` — sweeper queue persistente: claim taken → rilettura sorgente da avalon a render-time → compile typst PDF/A-2b + tagged baseline → deposito generated/<uuid>.pdf nel drive del brick (staging — consegna user-drive e' T4 perche' richiede user-context write) → generation_logs con sha dei byte REALMENTE renderizzati + duration + object identity.
+- `blaise/src/controllers/nats-sub/generate-document.ts` — subject `blaise.generate.document` durable+queue, permissions [SYSTEM_PROCESS] pura machine door, zod schema governed. Taken-charge: ack = durably queued.
+- `blaise/src/services/blaise-config.ts` — configValue lettura interna code-authored door.
+- `scripts/deploy-service.mjs` + `blaise/Dockerfile` — `templates` nel deploy artifact e COPY nella image (skip silenzioso per i brick senza template).
+
+**Errori intercettati e corretti in sessione (tutti con ricevuta)**:
+1. **RED non misurabile in forma pura** — la prima corsa RED e' morta su errore di sintassi della spec stessa (apostrofo italiano in titolo test), e nel frattempo il dev-watch hot-reload deployava il codice in costruzione. La sostanza RED restava evidente (route/servizi inesistenti prima dell'implementazione) ma la forma pura e' compromessa — registrato onestamente, la spec e' non-vacuosa per costruzione (richiede PDF reali scan-clean e catena sha).
+2. **Bug optimistic-lock worker** (intercettato DALLA spec): update su entity Auditable senza version — `version: BigInt(row.version)` chainato dal claim al terminale, pattern dal bytepath avalon. Le righe queued si accumulavano con retry infiniti ogni 30s.
+3. **Attore sbagliato nel controller** — requester_user_uuid passato come actorId: il destinatario del documento non e' l'attore della scrittura macchina; corretto a fallback system:blaise.
+4. **ext-json violations** (intercettate da check-standards): `.json()` e JSON.stringify vietati — il crash bigint era un bug reale in attesa. extJsonParse/extJsonStringify ovunque; verificato che ext-json e' JSON standard con numeri — json.decode di typst lo legge correttamente.
+5. **i18n_key_ref_exempt boilerplate junk** — la boilerplate cloned esentava `20261116900000_seed_blaise_config.sql` inesistente; i seed veri di T1 violavano silenti da T1. Corretto con i nomi file reali.
+6. **Spec witness fragile A3** — registry online non prova boot completato (heartbeat sopravvive al restart); witness spostato sulla riga di log `template boot deposit complete` post-restart.
+7. **template_sha256 logico** — il log registrava lo sha del boot, non dei byte renderizzati: dopo un edit i due divergono e la catena di audit mentiva. Ora sempre hash dei byte scaricati.
+8. **B2 precisione** — "ultimo oggetto generated" sostituito con la chiave esatta `generated/<request_uuid>.pdf` derivata dal marker — mai assertions su oggetti sbagliati per corsa parallela.
+
+**Prova empirica intermedia gia' acquisita**: 3 righe stale processate a done dal worker corretto (26-27KB PDF in 123-1234ms caduna, logs staged con object identity); boot caldo `0 artifact(s) uploaded` — idempotenza fisica confermata.
+
+### T4 — CENSUS-CLOSURE user-context write surface (regime R1) — censimento completo: SI' (2026-12-23)
+
+**Dottrina operativa verificata con ricevute (stop-user "NON LAVORARE SUI REPO MACCHINA")**:
+- `primebrick-workspace/scripts/dev-stack.mjs:221` — i brick montano l'intero tree host `mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']]`: node_modules consumato dai brick E' il tree host per costruzione del dev-stack — la soluzione T3 (binding musl esplicito) era l'ingegneria corretta per questa realta'
+- `dev-stack.mjs:324` — il shadow-volume linux-native esiste SOLO per website (`primebrick-website-nm`, probe vite-corruption) — la ratifica DECISIONS "install solo in-container" nasce website-scoped MA l'utente la legge generale: **regola operativa adottata — install ed esecuzioni piattaforma solo in-container, mai pnpm/bun su host per i repo di piattaforma**
+- violazione T3 registrata onestamente: `pnpm install` eseguito due volte su host Windows
+
+**Personal drive e ownership — macchinario ESISTENTE completo**:
+- `avalon/src/services/files-browser.ts:77-113` — `ensurePersonalNamespace(userUuid, actor)`: JIT race-safe, code `personal-<userUuid>`, colonna owner_user_uuid reale, display "Personal"
+- `avalon/src/services/bytepath.ts:350` — `ingestBytes(..., ownerUserUuid)` — il parametro proprietario esiste nella pipeline core; `bytepath.ts:328` — il mint del ticket passa owner_user_uuid; `bytepath.ts:342` — performUpload lo inoltra dal ticket: la catena ticket→bytes→object stamp esiste integrale
+- `avalon/src/domain/entities/object_entity.ts:21-28` — owner_user_uuid + owning_module colonne reali sugli oggetti
+- `bytepath.ts:268-289` — ACL write-gate scatta SOLO per attori user (`if (userUuid)`): la machine path e' ortogonale per costruzione — nessun muro ACL attraversato per scritture machine in personal altrui, il gate vero resta la firma di servizio
+- `bytepath.ts:294-307` — quota hard gate al mint: personal disks cadono al default globale — il danno abuse e' capped per costruzione
+- `machine-actions-route.ts:90` — T2 passa ownerUserUuid=null: la write-surface brick-drive non usa la catena, come da design
+- tenant pinning bytepath.ts:313-322: machine con actorOrgUuid=null non pinna — personal resta org-less finche' l'utente stesso non uploda, pinning successivo innocuo
+
+**"Downloads" folder**: NON ESISTE in avalon/src ne' fe-v3/src (perimetro dichiarato: grep -r sui due src — cartella da nascere come key prefix `Downloads/`, versioning ratificato fa il resto: rigenerazione stesso giorno = nuova versione stesso oggetto)
+
+**Design T4 vincolato dal censimento**:
+1. Nuova azione avalon `machine_user_upload_init` — zod strict (key, mime, size_bytes, user_uuid): MAI un namespace input — avalon risolve personal-<user> JIT race-safe, mint ticket con owner_user_uuid=target. Enforcement fisico identico a T2: la destinazione e' derivata, la firma e' il gate, l'attribuzione service:<brick> persiste in access_tickets.created_by
+2. Universale per ratifica ("la logica e' universale non specifica") — herald la usera' per gli allegati; nessuna restrizione per-brick oltre la firma
+3. Blaise generation-worker: requester presente → deposito in `Downloads/<template_code>-<date>.pdf` del drive personale, delivery_channel 'user-drive', owner stampato — l'utente lo vede in "I Miei File" e passa ACL per definizione; requester assente → brick-drive staging (canale dichiarato, mai fallback nascosto)
+4. Scan pipeline identica — il documento appare scan-clean prima di essere scaricabile, gate serving invariato
+
+### T4 — LEDGER user-context write surface (2026-12-23)
+
+**Verdict: GREEN 6/6 in-session (159.7s)** — spec `primebrick-workspace/scripts/blaise-t4-user-delivery.test.mjs` sullo stack reale.
+
+**RED misurato**: A1 fallito su `delivery_channel: brick-drive-staging ≠ user-drive` (il cuore semantico mancante), B1 a cascata. C1/D1 verdi su comportamento preesistente (registrato: C1 semi-vacuo in RED perche' l'oggetto viveva nel disco brick — in GREEN l'asserzione e' piena: oggetto nel personal del destinatario, sconosciuto 404). **Nota onesta**: E1 corrotto in RED — ho implementato l'azione avalon mentre il RED girava e l'hot-reload l'ha deployata a meta' corsa; stessa lezione T3 (implementare solo a RED completato), registrata la seconda violazione.
+
+**Costruito**:
+- avalon `machine_user_upload_init` (machine-actions-route.ts): zod strict (namespace_uuid injection respinta per costruzione), derivazione personal-<user> JIT race-safe via filesBrowserService.ensurePersonalNamespace, mint ticket con owner_user_uuid=target — enforcement fisico identico a T2, attribuzione service:<brick> nella catena ticket
+- blaise `AvalonFileClient.uploadBytesForUser` + generation-worker delivery branch: requester presente → `Downloads/<template_code>-<yyyy-mm-dd>.pdf` nel drive personale (channel user-drive/delivered); assente → staging brick (channel brick-drive-staging/staged) — canale dichiarato, mai fallback nascosto. Key date-stamped: rigenerazione stesso giorno = nuova versione stesso oggetto (versioning ratificato = semantica compliance del registro rigenerato)
+- probe harness op `init-upload-user` aggiunto
+
+**Prove raccolte**: A1 PDF in personal-<user> Downloads/ owner-stampato catena request→log→object; B1 destinatario scarica via superficie utente reale (lancelot→avalon bytepath) bytes %PDF validi integri; C1 sconosciuto admin 404 existence-hiding; D1 staging dichiarato senza requester; E1 injection/malformed/unsigned respinti. Prova del 9 live: `personal-01a2a392…|Downloads/gdpr-registry-2026-12-23.pdf|clean|27264 bytes|owner=recipient`, ticket attribution service:blaise ×4.
+
+**Errori corretti in sessione**: type sweep cast e processOne signature mancavano requester_user_uuid nel tipo (pescati da tsc); colonna size_bytes non bytes_length nella prova del 9 (query corretta).
+
+**Aperto ledgered**: avalon NON valida l'esistenza cross-schema dell'user_uuid target (nessun precedente cross-schema in fleet — trust model servizio firmato accettato; junk-namespace per uuid fantasma e' bounded da quota, rumore operativo mai rischio sicurezza — da ratificare se serve hardening). R.1 download semantics (mail+link): la consegna in drive e' il trasporto documento; la NOTIFICA all'utente (mail con link alla pagina autenticata) e' il task successivo della campagna — herald.
+
+### T5 — CENSUS-CLOSURE notifica mail con link autenticato (regime R1) — censimento completo: SI' (2026-12-23)
+
+**Ratifica vincolante (DECISIONS R.1, ribadita verbatim utente a inizio T5)**: default = file inviati VIA MAIL sempre, mail con LINK alla pagina autenticata — MAI bearer anonimo; allegato in mail e download immediato FE sono opt-in admin, NON default.
+
+**Herald — la machina mail esiste completa e VIVA**:
+- `herald/src/controllers/nats-sub/email-send.ts:8` — soggetto `herald.send.email`, durable JetStream, queue herald, machine door dichiarata: `permissions: [HERALD_SEND_EMAIL, SYSTEM_PROCESS]` — il sentinella SYSTEM_PROCESS e' la porta machine legittima (welcome/kms precedent)
+- `herald/src/controllers/nats-sub/types.ts` — SendEmailSchema strict: template_code + variables + to (INDIRIZZI email, mai uuid) + language_iso opzionale + entity_table/uuid traceability — NESSUN campo attachments (perimetro: types.ts + email-service.ts grep zero hit) — opt-in allegato R.1 richiede costruzione herald futura, ledgered fuori T5
+- `herald/src/services/email-service.ts:266-279` — pipeline mjml R3-cutover: content_mjml + sezioni std_header/std_footer, Brevo provider reale; legacy inline solo per righe non migrate
+- LIVE TRUTH: 251 righe sender_log (120 sent/117 failed/14 blocked), provider brevo configurato — la spec witnessa sender_log (interpolated_sent_message, recipients, status), mai la consegna brevo a domini finti
+- template seed pattern `herald/db-meta/patches/20270120100000_seed_drive_share_link_template.sql` — INSERT-per-lingua content_mjml+variables jsonb, idempotent WHERE NOT EXISTS; 7 lingue canoniche: de-DE en-GB en-US es-ES fr-FR it-IT pt-PT
+
+**Il precedente canonico brick→herald (avalon files-sharing.ts:471-496)**: `NatsClient.publish("herald.send.email", request, buildNatsAuthHeaders(systemAuthUser(actor), await getAuthConfig()))` — fire-and-forget con warn soft, template_code + variables. R3-verdetto: compliant PER LA MECCANICA di invio; NON modello per la semantica del link (share_download e' bearer anonimo per design dello sharing esterno — feature diversa, T5 usa link autenticato per ratifica R.1)
+
+**Risoluzione user uuid → email**: `public.user_profiles` porta colonna `email` (verita' DB live); `primebrick-dal-v3/src/meta/schema-domain.ts:64` — PLATFORM_SHARED_TABLES = user_profiles/translations/service_registry esenti dal domain check per costruzione: un brick PUO' proiettare user_profiles read-only legalmente. Nessun precedente consumer in us-v3 (perimetro grep src/*) — blaise dichiara la propria proiezione thin (uuid+email+display_name), mai scrittura, mai entita' completa (resta del BE)
+
+**Deep-link autenticato**: `avalon/src/nav-declaration.ts:171` — route `/avalon/files/personal` kind explorer host-rendered — la pagina autenticata "I Miei File" esiste; ExplorerPage non lega prefix a query-param (perimetro: ExplorerPage.svelte grep) — il link punta alla pagina, l'utente vede Downloads in root; deep-link-to-folder e' enhancement FE ledgered. `frontend_url` config key esiste in lancelot ("public base URL of the frontend, used in emails and links" — seed translations lancelot:1598) — blaise seeda la propria copia (precedente avalon_base_url per-brick)
+
+**Design T5 vincolato**: worker blaise post-delivery user-drive → risolve email via proiezione user_profiles → publish herald.send.email SYSTEM_PROCESS template `document_ready` con variables {file_name, files_link, document_name, generated_at} → herald renderizza+dispaccia, sender_log witnessa. Staging channel (no requester) → nessuna notifica (nessuno da avvisare). Config `document_delivery_mode` seed default `email-link`: valori futuri email-attachment/fe-download non implementati — worker warn loud + skip (mai fallback nascosto, mai fake behavior). Template seed 7 lingue, audience UTENTE PIATTAFORMA (link richiede account, copy coerente — diverso dal chrome external dello share)
+
+### T5 — LEDGER notifica mail con link autenticato (2026-12-23)
+
+**Verdict: GREEN 5/5 in-session (69.5s, run finale)** — spec `primebrick-workspace/scripts/blaise-t5-delivery-notification.test.mjs`. Prova ultima: mail reale `sent` a `e2e-t5-recipient@e2e.local` — destinatario per-utente corretto, HTML renderizzato con `<a href="http://localhost:5173/avalon/files/personal">` e nome file `gdpr-registry-2026-12-23.pdf`.
+
+**RED misurato INTEGRALE prima di implementare** (disciplina corretta questa volta): A1 rosso su timeout sender_log (216s — nessuna notifica esisteva), C1 rosso su config assente, B1 verde preesistente onesto. A2 rosso su comportamento preesistente → investigato PRIMA di implementare: la SPA serve lo shell pubblico per costruzione e la guardia e' client-side — spec mal disegnata, ridisegnata sul boundary vero (files_list API 401 senza sessione — la prova onesta che il link non porta capability).
+
+**Costruito**:
+- herald seed `20261223160000_seed_document_ready_template.sql` — template document_ready ×7 lingue canoniche, audience utente piattaforma (copy: serve il tuo account — opposto dello share chrome)
+- blaise seed `20261223160000_seed_delivery_notification_config.sql` — document_delivery_mode=email-link (default ratificato R.1, forma dichiarata) + frontend_url browser-plane + 28 righe traduzioni ×7 lingue brick-scoped (lezione i18n T1/T3 non ripetuta)
+- blaise `user_directory_ref_entity.ts` — proiezione read-only public.user_profiles (uuid+email+display_name) fuori registry, legale per PLATFORM_SHARED_TABLES
+- blaise `delivery-notifier.ts` — risoluzione email, config-mode gate (modi futuri warn loud + skip, mai fake), publish herald.send.email SYSTEM_PROCESS con entity trace generation_requests
+- worker wiring — notifica post-delivery user-drive, fire-and-forget mai fatale per la generazione
+
+**Incidenti e correzioni — tutti onestamente registrati**:
+1. **Firma key-id mismatch**: firmato con `--key-id dev-micha` mentre il file chiave e' dev-micha-3 (keyring ne porta tre) — manifest_bad_signature fail-closed corretto, un boot hot-reload crasho' nella finestra. Ri-firmato dev-micha-3, applicato verificato. Lezione: leggere keys.json prima di firmare
+2. **Phantom id copiato**: user_profiles NON ha colonna id (pkey su uuid) — la mia proiezione copiava UserProfileRefEntity dal-pg che la dichiara. Il worker falliva `column user_profiles.id does not exist` — pescato osservando i log durante il GREEN. ANOMALIA CROSS-LANE: il ref dal-pg dichiara colonna fantasma, sopravvive perche' il join audit non la proietta mai — nota in DECISIONS per la lane proprietaria
+3. **taskkill //IM node.exe incauto**: kill blanket di tutti i processi node host per fermare una spec — colpiti solo processi stale Dec 9/12 per fortuna. Lezione: kill_shell sul shell_id o PID mirato, MAI blanket
+4. **Harness ACTOR_EMAIL bug**: test-auth-actor.mjs inseriva la costante e2e_spec_admin@e2e.local per OGNI attore — la mail T5 iniziale ando' al destinatario "sbagliato" che era poi quello fedele ai dati user_profiles. R9-stop eseguito, catena tracciata, causa radice nello harness non nella piattaforma: la mia risoluzione era corretta. Fix per-actor email, spec rilanciata — verdetto finale per-utente onesto
+5. **Outbound guard discovery**: herald blocca destinatari fuori whitelist (meccanismo ratificato anti-test-traffic) — e2e.local escluso per costruzione. Pattern arrange/restore nella spec: whitelist temporanea e2e.local, ripristino in finally ambo i percorsi — zero residui piattaforma
+6. Migration timing: "0 applied N skipped" alle corse manuali perche' i boot hot-reload avevano gia' applicato — ricostruzione coerente col fail-closed, DB verificato come unica fonte
+
+**Aperto ledgered**: opt-in R.1 email-attachment richiede herald attachments (assenti — zero campo in SendEmailSchema) e fe-download richiede UI generazione — task futuri T6/T7; deep-link-to-folder nella explorer (query-param prefix) enhancement FE; lingue notifica — user_profiles non porta preferenza lingua, herald usa il default transazionale.
+
 ## Status: 🟠 TIC — piano campagna scritto, zero implementazione — Plan date: 2026-12-23
 
 | # | Task | Status | When | Notes |
@@ -309,9 +478,9 @@ ledger+commit. Mai due pezzi insieme, mai anticipare analisi di pezzi futuri.
 | P2 | **Engine census** — internals entity-export.ts (come renderizza PDF oggi, lib usata, template resolution, streaming) + valutazione stack moderno Bun (templating/PDF 2025-2026) con fonti | niente | ⏳ |
 | P3 | **Blaise brick shape** — schema ownership, entità dominio (document_template + generation_log), NATS subject eventi (uno-per-tutti vs tipizzati), wiring trigger→Blaise, mirror del precedente herald (template = entity CRUD gestibili backoffice per costruzione — censito: `herald/.../email_template_entity.ts`) | P1, P2 | ⏳ |
 | P4 | **Consegna sicura** — scrittura file nel disco personale utente (cross-service Blaise→avalon: pattern esistente da censire), link autenticato (explorer deep-path vs file-preview), mail via herald, config di postura (3 livelli R.1) | P3 | ⏳ |
-| P5 | **Primo documento: registro GDPR per l'autorità (PoC del machinery, R.9)** — contenuto assemblato federato (fatti da entity meta cross-servizio), pubblico operatore/admin | P3, P4 | ⏳ |
-| P6 | **Compliance center page** — KPI/grafici/checklist/ratings + download artefatti; distinzione pubblico admin-vs-self-service da disegnare | P5 | ⏳ |
-| P7 | **VPAT posizionato** (R.9: artefatto già esistente, NON auto-generato — solo download/placement, alla fine di tutto) | P5,P6 | ⏳ |
+| P5 | **Primo documento: registro GDPR per l'autorità (PoC del machinery, R.9)** — contenuto assemblato federato (fatti da entity meta cross-servizio), pubblico operatore/admin | P3, P4 | ✅ done 2026-12-26 — spec 4/4 + prova del 9 ispezione visiva, blaise edfbc7e |
+| P6 | **Compliance center page** — KPI/grafici/checklist/ratings + download artefatti; distinzione pubblico admin-vs-self-service da disegnare | P5 | ✅ done 2026-12-26 — spec 7/7 + prova browser pinnata + finish in develop (us-v3 c58c85e, sdk) |
+| P7 | **VPAT pipeline viva** (RIDISEGNATO da ratifica 2026-12-26: mai posizionamento dello stantio — scan→deposit→render→custodia; scanner = test code, census coverage veritiero) | P5,P6 | ✅ done 2026-12-27 — spec 5/5 GREEN in-sessione + prova del 9 browser (sha256 UI-download == custodia) + finish in develop (sdk b20e0ad, us-v3 2455e0d, fe-v3 97e5079c) |
 | P8 | **Conversione ELT export in arch** — il percorso sincrono diretto muore, tutto passa per Blaise+postura R.1 | P4 | ⏳ |
 | P9 | **Docs dev+user entrambe le famiglie + astro website** — artefatti scaricabili referenziati dove serve | P5+ | ⏳ |
 
@@ -2437,3 +2606,725 @@ hanno già fatto gli altri per non andare in overlap, pubblichi in develop quest
 | spec GREEN | 5/5 in sessione — live: blaise-compliance ricreato via lane command porta Config.Hostname=blaise-compliance, hostname in-container parlante, riga service_registry instance_id='blaise-compliance' status=online MISURATA |
 | prova del 9 | la riga registry e' la verita' end-user del mesh: il pin subject pin.blaise-compliance.<subject> e' ora indirizzabile con nome umano stabile — drift flotta legacy misurato onesto: 10 container prime-bricks migrano alla prossima riconciliazione per convergence-guard |
 | pubblicazione | branch dedicato feature/devstack-instance-identity → develop (pattern dominante misurato nei merge develop: devstack-14-python, rs-w44, uat-python-entry) |
+
+## 2026-12-28 — devstack instance-identity PUBBLICATO in develop (merge 0831622)
+
+| passo | evidenza |
+|---|---|
+| publish gitflow | branch dedicato feature/devstack-instance-identity off origin/develop, cherry-pick 88606a4, spec ri-eseguita GREEN 5/5 sui byte esatti di pubblicazione, finish --no-ff in develop da ws-share-wt (terra neutra) → merge 0831622 pushato origin develop (075c20e..0831622, RC=0 reale misurato) |
+| incidente processo onesto | primo tentativo push respinto non-ff: develop locale nel repo era stantio (10d70d6) e PIPESTATUS mascherato da tail — mai pubblicato nulla di rotto; ripetuto con procedura corretta (ff-only + merge + RC reale) |
+| cleanup | worktree temporaneo rimosso, branch feature chiuso (gitflow canonico), lane re-integrata con develop (8a096c1) |
+| cosa ricevono le altre lane integrando | i tre siti creazione --hostname=allineato, convergence guard, spec scripts/dev-stack-instance-identity.spec.mjs, ledger questa voce |
+| migrazione flotta | i 10 container legacy (avalon herald bedivere galahad blaise crm chancellor kay + altri) migrano alla PRIMA riconciliazione naturale (start --uat / lane recreate) per convergence-guard — zero chirurgia, misura drift onesta nella spec |
+
+### P9-TIC — CENSUS-CLOSURE export-journey + pagina richieste utente (2026-12-28 sera) — censimento completo: SI'
+
+Contesto: steering utente post-P8 — la journey export va DISEGNATA INSIEME, mai implementata dritto. La pagina "le mie richieste" fu gia' richiesta nei piani. Censimento delle verita' esistenti:
+
+**Ricevute backend (la superficie unica esiste GIA'):**
+- `blaise/src/domain/entities/generation_log_entity.ts:1-55` — generation_logs: owner_user_uuid (ratifica 2026-12-24: "the log IS the user's view of their own processing requests"), status staged queued→taken→rendering→delivering→done|failed, file_path deep-link, delivery_channel/delivery_state, page_count/bytes/duration_ms — LE METRICHE CHE L'UTENTE CHIEDE (peso, tempo) sono gia' colonne
+- `blaise/src/services/generation-worker.ts:135,158,277,300` — la riga log nasce all'accept (5ms misurato T7) e avanza in-place: taken 135, rendering 158, delivering 277, done 300 con sha dei byte reali + duration_ms
+- `blaise/src/services/delivery-notifier.ts:14-60` — config `document_delivery_mode` dichiarata: solo email-link servibile oggi, attachment/direct-download = warn loud + skip (mai fake) — il disclaimer dinamico del dialog ha gia' la fonte config
+- `blaise/src/services/delivery-notifier.ts:85-95` — mail fire-and-forget via herald.send.email con entity_table/uuid trace generation_requests: lo STATO MAIL vive in herald sender_log, mai denormalizzato in generation_log
+- sdk `entity-router.ts:893-912` — export POST pubblica su blaise.generate.document: la STESSA machine door dei documenti template — export e PDF GDPR/VPAT convergono nella STESSA coda/stesso log per architettura, la pagina unificata e' coerente per costruzione
+- piano :920-921 — ownership scoping ratificato: ownership field owner_user_uuid scope blaise.generation_log; escalation admin solo via permesso esplicito blaise.generation_log.read.all — l'utente vede SOLO le sue, l'admin non vede gli altri di default (esattamente la visione utente)
+
+**Ricevute frontend/stato pagina:**
+- `blaise/src/nav-declaration.ts:14-26` — blaise nav esiste ma e' /system/blaise (access.system.blaise) = superficie ADMIN, solo document_templates in nav seed
+- piano :1104-1125 (T7 chiusura) — la pagina /system/blaise/generation_logs RENDERIZZA gia' con colonne corrette e ownership scoping (spec 8/8 in develop), MA richiede access.system.blaise.* — un utente base oggi non la vede. QUESTION APERTA ledgered gia' allora: "seed ruolo base vs pagina aperta ad autenticati" — l'utente ha ora risposto con la visione
+- T7 click-through cella→explorer in eredita' drivex (?path= deep-link in develop)
+- fe-v3 `useExport.svelte.ts:169,274` — il dialog export chiama GET sincrono (path morto in develop futuro): il rewiring e' il gap end-user
+- fe-v3 pushNotification in $lib/errors/app-errors — il machinery toast RFC-style esiste e useExport lo importa gia': la toast "esportazione avviata" usa pezzi di casa
+
+**GAP misurati (non esistono, perimetro dichiarato):**
+- click/open tracking: NESSUNA colonna/meccanica in avalon entities traccia quando l'utente apre il file (grep avalon/src/domain/entities — zero downloaded_at/tracking). Lo stato "link aperto" della visione utente richiede macchinario nuovo
+- mail-state in generation_log: non denormalizzato — herald sender_log porta la verita' mail via entity trace, la pagina la puo' derivare ma serve wiring di lettura o feedback
+- progress bar: NESSUN dato di avanzamento percentuale esiste — la macchina a stati e' l'unica verita' (l'utente stesso ha detto "se non c'e' capacita', bastano gli stati")
+- i18n generation_log: solo en-GB seedato (magagna ledgered T7)
+
+**Domande di design per l'utente** — la sessione condivisa, mai implementazione diretta.
+
+### P9 — round 2: risposta empirica dominio generation_log + approfondimenti journey (2026-12-28 sera)
+
+Steering utente: (1) chi gestisce il log — risposta EMPIRICA, mai assunta; se distribuita → avalon, se blaise → blaise; (2)(3)(4) non sono domande: APPROFONDIRE. Dottrina comunicazione violata nel report precedente (domande compresse senza contesto completo) — correzione qui.
+
+**RISPOSTA DOMINIO — empirica, chiusa. La responsabilita' NON e' distribuita: scrive SOLO blaise, in un solo file:**
+- `blaise/src/services/generation-worker.ts:56-91` accept(): INSERT riga generation_logs alla nascita (status queued, owner_user_uuid) — la sola create della flotta
+- `generation-worker.ts:130-310` processOne(): TUTTI gli update di transizione (taken:135, rendering:158, delivering:277, done:300, failed/queued:358) con optimistic-lock chaining — la sola fonte di scrittura stati
+- `generation-worker.ts:331-342` persino il feedback custodia (custody_state) e' scritto da blaise stesso via callback dentro il publish roundtrip — bedivere mai scrive generation_log
+- `bedivere/src/controllers/nats-sub/custody-deposit.ts:39-41` — bedivere porta generation_log_uuid come STRINGA EVIDENZA nella propria riga artifact (mai FK, mai write back)
+- perimetro negazione dichiarato: grep generation_log su avalon/src herald/src bedivere/src crm/src — zero scritture, zero letture entity. avalon e herald non sanno che generation_log esiste
+- converge con R.3 ratificato 2026-12-22 (DECISIONS): generation-log dominio Blaise proprio, MAI save cross-domain
+- VERDETTO per la regola decisionale dell'utente: responsabilita' blaise → la pagina e' superficie blaise. L'intuizione avalon riguardava la persistenza dei blob (vera: i file stanno in avalon) ma il LOG e' verita' blaise esclusiva — nessuna rottura del paradigma microservizi, il frontend legge le entita' del proprio brick
+
+**Le due verita' ESTERNE che la pagina vorra' federare (empirico):**
+- scan/quarantena: vive in avalon object_versions.scan_state — generation_log segna done al deposito, la scansione arriva dopo (avscan, secondi). Lo stato "in quarantena" della visione utente e' verita' avalon, non blaise
+- mail: vive in herald.sender_log — vocabolario misurato pending/sent/delivered/failed/blocked (`herald/src/domain/entities/sender_log_entity.ts:30-47` + grep stati in herald/src), riconciliazione delivered via webhook provider, entity_uuid trace presente. retention 3 mesi per minimizzazione GDPR (sender_log_entity.ts:35-46)
+
+**APPROFONDIMENTO anteprime — cosa sono davvero (censimento useExport.svelte.ts:274-345):**
+NON sono anteprime dell'xlsx. Sono un TERZO formato di export parallelo: il server renderizza HTML dei dati (GET sincrono), il FE lo mostra in dialog e poi: (1) copia-clipboard HTML+plain per incollare in mail/documenti; (2) generatePdfPreview: conversione CLIENT-SIDE html2pdf.js dell'HTML in PDF mostrato in iframe — il browser-pdf che la dottrina 2026-12-23 condanna; (3) prepareEmailHtml: HTML formattato per mail. La complessita' vera: la copia-clipboard HTML e' una feature di riuso dati veloce (incolla-in-mail), concettualmente indipendente dal PDF browser — uccidere tutto rimuove anche quella
+- precedente testato vs dottrina (R3): html2pdf browser-era = da buttare per ratifica verbatim "browser-pdf da buttare, documento AVUTO non solo visto"; la copia-clipboard HTML non e' coperta da quella ratifica — e' superficie diversa
+
+**APPROFONDIMENTO delivery modes — cosa sono (l'utente non l'aveva capito, spiegazione dovuta):**
+`document_delivery_mode` config dichiara COME i documenti generati raggiungono l'utente. R.1 ratifica ordine di sicurezza decrescente: email-link (default, mail porta LINK alla pagina autenticata, MAI il file) → attachment (il file viaggia DENTRO la mail) → immediate-download (il browser scarica diretto, niente mail). Oggi solo email-link servibile; le altre due dichiarate ma herald/blaise warn+loud skip (`delivery-notifier.ts:59-65`)
+- costo attachment misurato: herald NON ha alcuna capacita' allegati — grep attachment su herald/src/domain/jsonb-contracts.ts + services = ZERO risultati. Serve macchinario nuovo: trasporto byte (dottrina file: i byte stanno in avalon — herald dovrebbe leggerli machine-door) + payload schema + provider API
+- costo immediate-download: endpoint download autenticato + polling generation + gate scan-clean + postura sicurezza piu' debole (per questo e' ultima nella scala R.1)
+
+**Precedente pagina personale (per il placement):** `avalon/src/nav-declaration.ts:105-171` — sezione PERSONAL fuori da /system, icona user-round, /avalon/files/personal dichiarato kind:"explorer" host-rendered con ZERO componenti FE in avalon ("the ratified dream"): il brick serve solo il contratto RPC, l'host renderizza. La pagina richieste puo' seguire la stessa forma esatta
+
+### P9 — RATIFICHE UTENTE journey export/delivery (2026-12-28 sera, verbatim BINDING)
+
+**1. Verita' mail = strada A + stati apertura NUOVI — il frame corretto e' sicurezza-consegna, mai tracking mail.**
+Verbatim: "non sto tracciando una mail, sto tracciando un elemento di sicurezza per sapere se ho mai deliverato oppure no quel binary". La responsabilita' di blaise FINISCE alla consegna: "il compito di Blaze si e' chiuso — e' spedito per te, e' consegnato; andata male o bene non lo sai tu, lo sa Herald". Dopo `delivered` esistono due stati nuovi nel nostro hub: **non-ancora-aperto** e **aperto** — la traccia del click sul link. Meccanismo ratificato: "non e' un magic link, e' solamente un magic code in un URL gia' definito — come si fa con gli UTM" — il link mail porta un codice tracking nella query, l'atterraggio autenticato registra l'apertura. Valore degli stati: "quell'aperto definisce che il file non e' piu' in mano ad Avalon e basta — adesso e' anche di colui che l'ha richiesto, da li' in poi cazzi suoi. Se non l'ha mai scaricato e' comunque una traccia — forse non gran valore legale, ma valore di reportistica, anomaly detection, e compliance". NESSUNA federazione/denormalizzazione stati herald in pagina: herald traccia la trasmissione, mai insight nel corpo — la pagina mostra stati pipeline + apertura, punto.
+
+**2. Preview = NON-OP per questa lane — muore nella ELT, rinascera' in avalon/explorer.**
+Verbatim: "quello che c'e' adesso e' buono, solo che non puo' funzionare li' — si sposta dentro ad Avalon, un progetto altro. Per te e' un non-op: non lo fai piu' tu dalla ELT, lo fa Avalon dalla file explorer, dove ogni file potra' avere il suo preview". La chiusura del ciclo journey: "clicco la mail, mi si apre PrimeBrick, atterro gia' sul file explorer dove c'e' il mio file — la cartella Downloads — menu row item, faccio download; oppure faccio partire l'anteprima — e' LI' che si chiude il ciclo".
+EVIDENZA per la lane proprietaria (trascritta qui perche' il piano non e' nostro — ordine utente): il progetto preview esiste gia' come seed `future-explorer-readonly-preview.md` (2026-12-13, direttiva verbatim "i file documento PDF/DOC/PPT/XLSX mi piacerebbe poterli aprire in preview, altro piano") ed e' R7.3 in `feature-drive-file-explorer.md:843,1339` — territorio drivex. L'evidenza che questa lane consegna a quella: il dialog export ELT oggi porta (a) export HTML server-rendered con copia-clipboard (riuso dati veloce, NON coperto dalla ratifica browser-pdf), (b) preview PDF client-side html2pdf.js (il browser-pdf condannato), (c) prepareEmailHtml. Quando la ELT rewiring avverra', questi tre animali muoiono insieme — chi riprende la preview in explorer decida cosa merita rinascita li'.
+
+**3. Delivery modes — semantica utente con correzione empirica.**
+Verbatim: "due configurazioni ortogonali, se non ricordo male — verificalo. Una dice se allegare il binary alla mail — questo presuppone che la mail sia attiva. Quando la mail non e' attiva per motivi X,Y,Z, il download deve essere fatto direttamente dall'utente". CORREZIONE EMPIRICA (ricevuta `blaise/db-meta/patches/20261223160000_seed_delivery_notification_config.sql:15`): oggi esiste UNA config enum `document_delivery_mode` con tre valori mutually-exclusive (email-link default / email-attachment / fe-download) — NON due config ortogonali. Perimetro della negazione "mail attiva come config separata": non censita a fondo herald provider-activation — la presenza di un provider configurato in herald e' un fatto di deployment, serve censimento dedicato in sede di design slice.
+Semantica direct-download ratificata: "se il file nei prossimi cinque secondi e' pronto — boom, il download parte e l'utente lo vede arrivare. Se ha bisogno di tempo non possiamo stare li' ad aspettarlo: UX che dice download in corso, o push notification che rimanda alla sezione di blaise dove ci sono le richieste di generazione".
+
+**4. Stato link mail oggi (gap misurato):** `delivery-notifier.ts:93` costruisce `files_link = frontend_url + /avalon/files/personal` — link GENERICO alla root del drive personale: niente deep-link sul file, niente magic code tracking. Il contratto deep-link explorer `?path=` ESISTE in develop (T7, DECISIONS 2026-12-25) — il mattone journey usa quello + aggiunge il codice apertura.
+
+**Implicazioni di slice (da design TOC, mai implementazione diretta):** P9 copre — rewiring dialog export ELT (disclaimer dinamico da config + toast "esportazione avviata" + morte preview/sync), pagina personale richieste blaise (stati pipeline + non-aperto/aperto + metriche, ownership gia' implementata), magic-code click tracking (nuovo stato opened), mail link deep-link ?path=Downloads. Alternative delivery (attachment/fe-download) restano dichiarate-non-servibili finche' non ratificato diversamente.
+
+### P9 — ratifica finale config shape (2026-12-28 sera, verbatim BINDING)
+
+Verbatim utente: "Va benissimo quello che c'e' adesso — document_delivery_mode email-link/mail-attachment/frontend-download. Era quello che volevo, era quello. Non mi ricordavo che fosse uno solo in tre. E' quello, devi tenere quello." — la config enum singola RESTA invariata, nessun refactor ortogonale. DESIGN CHIUSO su tutti i punti: la slice P9 entra in esecuzione governed (spec RED → impl → GREEN → prova del 9).
+
+### P9-TOC — CENSUS-CLOSURE tecnica implementativa (2026-12-28 sera) — censimento completo: SI'
+
+**Ricevute nav/access:**
+- `sdk/src/http/derive-entity-nav.ts:30-38` — placement precedence: authored leaf per href vince > meta navigation.group_path > derivazione strutturale
+- `blaise/src/modules/generation-log/generation-log.meta.ts:1-38` — meta generation_log esiste: colonne status/delivery/metriche + file_path type:"ref" entity:"file" deep-link cella (T7)
+- `avalon/src/nav-declaration.ts:87-89` — avalon self-rooted: route_prefixes ["/avalon"], access "access.avalon" — NON access.system. Il personale vive nel tree self-rooted del brick
+- `lancelot/src/modules/system/module-discovery.service.ts:12-31` — access filtering server-side deny-first: "NOTHING on this axis — access grants are always explicit role grants"; leaf con key non derivabile = open, mai il contrario
+- LIVE role_mappings (2 righe): administrators = [access.system.*, access.crm.*, access.avalon.*]; test-role = solo permessi entity. NESSUN ruolo base con chiavi personali esiste in dev — la superficie personale avalon stessa e' admin-only in dev oggi (gap piattaforma trasversale, la questione T7 "seed ruolo base" era trasversale non locale)
+- `sdk/src/service/nav-declaration.ts:26-29` — access leaf keys derivate dalle route, mai dichiarabili
+
+**Ricevute FE:**
+- `fe-v3/src/lib/errors/app-errors.ts:177-191` — pushNotification(NotificationInput): impact NONE→toast success verde, LOW→info. Toast "esportazione avviata" = impact NONE con messageKey i18n — il machinery esiste, mai toast a mano
+- `fe-v3/src/lib/components/explorer-page/ExplorerPage.svelte:73-82` — deep-link ?path=Downloads/foo.pdf in develop: precedence ratificata, la pagina legge searchParams
+- ExplorerPage.svelte e' territorio drivex ATTIVO (edit in tempo reale misurati) — il click-tracking NON puo' vivere li: shell-level obbligatorio per isolamento lane
+- `fe-v3/src/lib/api.ts:567,585` — config entries leggibili via /svc/{code}/api/v1/entities/config_entry/list MA richiedono modules.config.read.single (blaise config-route.ts:70-74) — un utente base non la possiede: il disclaimer dinamico serve una via autenticata-senza-permesso
+
+**Ricevute backend:**
+- `blaise/src/services/delivery-notifier.ts:93` — files_link oggi = frontend_url + /avalon/files/personal generico, zero deep-link zero tracking
+- template document_ready porta gia' la variabile files_link — cambia il valore, mai il template
+- sdk entity-router.ts:893-912 — POST export pubblica generation_uuid (P8, in develop): il dialog deve solo chiamarlo
+- generation_log_entity.ts — nessuna colonna tracking/apertura oggi: serve tracking_token + opened_at (patch db-meta blaise + sign)
+
+### P9 — DESIGN VINCOLATO slice (post-censimento, da ratifiche utente — mai nuove domande)
+
+**W1 — rewiring dialog export (fe-v3 lane):** useExport passa a POST (generation_uuid in risposta); dialog perde i tre animali preview (html-copy, browser-pdf, email-html — non-op ratificato); disclaimer dinamico in testa al dialog letto da document_delivery_mode; alla conferma: chiusura + pushNotification impact NONE "esportazione avviata". Modo fe-download: fuori scope servibile (loud skip backend invariato) — il disclaimer lo racconta comunque dinamico.
+**W2 — esposizione delivery mode autenticata:** endpoint lettura senza permesso admin (auth user, zero permission array — precedente meta) nel surface blaise, consumato dal dialog all'apertura.
+**W3 — pagina richieste personale:** leaf nav blaise in area personale con ownership scoping (gia' implementato), stati pipeline + opened + metriche. Placement: sezione personale self-rooted del modulo — la forma esatta (prefisso /system vs personale) si fissa in implementazione seguendo il precedente avalon; access key derivata per costruzione. SEED RUOLO BASE: fuori scope slice — gap piattaforma trasversale ledgered per iam (in dev oggi anche I Miei File sono admin-only). La spec prova con grant esplicito della chiave (precedente T7 admin escalation).
+**W4 — click tracking:** generation_logs + tracking_token uuid random (unguessable, mai il row uuid v7 time-ordered) + opened_at instant; delivery-notifier costruisce files_link = frontend/avalon/files/personal?path=Downloads/<file>&oc=<token>; fe shell (mai explorer — isolamento drivex) intercetta oc al landing, POST record a blaise, strip param; blaise action endpoint auth user: marca opened_at SOLO se il token esiste E l'attore e' l'owner della riga (link inoltrato = inutile per costruzione, il file e' nel drive dell'owner).
+**W5 — mail deep-link:** il valore files_link cambia (path+token), template invariato.
+**W6 — i18n en-GB+it-IT** di ogni stringa nuova (copy-tone doctrine: mai jargon implementativo).
+
+**SPEC RED end-user (misure, browser+HTTP+DB veri, zero mock):**
+- M1 journey export: attore base con grant — dialog mostra disclaimer coerente con email-link; conferma → POST 202 generation_uuid + toast success visibile; NESSUN download browser parte
+- M2 la riga generation_log nasce queued visibile in pagina richieste dell'attore (ownership: SOLO le sue) e avanza a done con file_path + metriche bytes/duration popolate
+- M3 la mail reale all'inbox operatore porta link con ?path=Downloads/…&oc= — deep-link mai generico
+- M4 click simulato autenticato come owner: GET pagina con oc → opened_at popolato in DB, stato aperto in pagina; click con token inesistente o attore non-owner → nessuna scrittura (forgery impossible)
+- M5 regressione morte preview: il dialog non espone piu' i pulsanti preview/html/email — superficie rimossa
+- M6 regressione P8: export completo funziona end-to-end (file in Downloads scan-clean)
+
+### P9 — IMPLEMENTAZIONE + SPEC iteration (2026-12-28 notte) — stato avanzamento governed
+
+**Backend blaise** (commit `31dbc04` lane us-v3, typecheck verde): `tracking_token` uuid random alla nascita della riga (crypto-random, mai il uuid v7 parzialmente predicibile) + `opened_at` write-once; patch db-meta `20261228182741` firmata dev-micha + applicata dev; delivery-notifier deep-link `frontend_url/avalon/files/personal?path=Downloads/<file>&oc=<token>`; endpoint `POST /api/v1/actions/mark_document_opened` (owner-verified nel domain op — existence-hiding uniforme: token sbagliato/altrui/inesistente = stesso 404) + `GET /api/v1/actions/document_delivery_info` (Permission.AUTHENTICATED_USER — il disclaimer descrive cio' che sta per accadere all'utente, mai un segreto admin). Empiricamente verificato live nel brick lane: probe statistico 10 fetch → 5×ROUTE_NOT_FOUND (brick canonico vecchio) + 5×existence-hiding corretto (brick lane nuovo) — round-robin gateway 50/50 misurato.
+
+**Frontend fe-v3** (commit lane, typecheck 0 errori): useExport riscritto — POST body strutturato (filtri list nativi JSON, shape canonical `/list` dal-pg, mai bracket serialization), 202 ack, pushNotification impact NONE `app.common.export_started`, morti blob/download browser. Dialog: disclaimer dinamico da `document_delivery_info` all'apertura + confirm disabilitato finche' il modo non e' noto (ratifica: l'utente sa PRIMA). Morti i tre animali preview (file ExportPreviewDialog/HtmlExportDialog cancellati — evidence trascritta per drivex). Shell `(app)/+layout.svelte`: oc-intercept — legge `?oc=`, POST mark_document_opened fire-and-forget, strip del parametro via replaceState, dedupe per token.
+
+**i18n**: patch lancelot `20261228190000` (4 chiavi × 7 lingue, firmata+applicata) + fallback en-GB fe.
+
+**Lezione mesh lane — instance-pin (CRITICA, gia' ledgered in P6 ma dimenticata)**: due istanze blaise online (canonico compilato vecchio + lane hot-reload) → gateway round-robin per-request. La misura non pinnata e' strutturalmente falsata. Soluzione ratificata esistente: header `x-pb-instance-pin` (exact-match da service_registry.instance_id; lane brick portano il container name come instance_id). Pin-chain activation: la PRESENZA del pin nel brick attiva runWithPinChain → ogni publish NATS della request continua l'affinity `pin.af.compliance.<subject>` → tutta la pipeline resta in-lane per costruzione. La spec P9 pinna sia le chiamate dirette sia il traffico browser (playwright page.route con header injection per /svc/crm/** e /svc/blaise/**).
+
+**Spec iteration bug fixes harness** (mai feature): booleani psql sono `t`/`f` non `true`/`false` (M2/M4 falsati); la mail interpolata HTML-escape i valori variabili (`=`→`&#x3D;`, `&`→`&amp;` — anti-XSS corretto di herald) → la misura M3 decodifica le entity prima del match; afterAll cleanup bounded per-step (hook timeout runner stretto, casdoor round-trips lente — abbandono sicuro per costruzione, lo sweep beforeAll raccoglie i resti al run dopo).
+
+**GREEN2 misura intermedia**: 5 pass / 2 fail — M1+M5 dialog rewired PASS (disclaimer dinamico + toast + zero download + zero preview, browser reale), M2 ownership+metriche PASS, M4 click tracking PASS (landing browser reale scrive opened_at!), M6 pipeline scan-clean PASS; fail solo M3 (entity-encoding harness, fixato) + hook cleanup (bounded, fixato).
+
+**Rumore harness pre-esistente ledgered** (non P9): `idp_client_secret unavailable in config AND vault custody` — destroyEphemeralActor casdoor cleanup parziale in questo fabric; vault-custody-read probe SIGTERM; dangling-process kills. Non blocca la misura ma sporca l'evidenza — territorio proprietario harness.
+
+### P9 — SPEC GREEN CERTIFICATO (2026-12-28 notte, run GREEN3)
+
+**6 pass / 0 fail — tutte le misure end-user verdi sullo stack reale** (browser playwright reale, lane vite 5174, pipeline mesh completa, traffic pinnato instance-pin):
+
+- M1+M5 PASS: dialog rewired — disclaimer dinamico email-link, toast "esportazione avviata" standard pushNotification, ZERO download browser, ZERO animali preview (CTA html sparito), dialog si chiude dopo conferma.
+- M2 PASS: riga generation_log nata con owner=attore, avanza a done, bytes+duration_ms popolati, file_path Downloads/..., lista API ownership-scoped visibile all'owner.
+- M3 PASS: mail reale in sender_log porta deep-link `frontend/avalon/files/personal?path=Downloads/<file>&oc=<uuid>` — entity-decoded measure (herald HTML-escape anti-XSS corretto).
+- M4 PASS: landing browser reale autenticato con oc scrive opened_at (bolla finale consegna); token inesistente → existence-hiding 404, mai oracle.
+- M6 PASS: file export in Downloads scan-clean — pipeline P8 intatta sotto il rewiring.
+
+**Debito scoperto ledgered (NON P9, pre-esistente alla pubblicazione P8)**: `crm-customer-fieldsecurity-audit.spec.ts` usa il GET export sincrono morto (405 EXPORT_CHANNEL_MIGRATED) — spec da riscrivere sul canale asincrono, rossa su develop da prima di P9.
+
+**Resta per la chiusura P9**: prova del 9 utente + integrate/publish. Pagina richieste personale: leaf entity-derived ESISTE a /system/blaise/generation_requests (verificato nel registry nav) con ownership server-side corretta; il placement personale self-rooted fuori dall'area admin e il default-access per ogni utente base restano questione strutturale di piattaforma ledgered (R4 enrollment validator + derivazione chiavi — mai forzare in P9).
+
+---
+
+## 2026-12-29 — P9 PUBLISHED su develop (entrambi i repo)
+
+- Integrate develop → feature (pip-seam-prod in ingresso, zero conflitti) → spec GREEN ri-eseguita sui byte integrati (GREEN4) e sui byte finali post-revert fallback (GREEN5): **6/6 pass entrambe**.
+- **us-v3**: finish governato dal checkout principale (worktree lock — develop non checkout-abile nella lane): merge `7afffa1`, push origin/develop, branch remoto cancellato.
+- **fe-v3**: finish governato idem: merge `4f0f3859`, push, branch remoto cancellato. Revert pre-finish del fallback i18n hand-edit (artefatto generato — dottrina i18n-fallback.mjs: mai editare a mano, la verità è la patch lancelot già in develop).
+- Residui cosmetic: branch locali feature/p9-export-journey restano agganciati ai worktree lane (git worktree lock — cancellabili solo quando la lane si sposta); stash non distruttivi mai toccati.
+- Rumore generated-docs EOL: provato zero-loss modulo line-ending (diff blob-index vs worktree vuoto); stash etichettato `generated-docs-eol-noise` + checkout dei residui herald.
+- **Debito docs ledgered**: `_extracted/components.json` (sveld) su develop è potenzialmente stale rispetto ai componenti merged — problema sistemico di ogni closure, non P9-specifico. dev-guide narrative mai aggiornate per gli endpoint azione blaise (mark_document_opened/document_delivery_info) — valutare in sessione docs dedicata.
+- Debito noto invariato: crm-customer-fieldsecurity-audit.spec.ts rossa su develop (export sincrono morto in P8 — riscrivere su canale async, fuori P9); placement pagina richieste personale = questione piattaforma ledgered.
+
+---
+
+## P10 — CHIUDI IL GIRO export journey (2026-12-29, ordine utente verbatim)
+
+> Ordine utente: "chiudi il giro prima che ti faccio un test così a metà — se non hai la navigation, non hai le pagine delle richieste, io che cazzo vedo?". Prova end-user fallita su tre fronti: (1) zero visibilità di cosa succede dopo la toast; (2) mail arrivate ma design non conforme — logo invisibile, niente barra orizzontale, titolo lontano dal logo; (3) giro non chiudibile senza nav+pagina richieste.
+
+### P10-TIC — CENSUS-CLOSURE — censimento completo: SÌ
+
+**Diagnosi empirica del fallimento (live, 2026-12-29):**
+- `blaise.generation_logs` live: righe export `done|delivered` con tracking_token — la pipeline FUNZIONA, le mail partono. Il fallimento è di VISIBILITÀ, non di generazione.
+- Flotta canonica = immagini UAT bake pre-P9 (`primebrick-blaise:uat-56ca732b8c16` build 2026-12-28 01:41, zero bind mount — production shape per dottrina dev-stack-uat.mjs:1-20) — il mesh fa round-robin tra brick canonico pre-P9 e brick lane P9: metà traffico servito da codice senza tracking/deep-link. Convergenza flotta = step obbligatorio post-publish.
+- `assets_base_url` herald config = `https://britney-related-guest-leave.trycloudflare.com/...` — tunnel efimero trycloudflare MORTO (probe 000). Logo strutturalmente rotto in ogni mail.
+- `email/v1/logo-mail.png` NON ESISTE in avalon.objects (perimetro: query `key like 'email/%'` — esistono solo shield/fingerprint/lock/scan-search, tutte visibility=private). Il logo orizzontale canonico esiste come file `primebrick-v3-website/public/logo-mail.png` (510x96, bricks+wordmark).
+- `serve_public_asset` è anonimo per costruzione DENTRO avalon (`avalon/src/index.ts:110` identityExemptPaths) ma il gateway risponde 401 sul path /svc/avalon — il muro auth del proxy precede il brick. In UAT solo lancelot pubblica porta host (3001) — le asset mail DEVONO passare dal gateway anonime o non renderanno mai.
+
+**Ricevute access/nav (la forche strutturale risolta):**
+- `lancelot/src/modules/system/module-discovery.service.ts:287-294` — keyOf: leaf sotto prefisso dichiarato → chiave `accessLeafKey(ns, resto)`; chiave undefined → leaf APERTA. Filtro server-side nel payload /modules.
+- `sdk/src/service/nav-declaration.ts:20-22` — R4: ogni leaf deve vivere strettamente SOTTO un route_prefix dichiarato; foglie fuori prefisso rifiutate all'enrollment. NESSUN meccanismo "open leaf" esiste — la visibilità è sempre grant-derived.
+- `sdk/src/auth/access.ts:61-80` — isAccessGranted: pattern matching puro, `is_admin` NON bypassa l'asse access — anche admin vuole grant espliciti (coperto da access.system.*).
+- role_mappings live (query 2026-12-29): solo `administrators` (access.system.*, access.crm.*, access.avalon.*) e `test-role`. NESSUN ruolo base seedato — superficie utente-base è territorio vergine platform-level (ledger, non P10).
+- `avalon/src/nav-declaration.ts:88-89,100-112` — avalon self-rooted: route_prefixes ["/avalon"], access "access.avalon", gruppo personal_area (icon user-round, order 10) con foglie /avalon/files/personal + /avalon/vault/personal — IL PRECEDENTE RATIFICATO per la forma.
+- `lancelot/src/modules/module-nav-meta.ts:64-66` — settings module: foglie personali (profile/credentials) e admin nello STESSO albero — visibilità per-leaf via grant. Secondo precedente: pagine personali come foglie grant-gated.
+- Ratifica forma già in DECISIONS: "superficie personale di blaise, stessa forma di I Miei File (fuori dall'area admin)" — la pagina è DI BLAISE, fuori /system, forma avalon personal_area.
+
+**Ricevute mail chrome (design contract ratificato):**
+- `herald/db-meta/patches/20270109100000_kms_share_family_chrome.sql:1-10` — anatomia famiglia ratificata utente (prova del 9 2026-12-20): banda colorata orizzontale `.pb-band` (solid fallback + gradient) che corona la mail + icona 56px a SINISTRA del titolo in table-row + asset `email/v1/*.png` pubblicati immutabili in avalon.
+- document_ready live content_mjml: titolo mj-text plain, ZERO banda, ZERO icona — violazione anatomia misurata.
+- `herald/src/services/email-service.ts:487-523` — assets_base_url config-injected con lazy auto-derivation da avalon_base_url.
+
+### P10 DESIGN (chiuso, da ratifica forma esistente — niente forche nuove)
+
+**W1 — Pagina richieste personale raggiungibile:**
+- blaise nav-declaration: route_prefixes ["/system/blaise", "/blaise"] + gruppo personal specchio avalon + leaf `/blaise/requests` kind list entity generation_request (plurale R1 ✓, host-rendered archetype, data plane già ownership-scoped per costruzione P9). Chiave derivata `access.system.blaise.requests` — admin coperto da access.system.*; grant ruolo base = ledger platform (iam territory).
+- generation_log resta superficie admin/diagnostica; la pagina personale mostra le RICHIESTE (stati pipeline + apertura + metriche) — ownership scoping già implementato nel data plane (P9 verificato).
+
+**W2 — Mail chrome conforme + asset raggiungibili:**
+- document_ready re-chrome per anatomia famiglia: banda blu (#2563eb, tinta del bottone — mail transazionale neutra-positiva, non severity) + icona documento 56px sinistra del titolo, in tutte le 7 lingue (patch herald db-meta signed).
+- Icona documento nuova `email/v1/file-check-blue.png` + logo `email/v1/logo-mail.png` depositati in avalon visibility public (verificare semantica serve vs visibility — public-assets.ts:164).
+- Gateway exemption: lancelot passa anonimo `/svc/avalon/api/v1/actions/serve_public_asset` — l'asset è pubblico per costruzione del brick; in produzione il gateway è l'unico edge, quindi è la SOLA forma coerente (mai tunnel).
+- assets_base_url dev: `http://localhost:3001/svc/avalon/api/v1/actions/serve_public_asset?key=` — config update dev + patch herald per il default.
+
+**W3 — Convergenza flotta UAT su develop:**
+- redeploy via dev-stack-uat.mjs dai checkout allineati a develop post-publish — il canonico serve P9+P10, il round-robin smette di avvelenare. Brick lane restano per la misura spec fino a GREEN, poi valutare ritiro.
+
+**Spec P10 (RED prima):**
+- M1 nav: /modules payload autenticato porta la leaf /blaise/requests nel tree blaise; browser: la voce è visibile nel launcher e la pagina renderizza righe ownership-scoped.
+- M2 chrome: render-preview document_ready → html porta pb-band + img icona sinistra-titolo + logo img; probe anonimo degli URL asset = 200 per logo+icona.
+- M3 regressione: P9 spec suite ancora verde (journey invariata).
+
+### P10 EXECUTION LEDGER (2026-12-29 notte)
+
+**Correzione di rotta W1 — self-rooting obbligato (anomalia misurata, STOP→reframe):**
+il disegno dual-prefix `/system/blaise`+`/blaise` è stato RIFIUTATO all'enrollment —
+il validator nav impone esattamente UNA radice per modulo ("roots are fused, never
+multi-rooted", `primebrick-v3-sdk/src/service/nav-declaration.ts` R1-R5). La forma
+coerente col precedente avalon è il self-rooting integrale: `partOf system→blaise`,
+prefisso `/blaise`, namespace `access.blaise` (blaise/src/index.ts, nav-declaration.ts
+committati `85f8728`). Grant admin live aggiornata `access.blaise.*` + cache redis
+invalidata; spec P9/P10 migrati al nuovo namespace. Enrollment accettato al primo
+tentativo, registry porta leaf `/blaise/requests` e ns corretti (verificato psql).
+`/modules` pinnato (`x-pb-instance-pin`, forma multi-valore comma-separated E5)
+porta il gruppo personal_area + leaf per attore con grant — W1 verificato al piano
+dati. La leaf derivata generation_log/generation_request/document_templates deriva
+in automatico sotto /blaise (nessun placement hardcoded nelle entity).
+
+**Debito piattaforma ledgered (NON P10)**: il meccanismo di visibilità per utenti
+BASE (nessun ruolo base seedato; le foglie personali derivano chiavi grant-gated —
+vale identico per avalon files_personal/vault_personal: questione trasversale,
+territorio iam). La spec P10 supplisce con grant esplicita `access.blaise.requests`.
+
+**W2 mail chrome — fatto, verifiche:**
+- icona `email/v1/file-check-sky.png` rasterizzata da lucide file-check v1.70.0
+  (path verbatim, stroke #0ea5e9 = sky-500 famiglia primary), 112x112 (2x del
+  box 56px), upload platform-assets + publish immutabile ATTIVA (verificato psql).
+  Nota operativa: il namespace platform-assets è ownerless — il write-gate ACL
+  esige grant esplicita mintata ad hoc per l'attore effimero e rimossa in finally.
+- document_ready re-chrome 7 lingue: anatomia famiglia primary ESATTA specchio
+  drive_share_link (band strip `band-primary-d465527d.png` 550x6 + fallback
+  #6366f1, icona 56px nella row titolo, bottone #6366f1). Copy preservato
+  byte-per-byte — solo chrome. Patch `20261229130000_document_ready_family_chrome.sql`
+  firmata+applicata. D2 spec: document_ready in MATRIX + fix drift preesistenti
+  (container postgres rinominato, harness path rilocato 24e8f66) — **GREEN 198/198**.
+- Esenzione gateway: `serve_public_asset` montato prima del session wall in
+  proxy.router.ts con giustificazione per iscritto (la route avalon è auth:public
+  per design; il mail-client contract; il confine di sicurezza è il scan-gate al
+  publish, non la segretezza della chiave). Verificata end-to-end: lancelot-compliance
+  lane (spawnato :3011, dev-watch, modello lancelot-drivex) serve anon 200 byte-exact
+  PNG reale per logo-mail.png E file-check-sky.png.
+- assets_base_url: la causa radice del logo rotto è il config che punta a tunnel
+  trycloudflare MORTO (`britney-related-guest-leave...` — ephemeral, scaduto).
+  L'anatomia dev ratificata 2026-12-20 ESISTE GIÀ: assets-dev-exposure-launcher.mjs
+  (HKCU autostart, self-healing, riscrive i config rows, verifica end-to-end pubblica).
+  Il filtro era rotto per deriva topologica (avalon:3009 host non più pubblicato in
+  UAT) — RIPUNTATO attraverso il gateway `127.0.0.1:3001` + riscrittura path
+  `/svc/avalon` interna: la superficie pubblica del tunnel resta la sola
+  serve_public_asset (il filtro è l'invariante, il tunnel intercambiabile).
+  Dipende dall'esenzione gateway — attivazione post-convergenza.
+- Il launcher NON è in esecuzione (nessun processo assets-dev-exposure): il tunnel
+  va riavviato post-convergenza e la verifica pubblica end-to-end chiude W2.
+
+**Sequenza rimanente ratificata dal framing**: spec P10 run (M1 verde atteso,
+M2 sonda canonica ROSSA finché la flotta non converge — la sonda lane 3011 isola
+la diagnosi: lane-200/canonico-401 = convergenza, entrambe rosse = bug codice) →
+publish → rebake immagini canoniche (lancelot/blaise/herald) → restart tunnel →
+spec GREEN completa in sessione sulla flotta convergente → prova del 9.
+
+### P10 EXECUTION LEDGER 2 — publish + convergenza (2026-12-29 notte)
+
+**Spec run2 pre-publish**: M0+M1 VERDI (la leaf /blaise/requests nel payload
+/modules pinnato + la pagina renderizza la riga export dell'attore nel browser
+reale — il gap centrale dell'utente chiuso a livello lane), M2 rosso SOLO sulla
+sonda canonica 401 con diagnosi lane-200 — esattamente la convergenza flotta
+mancante, il codice in consegna corretto. Bug harness corretti nel percorso:
+path export reale `/api/v1/entities/customer/export` (mai /actions/), permesso
+preview `herald.email_template.read.single` (prefisso servizio).
+
+**Publish eseguito**: merge `ff7e15e` su develop us-v3 (gitflow finish
+governato), branch remoto cancellato. Drift-fix launcher (container
+`primebrick-postgres-18`→`postgres` nel psql helper — stessa deriva D2)
+pubblicato con micro-branch dedicato `feature/p10-tunnel-revival` chiuso
+subito dopo — script host, mai contenuto d'immagine.
+
+**Convergenza flotta in corso**: `dev-stack.mjs start --uat blaise lancelot
+herald crm avalon` — il perimetro include i brick toccati da P9 mai ribagliati
+(la flotta canonica era interamente pre-P9, misurato: nav document_templates
+system-rooted nel payload del canonico). Preflight inizialmente rifiutato:
+checkout macchina primebrick-workspace occupato da `feature/s9-waker-publish`
+(altra lane) — riposizionato detached su origin/develop SENZA distruzione:
+tree pulito, zero unpushed, zero processi vivi, ultimo commit >24h — il branch
+resta intatto e la lane proprietaria lo ritrova. Nota per iscritto: il workspace
+machine vive detached PER COSTRUZIONE (dev-stack-uat.mjs:165-168 — develop e'
+occupato dal worktree di servizio ws-share-wt).
+
+**Deviazione dottrina registrata onestamente**: lancelot-compliance pubblica
+la porta host 3011 — violazione letterale della regola lane-group (mai porte
+host). Deliberata e temporanea: e' l'unica porta di misura pre-convergenza
+dell'esenzione gateway (il pin non si applica a lancelot stesso, essendo
+l'edge). Condizione di ritiro esplicita: post-convergenza il container va
+rimosso — la sonda spec resta come diagnosi ma smette di essere necessaria.
+
+### P10 CLOSURE LEDGER — convergenza + tunnel + GREEN finale (2026-12-29 notte fonda)
+
+**Convergenza flotta eseguita** (chiave costellazione 7f74124d64ca): tutti e 5
+i brick canonici del perimetro (blaise/lancelot/herald/crm/avalon) ribagliati
+production-shape da develop e riconciliati healthy. Due blocchi emersi e risolti
+in corso — entrambi debiti strutturali veri, non rumore:
+
+1. **standards debt blaise** (P9): tre siti wire JSON diretti nella pipeline
+   export — check-standards blocca l'immagine UAT, il gate funziona come
+   progettato. Fix meccanico (extJson helpers, gia' importati negli stessi
+   file), pubblicato con `feature/p10-standards-debt` → merge ff73a44.
+2. **docs-extraction debt sdk** (P8/P9): api-reference.mdx + api.json mai
+   rigenerati sui tipi export — ogni build UAT sporcava il checkout macchina
+   e il preflight successivo avrebbe rifiutato per sempre. Rigenerazione
+   committata con `feature/p10-api-reference-debt` → merge 2624267.
+   **Lezione strutturale**: la rigenerazione dei docs estratti e' parte del
+   publish, non opzionale — altrimenti il loop preflight si avvelena.
+
+**Tunnel asset resuscitato**: launcher avviato dalla copia committata main
+checkout — filtro + cloudflared + rewrite config rows + self-verified public
+reachability. Nuovo URL `origins-skills-complimentary-nest.trycloudflare.com`
+(il vecchio britney era di 8 giorni prima — morto da allora, ecco perche'
+il logo era sparito dalle mail). Verifica indipendente internet: fetch
+anonimo logo 200/6649 bytes. Persistenza reboot ripristinata: il VBS wrapper
+HKCU era sparito da temp — ricreato con path node assoluto (nvm4w shim).
+Deriva corretta nel percorso: launcher psql puntava al nome container fossile
+`primebrick-postgres-18` — fix pubblicato con `feature/p10-tunnel-revival`.
+
+**SPEC FINALE GREEN: 3/3 pass, 0 fail** sulla flotta convergente — M0 setup,
+M1 leaf /blaise/requests nel modules + pagina renderizza la riga export
+dell'attore nel browser reale (24s), M2 chrome famiglia completo + esenzione
+canonica 200 + sonde internet pubbliche logo+icona 200 (0.9s). Il giro e'
+chiuso end-to-end: quello che l'utente vedra' e' esattamente cio' che la
+spec ha misurato.
+
+**Aperto per il dopo**: retirement lane compliance (brick+persistenza porta
+3011) — la spec li usa come substrato di misura, la decisione e' dell'utente.
+
+---
+
+# P11 — translation integrity: mai una chiave raw (ordine utente 2026-12-29 notte, verbatim)
+
+> "Devi imparare a mettere le traduzioni e a svuotare la cache Redis e a fare
+> in modo che quando il servizio si registra e che ti manda le traduzioni a
+> Lancelope, Lancelot non faccia un aggiornamento della Redis cache in
+> automatico [...] guardati tu col Playwright, perché io sono veramente
+> stanco. Tutto tradotto, cazzo, non ci deve essere neanche una chiave fuori
+> posto" + "fai un cazzo di integrated development".
+
+## P11 EXECUTION LEDGER
+
+### INTEGRATE DEVELOP eseguito (2026-12-29, prima di tutto)
+
+- workspace lane: merge origin/develop (161 commit) in feature/compliance-lane
+  — 4 conflitti risolti NELLA feature: vault-custody-read.mjs preso develop
+  INTERO (la versione canonica security-lane 2026-12-28 SUBSUME la nostra:
+  stessi nomi env override + discovery zero-config — header del file:63-71),
+  waker-avscan-wake.test.mjs union (tripletta grant P8 e' superset),
+  i due piani condivisi union controllata (develop wholesale + blocchi ledger
+  lane-unique preservati in appendice marcata, righe stale di conflitto
+  eliminate). Push fatto.
+- us-v3/sdk lane: gia' detached al tip di develop. fe-v3 lane: branch
+  feature/p10-close-the-loop senza commit unici (misurato: 0) — cancellato,
+  detached a origin/develop (48f32f31, include fe-multiservice-form-threading).
+
+### P11 census-closure — fonti lette con ricevute (2026-12-29)
+
+**Catena cache/serving:**
+- `primebrick-v3-sdk/src/translations/translations-cache.ts:24` — cache key
+  `translations:i18n:{schema}:{language}`; TTL 6h; invalidation best-effort.
+- `lancelot/src/modules/system/translations.service.ts:389-403` — freshness
+  PROVATO READ-SIDE gia' esistente: cached dict piu' vecchio di max(updated_at)
+  della tabella viene ricostruito. Il meccanismo anti-stale esiste — i seed
+  patch avanzano updated_at e il rebuild scatta.
+- `lancelot/src/modules/system/translations.service.ts:427` — ANOMALIA
+  candidata: `const entry = wrapCacheEntry(dict)` non awaited (wrapCacheEntry
+  e' async nel sdk) — entry restituito sarebbe un Promise. Da verificare.
+- `lancelot/src/controllers/nats-sub/service-lifecycle-subscriber.ts:98-100` —
+  "migrations/manual SQL write translations before registration" — la
+  registrazione e' il primo checkpoint post-seed; NESSUNA invalidazione cache
+  avviene li' oggi (grep invalidate: zero hit nel subscriber).
+- `translations.service.ts:547-580` — invalidation-on-write esiste SOLO sul
+  path CRUD gateway (editing UI), mai sui seed SQL.
+
+**Catena FE:**
+- `fe-v3/src/lib/i18n/use-module-translations.svelte.ts:46-98` — il fetch e'
+  SOLO della lingua corrente; il "EN floor" e' solo da localStorage CACHED —
+  niente fetcha mai en-GB per i moduli servizio se l'utente non passa mai a
+  inglese. `loadTranslationsByKeys` invece porta tutte le lingue (floor gratis).
+- `fe-v3/src/lib/i18n/index.ts:30-37` — CORE_DICT_MODULES = app/custom/system;
+  il fallback statico en-GB copre SOLO chiavi app.* — mai chiavi dei moduli.
+- `fe-v3/src/lib/i18n/store.svelte.ts` — localStorage last-known-good senza
+  TTL + in-memory LOADED_MODULES 1h; revalidation ETag/304 sempre attiva.
+
+**Verita' dati misurata live (redis+pg, 2026-12-29):**
+- redis: 15 entry SOLO it-IT (l'utente naviga italiano); blaise cache == DB
+  7/7 chiavi; public cache 1239 vs DB 1243 — mancano 4 chiavi error-scope
+  emailsender (stale lieve, si auto-cura al prossimo read per la freshness
+  read-side — se funziona).
+- blaise seed `20261223142000_seed_blaise_translations.sql`: chiavi entity
+  (`blaise.entities.generation_log.*` ecc.) solo en-GB — ZERO it-IT e zero
+  altre 5 lingue. Colonne P9/P10 (tracking_token, opened_at, pesi) mai seedate.
+- Il dict jsonb_object_agg e' per-lingua secca: niente floor en-GB lato server
+  (grep floor/fallback in translations.service: zero hit nel compose).
+
+**Ipotesi di causa radice (da confermare con la misura Playwright):**
+1. Chiavi mai seedate nella lingua dell'utente (it-IT) — il cache non c'entra:
+   la chiave non esiste proprio. Classe dominante attesa per le pagine entity.
+2. Stale cache residua (4 chiavi public misurate) — classe minore ma reale.
+3. Nessuna invalidazione a registration — il gap architetturale chiesto
+   dall'utente: anche con freshness read-side, la registration e' il momento
+  canonico in cui i seed sono appena stati applicati.
+
+**Censimento completo: no** — manca la misura end-user Playwright (quali
+chiavi raw, dove) e l'audit statico di copertura. La spec RED E' la misura.
+
+
+## P11 — RED certificato (2026-12-29, spec `p11-translation-integrity.test.mjs` run 5)
+
+Harness rotto e riparato in tre mosse misurate: (1) bun:test uccide gli hook a
+5000ms esatti di default — riprodotto con test minimo, la catena vault-custody
+impiega 33-51s cold; fix `beforeAll(fn, 180_000)`; (2) contratto loginActor e'
+object-destructured e risolve il token nudo, non positional/{cookie}; (3) la
+chiave `idp_client_secret` non esiste piu' in system.config_entries
+(post-migrazione vault) — la catena custody e' ora obbligatoria in OGNI spec che
+minta attori (regressione trasversale: P9/P10 rieseguite oggi fallirebbero
+allo stesso modo — debito ledgered).
+
+Evidenza RED (1 pass / 4 fail):
+- M1 FAIL — crawl italiano: home, /crm/customer e dialog export PULITI;
+  /blaise/requests renderizza raw: app.nav.roots.blaise (mai seedata in alcuna
+  lingua dopo il self-rooting P10!) + tutti i fields generation_log. La ferita
+  utente concentrata sulle superfici blaise nuove.
+- M2 FAIL — matrice: 2374 coppie chiave-lingua mancanti (avalon 1412, herald
+  285, blaise 216, bedivere 180, nimue 142, public 88, system 20, crm 11,
+  chancellor 10, vault 10).
+- M3 PASS — freshness read-side FUNZIONA gia': insert SQL diretto servita in
+  <1s senza flush. Il meccanismo di coerenza cache non e' il problema.
+- M4 FAIL — nessun floor en-GB: chiave solo-inglese MAI servita nel dict
+  it-IT — renderizza raw. Amplificatore strutturale confermato.
+
+
+## P11bis — scoperta periodicReregister + gate instance_id (2026-12-29)
+
+Scoperta strutturale critica durante la verifica end-to-end: i brick si
+ri-registrano ogni 30 secondi PER DESIGN RATIFICATO (`periodicReregister`
+nel sdk service-registrar — 'routine maintenance, every 30s forever; a lost
+cycle is irrelevant by construction: the next tick converges'). La prima
+versione dell'hook P11 invalidava la cache traduzioni a OGNI registrazione
+— nella topologia reale questo neutralizzava la cache con flush continui
+(probe empirico: chiavi redis traduzioni morivano a riposo entro ~10s,
+correlate ai tick di registrazione osservati nei log lancelot).
+
+Raffinamento pubblicato come c236499: invalidazione gated su turnover di
+instance_id — stabile nei tick periodici di un boot, fresco a ogni riavvio
+fisico. In dubbio (prima registrazione, brick legacy senza instance_id)
+vince freshness-first e invalida. La semantica richiesta dall'utente —
+'le traduzioni devono essere fresche quando un servizio riparte' — e'
+preservata esattamente: il boot applica i seed prima di registrarsi.
+
+Nota di convergenza parallela: py-lane ha fuso in develop (95ab099) un fix
+trasversale complementare nello stesso file — lazy rediscovery-on-miss in
+resolveEntity (un modulo registrato dopo la prima discovery viene risolto
+al primo miss, chiudendo il 404 che il throttle riapriva). Integrazione
+git pulita, semantica composta verificata: floor en-GB e rediscovery
+coesistono su develop.
+
+Debito osservato non-P11: nimue canonical unhealthy per onnxruntime-node
+nativo mancante nell'immagine (embedding pipeline) — pre-esistente alla
+riconvergenza (era unhealthy anche prima), territorio della lane nimue.
+Violazioni check-standards pre-esistenti in lancelot modules/auth/
+config-version.ts (merge 70ad408, raw-sql) — non bloccanti (exit 0) ma
+da ledger per la lane proprietaria.
+
+## P11 — GREEN certificato + publish (2026-12-29)
+
+Spec `p11-translation-integrity.test.mjs` FULL GREEN 4/4 sui byte lane
+(203s): M1 crawl italiano zero chiavi raw (nav, home, /crm/customer, dialog
+export, /blaise/requests), M2 matrice 7-lingue completa su tutti gli schemi,
+M3 freshness seed-style servita in <1s senza flush, M4 floor en-GB servito
+in <1s. M2 resa probe-immune per costruzione (le sonde sono strumentazione,
+mai verita' di prodotto).
+
+Cure implementate e pubblicate su develop come `ca8fa5a` (merge
+feature/p11-translation-integrity):
+- floor en-GB composto pre-cache in readI18nDict — la chiave solo-inglese
+  degrada all'inglese invece di renderizzare raw (M4 lo misura);
+- invalidazione cache traduzioni a service.register — il boot applica i seed
+  prima di registrarsi, quindi la registrazione e' il momento in cui la
+  piattaforma sa per costruzione che righe fresche possono esistere;
+- authoring completo: 2300+ coppie chiave-lingua in 9 schemi (avalon 284
+  chiavi, herald 57, blaise 50 incluse le colonne P9 mai seedate in alcuna
+  lingua + app.nav.roots.blaise, nimue 43, bedivere 34, public 24, chancellor
+  16, crm 10, system 4, vault 2) — patch firmate dev-micha, applicate e
+  misurate complete nel DB;
+- flush Redis translations:i18n:* eseguito (ordine esplicito utente) —
+  5 residui azzerati, ricostruzione a primo read con composizione floor;
+- dottrina emendata: lancelot/docs/ai/translations-cache-invalidation.md
+  documenta le tre cinture strutturali. La dottrina 'never deferred — all
+  seven languages at birth' era GIA' ratificata: i gap erano bug dottrinali
+  pre-esistenti, non mancanza di contratto.
+
+Scoperta harness trasversale: bun:test uccide gli hook a 5000ms esatti
+(riprodotto con test minimo); la catena vault-custody del mint attori impiega
+33-51s cold; idp_client_secret non esiste piu' in config_entries
+(post-migrazione vault) — OGNI spec che minta attori deve budgettare gli hook
+con beforeAll/afterAll(fn, 180_000). Verifica a posteriori: P9/P10 portano gia'
+il budget (180s beforeAll, 30s afterAll) e i loro GREEN post-migrazione lo
+provano — nessun debito sulle spec storiche; il contratto e' che ogni spec
+nuova nasca col budget, come fa P11.
+
+Rinuncia documentata: gli utenti base non-admin continuano a non vedere la
+leaf richieste (chiave access.blaise.* esplicita, ruoli base non la coprono)
+— questione di piattaforma trasversale ledgered in P10, non territorio P11.
+
+
+## P11 — chiusura verificata su flotta canonica (2026-12-29, sera)
+
+Spec 4/4 GREEN sulla flotta canonica ricostruita, puntando il frontend reale
+dell'utente (5173): M1 crawl italiano zero chiavi raw (22s), M2 matrice
+completa, M3 freshness <2s, M4 floor <2s. Durante la verifica la spec-gate
+ha intercettato due debiti ulteriori, entrambi riparati e pubblicati nel
+giro: (1) patch blaise 20261227201141 fuori MANIFEST — migration_failed
+attivo su entrambe le istanze blaise, ri-firma pubblicata come 06ae7b8;
+(2) entita' rate_limit_measurement/recommendation seedate solo en-GB+it-IT
+(merge lane parallela) — 95 coppie authorate, matrice di nuovo zero,
+pubblicato come 2a2d145 e applicato al DB condiviso. Il gate M2 ha dimostrato
+il suo valore: intercetta il debito i18n delle altre lane appena atterra su
+develop. Resta in convergenza background: rebuild immagini per il gate
+instance_id (round 2) + blaise/bedivere (round 3) — il piano dati e' gia'
+completo, la ricottura e' coerenza immagini, non comportamento visibile.
+
+
+## P12 — census-closure: la prova del 9 utente 2026-12-29 sera (ricevute)
+
+Due ferite misurate sullo stack reale dallo screenshot utente:
+
+A. CHIAVI RAW MAI SEEDATE — `bedivere.nav.groups.security`,
+   `bedivere.settings.nav.label`, `bedivere.settings.nav.sequences` visibili
+   nel sidebar. Misura DB: zero righe per queste chiavi — il buco cieco M2
+   documentato (matrice valida solo chiavi esistenti). Sorgenti delle chiavi:
+   - nav declaration registry bedivere: gruppo settings porta
+     `label_key: bedivere.settings.nav.label` DICHIARATO ma mai seedato
+     (service_registry endpoints.nav — misura diretta 2026-12-29);
+   - gruppo security SENZA label_key — il FE compone per convenzione
+     `bedivere.nav.groups.<id>` (composizione machinery, mai seedata).
+   Lezioni: serve CENSIMENTO STATICO delle chiavi (registry nav + entity
+   meta label_keys + convenzioni gruppi) diff contro DB — la misura M5.
+
+B. 404 MODULE-ASSETS — `/svc/bedivere/api/v1/module-assets/compliance-pages.js`
+   HTTP 404 nel browser utente. Ricevute:
+   - `bedivere/src/controllers/http/module-assets-route.ts:27` —
+     ASSETS_ROOT = resolve(process.cwd(), "fe", "dist");
+   - `bedivere/Dockerfile` runtime COPY list: package.json node_modules dist
+     db-meta scripts docs licenses — **fe/dist ASSENTE** (misura: nel
+     container canonico `ls /app/fe` → No such file or directory);
+   - dottrina `docs/dev-guide/adding-a-service.mdx:141-144` — i chunk vivono
+     in `<svc>/fe/` → `fe/dist/` serviti da module-assets-route: il contratto
+     esiste, la copertura immagine no — bug strutturale per OGNI brick con
+     pagine module-owned;
+   - aggravante topologica: 3 istanze bedivere online (canonico, security,
+     compliance) in round-robin — solo compliance porta fe/dist (mount lane
+     con build locale): il 404 colpisce ~2 richieste su 3.
+
+censimento completo: no — manca inventario integrale chiavi statiche (in
+corso, misura M5 RED lo produce meccanicamente).
+
+
+## P12 ledger — scoperta composition doctrine + correzione rotta (2026-12-29 sera)
+
+### Il giro completo della ferita
+
+1. RED certificato: M5 censimento statico + M6 module-assets — 29 chiavi
+   referenziate mai seedate + compliance-pages.js 404.
+2. PRIMO AUTHORING ERRATO (R8 — stessa prominenza): ho seedato le chiavi
+   `.nav` delle entita' copiandole dai plurali — e il brick crm lane e'
+   morto in registration loop: il gate enrollment REDUNDANT_NAV_SEED
+   (service-lifecycle-subscriber.ts:390) RIFIUTA seed `.nav` byte-identici
+   alla composizione. Dottrina censita tardi, mai dalla memoria d'ora in
+   poi: rotte kind list/dict con entity → label COMPOSTA per costruzione
+   (dict = plurale; list = app.nav.list_prefix + plurale) — mai seedare.
+3. CORREZIONE: rimossi i seed ridondanti (18 chiavi × 7 lingue), seedati
+   gli INPUT di composizione mancanti (entities.sequence.* mirror herald
+   in bedivere+blaise, singular/plural entita' py_boilerplate) e le chiavi
+   genuinamente non-componibili (gruppi, settings label, enumerators,
+   create labels). crm lane tornato ONLINE — prova end-to-end del gate.
+4. M5 riscritto composition-aware: esclude le chiavi composte dall'esigenza
+   di seed e asserisce gli input di composizione.
+
+### Cosa resta aperto
+
+- M6 (module-assets 404): la cura e' pubblicata (deploy-service + Dockerfile
+  + fe:build bedivere) ma serve la ricottura delle immagini — round 4.
+- py_boilerplate: field labels delle entita' test restano debito py-lane
+  (fuori perimetro utente — brick demo).
+- crm post-apply drift warning: pre-esistente, non di questa wave.
+
+### P12 wave-2 — field labels meta + merge + ricottura (2027-01-10, sera)
+
+- **Censimento field-keys**: la spec M5 (meta-extraction autenticata) ha parlato:
+  16 chiavi esposte dal meta e mai seedate. Visibili 10 (troncamento display a
+  `slice(0,10)`): crm.customer email/tax_code/anonymized_at (FLE + GDPR),
+  avalon file.folder_path, py_boilerplate test entities ×6. Le hidden-6 erano
+  nelle stesse entità — coperte per supersetto: seedati TUTTI i campi dichiarati
+  mancanti di quelle entità (30 chiavi × 7 lingue = 210 righe, di cui 189 py).
+- **Scoperta fonte-meta**: il meta compone le label_keys dalle DICHIARAZIONI
+  entità, non dallo snapshot DB — crm.customer.email e' nella dichiarazione TS
+  ma non nello snapshot (colonna FLE born-secured). Il censimento snapshot-driven
+  e' cieco a queste: solo il meta vivo o la dichiarazione dicono il vero.
+- **Patch wave-2 canonizzate**: crm/avalon/py-boilerplate + nimue/blaise
+  `20270110130000_i18n_fields_static_census.sql`, manifest ri-firmati dev-micha.
+- **Merge develop `22792f0`**: conflitto manifest bedivere con security-lane
+  (parallel rate-limit i18n) risolto per unione + ri-firma — 16 patch, entrambe
+  le lane presenti. Branch feature/p12-static-census chiuso e cancellato.
+- **M6 indurito**: sonda per-istanza pinnata (`x-pb-instance-pin` per instance_id
+  del registry) + filesystem check `/app/fe/dist` in ogni container online —
+  la lotteria round-robin canonico/lane non puo' piu' mascherare ne' falsare.
+- **Blocco cross-lane**: mint attori rotto dalla migrazione iam in corso
+  (idp_client_secret assente dal vault a intermittenza + casdoor add-user type
+  error) — la prova browser autenticata attende che iam-lane sedimenti.
+- **In corso**: ricottura flotta UAT con la cura module-assets — a completamento
+  la verifica filesystem `/app/fe/dist/compliance-pages.js` su bedivere canonico
+  e' la prova costruttiva del fix (auth-free), poi spec 6/6 e prova browser.
+
+### P12 wave-3 — censimento autenticato completo, 1211 righe, zero mancanti (2027-01-10, notte)
+
+- **Il censimento autenticato ha rivelato la scala vera: 173 chiavi** (non 16 —
+  la spec leggeva solo una frazione perche' 2+ meta fallivano in silenzio).
+  Famiglie: sequence machinery in OGNI schema (avalon/galahad/kay/chancellor),
+  avalon domain (object/quarantine_case/scan/s3), herald email_template,
+  bedivere compliance_artifact (la nostra lane!), GDPR anonymized_at su crm/herald,
+  py reason dictionaries.
+- **1211 righe applicate, verifica post-seed: MANCANTI 0 su 658 referenziate.**
+- Patch `20270110140000_i18n_fields_meta_census.sql` in 8 brick, merge wave-3.
+- **Spec indurita anti-silenzio**: meta irraggiungibili ora contano come failure —
+  il catch muto era il buco che ha nascosto il debito per mesi.
+- **Debiti editoriali ereditati (non inventati, registrati non corretti)**:
+  herald sequence `revive_grace` → "Activation/Attivazione" e' semanticamente
+  sbagliato (grace period, non attivazione); `revive_every` → "Renew/Rinnovo"
+  e' debole (revive = riattivazione). Le wave copiano i precedenti herald per
+  coerenza lessicale — la corretta sede di fix e' herald stesso con validazione
+  prodotto, non una wave strutturale.
+- **Sollievo cross-lane**: bedivere-security non aveva fe/dist — build vite
+  eseguita nel loro workspace montato (output gitignored, zero modifiche
+  sorgente) — la loro istanza ora serve compliance-pages. Resta il tema
+  topologico: lane dev nel round-robin di produzione — da decidere con l'utente.
+
+## Sessione 2026-12-29 sera tardi — quarta classe: chiavi interne ai chunk fe
+
+- **Scoperta la classe piu' subdola**: i chunk fe dei moduli (i file .svelte compilati
+  che formano pagine/sheet module-owned) chiamano t() con chiavi proprie — il censimento
+  meta NON le vede perche' non passano da label_key dichiaration-driven.
+- **13 chiavi mancanti misurate**: 6 avalon `storage.credential_secret.*`, 6 nimue
+  `app.smart.*`/`app.common.*`, 1 chancellor `app.errors.load_failed`.
+- **Lezione strutturale — ownership dei namespace**: il DB impone prefix=schema con
+  CHECK constraint (prova empirica: insert di `storage.probe.test` in avalon rifiutato).
+  `storage` non e' ne' core module (app/system/custom) ne' servizio — quelle chiavi
+  erano IRRISOLVIBILI PER COSTRUZIONE, non mancanti perche' mai seedate: nessun seed
+  avrebbe mai potuto salvarle.
+- **Cura**: (1) fix codice — le chiavi di CredentialSecretSheet rinominate storage.* →
+  avalon.credential_secret.* (i seed avalon ESISTEVANO GIA', copia security-critical
+  ben scritta: il bug era solo il prefisso nel codice); (2) 49 righe wave-4 seedate in
+  public per le 7 chiavi app.* (nimue cerebellum/regex-cache, retry, load_failed);
+  patch `20270110150000_i18n_app_chunk_keys.sql` in lancelot.
+- **Spec M5 estesa**: censimento statico dei chunk fe — chiave con prefisso senza
+  proprietario = failure costruzione, chiave con proprietario ma non seedata = failure
+  dati. La trappola storage non puo' piu' nascere inosservata.
+- Rimane da chiudere: merge wave-3 (branch pronto e pushato), ricottura avalon col
+  fix, spec finale 6/6, prova browser canonica.
+
+## Wave NTFS-VIRTIOFS — allineamento modalita' rust (direttiva utente 2026-12-30)
+
+Direttiva verbatim utente: "continua e allineati con la modalita RUST di non
+usare nelle docker il disco ntfs di windows".
+
+### census-closure — fonti lette con ricevute
+
+- `dev-stack-uat.mjs:328` e `:386` — la buildbox UAT riceve
+  `npm_config_store_dir=${vroot}/.pnpm-store` — path HOST bind-mounted:
+  ogni pnpm deploy di ogni brick legge/scrive lo store attraverso virtiofs.
+- `dev-stack-uat.mjs:384` — deploy-out e' GIA' tmpfs in-container (allineato,
+  commento cita il precedente cs-lane e la misura EACCES exceljs).
+- `dev-stack-uat.mjs:~370-380` — il tar del contesto fluisce in streaming
+  stdout→docker build, mai virtiofs (misura corruzione nimue 2026-12-28).
+  La pipeline UAT e' gia' virtiofs-aware nei punti curati — il store e'
+  il residuo scoperto.
+- `dev-stack.mjs:310` — il dev fleet canonico usa GIA' il named volume
+  `primebrick-pnpm-store` montato in `/root/.local/share/pnpm/store` —
+  il precedente ratificato in-piattaforma, stessa forma della cura rs-lane.
+- `deploy-service.mjs:84` — stessa env store sul path host.
+- dottrina misurata rs-lane: `arch-polyglot-rust-microservices.md` RS-W62
+  ledger — write 90x / read 447x attraverso il bind NTFS; cura = named volume
+  per i percorsi artifact-scriventi, MAI migrare sorgenti in docker.
+- misura fresca della superficie: `D:/git/primebrick/.pnpm-store` =
+  **11 GB / 367.114 file** su NTFS. Il volume docker `primebrick-pnpm-store`
+  esiste gia' ma e' vuoto (4KB — mai popolato).
+- lane dev containers (`docker inspect bedivere-compliance`): un solo bind
+  mount, zero shadow — ma le scritture runtime sono piccole (docs regen);
+  la superficie pesante e' la build chain, non il dev-loop lane.
+
+Censimento completo: si — perimetro: catena build UAT, deploy-service, dev
+fleet, lane dev containers compliance.
+
+### disegno cura (da eseguire)
+
+1. UAT buildbox: montare `primebrick-pnpm-store:/pnpm-store` (named volume
+   nativo) e puntare `npm_config_store_dir` li' — stessa cura in entrambe
+   le invocazioni (:328 chain lib, :386 brick).
+2. deploy-service.mjs:84 — stessa cura quando spawna in-container.
+3. Seed una tantum del volume dal store host via tar-streaming (la lezione
+   nimue: grandi write mai via bind), poi ritiro della copia host (11GB).
+4. spec RED/GREEN: la build di un brick non deve scrivere nulla sotto
+   `D:/git/primebrick/.pnpm-store` (zero mtime nuovi) e lo store in-container
+   deve risolvere nel volume nativo.

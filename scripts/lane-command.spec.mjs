@@ -41,7 +41,7 @@ function docker(args, allowFail = false) {
   return (r.stdout ?? "").trim();
 }
 function psql(sql) {
-  const r = spawnSync("docker", ["exec", "primebrick-postgres-18", "psql", "-U", "primebrick", "-d", "primebrick", "-tA", "-c", sql], { encoding: "utf8", timeout: 20000 });
+  const r = spawnSync("docker", ["exec", "postgres", "psql", "-U", "primebrick", "-d", "primebrick", "-tA", "-c", sql], { encoding: "utf8", timeout: 20000 });
   return (r.stdout ?? "").trim();
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -138,8 +138,9 @@ await check("health intra-fabric 200 — il brick python boota nella forma lane"
   throw new Error("health 200 mai raggiunto — il boot nella forma lane non regge");
 });
 
-await check("registrazione: riga online codice puro, instance=container id, advertise container-DNS", async () => {
-  const short = docker(["inspect", "-f", "{{.Id}}", CONTAINER]).slice(0, 12);
+await check("registrazione: riga online codice puro, instance=identita' parlante (hostname=nome container, dottrina instance-pin), advertise container-DNS", async () => {
+  // contratto instance-identity: instance_id = os.hostname() = nome container
+  const short = CONTAINER;
   let found = false;
   for (let i = 0; i < 20; i++) {
     const rows = psql("select instance_id from service_registry where code='boilerplate' and status='online'").split("\n").filter(Boolean);

@@ -393,8 +393,6 @@ Il design seed originale è RAFFINATO dal censimento; le parti cambiate sono mar
 
 config-governed (`config_entries`, pattern esistente usato anche da telemetry): il numero è tuning per-installazione come i rate-limit budgets, NON costante di legge — l'esempio utente fissa il default. Verdetto TIC: config-governed con default 250. ← domanda sciolta dal censimento: config_entries è il meccanismo piattaforma per ogni tuning operativo
 
-
-
 Shape candidata del record anomalia (candidato = NON ratificato, punto di partenza TIC):
 - `anomaly_type` — vocabolario chiuso tipizzato estendibile per aggiunta: seed types `DATA_BREACH` (mass-export oltre soglia, esempio verbatim utente), `CREDENTIAL_SPRAYING` (1 IP → N utenti), `BRUTEFORCE_DISTRIBUTED` (1 utente → N IP), `SCRAPING_CADENCE` (pattern enumerazione liste), `RATE_LIMIT_DEGRADED` (fail-open entrato in funzione — i security_event rpc-router:541,628,683,711 sono già emissioni embrionali di questo tipo)
 - `severity` — scala da definire allineata a quella error-plane esistente (LOW/MEDIUM/HIGH/CRITICAL già in sendRfcError rpc-router.ts:473)
@@ -586,7 +584,6 @@ RIMEDIATO il giorno stesso: la risposta corretta non era vitest su host ma **bun
 
 Prossimo mattone (tabella task): TIC-6 mappatura OCSF oppure primo rivelatore mass-export
 
-
 ---
 
 ## SESSIONE 2026-12-24 — ripresa post-release transversale: verifiche eseguite (ZERO implementazione)
@@ -667,7 +664,6 @@ al chokepoint streamEntityExport — ordine esatto in COLD START section.
 **Tecnica probe-sonda documentata per le prossime sessioni**: verifica evento emissione = bun script in-container con boot-chain fedele (initDal → SecretVaultReader(getDal().getPool(), schema system) → MessageKeyProvider.refresh → setMessageKeyProvider → connect → subscribe raw wildcard → scrittura svc in actorSession → cattura). File sonda temporanei, eliminati dopo uso.
 
 Commit: brick in `feature/bedivere-scaffold`, workspace in `feature/security-lane` — vedi git log.
-
 
 ---
 
@@ -1603,7 +1599,6 @@ Fonti lette integralmente con ricevute file:linea:
 8. tutte le 14 chiavi presenti → snapshot completo con i nomi ESATTI che l'SDK consuma
    (shared-config.ts:57-83 — il contratto e' la compatibilita' consumatore)
 
-
 ### TASK 21 execution ledger — S2-B (2026-12-27 sera)
 
 #### RED/GREEN/proof status
@@ -1653,7 +1648,6 @@ vale per i MICROSERVIZI ma è FALSA per lancelot stesso:
   config valida (config_unavailable spariti), MA would-block con budget=5 mai osservati → propagazione
   live config.changed in questione. Boot-isolation test in corso per separare boot-fetch da live-propagation.
 
-
 ### TASK 21bis — TIC verification round (2026-12-27 notte, direttiva utente D1/D2)
 
 #### D1 uuid — VERDETTO EMPIRICO DEFINITIVO (filo reale, non diagnosi)
@@ -1688,7 +1682,6 @@ vale per i MICROSERVIZI ma è FALSA per lancelot stesso:
 - Conclusione: nessun blocco architetturale; il residuo è conversione di superficie con UN solo
   delta logico reale (translations piggyback) da risolvere come estensione edge-edition o redesign.
 
-
 ### TASK 21ter — root-cause verification round (2026-12-27 notte, domande utente Q1/Q2)
 
 #### Q1 — come è entrato il v4: TIMELINE MISURATA (git, mai memoria)
@@ -1714,7 +1707,6 @@ vale per i MICROSERVIZI ma è FALSA per lancelot stesso:
 - il contratto servizio del router SDK è strutturale (`EntityServiceLike`, entity-router.ts:70-130)
   soddisfatto da dal-pg makeEntityService — gli STESSI service objects che il legacy già usa.
   Il delta reale residuo: translations piggyback same-tx + config_entry hand-written specials.
-
 
 ### TASK 21quater — TIC wave: patch-enforcer census + entity behavior mapping (2026-12-27 notte)
 
@@ -1750,7 +1742,6 @@ vale per i MICROSERVIZI ma è FALSA per lancelot stesso:
   listOrganizations ecc.), superficie translations entity, specials config_entry dettagliati,
   matrice byte-parity definitiva
 
-
 ### Scoping decision point (2026-12-27 notte — domanda utente "blocco o no")
 - Utente: migrazione entity lancelot prematura ORA — iam-lane sta riscrivendo Casdoor→Ory sulle
   stesse entità/servizi/rotte. Domanda: serve ora o si può andare avanti?
@@ -1762,7 +1753,6 @@ vale per i MICROSERVIZI ma è FALSA per lancelot stesso:
   Opzione per l'utente: wiring dello STESSO port SDK (libreria identica, zero logica duplicata) in
   quel chokepoint = misura shadow della superficie lancelot prima della migrazione, wiring che muore
   quando la migrazione atterra. Alternativa: gap accettato fino a post-Ory.
-
 
 ### Frame corretto (2026-12-27 — direttiva utente, drift corretto)
 - FALLIMENTO di framing mio: avevo trasformato "la misura rivela un gap di copertura" in "devo
@@ -1777,7 +1767,6 @@ vale per i MICROSERVIZI ma è FALSA per lancelot stesso:
 - Prossime slice vive, tutte indipendenti: (1) enforcer uuid-v7 patch; (2) correzione 9 righe login
   valori invariati; (3) isolamento gap distribuzione crm boot-fetch; (4) harness misura istogrammi
   sul perimetro coperto (microservizi) con denominatore dichiarato.
-
 
 ### Slice-2 (correzione 9 righe login uuidv7) — stato avanzamento 2026-12-27 sera
 - Patch scritta: `lancelot/db-meta/patches/20270109090200_security_rate_limit_login_uuidv7_correction.sql`
@@ -1796,7 +1785,6 @@ vale per i MICROSERVIZI ma è FALSA per lancelot stesso:
   porta gateway 3001 è unica, va coordinato) → boot applica → verifica v7 + PUT same-value 200.
 - Slice 1 (enforcer), 3 (gap distribuzione), 4 (istogrammi): non iniziate — contesto sessione esaurito.
 
-
 ### SLICE 2 COMPLETA — prova del 9 verde (2026-12-27 pomeriggio)
 - Fallimento di misura mio ledgered (R8): "l'overlay è sparito" era FALSO — i mount erano corretti
   fin dall'inizio (lane bindata sul path canonico in-container, è il design); avevo letto /proc/1/cwd
@@ -1813,7 +1801,6 @@ vale per i MICROSERVIZI ma è FALSA per lancelot stesso:
   valori tutti identici alla tabella ratificata (5/300/900/50/300/false/86400/[60,300,900,3600]/'').
 - Lezione harness: il write-path entity esige l'entità completa (version, optimistic concurrency) —
   la forma corretta di misura è GET→PUT invariata, esattamente ciò che fa la UI admin.
-
 
 ### SLICE 1 — enforcer uuid-v7 PK sulle patch: census closure (2026-12-27 sera)
 
@@ -1841,7 +1828,6 @@ vale per i MICROSERVIZI ma è FALSA per lancelot stesso:
 - Residui onesti ledgered: INSERT...SELECT (nessuna tupla VALUES) non verificabile staticamente —
   la mia stessa correction patch è di questa forma e usa uuidv7() nel SELECT; DDL DEFAULT
   gen_random_uuid() fuori scope (è schema-generation, territorio schema-diff).
-
 
 ### SLICE 1 — CLOSED: enforcer uuid-v7 PK implementato, GREEN, prova del 9 sullo stack reale (2026-12-27 notte)
 

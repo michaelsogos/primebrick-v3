@@ -22,6 +22,7 @@
 | 10 | i18n citation census blind spots — any future "orphan cleanup" patch must count (a) FE `$t(...)` literals and (b) `\w*_key` fields inside `config_entries.type_config` JSON, not only `label_key`/`description_key` columns | `20261222100000` restore patch | ⏳ not done — guard for next cleanup |
 
 | 11 | galahad wake-chain rotta in due punti: publisher emette ancora token `kms` (pre-rename) e la WAKE_ALLOWLIST del waker non contiene alcuna entry per esso — neppure col nome nuovo | lane arch-dynamic-port-fabric, scan-substrate prime-infra 2026-12-19 | ⏳ not done — lane owner: feature-field-security-fle (loro :213 ledgera l'adozione mai implementata col nome vecchio) |
+| 12 | git-guard heredoc-aware calibration: la scansione per-testo dei comandi shell non distingue comandi git reali da citazioni dentro heredoc/test — falsi positivi operativi misurati (due in sessione EH-2). La calibrazione richiede parsing heredoc-aware | from `enforcement-home-migration.md` EH-2 incidenti (2026-12-24) — re-homed in archival census 2026-12-29 | ✅ done 2026-12-29 — tokenizer shell-strutturale in develop (`14b080c`+`52ada14`), spec `devin-workspace/hooks/git-guard.spec.mjs` 19/19 GREEN attraverso la junction live, piano `fix-git-guard-heredoc-calibration.md` |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped. -->
 

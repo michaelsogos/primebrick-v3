@@ -78,7 +78,7 @@ async function step(id, label, fn) {
 }
 
 function psql(sql) {
-  const r = spawnSync('docker', ['exec', '-i', 'primebrick-postgres-18', 'psql', '-v', 'ON_ERROR_STOP=1', '-U', 'primebrick', '-d', 'primebrick', '-qAt'], {
+  const r = spawnSync('docker', ['exec', '-i', 'postgres', 'psql', '-v', 'ON_ERROR_STOP=1', '-U', 'primebrick', '-d', 'primebrick', '-qAt'], {
     input: sql, encoding: 'utf8', timeout: 15000,
   });
   return (r.stdout ?? '').trim();

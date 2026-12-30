@@ -72,7 +72,7 @@ const SERVICES = [
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
-        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
         PRIMEBRICK_DEV_CONTAINER: '1',
       },
@@ -95,7 +95,7 @@ const SERVICES = [
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
-        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         // Migration-key trust is a property of the TARGET DATABASE, not of
         // the process shape (reference pattern: chancellor entry).
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
@@ -119,7 +119,7 @@ const SERVICES = [
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
-        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
         PRIMEBRICK_DEV_CONTAINER: '1',
         PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3004',
@@ -135,7 +135,7 @@ const SERVICES = [
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
-        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
         PRIMEBRICK_DEV_CONTAINER: '1',
         PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3005',
@@ -157,7 +157,7 @@ const SERVICES = [
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
-        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         // Migration-key trust is a property of the TARGET DATABASE, not of
         // the process shape: the container is production-shaped (NODE_ENV=
         // production — sdk 0.0.0.0 bind) yet migrates the shared dev
@@ -188,7 +188,7 @@ const SERVICES = [
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
-        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
         PRIMEBRICK_DEV_CONTAINER: '1',
         PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3007',
@@ -204,7 +204,7 @@ const SERVICES = [
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
-        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
         PRIMEBRICK_DEV_CONTAINER: '1',
         PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3009',
@@ -220,7 +220,7 @@ const SERVICES = [
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
-        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
         PRIMEBRICK_DEV_CONTAINER: '1',
         PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3010',
@@ -241,7 +241,7 @@ const SERVICES = [
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
-        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
         PRIMEBRICK_DEV_CONTAINER: '1',
         PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3011',
@@ -724,6 +724,18 @@ async function cmdLogs(services, follow) {
 }
 
 async function cmdStatus() {
+  // v1.5 — the fleet board FIRST: it is docker-only fast truth (seconds),
+  // while the legacy process table below costs a full-system enumeration
+  // (measured 45-90s on this machine — legacy defect ledgered, outside the
+  // v1.5 perimeter). The user reads the fleet state immediately.
+  try {
+    const { fleetBoard, specEnvStatus } = await import('./dev-stack-uat.mjs');
+    console.log('  fleet board (docker — la flotta come sta):');
+    for (const line of fleetBoard()) console.log(line);
+    console.log('  spec-env (fixture misura — dev-stack start/stop spec-env):');
+    for (const line of specEnvStatus()) console.log(line);
+    console.log("  legacy pid-mode services (enumerazione processi lenta — un minuto e' normale):");
+  } catch { /* docker assente — si prosegue colla sola tabella legacy */ }
   const procs = processTable();
   for (const s of SERVICES) {
     const st = readState(s.name);
@@ -736,26 +748,6 @@ async function cmdStatus() {
     const who = ownerP ? ` (${ownerP.name}: ${ownerP.cmd.slice(0, 60)})` : '';
     console.log(`  ${pad(s.name, 12)} :${s.port}  ${pad(tag, 34)}${who}`);
   }
-  // v1.2 — la sezione spec-env: le fixture di misura sono visibili sempre,
-  // anche da spente — l'ambiente che non si vede e' l'ambiente che si scorda.
-  try {
-    const { specEnvStatus } = await import('./dev-stack-uat.mjs');
-    console.log('  spec-env (fixture misura — dev-stack start/stop spec-env):');
-    for (const line of specEnvStatus()) console.log(line);
-  } catch { /* il modulo spec-env e' best-effort nello status legacy */ }
-  // v1.5 — la sezione lane: le istanze di sviluppo (gruppo prime-bricks-dev)
-  // non hanno piu' entry nella tabella SERVICES (fossili rimossi) ma restano
-  // visibili — la macchina onesta non nasconde il brick che hai avviato.
-  // La verita' e' docker diretto, mai wiring di tabella.
-  try {
-    const lanes = dockerLines('ps', '-a', '--filter', 'label=com.docker.compose.project=prime-bricks-dev', '--format', '{{.Names}}\t{{.Status}}');
-    console.log('  istanze lane (sviluppo — dev-stack lane <brick> <slug>):');
-    if (!lanes.length) console.log('    (nessuna — avvia con dev-stack lane <brick> <slug>)');
-    for (const line of lanes) {
-      const [name, ...rest] = line.split('\t');
-      console.log(`    ${pad(name, 24)} ${rest.join(' ')}`);
-    }
-  } catch { /* docker assente: la sezione lane e' best-effort */ }
 }
 
 /**
@@ -850,8 +842,12 @@ function ensureScanSubstrate() {
     try { return execFileSync('docker', a, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], timeout: 15000, windowsHide: true }).trim(); }
     catch { return null; }
   };
-  const wakerRunning = probe(['inspect', '-f', '{{.State.Running}}', 'primebrick-waker']) === 'true';
-  const avscanExists = probe(['inspect', '-f', '{{.State.Status}}', 'primebrick-avscan']) !== null;
+  // plain fleet naming (prime-infra reshape 2026-12-28): the compose-owned
+  // containers are avscan/waker — probing legacy names would re-provision
+  // duplicates that steal wake tokens (measured landmine, never triggered
+  // only because nobody re-ran this path post-reshape).
+  const wakerRunning = probe(['inspect', '-f', '{{.State.Running}}', 'waker']) === 'true';
+  const avscanExists = probe(['inspect', '-f', '{{.State.Status}}', 'avscan']) !== null;
   const imagesPresent = probe(['image', 'inspect', 'primebrick-waker:dev']) !== null && probe(['image', 'inspect', 'primebrick-avscan:dev']) !== null;
   if (wakerRunning && avscanExists && imagesPresent) return;
   console.log('  scan-substrate: pieces missing — invoking provision-avscan.mjs (idempotent self-heal)');
@@ -958,6 +954,15 @@ if ((cmd === 'logs' || cmd === 'stop') && args.length) {
     for (const c of ctr) args.splice(args.indexOf(c), 1);
     if (args.length === 0) process.exit(0);
   }
+}
+
+// v1.5 — doctor: the read-only conformance report publicized in the guidance
+// since v1.1 and never implemented (a dead door of the lane-ordering class).
+// Intercept BEFORE the legacy validation — zero args, zero service names.
+if (cmd === 'doctor') {
+  const { cmdDoctor } = await import('./dev-stack-uat.mjs');
+  await cmdDoctor();
+  process.exit(0);
 }
 
 // Legacy service validation — AFTER the v1.1 intercepts: it governs only the
