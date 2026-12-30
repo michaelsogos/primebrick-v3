@@ -32,18 +32,19 @@ Every turn, in this order, NO EXCEPTIONS:
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
 | 2026-12-30 21:35 CET | plan ordered by Michael, mapping discussion in chat | ⚪ TODO | chat 2026-12-30 21:33–21:35 CET | TIC mapping with Michael, then Keycloak test bench |
+| 2026-12-30 21:42 CET | Keycloak bench on Debian k3s ns iam-test, realm primebrick-test, client primebrick, user mario | ✅ probe green | discovery 200, JWKS 2 keys, client-credentials 200, user token 200 (iss/aud/sub/email claims), wrong secret 401; scaled replicas=0 after | Oathkeeper validation probe (task 5) |
 
 Related plans: `iam-ory-replaces-casdoor.md`, `infra-installer-guided.md`,
 `redis-tls-password-best-practice.md`.
 
-## Status: ⚪ TODO — Plan date: 2026-12-30 20:35 UTC / 21:35 CET
+## Status: 🟠 WIP — Plan date: 2026-12-30 20:35 UTC / 21:35 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | TIC: ratify path map below with Michael (all-together / all-gone rule) | ⏳ not done | — | explain in full in chat, he does not read plans |
 | 2 | Census: what Lancelot + Oathkeeper need today to validate a foreign JWT (issuer, JWKS, audience, claims → gateway headers) | ⏳ not done | — | file:line, from real code/config |
-| 3 | Test bench: Keycloak real container on Debian k3s lab (throwaway, like storage matrices), realm + client + user seeded | ⏳ not done | — | Floci IAM is AWS permissions, NOT OIDC login — not a substitute |
-| 4 | Probe: OIDC discovery + JWKS + token issue (auth code + client credentials) against Keycloak, real authenticated operations | ⏳ not done | — | never TCP check |
+| 3 | Test bench: Keycloak real container on Debian k3s lab (throwaway, like storage matrices), realm + client + user seeded | ✅ done | 2026-12-30 | ns iam-test, hostNetwork 8080, kept scaled to 0; Floci IAM is AWS permissions, NOT OIDC login — not a substitute |
+| 4 | Probe: OIDC discovery + JWKS + token issue (auth code + client credentials) against Keycloak, real authenticated operations | ⏳ partial | 2026-12-30 | discovery/JWKS/client-credentials/user-token/wrong-secret verified live; auth-code browser journey remains |
 | 5 | Probe: Oathkeeper validates Keycloak JWT behind Lancelot, headers reach a brick, wrong issuer/audience/expired rejected | ⏳ not done | — | red spec first, expected values explicit |
 | 6 | Claims mapping: sub/email/name/groups → PrimeBrick user/org/RBAC, JIT sync on first login, logout semantics | ⏳ not done | — | government stays PrimeBrick (doctrine) |
 | 7 | Pure OIDC path: same journey with a minimal OIDC provider (no Keycloak extras) to prove the contract is OIDC, not Keycloak | ⏳ not done | — | candidate in TIC (e.g. Dex / mock-oauth2-server) |
