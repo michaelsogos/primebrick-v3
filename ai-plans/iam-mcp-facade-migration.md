@@ -210,7 +210,7 @@ wave finale condizionata al censimento.
 | M5 | consent endpoint subject binding kratos | ✅ | binding corretto per costruzione (idp_code = kratos uuid) |
 | M6 | spec GREEN end-to-end + prova del 9 utente (flusso claude.ai-shape completo) | ✅ | canarina 17/17 verde 2026-12-30; prova del 9 wire: discovery+register+delete RFC-shape |
 | M7 | cleanup: tabella mcp_oauth_clients morte fisica (decisione Q1) + servizio/entity morti + metadata revocation casdoor-era | ✅ | us-v3 d8baedb — patch 20261230170122 applicata al boot, spec 3/3 verde |
-| M8 | regressione full-harness + merge prep | ✅ regressione | matrice 112verde/0rossi/3skip — golden amendment committato us-v3 01a5cc9 |
+| M8 | regressione full-harness + merge in develop | ✅ COMPLETO | merge commit us-v3 9bfa36d in origin/develop — branch cancellati |
 
 ### Domande aperte per l'utente (ricevute inline sopra)
 
@@ -407,3 +407,35 @@ implementazione), d8baedb (M7 morte tabella), 01a5cc9 (golden amendment).
 Workspace ledger lane: questo file. Merge in develop NON ancora eseguito —
 lane attive su develop in questo momento (compliance/cs/drivex/ops): il merge
 e' il gate utente finale.
+
+### MERGE-CLOSE M8 — feature/iam-lane in develop (2026-12-30 sera)
+
+**La migrazione MCP facade e' la verita' di piattaforma.** Sequenza eseguita
+secondo la meccanica ledgered (iam-ory-replaces-casdoor.md:4681-4686):
+
+1. integrate develop nella feature: 19 commit entrati (lavoro security/rs/py
+   lane), ZERO conflitti — stavolta nemmeno il MANIFEST (le patch altrui
+   erano di altri servizi, non lancelot);
+2. verifica sullo stato integrato: typecheck pulito + canarina 23/23 verde
+   su 5/5 file perimetro (oauth x3 + mcp-cleanup + login-ory-chain);
+3. push integrate, detach lane worktree, finish governato dal machine
+   checkout: `9bfa36d Merge branch 'feature/iam-lane'` in origin/develop,
+   branch cancellati local+remote.
+
+Audit gitflow post-finish: un ORPHAN straniero segnalato (feature/security-lane
+risulta fully merged ma mai chiusa col finish governato) — territorio
+security-lane, NON chiuso da questa lane per isolamento; visibile alla
+proprietaria nel suo prossimo audit.
+
+Contenuto portato in develop (4 commit): spec riscritte era-hydra (bddeb7b),
+implementazione facade hydra-backed completa (6ab3073), morte fisica
+mcp_oauth_clients + revocations metadata cleanup (d8baedb), golden amendment
+(01a5cc9). Effetto rollout: il machine checkout era-develop applichera' la
+patch di morte al primo restart/rebuild — zero consumatori residui misurati,
+operazione sicura; gli MCP client esterni si ri-registrano dinamicamente
+per protocollo RFC 7591.
+
+**La lane e' CHIUSA. Debito consapevolmente lasciato fuori perimetro**:
+il wiring casdoor dormiente largo (user/role/webauthn services +
+sdk-auth-ports) resta nel codice — pensione completa del container casdoor
+subordinata a quel censimento dedicato, seedato come workstream futuro.
