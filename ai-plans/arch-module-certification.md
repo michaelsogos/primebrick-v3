@@ -969,3 +969,20 @@ freddo), dev=prod.
 
 Stato: IN ATTESA risposte utente Q1 (anatomia emissione) e Q2 (canale bootstrap) —
 design dettagliato dopo la ratifica.
+
+### 8.5 Ratifica Q1 = anatomia B (brick genera, KMS certifica) + round chiarificazione due-mondi (2026-12-30)
+
+RATIFICA UTENTE: Q1 = opzione B — il brick genera la propria coppia runtime in-processo,
+la privata non si muove mai; il KMS emette solo il CERTIFICATO (firma che lega
+pubkey-runtime ↔ modulo ↔ artifact-hash), dato pubblico senza requisiti di confidenzialita'.
+Conforme alla lettera di §2.6 ("vive SOLO nel volume") e alla dottrina key-material-never-NATS.
+
+ROUND CHIARIFICAZIONE UTENTE (domanda: "non e' un cane che si morde la coda? nel banco
+mi autocertifico, poi il brick va in pubblico — cosa c'entra il KMS dell'istanza separata?"):
+risposta scritta in chat — i tre piani separati: (1) autenticita' artifact = matematica
+universale offline, nessun KMS coinvolto; (2) fiducia autore = locale per-installazione,
+registry dell'installazione cliente; (3) identita' runtime = locale per-installazione,
+nasce all'enrollment, senza significato fuori. Nessuna relazione KMS↔KMS esiste:
+l'unica cosa che attraversa il confine autore→mondo e' l'artifact firmato + fingerprint
+pubblica fuori banda. Il certificato KMS e' artifact runtime dell'installazione, mai
+contenuto nel pacchetto distribuito. Q2 (canale bootstrap) resta aperta.
