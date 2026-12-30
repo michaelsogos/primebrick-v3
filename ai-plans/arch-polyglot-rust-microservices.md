@@ -4979,6 +4979,20 @@ RED genuini — il lavoro reale della wave:
 
 Note di harness: probe `scripts/probe-rotate-message-key.mjs` validato in smoke isolato prima della misura (rotazione reale 492→493 committata dal motore produzione invariato, hint sigillato reale); fabric-events esteso con output `gen` per frame; difetto spec iniziale (campo description inesistente, delete non version-guarded) corretto prima della certificazione — il RED viziato non è mai stato evidenza.
 
+## RS-W63 TIC — schema-diff-evolution conformance completion (2026-12-30 notte, direttiva "procedi")
+
+**Origine della wave — misura, mai invenzione**: post-closeout RS-P4 il censimento di sessione ha verificato la matrice pubblicata su develop (`compliance/matrix.json` tip f1bfdeb): **rust verde 46/47 superfici — la sola lacuna è `schema-diff-evolution` NON MISURATA** (totals_rs null; ts+py verdi 12/12 misurati 2026-12-29T22:51, cs anch'esso non misurato — territorio cs-lane). La conformance precede l'hardening per struttura del piano (§11.2→§11.3), quindi RS-HARDENING resta in coda e questa wave chiude la matrice.
+
+**Verifica collaterale chiusa nella stessa sessione (read-only, zero implementation)**: la decisione ratificata 2026-12-30 "audit-table resolution = schema dell'entità auditata, MAI primary del servizio" è conforme in rust PER COSTRUZIONE — `write_audit_row` (executor.rs:938) inserta in `meta.schema` dove il meta deriva dall'entità auditata via `write_meta_from_entity` (executor.rs:158) e lo schema è la dichiarazione statica per-entità del macro (`lib.rs:288`, default "public" solo se non dichiarato): il bug TS viveva nell'indirezione AuditLogEntity schema-less che risolveva primary — in rust quella indirezione non esiste affatto. Anche `resolve_actor_name` è mirror byte-semantico del riferimento develop (entity-service.ts:418-439: uuid-shaped → user_profiles lookup con cache per-processo inclusi i null, testuale → self-carrying). La ratifica machine-identity (machine:<uuid> → machine_profiles) NON è ancora implementata nel riferimento develop — zero machine: branch in entity-service.ts — quindi non esiste superficie da portare: quando la iam-lane atterra il riferimento, l'allarme conformance è il meccanismo deputato.
+
+**Censimento in corso** (R1 — NON chiuso, vietato design). Anelli già misurati:
+
+1. Testee mirror `harness/testees/rs/schema-diff-evolution.rs` ESISTE GIÀ (95 righe, scritto dalla wave feat-schema-diff-evolution-plane) con PORT-GAP NOTE esplicita: il port rust espone solo `compare_snapshots_creation` (creation plane vs database VUOTO); il piano evoluzione richiede `compare_snapshots(entity, database)` generale — "the rs lane implements it, wires this adapter in src/main.rs, measures, and only then registers the surface in build-compliance.ts — measurement before registration, never the reverse (RS-W54 doctrine)".
+2. Il modulo migration rust esistente: `migrations/` = engine.rs+manifest.rs+patch_registry.rs+sql_splitter.rs (apply+sign+verify); `primebrick-db.rs` CLI espone solo sign/verify — NESSUN diff/emit: le patch evolution in rust finora sono state authored a mano (la 20261230000000 di RS-P4 inclusa).
+3. La superficie golden conta 12 casi; il protocollo testee è `schema-diff-evolution-run` (harness/testee-protocol.md): materialize decls wire-shaped → derive persistence metas → build entity snapshot → compare vs synthetic NON-empty database document → emit SQL patch bytes → outcome raw {diff, patch} con generatedAt normalizzato adapter-side.
+
+Anelli aperti: implementazione riferimento TS build-entity-snapshot/compareSnapshots/buildSqlPatchFromMetaDiff (file:linea), contenuto dei 12 casi golden, stato reale del modulo schema_diff in dal-rs (cosa esiste oltre creation), la macchina di registrazione build-compliance.ts.
+
 ### RS-P4 CLOSEOUT governato (2026-12-30 notte) — wave completa
 
 **Catena di chiusura misurata, in ordine**:
