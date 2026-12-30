@@ -3536,3 +3536,80 @@ va diffata contro il baseline ad ogni wave, non solo contata. Il "7 fail"
 senza l'elenco dei 7 era una misura senza perimetro (R4): ora gli oracoli
 designed-red sono enumerati per nome nel piano — sequenceSpecFor x2 (incr-7),
 compile-closure x2 (wave-G), sql-generation x3 (batch-13).
+
+### CS-W65 incremento-3 — TIC: famiglia intersection-in-type-position (2026-12-30)
+
+Censimento chiuso con ricevute — frontiera integrale dei 12 membri unresolved
+misurata da coverage-report.json (regenerato post-inc2):
+
+| membro | costrutto bloccante | livello |
+|---|---|---|
+| fleDecryptPorts | return type — object-literal inline con membro function-valued + import() type + union undefined (repository.ts firma: `| { custody: FieldKeyCustodyPort; execute: (sql,params) => Promise<{rows: unknown[]}> } | undefined`) | SIGNATURE |
+| findAll | return type `Promise<TResult[] \| AsyncIterable<TResult>>` — union in type-parameter position | SIGNATURE |
+| vectorSearch | return type `Promise<Array<TResult & { similarity?: number; distance?: number }>>` — intersection di type-param + object-literal in Array in Promise | SIGNATURE |
+| findByPage body | type fallback `Array<TResult & { _total?: ...}>` — STESSO costrutto di vectorSearch | body |
+| sequenceRevive body | type fallback `"sez" \| "sez2" \| "sez3"` — string-literal union in type position | body |
+| sequenceReviveAxesUpdate body | type fallback `ValidationError & { is...}` — intersection di tipo nominato + object-literal | body |
+| sequenceAnalyze body | Promise.all(...) | body |
+| sequenceSpecFor body | in-operator over object literal | body |
+| uniqueConflictGroups body | TypeAliasDeclaration (type alias locale in corpo) | body |
+| extractExpectedVersions body | new Array(len) | body |
+| clone | generic constraint `extends object & ...` | SIGNATURE |
+| getClient body | Object.assign (design-coupled monkeypatching — censito inc-1) | body |
+
+Scoping incremento-3: la famiglia **intersection-in-type-position**
+(`TResult & {…}`) — DUE membri con un solo costrutto (vectorSearch signature
++ findByPage body), il valore-leverage massimo del cluster. Il precedente
+vincolante esiste: il frame-carrier idiom round-4 (type literals in signature
+positions → flat field carriers, la famiglia DatePartsFrame in Sequence.cs).
+La domanda di design aperta da censire: come il mirror rappresenta
+"l'entita' arricchita di colonne computate opzionali" quando il type-param e'
+aperto — lettura machinery typeNodeToCs/frame prima della spec.
+
+Censimento machinery da chiudere nel corso dell'incremento:
+- typeNodeToCs (convert-stmt.ts:270-310) — la catena risoluzione tipi
+- frame-carrier machinery (transpile.ts registry, round-15 W-D assembly-scope)
+- convertPublicInterface mixed carrier (il precedente delegate-valued)
+- la forma esatta del blocker "type fallback" — dove e come viene emesso
+
+#### CS-W65 incremento-3 — CHIUSURA (2026-12-30)
+
+Spec-first RED genuino (3 fail/2 invarianti), implementazione machinery in 4 pezzi,
+GREEN 5/5, verify byte-identical, suite finale in cascata.
+
+Machinery implementato — il type-param intersection erasure:
+1. typeNodeToCs (convert-stmt.ts): estensione del branch ` & ` — intersezione
+   a due membri con head type-param in scope e literal tutti-opzionali erasa al
+   head. Dottrina: evaporation (type params = precisione compile-time, zero
+   presenza runtime) + righe dinamiche nel mirror (HydrateEntityRows ritorna
+   List<ExtJsonObject>) — erasure esatta per costruzione, stessa famiglia di
+   keyof erasure e string-or-array union erasure, mai una nuova invenzione.
+2. ConversionContext.typeParamNames — campo opzionale additive.
+3. convert-class: threading dei type param del metodo nel ctx del body.
+4. canale cast (convert-expr.ts): testi con ` & ` entrano nella tabella
+   testuale condivisa prima del fallback — drift-free per costruzione (ogni
+   intersection falliva in resolveFallback per costruzione del regex).
+   L'emissione resta nella logica standard theater-drop, mai una forma speciale.
+
+Risultato misurato: vectorSearch CONVERTITO INTEGRALMENTE (firma
+Task<List<TResult>> + corpo profondo reale — hybrid dispatch, BuildVectorSearchQuery
+con frame, forwarding overload pair) + findByPage avanza oltre il cast
+(frontiera ora misurata su `object destructuring rest element` — il
+`{ _total_records, ...rest }` — costrutto diverso, incremento-4 territory).
+
+Bug latente scoperto e riparato nel percorso (anatomia onesta):
+isArrayTyped (convert-expr.ts:425) — l'euristica testuale endsWith("[]")
+scattava sulla stampa union `string | number[]` (il membro array stampa
+per ultimo) piegando Array.isArray a costante true dove il test e' il
+DISCRIMINANTE runtime — un query vector stringa avrebbe preso il ramo array.
+Riparazione: la euristica testuale mai su union (`!t.isUnion()` guard) —
+il branch union preciso sotto e' l'oracolo corretto. Blast radius misurato:
+zero superfici pre-esistenti toccate (il fold errato era latente mai
+esercitato), solo la regione vectorSearch corretta. Oracolo spec rafforzato
+con la prova di non-fold (mai piu' `var vectorLiteral = true ?`).
+
+Difetto spec riparato onestamente nel percorso: il regex di positivita'
+attraversava i confini di membro (`[^{]*` spannava closing brace e doc
+comment matchando lo skeleton di findByPage a valle) — sostituito con
+l'oracolo preciso member-keyed (`unresolved conversion: Repository.vectorSearch`)
+piu' evidenza positiva deep-body.
