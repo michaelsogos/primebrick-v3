@@ -4380,3 +4380,54 @@ Censimento incrociato con ricevute (verdetto completo in chat all'utente):
 
 Censimento completo: si. La wave si esegue per famiglie root-cascade-first
 come da dottrina batch-12: CS1503 e' il primo censimento.
+
+### CS-W67 inc-1 — famiglia CS1503 root 1: width-subsumption strutturale TS vs nominale C#
+
+Censimento radice dominante (40/99 unici): List<ResolveBulkMatchColumnsFrame>
+passato dove atteso List<BulkJoinPredicateMatchColsFrame>. Ricevute:
+- reference bulkJoinPredicate firma dal-v3/src/repository/repository.ts:2680
+  matchCols: { sqlName: string }[] — vista narrowest anonima;
+- produttore resolveBulkMatchColumns repository.ts (return shape wide
+  { sqlName, propertyKey, hints }[]) — width-subsumption legale in TS;
+- la scansione frame materializza le due shape come due carrier nominali
+  distinti (generate-core.ts:725 naming ${methName}${pascal(param)}Frame);
+- consumatori leggono solo sqlName — i membri consumati esistono nel frame
+  wide: unificazione behaviorally exact per costruzione.
+
+INCIDENTE v1 (registrato per dottrina R8): la prima implementazione della
+unificazione width-subset nella risoluzione frameShapeCarrier sceglieva il
+superset MINIMALE per numero di membri. Misura probe: delta zero sui totali
+(666/333 invariati) — la scelta cadeva su EntityUpdatedAtMetaColumnsFrame
+(sovrapposizione coincidente mid-width, mai il tipo che fluisce davvero):
+gli errori si ridistribuivano con nomi diversi senza chiudere niente.
+Lezione: la width-subsumption TS e' strutturale (ogni superset soddisfa),
+il nominale C# ammette solo il tipo ESATTO dei valori che fluiscono — la
+scelta del superset e' una questione di dataflow, non di minimalita'
+strutturale. Iterazione v1.5: preferenza al superset piu' ampio (la forma
+prodotta e' wide per costruzione, le viste narrow consumano) come procedura
+di decisione bounded — il probe e' il giudice, la scelta sbagliata fallisce
+loud. Endgame esatto se il criterio widest-first misura scelte sbagliate:
+risoluzione flow-directed via checker ai call-site (ts-morph findReferences)
+— ledgered come disegno di riserva, mai implementato a memoria.
+
+### CS-W67 inc-1 CHIUSO — width-subsumption unificata, 666→626 raw (−40 esatti)
+
+Esito misurato: probe 626 raw / 313 unici (era 666/333), CS1503 198→158 —
+esattamente la famiglia matchCols morta, zero collaterali (nessun errore
+nuovo: il guardrail letterali-narrow-freschi misurato assente). Suite 246/6
+zero regressioni, verify byte-identica. Meccanismo: risoluzione frameShapeCarrier
+unifica una vista narrow al superset registrato piu' ampio quando membri+tipi+
+optionalita' coincidono esatti (transpile.ts frameShapeCarrier) — widest-first
+come procedura di decisione dopo l'incidente v1 minimal-first (ledger sopra).
+Effetto bonus misurato corretto: RamIndexHandleEntityEventByName unificato al
+frame Input wide, zero errori nuovi. Le firme consumatrici narrow nel generato
+ora dichiarano List<ResolveBulkMatchColumnsFrame> — la verita' runtime dei
+valori che fluiscono. Prossima radice censita per inc-2: WriteOptions<dynamic>
+=> TimeoutOverrideFrame? x30 — fisica diversa: width-subsumption da tipo
+NOMINALE generico verso shape anonima narrow, il registry frame-shapes non la
+copre (WriteOptions non e' una frame-entry). Le altre: object=>string x22
+(erasure noise multi-radice), ReturningClauseFrame=>ReturningRowFrame x12,
+EntityPersistenceColumnMeta=>AcceptsDalNowColFrame x10. Nota strumentale
+ledgered: compile-probe.sh esige l'argomento target-repo — una invocazione
+nuda esce 1 silenziosamente e il log resta stantio (incidente di misura in
+questa sessione: due letture su log pre-rigenerazione scambiate per misure).
