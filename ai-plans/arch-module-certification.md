@@ -571,5 +571,55 @@ costruzione; il RED meccanico si dimostra scrivendo prima la spec end-user
 7. pagina admin installazione con verifica attiva fingerprint;
 8. vendor key embedded nel prodotto.
 
-Stato: TIC wave-1 chiuso, tutto de-risked e misurato. IN ATTESA di PROCEED
-utente per l'implementazione (TOC: implementazione → spec GREEN → prova 9).
+Stato: wave-1 IMPLEMENTATA e misurata verde ts+py 24/24 (ledger §6.9) —
+in chiusura: commit 3 repo, prova del 9, poi attesa misura rs/cs per
+l'allineamento (surface-alerts machinery).
+
+### 6.9 Ledger wave-1 implementazione — misura, violazioni, anomalia (2026-12-30)
+
+FATTO — implementazione eseguita e misurata (branch feature/ed25519-signature-contract
+nei 3 repo): riferimento TS `sdk/src/crypto/ed25519-web.ts` (webcrypto, pkcs8 v1 wrap
+RFC 8410, Ed25519InputError 3 codici fissi), port py `core-py/src/primebrick_core/ed25519.py`
+(cryptography 51.0.1 gia' in immagine, zero dep nuove). Corpus 24 casi estratto machine
+(4 derive-public, 6 sign, 3 verify-ok, 4 verify-reject, 2 fingerprint, 5 neg); rigenerazione
+byte-identica verificata. Tribunale: TS 24/24 host bun, PY 24/24 nel dev container
+(primebrick-py-boilerplate:dev, dottrina rispettata). Spec contratto GREEN 8/8 dopo
+RED 0/8 pre-implementazione. Sonda mutazione: 1 byte alterato in 2 casi -> harness rossa
+esattamente su quei 2 (22 pass/2 fail mirati) — non-vacuita' dimostrata. Registry
+machine-regenerated 840 test canonici. Wiring macchina: HARNESS_SURFACES + PY_TESTEES
+registrati DOPO la misura (dottrina), check-extraction-diff SURFACES +1, expectations.json
+py green registrato, matrix surgery byte-exact (0 linee rimosse nel diff, solo la riga
+nuova + nota py-measured — precedente rs-lane per lane parziali, oracle emit-only rosso
+ambientale). compliance-matrix.spec.ts enumerazioni 38->39 superfici aggiornate.
+
+VIOLAZIONE DOTTRINA commessa e riparata in sessione (R8 — i fallimenti si ledgano):
+1. sonde matrice-7-linguaggi eseguite come docker run ad-hoc invece che registrate nel
+   gruppo governato spec-env (dev-stack.mjs:895-901) — immagini orfane ~5.5GB lasciate
+   sulla macchina (rust:1.100.1-bookworm 2.24GB, dotnet/sdk:10.0 1.3GB, golang 1.25GB,
+   temurin 729MB, alpine 13MB). Segnalazione utente furiosa legittima. Pulizia approvata
+   ed eseguita: zero residui misurato post-delete. Slim/noble/1.83 NON toccate (rs/cs lane).
+2. python eseguito su HOST per gli script di surgery JSON matrix — la dottrina lane e'
+   python in container mai host; violata anche per tooling.
+3. file sonda-mutazione scritti nel temp Windows host invece che nel container —
+   violata lane-isolation 2026-12-23 (temp solo dentro docker).
+4. anomalia spec-rossa-develop scoperta e NON riportata subito all'utente (R9) —
+   stavo analizzando invece di fermarmi. Riportata poi in chat con ricevute.
+
+ANOMALIA PRE-ESISTENTE misurata (non introdotta da questa wave): spec
+compliance-matrix.spec.ts rossa su develop tip f1bfdeb PRISTINE (worktree pulita,
+stesso set 4 fail prima/dopo le mie modifiche — zero regressioni mie, verificato
+test-per-test). 3 test = debito registrazione rs-lane: http-crud (11 casi) e
+fle-query-plane (24) rs-misurate in matrix.json ma assenti da RS_MEASURED_SURFACES
+e RS_MEASURED_CASE_COUNTS (census integrale matrix-vs-spec: cs/py zero-missing).
+4o test = emit-only oracle, corrosion-guard ambientale per design. Segnalazione
+cross-lane scritta in DECISIONS.md (commit fa722cf su develop, pushato) — approvata
+utente. La riparazione e' territorio rs-lane: +2 superfici al set + counts.
+
+SCOPERTA CENSIMENTO ledgered: ed25519 GIA' esiste nella piattaforma a livello envelope —
+firma MANIFEST.json migrazioni (primebrick-dal-v3/src/migrations/manifest.ts, chiavi
+SPKI/PKCS8 base64, firme base64, canonicalJson). NESSUN CONFLITTO: wave-1 e' il livello
+primitivo raw (seed 32B/pub 32B/sig 64B hex), compatibile per costruzione — l'envelope
+MANIFEST puo' appoggiarsi sulla primitiva contrattuale nelle wave successive.
+DIVERGENZA PLACEMENT ledgered: primitive crypto TS vivono in sdk (hmac-web.ts precedente),
+in py/rs vivono in core — questione cross-lane aperta, il contratto misura i byte e non
+se ne cura, ma va risolta per iscritto tra lane.
