@@ -1658,6 +1658,39 @@ censimento completo: si'
 6. chain sdk-rs verde — poi il contenuto giustifica la patch 3.0.1 che
    sara' la prima release CI end-to-end (RS-H3b prova del 9 differita).
 
+### RS-W65 closure ledger — org/team wire coverage (2026-12-31)
+
+Debito cross-lane (DECISIONS 2026-12-31) chiuso nella stessa giornata:
+
+- RED certificato pre-port: 5 fallimenti sostanziali su 12, ogni byte-diff
+  puntava esattamente alle chiavi org/team assenti (serialize org-team,
+  deserialize full/org-team/missing, verify pass-through) — misura
+  non-vacua, gli altri 7 casi verdi gia' prima del fix;
+- port in sdk-rs auth_gateway.rs: HEADER_FIELDS 11→13, emissione serialize
+  posizionale (org_uuid truthy-string, team_uuids length-based join come
+  il riferimento TS auth-user-serializer.ts:75-76), parse deserialize
+  sempre-presente (null/[]) — clippy collapse let-chain incluso;
+- testee: input translation passthrough + projection posizionale;
+- GREEN: PASS 12/12 misurato due volte consecutive + una terza sull'albero
+  finale post-clippy — sequenza pulita stavolta (RED chiuso PRIMA degli
+  edit, lezione RS-W64 applicata);
+- chain sdk-rs verde 6/6 (fmt/clippy/test/deny/audit/arch-lint);
+- matrix surgery per precedente RS-W64 (harness/out gitignored — emissione
+  integrale impossibile in lane parziale): celle rs fresche dal report
+  reale, celle ts/py della py-lane intatte; superficie re-registrata in
+  RS_MEASURED_SURFACES/RS_MEASURED_CASE_COUNTS (12) nello stesso commit;
+- spec matrix mirata 12/13 — il rosso e' il corrosion-guard emit-only,
+  ambientale per design in lane parziale; suite integrale 402/151 stessa
+  classe ambientale, zero rossi nuovi attribuibili;
+- prova del 9: i byte diff del RED sono l'evidenza end-user — prima i
+  mattoni rust non ricevevano MAI x-user-org-uuid/x-user-team-uuids
+  (ogni controllo TEAM_* silenziosamente falso, lo stesso bug produzione
+  misurato dalla py-lane); ora il wire li porta byte-esatti al contratto.
+
+**Conseguenza release**: il fix e' contenuto reale in primebrick-sdk — la
+patch 3.0.1 del treno e' giustificata e diventa la prima release CI
+end-to-end (prova del 9 RS-H3b differita): wave RS-W66.
+
 ### RS-H3b closure ledger — release CI trusted publishing consegnata (2026-12-31)
 
 **Esito: DONE — spec GREEN 5/5 in sessione. Da quando i branch sono mergiati,
