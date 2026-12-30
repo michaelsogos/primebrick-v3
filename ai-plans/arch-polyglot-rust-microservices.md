@@ -1427,6 +1427,45 @@ sua pubblicazione, a dipendenze live — verifica per costruzione, mai simulata.
   test stesso): network dedicata + PBD_PG_CONNECTION — teardown eseguito,
   zero residui.
 
+### census OIDC-impact — la migrazione iam e le lane polyglot (2026-12-30 sera)
+
+Censimento su direttiva utente: impatto del rilascio Ory/OIDC (merge iam-lane
+2026-12-30) su py/rs lib+boilerplate e coerenza del machinario fabric-spec.
+
+**Verdetto architetturale**: i mattoni non parlano MAI con l'IdP — due modi
+auth in sdk (`verify.ts`): STANDALONE (JWT-verify OIDC-agnostico, era gia'
+standard da luglio — casdoor era esso stesso provider OIDC, `oidc-verifier.ts`)
+e GATEWAY-RESOLVED (mattoni: deserializzano header pre-risolti, zero JWT).
+Lancelot valida e serializza con la stessa `serializeAuthUserToHeaders` che il
+contratto pinna (ricevuta: lancelot proxy-service.ts, diff serializer 14/12→ora
+ZERO). Zero stringhe casdoor in sdk-py/sdk-rs/boilerplate. Nessun mint machine
+in py/rs — la client-credentials hydra e' territorio edge/integratori.
+
+**DRIFT MISURATO EMPIRICAMENTE — una superficie esatta**: riestrazione del
+riferimento a develop-tip (sdk rebuild 8285754) produce drift su
+`route-apikey-auth` e SOLO quella delle superfici offline: l'attore risolto
+era `apikey:<uuid>`, ora `machine:<uuid>` (grammatica attori R3 ratificata —
+verify-api-key.ts diff 694cd05). py E rs implementano entrambi la forma morta
+`apikey:` (api_key.py:74,86-87 / api_key.rs:138,157-158) — conformi al golden
+stantio, driftati contro il riferimento vivo. Le altre superfici offline
+(auth-gateway-identity, rbac, http-signing…) rigenerano byte-identiche: zero
+drift. Perimetro dichiarato: superfici esenti offline-only (live-DB/NATS) non
+riestratte in questa misura — nessuna e' auth-relevant.
+
+**Macchinario: FUNZIONA ma NON E' SCATTATO** — l'estrazione rileva il drift
+correttamente (misurato: il golden rigenerato porta machine:), ma nessuno ha
+rieseguito l'estrazione dopo il merge iam: la matrice mostra verde py/rs su
+evidenza stantia. Il gap e' di processo (estrazione manuale) non di macchina.
+Nota ambientale: il clone lane del riferimento sdk era detached al 29/12
+pre-iam — igiene lane esige riferimento a develop tip sempre.
+
+**Conseguenza su RS-H3**: la pubblicazione crates 3.0.0 NON puo' precedere il
+fix apikey del port rs — pubblicare comportamento driftato e' vietato dal
+gate di release conformita'. Sequenza: evolution contratto fabric-spec → fix
+rs (piccolo: apikey→machine) → misura verde → pubblicazione. py-lane: il loro
+3.0.0 pubblico porta la forma morta — patch 3.0.1 territorio loro, notifica
+DECISIONS dovuta alla prima wave utile.
+
 ### cross-lane authoring-gap census — segnalazione altra AI, verificata con ricevute (2026-12-30)
 
 Segnalazione relayed dall'utente ("un'altra AI dice") — sei gap rust. Verifica
