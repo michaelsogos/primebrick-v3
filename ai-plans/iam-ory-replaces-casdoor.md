@@ -4349,3 +4349,53 @@ come i probe/facade audience esistenti).
    (misura — la allowlist allowlisted la preserva per costruzione hydra)
 5. enforcement uniforme: stessa legge per entrambe le classi subject,
    intrinseca in lancelot (R-IAM-7), mai delegata all'edge
+
+## R3.5-B LEDGER — enforcement stretta GREEN 13/13 + regressione 15/15 (2026-12-30, wrapper steps 2-5 completi)
+
+**Spec RED→GREEN**: legs 11+12 certificato RED genuino (zero skip-cleanly —
+leg 11: `expected 200 to be 401` il token unbound era ancora accettato;
+leg 12: `expected [] to include` aud persona vuota) — le altre 11 gambe
+verdi al RED a prova che il plumbing audience era gia' sano. GREEN finale
+**13/13 non-vacuo** + regressione piano persone **15/15 su 4 spec**
+(chain, refresh-logout, mfa-stepup, edge-frontier) — il refresh preserva
+l'audience per costruzione hydra misurata attraverso la spec refresh che
+compone con token ruotati.
+
+**Implementazione, tre superfici coordinate:**
+1. emissione persone — `ory-login.orchestrator.ts` consent accept:
+   `grant_access_token_audience: [PRIMEBRICK_API_AUDIENCE]` (meccanica
+   R-IAM-7 gia' ratificata per il facade, qui generalizzata) — import
+   della costante canonica da machine-profile.service.ts, zero circolarita'
+   verificata.
+2. verita' install-time — `seed-product-clients.mjs` (workspace):
+   primebrick-login allowlist `audience: ["https://api.primebrick.local"]` —
+   drift-repair applicato live misurato (`drift-repaired (field: audience)`,
+   live client ora allowlisted). Riparato anche drift preesistente scope
+   su machine-facade (seed idempotente al lavoro).
+3. enforcement — `auth.middleware.ts` enforceAudienceBinding stretta:
+   missing/empty muore come l'aliena, uniforme sulle tre entrate di
+   composizione (introspect diretto, frontier-decision, BYO-edge) — tutte
+   passano gia' aud a composeOryAuthUser; il template mutator oathkeeper
+   R3.3 copiava aud fin dall'arricchimento: catena attestazione completa
+   senza modifiche edge.
+
+**Misure di contorno ledgered**: client hydra senza allowlist NON puo'
+mintare con audience richiesta (invalid_request) — la fixture leg-3 ora
+dichiara l'allowlist canonica perche' il token raggiunga davvero il gate
+registry che la gamba esiste per provare.
+
+**Rollout note produzione (da ledgerare in doc operativa al momento del
+merge)**: token emessi prima della legge stretta portano aud=[] e muoiono
+alla prima validazione — effetto visibile: un re-login forzato per
+sessione, mai perdita dati. Integratori macchina: il parametro audience al
+mint e' ora contratto obbligatorio — documentare nel modulo auth alla
+chiusura del piano.
+
+**Verifica non eseguita, onesta' R8**: auth-uniform-responses.spec.ts non
+raccolta nell'harness effimero (richiede web-crypto-testkit + live-stack-lock
+siblings + @primebrick/sdk — il runner copia file singoli). Copre shape di
+errore RFC7807 su login/welcome/webauthn — superficie ortogonale alla
+semantica audience, rischio impatto minimo; da includere nella regressione
+completa pre-merge con harness corretto.
+
+Typecheck lancelot verde.

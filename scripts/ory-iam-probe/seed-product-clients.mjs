@@ -46,6 +46,11 @@ const DESIRED = (secrets) => ({
     scope: "openid offline_access",
     token_endpoint_auth_method: "client_secret_post",
     redirect_uris: ["http://localhost:3001/api/v1/auth/oidc/callback"],
+    // R3.5-B — the people plane is audience-bound at issuance: the consent
+    // injection (ory-login orchestrator) can only grant what the allowlist
+    // admits, and hydra preserves the binding across refresh. Canonical
+    // resource-id: PRIMEBRICK_API_AUDIENCE in machine-profile.service.ts.
+    audience: ["https://api.primebrick.local"],
   },
   "primebrick-machine-facade": {
     client_id: "primebrick-machine-facade",
