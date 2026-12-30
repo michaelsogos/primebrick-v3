@@ -4461,3 +4461,36 @@ Suite 246/6 zero regressioni, verify byte-identica, blast radius chirurgico
 driven). Prossima radice per inc-3: il numeric-width mirror dei deadline
 (reference number per epoch-ms vs mirror long/double) — census da zero con
 ricevute prima del design, mai dalla memoria.
+
+### CS-W67 inc-3 CHIUSO — numeric-width nullable unificato long?, famiglia double?→long? morta
+
+Censimento radice (ricevute): la dottrina epoch-ms long era gia' ratificata in
+convert-stmt.ts:225-237 (nullable numerics = value payloads, mai machinery —
+uniform widening zero flow analysis) e il lato produzione era coerente
+(Date.now() mirror long, convert-expr.ts:2858-2866; AssertBulkAlive param
+long?; corpo BulkBegin long?). Ma il canale membri-frame mapDalMemberType
+(support-emit.ts:2101) consultava l'oracolo generalizzato mapType dove number
+risolve double (default contratto frazionario §6.4): stessa annotazione
+`number | null`, DUE mirror diversi nei due canali — il campo
+BulkBeginFrame.deadline emetteva double? mentre il parametro consumatore
+dichiarava long?. Incoerenza strutturale a due dottrine numeriche parallele,
+mai una scelta di design: il membro frame e' la stessa posizione-valore del
+parametro, la dottrina e' una sola.
+
+Riparazione: i tre casi nullable-numeric (number|null, number|undefined,
+number|null|undefined) entrano in mapDalMemberType con la stessa risposta
+long? — l'unione esplicita strip e' assente perche' i casi esatti precedono
+l'oracolo generalizzato nella catena del mapper. Effetto collaterale corretto
+misurato nel diff: anche ordinalPosition/typeOid (payload interi) rientrano
+long? — la dottrina applicata uniformemente, mai il caso singolo.
+
+Esito misurato: famiglia double?=>long? x22 MORTA a zero residui. Probe
+638→614 raw / 319→307 unici. Suite 246/6 zero regressioni, verify
+byte-identica, blast radius +5/−5 (2 file generati). Nota perimetro: il diff
+csproj apparso in una lettura --stat era artefatto mid-flight del probe —
+verificato pulito con git status fresco, mai committato. Prossima radice
+inc-4 censita con specimen: long=>int x10 — rowCount mirror long (risultati
+query) contro posizioni int internal-machinery (EmitBulkEntityEvents affected,
+Repository.cs:2868 specimen); le altre: object=>string x22, Returning x12,
+EntityPersistenceColumnMeta=>AcceptsDalNowColFrame x10 — la fisica di
+ciascuna va censita da zero prima del design.
