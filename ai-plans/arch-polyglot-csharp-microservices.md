@@ -4517,3 +4517,38 @@ precedente fresco (golden ed25519 module-certification): estrazione vettori
 JWT fixture-signed con esiti accept/reject dal verificatore TS reale. Lavoro
 di chi possiede il contratto + orchestrazione utente — la cs-lane segnala,
 non decide.
+
+### CS-W68 wave-1 CHIUSA — Returning width-view curata unificata, famiglia x12 morta
+
+Censimento radice (ricevute): la fisica era IDENTICA alla famiglia matchCols
+di inc-1 (vista narrow di una shape prodotta wide) MA il meccanismo width-
+subsumption dinamico non la vedeva — sonda FRAME_DEBUG strumentata e muta
+misurata: frameShapeCarrier mai invocata sulla shape. Ragione strutturale
+misurata: entrambe le shape Returning risolvono dalla TABELLA CURATA STATICA
+FRAME_SHAPES (transpile.ts:282/286) mai dal registry dinamico dove vive il
+loop di unificazione — il registry non le registra perche' gia' risolvibili.
+Guardrail flusso censito integrale: la sola costruzione dell'oggetto e'
+repository.ts:464 in forma WIDE (clause inclusa); zero costruzioni narrow;
+il consumatore finalizeReturningRow (repository.ts:485-488) legge solo
+visibleKeys/rowKeyToSqlName — entrambi membri verbatim del wide. Riparazione:
+remap statico della vista narrow al carrier wide nella tabella curata —
+stessa dottrina inc-2 (la tabella risolve alla verita' runtime, non alla
+forma lessicale). Sonda rimossa prima del commit (incidente di percorso
+registrato: la prima rimozione falli' per cd non persistito nella one-shot
+shell — la verifica grep-zero post-rimozione e' ormai obbligo di disciplina).
+
+Esito misurato: famiglia Returning x12 MORTA a zero residui. Probe 614→626
+raw — aritmetica esatta −12 target +24 unhiding: CS0029 58→68 e le famiglie
+numeriche CS0266/CS0019 emergono nelle posizioni a valle della catena
+returning/finalize prima error-typed. Stessa fisica inc-2, classificazione
+verificata per assenza del nominativo returning nei nuovi errori. Suite
+246/6 zero regressioni, verify byte-identica, blast radius +1/−10 chirurgico.
+Prede wave-2 censite con specimen: object=>string x22 (row-access dinamico
+ExtJsonObject in posizioni stringa-note — uuid/conflicts specimen
+Repository.cs:923, la famiglia del confine dinamico tipizzato);
+AcceptsDalNow x10 (width-view oltre il confine dei tipi NOMINATI —
+EntityPersistenceColumnMeta passato dove la vista anonima narrow e'
+dichiarata: la prima radice cross-boundary, design piu' profondo);
+BigInteger? => BigInteger x8 (nullable-flow-narrowing: il reference guarda
+expectedVersion !== null prima della chiamata, TS narrowing legale, C#
+esige unwrap — machinery di flow analysis, incremento dedicato).
