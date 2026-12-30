@@ -3739,3 +3739,86 @@ Incidenti riparati nel percorso (ledger R8, stessa prominenza dei successi):
   inc-3. Oracolo riparato alla forma member-exact con em-dash
   (`sequenceRevive —` — il formato emitter). REGOLA derivata: gli oracoli
   member-keyed usano SEMPRE il delimitatore completo, mai la substring nuda.
+
+### CS-W65 incremento-6 — TIC: standalone in-operator narrowing (sequenceSpecFor, il titolare) (2026-12-30)
+
+Censimento CHIUSO con ricevute — census-closure: si'.
+
+Fonti lette integralmente:
+- reference sequenceSpecFor body integrale (repository.ts ~1925-1965) — la
+  catena di discriminazione: typeof s === "string" → ctx build → "uuid" in s →
+  loadSequence vs materializeExprSequence.
+- reference union: `SequenceDirective = {seq:string} | {seq:{uuid}&CTX} | {seq:SequenceDecl&CTX}`
+  (core/src/sequence.ts) — dir.seq: string | intersection | intersection.
+- reference SequenceBound = SequenceDecl & {uuid,name} (entity-decorators.ts) —
+  il mirror erasa a SequenceDecl head (preesistente, non perimetro).
+- mirror SequenceDirective generato: campo `seq` tipato `object?` (core-cs
+  Generated/Sequence.cs) — la union interna NON e' flattened carrier.
+- **prova fisica runtime (decisiva)**: il fragment parseSequenceDirective
+  (core-cs Generated/FieldValidation.cs) costruisce ENTRAMBE le forme oggetto
+  di seq come **ExtJsonObject** — sel["uuid"]=... per la forma uuid, declResult
+  con pattern/step/start per la forma decl. La presenza-chiave e' informazione
+  runtime genuina nel mirror world — mai costante.
+- consumatori a valle: LoadSequence integral (Repository.cs:853),
+  MaterializeExprSequence integral (:881) consumando decl.pattern/step/start/tz
+  come accessi carrier statici; SequenceSpecFor firma generata skeleton (:953).
+- machinery in-operator esistente (convert-expr.ts:1246-1280): Record-shaped →
+  ContainsKey esatto; union-presence &&-congiunto → fold-true (dottrina:
+  carrier flattened, membri sempre esistenti nullable); STANDALONE loud
+  ("they would be a bet" — commento :1269).
+- machinery satellite: Object.fromEntries bounded exists (:2933-2995),
+  spread/conditional-spread exists (:4590+), element-access dinamico via
+  cast-channel `((ExtJsonObject)x).GetOrNull(...)` — precedente consolidato
+  nell'emissione sequenceRevive (Repository.cs:714-724).
+- sonda tipo ricevitore al sito in-test: il coverage detail registra
+  `in operator over '({ uuid: string` — la union espansa con la forma uuid
+  in testa (entrambi i membri sono intersezioni con SequenceDirectiveContext).
+
+DESIGN ratificato nel perimetro del TIC (mai una nuova invenzione — il canale
+cast e' il precedente sequenceRevive):
+- standalone `"key" in x` dove il tipo del ricevitore e' una union di sole
+  forme oggetto intersezione/anonime (MAI bare named-carrier shapes — quella
+  e' la famiglia dsl-flattening di proprieta' della dottrina fold-true):
+  emissione `((ExtJsonObject)x).ContainsKey("key")` — il mirror esatto
+  perche' la rappresentazione fisica e' dinamica (parse-proven). Giustificazione
+  semantica ledgered: la discriminazione presence standalone e' rappresentabile
+  nel mirror SOLO se l'oggetto fisico porta l'informazione — un carrier
+  flattened la perderebbe per costruzione, quindi la famiglia intersezione/
+  anonima (che non e' mai flattened) e' l'unica dove il test ha senso.
+- boundedness: union con un membro bare-named-interface restano loud —
+  distinzione conservativa, mai una bugia silenziosa.
+- scope honest: sequenceSpecFor potrebbe NON andare integrale in un solo
+  incremento (corpo denso: fromEntries+filter+map composition, spread
+  condizionali, la questione del passaggio s→decl al sito materialize) —
+  la spec misura blocker-leaves + deeper-or-integral, mai integralita' buttata.
+
+#### CS-W65 incremento-6 — chiusura in corso (2026-12-30) — IL TITOLARE E' CADUTO
+
+Spec-first RED genuino (2 fail/2 invarianti), implementazione in un innesto
+bounded, GREEN 4/4 al primo colpo. Risultato misurato: **sequenceSpecFor —
+il membro titolare dell'intera wave CS-W65 — CONVERTITO INTEGRALMENTE**.
+L'emissione porta: la closure base con composizione Spread.Merge, la
+discriminazione typeof (`s is string`), la costruzione ctx con accesso
+elemento mappato via switch sulle chiavi letterali, gli spread condizionali,
+e la membership test nella forma cast-channel.
+
+Machinery implementato — standalone in-operator narrowing:
+- estensione bounded del branch InKeyword (convert-expr.ts): standalone
+  `"key" in x` dove il tipo del ricevitore e' una union i cui membri sono
+  TUTTI intersezioni o forme oggetto anonime (mai bare named references —
+  la famiglia carrier-flattening resta di proprieta' della dottrina fold)
+  → emissione `((ExtJsonObject)x).ContainsKey("key")` — il canale cast del
+  precedente sequenceRevive.
+- giustificazione semantica (census-closed nel TIC): la presenza-chiave e'
+  informazione runtime genuina perche' il fragment parseSequenceDirective
+  costruisce fisicamente ExtJsonObject per ogni forma — la
+  discriminazione e' rappresentabile nel mirror SOLO perche'
+  la rappresentazione e' dinamica; un carrier flattened l'avrebbe persa
+  per costruzione, ed e' esattamente per questo che la famiglia non flattens.
+- il messaggio di errore loud aggiornato per enumerare il terzo idioma —
+  la diagnosi futura non mente mai sul perimetro coperto.
+
+La wave CS-W65 prende il nome da questo membro: la discriminazione di forma
+della direttiva sequence era il costrutto critico del cammino write-path.
+Con la sua caduta la risoluzione sequence-spec e' integrale end-to-end:
+parse della direttiva (inc-2), revival chain (inc-5), spec resolution (inc-6).
