@@ -217,3 +217,56 @@ Scoperte ledgered:
    funziona LI' via casdoor. Il login ory e' verificato sulla lane; la
    convergenza della flotta machine e' una rebuild operation dev-stack.
 | W0 provisioning | GREEN 5/5 + p9 | user-provisioning-ory.spec.ts | chiusa |
+
+---
+
+## W1 — harness condiviso test-auth-actor.mjs migrato (2026-12-30)
+
+### Correzione di frame misurata (onesta, retroattiva sul report del censimento)
+
+Il report del censimento affermava "ogni test cross-lane è rosso dal merge" — ERRATO per la
+flotta machine: la flotta machine gira immagini UAT pre-merge (`primebrick-lancelot:uat-bea2d4b`)
+in cui il login casdoor-era funziona ancora. I test cross-lane PASSANO oggi sulla flotta machine.
+La rottura ARRIVA con la convergenza della flotta (rebuild immagini su develop tip), non è viva ora.
+La sequenza corretta è convergence-LAST, non convergence-first:
+
+1. W1-W5 preparazione completa nella lane (harness migrato, piano admin, MFA, passkey, reset, retirement)
+2. merge E4 in develop
+3. convergenza flotta (rebuild immagini) — evento unico controllato
+4. verifica harness post-convergenza + annuncio cross-lane
+
+Motivo strutturale: rebuild parziale è incoerente — i brick pre-merge verificano token casdoor-era,
+lancelot post-merge minta token ory — la flotta deve convergere come unità atomica. E convergere
+PRIMA che W2-W5 siano pronte romperebbe inviti/MFA/passkey anche dove oggi funzionano (flotta pre-merge).
+
+### Implementazione
+
+`scripts/test-auth-actor.mjs` riscritto API-stable (446 linee, era 520):
+- `loadOryHarnessConfig()` sostituisce `loadIdpConfig()`: legge `ory_kratos_admin_url` +
+  `idp_organization` da system.config_entries, traduzione host-loopback identica in spirito.
+- mint: kratos identity (composite login_id `org:username`, password credential) + riga
+  user_profiles con idp_code = uuid kratos e roles object-shaped `{name,display_name,owner}`
+  (la forma che il login ory-era consuma — boundary ledgered W0). Compensazione: se l'insert
+  fallisce l'identità kratos viene cancellata.
+- grantFieldsecurity: niente più ruolo casdoor — role_mappings row + merge-shaped UPDATE della
+  riga profilo (mai sovrascrivere ruoli esistenti) + cache flush.
+- extractAccessToken: pb_at last-wins (contratto ory) con fallback access_token (transizione).
+- destroy: delete identity kratos + righe. Helper casdoor morti rimossi tutti.
+
+### Verifica empirica (prova del 9 completa, attore e2e_w1_probe)
+
+1. MINT host-side ✓ — identità kratos `4efa3b6c…` con credential identifier `acme:e2e_w1_probe`,
+   riga profilo stesso uuid + idp_is_admin + roles object-shaped.
+2. LOGIN su lancelot-iam (servizio lane ory-era) ✓ — 200, success:true, pb_at×2 + pb_rt minted.
+3. FULL-COOKIE /auth/me ✓ 200 — la via browser.
+4. BEARER pb_at /auth/me ✓ 200 — la via non-browser (il pattern dell'harness): il middleware
+   accetta Bearer (auth.middleware.ts:105) e l'introspezione hydra passa. Contratto validato.
+5. DESTROY ✓ — 0 righe profilo, [] identità kratos: ogni traccia rimossa.
+
+Artefatto sonda ledgered: una prima sonda Bearer misurò 401 perché replicava male l'harness
+(cookie parziale) — la replica fedele del pattern parseSetCookies è verde su entrambe le vie.
+
+### Stato
+
+Harness pronto e verificato contro la lane ory-era. NON ancora la verità delle lane: vive nel
+branch feature/iam-lane del workspace e diventa operativo alla convergenza flotta (fine campagna).
