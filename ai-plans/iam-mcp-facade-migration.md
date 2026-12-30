@@ -209,7 +209,7 @@ wave finale condizionata al censimento.
 | M4 | token endpoint proxy hydra + morte della validazione duplicata + callback death | ✅ | token proxy + callback mai esistito in era nuova |
 | M5 | consent endpoint subject binding kratos | ✅ | binding corretto per costruzione (idp_code = kratos uuid) |
 | M6 | spec GREEN end-to-end + prova del 9 utente (flusso claude.ai-shape completo) | ✅ | canarina 17/17 verde 2026-12-30; prova del 9 wire: discovery+register+delete RFC-shape |
-| M7 | cleanup: tabella mcp_oauth_clients (decisione Q1), config idp_* retirement, docs | ⏳ | |
+| M7 | cleanup: tabella mcp_oauth_clients morte fisica (decisione Q1) + servizio/entity morti + metadata revocation casdoor-era | ✅ | us-v3 d8baedb — patch 20261230170122 applicata al boot, spec 3/3 verde |
 | M8 | regressione full-harness + merge prep | ⏳ | |
 
 ### Domande aperte per l'utente (ricevute inline sopra)
@@ -305,3 +305,59 @@ mai prima). Gli eventi register/delete restano auditati come eventi
 piattaforma. La entity esce da ENTITY_REGISTRY nella stessa wave —
 attenzione al drift-check: la patch drop e l'uscita registry devono
 atterrare insieme o il drift-check la cerca invano.
+
+### M7 LEDGER — morte fisica mcp_oauth_clients (2026-12-30)
+
+Esecuzione completa, verde, pushata (us-v3 d8baedb).
+
+**Sequenza**: spec RED certificata (mcp-cleanup.spec.ts — gamba 1 rossa perche'
+la tabella esisteva) → rimozione codice (entity, oauth-client.service.ts,
+registry entry, pulizia integration test small-services-governed) → patch di
+morte scritta a mano → firma → applicazione al boot → GREEN 3/3 → prova del 9.
+
+**Scoperte fossilizzate**:
+
+1. **Il compare e' entity-driven per costruzione** — `buildDatabaseSnapshot`
+   introspetta SOLO le tabelle dichiarate dalle entity del registry; una
+   tabella orfana (db senza entity) e' strutturalmente invisibile al diff
+   (`onlyInDatabaseTables` e' sempre vuoto in questo flusso). Conseguenza:
+   la morte di una tabella NON e' mai auto-generata — va scritta a mano
+   come patch nuova, precedente `20261124184500_phase5_approved_drops.sql`.
+   Questo e' design deliberato e corretto: operazioni distruttive richiedono
+   autorialita' umana.
+2. **La chiave dev di firma locale e' `dev-micha`** (file
+   `~/.primebrick/keys/dev-micha.ed25519.pkcs8.b64`) — NON `dev-micha-3`.
+   Verifica empirica: derivazione spki dalla pkcs8 e confronto con le pubkey
+   del keyring (keys.json conserva spki-der base64, non raw32). Firmare col
+   key-id sbagliato produce `manifest_bad_signature` al boot — il motore
+   abortisce degrado fail-closed, esattamente come progettato.
+   `dev-micha-2/-3` non hanno keyfile privati su questa macchina: chi li
+   genero' (probabile sessione merge su altra macchina o chiave effimera)
+   resta una domanda aperta minore — il keyring accetta comunque dev-micha.
+3. **mcp_oauth_clients non aveva audit twin materializzato**
+   (mcp_oauth_clients_audit assente dal catalogo) ne' FK inbound (zero righe
+   pg_constraint): drop pulito, trigger e indici muoiono colla tabella.
+4. **Il metadata router advertisement `revocation_endpoint` era casdoor-era
+   morto** — nessuna route revocation e' mai esistita nel facade; rimosso,
+   e colla lui il plumbing `cfg` ormai inutile in buildAuthorizationServerMetadata.
+5. **dotazione env canonica regressioni in-container** (ri-misurata):
+   SPEC_BASE_URL=http://127.0.0.1:3001 (lancelot lane ascolta su 3001, NON
+   3003!), SPEC_HYDRA_ADMIN=http://hydra:4445, SPEC_HYDRA_PUBLIC=http://hydra:4444,
+   SPEC_KRATOS_ADMIN=http://kratos:4434, SPEC_KRATOS_PUBLIC=http://kratos:4433.
+   I default localhost delle spec dentro il container puntano al container
+   stesso — fallimenti 28P01/ECONNREFUSED intermittenti nascono da li'.
+   DATABASE_URL e REDIS_URL sono gia' corretti nell'env del container:
+   NON sovrascriverli (la sovrascrittura manuale con password errata produce
+   auth_failed 28P01 — misurato).
+6. **Anomalia perimetro delimitata, NON risolta in M7**: il wiring casdoor
+   dormiente largo (user.service/role.service/webauthn.service/casdoor.service/
+   sdk-auth-ports) resta nel codice fuori dal perimetro facade MCP. E' debito
+   di retirement separato — la pensione del container casdoor richiede quel
+   censimento dedicato, non va misto silenziosamente in questa migrazione.
+   Le chiavi config idp_* usate dal facade sono gia' morte per ritiro del
+   secret nella migrazione Ory; la rimozione formale delle chiavi residue
+   appartiene allo stesso scope del wiring dormiente.
+
+**Prova del 9 wire**: register 201 → hydra admin 200 (unica system-of-record);
+delete 204 → hydra 404; catalogo senza la tabella (count 0). Igiene: client
+sonda rimossi da hydra a fine misura.
