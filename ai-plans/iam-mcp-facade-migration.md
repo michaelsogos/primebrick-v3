@@ -202,7 +202,7 @@ wave finale condizionata al censimento.
 
 | # | task | stato | commit |
 |---|------|-------|--------|
-| M0 | lane setup: branch feature/iam-lane fresco off develop in us-v3 (+fe-v3 se tocchi) | ⏳ | |
+| M0 | lane setup: branch feature/iam-lane fresco off develop in us-v3 — fe-v3 zero-touch atteso (consent page contract invariato) | ✅ | branch creazione |
 | M1 | spec RED riscritte: oauth-success-path + oauth-authorization-security + oauth-migration era-hydra (end-user contract: register→authorize→consent→token→refresh→mcp-call) | ⏳ | |
 | M2 | DCR plane hydra (register/delete/read via admin API, risposta RFC7591 byte-shape) | ⏳ | |
 | M3 | authorize dance server-side + transaction v2 + resource capture + audience injection | ⏳ | |
