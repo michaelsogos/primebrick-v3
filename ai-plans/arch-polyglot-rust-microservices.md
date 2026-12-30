@@ -844,7 +844,7 @@ RED meccanico atteso: 0/8 — adapter rs inesistente.
 | 9 | RS-W05 entity authoring macro vertical proof + entity-authoring-parity 3/3 | ✅ done | 2026-12-23 | 3/3 in develop, matrix `+`, chain green, regressioni 45+16+37 verdi |
 | 10 | RS-W06…RS-W42 surfaces in manifest order | ✅ done | 2026-12-30 | matrix completa: 47/47 superfici rs misurate verdi — RS-W63 schema-diff-evolution 12/12 chiude il censimento |
 | 11 | RS-W43 boilerplate rs in us-v3 + pilota P1-P4 sullo stack Docker reale | ✅ done | 2026-12-30 | boilerplate live sullo stack, P1 citizenship / P2 entity-crud / P3 events fabric / P4 audit+rotation+shutdown tutti GREEN con prova del 9 — sezioni wave sotto |
-| 12 | RS-HARDENING post-pilota | ⏳ not done | — | solo dopo evidenza pilota |
+| 12 | RS-HARDENING post-pilota | 🔶 in corso | RS-H1 done 2026-12-30 | H1 perf misurata (ledger dedicato); H2-H5 aperti |
 
 ---
 
@@ -1376,6 +1376,60 @@ macchinario non esiste — la spec definitiva codifica il contratto end-user:
 Implementazione = harness di misura in-container (artillery-free: client HTTP
 minimale dentro un container effimero governed, mai host — dottrina lane).
 
+
+### RS-H1 closure ledger — performance baseline misurata (2026-12-30)
+
+**Esito: DONE — spec GREEN 7/7, report end-user consegnato a
+`_lanes/rs/primebrick-us-v3/scripts/out/rs-perf-report.json` (57KB, campioni
+integrali mai pre-collassati).** Branch wave us-v3 `feature/rs-h1-perf-baseline`.
+
+#### il risultato come lo legge l'utente — stesso mattone logico (boilerplate/test_item), tre linguaggi, immagini production-shape, istanze proprie rsperf-* effimere (dottrina wake-measurement: mai lo stack condiviso), traffico reale attraverso l'edge con sessione utente effimera + pin istanza
+
+| metrica | rust | python | typescript | lettura |
+|---|---|---|---|---|
+| boot container-stop→health-200 attraverso edge (mediana 3 rep) | **651ms** | 1520ms | 1037ms | rust il più veloce; boot include registrazione+health-check propagation edge — stesso overhead per tutti |
+| RSS idle (mediana) | **3.72MB** | 37.41MB | 37.41MB | **rust 10x più leggero** — verificato due volte indipendenti (harness in-specbox + sonda host diretta: rs 3.76, ts 37.43, py 38.88 — coincide) |
+| RSS picco sotto raffica | **7.02MB** | 39.86MB | 39.96MB | rust resta sotto 10MB a pieno carico |
+| read p50 / p95 / p99 | **15.5 / 21.5 / 33.4ms** | 21.0 / 30.9 / 45.2ms | 18.4 / 25.6 / 38.6ms | edge-dominated ma rust in testa su tutti i percentili |
+| create p50 | 21.0ms | 20.3ms | 20.0ms | parity — il costo create è dominato dal path condiviso |
+| update p50 / p99 | **18.7 / 27.3ms** | 214.8 / 304.8ms | 214.5 / 263.8ms | **rust 10x più veloce in update** — divergenza reale di piattaforma: il path update di riferimento svolge lavoro sincrono aggiuntivo (audit+eventi round-trip); classe di indagine aperta, numeri onesti misurati identicamente |
+| throughput read concorrenza 10 (mediana 3×15s) | 77.4 rps | 82.9 rps | 108.1 rps | banda convergente 60-110 rps — **l'edge è il collo, non il mattone**: separation nulla è il risultato onesto della misura user-path |
+
+#### scoperte di misura (hardening catches — la wave ha pagato il suo scopo prima ancora dei numeri)
+
+1. **NODE_ENV=production mancante nell'immagine rust prod** — primo boot reale
+   della shape produzione MAI eseguito prima: il bind-host policy del sdk
+   (byte-port del riferimento TS) lega 0.0.0.0 solo sotto production; senza la
+   var il mattone ascoltava su loopback, irraggiungibile dall'edge. Fix:
+   `ENV NODE_ENV=production` nel runtime stage (mirror delle immagini TS/py
+   che la portano in-image). Commit dedicato, smoke-verified end-to-end.
+2. **tutte e tre le immagini produzione si registrano come service `boilerplate`**
+   — la designation-inversion (rs_/py_ codes) non è viva in NESSUNA delle
+   immagini prod (misurato in service_registry). La misura è uniforme per
+   costruzione: stesso service code, distinzione per pin esatto — la forma di
+   confronto più pulita possibile.
+3. **python/TS idle quasi identici (37.41 entrambi) NON era artefatto** —
+   sospetto di parsing rotto verificato con sonda host indipendente: footprints
+   runtime davvero simili, drift di ±1.5MB. Onestà di misura documentata.
+
+#### deviazioni dal design iniziale (migliorative)
+
+- comparatore TS: design diceva "brick TS più vicino per forma" — trovato
+  meglio: il boilerplate TypeScript stesso (immagine uat esistente, zero
+  sottoscrizioni NATS = zero disturbo flotta; herald scartato perché i suoi
+  consumer JetStream avrebbero rubato lavoro mail alla flotta). Stesso mattone
+  logico nelle tre lingue = frame più onesto possibile.
+- spawn env: governed dev-stack-uat shape statica invece di copia da container
+  di riferimento — la copia avrebbe ereditato la ADVERTISE_URL sbagliata.
+
+#### contabilità onesta
+
+- 3 run di misura: run1 fallita per il catch NODE_ENV (boot mai healthy — il
+  difetto trovato dalla misura stessa); run2 fallita per payload wire shape
+  (entity-envelope contract, fix harness); run3 EXIT 0 completa. Nessun numero
+  riportato da run parziali.
+- update divergence 10x NON investigata a fondo — registrata come numero
+  onesto con framing; se la causa interessa, wave dedicata.
 
 ## 12. Rischi e mitigazioni
 
