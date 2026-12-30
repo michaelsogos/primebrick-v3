@@ -4884,7 +4884,7 @@ StartedAt container immutato attraverso la scrittura (uptime >1 giorno — il pr
 
 ---
 
-## RS-P4 TIC — events/audit/shutdown deep (2026-12-30) — APERTO
+## RS-P4 TIC — events/audit/shutdown deep (2026-12-30) — CHIUSO 2026-12-30 notte: GREEN 12/12, prova del 9, closeout governato 4 repo
 
 ### Precededente wave-0: riparazione geometry workspace (2026-12-30, pre-TIC)
 
@@ -4978,6 +4978,21 @@ RED genuini — il lavoro reale della wave:
 - C1: exit code **137** a docker stop — la chain SIGTERM non completa entro la grace window e il kernel uccide: diagnosi in implementazione (handler mancante nel main del brick oppure cleanup che si impalla — nc.flush/dal_close sospetti).
 
 Note di harness: probe `scripts/probe-rotate-message-key.mjs` validato in smoke isolato prima della misura (rotazione reale 492→493 committata dal motore produzione invariato, hint sigillato reale); fabric-events esteso con output `gen` per frame; difetto spec iniziale (campo description inesistente, delete non version-guarded) corretto prima della certificazione — il RED viziato non è mai stato evidenza.
+
+### RS-P4 CLOSEOUT governato (2026-12-30 notte) — wave completa
+
+**Catena di chiusura misurata, in ordine**:
+1. conformance pre-commit nel box governato post-modifiche dal-rs: `entity-crud-core` **PASS 14 FAIL 0** — il write path cambiato (actor-name lookup, emission gate, audit write/read) resta conforme sulla superficie golden.
+2. commit+push cadence 4 repo sul branch di wave `feature/rs-p4-events-audit-shutdown`: dal-rs (executor+entity_service), sdk-rs (graceful shutdown logging), us-v3 (migration firmata+entities+routes+probe+fabric-events gen+dev-watch exit propagation+spec), workspace (dev-stack-uat exec boot-shape+ledger).
+3. **prova del 9 post-commit**: spec rieseguita fresh byte-unchanged col comando verbatim documentato — **PASS 12 FAIL 0** identica, tutte le gambe verdi in fila (A1-A4, B1-B5, C1-C2, D1) sulla flotta viva.
+4. DECISIONS cross-lane: entry emission-gate divergence → py-lane (cs-lane al census) mergiata in develop (11a9bc9) — le entità audit-trailed DEVONO emettere, il gate python sopprime divergentemente; bonus machinery probe rotazione reale offerto a tutte le lane.
+5. gitflow finish governato ×4 — dal-rs/sdk-rs puliti al primo colpo; us-v3 e workspace collisione di concorrenza misurata (altra lane ha mergiato nimue-glibc-base mid-finish + la mia stessa entry DECISIONS): recovery per back-merge di origin/develop e finish rieseguito a completamento (tool idempotente by design, mai operazioni raw manuali) — tutti i branch wave deleted local+remote, audit ✓ clean ovunque.
+
+**Restano aperti (non bloccano la wave, registrati onestamente)**:
+- branch fabric-spec-rs `feature/meta-merge-depends-on-golden` NON chiuso in questa wave: porta il lavoro conformance-infra (Dockerfile throttled committato+riprodotto) e la rigenerazione registry — la sua chiusura appartiene al ciclo meta-merge/depends-on, da valutare alla prossima sessione.
+- decisione forma junction node_modules lane-island (leggibili Windows oggi, dottrina vorrebbe il contrario) — ancora in attesa, coinvolge più consumatori.
+- registrazione infrastruttura di misura in un gruppo dev-stack governato — proposta scritta, decisione delle lane o dell'utente.
+- deriva CRLF del piano stesso (questo file): normalizzazione rimandata — cosmetica, zero impatto operativo, ma registrata.
 
 ### RS-P4 GREEN 12/12 in sessione (2026-12-30 sera)
 
