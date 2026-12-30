@@ -2939,3 +2939,45 @@ NON FATTO e perche': (1) volumi NOMINATI non referenziati (cargo-target rs, nuge
 ## Ledger appendice — prune immagini server eseguito dall'utente (2026-12-30): timeout crictl scoperto, ~1GB recuperato
 
 Chiusura del residuo (3): l'utente ha eseguito il prune. Primo tentativo fallito con DeadlineExceeded/RST_STREAM CANCEL — causa misurata: crictl ha timeout di fabbrica 2s per richiesta (help verbatim `default: 2s`), la rimozione di immagini grandi eccede; cura: `-t 120s`, idempotente per costruzione. Esito verificato post-esecuzione: disco disponibile 613G -> 614G (~1GB recuperato — il grosso del disco server non era mai stato il problema: 671GB totali, uso 4%). I 9 pod bench Running intatti. Nota onesta: la lista immagini containerd non e' ispezionabile senza sudo (socket root-only) — la misura df e' l'evidenza. PULIZIA COMPLETATA su tutti i fronti misurabili.
+
+## Task — regole detection Sigma in Wazuh 5: il SIEM alza la mano da solo (2026-12-30)
+
+### Doc receipts (doc-first, mai da memoria)
+
+- `wazuh-threatintel-rules-a` indice live, query match_all eseguita in sessione: **635 regole standard**, documento = **Sigma completo** — campi misurati verbatim: `detection.condition`+`detection.selection`, `logsource.product`, `level` (medium nell'esempio), `compliance` con array gdpr/nis2/pci_dss/iso_27001/hipaa/nist/tsc/cmmc/fedramp, `mitre.tactic/technique`, `falsepositives`, `status`, `tags`, `enabled`, `metadata.title` con template `{{source.address}}`.
+- `https://github.com/wazuh/wazuh-indexer-plugins/blob/v5.0.0/plugins/content-manager/openapi.yml` — POST `/_plugins/_content_manager/rules`: body `{"integration": <uuid>, "resource": {...}}`; crea in draft; validata contro l'engine prima dello storage; sincronizzata automaticamente al Security Analytics Plugin (SAP); **vincolo verbatim: "logsource.product field in the rule payload MUST exactly match the metadata.title of the parent integration"** — la nostra e' `primebrick-otlp`.
+- `https://wazuh.github.io/wazuh-indexer-plugins/ref/modules/ruleset-management/rules.html` — detection fields **validati contro il Wazuh Common Schema**: campi sconosciuti rigettati con errore strutturato (previene regole mai-scattanti); level closed set informational/low/medium/high/critical; detection richiede almeno una selection + condition; selection values possono essere array.
+- `https://wazuh.github.io/wazuh-indexer-plugins/ref/modules/content-manager/rule-testing.html` — category closed set access-management/applications/cloud-services/network-activity/other/security/system-activity/unclassified; metadata.title integrazione senza spazi; esempio completo creazione regola ssh-brute-force con logtest.
+- R-D6/R-D7 dottrina (questo piano): anomaly taxonomy tipizzata + export SIEM standard-first; mappatura legislazioni mandataria — il campo compliance della regola la implementa nativamente.
+
+### SPEC RED end-user (definita prima dell'implementazione, misura sotto)
+
+Oggi: emissione MASS_EXPORT produce documento decodificato in `wazuh-events-v5-security` ma NESSUN alert — l'utente deve cercare a mano, il sistema non avvisa. RED misurabile: query indice alert/security-analytics per eventi primebrick -> zero hit atteso. GREEN definitivo: dopo implementazione, emissione fresca produce documento ALERT con titolo regola, level high/critical, compliance gdpr/nis2 — verificato da query in sessione e visibile all'utente in dashboard Security Analytics.
+
+## Sessione 2026-12-30 tarda mattina — DEBITO DETECTION CHIUSO: finding autonomo in 80 secondi
+
+### SPEC GREEN finale (end-user, catena reale completa)
+- marker `detector-green-1798629116` emesso una volta OTLP;
+- dopo 80s: finding presente in `wazuh-findings-v5-security` con:
+  - titolo template risolto `Primebrick mass export detected - detector-green-1798629116` (interpolazione `{{event.id}}` funzionante);
+  - `level: high`, MITRE `T1213`, compliance GDPR `IV_32.1.a/IV_32.2/IV_33.1`;
+  - `event.id` = marker (filtrabile/cercabile).
+
+### Causa radice del gap logtest-verde/produzione-rossa (ledgered)
+Le promozioni Content Manager NON creano mai detector per contenuto custom: il detector standard e' creato automaticamente SOLO per integrazioni dello spazio standard (fonte: wazuh.blog custom-ruleset post, sezione "Detectors: you create them yourself" + openapi Content Manager: campo `integration.detector` server-managed ignorato in input). Mancava il detector di produzione: la logtest usa un indice percolatore ad-hoc, quindi matchava lo stesso — spiegando l'evidenza contraddittoria della sessione precedente.
+
+### Detector creato (contratto replicato da implementazione provata su 5.0.0 — adampielak/wazuh5-homelab-ruleset scripts/cm.ts)
+- API: `POST /_plugins/_security_analytics/detectors` (PUT per update, `_search` per lookup);
+- body: type/name/detector_type = `primebrick-otlp`; schedule 2min; input indice `wazuh-events-v5-security`; `custom_rules` = array `rules` del documento integrazione nello spazio custom (NON i CTI uuid — gli id come compaiono nell'integrazione promossa); `pre_packaged_rules: []` (un detector usa o standard o custom, mai entrambi); `triggers: []` (finding senza notifica esterna — i canali si aggiungono dopo, a rumore misurato);
+- detector id creato: `tb-lxqIBCd5lBH313IDz`.
+- NOTA formati: il detector converte i pattern sigma in query OpenSearch — `|re` con slash escape non matcha mai (delimiter rotto), aggregazioni `count()` in regola → detector non creabile (500). Le soglie temporali vanno costruite come Alerting monitor, non come regole sigma aggregate.
+
+### Bootstrap esteso — 12 fasi, convergenza 12/12 no-op misurata sul sistema vivo
+Aggiunte fasi: creazione regola sigma in draft (idempotente per sigma_id) prima delle promozioni; creazione/update detector dopo le promozioni custom (idempotente per nome + conformita array regole). job.yaml rigenerato 15.7k, configmap live aggiornata. TTL autopulente gia presente dalla sessione precedente.
+
+### Stato debiti detection lane
+- regole sigma + finding automatico: CHIUSO;
+- notifiche esterne (canali alerting sui trigger): APERTO — by design, da attivare a rumore misurato;
+- soglie temporali (es. N export in M minuti): APERTO — via Alerting monitor, non sigma aggregate (limite 5.0.0 documentato);
+- timestamp evento originale: APERTO (raffinamento minore).
+
