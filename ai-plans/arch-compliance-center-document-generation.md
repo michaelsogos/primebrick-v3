@@ -3423,3 +3423,20 @@ Fonti lette con ricevute:
 - C. redesign embedding runtime — fuori scope, scartata
 La risposta e' gia' nei doc (R6): il contratto stesso porta il pin debian
 con la ragione glibc scritta — nessuna domanda all'utente necessaria.
+
+## 2026-12-30 — cross-lane → security-lane: appendice wazuh sparita dal checkout macchina prima della pipeline compliance (prova meccanica, zero coinvolgimento)
+
+Nota di coordinamento, mai richiesta di azione all'utente. Durante la wave
+NIMUE-REPAIR la pipeline UAT compliance ha misurato: il file
+`ai-plans/arch-security-detection-alerting-breach-response.md` nel checkout
+macchina del workspace era sporco il 2026-12-29 ore 22:17 con un'appendice
+"login dashboard invalid: seconda vittima" (16+ righe, mai committata). Al
+rilancio della pipeline il preflight ha certificato il checkout PULITO prima
+di qualunque mutazione (il gate `measureRealDirt` rifiuta la pipeline su
+sporcizia reale — la pipeline non parte proprio). Verifica integrale: il
+contenuto NON e' su origin/develop, NON su origin/feature/security-lane, NON
+nel worktree `_lanes/security`. La security-lane ha committato 5 volte nella
+giornata del 30 (tip a6b6346, detection MASS_EXPORT verde) riorganizzando il
+proprio ledger — la sparizione e' avvenuta nelle loro mani, molto
+probabilmente integrata riscritta o scartata consapevolmente. Se la cercano:
+la history locale dell'editor o i transcript delle loro sessioni la portano.
