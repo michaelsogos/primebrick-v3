@@ -572,7 +572,7 @@ costruzione; il RED meccanico si dimostra scrivendo prima la spec end-user
 8. vendor key embedded nel prodotto.
 
 Stato: wave-1 IMPLEMENTATA e misurata verde ts+py 24/24 (ledger §6.9) —
-in chiusura: commit 3 repo, prova del 9, poi attesa misura rs/cs per
+CHIUSA ts+py 2026-12-30 (§6.10): commit+push 3 repo, prova del 9 verde. Aperta: rs/cs
 l'allineamento (surface-alerts machinery).
 
 ### 6.9 Ledger wave-1 implementazione — misura, violazioni, anomalia (2026-12-30)
@@ -623,3 +623,37 @@ MANIFEST puo' appoggiarsi sulla primitiva contrattuale nelle wave successive.
 DIVERGENZA PLACEMENT ledgered: primitive crypto TS vivono in sdk (hmac-web.ts precedente),
 in py/rs vivono in core — questione cross-lane aperta, il contratto misura i byte e non
 se ne cura, ma va risolta per iscritto tra lane.
+
+### 6.10 Chiusura wave-1 — commit, prova del 9, scoperta machinery (2026-12-30)
+
+PROVA DEL 9 end-user eseguita fresca sullo stack reale: scenario brick-python-firma /
+servizio-ts-verifica. Python nel dev container produce pubkey, firma, fingerprint sul
+seed ancora; typescript (bun nativo) verifica la firma PRODOTTA DA PYTHON = true;
+pubkey/fingerprint/firma identiche byte-exact nei due mondi (determinismo RFC 8032);
+tampering messaggio = false pulito mai eccezione. Ancore contratto confermate:
+pubkey ea4a6c63…, fingerprint fe812c12….
+
+COMMIT+push eseguiti nei 3 repo (branch feature/ed25519-signature-contract):
+sdk (ed25519-web.ts + typecheck pulito), core-py (ed25519.py + api-docs rigenerati,
+governance GREEN — ledger: 1 riga ForwardRef noise su OpenEnvelope da sensibilita'
+ambientale estrattore, pre-esistente, segnalata), fabric-spec (corpus+extractor+
+driver+testee+spec+matrix surgery+wiring invariants/expectations/compliance-spec).
+
+SCOPERTA MACHINERY cross-lane (ledgered in DECISIONS commit a54cb01): la negative-proof
+di extraction-diff-check.spec.ts avvelena registry/surface-alerts.json ad ogni run
+della suite — entry ext-json spuria awaiting-alignment (cases vuoti = firma della
+nascita spuria) perche' la spec ripristina il golden ma mai il registry. Misura
+ricostruita: ext-json byte-identico HEAD-disco, drift mai esistito; il write e'
+avvenuto alle 13:09 durante la run della suite, non durante le mie esecuzioni del gate.
+La wave-1 NON ha committato il file avvelenato (git restore alla verita' committata).
+Riparazione proposta: snapshot+restore registry nel finally della spec — territorio
+proprietario machinery fabric-spec, fuori scope wave-1.
+
+STATO VERIFICA FINALE: extraction freshness gate VERDE (byte-identical, 9 superfici
+inclusa signature-ed25519, invariants sane); suite completa 487 pass/65 fail — tutti
+i 65 attribuiti con evidenza ENOENT ad artifact di misura mai esistiti in questo clone
+lane parziale (report-*.json harness out) o a live-PG/NATS conformance environment:
+ZERO fallimenti coinvolgono la wave; matrix spec stesso identico set 4-fail pre-esistente
+misurato su pristine HEAD (3 rs-debt segnalati + 1 emit-only ambientale per design).
+WAVE-1 CHIUSA lato ts+py. Aperta: attesa misura rs/cs (surface-alerts machinery a regime),
+riparazione negative-proof, debito rs-lane spec.
