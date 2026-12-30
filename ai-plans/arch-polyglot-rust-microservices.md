@@ -1691,6 +1691,36 @@ Debito cross-lane (DECISIONS 2026-12-31) chiuso nella stessa giornata:
 patch 3.0.1 del treno e' giustificata e diventa la prima release CI
 end-to-end (prova del 9 RS-H3b differita): wave RS-W66.
 
+### RS-W66 incident ledger — cerimonia 3.0.1 in corso, due riparazioni misurate dal vivo (2026-12-31 notte)
+
+1. **decimal 3.0.1 PUBBLICATO — primo publish OIDC trusted-publishing della
+   storia del treno**: pipeline Release sul tag verde al primo colpo
+   (~7 minuti), lo scambio token GitHub→crates.io riuscito, zero credenziali
+   archiviate da nessuna parte. La config utente trusted-publishing e'
+   corretta per costruzione (altrimenti il token step falliva chiuso).
+2. **incidente hook pre-push**: il push del tag core e' stato bloccato dal
+   governed hook — la ladder poliglotta di estrazione versione (csproj,
+   pyproject, go.mod GO-W01b) non conosceva Cargo.toml. Riparazione nella
+   macchina condivisa (primebrick-v3-sdk tools/githooks/pre-push, caso TOML
+   esteso — stessa shape sed byte-identica), verificata tre vie contro il
+   tag reale, mergiata in develop; config `primebrick.versionfile` +
+   hooksPath installati nei quattro repo rust (decimal non li aveva
+   affatto — il suo tag era passato senza validazione hook).
+3. **incidente CI physics — lane-proximity blindspot**: la pipeline core e'
+   fallita al publish step con `no matching package named primebrick-decimal`
+   — il checkout CI e' il repo da solo e i path cross-repo non esistono.
+   CAUSA ONESTA: la spec RS-H3b provava il dry-run nella costellazione lane
+   (sibling presenti) — il punto cieco era nella progettazione della prova,
+   non nel workflow. Riprodotto byte-exact in container isolato; cura
+   misurata: strip dell'attributo path prima del publish (cargo lo stripsa
+   comunque in packaging — artifact byte-identico — e la verifica risolve
+   contro la VERITA' DEL REGISTRO, esattamente cio' che risolvono i
+   consumatori: migliora la qualita' della verifica). Fix mergiato nei tre
+   workflow interessati; core re-taggato (il tag rotto non aveva pubblicato
+   nulla — verificato: solo 3.0.0 live). Nota onesta': la suite SDK rs ha
+   mostrato drift NOTICE artifacts cancellati dal reset --hard nel clone
+   lane durante la riparazione hook — artifact rigenerabili, zero perdita.
+
 ### RS-W66 TIC — train 3.0.1 patch release: prima release CI end-to-end (2026-12-31)
 
 Contenuto giustificante: RS-W65 (org/team wire coverage — bug produzione
