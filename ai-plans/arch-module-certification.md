@@ -142,3 +142,54 @@ Verifica sul meccanismo reale, ricevute `primebrick-v3-sdk/src/secrets/secret-va
 5. **Conseguenza per il design**: la certificazione moduli e' l'unica mossa che rende la credenziale DB insufficiente — parte_B non deve essere leggibile direttamente da ogni servizio. Questo ACUISCE il bootstrap circolare registrato in D2b: parte_B non puo' transitare NATS (e' cio' che NATS cifra) ne' sulle firme HTTP interne (derivate dalla stessa chiave). Il canale di rilascio attestato e' il cuore del design wave, non un dettaglio.
 
 
+
+## 2.5 Il round decisivo — l'obiezione utente che smonta il design ingenuo (2026-12-30)
+
+Utente, verbatim: "io sono il brick malevolo, entro, vado, chiedo: KMS, mi dai
+la chiave? KMS: Si', certo, prego, eccoti la chiave. Boom, sono abilitato.
+Cosa mi impedisce?" — e ancora: "a meno che tu non mi dica che il file che
+devo mettere nel volume del brick sia stato creato molto prima e che il KMS
+non fa altro che controvalidarlo".
+
+**Verdetto: l'obiezione e' corretta e fatale per il design ingenuo.** Il
+meccanismo "KMS emette chiavi a chiunque si installi" risolve la
+confidenzialita' della distribuzione ma NON l'autorizzazione all'enrollment:
+certifica chiunque si presenti — auto-referenziale nel modo sbagliato.
+La distinzione vero/falso non puo' nascere dentro l'installazione: e' un atto
+amministrativo+di-autore, mai infrastrutturale.
+
+**L'architettura corretta e' l'intuizione dell'utente stesso** — il file di
+attestazione e' creato PRIMA (build-time, dall'autore del brick), il KMS
+controvalida soltanto. Anatomia emersa dal round:
+
+1. **identita' = firma d'autore sull'artifact**: il brick e' firmato alla
+   build/pubblicazione dal suo autore (vendor Primebrick o sviluppatore
+   terzo); la firma viaggia con l'artifact; la chiave pubblica d'autore e'
+   pubblica per natura (nessun segreto nei repo — le chiavi di VERIFICA
+   possono essere pubbliche).
+2. **autorizzazione = trust store dell'operatore**: ogni installazione dichiara
+   quali autori sono fidati (default: la chiave vendor; l'operatore puo'
+   aggiungere/rimuovere — sovranita' piena: puo' fidarsi solo di se stesso).
+3. **KMS = puro verificatore, mai originatore di fiducia**: il brick si
+   presenta con la firma d'autore; il KMS verifica contro il trust store;
+   solo a verifica passata emette la chiave runtime per-modulo (sealed
+   all'artifact hash — binario manomesso = hash diverso = chiave inapribile).
+   Brick malevolo: non firmato da nessun autore fidato → rigetto → nessuna
+   chiave → rumore isolato anche con accesso rete completo a NATS/PG/Redis.
+4. **KMS-falso**: il KMS e' esso stesso un brick verificato dalla stessa
+   catena; la radice ultima e' il trust store operatore + la cerimonia di
+   custodia umana gia' esistente.
+5. **perimetro onesto**: chi controlla completamente l'host/orchestratore
+   puo' mentire su cosa esegue — nessun sistema software-only lo impedisce
+   (per quello esiste l'attestazione hardware/TPM, territorio cloud-managed,
+   mai self-hosted). Il meccanismo chiude: attaccante di rete, furto
+   credenziali, sostituzione artifact nella supply chain, brick non autorizzato
+   con accesso infrastrutturale.
+6. **sviluppatore**: firma con la propria chiave dev; la sua installazione si
+   fida di quella — una generazione di chiave una tantum, poi zero cerimonie.
+   Cross-installazione: lo stesso brick firmato si installa in N installazioni
+   perche' la verifica e' contro la chiave d'autore, non per-installazione.
+
+Stato: design corretto in attesa di ratifica utente sulla forma; poi TIC
+integrativo (firma artifact build-time, trust store storage, binding hash) e
+design wave dettagliato.
