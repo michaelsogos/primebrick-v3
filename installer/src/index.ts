@@ -170,6 +170,51 @@ function redisCheck(host: string, port: number, password?: string): Promise<"ok"
   });
 }
 
+function natsCheck(host: string, port: number, security: string, user?: string, password?: string): Promise<"ok" | "auth" | "tls" | "unreachable" | "notnats"> {
+  return new Promise((resolve) => {
+    let buf = ""; let stage = "info"; let done = false;
+    const finish = (r: any) => { if (!done) { done = true; try { sock.destroy(); } catch {} resolve(r); } };
+    const onData = (d: Buffer) => {
+      buf += d.toString();
+      if (stage === "info") {
+        if (buf.startsWith("INFO ")) {
+          const line = buf.split("\r\n")[0];
+          let info: any = {}; try { info = JSON.parse(line.slice(5)); } catch {}
+          if (security === "tls-auth" && !info.tls_required) return finish("tls");
+          stage = "connect"; buf = "";
+          const opts: any = { verbose: false, pedantic: false, name: "primebrick-installer" };
+          if (user) { opts.user = user; opts.pass = password ?? ""; }
+          sock.write(`CONNECT ${JSON.stringify(opts)}\r\nPING\r\n`);
+        } else if (buf.length > 8) finish("notnats");
+      } else {
+        if (buf.includes("PONG")) finish("ok");
+        else if (/-ERR.*(Authorization|authentication|permission)/i.test(buf)) finish("auth");
+        else if (buf.includes("-ERR")) finish("auth");
+      }
+    };
+    const sock: any = security === "tls-auth"
+      ? tlsConnect({ host, port, rejectUnauthorized: false, ...(/^[0-9.]+$/.test(host) ? {} : { servername: host }) })
+      : connect({ host, port });
+    sock.setTimeout(5000);
+    sock.once("timeout", () => finish("unreachable"));
+    sock.once("error", (e: any) => finish(/tls|ssl|handshake|certificate|wrong version|packet|record/i.test(String(e?.message ?? e)) ? "tls" : "unreachable"));
+    sock.on("data", onData);
+  });
+}
+async function postgresCheck(host: string, port: number, user: string, password: string, sslMode: string, ca?: string): Promise<"ok" | "auth" | "tls" | "unreachable"> {
+  try {
+    const sql = new (Bun as any).SQL({ hostname: host, port, username: user, password, database: "postgres", connectionTimeout: 5, tls: sslMode === "disable" ? false : sslMode === "verify-full" ? { rejectUnauthorized: true, ...(ca ? { ca } : {}) } : { rejectUnauthorized: false } });
+    await sql`SELECT 1`;
+    await sql.close();
+    return "ok";
+  } catch (e: any) {
+    const m = String(e?.message ?? e) + String(e?.cause?.message ?? "");
+    if (/password authentication failed|no pg_hba|role .* does not exist|authentication/i.test(m)) return "auth";
+    if (/ssl|tls|certificate|self.signed|unable to verify|issuer/i.test(m)) return "tls";
+    return "unreachable";
+  }
+}
+
 const PIECES = [
   { id: "postgres", tier: "hot", label: "PostgreSQL", own: "PostgreSQL server", version: "18", desc: "It will install PostgreSQL 18 with the pgvector, pg_partman and pgcrypto extensions.", byoFields: ["Host", "Port", "User", "Password"], byoPort: 5432 },
   { id: "nats", tier: "hot", label: "NATS JetStream", own: "NATS JetStream server", version: "2.14.3", desc: "It will install NATS 2.14.3 with JetStream durable messaging.", byoFields: ["Host", "Port"], byoPort: 4222 },
@@ -919,10 +964,10 @@ async function main() {
       }
       const verify = async (): Promise<boolean> => {
         if (piece.id === "seaweed") { const r = await s3Check(hostRaw, byo[piece.id]["Security"] === "https-verify", byo[piece.id]["CaCert"], byo[piece.id]["Access key"], byo[piece.id]["Secret key"], byo[piece.id]["Bucket"]); (byo[piece.id] as any)["__verify"] = r; return r === "ok"; }
-        if (piece.id !== "redis") return tcpCheck(host, port);
-        const r = await redisCheck(host, port, byo[piece.id]["Password"]);
-        (byo[piece.id] as any)["__verify"] = r;
-        return r === "ok";
+        if (piece.id === "redis") { const r = await redisCheck(host, port, byo[piece.id]["Password"]); (byo[piece.id] as any)["__verify"] = r; return r === "ok"; }
+        if (piece.id === "nats") { const r = await natsCheck(host, port, byo[piece.id]["Security"] ?? "none", byo[piece.id]["User"], byo[piece.id]["Password"]); (byo[piece.id] as any)["__verify"] = r; return r === "ok"; }
+        if (piece.id === "postgres") { const r = await postgresCheck(host, port, byo[piece.id]["User"], byo[piece.id]["Password"], sslMode, byo[piece.id]["CaCert"]); (byo[piece.id] as any)["__verify"] = r; return r === "ok"; }
+        return tcpCheck(host, port);
       };
       let ok = await workingInWindow(` Setup question · ${piece.label} connection `, `Connecting to your ${piece.label} server at ${host}:${port}…`, (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]), verify);
       while (!ok) {
@@ -931,9 +976,11 @@ async function main() {
           (byo[piece.id] as any)["__verify"] === "wrongpass"
             ? pc.bold(`Your ${piece.label} server at ${host}:${port} rejected the password.`) + "\n" + pc.red("Password not correct. Check the Redis password, then try again.")
             : (byo[piece.id] as any)["__verify"] === "tls"
-            ? pc.bold(`Your ${piece.label} server at ${host}:${port} did not complete the TLS handshake.`) + "\n" + pc.red("TLS handshake failed. The server is reachable but is not speaking TLS/HTTPS. PrimeBrick requires HTTPS for S3 storage.")
+            ? pc.bold(`Your ${piece.label} server at ${host}:${port} did not complete the TLS handshake.`) + "\n" + pc.red(piece.id === "seaweed" ? "TLS handshake failed. The server is reachable but is not speaking TLS/HTTPS. PrimeBrick requires HTTPS for S3 storage." : "TLS handshake failed. The server is reachable but is not speaking TLS, or its certificate is not trusted.")
             : (byo[piece.id] as any)["__verify"] === "auth"
-            ? pc.bold(`Your ${piece.label} server at ${host}:${port} rejected the credentials.`) + "\n" + pc.red("Access key or secret key not correct. Check them, then try again.")
+            ? pc.bold(`Your ${piece.label} server at ${host}:${port} rejected the credentials.`) + "\n" + pc.red(piece.id === "seaweed" ? "Access key or secret key not correct. Check them, then try again." : "Username or password not correct. Check them, then try again.")
+            : (byo[piece.id] as any)["__verify"] === "notnats"
+            ? pc.bold(`The server at ${host}:${port} is not a NATS server.`) + "\n" + pc.red("It answered, but not with the NATS protocol. Check host and port, then try again.")
             : (byo[piece.id] as any)["__verify"] === "bucket"
             ? pc.bold(`Bucket not found on your ${piece.label} server at ${host}:${port}.`) + "\n" + pc.red("The bucket does not exist or is not accessible with these credentials.")
             : pc.bold(`Could not reach your ${piece.label} server at ${host}:${port}.`) + "\n" + pc.red("Connection failed. Check the server is running and reachable, then try again."),
