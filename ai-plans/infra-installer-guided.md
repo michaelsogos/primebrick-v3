@@ -243,3 +243,16 @@ primebrick-observability, primebrick-hosting. Niente -dev, niente -specs.
   upgrade → CONNECT/PING), ritestato live: encrypt=untrusted,
   auth=password, host 127.0.0.1:4225, spunta verde. Processi NATS
   usa-e-getta e file /tmp rimossi, porte libere verificate. NATS chiuso.
+- Redis matrice chiusa 2026-12-30 sera: dottrina solo TLS (plain non
+  supportato), path tls-password default / tls senza password not
+  recommended; trusted/mTLS/ACL non esistono. Fix: verdict tls/noauth/
+  notredis dedicati (prima TLS verso plain lab dava unreachable generico),
+  Checks encrypt=untrusted auth=password|none, password vecchia non più
+  mandata se security=tls. Verificato live: TLS verso plain lab error +
+  Back security; wrongpass + Back security + mascherata; success
+  auth=password; NOAUTH dedicato (prova anche stale-password fix);
+  success auth=none; unreachable + Back Host; notredis (k8s API TLS) +
+  Back Host. Pod usa-e-getta Debian redis-tls-pass/nopass-test + secret
+  rimossi, porte libere. Nota: esiste già svc redis-tls-test NodePort
+  31698 da 4 giorni, non toccato. Prossimo modulo S3 (pod s3-tls-test
+  esistente da sfruttare).

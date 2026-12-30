@@ -144,27 +144,37 @@ async function s3Check(endpoint: string, verifyCa = false, ca?: string, accessKe
     return /tls|ssl|handshake|certificate|wrong version|packet|record/i.test(m) ? "tls" : "unreachable";
   }
 }
-function redisCheck(host: string, port: number, password?: string): Promise<"ok" | "wrongpass" | "unreachable"> {
+function redisCheck(host: string, port: number, password?: string): Promise<"ok" | "wrongpass" | "noauth" | "tls" | "unreachable" | "notredis"> {
   return new Promise((resolve) => {
     const sock = tlsConnect({ host, port, rejectUnauthorized: false, ...(/^[0-9.]+$/.test(host) ? {} : { servername: host }) });
-    let buf = ""; let stage = password ? "auth" : "ping"; let done = false;
-    const finish = (r: "ok" | "wrongpass" | "unreachable") => { if (!done) { done = true; sock.destroy(); resolve(r); } };
+    let buf = ""; let stage = password ? "auth" : "ping"; let done = false; let secure = false; let tcp = false;
+    const finish = (r: "ok" | "wrongpass" | "noauth" | "tls" | "unreachable" | "notredis") => { if (!done) { done = true; sock.destroy(); resolve(r); } };
     sock.setTimeout(5000);
-    sock.once("timeout", () => finish("unreachable"));
-    sock.once("error", () => finish("unreachable"));
+    sock.once("connect", () => { tcp = true; });
+    sock.once("timeout", () => finish(secure ? "notredis" : tcp ? "tls" : "unreachable"));
+    sock.once("error", (e: any) => {
+      if (secure) return finish("notredis");
+      const code = String(e?.code ?? "");
+      finish(/ECONNREFUSED|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|ENOTFOUND|EAI_AGAIN/.test(code) ? "unreachable" : "tls");
+    });
     sock.once("secureConnect", () => {
+      secure = true;
       sock.write(password ? `AUTH ${password}\r\n` : "PING\r\n");
     });
     sock.on("data", (d) => {
       buf += d.toString();
       if (stage === "auth") {
         if (buf.startsWith("+OK")) { stage = "ping"; buf = ""; sock.write("PING\r\n"); }
-        else if (/WRONGPASS|NOAUTH|invalid password/i.test(buf)) finish("wrongpass");
+        else if (/WRONGPASS|invalid password/i.test(buf)) finish("wrongpass");
+        else if (/NOAUTH/i.test(buf)) finish("noauth");
         else if (buf.startsWith("-")) finish("wrongpass");
+        else if (buf.length > 8) finish("notredis");
       } else {
         if (buf.includes("+PONG")) finish("ok");
-        else if (/NOAUTH|WRONGPASS/i.test(buf)) finish("wrongpass");
-        else if (buf.startsWith("-")) finish("unreachable");
+        else if (/NOAUTH/i.test(buf)) finish("noauth");
+        else if (/WRONGPASS/i.test(buf)) finish("wrongpass");
+        else if (buf.startsWith("-")) finish("notredis");
+        else if (buf.length > 8) finish("notredis");
       }
     });
   });
@@ -795,7 +805,7 @@ async function main() {
     children: [
       ...decided.map((d) => d.mode === "install"
         ? { label: d.piece.label, state: "done" as const, value: `supplied${(d.piece as any).version ? ` v${(d.piece as any).version}` : ""}`, suffix: `namespace=${greenVal(nsInfra)}${moduleStorage(d.piece) ? `, storage=${greenVal(moduleStorage(d.piece)!)}` : ""}` }
-        : d.mode === "byo" ? { label: d.piece.label, state: "done" as const, suffix: `${d.piece.id === "postgres" && byo[d.piece.id]?.["SslMode"] ? `encrypt=${greenVal(byo[d.piece.id]["SslMode"] === "verify-full" ? "trusted" : byo[d.piece.id]["SslMode"] === "require" ? "untrusted" : "none")}, ` : d.piece.id === "nats" && byo[d.piece.id]?.["Security"] ? `encrypt=${greenVal(byo[d.piece.id]["Security"] === "tls-auth" ? "untrusted" : "none")}, auth=${greenVal(byo[d.piece.id]["Security"] === "none" ? "none" : "password")}, ` : ""}host=${greenVal((byo[d.piece.id]?.["Host"] ?? byo[d.piece.id]?.["Endpoint"] ?? "") + (byo[d.piece.id]?.["Port"] ? ":" + byo[d.piece.id]["Port"] : ""))}${byo[d.piece.id]?.["Database"] ? `, database=${greenVal(byo[d.piece.id]["Database"])}${byo[d.piece.id]?.["CreateDatabase"] === "true" ? " (new)" : ""}` : ""}${byo[d.piece.id]?.["Bucket"] ? `, bucket=${greenVal(byo[d.piece.id]["Bucket"])}` : ""}` } : { label: d.piece.label, state: "off" as const, value: "disabled" }),
+        : d.mode === "byo" ? { label: d.piece.label, state: "done" as const, suffix: `${d.piece.id === "postgres" && byo[d.piece.id]?.["SslMode"] ? `encrypt=${greenVal(byo[d.piece.id]["SslMode"] === "verify-full" ? "trusted" : byo[d.piece.id]["SslMode"] === "require" ? "untrusted" : "none")}, ` : d.piece.id === "nats" && byo[d.piece.id]?.["Security"] ? `encrypt=${greenVal(byo[d.piece.id]["Security"] === "tls-auth" ? "untrusted" : "none")}, auth=${greenVal(byo[d.piece.id]["Security"] === "none" ? "none" : "password")}, ` : d.piece.id === "redis" && byo[d.piece.id]?.["Security"] ? `encrypt=${greenVal("untrusted")}, auth=${greenVal(byo[d.piece.id]["Security"] === "tls-password" ? "password" : "none")}, ` : ""}host=${greenVal((byo[d.piece.id]?.["Host"] ?? byo[d.piece.id]?.["Endpoint"] ?? "") + (byo[d.piece.id]?.["Port"] ? ":" + byo[d.piece.id]["Port"] : ""))}${byo[d.piece.id]?.["Database"] ? `, database=${greenVal(byo[d.piece.id]["Database"])}${byo[d.piece.id]?.["CreateDatabase"] === "true" ? " (new)" : ""}` : ""}${byo[d.piece.id]?.["Bucket"] ? `, bucket=${greenVal(byo[d.piece.id]["Bucket"])}` : ""}` } : { label: d.piece.label, state: "off" as const, value: "disabled" }),
       ...(current ? [{ label: current.label, state: "current" as const }] : []),
     ],
   });
@@ -1001,7 +1011,7 @@ async function main() {
       if (byoStep === 1) { byoStep = 2; continue; }
       const verify = async (): Promise<boolean> => {
         if (piece.id === "seaweed") { const r = await s3Check(hostRaw, byo[piece.id]["Security"] === "https-verify", byo[piece.id]["CaCert"], byo[piece.id]["Access key"], byo[piece.id]["Secret key"], byo[piece.id]["Bucket"]); (byo[piece.id] as any)["__verify"] = r; return r === "ok"; }
-        if (piece.id === "redis") { const r = await redisCheck(host, port, byo[piece.id]["Password"]); (byo[piece.id] as any)["__verify"] = r; return r === "ok"; }
+        if (piece.id === "redis") { const r = await redisCheck(host, port, byo[piece.id]["Security"] === "tls-password" ? byo[piece.id]["Password"] : undefined); (byo[piece.id] as any)["__verify"] = r; return r === "ok"; }
         if (piece.id === "nats") { const r = await natsCheck(host, port, byo[piece.id]["Security"] ?? "none", byo[piece.id]["User"], byo[piece.id]["Password"]); (byo[piece.id] as any)["__verify"] = r; return r === "ok"; }
         if (piece.id === "postgres") { const r = await postgresCheck(host, port, byo[piece.id]["User"], byo[piece.id]["Password"], sslMode, byo[piece.id]["CaCert"]); (byo[piece.id] as any)["__verify"] = r; return r === "ok"; }
         return tcpCheck(host, port);
@@ -1012,6 +1022,10 @@ async function main() {
           ` Setup question · ${piece.label} connection `,
           (byo[piece.id] as any)["__verify"] === "wrongpass"
             ? pc.bold(`Your ${piece.label} server at ${host}:${port} rejected the password.`) + "\n" + pc.red("Password not correct. Check the Redis password, then try again.")
+            : (byo[piece.id] as any)["__verify"] === "noauth"
+            ? pc.bold(`Your ${piece.label} server at ${host}:${port} requires a password.`) + "\n" + pc.red("PrimeBrick connected over TLS, but the server refused commands without authentication. Choose TLS with password, then try again.")
+            : (byo[piece.id] as any)["__verify"] === "notredis"
+            ? pc.bold(`The server at ${host}:${port} is not a Redis server.`) + "\n" + pc.red("It answered over TLS, but not with the Redis protocol. Check host and port, then try again.")
             : (byo[piece.id] as any)["__verify"] === "tls"
             ? pc.bold(`Your ${piece.label} server at ${host}:${port} did not complete the TLS handshake.`) + "\n" + pc.red(piece.id === "seaweed" ? "TLS handshake failed. The server is reachable but is not speaking TLS/HTTPS. PrimeBrick requires HTTPS for S3 storage." : "TLS handshake failed. The server is reachable but is not speaking TLS, or its certificate is not trusted.")
             : (byo[piece.id] as any)["__verify"] === "nojetstream"
@@ -1030,7 +1044,7 @@ async function main() {
         );
         if (retry === "__back") {
           const verdict = (byo[piece.id] as any)["__verify"];
-          if (verdict === "tls" || verdict === "wrongpass" || (verdict === "auth" && (piece.id === "nats" || piece.id === "redis"))) { byoStep = 1; }
+          if (verdict === "tls" || verdict === "wrongpass" || verdict === "noauth" || (verdict === "auth" && (piece.id === "nats" || piece.id === "redis"))) { byoStep = 1; }
           else {
             byoStep = 0;
             const wanted = verdict === "auth" ? ["User", "Access key", "Client ID"] : verdict === "bucket" ? ["Bucket"] : ["Host", "Endpoint"];
