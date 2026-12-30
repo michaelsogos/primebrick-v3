@@ -759,3 +759,31 @@ cerimonia, ratificato §2.7).
 Q1 forma di distribuzione del tool; Q2 perimetro "cosa si firma" conferma. Design detail
 decisi dal precedente senza domanda: canonicalJson+base64 spki/pkcs8 (precedente migrazioni),
 nessun keyring per autori terzi (il trust e' TOFU per-installazione, §2.6), vendor key wave-8.
+
+### 7.3 RATIFICHE utente 2026-12-30 — distribuzione tool, visione zip, tree-signing confermato
+
+Round utente (voce, trascritto): il malinteso Q1 sciolto — la domanda riguardava SOLO il
+tool di firma, mai il brick. Ratifiche emerse:
+
+1. **il brick e' container Docker sempre e solo** — mai installato su macchina, mai exe,
+   mai impacchettato standalone: Docker Desktop dev, Kubernetes, Swarm, cloud. "Noi
+   forniamo solamente container Docker". L'installazione passa sempre per un engine docker.
+2. **il tool di firma NON ha distribuzione separata** — l'autore di brick DEVE avere
+   l'infrastruttura Primebrick sulla macchina per sviluppare/testare ("senza quella non
+   puoi neanche testarlo — il banco di prova lui deve averlo di base"); il tool vive
+   dentro quel kit, come primebrick-db vive nella nostra toolchain oggi. Opzione
+   eseguibile-standalone MORTA verbatim: "noi non distribuiremo mai il nostro impacchettato".
+3. **tree-signing confermato**: "l'intero brick, con tutti i suoi moduli, microservizi,
+   front-end, deve essere firmato nella sua struttura ad albero, come stavi dicendo,
+   tutto giusto" — Q2 chiusa positivamente.
+4. **visione pacchetto = zip** (trascritta nel seed bundling): zip con artifact gia'
+   compilati, Dockerfile, readme, file compilati, frontend nella sua struttura cartelle,
+   file licenze, e il manifest firmato dentro. L'assemblaggio zip e' machinery del piano
+   bundling futuro — wave-2 costruisce firma+formato che quella machinery consumera'.
+5. custodia chiavi confermata: "la chiave privata nostra a casa nostra per firmarli,
+   siamo l'autore, ma serve quella pubblica per verificarli".
+
+Design aggiornato post-ratifica: il tool `primebrick-brick` vive nell'SDK platform tooling
+(bin come primebrick-db), consumato dentro il dev-kit. Nessun canale di distribuzione
+separato da costruire in wave-2 — la forma dev-kit per autori esterni e' territorio del
+piano bundling/publishing futuro.

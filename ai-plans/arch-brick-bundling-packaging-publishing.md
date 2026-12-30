@@ -69,3 +69,20 @@ challenge-response, scale-up, riavvii, aggiornamenti)
   passiva, dev=prod.
 - Il rilascio/bundling oggi non esiste come macchinario: da censire cosa
   c'e' (build immagini, npm/pip publish) quando il piano si attiva.
+
+## VISIONE PACCHETTO — verbatim utente 2026-12-30 (dal round wave-2 certification)
+
+"Quello che mi immaginavo io era di fare un semplicissimo pacchetto zip. Questo pacchetto
+zip contiene tutto quello che serve, artefatti gia' buildati e compilati ovviamente, tutto
+quello che serve per farlo partire: ci sara' Dockerfile, ci saranno i file readme.md che
+servono, i file compilati ovviamente che servono, i file di frontend nella gestione
+cartelle e tutto quanto, ci sara' anche il file license della famosa distribuzione, firmato
+e controfirmato. Noi siamo la chiave privata nostra a casa nostra per firmarli, siamo
+l'autore, ma serve quella pubblica per verificarli."
+
+Contesto ratificato nello stesso round: il brick e' SEMPRE container docker (mai installato
+su macchina); l'installazione di un brick passa per engine docker sempre; per sviluppare
+serve l'infrastruttura dev ("il banco di prova"); il tool di firma vive dentro il dev-kit,
+nessuna distribuzione separata. Il brick-manifest.json firmato (wave-2 certification) sta
+DENTRO lo zip e lega la chiave autore ad ogni file dell'albero — zip assembly consuma il
+formato, non lo ridefinisce.
