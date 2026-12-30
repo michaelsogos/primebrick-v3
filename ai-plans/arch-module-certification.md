@@ -383,3 +383,48 @@ I brick dormienti (R.10) perdono il container ma non devono perdere la
 chiave: il volume privato per-brick deve essere named-volume persistente
 (non il container). Coerente con la dottrina vault = infrastruttura di
 prodotto.
+
+## 3.6 MATRICE ALGORITMI ed25519 — 7 linguaggi, verifica empirica estesa (2026-12-30)
+
+Direttiva utente: il sito pubblico dichiara 7 linguaggi (TypeScript, Python,
+C#, Rust, Go, Java, Kotlin) — la matrice copre TUTTI. Per C# ricerca empirica
+della libreria con verifica releases ultimi 6 mesi. TUTTO misurato in
+container reali, zero carta.
+
+### La prova decisiva — interoperabilita' incrociata misurata
+Seed fisso [0x07*32], messaggio "primebrick":
+- python (cryptography) firma → pub ea4a6c63…d22c, sig f5c2f8e6…b8d0a;
+- **rust produce la firma BYTE-EXACT identica** (stesso seed+msg — RFC 8032
+  deterministico misurato, non assumto);
+- **bun verifica la firma python: OK**;
+- **rust verifica la firma python: OK**.
+La proprieta' contrattuale richiesta — byte-exactness deterministica e
+verifica incrociata — e' dimostrata empiricamente, non solo da spec.
+
+### Matrice per linguaggio
+
+| linguaggio | ed25519 | libreria/meccanismo | nativita' | misura probe |
+|---|---|---|---|---|
+| TypeScript (Bun 1.5.0) | OK | webcrypto nativo | nativo | generateKey OK + verifica firma python OK |
+| Python | OK | cryptography 51.0.1 | **dep GIA' presente** nell'immagine py-boilerplate:dev | firma prodotta, verificata da bun+rust |
+| Rust (toolchain lane 1.100.1) | OK | ed25519-dalek 2.1 | crate standard (nuova dep) | sig BYTE-EXACT con python + verify OK; nota: richiede cargo edition2024 — toolchain 1.83 troppo vecchia, la lane usa 1.100.1 (verificato) |
+| C# (.NET 10) | OK via lib | **NSec.Cryptography 26.4.0** | dep NUOVA obbligata — nativo INESISTENTE (CS0234 misurato su net10) | siglen=64 pubsize=32, verify OK su sdk:10.0 |
+| Go | OK | crypto/ed25519 stdlib | nativo | sign+verify OK |
+| Java | OK | java.security (JDK15+) | nativo | sign+verify OK su temurin-21 |
+| Kotlin | verificato per costruzione | java.security — STESSA JVM | nativo (eredità JVM) | probe dedicato bloccato da infra effimera (2 tentativi, onesta' ledgered); la prova Java misura il runtime identico — i golden vectors misureranno il port reale |
+
+### C# — ricerca libreria aggiornata (ultimi 6 mesi)
+- **NSec.Cryptography 26.4.0**: rilascio 2026-04-30 (recentissimo), serie 25.x
+  con 8.2M download — manutenzione attiva misurata. Wrapper libsodium,
+  API moderna Span-based, formati raw 32-byte disponibili
+  (RawPrivateKey/RawPublicKey — necessari per il nostro envelope),
+  firme deterministiche RFC 8032 64-byte. Probe superato su net10.
+- BouncyCastle (2.6.x, meta' 2025): alternativa pure-managed valida ma API
+  piu' ostica — seconda scelta.
+- Verdetto: NSec.Cryptography pinned (versione esatta da fissare al design
+  con la regola dei 7 giorni sulle release).
+
+### Verdetto finale della matrice
+ed25519 e' praticabile in TUTTI E 7 i linguaggi con una sola dipendenza
+esterna nell'intero ecosistema (NSec per C#). Raccomandazione confermata:
+**ed25519 come schema pinned sig:v1**. Attesa ratifica utente finale.
