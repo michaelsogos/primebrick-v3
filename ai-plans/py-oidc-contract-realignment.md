@@ -198,3 +198,61 @@ con git checkout, rifatto line-targeted — lezione: mai replace-all su file spe
 - DECISIONS canon aggiornato (develop 14361f5): record D3+D4 + nota cross-lane correttiva rs
 - RESTA da riferire a utente: D3-spirit (tutte le 48 superfici nel gate) NON eseguito —
   6 drift cross-lane pendenti + events fail preesistente + costo runtime esigono decisione
+
+## wave D3-SPIRIT — gate esteso a TUTTE le superfici offline-pure (2026-12-31, ratifica utente "si")
+
+### doc receipts
+- tools/check-extraction-diff.ts:22-54 — SURFACES 14 entries; il nome e' solo identita'
+  di log, il drift-detection e' snapshot GLOBALE di golden/ (before/after sha256 ricorsivo)
+- tools/check-extraction-diff.ts:60-70 — ogni estrattore spawnSync timeout 120s sequenziale;
+  fallimento estrattore = exit 1 "cannot produce a verdict"
+- tools/check-extraction-diff.ts:84-98 — semantic-invariants check sempre in coda
+- spec/manifest.json — 48 superfici contrattuali == matrix surfaces esatto (verificato)
+- tools/extract-events.ts:11,77 — makePool da write-fixture: DB-backed, offline-impuro
+  per costruzione (timeout 180s nel censimento — mai candidato al gate offline)
+- golden/fle-crypto + golden/fle-mesh-crypto + golden/types-composition — ANOMALIA:
+  golden+testee ts/py completi ma MAI registrati in manifest/matrix (R4 perimetro:
+  manifest+matrix+spec chapters). NON territorio di questa wave — segnalazione cross-lane.
+- mappa rename estrattore↔superficie: authoring-parity↔entity-authoring-parity,
+  crypto↔fabric-crypto, http↔http-crud, meta↔entity-meta, migrations↔migration-outcomes,
+  route-traffic↔route-traffic-enforcement, sql↔sql-generation
+- specs/extraction-diff-check.spec.ts:40-99 — 6 test; i 4 gate-running hanno budget 60s
+  (wave precedente); il gate esteso esige budget maggiori o parallelizzazione
+
+### design (post-censimento empirico — vedi ledger sotto)
+1. censimento empirico 50 estrattori in lane pulita: tempi, exit, drift — census-gate-wave.json
+2. drift = ri-estrazione legittima in-wave (capture della verita' reference develop-tip);
+   ogni diff revisionato nel ledger — se una deriva sa di meta'-evoluzione: STOP R9
+3. SURFACES esteso a tutte le superfici offline-pure (48 - DB-backed falliti misurati);
+   EXEMPT esplicito con ragione per superficie DB-backed — machine-visible, mai implicito
+4. parallelizzazione estrattori se il costo sequenziale supera ~60s — il gate e' nel build,
+   minuti interi uccidono la adozione; estrattori sono indipendenti per costruzione
+5. RED spec: coverage assertion — il gate DEVE coprire ogni superficie manifest offline-pure
+   (spec legge manifest + SURFACES + EXEMPT e verifica la partizione completa)
+6. spec GREEN in sessione + gate exit 0 manuale + finish governato
+
+### ledger D3-spirit esecuzione (2026-12-31 sera)
+- censimento empirico 50 estrattori (census-gate-wave.json): runtime sequenziale 362s,
+  36 estrattori <2s, heavy: boot-orchestration 43.6s (NATS live), write-chain pg ~52s,
+  events TIMEOUT 180s — ma test manuale 300s: COMPLETA byte-identico (~4min per costruzione,
+  non rotto: esente documentato, non fixabile in wave perche' sharea fabric_spec_write)
+- DRIFT revisionati uno a uno (tutti case-set invariati, zero impatto matrix/registry):
+  1. boot-orchestration 13+/13-: boot non ritenta piu' migration fallite — evoluzione
+     deliberata security-lane (commit 3e016fa tri-state config-plane + 92b6311 config
+     propagation, merge 5461812) — legittima
+  2. config-resolution 2+/2-: fetched {} -> null — stessa evoluzione tri-state — legittima
+  3. entity-export-engine 282+/1785-: endpoint export migra a 405 export-channel-migrated —
+     la morte ELT ratificata 2026-12-28 in DECISIONS (compliance-lane) — legittima
+  4. service-routes-composition: +entity_custom_actions:[] additivo — legittima
+- ANOMALIE cross-lane trovate (R9 — report, mai assorbite silenti):
+  a. fle-crypto/fle-mesh-crypto: golden+testee ts/py completi ma MAI in manifest/matrix;
+     fle-crypto NON-DETERMINISTICO provato (3 hash diversi su 3 run consecutive —
+     extraction non riproducibile = difetto fatale di design golden) — owning lane fle
+  b. types-composition golden stray senza estrattore
+  c. events ~4min per costruzione (scenario boot weights) — esente documentato
+- implementazione: tools/extraction-coverage.ts (partizione 47 gated + 1 exempt verificata
+  esatta vs manifest), gate riscritto lane-orchestrato (W pg-write seriale, N nats seriale,
+  S0 pair ext-json/meta per write-overlap, P parallelo) — gate exit 0 misurato 72s wall
+  vs ~182s sequenziale (47/47 estrattori clean, zero collisioni)
+- INCIDENTE di percorso: spec lanciata con shell-backgrounding senza redirect — output
+  perso, attesa morte processi prima del rilancio (mai due gate concorrenti: schema pg)
