@@ -4683,3 +4683,53 @@ x6 (width-family su frame opzionale — il valore e' albero ext-json dove il
 parametro vuole il frame), object=>SequenceRowSpecRaw x4 (posizioni 994/1007
 col 43 — argomento 1), AcceptsDalNowColFrame x10, long=>int x10, CS0030 x80,
 CS0266 x28, CS0411 x28.
+
+### CS-W68 wave-2f — CENSIMENTO COMPLETO + esperimento misurato e REVERTED: la radice e' ownership cross-assembly dei frame carrier
+
+Wave NON consolidata — zero modifiche al converter landed, probe invariato
+596. Il censimento e l'esperimento sono registrati integralmente perche'
+la prossima sessione non ripeta il costo (R8: i fallimenti con la stessa
+prominenza dei successi).
+
+CENSIMENTO con ricevute (verificato, mai compressione):
+- RenderSequenceValueOptsFrame x6 — reference sequence.ts:683: il parametro
+  e' `opts?: { tz?: string; partitions?: SequencePartitions }` — shape
+  anonima inline, il mirror HA il carrier (core-cs Sequence.cs:565).
+  Le posizioni passano letterali freschi che si materializzavano come
+  ExtJsonObject invece del frame (Repository.cs:887/1151).
+- object=>SequenceRowSpecRaw x4 — `return this.SequenceRowSpecMethod(row)`
+  (Repository.cs:994/1007) — row albero in posizione frame.
+
+ESPERIMENTO ESEGUIITO (poi reverted): sonda empirica PROBE_OL ha misurato
+che il tipo contestuale alle posizioni argomento stampa `{...} | undefined`
+(il modificatore optional del parametro) e frameShapeCarrier cerca la
+stringa union intera — mai hit. Applicato lo strip null/undefined prima
+del lookup (fisica corretta: il letterale presente non puo' MAI essere il
+constituent undefined). Misura: la materializzazione SPARA —
+`new RenderSequenceValueOptsFrame { tz = ..., partitions = ... }` — MA il
+probe SALE 596→610 perche' il carrier e' emesso NON-QUALIFICATO mentre il
+tipo vive in core-cs: CS0246 type not found — il frame e' emesso solo in
+PrimeBrick.Core/Generated/Sequence.cs:565, MAI in dal-cs.
+
+RADICE PROFONDA misurata (il vero design input della prossima wave):
+l'ownership dei frame carrier e' assembly-scoped per-run (transpile.ts:407-415
+"one run = one assembly") MA le shape condivise cross-package (dichiarate in
+core, consumate in dal) finiscono registrate anche nel run dal senza che il
+carrier venga emesso li' — e DUPLICARLO in dal sarebbe sbagliato per fisica
+nominale C# (il parametro vuole PrimeBrick.Core.RenderSequenceValueOptsFrame,
+un dal-local omonimo sarebbe un tipo diverso e inconvertibile). Il fix corretto
+e' la QUALIFICAZIONE cross-assembly `new global::PrimeBrick.Core.XxxFrame` —
+che richiede machinery di ownership: FrameShapeEntry (transpile.ts:402-405)
+porta solo carrierName+members, nessuna informazione di modulo. Il checker
+conosce il modulo dichiarante della shape — il design deve catturarlo alla
+registrazione. NOTA: la stessa strip ha sparato anche in SchemaSnapshot.cs
+(2 posizioni) — la portata del meccanismo e' corpus-wide, il design di
+ownership deve essere completo prima di riattivarlo.
+
+Lezione di metodo registrata: la sonda PROBE_OL env-gated (2 righe) ha
+prodotto la radice in una sola generate — il costo della strumentazione
+temporanea e' sempre inferiore al costo del design a memoria.
+
+PREDE wave-2g invariate: AcceptsDalNowColFrame x10, long=>int x10,
+CS0030 x80, CS0266/CS0411 x28+28, CS1061 x40 — e ora anche la famiglia
+ownership cross-assembly come PREREQUISITO del confine frame.
