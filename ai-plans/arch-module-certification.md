@@ -698,3 +698,64 @@ SCOPERTA EXTRA ledgered in DECISIONS (commit 9ee9180): debito censimento schema-
 tip f1bfdeb, territorio della lane proprietaria della superficie (riparazione meccanica +1 nome).
 I 65 fail della suite in questo clone restano la condizione lane-parziale documentata in §6.10
 piu' questo debito censimento — zero regressioni dalla riparazione misurate test-per-test.
+
+## 7. WAVE-2 DESIGN — tool firma CLI language-neutral + formato manifest brick (TIC 2026-12-30)
+
+### 7.0 Census closure — ricevute (file:linea, lette questa sessione)
+
+- `primebrick-dal-v3/src/cli/primebrick-db.ts:19-21` — precedente CLI: subcommands keygen/sign gia'
+  esistenti in piattaforma per la firma dei MANIFEST migrazioni.
+- `primebrick-dal-v3/src/cli/primebrick-db.ts:377-388` — canonical key home `~/.primebrick/keys/
+  <key-id>.ed25519.pkcs8.b64` (fuori da ogni repo, fuori dal temp cancellabile, chmod 0600):
+  custody per costruzione, R.46 — la lezione della quasi-perdita dev-micha.
+- `primebrick-dal-v3/src/cli/primebrick-db.ts:440-467` — keygen webcrypto ed25519, export
+  pkcs8 privata + spki pubblica in base64; la pubblica finisce nel keyring keys.json.
+- `primebrick-dal-v3/src/migrations/manifest.ts:4-15` — formato MANIFEST migrazioni:
+  `{version, key_id, issued_at, patches: {nome: sha256}, signature}` — firma ed25519 sul
+  canonical JSON di tutto tranne signature; threat model scritto in testa al file.
+- `primebrick-dal-v3/src/migrations/manifest.ts:45-53` — `canonicalJson`: serializzazione
+  deterministica con chiavi ordinate ricorsivamente — la firma e' stabile per costruzione.
+- `primebrick-v3-sdk/package.json` — nessun bin nell'SDK oggi: primebrick-db (dal-pg) e'
+  l'unico CLI bin-distribuito della piattaforma.
+- `primebrick-us-v3/boilerplate/README.md` — un brick oggi e' un albero sorgente nella
+  flotta; nessun concetto di "pacchetto brick" esiste (territorio del piano bundling futuro).
+- piano §2.6 — ratifiche forma: identita' artifact UNA per brick nel mondo, privata solo
+  dall'autore MAI nell'artifact; artifact porta pubkey+firma; fingerprint TOFU + canale
+  separato per terzi; zero agilita' algoritmo (pinned sig:v1, DECISIONS 2026-12-30).
+- piano §2.7 — keygen+signing = TOOLING language-neutral, consumabile da autori di qualunque
+  linguaggio SENZA installare la toolchain TS (verbatim-ratificato).
+- piano §6.8 — scope wave-2: "tool di firma CLI language-neutral per autori + formato pacchetto".
+- seed `arch-brick-bundling-packaging-publishing.md` — packaging/publishing/journal futuri
+  sono piano separato; wave-2 NON deve precludere la chiave-dimezzata (mail product-key).
+
+censimento completo: si.
+
+### 7.1 Il design proposto
+
+**Tool `primebrick-brick`** — nuovo CLI di piattaforma, scritto in bun/TS ma MAI consumato
+come toolchain: la forma di distribuzione e' la domanda utente Q1. Subcommands specchio del
+precedente primebrick-db: `keygen` (coppia autore, custody canonical home R.46), `sign`
+(manifest dell'albero artifact), `verify` (auto-check autore + base del futuro installer).
+
+**Formato `brick-manifest.json`** — specchio del MANIFEST migrazioni (precedente piattaforma
+code-reviewed, stesso threat model): `{version:1, brick:{code,name,version,author}, key_id,
+algo:"sig:v1", issued_at, files:{relpath:sha256}, public_key:<b64 spki>, signature:<b64>}` —
+firma ed25519 sul canonicalJson di tutto tranne signature. La firma LEGA chiave a byte:
+identita' dichiarata + hash di ogni file dell'albero. La pubblica viaggia nel manifest
+(ratificato §2.6) — la fiducia nasce dal pinning TOFU, non dal pacchetto. Fingerprint
+mostrata a fine sign = SHA-256 hex lowercase della pubkey raw (contratto wave-1
+`fingerprint_hex`): e' cio' che l'autore pubblica fuori banda.
+
+**Cosa si firma OGGI**: l'albero di file dell'artifact qualunque forma abbia — shape-agnostic
+per costruzione: tarball futuro, dist/, immagine estratta — il file-hashing sopravvive a
+qualunque formato di packaging il piano bundling definira'. Firma per-versione: la continuita'
+d'autore e' la STESSA chiave che firma versioni successive (gli update verificano senza
+cerimonia, ratificato §2.7).
+
+**Custodia**: stessa canonical home `~/.primebrick/keys/` — la dottrina R.46 non si duplica.
+
+### 7.2 Domande per l'utente (con ricevute — poste in chat)
+
+Q1 forma di distribuzione del tool; Q2 perimetro "cosa si firma" conferma. Design detail
+decisi dal precedente senza domanda: canonicalJson+base64 spki/pkcs8 (precedente migrazioni),
+nessun keyring per autori terzi (il trust e' TOFU per-installazione, §2.6), vendor key wave-8.
