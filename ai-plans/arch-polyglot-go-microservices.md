@@ -51,8 +51,12 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-30 | Q3 float formatting | ✅ sciolta da docs | precedente ryu-js RS-W02 (`arch-polyglot-rust-microservices.md:1006`): ECMAScript byte-exact è contratto, la meccanica è esecuzione — non era una domanda (errore R5/R6 mio) | §12.1 |
 | 2026-12-30 | ratifiche utente Q2/Q4/Q5/Q6 | ✅ registrate | dipendenze una-alla-volta con confronto per-linguaggio; air delegato+approvato; pulizia eseguita; repo uno-alla-volta con istruzioni | §12.1 |
 | 2026-12-30 | verdetto Q1 decimal | ✅ ratificato | opzione (a) interna math/big zero-dep — TUTTE le decisioni TIC chiuse, zero blocchi analisi | §12.2, GO-W00 attende PROCEED |
+| 2026-12-30 | GO-W01a scaffold wave — direttiva utente compressa | ✅ CHIUSA spec GREEN 19/19 | utente: "repo è già nel workspace, applica git flow è tutto il boilerplate di authoring della lib che andrà checkata, fabriccata e pubblicata" — repo creato dall'utente (michaelsogos/primebrick-decimal-go, MIT), scaffold authoring senza implementazione aritmetica (precedente rs-w00 1c3bda5: scaffold prima, dominio dopo) | spec scripts/go-decimal-boilerplate.spec.mjs RED(18fail)→GREEN(19/19). Ricevute: scaffold commit `8cc666a` su primebrick-decimal-go, finish governato → develop pushata, audit pulito. Chain GREEN in container reale (10 anelli: fmt/vet/staticcheck/build/test-race/gosec/govulncheck/licenses/cyclonedx/arch-lint). Controlli positivi TUTTI rossi come atteso: commit su develop respinto fisicamente (B3) con non-vacuità provata su feature/* (B4); gofmt violation→RED; encoding/json→arch-lint RED; require esterno→arch-lint RED; checkout immacolato dopo chain (zero artifact NTFS); zero container residui. Prima build fallita istruttiva: go-licenses v2 non ha cmd/ subpath — pin corretto root module |
+| 2026-12-30 | pin install path tool enforcement misurati in build reale | ✅ misurata | staticcheck `honnef.co/go/tools/cmd/staticcheck@v0.8.2`, gosec `…/securego/gosec/v2/cmd/gosec@v2.31.0`, govulncheck `golang.org/x/vuln/cmd/govulncheck@v1.11.0`, cyclonedx `…/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.12.0` — CORREZIONE: go-licenses v2 non ha `cmd/go-licenses`, il pin reale è la root `github.com/google/go-licenses/v2@v2.0.1` (binario `go-licenses` verificato in sonda) |
+| 2026-12-30 | FATTO AMBIENTALE: repo utente in object-format sha256 | ✅ misurata | `extensions.objectformat=sha256` misurato su primebrick-decimal-go — go-git (embedded in cyclonedx-gomod) non lo supporta: warning cosmetico in SBOM generation, version detection degrada gracefully, chain verde. Tooling basato su go-git va valutato caso per caso nelle wave future |
+| 2026-12-30 | CORREZIONE module path (anomalia R9 del piano) | ✅ misurata | il piano TIC assumeva org `github.com/primebrick/...` — la realtà misurata: TUTTI i repo primebrick vivono sotto l'account personale `michaelsogos` (remote verificati decimal-rs/cs/py/dal-rs). Path reale: `github.com/michaelsogos/primebrick-decimal-go/v3` — con suffisso /v3 per fisica Go semantic import versioning (major ≥2 esige il major nel path; prima release train-aligned 3.0.0 ratificata per python/rust) | D-GO2 tabella corretta |
 
-## Status: 🟢 TIC COMPLETA — TUTTE le decisioni utente ratificate (ultima: Q1 decimal = implementazione interna math/big, 2026-12-30). ZERO blocchi di analisi. In attesa di PROCEED per GO-W00. Plan date: 2026-12-30
+## Status: 🟢 GO-W01a CHIUSA — scaffold authoring primebrick-decimal-go verde 19/19 su spec dedicata, chain a 10 anelli verde in container reale con controlli positivi rossi, gitflow fisico attivo, develop popolata. Prossima: GO-W01b implementazione aritmetica decimal (battle-test matrix TS + oracolo PG live) oppure GO-W00 residuo (us-v3 lane clone + brick boilerplate) — scelta utente. Plan date: 2026-12-30
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -62,7 +66,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | T4 | Piano dettagliato Go scritto con census-closure, decisioni D-GO, wave W01..Wn | ✅ done | 2026-12-28 | questo file |
 | T4b | Round-2: correzione analisi decimal su ordinazione utente + integrazione ratifiche Q2-Q7 | ✅ done | 2026-12-30 | §D-GO7, §12 |
 | T5 | Verdetto utente su Q1-decimal | ✅ done | 2026-12-30 | opzione (a) interna math/big ratificata — §12.2 |
-| T6 | GO-W00: costellazione lane (clone us-v3), toolchain pin, chain, gitflow, boilerplate dev image | ⏳ not done | — | dopo PROCEED — NON bloccato da Q1 |
+| T6 | GO-W01a: scaffold authoring decimal-go — gitflow, toolchain pin, chain, CI, spec verde | ✅ done | 2026-12-30 | ristrutturato per direttiva utente: il repo nasce PRIMA del boilerplate us-v3; toolchain+chain+gitflow nascono dentro decimal-go (precedente rs-w00) |
+| T6b | GO-W00 residuo: clone us-v3 in lane, boilerplate brick in us-v3/go-boilerplate, dev-stack LANGUAGE_PROFILES entry | ⏳ not done | — | serve alla prima wave brick, non alle lib |
 | T7..Tn | Wave GO-W01..GO-W16 dependency-ordered | ⏳ not done | — | §11 |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
@@ -193,7 +198,7 @@ Mirror del modello Rust (§5.1 del piano rs), adattato al fatto che Go non ha pr
 
 | repo proposto | modulo Go | perché esiste | creato da |
 |---|---|---|---|
-| `primebrick-decimal-go` | `github.com/primebrick/primebrick-decimal-go` | port del contratto `@primebrick/decimal` — leaf standalone. Go ha `math/big` in stdlib: l'implementazione interna è una candidata seria (§12-Q1) | utente |
+| `primebrick-decimal-go` | `github.com/michaelsogos/primebrick-decimal-go/v3` | port del contratto `@primebrick/decimal` — leaf standalone, zero-dep ratificato Q1. Path corretto 2026-12-30: account `michaelsogos` (misurato sui remote reali) + suffisso `/v3` (fisica semantic import versioning: major ≥2 nel path, prima release 3.0.0 train-aligned) | utente ✅ CREATO |
 | `primebrick-v3-core-go` | `github.com/primebrick/primebrick-v3-core-go` | value model, ext-json codec, crypto pure, errori — zero I/O, zero framework | utente |
 | `primebrick-v3-dal-go` | `github.com/primebrick/primebrick-v3-dal-go` | entity metadata model, SQL generation, write/read path, migrations — shell pgx | utente |
 | `primebrick-v3-sdk-go` | `github.com/primebrick/primebrick-v3-sdk-go` | boot, HTTP chiuso, auth, NATS, Redis, config, lifecycle | utente |
@@ -220,7 +225,7 @@ primebrick-dal-go        + pgx shell
 primebrick-sdk-go        + net/http / nats.go / go-redis shell
 ```
 
-Naming moduli: path `github.com/primebrick/<repo>` — la pubblicazione su pkg.go.dev resta subordinata a matrix+pilota, esattamente come crates.io per Rust e NuGet per C#. Nessuna reservation preventiva.
+Naming moduli: path `github.com/michaelsogos/<repo>/v3` — correzione misurata 2026-12-30 (i repo vivono sotto l'account personale, mai un org `primebrick`: remote verificati su decimal-rs/-cs/-py/dal-rs). Il suffisso `/v3` è fisica Go: i major ≥2 devono stare nel path modulo, e la prima release è train-aligned 3.0.0. La pubblicazione (pkg.go.dev indexing automatico al primo fetch di un tag `v3.x.y`) resta subordinata a matrix+pilota. **Tensione nota per la release wave**: Go ESIGE tag v-prefixed (`v3.0.0`) mentre il governed pre-push hook accetta solo semver nudi — estensione hook da disegnare prima del primo tag (escalation §13).
 
 ### D-GO3 — Dependency admission per-slice, exact pins, go.sum committed
 
@@ -569,6 +574,7 @@ L'analisi completa è in §D-GO7. Sintesi per la decisione:
 
 ## 13. Escalation aperte
 
+0. **pre-push hook vs tag Go v-prefixed** (release wave, design ledgered 2026-12-30): il governed pre-push hook (`primebrick-v3-sdk/tools/githooks/pre-push:23`) accetta solo tag semver nudi `X.Y.Z` — Go modules ESIGONO `v3.0.0` prefixed per fisica di ecosistema. Il versionfile sentinel `VERSION` (3.0.0) è già nel boilerplate decimal-go; serve estensione hook con per-repo config (es. `primebrick.tagprefix v` + estrazione plain-text del file VERSION) prima del primo tag — wave release-preparation, territorio sdk condiviso, da coordinare per iscritto. Inoltre: GitHub rulesets (tag immutabili, basi append-only) NON risultano applicate ai repo polyglot della famiglia (verificato vuoto su decimal-rs) — parity accettata per ora, decisione consapevole utente da chiedere alla prima release;
 1. **pgvector provisioning gap**: le superfici embedding/vector richiedono l'estensione pgvector nei fixture PG; se il fixture corrente non la provisiona, è un blocco cross-lane da risolvere prima della wave type-mapping vector — da verificare in GO-W06, segnalato ora perché noto dal censimento;
 2. ~~estinzione debito temp~~ — **CHIUSA 2026-12-30**: pulizia ratificata ed eseguita, zero residui verificati (§2.5);
 3. **fle-crypto/fle-mesh-crypto/types-composition**: i tre corpus di supporto fuori matrice — se un giorno entreranno in matrice sarà evoluzione contrattuale root-level, non lavoro di lane Go.
