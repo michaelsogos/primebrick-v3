@@ -210,7 +210,7 @@ wave finale condizionata al censimento.
 | M5 | consent endpoint subject binding kratos | ✅ | binding corretto per costruzione (idp_code = kratos uuid) |
 | M6 | spec GREEN end-to-end + prova del 9 utente (flusso claude.ai-shape completo) | ✅ | canarina 17/17 verde 2026-12-30; prova del 9 wire: discovery+register+delete RFC-shape |
 | M7 | cleanup: tabella mcp_oauth_clients morte fisica (decisione Q1) + servizio/entity morti + metadata revocation casdoor-era | ✅ | us-v3 d8baedb — patch 20261230170122 applicata al boot, spec 3/3 verde |
-| M8 | regressione full-harness + merge prep | ⏳ | |
+| M8 | regressione full-harness + merge prep | ✅ regressione | matrice 112verde/0rossi/3skip — golden amendment committato us-v3 01a5cc9 |
 
 ### Domande aperte per l'utente (ricevute inline sopra)
 
@@ -331,9 +331,10 @@ morte scritta a mano → firma → applicazione al boot → GREEN 3/3 → prova 
    del keyring (keys.json conserva spki-der base64, non raw32). Firmare col
    key-id sbagliato produce `manifest_bad_signature` al boot — il motore
    abortisce degrado fail-closed, esattamente come progettato.
-   `dev-micha-2/-3` non hanno keyfile privati su questa macchina: chi li
-   genero' (probabile sessione merge su altra macchina o chiave effimera)
-   resta una domanda aperta minore — il keyring accetta comunque dev-micha.
+   `dev-micha-3` era la chiave del merge: il ledger di iam-ory-replaces-casdoor
+   registra che fu passata via stdin dal workspace temp e DISTRUTTA dopo l'uso
+   (shred) — il keyfile non esiste piu' da nessuna parte, per design.
+   La chiave dev operativa corrente su questa macchina e' dev-micha.
 3. **mcp_oauth_clients non aveva audit twin materializzato**
    (mcp_oauth_clients_audit assente dal catalogo) ne' FK inbound (zero righe
    pg_constraint): drop pulito, trigger e indici muoiono colla tabella.
@@ -361,3 +362,48 @@ morte scritta a mano → firma → applicazione al boot → GREEN 3/3 → prova 
 **Prova del 9 wire**: register 201 → hydra admin 200 (unica system-of-record);
 delete 204 → hydra 404; catalogo senza la tabella (count 0). Igiene: client
 sonda rimossi da hydra a fine misura.
+
+### M8 LEDGER — regressione full-harness era-hydra (2026-12-30)
+
+**Gate finale: 112 verdi / 0 rossi / 3 skip, scoped controllers/http/__tests__
+— harness canonico vitest in-container** (`bun node_modules/vitest/vitest.mjs
+run src/controllers/http/__tests__` — il bin script .bin/vitest esige node,
+assente nel container bun; il entrypoint mjs va lanciato via bun).
+
+Tutte le suite del perimetro lane verdi: machine-identity, edge-frontier,
+error-envelope, login-ory-chain/mfa-stepup/refresh-logout, auth-uniform-
+responses, le tre spec oauth MCP riscritte (17/17), mcp-cleanup (3/3),
+le golden migration (credentialed/public/welcome).
+
+**File-level failures (5): IDENTICO debito preesistente ledgered** — artifact
+risoluzione zod nell'ambiente vitest (z.object undefined in raccolta) su
+collaboration/mcp-call/role-mappings/translations-find/entity-router-bulk-
+extjson. Mai eseguiti in lane dalla BE-copy, wave dedicata, non bloccanti —
+invariati rispetto al baseline pre-merge.
+
+**Nota aritmetica onesta**: il totale test raccolti (115) differisce dal
+baseline pre-merge (132) perche' le spec oauth erano state riscritte in M1
+con gambe diverse dalle versioni casdoor-era e perche' nel baseline quelle
+spec fallivano in raccolta (i loro test non erano nemmeno conteggiati). Il
+confronto che conta: zero rossi contro uno, stesse classi di debito file-level.
+
+**Golden amendment governata**: l'unico rosso emerso nella prima run M8 era
+il byte-compare di /.well-known/oauth-authorization-server — la golden
+casdoor-era portava revocation_endpoint, rimosso deliberatamente in M7.
+Emendamento chirurgico del fixture (mai ricattura wholesale — la baseline
+continua a pinnare ogni altro byte), documentato nel fixture stesso
+(chiave amendments) e committato: us-v3 01a5cc9. Focused re-run verde
+22/23 (1 skip preesistente), poi confermato nella matrice finale.
+
+**Scoperta harness fossilizzata**: `bun test` NON e' l'harness canonico —
+raccoglie un sottoinsieme diverso e maschera la matrice vera. Canonico:
+vitest via `bun node_modules/vitest/vitest.mjs run`, scope esplicito
+src/controllers/http/__tests__ (bare run raccoglie anche i test unitari
+modules/ — debito vault-mock/zod noto, fuori perimetro lane).
+
+**Merge prep — stato branch**: feature/iam-lane us-v3 punta 01a5cc9, pushato.
+Commits della migrazione sul branch: bddeb7b (M1 spec RED), 6ab3073 (M2-M6
+implementazione), d8baedb (M7 morte tabella), 01a5cc9 (golden amendment).
+Workspace ledger lane: questo file. Merge in develop NON ancora eseguito —
+lane attive su develop in questo momento (compliance/cs/drivex/ops): il merge
+e' il gate utente finale.
