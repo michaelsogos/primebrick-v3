@@ -1691,6 +1691,120 @@ Debito cross-lane (DECISIONS 2026-12-31) chiuso nella stessa giornata:
 patch 3.0.1 del treno e' giustificata e diventa la prima release CI
 end-to-end (prova del 9 RS-H3b differita): wave RS-W66.
 
+### RS-W66 incident ledger — cerimonia 3.0.1 in corso, due riparazioni misurate dal vivo (2026-12-31 notte)
+
+1. **decimal 3.0.1 PUBBLICATO — primo publish OIDC trusted-publishing della
+   storia del treno**: pipeline Release sul tag verde al primo colpo
+   (~7 minuti), lo scambio token GitHub→crates.io riuscito, zero credenziali
+   archiviate da nessuna parte. La config utente trusted-publishing e'
+   corretta per costruzione (altrimenti il token step falliva chiuso).
+2. **incidente hook pre-push**: il push del tag core e' stato bloccato dal
+   governed hook — la ladder poliglotta di estrazione versione (csproj,
+   pyproject, go.mod GO-W01b) non conosceva Cargo.toml. Riparazione nella
+   macchina condivisa (primebrick-v3-sdk tools/githooks/pre-push, caso TOML
+   esteso — stessa shape sed byte-identica), verificata tre vie contro il
+   tag reale, mergiata in develop; config `primebrick.versionfile` +
+   hooksPath installati nei quattro repo rust (decimal non li aveva
+   affatto — il suo tag era passato senza validazione hook).
+3. **incidente CI physics — lane-proximity blindspot**: la pipeline core e'
+   fallita al publish step con `no matching package named primebrick-decimal`
+   — il checkout CI e' il repo da solo e i path cross-repo non esistono.
+   CAUSA ONESTA: la spec RS-H3b provava il dry-run nella costellazione lane
+   (sibling presenti) — il punto cieco era nella progettazione della prova,
+   non nel workflow. Riprodotto byte-exact in container isolato; cura
+   misurata: strip dell'attributo path prima del publish (cargo lo stripsa
+   comunque in packaging — artifact byte-identico — e la verifica risolve
+   contro la VERITA' DEL REGISTRO, esattamente cio' che risolvono i
+   consumatori: migliora la qualita' della verifica). Fix mergiato nei tre
+   workflow interessati; core re-taggato (il tag rotto non aveva pubblicato
+   nulla — verificato: solo 3.0.0 live). Nota onesta': la suite SDK rs ha
+   mostrato drift NOTICE artifacts cancellati dal reset --hard nel clone
+   lane durante la riparazione hook — artifact rigenerabili, zero perdita.
+
+### RS-W66 closure ledger — TRENO 3.0.1 COMPLETO, cinque su cinque live (2026-12-31 notte)
+
+Esito finale della cerimonia, dopo gli incidenti gia' ledgered:
+
+4. **terzo incidente — la trappola del workspace cargo** (dal-rs): lo strip
+   uniforme applicato anche al path INTRA-repo macros ha creato un
+   chicken-and-egg — il dry-run di macros risolve l'intero workspace, e
+   dal-pg strippato richiedeva macros =3.0.1 da un registro che non lo
+   aveva ancora (era esattamente cio' che si stava pubblicando). Misurato
+   nel secondo run live: `failed to select a version ... candidate versions
+   found which didn't match: 3.0.0`. Cura: strip SELETTIVO (i path
+   cross-repo si strippano, l'intra-repo sopravvive) + riordino degli await
+   (la risoluzione workspace richiede decimal/core dal registro per QUALSIASI
+   operazione cargo — gli await vengono prima di entrambi i publish).
+   Riprodotto byte-exact in clone isolato prima del re-tag: dry-run verde.
+5. **quarto fronte — il CI steady-state era rotto dalla stessa fisica**:
+   ci.yml eseguiva la chain nel checkout isolato, rosso su develop fin dalla
+   prima esecuzione (invisibile perche' nessuno guardava). Cura DIVERSA dal
+   release workflow, per dominio diverso: la chain verifica la verita' di
+   compilazione degli sviluppatori — la constellation lane (clone shallow
+   dei sibling al tip develop, parent-relative) — mentre il release workflow
+   verifica la verita' del registro — cio' che risolvono i consumatori.
+   Provata empiricamente sul caso piu' profondo (sdk, tre sibling,
+   transitivita'): rosso senza, verde con. E poi verificata in produzione:
+   primo CI develop verde su sdk dopo il merge.
+6. **esito**: decimal, core, dal-macros, dal-pg, sdk tutti 3.0.1 live —
+   tre re-tag puliti (i tag falliti non avevano pubblicato nulla, verificato
+   prima di ogni riposizionamento), zero artifact parziali sul registro.
+   Spec end-user duratura parametrizzata misurata GREEN (risultato sotto).
+   Retrospective onesta': la spec RS-H3b provava i workflow nella
+   costellazione lane — il lane-proximity blindspot era nella progettazione
+   della prova; la lezione e' che ogni prova di workflow CI va eseguita in
+   isolamento replicato, mai nella lane.
+
+### RS-W66 TIC — train 3.0.1 patch release: prima release CI end-to-end (2026-12-31)
+
+Contenuto giustificante: RS-W65 (org/team wire coverage — bug produzione
+TEAM_* permissions nei mattoni rust). E' anche la prova del 9 differita di
+RS-H3b: il primo publish OIDC trusted-publishing reale, zero token.
+
+#### census-closure — fonti lette con ricevute
+
+- stato manifest misurato in sessione: tutti e cinque i crate a version
+  "3.0.0"; pin interni exact `=3.0.0` con path (stripped at publish) in
+  core/dal/sdk — il bump di treno muove versioni E pin interni nella
+  stessa mozione (il treno e' una unita' di consumo);
+- contratto workflow (sdk-rs release.yml): trigger tag numerico bare
+  semver; invariante tag==manifest-version fail-closed; OIDC permissions
+  id-token: write; await_dep delle dipendenze ALLA STESSA VERSIONE del
+  tag — il modello operativo ratificato e' lockstep train: tutti e cinque
+  i crate pubblicano 3.0.1, anche i quattro senza contenuto nuovo —
+  non si riapre il design (R5);
+- pre-flight trusted-publishing config: API crates.io
+  /trusted_publishing/github risponde 403 senza token owner — la config
+  non e' leggibile esternamente per costruzione; la prima pipeline E'
+  la verifica (fallisce chiusa con errore esplicito, zero side-effect —
+  nessun artifact parziale: il publish e' l'ultimo step);
+- ordine tag operativo ratificato: decimal → core → dal → sdk;
+  sequenziale (un tag alla volta, pipeline verde + indice visibile prima
+  del successivo) — il ceiling await_dep e' 5 minuti e il compile CI di
+  un upstream puo' superarlo: il fan-out simultaneo rischierebbe falsi
+  fallimenti di timing, non di contratto;
+- pre-push hook: i tag rust sono bare semver (3.0.1) — forma accettata,
+  nessuna tensione col hook (la questione v-prefix e' solo Go);
+- token crates.io: revocato dall'utente — nessuna credenziale esiste,
+  la CI e' l'unico canale per costruzione. Questo e' il punto del design.
+
+censimento completo: si'
+
+#### piano esecutivo
+
+1. spec RED: estensione della spec publish RS-H3 — il risultato end-user
+   e' crates.io che serve il treno 3.0.1 completo + progetto fresco che
+   risolve primebrick-sdk 3.0.1 dal solo registro. RED atteso: 3.0.1
+   non esiste (non-vacuo per costruzione);
+2. implementazione per-repo in ordine: bump version+pins a 3.0.1,
+   Cargo.lock sync, chain verde, finish in develop;
+3. tag sequenziali sul tip di develop: decimal → (pipeline verde +
+   indice) → core → dal → sdk — ogni pipeline osservata fino al verdetto;
+4. spec GREEN: verifica end-user finale;
+5. ledger + chiusura. Failure mode documentata: se la prima pipeline
+   fallisce OIDC, la config trusted-publishing va corretta su crates.io
+   (azione utente) — il fallimento e' chiuso, mai parziale.
+
 ### RS-H3b closure ledger — release CI trusted publishing consegnata (2026-12-31)
 
 **Esito: DONE — spec GREEN 5/5 in sessione. Da quando i branch sono mergiati,
