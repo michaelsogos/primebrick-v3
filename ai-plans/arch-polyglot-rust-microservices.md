@@ -4979,6 +4979,23 @@ RED genuini — il lavoro reale della wave:
 
 Note di harness: probe `scripts/probe-rotate-message-key.mjs` validato in smoke isolato prima della misura (rotazione reale 492→493 committata dal motore produzione invariato, hint sigillato reale); fabric-events esteso con output `gen` per frame; difetto spec iniziale (campo description inesistente, delete non version-guarded) corretto prima della certificazione — il RED viziato non è mai stato evidenza.
 
+### RS-P4 GREEN 12/12 in sessione (2026-12-30 sera)
+
+Spec `events-audit-shutdown-rs.test.mjs` nella specbox governata: **PASS 12 FAIL 0** — tutte le gambe end-user misurate verdi sulla flotta viva:
+
+- A1-A4 audit end-to-end: tabella partizionata pg_partman (migrazione 20261230000000 firmata dev-rust-bricks, fail-closed enforcement verificato live — boot rifiutato prima della firma), una riga audit per azione con action/changed_by/version/delta corretti, changed_by_name congelato dal lookup reale su public.user_profiles (uuid tipato — mai text cast: il driver codifica per il tipo inferito da PG, lezione executor+service), read surface HTTP 200 con shape reference {data,pagination}.
+- B1-B5 events+rotation: regression-control W60 stabile; rotazione VERA forzata via rotateIfNeeded produzione (stessa tx/lock/trim/hint — mai simulata); write post-rotazione sigillata con la nuova generazione (subscription hint+refresh esercitati la prima volta in assoluto e verdi); nessun frame perso cross-rotazione.
+- C1-C2 shutdown: exit 143, chain evidence nei log, registry offline, restart recovery pulito.
+
+**Fix di implementazione con lezioni ledgered**:
+1. emission gate — rimossa la soppressione audit_trail divergente dal riferimento (3 call-site + guardia interna); in rust la ricorsione è impossibile per costruzione (write_audit_row bypassa il service layer).
+2. resolve_actor_name — da euristica sync a lookup async tipato con cache per-processo mirror entity-service.ts:416-439 (incluso cache dei null — orfani restano orfani).
+3. shutdown 137→143 — causa radice misurata: **semantica PID1 del kernel Linux** — i segnali a PID1 senza handler registrato vengono IGNORATI; la boot-shape `sh -c 'bash script'` lasciava PID1 al wrapper sh senza trap → SIGTERM perso → SIGKILL a 10s → 137. Fix doppia: `exec bash` nella boot-shape rust del dev-stack (bash diventa PID1 col trap registrato) + propagazione exit code nel dev-watch (`exit $?` — mai lo 0 ambiguo del wrapper). Il brick stesso moriva in <1s correttamente già prima — il gap era tutto nel layer watcher.
+4. shutdown chain logging — il brick ora logga la chain come il riferimento (`shutting down` + progress), l'evidenza end-user esiste perché il codice la produce.
+5. spec extraction — la shape reference audit è {data,pagination}, la spec leggeva rows/items — corretto.
+
+**Trappola CRLF ledgered (R-CLASS nuova)**: edit python su Windows in text-mode convertono LF→CRLF in scrittura — 7 file corrotti in questa wave prima dell'accorgimento, scoperto dal boot-loop del brick (bash `$''`). Regola operativa d'ora in poi: `io.open(..., newline="")` in lettura E scrittura sempre, o sed/bash per edit testuali. Verifica post-edit: `python -c "open(f,'rb').read().count(bytes([13]))"` = 0.
+
 ### RS-P4 scoperta contrattuale in implementazione — emission gate divergence (2026-12-30 sera)
 
 **La divergenza**: rust `emit_write_event` sopprime l'emissione quando `entity.audit_trail` — python `_emit_write_event` fa lo stesso (`getattr(self._write_meta, "audit_trail")`). **Il riferimento TS NON lo fa**: deferred-transaction.ts:949 sopprime solo per `isAuditTrailEntity` (entità che SONO tabelle audit — la guardia anti-ricorsione: le righe audit non emettono eventi che le ri-alimenterebbero) e per l'opt-out `@Entity(events)`; il doc-comment entity-service.ts:202-208 è esplicito — ogni write governata emette, soggetta solo all'opt-out. Un'entità CON audit trail (HAS-a-trail) emette normalmente nel riferimento.
