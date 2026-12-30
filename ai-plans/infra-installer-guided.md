@@ -271,3 +271,10 @@ primebrick-observability, primebrick-hosting. Niente -dev, niente -specs.
   supplied/change-storage solo schermate (run inerte). Svc orfano
   redis-tls-test buttato su parola Michael. Prossimo Casdoor modulo 5/6
   (direzione Ory già decisa, installer non allineato).
+- PAUSA Michael 2026-12-30 18:34: installer fermo su Casdoor modulo 5/6
+  in tmux Debian, PG/NATS/Redis/S3 chiusi e committati (ultimo
+  211efdba). Aperto da decidere alla ripresa: prova compatibilità BYO S3
+  con storage terzo non-Seaweed — MinIO immagine community rimossa
+  (Docker Hub e Quay accesso negato, verificato), candidati Garage o
+  RustFS in TLS usa-e-getta Debian, scelta di Michael. Poi Casdoor/Ory
+  e ClamAV. Niente finish/merge/release.
