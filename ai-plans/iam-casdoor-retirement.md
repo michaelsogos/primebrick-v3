@@ -270,3 +270,210 @@ Artefatto sonda ledgered: una prima sonda Bearer misurò 401 perché replicava m
 
 Harness pronto e verificato contro la lane ory-era. NON ancora la verità delle lane: vive nel
 branch feature/iam-lane del workspace e diventa operativo alla convergenza flotta (fine campagna).
+
+---
+
+## W2 TIC — census-closure admin plane (2026-12-30)
+
+censimento completo: **sì**. Fonti lette con ricevute:
+
+- user.service.ts:710-749 — deleteUser: casdoor isForbidden=true FIRST fail-closed, poi soft-delete locale, epoch bump
+- user.service.ts:759-796 — suspendUser: stessa meccanica (isForbidden deriva suspended v deleted)
+- user.service.ts:803-838 — reactivateUser: locale prima, casdoor re-enable dopo
+- user.service.ts:850-897 — restoreUser: restore locale first, casdoor re-enable dopo; suspended vince
+- user.service.ts:929-989 — updateUserProfile: sync displayName/email/avatar/customFields/isAdmin a casdoor FIRST non-best-effort, poi scrittura locale; roles extJsonStringify raw
+- user.service.ts:998-1028 — changePassword ADMIN: casdoor changePassword machine-API, nessuna verifica vecchia password (e' admin-reset)
+- user.service.ts changeOwnPassword — self-service: step1 checkUserPassword (verifica corrente), step2 changePassword, step3 mail notifica
+- auth-session.router.ts:50,152-172,323 — POST /auth/me/change-password self-service: current_password+newPassword, FE ChangePasswordCard.svelte:65
+- users.router.ts:100-118,189-194 — delete/restore/suspend/reactivate + admin change-password AUTHENTICATED_ADMIN, FE ChangePasswordDialog.svelte:78
+- invitation.service.ts:362-397 — createInvitation: token+hash DB, mail con welcome_link /welcome#token=
+- invitation.service.ts:597-723 — completeInvitation: OTP verified → set password in casdoor → COMPLETED + onboarding_completed + mail
+- invitation.service.ts:433-475,480-533 — verifyToken/sendOtp/verifyOtp: failure uniformi 422 + audit auth_events (R18)
+- organizations.service.ts:148-195 — write-through casdoor org + setApplicationWebAuthn (passkey territorio W3) dentro creazione org
+- role.service.ts:10-21 — write-through casdoor role; permissions[] MAI inviati (Primebrick-local); la linkage era casdoor role.users
+- kratos-admin.ts:54-129 — capabilities esistenti: create/get/setPassword/delete/findByLoginId; MANCA setState
+- kratos v26.2.0 misurato live: identity.state=active presente, state_changed_at tracciato — supporto inactive nativo
+- login resolution NON legge traits kratos a runtime (grep traits auth-session.service.ts = zero) — la verita' sessione e' la riga user_profiles
+- changeOwnPassword in era ory: kratos non espone verify-password admin — la verifica canonica e' eseguire il login flow programmatico (stessa catena dell'orchestrator)
+
+### decisioni di dettaglio FORZATE dalla continuita' del contratto (con ricevute, per veto utente)
+
+1. delete/suspend → kratos state INACTIVE (mai hard-delete): il restore esiste e preserva la password
+   (user.service.ts:850-861 — il contratto restore e' "l'utente rientra com'era"); hard-delete la perderebbe.
+2. username mai riusabile dopo delete — identita' inactive resta con lo stesso login_id: era-casdoor identico
+   (isForbidden senza delete — user.service.ts:716-720). Continuita' esatta.
+3. sessioni attive di utente suspended/deleted muoiono comunque al prossimo controllo: bumpUserAuthEpoch
+   (user.service.ts:919-927) + resolution fail-closed sulla riga — indipendente dallo stato kratos.
+   Lo stato inactive kratos e' difesa-in-profundita' sui NUOVI login.
+4. email editata dall'admin → sync nei traits kratos (serve al recovery W4); display_name/avatar restano
+   verita' locale (kratos non li consuma — login resolution non legge traits).
+5. roles nel PUT admin: normalizzati object-shape come createUser (W0 ledger) — mai piu' string-array fossile.
+6. updateUserProfile perde la sincronizzazione customFields/avatar/isAdmin casdoor — concetti inesistenti
+   in kratos, verita' gia' locale.
+7. organizations/roles diventano local-pure per costruzione: nessun consumatore runtime legge casdoor
+   orgs/roles (RBAC expansion legge role_mappings locale — censimento wave TIC).
+8. setApplicationWebAuthn dentro creazione org (organizations.service.ts:195) = configurazione applicazione
+   casdoor — muore col write-through; la rinascita passkey e' W3 su kratos-native.
+9. verifica password corrente self-service: login-flow programmatico sulla catena ory (nessun endpoint
+   verify esiste in kratos admin) — contratto utente invariato (WRONG_PASSWORD 400).
+10. plaintext attraverso lancelot: contratto era-casdoor invariato — il FE possiede la UX (welcome page,
+    change cards); kratos self-service UI non entra in architettura (facade-orientato ratificato E4).
+
+### UNICA forchetta genuina aperta → utente
+
+Q-SESSIONI: cambio password riuscito — le sessioni esistenti (tutti i dispositivi) devono morire o no?
+
+### Ratifiche round domande W2 (2026-12-30)
+
+- **Q-SESSIONI → A**: cambio password riuscito = tutte le sessioni esistenti muoiono (bumpUserAuthEpoch
+  invocato anche nei flussi password-change admin+self) — comportamento standard industria, direzione
+  nativa kratos. L'utente legittimo ri-logga; il ladro di sessione resta fuori.
+- **Q7 multi-tenancy (domanda architetturale utente) — analisi misurata:**
+
+  LATO ORY (verificato docs ufficiali ory.com/docs/kratos/guides/multi-tenancy-multitenant):
+  kratos OSS self-hosted e' single-tenant BY DESIGN — verbatim "intended for single-tenant use only;
+  its data model isn't architected to support data isolation of a multi-tenant environment".
+  Le opzioni multi-tenant Ory sono commerciali: Ory Network (SaaS — mai applicabile, self-hosted noi)
+  o Ory Enterprise License. La feature "Organizations" Ory NON e' tenancy: e' raggruppamento B2B-SSO
+  (utenti che entrano via OIDC/SAML aziendale del loro datore) e vive nella Network. aeneasr (founder)
+  in discussion #3056: "Kratos does not support multi tenancy when self-hosting out of the box".
+
+  LATO PRIMEBRICK (misurato live): la tenancy e' SEMPRE stata in-house — user_profiles.idp_org,
+  roles owner, role_mappings.idp_org sono la verita'; casdoor org era uno specchio write-only che
+  nessun consumatore leggeva. Composite login_id {org}:{username} = tenant-namespacing hardwired
+  nella credenziale (pattern industria per store tenant-less): due "mario" in due org sono due
+  identita' distinte per costruzione, collisione impossibile.
+
+  STATO REALE della multi-tenancy oggi: STRUTTURALE-ma-single-tenant-in-pratica. Login hardwired
+  al config org (auth-session.service.ts:385 `org = cfg.idp_organization!` — mai digitato dall'utente);
+  115/115 users in acme; le org oltre acme sono artifact di test (acme-test-2..5, smoke-org);
+  la login page non ha campo org; un utente di una seconda org NON POTREBBE LOGGARE neanche nell'era
+  casdoor (stesso pinning). Il data model e' multi-tenant-ready, il login path no. CONTINUITA':
+  la migrazione non cambia nulla qui — W2 rende le org local-pure e basta.
+
+  DECISIONE PRODOTTO rimandata (non serve a W2): multi-tenant vero (org-aware login, piu' tenant
+  vivi su un deployment) vs single-tenant-per-deployment (ogni cliente la sua istanza) — territorio
+  di prodotto, da decidere consapevolmente FUORI da questa campagna. La tabella organizations e'
+  casdoor-shaped (idp_owner/idp_name) — la pulizia forma-colonne e' W5.
+
+
+## W2 — RED certification ledger (2026-01-02, sessione continuazione)
+
+Matrice non-vacua certificata in-container (23.7s reali, 3 passed / 6 failed).
+Classificazione onesta di ogni gamba dopo correzione artefatti harness:
+
+**Artefatti harness trovati e corretti nella spec (NON difetti prodotto):**
+1. fixture `crypto.randomUUID()` genera UUIDv4 — la piattaforma impone UUIDv7 su
+   user_profiles (validazione entity-level "must be a uuid v7") → tutti i 400 sulle
+   operazioni con uuid in path erano artefatto. Fix: `newUuidV7()` da `@primebrick/dal-pg`.
+2. leg 8: PUT su `/api/v1/entities/user_profile` (read-only) → 404. Fix: la superficie
+   update e' `PUT /api/v1/auth/users/:uuid` con body wrappato `{entity:...}`.
+3. leg 8 wire-contract: `roles` sul filo e' array di STRINGHE (z.array(z.string())),
+   la forma oggetto e' storage interno. Fix: invio stringhe, assertion storage-shape resta.
+4. leg 9: org/role create bodies senza envelope `{entity:...}` → 400. Fix applicato.
+
+**RED GENUINO certificato (difetti prodotto — il target W2):**
+- leg 2 SUSPEND: l'operazione riesce (200, write-through casdoor vacuo su utente
+  inesistente) ma l'identita' kratos resta `active` — kratos mai toccato.
+- leg 5 SELF-SERVICE: 400 — la verifica della password corrente passa da casdoor
+  dove l'utente kratos-nativo non esiste; wrong e correct producono lo stesso 400.
+- leg 6 ADMIN RESET: 502 — casdoor-first fail-closed, l'utente non esiste in casdoor.
+- leg 7 INVITATION: 502 CASDOOR_SET_PASSWORD_FAILED — completeInvitation scrive in casdoor.
+- leg 8 PROFILE UPDATE: 502 — update casdoor-first fail-closed.
+- leg 9 ROLE CREATE: 500 internal-error — createRole write-through casdoor con errore
+  non gestito (500 invece di fail-closed shaped — difetto doppio: dipendenza + forma).
+
+**Verdi oneste (non vacue):** leg 1 scaffolding; leg 3/4 — il piano LOCALE di
+suspend/delete/restore funziona gia' e la catena login controlla lo stato profilo
+locale (delete blocca il login, restore lo riammette): i risultati end-user locali
+sono corretti, il gap e' la sincronizzazione kratos (misurata dalla leg 2).
+
+Implementazione W2 (target):
+- suspend/reactivate/delete/restore → kratos state patch (inactive/active) al posto
+  del write-through casdoor, stessa dottrina fail-closed-first.
+- changePassword admin + changeOwnPassword → kratos setPassword + bumpUserAuthEpoch
+  (ratifica A: sessioni muoiono); verifica current via test-login interno kratos.
+- completeInvitation → setKratosPassword.
+- updateUserProfile → email sincronizzata in kratos traits, no write-through casdoor.
+- organizations/roles → locali puri, write-through casdoor rimosso.
+
+---
+
+## W2 — implementazione completa, GREEN 9/9 non-vacuo (2027-01-02, sessione continuazione)
+
+### Misure empiriche decisive pre-implementazione (in-container, sulla flotta lane)
+
+1. **La sospensione era COMPLETAMENTE INERTE sulla catena ory**: sessione esistente
+   E login fresco entrambi 200 dopo suspend — nulla in `composeOryAuthUser` leggeva
+   `suspended_at`. Il piano locale scriveva lo stato ma nessuno lo enforce-ava.
+2. **Hydra login-session deletion NON uccide i token mintati** (self-standing).
+   **Hydra consent-session revocation SI**: `DELETE {hydra_admin}/oauth2/auth/sessions/consent?subject={identityId}&all=true`
+   → 204 → introspection immediata `active:false`. Questo e' il meccanismo ratifica-A misurato.
+3. I token portano `iat` NON `auth_time` — il refresh ringiovanirebbe: meccanismi
+   a epoch insufficienti, la revoca consent e' l'unica corretta.
+4. Kratos identity `state:inactive` blocca il password-login nativamente (401) —
+   enforcement login-time gratuita.
+5. Hydra admin URL da config include GIA' il suffisso `/admin` — non duplicare.
+
+### Implementato
+
+- `kratos-admin.ts`: aggiunti setKratosIdentityState, update traits/email, verify password.
+- NUOVO `hydra-admin.ts` (38 righe): `revokeHydraConsentSessions(identityId)` — primitiva ratifica-A.
+- `user.service.ts` re-pointed: delete/suspend/reactivate/restore → kratos state active/inactive
+  + consent revocation, ordinamento fail-closed preservato; updateUserProfile → email in
+  kratos traits, zero casdoor; changePassword admin + changeOwnPassword self (verify-then-change)
+  → kratos + revoca sessioni; roles scritti object-shaped `{name,display_name,owner}`.
+- `auth.middleware.ts composeOryAuthUser`: fail-closed su profili suspended/deleted, no JIT-resurrection.
+- auth-session login chain: gate suspended esplicito al punto di emissione token.
+- `invitation.service.ts completeInvitation` → setKratosPassword.
+- `organizations.service.ts` + `role.service.ts` → scritture locali pure.
+
+### Difetto latente fossile trovato e riparato (root-caused via postgres server logs)
+
+Leg 9 (role create) 500: `ROLE_MAPPING_PROJECTED_FIELDS` in role.service.ts proiettava
+manualmente `field(RoleMappingEntity, "id")` — la migrazione uuid-pk aveva droppato la
+colonna `id` ma la proiezione hardcoded non fu mai aggiornata. Prova: postgres server
+logs (ALTER SYSTEM log_statement probe) — la SELECT di findByIdpRole falliva con
+42703 `column role_mappings.id does not exist`. Difetto PREESISTENTE latente smascherato
+dal re-point W2. Fix: `id` rimosso da proiezione e interfaccia RoleMappingDetailed.
+
+### Risultati
+
+- **admin-plane-ory.spec.ts: GREEN 9/9 non-vacuo** (11.1s test reali; ri-verificato 11.7s
+  dopo restart servizio — stabile).
+- Regressione canarina login-ory: **11/11 GREEN**.
+- Regressione machine-identity: **13/13 GREEN** — i 4 rossi iniziali classificati artefatti:
+  ECONNREFUSED da trappola IPv6 + 429 rate-limit budget condiviso esaurito dai run ripetuti.
+
+### TRAPPOLA REINCISA — IPv6 localhost in-container
+
+Il servizio lane bind `0.0.0.0` (IPv4-only); dentro il container `localhost` risolve `::1`
+→ ECONNREFUSED su ogni spec. Invocazione canonica in-container:
+```
+SPEC_BASE_URL=http://127.0.0.1:3001 SPEC_KRATOS_ADMIN=http://kratos:4434 \
+SPEC_HYDRA_PUBLIC=http://hydra:4444 SPEC_HYDRA_ADMIN=http://hydra:4445 \
+bunx vitest run <spec>   (npx NON esiste nel container bun)
+```
+Nota: la spec appende `/admin` a HYDRA_ADMIN da sola — passare l'origine senza suffisso.
+`lancelot` = flotta MACHINE (pre-merge); il servizio lane e' il container `lancelot-iam`.
+
+### Riparazione schema-drift: user_invitations_audit (2027-01-02)
+
+Deriva misurata nei postgres logs durante i run W2: la tabella fisica
+`user_invitations_audit` MANCAVA sul dev database pur essendo nell'init patch
+(init immutabile, mai ri-eseguita su db pre-esistenti) — ogni audit INSERT invitations
+moriva silenziosamente nel catch fire-and-forget. Stessa classe di
+20261230101000_audit_changed_by_name_everywhere.
+
+Riparazione: patch `20270102120001_user_invitations_audit_missing_table.sql`
+(CREATE TABLE IF NOT EXISTS, shape speculare a user_profiles_audit verificato colonna
+per colonna su \d+ — tabella piana heap, NON partizionata). MANIFEST ri-firmato
+in-container con chiave canonica dev-micha da ~/.primebrick/keys (R.46 custody home —
+la copia temp e' stata shred-data dopo l'uso; 141 patch firmate).
+
+**Prova del 9**: restart lancelot-iam → `db-migration: applied ... (49ms)` +
+`post-apply drift check clean` → re-run spec admin-plane 9/9 → **4 righe fisiche in
+user_invitations_audit** scritte durante il run. L'evidenza audit degli inviti esiste di nuovo.
+
+Trappola host-side ledgered: `bun run` del CLI su Windows fallisce EACCES sui symlink
+pnpm creati dal container — la firma va eseguita IN-CONTAINER (precedente confermato).
