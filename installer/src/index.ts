@@ -115,6 +115,13 @@ function tcpCheck(host: string, port: number, timeoutMs = 5000): Promise<boolean
 }
 
 // Real Redis protocol check over TLS: AUTH (when password given) + PING.
+async function s3Check(endpoint: string): Promise<boolean> {
+  try {
+    const url = endpoint.startsWith("http") ? endpoint : `https://${endpoint}`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(5000), tls: { rejectUnauthorized: false } } as any);
+    return res.status > 0;
+  } catch { return false; }
+}
 function redisCheck(host: string, port: number, password?: string): Promise<"ok" | "wrongpass" | "unreachable"> {
   return new Promise((resolve) => {
     const sock = tlsConnect({ host, port, rejectUnauthorized: false, ...(/^[0-9.]+$/.test(host) ? {} : { servername: host }) });
@@ -789,7 +796,8 @@ async function main() {
       if (backToModule) continue;
       const hostRaw = byo[piece.id]["Host"] ?? byo[piece.id]["Endpoint"] ?? "";
       const host = hostRaw.replace(/^https?:\/\//, "").split(/[:/]/)[0];
-      const port = Number(byo[piece.id]["Port"] ?? piece.byoPort);
+      const endpointPort = hostRaw.replace(/^https?:\/\//, "").match(/:(\d+)/)?.[1];
+      const port = Number(byo[piece.id]["Port"] ?? endpointPort ?? piece.byoPort);
       let sslMode = "disable";
       if (piece.id === "postgres") {
       sslMode = await selectInWindow(
@@ -867,6 +875,7 @@ async function main() {
         }
       }
       const verify = async (): Promise<boolean> => {
+        if (piece.id === "seaweed") return s3Check(hostRaw);
         if (piece.id !== "redis") return tcpCheck(host, port);
         const r = await redisCheck(host, port, byo[piece.id]["Password"]);
         (byo[piece.id] as any)["__verify"] = r;
