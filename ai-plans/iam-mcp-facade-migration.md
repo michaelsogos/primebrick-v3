@@ -250,3 +250,13 @@ Verdetto census: nessun uso funzionale sopravvive alla migrazione; la
 tabella in forma specchio sarebbe shadow pura. Resta all'utente la parola
 sulla DESTRUCTION fisica (drop patch) vs dormienza — i dati sono artefatti
 di test in dev e registrazioni dinamiche rigenerabili in produzione.
+
+### Q1 RATIFICATA (2026-12-30): opzione A — morte completa della tabella
+
+Utente: "a" — la tabella mcp_oauth_clients MUORE: hydra e' l'unica
+system-of-record dei client MCP user-delegated, zero shadow. La morte
+fisica avviene con patch di drop nella wave M7 (dopo la migrazione verde,
+mai prima). Gli eventi register/delete restano auditati come eventi
+piattaforma. La entity esce da ENTITY_REGISTRY nella stessa wave —
+attenzione al drift-check: la patch drop e l'uscita registry devono
+atterrare insieme o il drift-check la cerca invano.
