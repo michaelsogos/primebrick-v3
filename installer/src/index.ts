@@ -201,6 +201,12 @@ async function workingInWindow<T>(title: string, body: string, header: (frame: s
   try { return await work(); } finally { clearInterval(timer); }
 }
 
+async function connectedInWindow(title: string, body: string, header: (frame: string) => string): Promise<void> {
+  const box = boxen(`${chalk.green("✔")} ${pc.bold(body)}`, { title, titleAlignment: "left", padding: { top: 1, bottom: 1, left: 2, right: 2 }, margin: { left: 2 }, borderStyle: "round", borderColor: "green", width: BOX_WIDTH });
+  drawScreen(header("✔") + "\n\n" + box);
+  await new Promise((r) => setTimeout(r, 3000));
+}
+
 async function selectInWindow(
   title: string,
   body: string,
@@ -940,6 +946,7 @@ async function main() {
         ok = await workingInWindow(` Setup question · ${piece.label} connection `, `Connecting to your ${piece.label} server at ${host}:${port}…`, (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]), verify);
       }
       if (backToModule) continue;
+      await connectedInWindow(` Setup question · ${piece.label} connection `, `Connected to your ${piece.label} server at ${host}:${port}.`, (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]));
       if (piece.id === "postgres") {
         // Connect first, then census databases: primebrick suggested, pick existing or create new
         let pickedDb: string | null = null;
