@@ -1350,3 +1350,59 @@ DECISIONI IMPLEMENTATIVE DERIVATE (design §9 invariato, meccanica fisica):
    security-plane formale quando il piano detection la disegna.
 
 censimento completo: si
+
+
+---
+
+## LEDGER — wave-3 IMPLEMENTAZIONE COMPLETATA (2026-12-30 sera) — spec end-user 10/10 verde sullo stack reale
+
+### Risultato misurato
+`scripts/wave3-brick-enrollment.spec.mjs` in us-v3 — le 8 scene ratificate §9.9 misurate sullo stack
+reale (lane container galahad-py con sorgente vivo, NATS/primebrick-nats:4222, postgres, redis mesh):
+**10/10 PASS — 0 FAIL**, rieseguita due volte (seconda run con la catena ext-json/bigint in produzione).
+Scene verificate: certificato emesso + verificato offline matematicamente; rigetti tipizzati
+untrusted/not_installed/bad_manifest; riga registry falsificata a mano nel DB → inerte + rigetto +
+corruzione surfacing in audit detail (`registry_corrupt:N`); revoca → rigetto; audit integrale in
+`galahad.brick_enrollments`; zero residui (conte registry byte-identiche, scratch rimosso).
+
+### Cosa è stato costruito (ricevute)
+- **sdk** `feature/brick-enrollment` @ a77debc: `src/brick/enrollment.ts` — seam plaintext governato
+  (subject hardcoded `service.enroll`, queue `galahad-enroll`, wire ext-json, codec mai coinvolto),
+  keypair runtime in-process, derivazione mesh-root (cert/registry purpose separati), math
+  manifest/certificato/righe. 15/15 test unitari verdi.
+- **dal-pg** `feature/brick-enrollment` @ fbf4a43: canonicalJson serializza bigint come cifre
+  decimali — coerenza cross-wire ext-json (scoperta critica: ogni intero revived come bigint per
+  contratto; senza la fix la verifica firme cross-boundary era impossibile). Additivo: input senza
+  bigint byte-identici.
+- **us-v3** `feature/brick-enrollment` @ 84b3dac: patch 20261230200000/200100/200200 (tabelle
+  trusted_author_keys, installed_bricks, brick_enrollments, MANIFEST ri-firmato dev-micha, 17 patch),
+  `cert-issuance.ts` (derivazione in-memory, mai persistita), `trust-registry.ts` (pattern ports come
+  genesis-engine — write-path firmato condiviso tra servizio e tooling, zero duplicazione),
+  `enrollment-verifier.ts` (4 gate fail-closed + audit), wiring in index.ts onReady dopo bootKmsRuntime.
+  Standards-exempt allowPaths per raw-sql/dal-access (stessa classe del precedente custody kms-runtime).
+
+### Scoperte tecniche registrate
+1. **ext-json bigint contract**: extJsonParse decodifica OGNI intero come bigint — qualunque contratto
+   cross-wire che firmi/verifichi canonical JSON deve passare per canonicalJson bigint-aware. La fix è
+   in dal-pg; qualunque altra canonicalizzazione futura deve rispettare la stessa semantica.
+2. **gate-0 version check**: `Number(req.version) !== 1` — coercizione type-agnostic per la stessa ragione.
+3. **risoluzione moduli negli script spec**: dagli script in us-v3/scripts, `@primebrick/sdk` risolve
+   alla versione npm in cache bun (stale) — gli script wave-3 importano il sorgente lane via path
+   relativo (`../../primebrick-v3-sdk/src/index.ts`), sempre verità-sorgente.
+4. **path mangling Windows**: docker exec con argv separati mangia i path /mnt/host — wrapper `sh -c`.
+5. **write tool path format**: il write tool interpreta `/d/git/...` come `D:\d\git\...` — usare
+   sempre `D:/git/...` (incidente riparato in-sessione, albero parallelo eliminato).
+
+### Limitazioni oneste ledgerate
+- **rotazione mesh**: le righe registry firmate sotto la generazione al tempo di scrittura diventano
+  invalide dopo una rotazione — il re-signing a rotazione è un hook della rotation-machine fuori scope
+  wave-3. I certificati auto-guisriscono (ri-emessi a ogni boot). La verifica usa la generazione corrente.
+- **perimetro copia byte-identica**: una copia byte-identica di un brick genuino installato non è
+  distinguibile all'enrollment — territorio detection comportamentale, dichiarato in §9.3.
+- **wave-3 non è un gate**: boot dei brick invariato — niente dipende dall'enrollment. I gate arrivano
+  in wave 4 (challenge-response) e 5 (bus keys solo ai certificati).
+
+### Cosa resta
+- finish governato dei 3 branch feature/brick-enrollment (sdk, dal-pg, us-v3) in develop — dopo
+  ratifica utente della wave misurata.
+- wave 4: challenge-response negli SDK (il certificato diventa il credenziale di identità runtime).
