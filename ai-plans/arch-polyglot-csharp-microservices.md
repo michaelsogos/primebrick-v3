@@ -3613,3 +3613,69 @@ attraversava i confini di membro (`[^{]*` spannava closing brace e doc
 comment matchando lo skeleton di findByPage a valle) — sostituito con
 l'oracolo preciso member-keyed (`unresolved conversion: Repository.vectorSearch`)
 piu' evidenza positiva deep-body.
+
+### CS-W65 incremento-4 — TIC: object destructuring rest element (2026-12-30)
+
+Censimento chiuso con ricevute — il costrutto e il suo territorio:
+
+- **sito unico nel perimetro**: `repository.ts:999` —
+  `const { _total_records, ...rest } = x as any;` dentro la closure rows.map
+  di findByPage. Semantica strip-pura: la chiave computata della window
+  function viene estratta e mai usata nel corpo della closure (verificato:
+  il corpo e' solo `return rest as TResult`), rest e' l'oggetto SENZA quella
+  chiave. Il valore e' gia' stato letto prima (`rows[0]?._total_records` a
+  :996). Copia-semantica: lo spread/destructuring non muta mai l'originale —
+  il mirror copia, mai analisi di aliasing (sarebbe una scommessa, vietata).
+- **gli altri due siti `...rest` del file** (:4205/:4224) sono spread in
+  object literal (`{ ...oldRecord, ...restored }`), famiglia diversa gia'
+  convertita — non destructuring.
+- **machinery esistente** (convert-stmt.ts:427-470): il destructuring a oggetto
+  converte come estrazione membri una-decl-per-binding; il rest element resta
+  loud al sito :434 — il blocker misurato. Boundedness esistente: solo binding
+  plain/rinominati, mai default/rest/nested.
+- **carrier mirror delle righe**: ExtJsonObject (ExtJson.cs:17) — insertion
+  order, IEnumerable<KeyValuePair<string,object?>>, indexer, GetOrNull, Add,
+  Remove(:69), ContainsKey. NESSUN costruttore copia — la copia si costruisce
+  per enumerazione (l'iterazione e' la superficie pubblica).
+- **precedente spread composition**: Spread.Merge/Enumerate (Sequence.cs:41-54)
+  — la famiglia support-carrier per idiomi semantici esatti e' ratificata.
+
+Design determinato (bounded alla shape misurata):
+- gate: operand tree-shaped dinamico (la forma `as any` sulla riga), membri
+  estratti solo identificatori plain, mai nested/default
+- estrazione membri: GetOrNull (tree-channel esatto per righe dinamiche —
+  missing-key tolerant come la lettura dinamica TS)
+- rest: copia per enumerazione con skip delle chiavi estratte — emissione
+  statement inline (foreach + condizione && composta), mai nuovo supporto:
+  la semantica resta visibile nel generato, la superficie support non cresce
+- la conversione si applica SOLO con emissione tree-channel: destructuring-rest
+  su carrier statici resta loud finche' non misurato (boundedness onesta)
+
+#### CS-W65 incremento-4 — chiusura in corso (2026-12-30)
+
+Spec-first RED genuino (2 fail/2 invarianti), implementazione un solo sito
+(convert-stmt.ts blocco object destructuring), GREEN 4/4 al primo colpo,
+verify byte-identical. Risultato misurato: **findByPage CONVERTITO
+INTEGRALMENTE** — la paginazione del Repository (validazione, aritmetica
+offset, query con includeTotalRecordsWindow, hydration, estrazione totale
+window-function, lo strip mapping, overload forwarding). Diff chirurgico:
+17+/1- — la sola cancellazione e' la riga skeleton sostituita dal corpo.
+
+Machinery implementato — lo strip idiom mirror:
+- gate bounded: inizializzatore con erasure dinamica esplicita (`as any`/
+  `as unknown` — l'autore dichiara che l'operazione e' dinamica), binding
+  solo identificatori plain, rest in coda, mai default/nested
+- estrazione membri: GetOrNull (tree-channel esatto per righe dinamiche)
+- rest: copia per enumerazione con skip delle chiavi estratte — emissione
+  inline foreach+if, mai mutazione del sorgente (il reference non muta mai),
+  mai nuovo supporto — la semantica resta visibile nel generato
+- loop variable sintetizzata via renameCounters (restStripKv1) — collision
+  free per costruzione
+
+Evidenza per la frontiera compile (ledger onesto, NON regressione):
+`rows[0]?._total_records` emette member-access statico su carrier dinamico —
+la dottrina static-type-surface pre-esistente (il cast `as Array<TResult &
+{...}>` tipa staticamente le righe nel reference, il mirror le porta
+dinamiche). La convergenza compile e' territorio della frontiera write-path
+(444 raw censiti), mai di questo incremento — il difetto si manifesta solo
+al compile gate, la conversione-shape e' coerente con la famiglia esistente.
