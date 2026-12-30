@@ -428,3 +428,148 @@ verifica incrociata — e' dimostrata empiricamente, non solo da spec.
 ed25519 e' praticabile in TUTTI E 7 i linguaggi con una sola dipendenza
 esterna nell'intero ecosistema (NSec per C#). Raccomandazione confermata:
 **ed25519 come schema pinned sig:v1**. Attesa ratifica utente finale.
+
+## 6. WAVE-1 DESIGN — contratto crittografico firme ed25519 cross-linguaggio (TIC chiuso 2026-12-30)
+
+### 6.0 Doc receipts (file:linea — letti questa sessione, mai memoria)
+
+| doc:linea | cosa dice | come si applica |
+|---|---|---|
+| `fabric-spec/spec/manifest.json` (entries ext-json/fabric-crypto) | ogni superficie dichiara kind vector-corpus, golden path, counts per sezione | la nuova superficie si dichiara nella stessa forma |
+| `fabric-spec/golden/crypto/vectors.json:1-30` | corpus machine-generated, trasporto hex lowercase (`key_hex`), sezioni per famiglia + neg con error-substring contrattuale | forma del corpus firme: hex transport, sezioni, neg |
+| `fabric-spec/tools/extract-crypto.ts:1-60` | extraction esegue il riferimento TS e scrive i vettori; cross-check anti-vacuita' dentro l'extraction stessa | stessa macchina per le firme + ancoraggio al vettore python gia' misurato |
+| `fabric-spec/harness/testee-protocol.md:1-60` | testee = thin adapter JSONL stdin/stdout; mai decide cosa e' atteso; crash = segnale di conformance | testee ts/py thin, zero logica |
+| `fabric-spec/harness/run.ts:332-395` | driver fabric-crypto: ops derive/seal/open, confronto byte-exact, neg = error-substring; report JSON con totals | driver signature-ed25519 nella stessa forma |
+| `primebrick-v3-sdk/src/crypto/hmac-web.ts:1-50` | precedente primitive TS: webcrypto async onesto, cache importKey per key-material (WeakMap), byte-parity per algoritmo | ed25519-web.ts segue questo precedente esatto |
+| `primebrick-v3-core/src/field-ciphertext.ts:1-20` | core TS e' PURO DATA — mai operazioni crittografiche; le operazioni vivono in sdk/dal | placement TS: sdk/src/crypto, mai core |
+| `primebrick-v3-core-py/src/primebrick_core/fabric_crypto.py` | precedente py INVERTITO: le primitive crypto python vivono in core-py | placement py: core-py — divergenza ledgered in 6.5, il contratto byte-level non la riguarda |
+| probe TIC 2026-12-30 (bun webcrypto pkcs8) | `BYTE-EXACT-CONFERMATO` + `PUB-BYTE-EXACT` — seed 0x07x32 via wrapper pkcs8 `302e020100300506032b657004220420` produce firma f5c2f8e6...b8d0a identica a python/rust | il riferimento TS e' completamente de-risked prima della scrittura |
+| DECISIONS.md 2026-12-30 | ed25519 ratificato, schema pinned sig:v1 | questa wave e' l'esecuzione |
+
+### 6.1 Scope — cosa entra e cosa resta FUORI
+
+DENTRO: la primitiva di firma come contratto byte-exact — derive-public,
+sign, verify, fingerprint — corpus golden machine-generated, implementazione
+di riferimento TS, port python, testee ts+py misurati verdi nella stessa
+wave, spec chapter, registrazione matrix.
+
+FUORI (wave successive, ledgered): formato envelope/pacchetto brick e CLI
+di firma autore (wave 2); registry chiavi fidate + emissione KMS (wave 3);
+challenge-response boot negli SDK (wave 4); uscita chiave bus dal DB
+(wave 5); volumi privati (wave 6); pagina admin TOFU (wave 7); vendor key
+embedded (wave 8). Nessun consumatore di produzione in questa wave: la
+superficie nasce come contratto puro prima di qualunque uso.
+
+### 6.2 La superficie `signature-ed25519` — operazioni e transport
+
+Quattro operazioni, transport hex lowercase nei vettori (precedente
+`key_hex` fabric-crypto):
+
+- `derive-public` — input seed_hex (32 byte) → output pub hex (32 byte);
+- `sign` — input seed_hex + message_hex (arbitrario, anche vuoto/binario) →
+  output sig hex (64 byte) — deterministico, byte-exact per costruzione;
+- `verify` — input pub_hex + message_hex + sig_hex → output booleano;
+- `fingerprint` — input pub_hex → output hex lowercase SHA-256 della chiave
+  pubblica raw (64 caratteri) — la forma che l'operatore confronta al TOFU.
+
+Decisione encoding fingerprint: hex lowercase completo, mai troncato —
+l'operatore copia/incolla, non digita; hex e' visualmente non ambiguo
+(niente alfabeto mixed-case, niente confusione 0/O). SHA-256 nativo in
+tutti e 7 gli ecosistemi (gia' contratto nella derivazione HMAC).
+
+Encoding envelope JSON (b64url unpadded per manifest/challenge) NON e' in
+questa superficie: e' formato di pacchetto, wave 2. Ledgered come rinvio
+consapevole — la primitiva byte-level e' precondizione di qualunque envelope.
+
+### 6.3 Semantica verify — il contratto critico
+
+- mismatch di firma (bit-flip, messaggio alterato, chiave sbagliata) →
+  **booleano false, MAI eccezione** — la verifica fallita e' un esito
+  ordinario, non un errore; chi implementa throw-on-mismatch rompe il
+  contratto (booleano in ogni linguaggio);
+- input MALFORMATI (lunghezze errate) → errore tipato con codice stabile:
+  `ED25519_INVALID_SEED_LENGTH` (seed != 32 byte),
+  `ED25519_INVALID_PUBLIC_KEY_LENGTH` (pub != 32 byte),
+  `ED25519_INVALID_SIGNATURE_LENGTH` (sig != 64 byte).
+  I codici sono contratto neg come substring (precedente errori ext-json).
+
+### 6.4 Il corpus golden — 22 casi
+
+`golden/signature-ed25519/vectors.json` machine-generated da
+`tools/extract-signature-ed25519.ts` che esegue il riferimento TS:
+
+- **derive-public (4)**: seed 0x00x32 (edge clamping), seed 0x07x32
+  (**ANCORA**: pub atteso ea4a6c63...d22c hardcoded nell'extraction — il
+  vettore gia' misurato identico in python+rust+bun: se il riferimento TS
+  diverge l'extraction FALLISCE, il contratto nasce cross-verificato su tre
+  implementazioni indipendenti), seed 0xFFx32 (edge), seed pattern misto;
+- **sign (6)**: messaggio vuoto; "primebrick" ascii su seed 0x07 (**ANCORA**:
+  sig attesa f5c2f8e6...b8d0a hardcoded); utf8 multibyte "citta EUR"; binario
+  tutti i 256 byte 0x00-0xFF; messaggio lungo 4KiB pattern; secondo seed
+  diverso stesso messaggio (la firma deve cambiare);
+- **verify-ok (3)**: verifica positiva cross-key derivata dai casi sign;
+- **verify-reject (4)**: bit-flip in sig, bit-flip in messaggio, pubkey del
+  seed sbagliato, firma di un altro messaggio — atteso `false` esplicito
+  (un testee always-true fallisce qui: non-vacuita' strutturale);
+- **neg (5)**: seed 31/33 byte, pub 31, sig 63/65 — atteso il codice errore
+  contrattuale (un testee leniente che accetta lunghezze errate fallisce).
+
+### 6.5 Implementazione di riferimento e placement per-linguaggio
+
+- **TS riferimento**: `primebrick-v3-sdk/src/crypto/ed25519-web.ts` —
+  webcrypto async (precedente hmac-web.ts), seed→pkcs8 wrap
+  (`302e020100300506032b657004220420`+seed, costruzione standard RFC 8410 —
+  misurata byte-exact nel probe TIC), importKey cache WeakMap per key
+  material, verify con booleano nativo webcrypto;
+- **py port**: `primebrick-core-py/src/primebrick_core/ed25519.py` —
+  precedente di lane fabric_crypto.py in core-py; cryptography 51.0.1 e'
+  GIA' nell'immagine (misurato) — zero nuove dipendenze;
+- **DIVERGENZA placement ledgered**: crypto ops in sdk (ts) vs core (py/rs).
+  Il contratto byte-level non la riguarda; la questione unificazione e'
+  cross-lane, fuori scope, segnalata per iscritto;
+- **browser mai in scope**: la firma e' server-side (brick/KMS/install) —
+  il supporto browser webcrypto ed25519 e' irrilevante per costruzione.
+
+### 6.6 Macchina harness/registry/matrix + allineamento lane
+
+Driver `signature-ed25519` in run.ts nella forma del driver fabric-crypto;
+testee ts thin su ed25519-web.ts, testee py thin sul port; registry
+machine-regenerated (build-test-registry.ts); matrix cells ts+py registrate
+DOPO la misura (dottrina build-compliance: mai prima). Le altre lane:
+surface-alerts machinery scatta awaiting-alignment per rs/cs al drift
+golden (DECISIONS 2026-12-28); go/java/kotlin non hanno lane aperte — il
+contratto sara' pronto per loro all'apertura, ledgered onesto.
+GUARD release: nessun consumatore di produzione in questa wave — il guard
+si applica alle wave 2-4 quando un brick usera' la superficie; ts+py
+nascono allineati per costruzione nella stessa wave.
+
+### 6.7 Spec chapter + prova del 9 + non-vacuita'
+
+`spec/signature-ed25519.md`: RFC 8032, formato byte (seed 32/pub 32/sig 64),
+semantica verify boolean-vs-throw, codici errore, fingerprint sha256-hex,
+nota pkcs8 wrap come dettaglio implementativo NON contrattuale.
+
+PROVA DEL 9 end-user: esecuzione harness reale nei container — report
+conformance ts+py verdi 22/22 ciascuno; diff matrix = esattamente la riga
+nuova; extraction eseguita due volte byte-identica (determinismo corpus);
+sonda di mutazione: copia manomessa di un byte di firma nel golden → la
+harness DEVE andare rossa (prova che il verde non e' vacuo).
+
+RED pre-implementazione: la superficie non esiste nel manifest, i moduli
+ed25519 non esistono nei repo, la harness non conosce le ops — RED per
+costruzione; il RED meccanico si dimostra scrivendo prima la spec end-user
+(esecuzione harness sul testee assente) e osservandola fallire.
+
+### 6.8 Le 8 wave del programma (mappa ratificata in chat 2026-12-30, trascritta)
+
+1. contratto crittografico firme + golden vectors (QUESTA wave);
+2. tool di firma CLI language-neutral per autori + formato pacchetto;
+3. KMS: registry chiavi fidate con righe firmate + emissione runtime post-prova;
+4. boot brick: challenge-response negli SDK di linguaggio;
+5. chiave bus fuori dal database (il cuore);
+6. volumi privati per-brick dev+prod;
+7. pagina admin installazione con verifica attiva fingerprint;
+8. vendor key embedded nel prodotto.
+
+Stato: TIC wave-1 chiuso, tutto de-risked e misurato. IN ATTESA di PROCEED
+utente per l'implementazione (TOC: implementazione → spec GREEN → prova 9).
