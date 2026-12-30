@@ -265,6 +265,10 @@ Profilo `go` in `LANGUAGE_PROFILES` (stessa tabella, stessa forma delle quattro 
 - **race detector in dev**: il boot dev usa `go run -race` (cgo presente nella dev image) — le data race nei brick si intercettano in dev, non in produzione;
 - `NODE_ENV`/equivalente binding contract: stessa lezione RS-W47 — il server HTTP del brick deve bindare l'interfaccia raggiungibile nella fabric, non loopback. In Go nessuna variabile magica: il boilerplate codifica il bind corretto e uno spec lo verifica.
 
+### RATIFICA batch repo creation (2026-12-31, utente in chat)
+
+Verbatim utente: "ti posso creare tutti i repo in una sola volta, dammeli tutti". La direttiva Q6 (uno-alla-volta) è EMENDATA: creazione batch dei tre repo restanti della topologia D-GO2 in una sola mossa — `primebrick-v3-core-go` (consumato da GO-W02 subito), `primebrick-v3-dal-go` (GO-W05/06, dormiente fino ad allora), `primebrick-v3-sdk-go` (GO-W09/10, dormiente). Istruzioni date: pubblici, solo LICENSE MIT, branch main, zero scaffold manuale. Module path `github.com/michaelsogos/<repo>/v3` come da correzione misurata 2026-12-30. I repo dormienti non vengono scaffolderati finché la loro wave non si apre — esistenza vuota a costo zero, nessun lavoro anticipato.
+
 ### TIC GO-W02 — ricevute documentali (2026-12-31, censimento chiuso)
 
 Censimento completo: sì. Fonti lette integralmente con ricevute:
