@@ -17,7 +17,8 @@ const BOX_WIDTH = 78;
 const AUTHOR = "PrimeBrick";
 const SAVE_FILE = "primebrick-installer.json";
 let BANNER = "";
-const drawScreen = (screen: string) => process.stdout.write("\x1b[H\x1b[J" + BANNER + screen + "\n");
+let lastDrawn = "";
+const drawScreen = (screen: string) => { const full = BANNER + screen; if (full === lastDrawn) return; lastDrawn = full; process.stdout.write("\x1b[H" + full + "\n\x1b[J"); };
 
 function gradientLogo() {
   const lines = [
@@ -159,7 +160,7 @@ async function workingInWindow<T>(title: string, body: string, header: (frame: s
     lastHeight = screen.split("\n").length; lastScreenHeight = lastHeight;
   };
   render(true);
-  const timer = setInterval(() => { frame++; render(false); }, 120);
+  const timer = setInterval(() => { frame++; render(false); }, 250);
   try { return await work(); } finally { clearInterval(timer); }
 }
 
@@ -197,7 +198,7 @@ async function selectInWindow(
     const stdin = process.stdin;
     stdin.setRawMode?.(true);
     stdin.resume();
-    const timer = header ? setInterval(() => { frame++; render(false); }, 120) : undefined;
+    const timer = header ? setInterval(() => { frame++; render(false); }, 250) : undefined;
     const onData = (buf: Buffer) => {
       const s = buf.toString();
       if (s === "\x1b[A" || s === "k") { do { idx = (idx - 1 + options.length) % options.length; } while (options[idx].value === "__header"); render(false); }
@@ -252,7 +253,7 @@ async function textInWindow(
     const stdin = process.stdin;
     stdin.setRawMode?.(true);
     stdin.resume();
-    const timer = setInterval(() => { frame++; render(false); }, 120);
+    const timer = setInterval(() => { frame++; render(false); }, 250);
     const finish = (result: string) => {
       clearInterval(timer);
       if (result === "__back") value = "";
@@ -313,7 +314,7 @@ async function multiselectInWindow(
     const stdin = process.stdin;
     stdin.setRawMode?.(true);
     stdin.resume();
-    const timer = setInterval(() => { frame++; render(false); }, 120);
+    const timer = setInterval(() => { frame++; render(false); }, 250);
     const finish = (v: Set<string> | "__back") => {
       clearInterval(timer);
       stdin.setRawMode?.(false);
