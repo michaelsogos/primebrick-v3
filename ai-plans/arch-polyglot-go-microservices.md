@@ -50,8 +50,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-30 | approfondimento sistema numerico ordinato dall'utente | ✅ chiuso | column-types.mdx+precision-model.mdx letti integralmente; correzione errore round-1: scala per-valore illimitata, MAI "N cifre fisse"; confronto per-linguaggio TS/PY/CS/RS completato | §D-GO7 riscritta |
 | 2026-12-30 | Q3 float formatting | ✅ sciolta da docs | precedente ryu-js RS-W02 (`arch-polyglot-rust-microservices.md:1006`): ECMAScript byte-exact è contratto, la meccanica è esecuzione — non era una domanda (errore R5/R6 mio) | §12.1 |
 | 2026-12-30 | ratifiche utente Q2/Q4/Q5/Q6 | ✅ registrate | dipendenze una-alla-volta con confronto per-linguaggio; air delegato+approvato; pulizia eseguita; repo uno-alla-volta con istruzioni | §12.1 |
+| 2026-12-30 | verdetto Q1 decimal | ✅ ratificato | opzione (a) interna math/big zero-dep — TUTTE le decisioni TIC chiuse, zero blocchi analisi | §12.2, GO-W00 attende PROCEED |
 
-## Status: 🟠 TIC COMPLETA round-2 — decisioni utente integrate, UNICA questione aperta Q1-decimal (§12.2). In attesa di verdetto Q1 + PROCEED. Plan date: 2026-12-30
+## Status: 🟢 TIC COMPLETA — TUTTE le decisioni utente ratificate (ultima: Q1 decimal = implementazione interna math/big, 2026-12-30). ZERO blocchi di analisi. In attesa di PROCEED per GO-W00. Plan date: 2026-12-30
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -60,7 +61,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | T3 | Censimento runtime (pgx/NATS/Redis/HTTP/x/text/ftoa/phonenumbers/cache concorrente) | ✅ done | 2026-12-28 | §2.2, §7-§10 |
 | T4 | Piano dettagliato Go scritto con census-closure, decisioni D-GO, wave W01..Wn | ✅ done | 2026-12-28 | questo file |
 | T4b | Round-2: correzione analisi decimal su ordinazione utente + integrazione ratifiche Q2-Q7 | ✅ done | 2026-12-30 | §D-GO7, §12 |
-| T5 | Verdetto utente su Q1-decimal (§12.2 — UNICA questione aperta) | ⏳ not done | — | BLOCCANTE per GO-W01 |
+| T5 | Verdetto utente su Q1-decimal | ✅ done | 2026-12-30 | opzione (a) interna math/big ratificata — §12.2 |
 | T6 | GO-W00: costellazione lane (clone us-v3), toolchain pin, chain, gitflow, boilerplate dev image | ⏳ not done | — | dopo PROCEED — NON bloccato da Q1 |
 | T7..Tn | Wave GO-W01..GO-W16 dependency-ordered | ⏳ not done | — | §11 |
 
@@ -271,7 +272,7 @@ Design del codec (pre-TIC sketch, il dettaglio appartiene alla wave GO-W02):
 - **serializer**: compact default, ordine chiavi preservato, escaping minimo richiesto da JSON, non-ASCII diretto;
 - **float formatting — il problema vero**: `strconv.FormatFloat` diverge da JavaScript su casi contrattuali misurati: `1e20` → `1e+20` invece di `100000000000000000000`, `1e-6` → `1e-06` invece di `0.000001`, `-0` → `-0` invece di `0`. Il candidato `github.com/nukilabs/ftoa` v1.0.0 (MIT, verificato) matcha JS-shortest sui casi hard campionati. **Non è ammesso**: prima serve la verifica sull'intero corpus golden float della superficie ext-json, poi l'ammissione utente. Alternativa: implementazione interna delle regole JS Number→String (soglie esponente a 1e21/-1e-6, shortest-round-trip via Ryu/Grisu — nota: Go stdlib ha già shortest in strconv, il problema è solo la *scelta della forma*, quindi un layer di policy sopra strconv è una terza via percorribile senza dipendenze). Questa analisi comparativa completa è la prima micro-task della wave GO-W02 — è l'unico punto del piano dove TIC ha prodotto opzioni misurate ma non una chiusura, perché la chiusura richiede il corpus golden completo che è eseguibile solo con un testee minimo.
 
-### D-GO7 — Il sistema numerico Primebrick e il posto di Decimal dentro di esso
+### D-GO7 — Il sistema numerico Primebrick e il posto di Decimal dentro di esso — ✅ decisione ratificata 2026-12-30: implementazione interna su math/big, zero dipendenze
 
 **Correzione TIC round-2 (2026-12-30): la prima stesura di questa sezione descriveva il contratto in modo impreciso ("virgola fissa", esempio a 4 decimali fissi). L'utente ha ordinato l'approfondimento; questa è la versione corretta con ricevute.**
 
@@ -312,7 +313,7 @@ Go sta in una posizione unica nella costellazione: `math/big` è stdlib — l'in
 2. **`shopspring/decimal` v1.6.0 (MIT)** — il modello interno è identico al nostro (`value *big.Int`, `exp int32` — scaled integer). Ma: divisione a precisione globale fissa `DivisionPrecision=16` (non la regola PG per-quoziente), `exp int32` cappato (tetto formale anche se enorme), nessun tracking `periodic`, API class-method invece della nostra functional. Risultato: il layer contrattuale andrebbe comunque scritto sopra, combattendo le scelte della libreria sulla divisione — si adotta un motore il cui comportamento più delicato va aggirato.
 3. **`cockroachdb/apd/v3` v3.2.3 (Apache-2.0)** — arbitrary precision reale ma modello floating-decimal con contesti di precisione espliciti: la semantica "contesto" è più vicina a COBOL/SQL-engine internals che al nostro scaled-integer per-valore; la divisione dipende dal contesto, non dalla regola PG. Stessa conclusione: parity layer custom comunque, più impedance mismatch sul modello.
 
-**Raccomandazione TIC round-2: opzione 1 (interna su math/big), con confidenza più alta che in round-1** — il confronto per-linguaggio mostra che nessuna lane ha mai adottato una libreria terza per decimal e che la stdlib-first è il risultato meglio riuscito (Python). Resta decisione utente perché è la prima wave esecutiva e determina la nascita del primo repo (`primebrick-decimal-go`).
+**DECISIONE RATIFICATA 2026-12-30: opzione 1 (interna su math/big)** — il confronto per-linguaggio mostra che nessuna lane ha mai adottato una libreria terza per decimal e che la stdlib-first è il risultato meglio riuscito (Python). La wave GO-W01 esegue questa direzione: repo `primebrick-decimal-go`, zero dipendenze runtime, logica portata dal reference TS via converter dove possibile, battle-test matrix TS come blueprint, oracolo PG live.
 
 ### D-GO8 — HTTP: `net/http` server sì, `ServeMux` no — dispatch custom strict
 
@@ -511,7 +512,7 @@ Ogni wave: RED spec end-user prima dell'implementazione, GREEN misurato harness/
 | wave | scope | superficie matrice / deliverable | dipende da |
 |---|---|---|---|
 | GO-W00 | completamento costellazione lane (clone us-v3), toolchain pin digest, boilerplate dev image in us-v3/go-boilerplate, chain skeleton verde sul modulo hello-world del boilerplate, gitflow, hooks — **nessun repo nuovo upfront** (ratifica Q6: i repo si richiedono uno alla volta quando servono) | chain verde + `dev-stack doctor` pulito | T5+Q utente |
-| GO-W01 | decimal leaf — implementazione secondo verdetto Q1, battle-test matrix portata da TS, PG parity live. **Si apre con la richiesta di creazione repo `primebrick-decimal-go` all'utente (istruzioni incluse — ratifica Q6)** | test decimal verdi + PG live | GO-W00, Q1 |
+| GO-W01 | decimal leaf — implementazione interna su math/big (Q1 ratificato), battle-test matrix portata da TS, PG parity live. **Si apre con la richiesta di creazione repo `primebrick-decimal-go` all'utente (istruzioni incluse — ratifica Q6)** | test decimal verdi + PG live | GO-W00 |
 | GO-W02 | ext-json codec custom — parser/serializer/float policy; primo testee harness Go; float-corpus arbitration (ftoa vs interna) | `ext-json` 45 casi colonna go | GO-W00 |
 | GO-W03 | converter target `go` — value model emission, coverage baseline | coverage-report go | GO-W02 |
 | GO-W04 | fabric-crypto — AES-256-GCM/key derivation/envelope via crypto stdlib (aes/gcm stdlib — valutare zero-dep) | `fabric-crypto` casi colonna go | GO-W02 |
@@ -545,7 +546,11 @@ Numero superfici coperte a completamento: tutte le 47 portate — la matrice dir
 | Q6 | creazione repo | **uno alla volta quando servono, con istruzioni di creazione** — verbatim: "me li chiedi man mano che servono, quando servono, dicendomi cosa fare per crearli". Vale anche per gli artifact-repo dei download futuri | wave plan aggiornato: nessun repo upfront; la richiesta di creazione arriva all'apertura della wave che lo consuma, il primo sarà `primebrick-decimal-go` a GO-W01 |
 | Q7 | estensione harness | **sciolta — non era una domanda**: l'architettura conformance central-runner+testee è già ratificata dal root (DR-3) e il day-one path del fabric-spec (`README.md:23-39`) prescrive esattamente questo per ogni nuovo linguaggio. Estendere il machinery è esecuzione del contratto, non una decisione | chiusa, nessuna azione utente |
 
-### 12.2 UNICA QUESTIONE APERTA — Q1 decimal, con l'analisi approfondita (D-GO7)
+### 12.2 Q1 decimal — ✅ RATIFICATA 2026-12-30: opzione (a) implementazione interna su `math/big`
+
+**Verdetto utente: "a)"** — implementazione custom zero-dipendenze su `math/big` stdlib, mirror del risultato Python stdlib-first e dei precedenti custom TS/C#/Rust. La libreria nasce nel repo `primebrick-decimal-go` (creazione utente richiesta all'apertura di GO-W01, ratifica Q6) con qualità open-source pubblicabile come da precedente C# decisione 6b. shopspring/decimal e cockroachdb/apd restano NON ammessi — candidati archiviati con licenza verificata, mai nel grafo.
+
+L'analisi che ha supportato la decisione resta sotto a memoria del percorso.
 
 L'analisi completa è in §D-GO7. Sintesi per la decisione:
 
