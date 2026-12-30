@@ -844,7 +844,7 @@ RED meccanico atteso: 0/8 — adapter rs inesistente.
 | 9 | RS-W05 entity authoring macro vertical proof + entity-authoring-parity 3/3 | ✅ done | 2026-12-23 | 3/3 in develop, matrix `+`, chain green, regressioni 45+16+37 verdi |
 | 10 | RS-W06…RS-W42 surfaces in manifest order | ✅ done | 2026-12-30 | matrix completa: 47/47 superfici rs misurate verdi — RS-W63 schema-diff-evolution 12/12 chiude il censimento |
 | 11 | RS-W43 boilerplate rs in us-v3 + pilota P1-P4 sullo stack Docker reale | ✅ done | 2026-12-30 | boilerplate live sullo stack, P1 citizenship / P2 entity-crud / P3 events fabric / P4 audit+rotation+shutdown tutti GREEN con prova del 9 — sezioni wave sotto |
-| 12 | RS-HARDENING post-pilota | 🔶 in corso | RS-H1 done 2026-12-30 | H1 perf misurata (ledger dedicato); H2-H5 aperti |
+| 12 | RS-HARDENING post-pilota | 🔶 in corso | RS-H1+H2 done 2026-12-30 | H1 perf + H2 packaging prep (ledgers dedicati); H3 gate utente; H4-H5 aperti |
 
 ---
 
@@ -1376,6 +1376,77 @@ macchinario non esiste — la spec definitiva codifica il contratto end-user:
 Implementazione = harness di misura in-container (artillery-free: client HTTP
 minimale dentro un container effimero governed, mai host — dottrina lane).
 
+
+### RS-H2 closure ledger — packaging preparation (2026-12-30)
+
+**Esito: DONE — spec release-readiness GREEN 6/6 sui byte committati, eseguita
+due volte consecutive.** Branch wave `feature/rs-h2-packaging-prep` sui 5 repo
+(decimal, core, dal, sdk, us-v3) + workspace.
+
+#### consegnato
+
+- **treno 3.0.0**: tutti i 5 crate 0.1.0 → 3.0.0 (allineamento train prodotto,
+  census row 8); embargo `publish = false` rimosso ovunque;
+- **metadata**: license/description/repository/homepage su tutti; repository =
+  remote GitHub reale misurato, homepage docs.primebrick.dev;
+- **dual-form inter-deps**: path (dev-loop lane invariato) + version esatta
+  `=3.0.0` ovunque — incluso il decimal dep di dal-pg che il primo sweep manco'
+  (la spec check 4 lo ha pescato: la semantica di contratto funziona);
+- **dry-run foglie verde reale**: `cargo publish --dry-run` passa per
+  primebrick-decimal e primebrick-dal-macros — assemblaggio tarball, verifica
+  compilazione, metadata tutto validato da cargo stesso;
+- **package hygiene**: esclusi AGENTS.md/Dockerfile/deny.toml/rust-toolchain/
+  scripts dai crate pubblicati (lane noise misurato nella prima prova del 9);
+  LICENSE+README crate-level per dal-pg e dal-macros (la pagina crates.io);
+  contenuto finale verificato a vista: solo Cargo+LICENSE+README+src+tests.
+
+#### scoperta strutturale della wave — il chicken-and-egg cargo e' ASSOLUTO
+
+Misurato empiricamente: qualunque operazione package/publish risolve le
+inter-deps dal REGISTRO anche col path presente nel dual-form (il manifest
+pubblicato lo stripa). Ergo i crate dipendenti (core, dal-pg, sdk) NON possono
+essere dry-run-verificati prima che le dipendenze siano live su crates.io —
+nessuna simulazione onesta esiste pre-pubblicazione. Contratto di spec
+emendato alla verita' misurata: foglie dry-run verde ora; dipendenti verificati
+fallire SOLO per la classe unpublished-deps (ogni altra classe di fallimento =
+difetto reale); la cerimonia RS-H3 dry-runs ogni dipendente subito prima della
+sua pubblicazione, a dipendenze live — verifica per costruzione, mai simulata.
+
+#### contabilita' onesta
+
+- incidente escaping: il primo batch di patch toml corrose la riga license in
+  byte chr(1) (backreference mangiata nella pipe heredoc) — riparato prima di
+  qualsiasi commit, registrato come lezione: mai backreference regex attraverso
+  heredoc annidate su questa macchina;
+- incidente pipe-masking: la prima cascata chain riportava rc=0 mentre le chain
+  fallivano (rc del tail, non del comando) — ridisegnata con echo esplicito del
+  rc dentro il container; anche la dottrina pipe-fail merita il ledger;
+- fmt drift preesistente in sdk graceful_shutdown.rs (riga 105 char) riparato
+  in-wave — non era mai passato da una chain completa sdk prima;
+- la chain decimal richiede l'oracle postgres:18 effimero (documentato nel
+  test stesso): network dedicata + PBD_PG_CONNECTION — teardown eseguito,
+  zero residui.
+
+### cross-lane authoring-gap census — segnalazione altra AI, verificata con ricevute (2026-12-30)
+
+Segnalazione relayed dall'utente ("un'altra AI dice") — sei gap rust. Verifica
+per-item con ricevute prima di accettare il perimetro altrui (R3/R4):
+
+| # | item | verdetto | ricevute |
+|---|---|---|---|
+| 1 | events opt-out `events:false`/`except` nella macro | **GAP CONFERMATO** | TS: `@Entity({events})` primebrick-dal-v3/src/meta/entity-decorators.ts:575-580 (`events:false` opt-out totale, `except` per write action); vocabolario macro rust integrale censito in dal-macros lib.rs: `events` ASSENTE |
+| 2 | attributo `#[foreign_key]` con constraint FK vero + on-delete | **GAP CONFERMATO authoring** | TS esiste (meta/entity-decorators.ts, cli/primebrick-db.ts); rust vocabolario: assente. Nuance: la LETTURA diff di FK esiste già (golden schema-diff-evolution fk-mismatch verde) — manca l'authoring macro |
+| 3 | attributo `#[cached]` + cache-key | **GAP CONFERMATO** | TS: `@Cached` in entities/dict-entity-base.ts; rust vocabolario: assente |
+| 4 | authoring cascade `depends_on` tra campi ref | **GAP CONFERMATO con nuance** | TS: authoring colonna in meta/column-constraints.ts:519-527; rust: il PASSTHROUGH meta è già byte-conforme (golden caso 17 misurato 2026-12-30) ma l'authoring `#[column(depends_on=...)]` nella macro è assente |
+| 5 | authoring `@Relation` (parent/child/type field) | **GAP CONFERMATO** | TS: `@Relation()` RelationFacet entity-decorators.ts:367-371 (edge-table parent→child); rust vocabolario: assente |
+| 6 | client S3 nell'SDK rust | **SCOPE NON CONFORMANCE — da verificare col segnalante** | il riferimento TS NON ha un client S3 a livello sdk: avalon consuma @aws-sdk nei propri services (bytepath.ts, seaweed-client.ts). Se il TS stesso non lo ha, non è un gap di conformance — è forward-work per quando un brick rust avrà bisogno di S3. Ricevuta negativa perimetro: find primebrick-v3-sdk/src -iname '*s3*' = zero file |
+
+**Collocazione**: sono authoring-surface compile-time, invisibili alla matrix
+wire-level (che resta 47/47 verde per costruzione — non contraddizione). Non
+bloccano RS-H2 (meccanica packaging ortogonale) ma la sequenza H3-vs-gap è
+questione da porre all'utente al gate H3 — publishing 3.0.0 + feature in 3.1
+semver-legittimo vs completare prima. Wave candidata: RS-H6 authoring-surface
+(5 item confermati + decisione s3) — sizing da design wave.
 
 ### RS-H1 closure ledger — performance baseline misurata (2026-12-30)
 
