@@ -4117,3 +4117,198 @@ sessione. Nota di misura onesta: la suite completa ha raccolto gli
 emendamenti lazily (bun carica i file test al momento dell'esecuzione del
 file) — il risultato 239/6 e' la verita' dello stato finale, verificata
 dalla riesecuzione diretta delle tre spec emendate.
+
+### CS-W66 — TIC wave ampia di chiusura: gli ultimi 5 membri del Repository (2026-12-30)
+
+Direttiva utente verbatim: "procedi wave piu' ampia" — la chiusura dei 5
+membri residui in un'unica wave governata invece di incrementi singoli.
+Censimento integrale chiuso con ricevute (mai da memoria):
+
+**Frontiera verbatim** (coverage-report.json, simbolo Repository):
+`fleDecryptPorts: return type; findAll: return type; uniqueConflictGroups
+body: TypeAliasDeclaration; clone: generic constraint 'extends object &';
+getClient body: Object.assign(...)`. Per findAll/fleDecryptPorts il bloccante
+e' la SOLA firma — la profondita' dei corpi e' ignota finche' la firma non
+risolve (cascate misurate in-wave, dottrina inc-7).
+
+**Anatomie reference censite** (primebrick-dal-v3/src/repository/repository.ts):
+
+1. **getClient:6023-6029** — `Object.assign(client, { release: () => {} })`:
+   monkey-patch in-place del client condiviso (this.db e' gia' un PoolClient,
+   non un pool): il consumatore non deve MAI rilasciarlo. La mutazione e'
+   idempotente e permanente sul reference. Unico sito Object.assign in tutto
+   il file.
+2. **uniqueConflictGroups:2485-2509** — `type Col =
+   EntityPersistenceMeta["columns"][string]` dentro il corpo, usata nelle
+   annotazioni dei locali `groups`/`named`. Costrutto type-only puro: a
+   runtime non esiste. Corpo: Object.values, Map, sort, push, iterazione
+   destrutturata `for (const [name, cols] of named)`.
+3. **clone: constraint** — `<TEntity extends object & IAuditableEntity &
+   IClonableEntity>`. Le capability interface (entities.ts:18,29) NON
+   esistono nel mirror (censimento: zero file in dal-cs/core-cs) e
+   types/entities.ts non e' nemmeno un conversion target — sono marcatori
+   compile-time puri; l'enforcement reale delle capability avviene a runtime
+   via meta (il corpo di clone valida seq/audit da meta.columns, non dal
+   vincolo).
+4. **fleDecryptPorts:717-727** — ritorno `{ custody: FieldKeyCustodyPort;
+   execute: (sql, params) => Promise<{rows}> } | undefined`: oggetto con
+   membro-funzione piu' unione con undefined. FieldKeyCustodyPort ESISTE nel
+   mirror (FieldKeyCustody.cs generato).
+5. **findAll:850-889** — ritorno `Promise<TResult[] | AsyncIterable<TResult>>`:
+   due percorsi discriminati dal chiamante via `options.stream` — array
+   buffered oppure stream lazy via async generator `(async function*...)()`
+   con `for await` su rawStream da createStream.
+
+**Machinery censite** (ricevute converter/mirror):
+
+- a. il parametro entity `EntityClass & { new(): TEntity }` si rispecchia
+  come `global::System.Type` — dottrina consolidata (FindById generato
+  Repository.cs:465).
+- b. async generator: ZERO machinery esistente (grep convert-expr/convert-stmt
+  vuoto) — territorio vergine.
+- c. Map → Dictionary conversione ESISTE nel corpus (DalTypes.cs:18,
+  ColumnPgIo.cs:433) e in convert-expr.ts:4130-4149.
+- d. frame delegate machinery ESISTE: support-emit.ts:300-317 — membri
+  method-signature di shape portatrici si rispecchiano come campi
+  delegate-typed (System.Action/System.Func), verdetto dottrinale verbatim:
+  "the C# delegate taxonomy is the exact mirror of the JS function-value
+  taxonomy".
+- e. vincolo generico: convert-class.ts:293-298 — `extends object` erasa,
+  tutto il resto loud per design ("a conversion decision is required").
+- f. driver seam: Connection/Queryable.cs hand-written — `PoolClient :
+  Queryable` interfaccia shell con release() che per design solleva sulla
+  implementazione non-client; release() chiamato in 5 finally del Repository
+  generato (949, 2685, 2827, 2928, 3069). Nessun vocabolario stream nella
+  shell (solo query/connect/release).
+- g. createStream: EXCLUDED driver-seam (streaming.ts non e' target di
+  conversione — la sua controparte vive nella shell nativa per design MG2).
+- h. consumatori findAll censiti: discriminazione PER CAST alla conoscenza —
+  chi passa stream:true consuma `for await (row of iterable as
+  AsyncIterable<TEntity>)` (entity-service.ts:2067), chi no casta a
+  Promise<Array<...>> (entity-service.ts:509-593). Nessun consumer ispeziona
+  a runtime: la discriminazione e' knowledge-based, mai shape-based.
+
+**Decisioni di design della wave** (bounded, exact-shape, tail-insertion):
+
+1. **clone — erasure vincolo intersezione**: estendere la tabella vincoli
+   (convert-class.ts:293): intersezione `object & X & Y` dove nessun membro
+   risolve a un tipo esistente nel programma mirror → erasure totale, stessa
+   dottrina di `extends object` (il vincolo e' documentazione compile-time;
+   le capability interface non hanno esistenza mirror e non possono essere
+   espresse). GUARDRAIL loud: se un membro dell'intersezione risolvesse a un
+   tipo mirror reale, restare loud — quel caso esige una decisione separata.
+2. **uniqueConflictGroups — erasure alias type-only in corpo**: il
+   TypeAliasDeclaration dentro un corpo e' compile-time puro; si erasa lo
+   statement e le occorrenze del nome si risolvono nella forma sostituita.
+   Gli usi sono TUTTI in posizioni locali di bookkeeping → dottrina
+   posizionale inc-7: frames registrati prima, erasure dinamica ultima
+   risorsa. L'accesso indicizzato `EntityPersistenceMeta["columns"][string]`
+   in posizione locale entra nella stessa erasure posizionale (bookkeeping,
+   mai posizioni firma).
+3. **getClient — mirror della neutralizzazione release**: exact-shape
+   bounded `Object.assign(<client seam-typed>, { release: noop })`. Il
+   mirror onesto della sostituzione-metodo in un mondo staticamente tipato
+   e' la decorazione: un wrapper che delega query e no-oppa release.
+   La seam driver e' territorio shell hand-written per design MG2 — il
+   wrapper vive nella shell (classe nativa sottile, zero logica business:
+   delega pura) e il generato lo referenzia come vocabolario di seam,
+   esattamente come referenzia PoolClient/Queryable. Differenza onesta
+   ledgered: il reference muta il client originale in-place (permanente),
+   il wrapper no — ma nessun sito chiama mai this.db.release() direttamente
+   nel reference (censimento perimetro: repository.ts integrale), quindi il
+   comportamento osservabile e' identico su tutti i percorsi.
+4. **fleDecryptPorts — frame carrier con membro delegate**: la forma
+   rientra nella famiglia verbatim support-emit (mixed-carrier members):
+   oggetto-dati con slot funzione → frame con campo delegate-typed. L'unione
+   con undefined → nullable. La risoluzione avviene nel canale return-type
+   position-aware (convert-class.ts:538), mai nella tabella condivisa.
+5. **findAll — la preda profonda, tre pezzi**:
+   (a) ritorno unione array|stream → `Task<object>` con discriminazione
+   dinamica: e' il mirror ESATTO della verita' reference (i consumatori
+   discriminano per conoscenza, mai per ispezione — ricevuta h);
+   (b) async generator → local async iterator C# (IAsyncEnumerable + await
+   foreach + yield return — il costrutto linguistico C# 8 e' il mirror
+   strutturale esatto del generatore JS, zero struttura inventata);
+   (c) createStream → vocabolario stream nella shell driver (hand-written,
+   thin: la controparte nativa del modulo excluded streaming.ts — stessa
+   classe di lavoro della shell Queryable, design MG2).
+
+Censimento completo: si. Cascade depth dei corpi ignota oltre il primo
+bloccante — misurata in-wave per dottrina, ogni cascata profonda rivelata si
+ledgera' con la stessa onesta' di inc-7.
+
+---
+
+### CS-W66 TOC — wave-close chiusa: i 5 membri residui TUTTI integrali, Repository 68/68
+
+**Esito misurato**: suite 246 pass / 6 fail (239 pre-wave + 7 spec wave,
+aritmetica esatta, zero regressioni). I 6 fail sono gli oracoli endgame
+designed-red noti, composizione invariata. Rigenerazione byte-identica.
+Blast radius: dal-cs +228/-2 su Repository.cs (i 5 membri + il carrier
+FleDecryptPortsFrame) +46 shell Queryable.cs; core-cs e sdk-cs intoccati;
+le 2 cancellazioni sono le righe skeleton di uniqueConflictGroups/getClient
+(gli altri 3 morivano in firma — mai emessi prima). Il dettaglio coverage
+non porta piu' alcuna enumerazione unresolved — la classe e' INTEGRALE.
+
+**Meccanismi costruiti (5 membri, una wave)**:
+1. clone — erasure bounded del vincolo intersezione `object & IAuditable &
+   IClonable` (capability interface senza esistenza mirror: il vincolo e'
+   documentazione compile-time; guardrail loud se un membro risolvesse a
+   tipo mirror reale) + erasure del costrutto firma-costruttore
+   `EntityClass & { new(): TEntity }` nel parametro (canale System.Type).
+2. uniqueConflictGroups — TypeAliasDeclaration in corpo: compile-time puro,
+   statement erasato e occorrenze risolte per sostituzione; l'accesso
+   indicizzato `EntityPersistenceMeta["columns"][string]` in posizione
+   type-arg risolve in coda alla catena (frames prima, erasure dinamica
+   ultima risorsa — dottrina posizionale inc-7 applicata dal design).
+3. getClient — `Object.assign(client, { release: noop })` exact-shape con
+   owner-proof: mirror NoReleasePoolClient nella shell hand-written
+   (decorazione invece di mutazione in-place; comportamento osservabile
+   identico perche' zero siti reference chiamano this.db.release() —
+   censimento perimetro integrale).
+4. fleDecryptPorts — la forma `| { custody...; execute: fn }` NON era nel
+   registry per un dettaglio minuscolo: il pipe iniziale della formattazione
+   multilinea union (`
+  | { ... }`) uccideva la risoluzione testuale.
+   Riparato nella normalizzazione canonica (strip del pipe-first — puro
+   whitespace semantico). Il mixed-carrier machinery esistente ha fatto il
+   resto: FleDecryptPortsFrame con campo delegate per execute.
+5. findAll — tre pezzi: (a) ritorno unione array|stream in Task<object>
+   con discriminazione dinamica — mirror esatto della verita' reference
+   (consumatori discriminano per conoscenza, mai ispezione: ricevuta h);
+   (b) async generator IIFE -> local async iterator C# (IAsyncEnumerable +
+   await foreach + yield return — costrutto linguistico C#8 mirror
+   strutturale esatto, zero struttura inventata: IR localfunc/foreach
+   estesi con isAsync/await); (c) createStream intercettato con owner-proof
+   stile dec/toPG -> vocabolario stream() nella shell driver (MG2:
+   streaming.ts excluded per design, la controparte vive nella shell).
+
+**INCIDENTE REGRESSIONE IN-WAVE — anatomia ledgered (R8/R9)**:
+la prima suite misuro' 230/22. Classificazione esatta a posteriori:
+- famiglia A (manutenzione oracoli attesa): 9 boundedness di incrementi
+  precedenti con sentinella sui 5 membri — la wave ne chiudeva cinque INSIEME,
+  scala mai vista (gli incrementi precedenti chiudevano un membro per volta).
+  Emendamento uniforme: la guardia terminale (assenza di qualunque
+  enumerazione unresolved) — strettamente piu' forte delle sentinelle che
+  rimpiazza, vive per sempre, qualsiasi regressione futura che ri-rompa un
+  membro fa fuoco in tutti e nove gli oracoli.
+- famiglia B (regressione vera, MIA): la shell Queryable.cs editata senza
+  chain-verifica — CS1591 missing XML comments sui membri pubblici di
+  NoReleasePoolClient, 4 errori standards-as-errors. La shell sta in OGNI
+  perimetro compile dei chain-gate endgame: 7 test compile-family cascarono
+  in rosso. Riparazione: XML docs sui 4 membri, chain GREEN (standards PASS,
+  build 0 errori, test 4/4), i 7 test tornati verdi — suite finale esatta.
+LEZIONE STRUTTURALE REGISTRATA: **ogni edit alla shell hand-written esige
+la chain del repo nativo PRIMA di qualunque misura di suite** — la chain
+costa secondi, la suite minuti, e una shell rossa avvelena ogni perimetro
+compile producendo falsa evidenza di regressione conversione. La disciplina
+commit-verification del repo nativo vale anche quando l'edit e' "solo"
+vocabolario di seam a supporto del convertitore.
+
+**Nota endgame onesta**: l'emissione findAll erasa il cast `as TResult` sullo
+yield (machinery cast-esistente, non introdotta dalla wave) — ExtJsonObject
+vs TResult e' territorio compile-frontier write-path (444 raw censiti),
+ledgered qui per non perderlo: la chiusura compile giudichera'.
+
+ANTI-LOOP ESCALATION APERTA (riportata come da protocollo):
+[2026-12-29T17:38:48] classe commit (sessione vivacious-fish).
