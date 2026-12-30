@@ -890,8 +890,8 @@ async function main() {
       const host = hostRaw.replace(/^https?:\/\//, "").split(/[:/]/)[0];
       const endpointPort = hostRaw.replace(/^https?:\/\//, "").match(/:(\d+)/)?.[1];
       const port = Number(byo[piece.id]["Port"] ?? endpointPort ?? piece.byoPort);
-      let sslMode = "disable";
-      if (piece.id === "postgres") {
+      let sslMode = byo[piece.id]["SslMode"] ?? "disable";
+      if (byoStep === 1 && piece.id === "postgres") {
       sslMode = await selectInWindow(
         ` Setup question · PostgreSQL SSL `,
         pc.bold("How should PrimeBrick secure the connection to your PostgreSQL server?"),
@@ -907,7 +907,7 @@ async function main() {
       if (sslMode === "__back") { byoStep = 0; continue; }
       byo[piece.id]["SslMode"] = sslMode;
       }
-      if (piece.id === "nats") {
+      if (byoStep === 1 && piece.id === "nats") {
         const natsSecurity = await selectInWindow(
           ` Setup question · NATS JetStream security `,
           pc.bold("How should PrimeBrick secure the connection to your NATS JetStream server?") + "\n" + "PrimeBrick already encrypts every message payload.",
@@ -940,7 +940,7 @@ async function main() {
           if (authBack) { byoStep = 1; continue byoLoop; }
         }
       }
-      if (piece.id === "redis") {
+      if (byoStep === 1 && piece.id === "redis") {
         const redisSecurity = await selectInWindow(
           ` Setup question · Redis cache security `,
           pc.bold("How should PrimeBrick secure the connection to your Redis cache server?") + "\n" + "PrimeBrick does not support unencrypted Redis connections.",
@@ -967,7 +967,7 @@ async function main() {
           byo[piece.id]["Password"] = v;
         }
       }
-      if (piece.id === "seaweed") {
+      if (byoStep === 1 && piece.id === "seaweed") {
         const s3Security = await selectInWindow(
           ` Setup question · S3 storage security `,
           pc.bold("How should PrimeBrick secure the connection to your S3 storage server?") + "\n" + "PrimeBrick requires HTTPS for S3 storage.",
