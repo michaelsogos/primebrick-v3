@@ -4586,3 +4586,40 @@ x8 intatto — posizioni ident-rooted (variabili gia' degradate a monte), la
 porta treeRead le esclude per costruzione: servono narrowing sui locali o
 casts all'assegnazione, design dedicato; (3) SequenceRowSpecRaw x4 emerso
 per unhiding — stessa famiglia di (2).
+
+### CS-W68 wave-2c — canale member-call aperto: object=>string 12→4, probe 614→606
+
+Tre modifiche chirurgiche misurate: (1) guardia rest-param dentro
+projectStructurally — i parametri rest disallineano la mappa posizionale,
+mai proiettare oltre il confine rest; (2) wiring di projectStructurally nei
+due return del member-path generico (isClassMethod + fallthrough) — prima
+SOLO le chiamate a identificatore semplice passavano il controllo di tipo
+posizionale, le chiamate a metodo convertivano gli argomenti plain:
+esattamente dove vivevano i residui (conflicts.Add, index.UpdateRow,
+UpsertEntry — tutti morti a zero residui misurati); (3) il push singolo:
+la firma reference e' rest-shaped (push(...items)) quindi il canale
+posizionale non puo' tiparla per costruzione — il tipo elemento del
+ricevitore array E' la verita' della posizione (measured specimen
+conflicts: string[] alimentato da letture-albero): cast element-directed
+con gli stessi gate della dottrina (any-erasure o tipi-coincidenti +
+treeRead). Blast radius 3 file 6 righe — esattamente i cast misurati,
+zero rumore su posizioni mai degradate (campione verificato hunk-per-hunk).
+Esito: probe 614→606 raw, object=>string 12→4, object=>DateTimeOffset
+invariato 4, suite 246/6 INVARIATA, verify byte-identica. Incidente di
+misura registrato: la suite sotto carico macchina supera i 280s — il
+timeout 280 la uccideva a meta' alfabeto producendo un falso-verde
+potenziale (il verify passava comunque): timeout alzato a 400s, conteggio
+reale 246/6 confermato. Lezione: il grep del sommario suite esige il file
+completo, mai fidarsi dell'assenza silenziosa dei conteggi.
+
+RESIDUI CLASSIFICATI wave-2d (la chiusura della famiglia): la radice
+ident-rooted — specimen tz in ReviveExpireAt (Repository.cs:752): il
+valore degrada all'ASSEGNAZIONE della variabile locale (var tz =
+prev.GetOrNull("tz") ?? "UTC"), al consumo e' un identificatore nudo —
+il gate treeRead lo esclude per costruzione corretta (non e' una lettura
+albero in quel punto). Le opzioni di design per la prosecuzione: cast
+all'assegnazione (la degradazione nasce li') oppure widening del gate
+agli identifer le cui inizializzazioni sono tree-read — il primo e'
+semanticamente piu' onesto perche' il tipo della variabile mirror nasce
+dall'inferenza var. Stessa radice per object=>SequenceDecl x8 e
+SequenceRowSpecRaw x4 (variabili gia' degradate a monte).
