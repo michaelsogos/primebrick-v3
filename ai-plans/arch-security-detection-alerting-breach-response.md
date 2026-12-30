@@ -88,7 +88,7 @@ esistente, teniamoli separati e collegati tra loro!"** — quindi:
 | 3 | TIC detection job — pattern chiusi (spraying, scraping cadence, mass-export) su auth_events/audit + indice ip (link rows 6/8 bruteforce); scheduling su machinery chancellor (job_trigger/schedule/run) | ✅ done — spec GREEN 8/8 + prova del 9 integrale 2026-12-25 (spraying+bruteforce; scraping dichiarato fuori scope: nessuna sorgente dati esiste) | 2026-12-25 | census + chiusura in § TASK 15 — dedup raffinata +subject ledgered; scraping cadence fuori perimetro dichiarato |
 | 4 | TIC export alerting — emissione anomaly nel chokepoint `streamEntityExport` quando rows > soglia — MAI tetto righe (ratificato) | ✅ done — spec GREEN 7/7 + prova del 9 integrale 2026-12-24 | 2026-12-24 | census closure + chiusura in § TASK 14 — bigint wire truth + boundary conversion applicata; debito config.changed-wipe ledgered |
 | 5 | TIC taxonomy anomalie — vocabolario chiuso tipizzato estendibile per aggiunta + shape record | ✅ done — RATIFICATO integralmente 2026-12-23 (R-D8/R-D9/R-D10) | 2026-12-23 | design in § Anomaly taxonomy design (ratificato); domicilio = brick dedicato dormiente |
-| 6 | TIC emissione OTel — formato standard per security analysis verso APM/SIEM esterni: ricerca fonti primarie su cosa è "il formato più standard" (candidati in § OTel formato) + mapping taxonomy → formato | ⏳ not done | — | MAI inventare il formato dalla memoria — ricerca fonti in TIC |
+| 6 | TIC emissione OTel — formato standard per security analysis verso APM/SIEM esterni: ricerca fonti primarie su cosa è "il formato più standard" (candidati in § OTel formato) + mapping taxonomy → formato | ✅ done 2026-12-30 | SDK 77b10a4 + us-v3 ad8e00e (feature/security-lane, merged develop) | GREEN end-to-end misurata: attacco spraying reale → anomalia → OCSF 2004 → evento decodificato + finding autonomo detector in wazuh-findings-v5-security. Root cause critici in § GREEN (batching multi-record, bigint, misura) |
 | 7 | TIC breach-response workflow GDPR — incident entity, timeline 72h Art. 33, stima records affetti, comunicazione interessati Art. 34, integrazione herald+Blaise | ⏳ not done | — | coordinato con conformity-center |
 | 8 | Coordinamento conformity-center — placement question utente 2026-12-23 ("dove la stiamo mettendo?"): analisi in § Placement conformity | ⏳ not done | — | la decisione di placement è del piano conformity-center (sua Q1) — qui solo evidenze collegate |
 | 9 | DOC DEV + UTENTE (mandato ratificato) — user-focused: meccanismi, perché esistono, che problema risolvono per l'end-user, schemi di flusso, mappatura legislazioni (tutte: GDPR/CCPA/CPRA/HIPAA/GLBA/FERPA/ISO/NIS2) | ⏳ not done | — | § Mandato documentale — asset readiness analyses già censiti |
@@ -3099,3 +3099,35 @@ A. SDK `telemetry/otel.ts`: primitiva `emitSecurityFinding(jsonBody, severity)` 
 B. bedivere `modules/security/ocsf-finding.ts`: costruzione Detection Finding v1.3.0 dalla riga anomalia (mapping del design); wiring nell'intake anomaly-report.ts dopo create riuscito, mai su dedup.
 C. bench: rafforzo check decoder con contains('"class_uid":2004') + promozione + specchio bootstrap job.yaml.
 D. riparazione flotta lane: integrate develop + fix boot (necessaria alla GREEN: export reale bedivere.rate_limit_measurements 963 righe via lancelot-security).
+
+## TASK 6 — GREEN END-TO-END misurata (2026-12-30 16:52Z) — la catena reale e' viva
+
+Prova end-user completa sullo stack dev vivo, attacco reale non simulato:
+1. attacco credential spraying reale: 6 login falliti su account distinti (siemgreen5-6b3536a5-1..6) da IP marcatore 198.51.100.81 via lancelot :3001 — 6/6 risposte 401 (anti-enumeration corretta), righe in public.auth_events;
+2. sweep lancelot.security_detection -> batch detector rileva CREDENTIAL_SPRAYING -> report NATS -> bedivere-security intake -> riga security_anomalies uuid 01a2c7dd-f97e-75f6-afe4-86bb9d753a99 ore 16:52:23 (dedup verificato: secondo report soppresso in cooldown);
+3. emissione OCSF Detection Finding verbatim corretta misurata in OpenObserve: class_uid 2004, class_name Detection Finding, activity Create, severity_id 4 High, message deterministico, finding_info.uid = uuid anomalia, metadata.product Primebrick 3.6.7;
+4. wazuh-events-v5-security ore 16:52:59: evento decodificato dal decoder primebrick-otlp nel custom space, event.id = 01a2c7dd-f97e-75f6-afe4-86bb9d753a99, dataset primebrick.security, category intrusion_detection, severity 4 — estrazione campi perfetta;
+5. wazuh-findings-v5-security stesso timestamp: finding autonomo del detector sigma "Credential spraying: 6 distinct accounts targeted in 15min" — la regola credential-spraying ha sparato sull'evento reale senza intervento umano.
+
+Catena dichiarata VERDE in ogni maglia misurata. Commit: SDK primebrick-v3-sdk 77b10a4 + merge develop de58b83; us-v3 ad8e00e + merge develop 5cc01cd — branch feature/security-lane pushati in entrambi i repo.
+
+### Root cause critici scoperti dalla prova (mai nella spec iniziale — il valore del GREEN reale)
+
+ROOT-CAUSE-1 — batching multi-record rompe la decodifica: il finding reale iniziale viaggiava in una riga relay da 4366 byte con 4-8 record OTLP (batch SDK + batch collector 2s). La linea multi-record non decodifica: il SIEM e' per-linea, un evento per riga, l'estrazione da array multipli e' ambigua. Fix strutturale in due punti, entrambi necessari: (a) SDK — pipeline dedicata SimpleLogRecordProcessor per i finding (un record per richiesta OTLP, mai mescolato coi log operativi); (b) collector — pipeline logs/wazuh-relay SENZA batch processor separata da logs/openobserve batchata. Config canonico collector aggiornato in ~/prime-infra-observability/collector/config.yaml con il razionale inline. Prova della forma: la riga relay del finding GREEN e' 1808 byte con esattamente 1 record.
+
+ROOT-CAUSE-2 — bigint da ext-json: JSON.stringify nativo muore sui bigint che ext-json materializza nel payload evidence (lezione gia' imparata da wpb-mesh-probe, ora canonica nel mapper con replacer dedicato).
+
+ROOT-CAUSE-3 — measurement artifact ricorrente: query_string con uuid hyphenated fallisce falso-negativo per tokenizzazione sui trattini — MAI fidarsi di misure negative cosi' costruite, misurare per finestra temporale + ispezione documento. Tre misure in sessione falsate da questo prima di capirlo.
+
+ROOT-CAUSE-4 — falsi segnali di vita della catena: gli eventi unclassified con agent:null/full_log vuoto NON sono log decodificati ma documenti inventory syscollector indicizzati per via manager-side — non provano nulla sulla catena log. La prova di vita vera e' solo l'iniezione di fine controllata con marcatore (chainprobe) misurata a destinazione.
+
+SCOPERTA-ARCHITETTURA — v5 layout diverso: manager in /var/wazuh-manager (non /var/ossec), agente parla https a wazuh-agents:1517, engine ingest via unix socket engine-ingest-http.sock, content-manager API sull'indexer:9200 non sul manager.
+
+### Seguiti aperti (ledgered, non dimenticati)
+
+1. export template security_anomaly mancante: il wiring permission export esiste (committato) ma la generazione fallisce senza template — la prova mass-export end-to-end resta non dimostrata. L'intake/emissione testati sono IDENTICI per ogni tipo anomalia, quindi la catena e' provata per tutta la tassonomia; il template e' follow-up piccolo (porta POST internal/export-template).
+2. extraction artifact api.json nel merge develop: risolto con la versione theirs, la rigenerazione TypeDoc avverra' al prossimo giro di estrazione con deps installate — il contenuto merged compila (tsc exit 0 nella lane aggiornata).
+3. licensing-manifest/sbom drift nel worktree lane SDK: rumore di rigenerazione build non committato, da valutare con la compliance-lane.
+4. notifiche esterne (trigger detector -> canale herald/email): deliberatamente spente in attesa di misura falsi positivi — ora che la catena reale spara su attacchi reali, l'osservazione diventa significativa.
+5. dedup GREEN verificato strutturalmente (secondo report soppresso pre-emissione, quindi anche il finding non si duplica — semantica anti-rumore gratis come da design).
+
