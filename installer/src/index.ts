@@ -238,12 +238,33 @@ async function postgresCheck(host: string, port: number, user: string, password:
   }
 }
 
+async function oidcCheck(issuer: string): Promise<"ok" | "tls" | "unreachable" | "notoidc" | "badissuer" | "nojwks"> {
+  const base = issuer.replace(/\/+$/, "");
+  let disc: any;
+  try {
+    const r = await fetch(base + "/.well-known/openid-configuration", { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return "notoidc";
+    disc = await r.json();
+  } catch (e: any) {
+    const m = String(e?.message ?? e) + String(e?.cause?.message ?? "");
+    return /ssl|tls|certificate|self.signed|unable to verify/i.test(m) ? "tls" : "unreachable";
+  }
+  if (!disc?.issuer || !disc?.jwks_uri) return "notoidc";
+  if (String(disc.issuer).replace(/\/+$/, "") !== base) return "badissuer";
+  try {
+    const r = await fetch(disc.jwks_uri, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return "nojwks";
+    const j: any = await r.json();
+    return Array.isArray(j?.keys) && j.keys.length ? "ok" : "nojwks";
+  } catch { return "nojwks"; }
+}
+
 const PIECES = [
   { id: "postgres", tier: "hot", label: "PostgreSQL", own: "PostgreSQL server", version: "18", desc: "It will install PostgreSQL 18 with the pgvector, pg_partman and pgcrypto extensions.", byoFields: ["Host", "Port", "User", "Password"], byoPort: 5432 },
   { id: "nats", tier: "hot", label: "NATS JetStream", own: "NATS JetStream server", version: "2.14.3", desc: "It will install NATS 2.14.3 with JetStream durable messaging.", byoFields: ["Host", "Port"], byoPort: 4222 },
   { id: "redis", tier: "hot", label: "Redis cache", own: "Redis cache server", version: "8.8.0", desc: "It will install Redis 8.8.0 as the PrimeBrick cache.", byoFields: ["Host", "Port"], byoPort: 6379 },
   { id: "seaweed", tier: "standard", label: "S3 storage", own: "S3 storage", version: "4.56", desc: "It will install SeaweedFS 4.56 with the S3 object storage API.", byoFields: ["Endpoint", "Access key", "Secret key", "Bucket"], byoPort: 8333 },
-  { id: "casdoor", tier: "standard", label: "Casdoor", own: "Casdoor server", version: "3.118.0", desc: "It will install Casdoor 3.118.0 for identity and single sign-on.", byoFields: ["Endpoint", "Client ID", "Client secret"], byoPort: 8000 },
+  { id: "identity", tier: "standard", label: "Identity", own: "identity provider", version: "26.2.0", desc: "It will install Ory Identity for identity and single sign-on.", byoFields: ["Issuer URL", "Client ID", "Client secret"], byoPort: 443 },
   { id: "clamav", tier: "none", label: "ClamAV", desc: "It will install ClamAV antivirus scanning for uploaded files.", byoFields: [], byoPort: 0 },
 ] as const;
 
@@ -803,8 +824,8 @@ async function main() {
   modulesSection = (current?: typeof PIECES[number]): CheckSection => ({
     label: "Modules", state: "current",
     children: [
-      ...decided.map((d) => d.mode === "install"
-        ? { label: d.piece.label, state: "done" as const, value: `supplied${(d.piece as any).version ? ` v${(d.piece as any).version}` : ""}`, suffix: `namespace=${greenVal(nsInfra)}${moduleStorage(d.piece) ? `, storage=${greenVal(moduleStorage(d.piece)!)}` : ""}` }
+      ...decided.map((d) => d.piece.id === "identity" && byo[d.piece.id]?.["Path"] ? { label: d.piece.label, state: "done" as const, suffix: byo[d.piece.id]["Path"] === "ory" ? `idp=${greenVal("ory (PrimeBrick default)")}, components=${greenVal("kratos+hydra")}` : byo[d.piece.id]["Path"] === "ory-saml" ? `idp=${greenVal("ory-saml (enterprise best practice)")}, domain=${greenVal(byo[d.piece.id]["Domain"] ?? "")}` : `idp=${greenVal("byo-oidc")}, issuer=${greenVal(byo[d.piece.id]["Issuer URL"] ?? "")}, client=${greenVal(byo[d.piece.id]["Client ID"] ?? "")}` } : d.mode === "install"
+        ? { label: d.piece.label, state: "done" as const, suffix: `version=${greenVal(`v${(d.piece as any).version} (PrimeBrick default)`)}, namespace=${greenVal(nsInfra)}${moduleStorage(d.piece) ? `, storage=${greenVal(moduleStorage(d.piece)!)}` : ""}` }
         : d.mode === "byo" ? { label: d.piece.label, state: "done" as const, suffix: `${d.piece.id === "postgres" && byo[d.piece.id]?.["SslMode"] ? `encrypt=${greenVal(byo[d.piece.id]["SslMode"] === "verify-full" ? "trusted" : byo[d.piece.id]["SslMode"] === "require" ? "untrusted" : "none")}, ` : d.piece.id === "nats" && byo[d.piece.id]?.["Security"] ? `encrypt=${greenVal(byo[d.piece.id]["Security"] === "tls-auth" ? "untrusted" : "none")}, auth=${greenVal(byo[d.piece.id]["Security"] === "none" ? "none" : "password")}, ` : d.piece.id === "redis" && byo[d.piece.id]?.["Security"] ? `encrypt=${greenVal("untrusted")}, auth=${greenVal(byo[d.piece.id]["Security"] === "tls-password" ? "password" : "none")}, ` : d.piece.id === "seaweed" && byo[d.piece.id]?.["Security"] ? `encrypt=${greenVal(byo[d.piece.id]["Security"] === "https-verify" ? "trusted" : "untrusted")}, ` : ""}host=${greenVal((byo[d.piece.id]?.["Host"] ?? byo[d.piece.id]?.["Endpoint"] ?? "") + (byo[d.piece.id]?.["Port"] ? ":" + byo[d.piece.id]["Port"] : ""))}${byo[d.piece.id]?.["Database"] ? `, database=${greenVal(byo[d.piece.id]["Database"])}${byo[d.piece.id]?.["CreateDatabase"] === "true" ? " (new)" : ""}` : ""}${byo[d.piece.id]?.["Bucket"] ? `, bucket=${greenVal(byo[d.piece.id]["Bucket"])}` : ""}` } : { label: d.piece.label, state: "off" as const, value: "disabled" }),
       ...(current ? [{ label: current.label, state: "current" as const }] : []),
     ],
@@ -835,7 +856,13 @@ async function main() {
       const answer = await selectInWindow(
         ` Setup question · Modules ${i + 1} of ${PIECES.length} `,
         `${pc.bold(`Should we install the ${piece.label} module for you?`)}\n${piece.desc}\n\nNamespace: \x1b[38;5;81m${ns}\x1b[0m${sc ? `\nStorage: \x1b[38;5;105m${sc}\x1b[0m` : ""}`,
-        piece.id === "clamav"
+        piece.id === "identity"
+          ? [
+              { value: "ory", label: "Ory Identity (PrimeBrick default best practice)" },
+              { value: "ory-saml", label: "Ory Identity with SSO + SAML (enterprise best practice)" },
+              { value: "byo", label: "Your own identity provider (OIDC)" },
+            ]
+          : piece.id === "clamav"
           ? [
               { value: "install", label: "Yes, install it for me (default)" },
               { value: "disabled", label: "No, disable file scanning" },
@@ -867,6 +894,55 @@ async function main() {
         if (picked !== "__back") storageOverride[piece.id] = picked;
         continue;
       }
+      if (piece.id === "identity" && (answer === "ory" || answer === "ory-saml")) {
+        byo[piece.id] = byo[piece.id] ?? {};
+        byo[piece.id]["Path"] = answer;
+        const dbFields = answer === "ory" ? ["Kratos database", "Hydra database"] : ["Kratos database", "Hydra database", "Polis database", "Domain", "SAML metadata"];
+        let idBack = false;
+        for (let f = 0; f < dbFields.length; f++) { const field = dbFields[f];
+          const v = await textInWindow(
+            ` Setup question · Identity ${field.toLowerCase()} `,
+            pc.bold(field === "Kratos database" ? "Type the Kratos database name (the component that stores user identities, passwords and login sessions):" : field === "Hydra database" ? "Type the Hydra database name (the component that issues OAuth2 and OpenID Connect tokens):" : field === "Polis database" ? "Type the Polis database name (the component that connects your SAML single sign-on provider):" : field.endsWith("database") ? `Type the ${field.toLowerCase()} name:` : field === "Domain" ? "Type your company email domain:" : "Paste the SAML metadata XML or type its URL:"),
+            field.toLowerCase(),
+            (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]),
+            () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
+            { initial: byo[piece.id][field] ?? (field === "Kratos database" ? "kratos" : field === "Hydra database" ? "hydra" : field === "Polis database" ? "polis" : undefined), hint: "Enter confirms · Esc goes back", validate: (x) => x.trim() ? undefined : "Required." },
+          );
+          if (v === "__back") { if (f === 0) { idBack = true; break; } f -= 2; continue; }
+          byo[piece.id][field] = v;
+        }
+        if (idBack) continue;
+        if (answer === "ory-saml") {
+          let mdVerified = false;
+          while (true) {
+          const md = byo[piece.id]["SAML metadata"] ?? "";
+          let mdOk = md.includes("EntityDescriptor") && md.includes("X509Certificate");
+          if (!mdOk && /^https:\/\//.test(md)) {
+            mdOk = await workingInWindow(" Setup question · Identity SAML metadata ", "Fetching your SAML metadata…", (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]), async () => {
+              try { const r = await fetch(md, { signal: AbortSignal.timeout(8000) }); const x = await r.text(); return r.ok && x.includes("EntityDescriptor") && x.includes("X509Certificate"); } catch { return false; }
+            });
+          }
+          if (!mdOk) {
+            const retry = await selectInWindow(" Setup question · Identity SAML metadata ", pc.bold("That SAML metadata is not valid.") + "\n" + pc.red("It must contain an EntityDescriptor with a signing certificate. Check it, then try again."), [{ value: "retry", label: "Try again" }], (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]), () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]), true, true);
+            if (retry === "__back") break;
+            const again = await textInWindow(" Setup question · Identity SAML metadata ", pc.bold("Paste the SAML metadata XML or type its URL:"), "saml metadata", (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]), () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]), { hint: "Enter confirms · Esc goes back", validate: (x) => x.trim() ? undefined : "Required." });
+            if (again === "__back") break;
+            byo[piece.id]["SAML metadata"] = again;
+            continue;
+          }
+          mdVerified = true;
+          break;
+          }
+          if (!mdVerified) continue;
+          await connectedInWindow(" Setup question · Identity SAML metadata ", "SAML metadata verified.", (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]));
+          const scim = await selectInWindow(" Setup question · Identity SCIM ", pc.bold("Enable SCIM user provisioning from your identity provider?"), [{ value: "no", label: "No, users are created on first login (best practice default)" }, { value: "yes", label: "Yes, enable SCIM provisioning" }], (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]), () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]), true, true);
+          if (scim === "__back") continue;
+          byo[piece.id]["SCIM"] = scim;
+        }
+        on.add(piece.id);
+        decided.push({ piece, mode: "install" });
+        break;
+      }
       if (answer === "install") {
         on.add(piece.id);
         decided.push({ piece, mode: "install" });
@@ -877,7 +953,7 @@ async function main() {
         break;
       }
       // BYO: fields one at a time, immediately under the answer
-      byo[piece.id] = byo[piece.id] ?? {};
+      byo[piece.id] = byo[piece.id] ?? {}; if (piece.id === "identity") byo[piece.id]["Path"] = "byo-oidc";
       let backToModule = false;
       let byoStep = 0;
       let byoFieldStart = 0;
@@ -887,7 +963,7 @@ async function main() {
         const field = piece.byoFields[f];
         const v = await textInWindow(
           ` Setup question · ${piece.label} ${f + 1} of ${piece.byoFields.length} `,
-          pc.bold(`Type your ${piece.label} ${field.toLowerCase()}:`),
+          pc.bold(`Type your ${piece.label} ${field === "Issuer URL" || field === "Client ID" ? field : field.toLowerCase()}:`),
           field === "Port" ? String(piece.byoPort) : field.toLowerCase(),
           (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]),
           () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
@@ -912,7 +988,7 @@ async function main() {
       byoFieldStart = 0;
       byoStep = 1; continue;
       }
-      const hostRaw = byo[piece.id]["Host"] ?? byo[piece.id]["Endpoint"] ?? "";
+      const hostRaw = byo[piece.id]["Host"] ?? byo[piece.id]["Endpoint"] ?? byo[piece.id]["Issuer URL"] ?? "";
       const host = hostRaw.replace(/^https?:\/\//, "").split(/[:/]/)[0];
       const endpointPort = hostRaw.replace(/^https?:\/\//, "").match(/:(\d+)/)?.[1];
       const port = Number(byo[piece.id]["Port"] ?? endpointPort ?? piece.byoPort);
@@ -1013,6 +1089,7 @@ async function main() {
         if (piece.id === "seaweed") { const r = await s3Check(hostRaw, byo[piece.id]["Security"] === "https-verify", byo[piece.id]["CaCert"], byo[piece.id]["Access key"], byo[piece.id]["Secret key"], byo[piece.id]["Bucket"]); (byo[piece.id] as any)["__verify"] = r; return r === "ok"; }
         if (piece.id === "redis") { const r = await redisCheck(host, port, byo[piece.id]["Security"] === "tls-password" ? byo[piece.id]["Password"] : undefined); (byo[piece.id] as any)["__verify"] = r; return r === "ok"; }
         if (piece.id === "nats") { const r = await natsCheck(host, port, byo[piece.id]["Security"] ?? "none", byo[piece.id]["User"], byo[piece.id]["Password"]); (byo[piece.id] as any)["__verify"] = r; return r === "ok"; }
+        if (piece.id === "identity") { const r = await oidcCheck(byo[piece.id]["Issuer URL"] ?? ""); (byo[piece.id] as any)["__verify"] = r; return r === "ok"; }
         if (piece.id === "postgres") { const r = await postgresCheck(host, port, byo[piece.id]["User"], byo[piece.id]["Password"], sslMode, byo[piece.id]["CaCert"]); (byo[piece.id] as any)["__verify"] = r; return r === "ok"; }
         return tcpCheck(host, port);
       };
@@ -1038,6 +1115,12 @@ async function main() {
             ? pc.bold(`The server at ${host}:${port} is not an S3 storage server.`) + "\n" + pc.red("It answered over HTTPS, but not with the S3 protocol. Check the endpoint, then try again.")
             : (byo[piece.id] as any)["__verify"] === "bucket"
             ? pc.bold(`Bucket not found on your ${piece.label} server at ${host}:${port}.`) + "\n" + pc.red("The bucket does not exist or is not accessible with these credentials.")
+            : (byo[piece.id] as any)["__verify"] === "notoidc"
+            ? pc.bold(`The server at ${host} is not an OIDC identity provider.`) + "\n" + pc.red("It answered over HTTPS, but not with an OIDC discovery document. Check the issuer URL, then try again.")
+            : (byo[piece.id] as any)["__verify"] === "badissuer"
+            ? pc.bold("Issuer mismatch.") + "\n" + pc.red("The discovery document names a different issuer than the URL you typed. Check the issuer URL, then try again.")
+            : (byo[piece.id] as any)["__verify"] === "nojwks"
+            ? pc.bold("Cannot fetch the signing keys.") + "\n" + pc.red("Discovery answered, but the JWKS endpoint did not. Check the issuer URL, then try again.")
             : pc.bold(`Could not reach your ${piece.label} server at ${host}:${port}.`) + "\n" + pc.red("Connection failed. Check the server is running and reachable, then try again."),
           [{ value: "retry", label: "Try the connection again" }],
           (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]),
@@ -1049,7 +1132,7 @@ async function main() {
           if (verdict === "tls" || verdict === "wrongpass" || verdict === "noauth" || (verdict === "auth" && (piece.id === "nats" || piece.id === "redis"))) { byoStep = 1; }
           else {
             byoStep = 0;
-            const wanted = verdict === "auth" ? ["User", "Access key", "Client ID"] : verdict === "bucket" ? ["Bucket"] : ["Host", "Endpoint"];
+            const wanted = verdict === "auth" ? ["User", "Access key", "Client ID"] : verdict === "bucket" ? ["Bucket"] : ["Host", "Endpoint", "Issuer URL"];
             const idx = piece.byoFields.findIndex((f) => wanted.includes(f));
             byoFieldStart = idx >= 0 ? idx : 0;
           }

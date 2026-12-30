@@ -44,6 +44,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-31 00:03 CET | Path A subordinate: database selection for Kratos and Hydra from real list | ✅ confirmed | chat | path B subordinate steps |
 | 2026-12-31 00:04 CET | Path B subordinate order: databases Kratos/Hydra/Polis, company email domain, SAML metadata XML or URL, real metadata parse+certificate check, SCIM yes/no | ✅ confirmed | chat | path C subordinate steps |
 | 2026-12-31 00:04 CET | Path C subordinate order: issuer URL, client ID, masked client secret, real discovery/JWKS/exact-issuer check, audience only if provider requires | ✅ confirmed | chat | Checks lines wording |
+| 2026-12-31 00:05 CET | Checks lines confirmed: A Identity ory components=kratos+hydra; B ory-saml domain=; C byo-oidc issuer= client= | ✅ confirmed | chat | implement Identity survey module, live tmux |
 | 2026-12-30 23:51 CET | Okta real org integrator-7219834: discovery/JWKS live, OIDC apps+test user created via API, authn SUCCESS; browser auth-code blocked by MFA enrollment/policy, Michael stops this leg | ⏸ partial | org 200, apps created, user assigned, ROPC denied by sign-on policy, cc SKU not enabled; token vs Oathkeeper NOT proven | resume Okta later or skip; bench scaled to 0 |
 
 Related plans: `iam-ory-replaces-casdoor.md`, `infra-installer-guided.md`,
@@ -225,3 +226,30 @@ Michael. Casdoor module 5 of 6 is replaced by Identity.
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
 > archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+### Installer Identity module — implemented and verified live 2026-12-31
+
+- Casdoor replaced by Identity, module 5 of 6. Labels approved live:
+  `Ory Identity (PrimeBrick default best practice)`,
+  `Ory Identity with SSO + SAML (enterprise best practice)`,
+  `Your own identity provider (OIDC)`.
+- Database questions explain each component in parentheses
+  (Kratos/Hydra/Polis, max ~15 words), Michael's rule: users do not
+  know Ory component names.
+- Checks key=value convention everywhere, key white value green:
+  supplied modules now `version=vX (PrimeBrick default), namespace=…,
+  storage=…`; Identity A `idp=ory (PrimeBrick default),
+  components=kratos+hydra`; B `idp=ory-saml (enterprise best
+  practice), domain=…`; C `idp=byo-oidc, issuer=…, client=…`
+  (secret never shown, masked while typing).
+- Path A verified live in tmux Debian to ClamAV.
+- Path B verified live: invalid SAML metadata rejected with dedicated
+  error, Try again returns to metadata field, valid metadata accepted,
+  SCIM question, Checks line as above.
+- Path C verified live: non-OIDC issuer rejected with dedicated
+  error naming the host, Back returns to Issuer URL prefilled, real
+  Okta org discovery+JWKS+issuer exact-match accepted, Checks line
+  as above. This does not reopen the parked Okta browser journey.
+- Still open: database selection from real PostgreSQL list when BYO
+  (currently name fields with defaults), audience question for C,
+  all-in-one mapping, run phase still inert.
