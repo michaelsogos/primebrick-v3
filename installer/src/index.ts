@@ -470,7 +470,7 @@ async function main() {
       } else {
         lines.push(`   ${spin(frame)}  ${sec.label}`);
         for (const c of sec.children ?? []) {
-          if (c.state === "done") { lines.push(`       ${pc.green("✔")}  ${c.label}${c.value ? `: ${greenVal(c.value)}` : ""}${c.suffix ? `, ${c.suffix}` : ""}`); if (c.detail) lines.push(`          ${c.detail}`); }
+          if (c.state === "done") { lines.push(`       ${pc.green("✔")}  ${c.label}${c.value ? `: ${greenVal(c.value)}` : ""}${c.suffix ? `${c.value ? ", " : ": "}${c.suffix}` : ""}`); if (c.detail) lines.push(`          ${c.detail}`); }
           else if (c.state === "off") lines.push(`       ${pc.red("✘")}  ${c.label}${c.value ? `: ${pc.red(pc.bold(c.value))}` : ""}`);
           else lines.push(`       ${spin(frame)}  ${c.label}`);
         }
@@ -781,7 +781,7 @@ async function main() {
     children: [
       ...decided.map((d) => d.mode === "install"
         ? { label: d.piece.label, state: "done" as const, value: `supplied${(d.piece as any).version ? ` v${(d.piece as any).version}` : ""}`, suffix: `namespace=${greenVal(nsInfra)}${moduleStorage(d.piece) ? `, storage=${greenVal(moduleStorage(d.piece)!)}` : ""}` }
-        : d.mode === "byo" ? { label: d.piece.label, state: "done" as const, value: "your own", suffix: `host=${greenVal((byo[d.piece.id]?.["Host"] ?? byo[d.piece.id]?.["Endpoint"] ?? "") + (byo[d.piece.id]?.["Port"] ? ":" + byo[d.piece.id]["Port"] : ""))}` } : { label: d.piece.label, state: "off" as const, value: "disabled" }),
+        : d.mode === "byo" ? { label: d.piece.label, state: "done" as const, suffix: `host=${greenVal((byo[d.piece.id]?.["Host"] ?? byo[d.piece.id]?.["Endpoint"] ?? "") + (byo[d.piece.id]?.["Port"] ? ":" + byo[d.piece.id]["Port"] : ""))}${byo[d.piece.id]?.["Database"] ? `, database=${greenVal(byo[d.piece.id]["Database"])}${byo[d.piece.id]?.["CreateDatabase"] === "true" ? " (new)" : ""}` : ""}${byo[d.piece.id]?.["Bucket"] ? `, bucket=${greenVal(byo[d.piece.id]["Bucket"])}` : ""}` } : { label: d.piece.label, state: "off" as const, value: "disabled" }),
       ...(current ? [{ label: current.label, state: "current" as const }] : []),
     ],
   });

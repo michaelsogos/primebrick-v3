@@ -138,3 +138,22 @@ Modifiche Docker NON le fa Muse: le fa fare Michael a qualcun altro. Muse: solo 
 Residui (scan, avscan, ory, temp) ricadono nei gruppi sopra.
 In k8s/Debian produzione: solo primebrick-infra, primebrick-services,
 primebrick-observability, primebrick-hosting. Niente -dev, niente -specs.
+
+## Checks BYO PostgreSQL — decisione Michael 2026-12-30 sera
+- RED reale su Debian/tmux: dopo BYO PostgreSQL + Create a new database +
+  `pb_installer_test`, Checks diceva `PostgreSQL: your own, host=...:5433`:
+  database selezionato invisibile. Verifica diretta: database NON creato
+  in survey, solo `Database` + `CreateDatabase=true` registrati; creazione
+  al run, ancora inerte.
+- Regola Michael: `your own` nei Checks non serve più; forma sensata come
+  pattern già approvato (etichette bianche, valori verdi, `chiave=valore`):
+  `PostgreSQL: host=<host:porta>, database=<selezionato> (new)` — `(new)`
+  solo se da creare. Stesso pattern BYO: `host=...` più risorsa selezionata
+  quando esiste (`database=`, `bucket=`).
+- Fix in `installer/src/index.ts` (renderChecks + modulesSection), bundle
+  ricostruito e caricato su Debian, journey reale rifatta fino a NATS
+  modulo 2 of 6. GREEN screenshot reale:
+  `workspace/primebrick/installer-shots-2026-12-30/postgres-byo-checks-database-new.png`
+  — Checks: `host=100.119.98.96:5433, database=pb_installer_test (new)`.
+- Stato: fermo su NATS, in attesa giudizio Michael. Se sì: commit+push su
+  `feature/installer-turn-rules`, niente finish/release senza sua parola.
