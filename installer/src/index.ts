@@ -11,6 +11,7 @@ import { execSync } from "node:child_process";
 import { writeFileSync, existsSync, readFileSync, readdirSync, accessSync, constants } from "node:fs";
 import { connect } from "node:net";
 import { connect as tlsConnect } from "node:tls";
+import { createHash, createHmac } from "node:crypto";
 
 const VERSION = "0.1.8";
 const BOX_WIDTH = 78;
@@ -115,11 +116,29 @@ function tcpCheck(host: string, port: number, timeoutMs = 5000): Promise<boolean
 }
 
 // Real Redis protocol check over TLS: AUTH (when password given) + PING.
-async function s3Check(endpoint: string, verifyCa = false, ca?: string): Promise<"ok" | "tls" | "unreachable"> {
+async function s3Check(endpoint: string, verifyCa = false, ca?: string, accessKey = "", secretKey = "", bucket = ""): Promise<"ok" | "tls" | "unreachable" | "auth" | "bucket"> {
   try {
-    const url = endpoint.startsWith("http") ? endpoint : `https://${endpoint}`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(5000), tls: { rejectUnauthorized: verifyCa, ...(ca ? { ca } : {}) } } as any);
-    return res.status > 0 ? "ok" : "unreachable";
+    const base = endpoint.startsWith("http") ? endpoint.replace(/\/$/, "") : `https://${endpoint}`;
+    const url = new URL(`${base}/${encodeURIComponent(bucket)}`);
+    const now = new Date();
+    const amzDate = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+    const dateStamp = amzDate.slice(0, 8);
+    const payloadHash = createHash("sha256").update("").digest("hex");
+    const canonicalHeaders = `host:${url.host}\nx-amz-content-sha256:${payloadHash}\nx-amz-date:${amzDate}\n`;
+    const signedHeaders = "host;x-amz-content-sha256;x-amz-date";
+    const canonicalRequest = ["HEAD", url.pathname, "", canonicalHeaders, signedHeaders, payloadHash].join("\n");
+    const scope = `${dateStamp}/us-east-1/s3/aws4_request`;
+    const stringToSign = ["AWS4-HMAC-SHA256", amzDate, scope, createHash("sha256").update(canonicalRequest).digest("hex")].join("\n");
+    const kDate = createHmac("sha256", `AWS4${secretKey}`).update(dateStamp).digest();
+    const kRegion = createHmac("sha256", kDate).update("us-east-1").digest();
+    const kService = createHmac("sha256", kRegion).update("s3").digest();
+    const kSigning = createHmac("sha256", kService).update("aws4_request").digest();
+    const signature = createHmac("sha256", kSigning).update(stringToSign).digest("hex");
+    const res = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(5000), tls: { rejectUnauthorized: verifyCa, ...(ca ? { ca } : {}) }, headers: { "x-amz-content-sha256": payloadHash, "x-amz-date": amzDate, Authorization: `AWS4-HMAC-SHA256 Credential=${accessKey}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}` } } as any);
+    if (res.status === 200) return "ok";
+    if (res.status === 403) return "auth";
+    if (res.status === 404) return "bucket";
+    return "unreachable";
   } catch (e: any) {
     const m = String(e?.message ?? e) + String(e?.cause?.message ?? "") + String(e?.cause?.code ?? "");
     return /tls|ssl|handshake|certificate|wrong version|packet|record/i.test(m) ? "tls" : "unreachable";
@@ -893,7 +912,7 @@ async function main() {
         byo[piece.id]["Security"] = s3Security;
       }
       const verify = async (): Promise<boolean> => {
-        if (piece.id === "seaweed") { const r = await s3Check(hostRaw, byo[piece.id]["Security"] === "https-verify", byo[piece.id]["CaCert"]); (byo[piece.id] as any)["__verify"] = r; return r === "ok"; }
+        if (piece.id === "seaweed") { const r = await s3Check(hostRaw, byo[piece.id]["Security"] === "https-verify", byo[piece.id]["CaCert"], byo[piece.id]["Access key"], byo[piece.id]["Secret key"], byo[piece.id]["Bucket"]); (byo[piece.id] as any)["__verify"] = r; return r === "ok"; }
         if (piece.id !== "redis") return tcpCheck(host, port);
         const r = await redisCheck(host, port, byo[piece.id]["Password"]);
         (byo[piece.id] as any)["__verify"] = r;
@@ -907,6 +926,10 @@ async function main() {
             ? pc.bold(`Your ${piece.label} server at ${host}:${port} rejected the password.`) + "\n" + pc.red("Password not correct. Check the Redis password, then try again.")
             : (byo[piece.id] as any)["__verify"] === "tls"
             ? pc.bold(`Your ${piece.label} server at ${host}:${port} did not complete the TLS handshake.`) + "\n" + pc.red("TLS handshake failed. The server is reachable but is not speaking TLS/HTTPS. PrimeBrick requires HTTPS for S3 storage.")
+            : (byo[piece.id] as any)["__verify"] === "auth"
+            ? pc.bold(`Your ${piece.label} server at ${host}:${port} rejected the credentials.`) + "\n" + pc.red("Access key or secret key not correct. Check them, then try again.")
+            : (byo[piece.id] as any)["__verify"] === "bucket"
+            ? pc.bold(`Bucket not found on your ${piece.label} server at ${host}:${port}.`) + "\n" + pc.red("The bucket does not exist or is not accessible with these credentials.")
             : pc.bold(`Could not reach your ${piece.label} server at ${host}:${port}.`) + "\n" + pc.red("Connection failed. Check the server is running and reachable, then try again."),
           [{ value: "retry", label: "Try the connection again" }],
           (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]),
