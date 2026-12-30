@@ -289,8 +289,8 @@ async function selectInWindow(
     const timer = header ? setInterval(() => { frame++; render(false); }, 250) : undefined;
     const onData = (buf: Buffer) => {
       const s = buf.toString();
-      if (s === "\x1b[A" || s === "k") { do { idx = (idx - 1 + options.length) % options.length; } while (options[idx].value === "__header"); render(false); }
-      else if (s === "\x1b[B" || s === "j") { do { idx = (idx + 1) % options.length; } while (options[idx].value === "__header"); render(false); }
+      if (s === "\x1b[A" || s === "k") { do { idx = Math.max(0, idx - 1); } while (options[idx].value === "__header" && idx > 0); render(false); }
+      else if (s === "\x1b[B" || s === "j") { do { idx = Math.min(options.length - 1, idx + 1); } while (options[idx].value === "__header" && idx < options.length - 1); render(false); }
       else if (s === "\r" || s === "\n") {
         if (timer) clearInterval(timer);
         render(false, true);
@@ -412,8 +412,8 @@ async function multiselectInWindow(
     };
     const onData = (buf: Buffer) => {
       const s = buf.toString();
-      if (s === "\x1b[A" || s === "k") { idx = (idx - 1 + items.length) % items.length; render(false); }
-      else if (s === "\x1b[B" || s === "j") { idx = (idx + 1) % items.length; render(false); }
+      if (s === "\x1b[A" || s === "k") { idx = Math.max(0, idx - 1); render(false); }
+      else if (s === "\x1b[B" || s === "j") { idx = Math.min(items.length - 1, idx + 1); render(false); }
       else if (s === " ") {
         const v = items[idx].value;
         if (v !== "__back") { on.has(v) ? on.delete(v) : on.add(v); render(false); }
