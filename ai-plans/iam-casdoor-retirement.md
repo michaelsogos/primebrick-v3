@@ -191,3 +191,29 @@ fixture iniziale ruoli vuoti = 403); (2) cookie pb_at duplicati nel flusso
 login — il join raw manda la copia spazzatura e il server prende la PRIMA
 occorrenza: harness allineato al parseSetCookies last-wins delle spec sorelle;
 (3) vacuita' skip-cleanly a servizio in reboot — attendere health nel comando.
+
+### W0 GREEN + prova del 9 (2026-12-30 sera)
+Implementazione: kratos-admin.ts (client admin piattaforma: create/lookup/
+setPassword/delete/findByLoginId — meccanica specchio delle fixture provate),
+user.service.ts createUser re-pointed kratos-first (duplicate-guard 409,
+compensazione delete su fallimento mirror, roles object-shape verita' jsonb,
+idp_issuer = hydra public url), fix narrowing preesistente MCP facade
+(oauth-public.routes.ts:420 — debito della wave MCP emerso al typecheck).
+Typecheck pulito. Spec 5/5 verde NON-vacua (1806ms, durate reali per gamba).
+Prova del 9 sul filo lane: POST /auth/login admin/admin → 200 success,
+idp_code = uuid kratos re-linkato, roles [{name:administrators,...}],
+cookie pb_at/pb_rt minted. Script operatore scripts/provision-user.ts:
+identita' kratos + re-link riga fossile — eseguito: admin provisioned.
+Scoperte ledgered:
+1. ANOMALIA DATI preesistente: DUE righe admin in org acme (admin@acme.local
+   e admin@acme.local.it.com) — la seconda e' fossile casdoor-era senza
+   ruoli; risoluzione login ory prende la riga giusta (by idp_code) ma la
+   duplicazione e' una mina — territorio pulizia W5.
+2. Fossili roles string-array: il seed casdoor-era scriveva ["administrators"]
+   come stringhe; la verita' ory-era e' object-shape. Le righe legacy
+   restano da migrare (W2/W5) — i nuovi utenti nascono benformati.
+3. Flotta machine = IMMAGINI baked pre-merge (era-develop fino al rebuild,
+   gia' in DECISIONS): host:3001 risponde ancora casdoor-era — admin/admin
+   funziona LI' via casdoor. Il login ory e' verificato sulla lane; la
+   convergenza della flotta machine e' una rebuild operation dev-stack.
+| W0 provisioning | GREEN 5/5 + p9 | user-provisioning-ory.spec.ts | chiusa |
