@@ -4979,6 +4979,16 @@ RED genuini — il lavoro reale della wave:
 
 Note di harness: probe `scripts/probe-rotate-message-key.mjs` validato in smoke isolato prima della misura (rotazione reale 492→493 committata dal motore produzione invariato, hint sigillato reale); fabric-events esteso con output `gen` per frame; difetto spec iniziale (campo description inesistente, delete non version-guarded) corretto prima della certificazione — il RED viziato non è mai stato evidenza.
 
+### RS-P4 scoperta contrattuale in implementazione — emission gate divergence (2026-12-30 sera)
+
+**La divergenza**: rust `emit_write_event` sopprime l'emissione quando `entity.audit_trail` — python `_emit_write_event` fa lo stesso (`getattr(self._write_meta, "audit_trail")`). **Il riferimento TS NON lo fa**: deferred-transaction.ts:949 sopprime solo per `isAuditTrailEntity` (entità che SONO tabelle audit — la guardia anti-ricorsione: le righe audit non emettono eventi che le ri-alimenterebbero) e per l'opt-out `@Entity(events)`; il doc-comment entity-service.ts:202-208 è esplicito — ogni write governata emette, soggetta solo all'opt-out. Un'entità CON audit trail (HAS-a-trail) emette normalmente nel riferimento.
+
+Conseguenza per rust: attivare audit_trail su test_item con il gate attuale ucciderebbe gli eventi che B1/B4/B5 misurano verdi — la fix del gate è parte dell'implementazione P4 (in rust la ricorsione è impossibile per costruzione: write_audit_row scrive via conn diretta, mai attraverso il service layer).
+
+**Cross-lane finding per py-lane**: la stessa divergenza esiste in python — da notificare in DECISIONS dopo la verifica rust (mai notificare prima di aver misurato).
+
+Superficie implementazione mappata integralmente (ricevute nel censimento): macro attr trivial, migrazione template fisico copiato da sequences_audit (partman create_parent + retention 12 mesi), resolve_actor_name da sync-heuristic a lookup async public.user_profiles.display_name con cache (entity-service.ts:416-439), metodo service audit(uuid,page,limit) nuovo, closure router + permission entry, diagnosi shutdown 137.
+
 ### RS-P4 design — events/audit/shutdown deep (2026-12-30 sera, post census-closure)
 
 **Frame dello scope, dalla prova verbatim (:2817)**: il deep di P4 non è la ri-prova dell'emissione (W60 l'ha già misurata producer-side) — è la coppia **consumption + sopravvivenza** per gli eventi, la **nascita dell'audit end-to-end** nel brick, e la **prova reale dello spegnimento**. Tre gambe, un'unica spec end-user.
