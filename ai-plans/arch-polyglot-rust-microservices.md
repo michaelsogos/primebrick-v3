@@ -1721,6 +1721,40 @@ end-to-end (prova del 9 RS-H3b differita): wave RS-W66.
    mostrato drift NOTICE artifacts cancellati dal reset --hard nel clone
    lane durante la riparazione hook — artifact rigenerabili, zero perdita.
 
+### RS-W66 closure ledger — TRENO 3.0.1 COMPLETO, cinque su cinque live (2026-12-31 notte)
+
+Esito finale della cerimonia, dopo gli incidenti gia' ledgered:
+
+4. **terzo incidente — la trappola del workspace cargo** (dal-rs): lo strip
+   uniforme applicato anche al path INTRA-repo macros ha creato un
+   chicken-and-egg — il dry-run di macros risolve l'intero workspace, e
+   dal-pg strippato richiedeva macros =3.0.1 da un registro che non lo
+   aveva ancora (era esattamente cio' che si stava pubblicando). Misurato
+   nel secondo run live: `failed to select a version ... candidate versions
+   found which didn't match: 3.0.0`. Cura: strip SELETTIVO (i path
+   cross-repo si strippano, l'intra-repo sopravvive) + riordino degli await
+   (la risoluzione workspace richiede decimal/core dal registro per QUALSIASI
+   operazione cargo — gli await vengono prima di entrambi i publish).
+   Riprodotto byte-exact in clone isolato prima del re-tag: dry-run verde.
+5. **quarto fronte — il CI steady-state era rotto dalla stessa fisica**:
+   ci.yml eseguiva la chain nel checkout isolato, rosso su develop fin dalla
+   prima esecuzione (invisibile perche' nessuno guardava). Cura DIVERSA dal
+   release workflow, per dominio diverso: la chain verifica la verita' di
+   compilazione degli sviluppatori — la constellation lane (clone shallow
+   dei sibling al tip develop, parent-relative) — mentre il release workflow
+   verifica la verita' del registro — cio' che risolvono i consumatori.
+   Provata empiricamente sul caso piu' profondo (sdk, tre sibling,
+   transitivita'): rosso senza, verde con. E poi verificata in produzione:
+   primo CI develop verde su sdk dopo il merge.
+6. **esito**: decimal, core, dal-macros, dal-pg, sdk tutti 3.0.1 live —
+   tre re-tag puliti (i tag falliti non avevano pubblicato nulla, verificato
+   prima di ogni riposizionamento), zero artifact parziali sul registro.
+   Spec end-user duratura parametrizzata misurata GREEN (risultato sotto).
+   Retrospective onesta': la spec RS-H3b provava i workflow nella
+   costellazione lane — il lane-proximity blindspot era nella progettazione
+   della prova; la lezione e' che ogni prova di workflow CI va eseguita in
+   isolamento replicato, mai nella lane.
+
 ### RS-W66 TIC — train 3.0.1 patch release: prima release CI end-to-end (2026-12-31)
 
 Contenuto giustificante: RS-W65 (org/team wire coverage — bug produzione
