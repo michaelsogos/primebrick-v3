@@ -598,3 +598,66 @@ L'analisi completa è in §D-GO7. Sintesi per la decisione:
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
 > archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+
+## GO-W01b — TIC receipts (2026-12-30, censimento implementazione decimal + CI publish)
+
+Censimento completo: sì. Fonti lette integralmente con ricevute:
+
+### Riferimento TS (il contratto) — primebrick-decimal/
+- `src/decimal.ts:24-64` — Decimal = v × 10^-scale, frozen value object, periodic provenance flag; scale ≥ 0 validato in costruzione (INVALID_SCALE)
+- `src/decimal.ts:44-49` — toString canonico scale-preserving (padStart scale+1; "12.3400" resta tale; zero con scala preserva "0.00")
+- `src/decimal.ts:56-58` — toJSON wire `"12.34d"` self-describing; `decimal.ts:114-160` — dec() coercion: Decimal passthrough, string con suffisso d/D tollerato, number via shortest round-trip toString, bigint scale 0; fromPG=fromWire=fromString=dec (alias); toPG plain, toWire suffixed
+- `src/decimal.ts:79,87-112` — DEC_RE `^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$` anchored; reject substring /nan|inf/i; int o frac obbligatori; esponente: scale -= exp, se negativo padding zeri e scale 0
+- `src/ops.ts:19-26` — 7 RoundingMode (UP/DOWN/CEILING/FLOOR/HALF_UP/HALF_DOWN/HALF_EVEN); `ops.ts:41-75` divRound su magnitudini con half = r*2−d; HALF_EVEN tie-to-even via bit
+- `src/ops.ts:190-238` — quotientWeight climbing bigint + div con k = y.scale+scale−x.scale (segno decide chi scala); periodic = inputs OR remainder
+- `src/ops.ts:203-209` — "pgDivScale" del riferimento = semantica EXACT (climbing comparison + zero-dividend shortcut) — NON il verbatim PG, vedi evoluzione rs
+- `src/errors.ts` — 5 codici: INVALID_INPUT, NON_FINITE, DIVISION_BY_ZERO, INVALID_SCALE, INVALID_ROUNDING
+- `test/decimal.test.ts:17-260` — battle matrix integrale: 17 parse cases, 12 reject cases, coercion 0.1/1e21/shortest-roundtrip-onesto, wire, 5+4+5 arithmetic, divisioni PG-verified, 8 rounding mode cases, mod truncated (-10 mod 3 = -1), cmp/min/max, rescale/normalize/round/trunc/floor/ceil/neg/abs, 6 PG_DIV_CASES golden
+
+### Evoluzione contratto (rs/cs lanes — il contratto VERO oggi, supera il riferimento TS)
+- `primebrick-decimal-rs/src/ops.rs:199-225` — DivisionSemantics two-semantics world ratificato 2026-12-16: EXACT (default libreria, = comportamento riferimento TS) vs POSTGRESQL (verbatim select_div_scale, byte-exact col database). La misura live PG18 ha esposto che il climbing exact diverge dalla stima PG nei trailing zeros
+- `ops.rs:232` floor_div4 (divisione matematica floor per dividendi negativi — Go / trunca come Rust, serve floor)
+- `ops.rs:239-264` base_10000_head: msd_pos = len−scale−1, weight = floor4(msd_pos), fd = 4 cifre del gruppo [4w,4w+3] con zeri interni
+- `ops.rs:299-316` pg_div_scale verbatim: qweight = w1−w2, decrement se fd1 <= fd2 ("we can't be sure, but assume var1 < var2"), niente shortcut zero; rscale = max(16−4·qweight, xs, ys) floor 0
+- `ops.rs:318-330` exact_div_scale: zero-dividend shortcut max(scala x, scala y), climbing quotient_weight
+- `ops.rs:136-194` div = exact default; div_semantics esplicito; div_opts scale/rounding opzionali; divide_impl k-fold + periodic
+- `ops.rs:196-210` mod_dec: truncated remainder alla scala comune (ATTENZIONE Go: big.Int.Rem è truncated ✓, big.Int.Mod è euclideo ✗ — usare Rem)
+- `decimal.rs:137-211` try_parse scanner manuale byte-per-byte (specchio DEC_RE con anchor exactness); :216-221 parse_decimal panicking mirror del throw; :29-105 DecimalInput trait: Decimal/&ref, str/String, BigInt, tutti gli int con segno, unsigned (NO i128? sì c'è i128), f64 shortest round-trip + f32 via f64; error contract: panic con codice machine-readable nella superficie coercion/aritmetica, try_* fallibili per input-is-data
+- `tests/pg_parity.rs:23-33` fail-closed su env var mancante (mai skip); :84-93 version proof server 18.x; :35-65 operand matrix 13×10; :107-169 650-case cross-product byte-exact + divisione doppia semantica (PG-mode byte-exact; exact-mode stesso NUMERO scale-blind e MAI più scala di PG); :171-207 round() parity 40 casi; :209-248 TIC golden cases
+- `tests/pg_parity.rs:1-15` connessione via driver tokio-postgres — in rs dev-dependency gratis; in Go NO (vedi decisione oracolo)
+
+### Release machinery (sdk condiviso — perimetro estensione Go)
+- `primebrick-v3-sdk/tools/githooks/pre-push:23` — tag regex SOLO semver nudo `X.Y.Z`; :29-30 versionfile da config primebrick.versionfile default package.json; :35-45 extraction csproj/pyproject/JSON — nessun plain-text; sha256-aware dalla riga 3 (repo utente sha256 già coperto)
+- `primebrick-v3-sdk/tools/gitflow.ts:194` — release branch deve portare semver nudo; :202-217 detection chain versionfile (package.json → pyproject.toml, emendamento 2026-12-28 anti-fragilità); :267-268 tag creato come version NUDA sul tip di main
+- `primebrick-v3-sdk/docs/gitflow.md:50-51` — release close = merge main + tag + back-merge develop; :117-125 version bump committato PRIMA del merge (la sorgente al tag porta la versione corretta — CI legge il file, mai il tag)
+
+### Decisioni di design derivate (rationales nel ledger quando eseguite)
+1. **Oracolo PG = psql-exec, zero dipendenze Go ovunque**: psql è un dumb pipe — il SERVER produce il testo, il client non interpreta; un driver (pgx) decodificherebbe numeric lui stesso = strato che può mentire nella catena di misura. Batch single-session stdin per velocità. psql client 15 da apt bookworm: wire protocol v3 stabile dal 2003, output text è del server — zero rischio. Il submodule-pgx è scartato: doppia chain, doppio go.mod, admission di una dipendenza per un test che psql copre gratis e più fedelmente
+2. **Error contract Go = specchio rs**: panic con *DecimalError(codice) nella superficie coercion/aritmetica (divisione per zero panifica anche l'intero nativo Go — fisica del linguaggio); TryParse/TryFromNumber fallibili per input-is-data
+3. **API input any con type-switch**: specchio DecimalInput — Decimal/string/tutti gli int width/uint width/float32+64/*big.Int; float64 via strconv.FormatFloat shortest-roundtrip ('g',-1,64) — equivalente al toString JS perché parseDecimal normalizza qualunque forma esponente
+4. **Hook/gitflow Go-aware additivo**: go.mod al tip ⇒ tag v-prefixed OBBLIGATORIO (unica forma significativa in Go), VERSION plain-text detection dopo package.json/pyproject.toml; non-Go repos invariati byte-per-byte
+
+## GO-W01b — execution ledger
+
+### 2026-12-30 — implementazione motore + oracolo + publish machinery (sessione unica)
+
+**Implementazione core** (`primebrick-decimal-go`, branch `feature/go-w01b-impl`):
+- `decimal.go` (315 righe) — tipo immutabile v×10^-scale su math/big, TryParse scanner byte-exact del DEC_RE, Parse panicking, Dec() type-switch su tutta l'unione DecimalInput (int width ×5 signed+unsigned, float32/64 shortest round-trip, *big.Int, stringa con suffisso d/D tollerato), wire/PG form, pow10 cache lazy mutex-guarded
+- `ops.go` (476 righe) — divRound 7 mode, quotientWeight climbing exact, base10000Head + floorDiv4 + PGDivScale verbatim, exactDivScale, divideImpl k-fold, Add/Sub/Mul/Neg/Abs/Mod truncated (big.Int.Rem — MAI big.Int.Mod euclideo), rescale/normalize/round/trunc/floor/ceil, cmp/eq/strictEq/signum/min/max, Div exact default + DivSemantics + DivOpts opzionali
+- `errors.go` — DecimalError tipizzato con 5 codici macchina
+- **collisione Go misurata**: Floor/Ceiling funzioni vs costanti rounding — risolta con prefisso Mode* sui 7 mode (ModeHalfUp…); i VALORI stringa restano il contratto invariato. Spec aggiornata di conseguenza
+- **Go constant folding scoperto**: `0.1+0.2` come espressione costante è ESATTO a compile-time (a differenza del double runtime JS) — i test di onestà float richiedono variabili runtime. Ledgered: in Go la fisica delle costanti differisce dal runtime, i test di float-formatting devono forzare l'evaluazione runtime
+
+**Verifica empirica (ricevute, mai fiducia)**:
+- CHAIN GREEN end-to-end 10/10 anelli al primo run completo in container reale
+- `go test -race -v`: TestPgParityArithmetic PASS 0.68s (650 casi cross-product 13×10×5 — PG-mode byte-exact, exact-mode stesso numero scale-blind e mai più scala di PG), TestPgParityRound PASS 0.16s (40 casi), TestPgParityTicGolden PASS 0.14s — contro oracolo postgres:18.4 effimero auto-provisionato da chain-container.sh (--rm, nome unico, EXIT trap; zero orfani misurato)
+- Battle matrix TS portata integralmente: parse 17 + reject 12 + coercion + wire + arithmetic + division + rounding + mod + comparison + scaleops — verde
+
+**Publish machinery**:
+- sdk lane branch `feature/go-vtag-physics` (commit 1dd4a0a): pre-push Go-aware additivo — go.mod al commit ⇒ tag DEVE essere vX.Y.Z (bare rigettato nei repo Go; v rigettato nei non-Go: fisica byte-identica legacy); VERSION sentinel plain-text aggiunto alla detection chain dopo package.json/pyproject.toml; gitflow finish deriva il tag v-prefixed in repo Go. Fisica provata su repo throwaway: 5 casi esatti (v correct accept, bare reject in Go, drift reject, v reject non-Go, bare accept non-Go)
+- **bug trovato nella mia stessa spec**: stdin del pre-push è 4 campi (local_ref local_sha remote_ref remote_sha) — la simulazione a 2 campi lasciava remote_ref vuoto e il case saltava tutto (accettazione vacua). Spec C2 corretta al formato 4 campi
+- decimal repo (commit e3d9037): release.yml — forma famiglia rs/cs adattata alla verità Go: nessun registry push, la pubblicazione È tag verificato + GitHub Release con SBOM + proxy resolution proof end-user in pipeline (consumer pulito risolve vX.Y.Z da proxy.golang.org e esegue aritmetica byte-exact, retry fail-closed 5min); invariante tag↔VERSION hard-refusal; chain completa ri-eseguita nel verify job. ci.yml: install postgresql-client aggiunto (l'immagine pinnata non porta psql — chain CI sarebbe RED)
+- **trappola yaml+heredoc misurata**: delimitatore EOF indentato in run-block spezza l'heredoc; newline reali in stringhe single-quote producono righe a colonna 0 che spezzano il block scalar YAML. Forma printf con 
+ letterali — release.yml scritto con write tool dedicato dopo due fallimenti di escape-pyramid bash→python→yaml
+
