@@ -37,6 +37,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-30 22:25 CET | Michael renames paths: A best practice (our stack), B enterprise SAML SSO (our stack + their SAML via Polis), C BYO OIDC (their issuer, Oathkeeper only); Okta free account created by Michael | ✅ decision | chat 22:22–22:33 CET | test all paths, providers repeated, then Okta real |
 | 2026-12-30 22:44 CET | Path A bench Debian: Kratos identity+login, Hydra JWT token, Oathkeeper validates | ✅ probe green | identity 201, login 200 session, wrong password 400, Hydra discovery/token 200, Oathkeeper 401 no-token / 200 with Hydra JWT; user auth-code browser journey still open | Path B enterprise SAML (Keycloak IdP + Polis) |
 | 2026-12-30 23:08 CET | Path B enterprise SAML: Keycloak SAML IdP -> Polis -> OIDC code/token/userinfo | ✅ probe green | SAML client+mappers in KC, Polis connection from KC metadata, authorize redirect to KC, login mario, SAMLResponse to Polis ACS, code, token+id_token 200, userinfo email/name claims | Path C providers: Entra Floci-az, Cognito Floci AWS, Okta real |
+| 2026-12-30 23:16 CET | Path C Entra emulated (Floci-az) + Cognito emulated (Floci AWS) -> Oathkeeper | ✅ probe green | Entra discovery/JWKS, client_credentials+password tokens, tenant issuer, Oathkeeper 200; Cognito pool/client/user, InitiateAuth id+access token, discovery/JWKS, Oathkeeper 200; Floci scaled back to 0 | Okta real (needs Michael org URL + app config) |
 
 Related plans: `iam-ory-replaces-casdoor.md`, `infra-installer-guided.md`,
 `redis-tls-password-best-practice.md`.
