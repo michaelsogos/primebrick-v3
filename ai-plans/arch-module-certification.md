@@ -193,3 +193,50 @@ controvalida soltanto. Anatomia emersa dal round:
 Stato: design corretto in attesa di ratifica utente sulla forma; poi TIC
 integrativo (firma artifact build-time, trust store storage, binding hash) e
 design wave dettagliato.
+
+## 2.6 Journal utente validato — il flusso TOFU per-brick e le due correzioni critiche (2026-12-30)
+
+L'utente ha ri-narrato il flusso completo come verifica di comprensione.
+Verdetto: flusso corretto nella struttura, DUE errori critici di crittografia
+corretti in chat (registrati qui perche' cambiano il design):
+
+1. ERRORE 1 nel journal: "il file famoso nella dist" — la chiave PRIVATA non
+   entra MAI nell'artifact ne' nella dist: l'artifact e' estraibile da
+   chiunque (pacchetto pubblico/immagine). Nell'artifact viaggiano solo la
+   chiave pubblica e la firma. La privata d'autore resta nel keychain dello
+   sviluppatore; la privata runtime nasce all'enrollment e vive solo nel
+   volume di deployment di quella installazione.
+2. ERRORE 2 nel journal: "confrontala con la tua privata" — il KMS non vede
+   MAI nessuna chiave privata del brick. La verifica e' challenge-response:
+   nonce casuale firmato dal brick, verifica con la sola chiave pubblica.
+   Le private non si confrontano, non viaggiano, non si duplicano.
+
+Decisioni di forma emerse dal round (da ratificare nel design wave):
+- asimmetrica obbligatoria — verify public/prove private e' il punto intero;
+- algoritmo PINNED singolo, zero agilita' per-chiave (l'agilita' e' dove la
+  crittografia muore — downgrade); proposta ed25519 (chiavi 32 byte,
+  deterministico, supporto eccellente nei 4 linguaggi, golden vectors
+  byte-exact fabric-spec = la superficie contrattuale polyglot);
+- niente salt/iterations: quelli sono territorio KDF-password (scrypt nelle
+  cerimonie KMS), le firme non ne hanno;
+- due piani di chiavi DISTINTI: (a) identita' artifact — UNA per brick nel
+   mondo, privata solo dall'autore, mai runtime; (b) chiave runtime modulo —
+   per-installazione, generata all'enrollment, privata solo nel volume.
+
+Risposta alla domanda mille-installazioni: NESSUNA chiave privata condivisa
+tra installazioni — la condivisione sarebbe il single-point-of-compromise che
+stiamo eliminando. Uguale in tutte le installazioni e' solo la chiave PUBBLICA
+d'identita' dell'artifact (e va bene: e' pubblica per natura). Le runtime
+sono per-installazione; la compromissione di un'istanza non ne tocca altre.
+
+Flusso TOFU validato: lettura chiave dal pacchetto prima del boot, fingerprint
+mostrato, accettazione admin (modello SSH first-connect). Integrazione
+critica: la fingerprint per brick di terzi DEVE arrivare anche per canale
+separato (mail/voce) — il pacchetto sostituito in transito porterebbe la
+fingerprint dell'attaccante; la lettura-dallo-zip e' la convenienza, il
+confronto out-of-band e' la sicurezza.
+
+APERTO per TIC integrativo: topologia ruoli PG (la trust store deve stare
+dietro il ruolo piu' stretto — verificare i grant reali per-schema delle
+credenziali servizio); formato envelope versionato; binding artifact-hash ↔
+runtime key; injection della runtime key nel volume in dev-stack e produzione.
