@@ -10,7 +10,6 @@
 - [2026-12-21] **docker-dev os-dependent lib, install, node_modules** — sviluppo in docker per simulare la produzione perché le lib sono os-dependent; install solo in-container; node_modules dev = shadow linux-native volume, host mai consumato → `primebrick-us-v3/docs/dev-guide/docker-images.mdx`, `dev-stack.mjs:291-299`
 - [2026-12-21] **docker images pins** — fleet oven/bun:1.5.0-alpine digest-pin, buildbox node:24-bookworm-slim (Debian 12); upgrade in una sola mozione nei tre homes → `docker-images.mdx` contratto integrale
 - [2026-12-16] **comunicazione** — spiegazioni in chat mai nei piani, next-step prima, tecnico preciso zero metafore → `global_rules.md`
-- [2026-12-30] **iam-ory python zero-impact + D1+D2 realignment** — bricks IdP-agnostici per costruzione (R-IAM-5): mai token utente a valle di lancelot; ratificati D1 (port py grammatica machine:<uuid>) e D2 (chiusura buco org_uuid/team_uuids serialization py) — bug produzione silenzioso: TEAM_* sempre false nei brick py → `py-oidc-contract-realignment.md`
 
 ## Campagna compliance / document-generation
 
@@ -95,23 +94,3 @@ same three measured walls — the cs-lane testbox pattern solves all three
 
 - [2026-12-16] **doc prima codice poi piano sempre** — "devi rifare lo stesso giro SEMPRE" — mai dalla memoria → ratifica verbatim utente
 - [2026-12-21] **commit ogni turno** — "voglio vedere aggiornamenti al piano e commit ad ogni turno" → ratifica verbatim
-
-## Cross-lane — auth-gateway-identity rs evidence invalid by contract evolution (py-lane 2026-12-30)
-
-The auth-gateway-identity contract evolved 9 → 12 cases in
-`primebrick-v3-fabric-spec` branch `feature/py-auth-contract-realignment`
-(py-lane, user-ratified D2): org_uuid/team_uuids wire coverage, plus the
-deserialize/verify outcome projections gained the two keys
-(presence-conditional, positionally exact). The committed rs evidence
-predates the evolution — py-lane blanked the rs cells honestly and
-de-registered the surface from RS_MEASURED_SURFACES /
-RS_MEASURED_CASE_COUNTS in `specs/compliance-matrix.spec.ts` (ratchet
-working as designed: blank = unmeasured, never assumed).
-
-**rs-lane action needed at next touch of that lane**: verify whether the
-rust serializer carries org_uuid/team_uuids on the wire
-(x-user-org-uuid / x-user-team-uuids, TS reference
-`sdk/src/auth/auth-user-serializer.ts:27-28`); port if missing; re-measure
-against the evolved golden; re-register the surface in the spec tables in
-the same commit that lands the fresh matrix cells. route-apikey-auth rs
-cells stay valid (contract unchanged since RS-W64 re-extraction).
