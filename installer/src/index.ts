@@ -39,6 +39,12 @@ const recordAnswer = (title: string, body: string, answer: string, secret = fals
   if (i >= 0) setupAnswers[i] = entry; else setupAnswers.push(entry);
   saveSetup();
 };
+const resetNow = (): never => {
+  for (const f of [SETUP_FILE, SAVE_FILE]) { try { unlinkSync(f); } catch {} }
+  process.stdout.write("\x1b[?1049l");
+  console.log("Setup reset: saved answers deleted. Run the installer again to start from zero.");
+  process.exit(0);
+};
 const savedAnswer = (title: string, body: string): string | undefined => {
   const a = setupAnswers.find((x) => x.step === setupKey(title, body));
   if (!a) return undefined;
@@ -351,7 +357,7 @@ async function selectInWindow(
     const head = done && headerDone
       ? (typeof headerDone === "function" ? headerDone(options[idx].value) : headerDone)
       : header ? header(SPINNER[frame % SPINNER.length]) : "";
-    const screen = head ? head + "\n\n" + box : box;
+    const screen = (head ? head + "\n\n" + box : box) + "\n" + pc.dim("  Ctrl+Alt+R  reset everything and start over");
     drawScreen(screen);
     lastHeight = screen.split("\n").length;
     lastScreenHeight = lastHeight;
@@ -383,7 +389,8 @@ async function selectInWindow(
         stdin.off("data", onData);
         recordAnswer(title, body, "__back");
         resolve("__back");
-      } else if (s === "\x03") { process.exit(1); }
+      } else if (s === "\x1br" || s === "\x1bR") { resetNow(); }
+      else if (s === "\x03") { process.exit(1); }
     };
     stdin.on("data", onData);
   });
@@ -412,7 +419,7 @@ async function textInWindow(
     if (error) lines.push(pc.red(`✘  ${error}`));
     const box = boxen(lines.join("\n"), { title, titleAlignment: "left", padding: { top: 1, bottom: 1, left: 2, right: 2 }, margin: { left: 2 }, borderStyle: "round", borderColor: "#38bdf8", width: BOX_WIDTH });
     const head = done ? headerDone(value || "__back") : header(SPINNER[frame % SPINNER.length]);
-    const screen = head + "\n\n" + box;
+    const screen = head + "\n\n" + box + "\n" + pc.dim("  Ctrl+Alt+R  reset everything and start over");
     drawScreen(screen);
     lastHeight = screen.split("\n").length;
     lastScreenHeight = lastHeight;
@@ -435,7 +442,8 @@ async function textInWindow(
     };
     const onData = (buf: Buffer) => {
       const str = buf.toString();
-      if (str === "\x1b" || str === "\x1b[D") finish("__back");
+      if (str === "\x1br" || str === "\x1bR") resetNow();
+      else if (str === "\x1b" || str === "\x1b[D") finish("__back");
       else if (str === "\x03") process.exit(1);
       else if (str === "\r" || str === "\n") {
         const v = value || initial || placeholder;
