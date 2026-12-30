@@ -287,3 +287,26 @@ primebrick-observability, primebrick-hosting. Niente -dev, niente -specs.
   sbagliate accettate 200, limite simulazione. Garage/RustFS buttati;
   LocalStack tenuto spento su Debian, namespace localstack-test,
   deployment replicas=0, da riaccendere per test futuri anche non-S3.
+
+## Floci giro di boa S3 — 2026-12-30 sera (ordine Michael)
+
+- LocalStack BUTTATO su ordine Michael (namespace cancellato, verificato
+  NotFound): supersede "tenuto spento" qui sopra. Emulatori cloud di
+  casa = famiglia Floci (AWS/Azure/GCP/Oracle, MIT, niente token),
+  approvata da Michael 2026-12-30. AliCloud/Heroku/Supabase/Serverless
+  NON emulati da Floci; Alibaba OSS parla S3-compatibile nativo.
+- Quattro varianti montate in k3s Debian, namespace `floci-test`,
+  hostNetwork porte 4566/4577/4588/4599, poi scalate a replicas=0
+  (tenute, spente). Versioni osservate: floci-az 0.20.0, floci-gcp
+  0.16.0, floci-oci 0.9.1.
+- Matrice SigV4 HEAD (modello installer, script usa-e-getta, NON TUI):
+  AWS create/head/missing 200/200/404; GCP bucket creato via API
+  nativa GCS poi HEAD S3 200, missing 404 (create S3 405); Oracle
+  bucket creato via API nativa OCI, HEAD S3 200 solo con Host
+  compat `floci-local.compat.objectstorage.us-ashburn-1.oraclecloud.com`,
+  missing 404; Azure Blob container nativo 201/200, richieste S3
+  rifiutate 501 (conferma: Blob non parla S3, adapter = piano
+  `avalon-azure-blob-storage-compatibility.md`).
+- Limite comune emulatori: credenziali sbagliate ACCETTATE (200) su
+  AWS, GCP e Oracle, come LocalStack. Il verdict auth dell'installer
+  resta provato su SeaweedFS/RustFS/Garage veri, non sugli emulatori.
