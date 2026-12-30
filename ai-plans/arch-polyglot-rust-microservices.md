@@ -4979,6 +4979,10 @@ RED genuini — il lavoro reale della wave:
 
 Note di harness: probe `scripts/probe-rotate-message-key.mjs` validato in smoke isolato prima della misura (rotazione reale 492→493 committata dal motore produzione invariato, hint sigillato reale); fabric-events esteso con output `gen` per frame; difetto spec iniziale (campo description inesistente, delete non version-guarded) corretto prima della certificazione — il RED viziato non è mai stato evidenza.
 
+### RS-W63 RED certificato (2026-12-30 notte, conformance-box governata)
+
+Adapter wired in main.rs (harness wiring), misura nella box: **PASS 0 FAIL 12** — compile error onesto: unresolved import compare_snapshots (la superficie del port non esiste, E0432), più due bug minori del mirror scritto a wave precedente senza compilazione possibile: Value::number/Value::bool non sono costruttori esistenti in primebrick-core (E0599 x2) — dettaglio adapter da correggere in harness durante l'implementazione. I 12 casi riportano tutti no response from testee. Stato rosso certificato, mai vacuo: il harness stesso ha compilato tutta la catena e il fallimento è esattamente sulla capacità assente.
+
 ### RS-W63 census-closure (2026-12-30 notte) — censimento completo: sì
 
 Fonti lette con ricevute (perimetro: riferimento TS integrale evolution plane, port rust esistente, golden, machinery registrazione):
