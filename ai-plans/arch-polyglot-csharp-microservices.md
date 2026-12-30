@@ -4431,3 +4431,33 @@ EntityPersistenceColumnMeta=>AcceptsDalNowColFrame x10. Nota strumentale
 ledgered: compile-probe.sh esige l'argomento target-repo — una invocazione
 nuda esce 1 silenziosamente e il log resta stantio (incidente di misura in
 questa sessione: due letture su log pre-rigenerazione scambiate per misure).
+
+### CS-W67 inc-2 CHIUSO — narrow-view timeout collapse al carrier wide, famiglia x30 morta
+
+Censimento radice (ricevute): reference bulkBegin repository.ts:633 dichiara
+options: { timeoutMs?: number } | undefined — vista narrow inline. La fisica
+NON era width-subsumption semplice: WriteOptions reference (types.ts:156) NON
+porta timeoutMs; il tipo che lo porta e' BulkOptions (types.ts:252-262) e il
+parametro reale dei metodi bulk e' l'intersezione AuditableWriteOptions &
+MatchByOptions & BulkOptions — il mirror collassa l'intera algebra opzioni
+nel carrier unico WriteOptions<dynamic> (dottrina wide-carrier wave-G inc-7,
+generate-core.ts:1499) che il timeoutMs lo porta GIA' (DalTypes.cs carrier
+completo misurato: batchSize/timeoutMs/conflictTarget presenti). Perimetro
+integrale censito: UNA sola posizione della shape inline nel reference, zero
+costruzioni fresh di letterali narrow, zero altri consumatori del frame —
+flusso omogeneo provato. Implementazione: tabella shape statica transpile.ts
+{ timeoutMs?: number } → WriteOptions<dynamic> — coerente con la natura
+dal-scoped della tabella stessa (porte frame gia' dal-domain).
+
+Esito misurato: famiglia TimeoutOverride x30 MORTA (zero residui). Totale
+probe 626→638 raw — aritmetica esatta 626−30+42: i 42 nuovi sono UNHIDING
+da error-type cascade, NON regressione — verificato per specimen: mentre
+BulkBegin(options) non risolveva, il var deadline ereditava il tipo-errore
+che sopprime ogni conversione a valle in Roslyn; morto l'errore di ingresso,
+la verita' numerica dei corpi bulk emerge (double? => long? x22, long => int
+x10 — la radice numeric-width del mirror dei deadline, prossima preda).
+Suite 246/6 zero regressioni, verify byte-identica, blast radius chirurgico
+(1 firma + frame orfano TimeoutOverrideFrame sparito dall'emissione position-
+driven). Prossima radice per inc-3: il numeric-width mirror dei deadline
+(reference number per epoch-ms vs mirror long/double) — census da zero con
+ricevute prima del design, mai dalla memoria.
