@@ -18,7 +18,7 @@ const AUTHOR = "PrimeBrick";
 const SAVE_FILE = "primebrick-installer.json";
 let BANNER = "";
 let lastDrawn = "";
-const drawScreen = (screen: string) => { const full = BANNER + screen; if (full === lastDrawn) return; lastDrawn = full; process.stdout.write("\x1b[H" + full + "\n\x1b[J"); };
+const drawScreen = (screen: string) => { const full = BANNER + screen; if (full === lastDrawn) return; lastDrawn = full; process.stdout.write("\x1b[?2026h\x1b[H" + full + "\n\x1b[J\x1b[?2026l"); };
 
 function gradientLogo() {
   const lines = [
