@@ -1051,11 +1051,11 @@ async function main() {
             continue;
           }
           const opts = [
+            { value: "__create", label: "Create a new database" },
             ...(dbs.includes("primebrick")
               ? [{ value: "primebrick", label: "primebrick (best practice default)" }]
               : [{ value: "__create_primebrick", label: "Create primebrick (best practice default)" }]),
             ...dbs.filter((d) => d !== "primebrick").map((d) => ({ value: d, label: d })),
-            { value: "__create", label: "Create a new database" },
           ];
           const pick = await selectInWindow(
             ` Setup question · PostgreSQL database `,
