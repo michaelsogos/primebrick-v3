@@ -7,7 +7,7 @@ import pc from "picocolors";
 import boxen from "boxen";
 import chalk from "chalk";
 import Table from "cli-table3";
-import { execSync } from "node:child_process";
+import { execSync, spawnSync } from "node:child_process";
 import { writeFileSync, existsSync, readFileSync, readdirSync, accessSync, constants, unlinkSync } from "node:fs";
 import { connect } from "node:net";
 import { connect as tlsConnect } from "node:tls";
@@ -42,8 +42,8 @@ const recordAnswer = (title: string, body: string, answer: string, secret = fals
 const resetNow = (): never => {
   for (const f of [SETUP_FILE, SAVE_FILE]) { try { unlinkSync(f); } catch {} }
   process.stdout.write("\x1b[?1049l");
-  console.log("Setup reset: saved answers deleted. Run the installer again to start from zero.");
-  process.exit(0);
+  const child = spawnSync(process.argv[0], process.argv.slice(1), { stdio: "inherit" });
+  process.exit(child.status ?? 0);
 };
 const savedAnswer = (title: string, body: string): string | undefined => {
   const a = setupAnswers.find((x) => x.step === setupKey(title, body));
