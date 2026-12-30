@@ -115,10 +115,10 @@ function tcpCheck(host: string, port: number, timeoutMs = 5000): Promise<boolean
 }
 
 // Real Redis protocol check over TLS: AUTH (when password given) + PING.
-async function s3Check(endpoint: string): Promise<"ok" | "tls" | "unreachable"> {
+async function s3Check(endpoint: string, verifyCa = false, ca?: string): Promise<"ok" | "tls" | "unreachable"> {
   try {
     const url = endpoint.startsWith("http") ? endpoint : `https://${endpoint}`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(5000), tls: { rejectUnauthorized: false } } as any);
+    const res = await fetch(url, { signal: AbortSignal.timeout(5000), tls: { rejectUnauthorized: verifyCa, ...(ca ? { ca } : {}) } } as any);
     return res.status > 0 ? "ok" : "unreachable";
   } catch (e: any) {
     const m = String(e?.message ?? e) + String(e?.cause?.message ?? "") + String(e?.cause?.code ?? "");
@@ -877,8 +877,23 @@ async function main() {
           byo[piece.id]["Password"] = v;
         }
       }
+      if (piece.id === "seaweed") {
+        const s3Security = await selectInWindow(
+          ` Setup question · S3 storage security `,
+          pc.bold("How should PrimeBrick secure the connection to your S3 storage server?") + "\n" + "PrimeBrick requires HTTPS for S3 storage.",
+          [
+            { value: "https", label: "HTTPS without certificate verification (best practice default)" },
+            { value: "https-verify", label: "HTTPS and verify the server certificate (enterprise)" },
+          ],
+          (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]),
+          () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
+          true, true,
+        );
+        if (s3Security === "__back") continue;
+        byo[piece.id]["Security"] = s3Security;
+      }
       const verify = async (): Promise<boolean> => {
-        if (piece.id === "seaweed") { const r = await s3Check(hostRaw); (byo[piece.id] as any)["__verify"] = r; return r === "ok"; }
+        if (piece.id === "seaweed") { const r = await s3Check(hostRaw, byo[piece.id]["Security"] === "https-verify", byo[piece.id]["CaCert"]); (byo[piece.id] as any)["__verify"] = r; return r === "ok"; }
         if (piece.id !== "redis") return tcpCheck(host, port);
         const r = await redisCheck(host, port, byo[piece.id]["Password"]);
         (byo[piece.id] as any)["__verify"] = r;
