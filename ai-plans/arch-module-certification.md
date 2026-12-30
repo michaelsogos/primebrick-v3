@@ -1298,3 +1298,55 @@ macchina verifica+emissione in galahad, subject bootstrap, spec end-to-end live.
 
 Stato: design dettagliato completo — IN ATTESA ratifica utente del design prima
 dell'implementazione (spec RED -> implementazione per protocollo).
+
+## 10. WAVE-3 IMPLEMENTAZIONE — census-closure implementativo (2026-12-30, ratifica design "procedi")
+
+Fonti lette con ricevute:
+- galahad/src/index.ts:1-100 — boot createMicroservice, dbPatches engine, onReady bootKmsRuntime
+- galahad/src/db/dal.ts:15 — OWNED_SCHEMAS=["galahad"] — CORREZIONE FISICA al design §9.3/9.4:
+  lo schema e' `galahad` non `kms` (patch 20261218160000_move_schema_to_galahad): le tabelle
+  saranno galahad.trusted_author_keys / galahad.installed_bricks / galahad.brick_enrollments
+- galahad/src/domain/entities/registry.ts — solo ConfigEntryEntity; custody tables NON sono
+  entity: precedente "physical infra, raw parameterized SQL sanctioned seam"
+  (galahad/src/services/kms-runtime.ts commento standards-exempt) — le tabelle registry
+  seguono lo stesso precedente (R3 verdict: compliant, e' la dottrina custody di kms.mdx)
+- galahad/db-meta/patches/ — patch SQL + MANIFEST.json firmato dev-micha-3 (primebrick-db sign)
+- sdk/src/nats/message-codec.ts:166-167 — il wire e' envelope-only per costruzione: plaintext
+  outbound rifiutato. CONSEGUENZA: il bootstrap plaintext non puo' essere una publish
+  ordinaria — serve un seam governato nel SDK che bypassa il codec sul solo subject
+  service.enroll (soggetto hardcoded nel seam: enforcement by construction, mai API plaintext
+  general-purpose)
+- sdk/src/nats/nats-client.ts:224,337,372 — getConnection raw, publishEphemeralLossy
+  precedente lossy-core, subscribe con decodeInboundMessage (codec)
+- sdk/src/kms/internal-kms-provider.ts:37-46 — MeshRootStore: rootFor(generation)->bytes,
+  currentGeneration() — la derivazione seed HMAC-SHA256(mesh_root, purpose) e' fisicamente
+  possibile dentro galahad via getKmsRuntime().store
+- sdk/src/crypto/ed25519-web.ts — primitive wave-1 esportate da index.ts:281-285
+  (ed25519Sign/Verify/PublicFromSeed/FingerprintHex) — seed 32 raw bytes, verify boolean
+- sdk/src/cli/primebrick-brick.ts — manifest shape: {version, brick:{code,name,version,
+  author}, key_id, algo:"sig:v1", issued_at, files{relpath:sha256hex}, public_key spki b64,
+  signature} — firma su canonicalJson(tutto tranne signature); walkTree senza esclusioni
+- sdk/src/microservice/create-microservice.ts:427-435 — boot: NATS connect -> service
+  register -> HTTP -> onReady; lane-instancing PRIMEBRICK_LANE
+- nats-routes.ts:137-140 — esiste gia' un concetto "enrollment" (first-time client
+  registration, L1 verify skip) — diverso dal nostro; nessuna collisione di subject:
+  service.enroll libero nel perimetro grep sdk+us-v3
+
+DECISIONI IMPLEMENTATIVE DERIVATE (design §9 invariato, meccanica fisica):
+1. artifact_hash = sha256hex(canonicalJson(manifest SENZA signature)) — i byte esatti che
+   l'autore ha firmato: l'identita' dell'artifact e' il messaggio della firma stessa.
+2. Scoping di wave ratificato dal design §9.8 ("territorio wave-3 o follow-up in sede di
+   spec"): l'auto-enrollment in createMicroservice + la firma dev-tree del banco sono
+   FOLLOW-UP registrato — in dev gli alberi sorgente includono node_modules shadow e
+   walkTree non ha esclusioni: la risposta dev onesta richiede design exclusion che e'
+   wave-2-tool+dev-stack, non questa wave. QUESTA wave consegna: macchina galahad
+   completa, seam bootstrap, client enrollment SDK, spec end-to-end live che pilota il
+   client vero contro il galahad vero. L'integrazione fleet-boot e' il task successivo.
+3. Seed/gestione registry in wave-3: modulo interno galahad services/trust-registry.ts
+   (write-path firmato) — la superficie admin HTTP/NATS e' wave 7; la spec pilota il
+   modulo via docker exec nel container galahad (accesso governato, mai scaffolding
+   estraneo: il write-path e' la cosa reale).
+4. Anomalia riga corrotta: log strutturato + publish evento best-effort — integrazione
+   security-plane formale quando il piano detection la disegna.
+
+censimento completo: si
