@@ -1229,21 +1229,19 @@ async function main() {
       storage[piece.id] = moduleStorage(piece) ?? "";
     }
   }
-  p.log.success("Credentials: generated, stored as cluster Secrets");
-
-  // Summary + confirm = save
-  p.note(
+  const go = await selectInWindow(
+    " Setup question · Confirm ",
+    pc.bold("Confirm and save?") + "\nCredentials will be generated and stored as cluster Secrets.\nZero changes until you confirm. Confirm saves; run is a separate command.",
     [
-      `Engine: ${det.engineLabel}`,
-      `Namespaces: ${nsMode} ${nsInfra} + ${nsServices}`,
-      `INFRA: ${PIECES.map((x) => x.id + (on.has(x.id) ? " ON" : x.id === "clamav" ? " OFF" : " BYO")).join(", ")}`,
-      `Storage: ${Object.entries(storage).map(([k, v]) => `${k}=${v}`).join(", ") || "docker volumes"}`,
-      "Zero changes until you confirm. Confirm saves; run is a separate command.",
-    ].join("\n"),
-    "Survey summary"
+      { value: "yes", label: "Yes, save the survey (default)" },
+      { value: "no", label: "No, close without saving" },
+    ],
+    (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection()]),
+    () => renderChecks("◐", [nsDone, storageDone, modulesSection()]),
+    true,
+    true,
   );
-  const go = await p.confirm({ message: "Confirm and save?", initialValue: true });
-  if (p.isCancel(go) || !go) { p.cancel("Survey closed without saving. Nothing changed."); return; }
+  if (go !== "yes") { console.log(pc.red("Survey closed without saving. Nothing changed.")); return; }
 
   const survey = {
     version: VERSION,
