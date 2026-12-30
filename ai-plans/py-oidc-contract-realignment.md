@@ -134,3 +134,67 @@ con git checkout, rifatto line-targeted — lezione: mai replace-all su file spe
 - Finish/merge dei tre branch in develop — SOLO su comando esplicito utente
 - rs-lane re-misura auth-gateway-identity — nota cross-lane scritta
 
+---
+
+## WAVE D3+D4 — gate extension + fixture ory-truthfulness (ratificata 2026-12-31, "D3 procedi / D4 procedi")
+
+### doc receipts (file:linea)
+- tools/check-extraction-diff.ts:22-32 — SURFACES list hardcoded 9 superfici, gate nato
+  pre-auth (commit cc8a108) mai esteso: incidente storico non design
+- specs/extraction-diff-check.spec.ts:38-44 — test "clean state exit 0": vincolo fisico,
+  solo superfici byte-fresche possono entrare nel gate senza rompere la spec su develop
+- lancelot/src/modules/auth/auth.middleware.ts:242,259 — idp_code = sub nudo (uuid kratos),
+  la forma composta casdoor org/username e' mondo morto
+- lancelot/src/modules/auth/auth.middleware.ts:259+ — idp_org/idp_username da profile row
+  legacy (campi opachi pass-through, spesso null era-ory)
+- tools/extract-auth-gateway-identity.ts:13,20 — fixture casdoor-shaped FULL_USER
+- censimento empirico 50 estrattori (2026-12-31, report /tmp/census-extractors-report.json):
+  FRESH 41, DRIFT 8, FAIL 1 — runtime totale sequenziale 333s
+- drift decomposition: rbac+mfa = propagazione della MIA evoluzione org/team (verificato
+  nel diff: +org_uuid null +team_uuids [] nei deserialize outcomes) — territorio mio;
+  config-resolution/entity-export-engine/boot-orchestration/fle-*/service-routes-composition
+  = evoluzioni di altre lane (entity-export: export-channel-migrated, territorio compliance)
+- FAIL events: estrattore DB-backed (makePool write-fixture.ts:102) timeout 150s — preesistente,
+  non causato da questa wave; 10 estrattori totali richiedono postgres live
+- rs sdk gia' team_uuids-capable: primebrick-v3-sdk-rs/src/auth_gateway.rs:92,109,192 —
+  la re-misura rs sul contratto evoluto e' verosimilmente banale
+- spec/manifest.json count gia' 12 (wave D2); compliance-matrix.spec.ts linea 63-64 edit line-targeted
+
+### design
+1. D4: fixture ory-truthful — idp_code bare-uuid (kratos shape), idp_org acme neutro,
+   riuso machinery invariato, coverage integrata niente di mancante (machine in apikey,
+   org/team gia' casi nuovi). Byte-change atteso su ~6 casi via FULL_USER/FULL_HEADERS spread.
+2. Propagazione evoluzione mia: rbac+mfa ri-estratti (org/team keys) — rs blanked onesto
+   + de-registration, nota cross-lane (rs port verosimilmente gia' conforme).
+3. D3 core: gate + 5 superfici auth (tutte fresh post ri-estrazione).
+   D3 spirit (tutte le 48): NON in questa wave — 6 drift cross-lane pendenti + events fail
+   + runtime cost 127s sequenziale esigono decisione utente su tradeoff e risoluzione
+   drift per owning-lane. Report con evidenza.
+4. Harness ts+py re-measure 3 superfici, matrix surgery su byte develop, spec green.
+
+
+## ledger — wave D3+D4 EXECUTION COMPLETE (2026-12-31, finita in develop)
+
+- fixture neutralizzate ory-truthful: idp_code bare-uuid + idp_org acme; ri-estrazione
+  3 superfici; byte-diff solo valori come da design (masking uuid auto-adattato)
+- tribunale misurato in sessione: ts 12/12 + 9/9 + 8/8, py identico dopo estensione
+  proiezione testee rbac/mfa (RED 3/9+7/8 non-vacuo pre-fix, GREEN post)
+- spec contrattuali 27/27 verdi; oracle extraction fixed-point byte-identico
+- gate esteso 9→14 superfici (5 auth file-pure offline); exit 0 manuale verificato;
+  spec extraction-diff-check 6/6 verde dopo timeout budget 60s sui 4 test gate-running
+  (causa radice dei 4 fail: bun default 5s timeout vs gate esteso ~7-10s — non un bug del gate;
+  prova manuale: exit 1 + naming file + self-heal byte-exact + alarm scritto, tutto corretto)
+- matrix surgery byte-coerente (probe emission-shape PASS); rs blanked su 3 superfici auth
+  + de-registrate da RS_MEASURED_*; golden-format census riparato (signature-ed25519, debito
+  wave-1 py-lane) — spec 11/11
+- EVENTO CROSS-LANE mid-finish: rs-lane RS-W65 ha ri-misurato/re-registrato gateway-identity
+  sui byte PRE-D4 (develop b896096) mentre questa wave evolveva i byte — merge conflict
+  spec risolto per verita'-finale: tutte e tre le superfici de-registrate, rs blanked.
+  Nessuna colpa: corsa parallela legittima, i byte sono contratto. DECISIONS canon: entry
+  correttiva per rs-lane — re-misura banale (testee rs gia' org/team-capable) + re-registration
+- finish governato eseguito: integrazione develop in feature (conflitto solo spec), push,
+  finish — develop verificato: 3 superfici ts/py verdi rs null, zero occorrenze casdoor
+  nei golden, gate con 5 superfici auth
+- DECISIONS canon aggiornato (develop 14361f5): record D3+D4 + nota cross-lane correttiva rs
+- RESTA da riferire a utente: D3-spirit (tutte le 48 superfici nel gate) NON eseguito —
+  6 drift cross-lane pendenti + events fail preesistente + costo runtime esigono decisione
