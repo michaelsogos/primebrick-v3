@@ -844,7 +844,7 @@ RED meccanico atteso: 0/8 — adapter rs inesistente.
 | 9 | RS-W05 entity authoring macro vertical proof + entity-authoring-parity 3/3 | ✅ done | 2026-12-23 | 3/3 in develop, matrix `+`, chain green, regressioni 45+16+37 verdi |
 | 10 | RS-W06…RS-W42 surfaces in manifest order | ✅ done | 2026-12-30 | matrix completa: 47/47 superfici rs misurate verdi — RS-W63 schema-diff-evolution 12/12 chiude il censimento |
 | 11 | RS-W43 boilerplate rs in us-v3 + pilota P1-P4 sullo stack Docker reale | ✅ done | 2026-12-30 | boilerplate live sullo stack, P1 citizenship / P2 entity-crud / P3 events fabric / P4 audit+rotation+shutdown tutti GREEN con prova del 9 — sezioni wave sotto |
-| 12 | RS-HARDENING post-pilota | 🔶 in corso | RS-H1 done 2026-12-30 | H1 perf misurata (ledger dedicato); H2-H5 aperti |
+| 12 | RS-HARDENING post-pilota | 🔶 in corso | RS-H1+H2 done 2026-12-30 | H1 perf + H2 packaging prep (ledgers dedicati); H3 gate utente; H4-H5 aperti |
 
 ---
 
@@ -1376,6 +1376,56 @@ macchinario non esiste — la spec definitiva codifica il contratto end-user:
 Implementazione = harness di misura in-container (artillery-free: client HTTP
 minimale dentro un container effimero governed, mai host — dottrina lane).
 
+
+### RS-H2 closure ledger — packaging preparation (2026-12-30)
+
+**Esito: DONE — spec release-readiness GREEN 6/6 sui byte committati, eseguita
+due volte consecutive.** Branch wave `feature/rs-h2-packaging-prep` sui 5 repo
+(decimal, core, dal, sdk, us-v3) + workspace.
+
+#### consegnato
+
+- **treno 3.0.0**: tutti i 5 crate 0.1.0 → 3.0.0 (allineamento train prodotto,
+  census row 8); embargo `publish = false` rimosso ovunque;
+- **metadata**: license/description/repository/homepage su tutti; repository =
+  remote GitHub reale misurato, homepage docs.primebrick.dev;
+- **dual-form inter-deps**: path (dev-loop lane invariato) + version esatta
+  `=3.0.0` ovunque — incluso il decimal dep di dal-pg che il primo sweep manco'
+  (la spec check 4 lo ha pescato: la semantica di contratto funziona);
+- **dry-run foglie verde reale**: `cargo publish --dry-run` passa per
+  primebrick-decimal e primebrick-dal-macros — assemblaggio tarball, verifica
+  compilazione, metadata tutto validato da cargo stesso;
+- **package hygiene**: esclusi AGENTS.md/Dockerfile/deny.toml/rust-toolchain/
+  scripts dai crate pubblicati (lane noise misurato nella prima prova del 9);
+  LICENSE+README crate-level per dal-pg e dal-macros (la pagina crates.io);
+  contenuto finale verificato a vista: solo Cargo+LICENSE+README+src+tests.
+
+#### scoperta strutturale della wave — il chicken-and-egg cargo e' ASSOLUTO
+
+Misurato empiricamente: qualunque operazione package/publish risolve le
+inter-deps dal REGISTRO anche col path presente nel dual-form (il manifest
+pubblicato lo stripa). Ergo i crate dipendenti (core, dal-pg, sdk) NON possono
+essere dry-run-verificati prima che le dipendenze siano live su crates.io —
+nessuna simulazione onesta esiste pre-pubblicazione. Contratto di spec
+emendato alla verita' misurata: foglie dry-run verde ora; dipendenti verificati
+fallire SOLO per la classe unpublished-deps (ogni altra classe di fallimento =
+difetto reale); la cerimonia RS-H3 dry-runs ogni dipendente subito prima della
+sua pubblicazione, a dipendenze live — verifica per costruzione, mai simulata.
+
+#### contabilita' onesta
+
+- incidente escaping: il primo batch di patch toml corrose la riga license in
+  byte chr(1) (backreference mangiata nella pipe heredoc) — riparato prima di
+  qualsiasi commit, registrato come lezione: mai backreference regex attraverso
+  heredoc annidate su questa macchina;
+- incidente pipe-masking: la prima cascata chain riportava rc=0 mentre le chain
+  fallivano (rc del tail, non del comando) — ridisegnata con echo esplicito del
+  rc dentro il container; anche la dottrina pipe-fail merita il ledger;
+- fmt drift preesistente in sdk graceful_shutdown.rs (riga 105 char) riparato
+  in-wave — non era mai passato da una chain completa sdk prima;
+- la chain decimal richiede l'oracle postgres:18 effimero (documentato nel
+  test stesso): network dedicata + PBD_PG_CONNECTION — teardown eseguito,
+  zero residui.
 
 ### cross-lane authoring-gap census — segnalazione altra AI, verificata con ricevute (2026-12-30)
 
