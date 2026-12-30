@@ -787,3 +787,39 @@ Design aggiornato post-ratifica: il tool `primebrick-brick` vive nell'SDK platfo
 (bin come primebrick-db), consumato dentro il dev-kit. Nessun canale di distribuzione
 separato da costruire in wave-2 — la forma dev-kit per autori esterni e' territorio del
 piano bundling/publishing futuro.
+
+### 7.4 LEDGER wave-2 implementazione — 2026-12-30 (sessione corrente)
+
+- spec RED end-user `src/cli/__tests__/primebrick-brick.test.ts` (11 test): 0 pass / 11 fail prima
+  dell'implementazione — RED confermato
+- implementazione `src/cli/primebrick-brick.ts` (keygen/sign/verify) — GREEN 11/11
+- BUG trovato e corretto in corso: sign firmava il payload includendo public_key, verify lo
+  escludeva — contratto fissato: la firma copre TUTTO tranne `signature` (allineato al
+  precedente verifyManifest di dal-pg migrations: strip solo di signature)
+- ANOMALIA formato scoperta nella prova del 9: la SPKI costruita a mano mancava del bit-string
+  header `032100` (non era vera SPKI RFC 8410) — corretta; ora la chiave pubblica e'
+  byte-identica a exportKey("spki") e al formato primebrick-db (base64 inizia MCowBQYDK2VwAyEA)
+- PROVA DEL 9 cross-language nel dev container py_boilerplate-py (docker exec, zero container
+  nuovi): TS firma -> python (primebrick_core.ed25519.verify) verifica VERA; fingerprint
+  identica nei due mondi (f857585f...); firma manomessa -> python False; file manomesso ->
+  verify TS rifiuta nominando il file. Scratch lane ripulito a zero.
+- RICEVUTA per wave-7: la verifica install-time in brick python/rust/cs richiede canonicalJson
+  cross-language — la prova del 9 l'ha replicata inline (json.dumps sort_keys, no spaces,
+  ensure_ascii=False). canonicalJson e' candidata a superficie contrattuale fabric-spec —
+  prerequisito ledgered per la wave-7, NON scope wave-2.
+- keygen refuse-if-exists senza --force — continuita' autoriale mai sovrascritta per incidente
+
+### 7.5 LEDGER wave-2 completamento sessione — export, bin, docs
+
+- ed25519-web esportato da src/index.ts come API pubblica SDK — la wave-7 (verify runtime
+  nei brick) ne ha bisogno; superficie gia' contrattuale pinnata, l'export completa wave-1
+- bin entry `primebrick-brick` in package.json (./dist/cli/primebrick-brick.js) + shebang —
+  stesso pattern di primebrick-db in dal-pg
+- ext-json allowPaths: cli/primebrick-brick.ts + test classificati in .devin/check-standards.json
+  — manifesti firmati sono plain canonical JSON per costruzione (precedente esatto:
+  cli/primebrick-db.ts e migrations/manifest.ts in dal-pg)
+- dev-guide: nuova pagina brick-signing.mdx + _order.json + extraction rigenerata
+  (api.json ora include ed25519 — 951 simboli). NOTA AMBIENTE lane: `npx typedoc` rotto
+  nella shell git-bash (shim cmd non risolto) — estrazione eseguita col binario locale
+  node_modules/.bin/typedoc replicando il flusso esatto dello script, ledgered non fixato
+- verifiche finali: tsc pulito, check-standards clean, spec 11/11 verde
