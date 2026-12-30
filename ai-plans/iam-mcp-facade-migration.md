@@ -64,3 +64,155 @@ del proxy casdoor.
 FUORI: il piano macchina (e' R3) · il piano webhook static-key (resta kay).
 
 ## Stato: SEED — nessun task attivo
+
+---
+
+## TIC CLOSURE — censimento empirico completo (2026-12-30, sessione corrente)
+
+> Censimento completo: si. Ogni gap chiuso per sonda/lettura/live, mai assunzione.
+> Ricevute doc:line + evidenze di misura. R-IAM-7 (design ratificato 2026-12-26)
+> NON si riapre — questo piano e' la sua esecuzione (R5).
+
+### Ricevute doc governing
+
+- workflow tic-toc: `primebrick-us-v3/docs/ai/workflow.md` (riletto integrale questa sessione)
+- R-IAM-7 design ratificato: `ai-plans/iam-ory-replaces-casdoor.md:183-240`
+  (facade RESTA in lancelot; resource param catturato in transazione; audience
+  injection al consent-accept; enforcement intrinseco — gia' implementato in R3.5)
+- seed evidence: questo piano righe 1-66 (coupling casdoor misurato 2026-12-29)
+- machine-plane sibling: `lancelot/src/modules/auth/services/machine-profile.service.ts`
+  (hydra admin client creation gia' in produzione per il piano macchina)
+- gitflow: `primebrick-v3-sdk/tools/gitflow.ts` (integrate/finish governati)
+
+### Censimento superficie (perimetro dichiarato: lane iam, repo us-v3+fe-v3)
+
+**Il facade oggi** — `lancelot/src/controllers/http/mcp/oauth-public.routes.ts` (556 righe, lettura integrale):
+- 5 endpoint flow + 4 endpoint discovery/openapi. Proxy trasparente verso casdoor:
+  PKCE passthrough (la code_challenge del client MCP viene inoltrata verbatim a
+  casdoor — casdoor stesso valida il verifier, riga ~300), UN solo client upstream
+  (cfg.oidc.client_id/secret) per TUTTI i client MCP, callback indiretto
+  /mcp/oauth/callback che lega il code alla transazione.
+- `error_format: "oauth"` — errori RFC 6749 shape, mai problem+json (contratto client MCP).
+- Traffic keying ratificato: token→body.client_id, authorize→query.client_id, resto ip_only.
+
+**Transaction store** — `lancelot/src/modules/mcp/oauth/oauth-transaction.service.ts:1-60`:
+redis fail-closed, TTL 10min, consumo atomico single-use. Schema v1: casdoor_state,
+mcp_client_id, client_redirect_uri, client_state, scope, code_challenge,
+consent_status, consent_user_uuid, consent_idp_code/username. Store di sicurezza
+ben costruito — il MODELLO transazionale sopravvive alla migrazione, lo schema evolve.
+
+**Consent endpoint** — `lancelot/src/controllers/http/auth/auth-session.router.ts:291`:
+POST /api/v1/auth/mcp-oauth-consent autenticato (rbacHandler AUTHENTICATED_USER),
+approve/deny sulla transazione. L'utente al consenso e' autenticato via pb_at —
+il subject kratos e' disponibile in sessione.
+
+**FE consent page** — `primebrick-fe-v3/src/routes/mcp/consent/+page.svelte` (esiste,
+macchina develop): legge transaction_id/mcp_client_name/scope dalla query, posta al
+consent endpoint, continua con buildAuthorizeContinuationUrl verso
+/mcp/oauth/authorize?transaction_id=... — il contratto sopravvive: attesa zero-touch
+o quasi (verifica in wave).
+
+**Token verifier MCP** — `lancelot/src/modules/mcp/token-verifier.ts:1-50`:
+riusa verifyAuth del SDK — il CONSUMO dei token e' gia' era-Ory post-merge
+(introspection hydra). Il facade e' l'ultimo emettitore casdoor rimasto: i token
+che minta oggi NON passano la verifica della piattaforma stessa.
+
+**Stato live misurato**:
+- casdoor container ANCORA VIVO nello stack dev (docker ps).
+- config_entries: idp_client_id/endpoint/organization/type, oidc_client_id/issuer_url
+  presenti; idp_client_secret ASSENTE (vault custody da arch-vault-kms V2,
+  config-entries.service.ts:416) — le 4 spec-file rosse in regressione muoiono qui.
+- public.mcp_oauth_clients: 21 righe TUTTE artefatti di spec/probe (nomi Test/probe/
+  OAuth Spec Client, ultima creata durante regressioni) — zero client reali in dev.
+  Perimetro produzione: non censito, ma i client DCR sono per costruzione effimere
+  registrazioni dinamiche — si ri-registrano.
+- hydra login/consent urls configurate a https://localhost:4499/* — NULLA ascolta
+  su 4499: il browser-facing login app non serve perche' il ballo e' server-side
+  (stessa forma dell'orchestrator persone).
+
+### KEYSTONE PROBE — la meccanica portante misurata end-to-end (2026-12-30)
+
+Sonda live su hydra reale in-network (script in-container, mai artifact permanente):
+client hydra con client_id esplicito + redirect_uri ESTERNO forma claude.ai +
+audience allowlist + scope custom mcp:tools. Ballo server-side completo con cookie jar:
+1. POST /admin/clients con client_id esplicito → 201 — hydra ONORA l'id fornito (DCR mapping viabile byte-per-byte)
+2. GET /oauth2/auth?...&resource=... → 302 login_challenge (resource RFC 8707 accettato nella query senza errore)
+3. login/accept subject ARBITRARIO (forma consenso: subject = identita' del consentente) → 200
+4. consent_challenge emesso → consent/accept con grant_scope + grant_access_token_audience [canonical, mcp-resource] → 200
+5. redirect finale → **host claude.ai, code presente, state echo corretto**
+6. exchange code+verifier al token endpoint hydra → **200, access_token+refresh_token**
+7. introspect → **active:true, aud ENTRAMBE le audience iniettate, sub = subject arbitrario**
+Cleanup client eseguito. Lezione di percorso: il ballo hydra e' stateful
+via cookie — il jar e' obbligatorio (prima sonda senza jar fallita a leg3).
+
+**Verdetto: zero incognite architetturali aperte. TOC e' trascrizione.**
+
+### Design di migrazione (esecuzione di R-IAM-7, misurato sopra)
+
+**Forma: il facade resta in lancelot, diventa un adapter MCP-shaped sopra hydra.**
+
+1. **DCR** (register/delete): ogni client MCP user-delegated diventa un client
+   hydra reale via admin API — client_id mcp_* esplicito onorato, redirect_uris
+   propri, audience allowlist [canonical-api, mcp-resource-url] (senza allowlist
+   il refresh si rompe E il token non puo' portare l'audience — ricerca R-IAM-7),
+   scope dal campo DCR, metadata RFC 7591 nativi hydra (client_name/logo_uri/
+   client_uri/policy_uri/tos_uri esistono nativamente — misurato nella risposta
+   di creazione). Risposta facade byte-compatibile RFC 7591 (client_id_issued_at
+   da created_at, client_secret_expires_at 0=never).
+2. **Authorize**: invariato il front-end della transazione (validazione client,
+   redirect registrato, PKCE obbligatorio, transaction redis, consent redirect
+   alla FE page). NUOVO: cattura del parametro `resource` (RFC 8707) nella
+   transazione — validazione: assente→default MCP resource URL nostro (claude.ai
+   non lo manda, misurato R-IAM-7); sconosciuto→reject; nostro→ok.
+   Dopo consenso approvato: il facade esegue il BALL server-side hydra (stessa
+   macchina dell'orchestrator persone — cookie jar, login/accept con subject =
+   kratos identity del consentente, consent/accept con grant_scope = scope della
+   transazione + audience injection [canonical, resource]), harvest del redirect
+   finale = redirect_uri del client con code+state → 302 al browser.
+   **/mcp/oauth/callback MUORE** — il ballo non atterra mai sul facade.
+3. **Token**: proxy validante quasi-puro verso hydra /oauth2/token — passthrough
+   verbatim del form + risposta. Hydra possiede: client auth (secret), validazione
+   PKCE, binding redirect_uri, single-use del code, expiry. La validazione
+   duplicata nel facade MUORE (era il doppio-controllo casdoor-era). Il codice
+   implica consenso per costruzione (il ballo parte solo post-approvazione).
+   Traffic keying invariato.
+4. **Consent endpoint**: il subject registrato diventa la kratos identity id
+   del consentente (oggi: consent_idp_code casdoor). Transaction schema v2:
+   -casdoor_state -consent_idp_* +resource +consent_subject. Redis effimero:
+   nessuna migrazione dati (TTL 10min).
+5. **Metadata documents** (oauth-metadata.router.ts): issuer/endpoints invariati
+   (il facade resta la faccia pubblica); valutare supporto resource metadata.
+6. **Enforcement**: gia' in produzione da R3.5 — i token MCP passeranno perche'
+   aud include canonical-api. Il consumo MCP (/mcp call) e' gia' era-Ory.
+
+**Decisione strutturale proposta — la tabella locale mcp_oauth_clients MUORE**:
+hydra copre nativamente TUTTO il metadata surface RFC 7591 (misurato); la tabella
+diventerebbe uno shadow senza ruolo (due fonti di verita' = drift). Gli eventi di
+registrazione restano auditati come eventi piattaforma. Le 21 righe dev sono
+artefatti di spec rigenerabili; i client reali si ri-registrano (DCR e' dinamico
+per costruzione). Alternativa se l'utente preferisce: tabella specchio write-through
+— costo sincronizzazione, beneficio visibility admin. → domanda aperta Q1.
+
+**Retirement casdoor**: il facade era l'ULTIMO consumatore casdoor della
+piattaforma (persone+macchine gia' ory). A migrazione verde: census finale dei
+riferimenti idp_*/casdoor e retirement del container dev + config keys —
+wave finale condizionata al censimento.
+
+### Task table
+
+| # | task | stato | commit |
+|---|------|-------|--------|
+| M0 | lane setup: branch feature/iam-lane fresco off develop in us-v3 (+fe-v3 se tocchi) | ⏳ | |
+| M1 | spec RED riscritte: oauth-success-path + oauth-authorization-security + oauth-migration era-hydra (end-user contract: register→authorize→consent→token→refresh→mcp-call) | ⏳ | |
+| M2 | DCR plane hydra (register/delete/read via admin API, risposta RFC7591 byte-shape) | ⏳ | |
+| M3 | authorize dance server-side + transaction v2 + resource capture + audience injection | ⏳ | |
+| M4 | token endpoint proxy hydra + morte della validazione duplicata + callback death | ⏳ | |
+| M5 | consent endpoint subject binding kratos | ⏳ | |
+| M6 | spec GREEN end-to-end + prova del 9 utente (flusso claude.ai-shape completo) | ⏳ | |
+| M7 | cleanup: tabella mcp_oauth_clients (decisione Q1), config idp_* retirement, docs | ⏳ | |
+| M8 | regressione full-harness + merge prep | ⏳ | |
+
+### Domande aperte per l'utente (ricevute inline sopra)
+
+- Q1: la tabella locale mcp_oauth_clients — morte (raccomandazione: hydra e'
+  system-of-record nativo RFC 7591) o specchio write-through?
