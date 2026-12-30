@@ -116,7 +116,7 @@ function tcpCheck(host: string, port: number, timeoutMs = 5000): Promise<boolean
 }
 
 // Real Redis protocol check over TLS: AUTH (when password given) + PING.
-async function s3Check(endpoint: string, verifyCa = false, ca?: string, accessKey = "", secretKey = "", bucket = ""): Promise<"ok" | "tls" | "unreachable" | "auth" | "bucket"> {
+async function s3Check(endpoint: string, verifyCa = false, ca?: string, accessKey = "", secretKey = "", bucket = ""): Promise<"ok" | "tls" | "unreachable" | "auth" | "bucket" | "nots3"> {
   try {
     const base = endpoint.startsWith("http") ? endpoint.replace(/\/$/, "") : `https://${endpoint}`;
     const url = new URL(`${base}/${encodeURIComponent(bucket)}`);
@@ -138,7 +138,7 @@ async function s3Check(endpoint: string, verifyCa = false, ca?: string, accessKe
     if (res.status === 200) return "ok";
     if (res.status === 403) return "auth";
     if (res.status === 404) return "bucket";
-    return "unreachable";
+    return "nots3";
   } catch (e: any) {
     const m = String(e?.message ?? e) + String(e?.cause?.message ?? "") + String(e?.cause?.code ?? "");
     return /tls|ssl|handshake|certificate|wrong version|packet|record/i.test(m) ? "tls" : "unreachable";
@@ -805,7 +805,7 @@ async function main() {
     children: [
       ...decided.map((d) => d.mode === "install"
         ? { label: d.piece.label, state: "done" as const, value: `supplied${(d.piece as any).version ? ` v${(d.piece as any).version}` : ""}`, suffix: `namespace=${greenVal(nsInfra)}${moduleStorage(d.piece) ? `, storage=${greenVal(moduleStorage(d.piece)!)}` : ""}` }
-        : d.mode === "byo" ? { label: d.piece.label, state: "done" as const, suffix: `${d.piece.id === "postgres" && byo[d.piece.id]?.["SslMode"] ? `encrypt=${greenVal(byo[d.piece.id]["SslMode"] === "verify-full" ? "trusted" : byo[d.piece.id]["SslMode"] === "require" ? "untrusted" : "none")}, ` : d.piece.id === "nats" && byo[d.piece.id]?.["Security"] ? `encrypt=${greenVal(byo[d.piece.id]["Security"] === "tls-auth" ? "untrusted" : "none")}, auth=${greenVal(byo[d.piece.id]["Security"] === "none" ? "none" : "password")}, ` : d.piece.id === "redis" && byo[d.piece.id]?.["Security"] ? `encrypt=${greenVal("untrusted")}, auth=${greenVal(byo[d.piece.id]["Security"] === "tls-password" ? "password" : "none")}, ` : ""}host=${greenVal((byo[d.piece.id]?.["Host"] ?? byo[d.piece.id]?.["Endpoint"] ?? "") + (byo[d.piece.id]?.["Port"] ? ":" + byo[d.piece.id]["Port"] : ""))}${byo[d.piece.id]?.["Database"] ? `, database=${greenVal(byo[d.piece.id]["Database"])}${byo[d.piece.id]?.["CreateDatabase"] === "true" ? " (new)" : ""}` : ""}${byo[d.piece.id]?.["Bucket"] ? `, bucket=${greenVal(byo[d.piece.id]["Bucket"])}` : ""}` } : { label: d.piece.label, state: "off" as const, value: "disabled" }),
+        : d.mode === "byo" ? { label: d.piece.label, state: "done" as const, suffix: `${d.piece.id === "postgres" && byo[d.piece.id]?.["SslMode"] ? `encrypt=${greenVal(byo[d.piece.id]["SslMode"] === "verify-full" ? "trusted" : byo[d.piece.id]["SslMode"] === "require" ? "untrusted" : "none")}, ` : d.piece.id === "nats" && byo[d.piece.id]?.["Security"] ? `encrypt=${greenVal(byo[d.piece.id]["Security"] === "tls-auth" ? "untrusted" : "none")}, auth=${greenVal(byo[d.piece.id]["Security"] === "none" ? "none" : "password")}, ` : d.piece.id === "redis" && byo[d.piece.id]?.["Security"] ? `encrypt=${greenVal("untrusted")}, auth=${greenVal(byo[d.piece.id]["Security"] === "tls-password" ? "password" : "none")}, ` : d.piece.id === "seaweed" && byo[d.piece.id]?.["Security"] ? `encrypt=${greenVal(byo[d.piece.id]["Security"] === "https-verify" ? "trusted" : "untrusted")}, ` : ""}host=${greenVal((byo[d.piece.id]?.["Host"] ?? byo[d.piece.id]?.["Endpoint"] ?? "") + (byo[d.piece.id]?.["Port"] ? ":" + byo[d.piece.id]["Port"] : ""))}${byo[d.piece.id]?.["Database"] ? `, database=${greenVal(byo[d.piece.id]["Database"])}${byo[d.piece.id]?.["CreateDatabase"] === "true" ? " (new)" : ""}` : ""}${byo[d.piece.id]?.["Bucket"] ? `, bucket=${greenVal(byo[d.piece.id]["Bucket"])}` : ""}` } : { label: d.piece.label, state: "off" as const, value: "disabled" }),
       ...(current ? [{ label: current.label, state: "current" as const }] : []),
     ],
   });
@@ -1034,6 +1034,8 @@ async function main() {
             ? pc.bold(`Your ${piece.label} server at ${host}:${port} rejected the credentials.`) + "\n" + pc.red(piece.id === "seaweed" ? "Access key or secret key not correct. Check them, then try again." : "Username or password not correct. Check them, then try again.")
             : (byo[piece.id] as any)["__verify"] === "notnats"
             ? pc.bold(`The server at ${host}:${port} is not a NATS server.`) + "\n" + pc.red("It answered, but not with the NATS protocol. Check host and port, then try again.")
+            : (byo[piece.id] as any)["__verify"] === "nots3"
+            ? pc.bold(`The server at ${host}:${port} is not an S3 storage server.`) + "\n" + pc.red("It answered over HTTPS, but not with the S3 protocol. Check the endpoint, then try again.")
             : (byo[piece.id] as any)["__verify"] === "bucket"
             ? pc.bold(`Bucket not found on your ${piece.label} server at ${host}:${port}.`) + "\n" + pc.red("The bucket does not exist or is not accessible with these credentials.")
             : pc.bold(`Could not reach your ${piece.label} server at ${host}:${port}.`) + "\n" + pc.red("Connection failed. Check the server is running and reachable, then try again."),

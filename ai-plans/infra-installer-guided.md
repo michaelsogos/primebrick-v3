@@ -256,3 +256,18 @@ primebrick-observability, primebrick-hosting. Niente -dev, niente -specs.
   rimossi, porte libere. Nota: esiste già svc redis-tls-test NodePort
   31698 da 4 giorni, non toccato. Prossimo modulo S3 (pod s3-tls-test
   esistente da sfruttare).
+- S3 chiusura matrice 2026-12-30 sera: S3 era già stato testato il
+  pomeriggio (naming, HTTPS forzato, errore TLS vs plain Traefik
+  passthrough, security due vie untrusted visto, SigV4 HEAD wrong-creds e
+  credenziali reali accettate, schermata Connected nata qui; S3 TLS vero
+  sul Windows dual plain+HTTPS self-signed, pod Debian s3-tls-test è
+  bersaglio plain). Chiusi ora live: secret key già mascherata (buco
+  inesistente), Checks encrypt=untrusted|trusted, verdict nots3 dedicato,
+  success su Seaweed TLS usa-e-getta Debian, bucket inesistente + Back
+  Bucket, credenziali sbagliate + Back Access key, unreachable + Back
+  Endpoint, nots3 (k8s API) + Back Endpoint. Pod/secret usa-e-getta
+  rimossi. Aperti dichiarati: https-verify CA mai provata e nessuna
+  domanda path CA (come PostgreSQL), region SigV4 fissa us-east-1,
+  supplied/change-storage solo schermate (run inerte). Svc orfano
+  redis-tls-test buttato su parola Michael. Prossimo Casdoor modulo 5/6
+  (direzione Ory già decisa, installer non allineato).
