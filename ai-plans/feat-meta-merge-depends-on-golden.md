@@ -1,0 +1,68 @@
+# feat-meta-merge-depends-on-golden — residuo 18 root: caso golden depends_on cascade
+
+> Wave py-lane — residuo `arch-polyglot-root.md` task 18. Presa in carico
+> diretta per ordine utente 2026-12-29 ("quello è lavoro tuo, solo tuo") —
+> nessuna domanda: la presa in carico è già scritta nei piani.
+
+## census-closure (R1)
+
+Fonti lette con ricevute file:linea:
+
+1. `ai-plans/arch-polyglot-root.md` task table riga 18 — il residuo: "nessun
+   port semantico richiesto (meta-merge già preserva — probe 2026-12-18);
+   serve un caso dedicato nella superficie entity-meta-merge. Abilita gli
+   esempi website del cascade ref".
+2. `ai-plans/COMPLETED/evidence-polyglot-python-website-gaps.md:94-110` —
+   probe 2026-12-18: colonna authored con depends_on esce dal merge con
+   depends_on intatto (`{"field":"country","filter_field":"country"}`) e
+   ref.entity derivato; FE consuma depends_on language-neutral
+   (`primebrick-fe-v3/src/lib/entity-form/depends-on.ts:1-8`,
+   `use-entity-ref-options.svelte.ts:25-28`) — va ufficializzato, mai portato.
+3. `golden/entity-meta-merge/vectors.json` — 16 casi attuali (10 canonical +
+   6 seq-bound da W-SEQDER.1); shape: input {entity, authored} → outcome
+   byte-exact returned/thrown.
+4. `primebrick-v3-fabric-spec/tools/meta-merge-fixture.ts:1-173` — meccanica
+   fixture: classi TS decoratori dal, FIXTURE_ENTITIES registry, MergeScenario,
+   executeMergeScenario pure-function mai PG live; il caso seq-bound (fixture C
+   MergeSeqEntity :100-133) è il template esatto di questa wave.
+5. `primebrick-v3-fabric-spec/tools/extract-entity-meta-merge.ts` (308 righe)
+   — estrattore golden.
+6. `primebrick-dal-v3/src/meta/column-constraints.ts:172-183` — il contratto
+   ref è FATTO DI CLASSE: `@Ref` target o cloned_from self-ref; per-row
+   risolve via `<key>_ref_entity/_ref_key` campi; :339-349 la guardia — authored
+   ref/type restatement su colonna ref VIENE RIFIUTATO (throw già contrattuale).
+7. `primebrick-dal-v3/src/entity/entity-decorators.ts:877` — `@Ref(entity)`
+   PropertyDecorator; uso produzione `src/entities/entity-base.ts:49,56,72,93`.
+8. `primebrick-v3-dal-py/src/primebrick_dal/meta_merge.py:190-195,413,439-440` —
+   il port python deriva ref.entity identico (phys.ref_entity).
+9. `harness/testees/py/entity-meta-merge-testee.py:1-150` — mirror python delle
+   fixture in vocabulary nativo (EntityDecl/Column), stdin/stdout adapter.
+10. Dottrina conformance: fabric-spec `AGENTS.md` — python testee DENTRO il dev
+    container mai host (`docs/ai/conformance-environment.md` da leggere in TOC).
+
+censimento completo: sì (perimetro: superficie entity-meta-merge, fixture
+machinery, contratto ref TS+py, testee harness — il resto della pipeline di
+compliance viene letto in TOC prima dell'esecuzione della misura)
+
+## Design (TOC)
+
+Fixture entity D — `merge_ref_items` (MergeRefEntity): famiglia canonica
+audit+deletable + una colonna uuid `@Ref`-decorated. Casi golden nuovi:
+
+- **C1 `merge/ref-depends-on-preserved`** (il cuore del residuo): authored
+  fragment con colonna ref che porta `depends_on: {field, filter_field}`
+  verbatim — atteso: depends_on preservato byte-exact, ref.entity derivato
+  dalla classe, type ref servito, nessuna guardia innescata.
+- **C2 `merge/ref-authored-throws`** (chiusura superficie ref, costo marginale
+  zero): authored restatement di ref/type sulla colonna ref — atteso thrown
+  con la guardia di column-constraints.ts:348 byte-exact.
+
+Sequenza: spec RED → fixture TS + scenario estrattore → mirror python nel
+testee → ri-estrazione golden (oracle byte-exact) → misura tribunale nel dev
+container (dottrina) → ledger. Il caso rs/cs viene misurato onestamente dal
+machinery — se il port manca, expectations file come da dottrina surface-alerts
+(ma senza dichiarare rosso-voluto nuovo senza evidenza: si misura prima).
+
+## Ledger esecuzione
+
+- 2026-12-29 TIC: censimento chiuso, presa in carico diretta utente.

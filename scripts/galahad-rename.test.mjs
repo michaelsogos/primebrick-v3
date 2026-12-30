@@ -55,7 +55,7 @@ function docker(args, allowFail = false) {
 }
 function psql(sql) {
   return execSync(
-    `docker exec primebrick-postgres-18 psql -U primebrick -d primebrick -t -A -c "${sql.replace(/"/g, '\\"')}"`,
+    `docker exec postgres psql -U primebrick -d primebrick -t -A -c "${sql.replace(/"/g, '\\"')}"`,
     { encoding: 'utf-8', timeout: 15000 },
   ).trim();
 }

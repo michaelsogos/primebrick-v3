@@ -20,6 +20,7 @@
 | `security-auth-bruteforce-hardening` row 7 | canale notifica per security alerting admin | 🔴 |
 | `security-auth-bruteforce-hardening` rows 9/10 | CAPTCHA + MFA enforcement — Fase 3 prodotto/policy | 🔴 |
 | `bugfix-job-message-key-generation-loop` | divergenza doc-vs-practice `timeout:30000` boot-gate: o doc sanziona budget dichiarato o corpus migra a poll 5s | 🔴 |
+| ~~`hook-enforcement-hardening` strato A~~ (re-homed 2026-12-29 in archival census) | CI server-side come strato anti-elusion definitivo — gli strati B/C/D coprono i cammini realistici di degradazione, il residuo poroso onesto (exec che scrive in repo mai citato nella sessione) si chiude solo lì. Attenzione: la ratifica "MAI CI" 2026-12-28 riguarda la conformance measurement, non questo strato — la decisione resta aperta | 🔴 |
 | ~~`bugfix-e2e-boot-gate-timeout-debt` (a)-(d)~~ | **MORTA 2026-12-13 — verifica empirica sotto**: il refactor ha curato la causa, il limitatore faceva il suo lavoro contro una suite che si comportava da bot | ✅ chiusa-superata |
 
 ## Execution-ready (nessun blocco)

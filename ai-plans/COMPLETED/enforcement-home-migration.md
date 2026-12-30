@@ -1,5 +1,11 @@
 # enforcement-home-migration — casa neutrale per i byte dell'enforcement
 
+> **🟢 DONE WITH DRIFT — archived 2026-12-29** (archival census diretto dall'utente).
+> EH-1 GREEN 9/9 + EH-2 GREEN 13/13, prova del 9 live 3/3. Drift re-homed:
+> calibrazione heredoc-aware del git-guard → `tech-debt-register.md` item 12.
+> Coperto altrove: EH-2c (ripristino checkout macchina) vive nella standing note di
+> DECISIONS.md con condizione di chiusura ratificata — iniettata a ogni turno, mai persa.
+
 **Wave**: EH-1 — direttiva utente 2026-12-24 (scelta "2" in chat): spostare gli
 script di controllo fuori dal branch della lane rust, in un posto neutro
 condiviso. Esecuzione py-lane, perimetro transversale.
@@ -214,7 +220,7 @@ decisione utente al termine.
 | data | task | stato | note |
 |---|---|---|---|
 | 2026-12-24 | EH-2 TIC chiuso: due sistemi paralleli vivi censiti, capacità uniche mappate, lineage risolto | completato | ricevute sopra; residuo 2 ri-scoped onestamente da "byte morti" a consolidamento — la premessa "morto" era errata per hooks-userlevel |
-| 2026-12-24 | EH-2a canone neutrale DECISIONS/SELF-RULES | in corso | spec prima, implementazione poi |
+| 2026-12-24 | EH-2a canone neutrale DECISIONS/SELF-RULES | completato | riga stale riparata in archival census 2026-12-29 — la chiusura è ledgerata nella sezione finale EH-2 (spec 13/13, prova del 9 3/3) |
 
 
 ## EH-2 — consolidamento enforcement: CHIUSO 2026-12-24 sera (spec 13/13, prova del 9: 3/3)

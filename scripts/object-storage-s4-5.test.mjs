@@ -36,7 +36,7 @@ const BE = 'http://localhost:3001';
 const AVSCAN_CONTAINER = 'primebrick-avscan';
 const sha256hex = (buf) => createHash('sha256').update(buf).digest('hex');
 const psql = (sql) =>
-  execSync(`docker exec -i primebrick-postgres-18 psql -U primebrick -d primebrick -qAt -c "${sql.replace(/"/g, '\\"')}"`, { encoding: 'utf8' }).trim();
+  execSync(`docker exec -i postgres psql -U primebrick -d primebrick -qAt -c "${sql.replace(/"/g, '\\"')}"`, { encoding: 'utf8' }).trim();
 const psqlIgnoreError = (sql) => {
   try { return { ok: true, out: psql(sql) }; } catch (err) { return { ok: false, err: String(err.stderr ?? err.message) }; }
 };
