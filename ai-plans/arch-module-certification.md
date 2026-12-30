@@ -281,3 +281,38 @@ scelta finale va validata contro il supporto nativo per-linguaggio — python
 stdlib non ha asimmetrica affatto (dipendenza pinned da decidere), .NET non
 ha ed25519 nativo (P-256 e' il fallback universalmente nativo). Il pinned-
 scheme singolo resta il principio; quale scheme e' la verifica del censimento.
+
+## 2.8 Correzione inversione chiavi + risposta onesta al fattore umano (2026-12-30)
+
+L'utente ha demolito due punti — uno per inversione concettuale sua (da
+correggere), uno perche' AVEVA RAGIONE (da accettare):
+
+1. INVERSIONE: nel ragionamento utente "l'autore deve dare la chiave PRIVATA
+   per canale separato" — MAI. La chiave privata non viaggia, non si condivide,
+   non esce dal portachiavi dell'autore per nessun motivo al mondo. Cio' che
+   viaggia fuori banda e' la chiave PUBBLICA (o la sua fingerprint) — dato
+   pubblico per natura, zero requisiti di confidenzialita', pubblicabile su un
+   sito. La matematica e' asimmetrica: firmare richiede la privata, VERIFICARE
+   richiede solo la pubblica. La verifica non ha bisogno di nessun segreto.
+
+2. CRITICA GIUSTA ACCETTATA: la fingerprint MOSTRATA e accettata passivamente
+   e' teatro — gli umani non confrontano stringhe lunghe (SSH ne soffre da
+   sempre). Il design corretto non si fida della diligenza:
+   (a) la chiave pubblica del VENDOR (Primebrick ufficiale) e' embedded nel
+       prodotto stesso — i brick ufficiali verificano automaticamente, ZERO
+       cerimonia umana, niente da confrontare mai;
+   (b) per brick di terzi la verifica e' ATTIVA non passiva: il sistema non
+       mostra-una-chiave-e-chiede-ok, ESIGE che l'operatore incolli la
+       fingerprint ottenuta dal canale dell'autore e confronta lui — la
+       pigrizia passiva non e' fisicamente possibile, devi compiere l'atto;
+   (c) onesta' residua: se l'operatore copia attivamente da una fonte
+       avvelenata, niente lo salva — ma e' la sua infrastruttura, installare
+       cio' che sceglie e' il suo diritto sovrano. Il sistema rende la
+       decisione esplicita e meccanicamente vincolante dopo, non impedisce
+       all'operatore di scegliere fonti sbagliate.
+
+3. Il bootstrap residuo (fidarsi del download del prodotto stesso) e' il
+   problema universale di tutta la distribuzione software — si risolve come
+   tutti: HTTPS/PKI del canale + code-signing dell'installer. Non e' un
+   problema nuovo introdotto dal design, e' lo stesso guscio esterno che ha
+   ogni software al mondo.
