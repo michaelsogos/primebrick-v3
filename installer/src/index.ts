@@ -18,7 +18,15 @@ const AUTHOR = "PrimeBrick";
 const SAVE_FILE = "primebrick-installer.json";
 let BANNER = "";
 let lastDrawn = "";
-const drawScreen = (screen: string) => { const full = BANNER + screen; if (full === lastDrawn) return; lastDrawn = full; process.stdout.write("\x1b[?2026h\x1b[H" + full + "\n\x1b[J\x1b[?2026l"); };
+const drawScreen = (screen: string) => {
+  const rows = process.stdout.rows || 45;
+  let lines = (BANNER + screen).split("\n");
+  if (lines.length > rows) lines = lines.slice(lines.length - rows);
+  const full = lines.join("\n");
+  if (full === lastDrawn) return;
+  lastDrawn = full;
+  process.stdout.write("\x1b[?2026h\x1b[H\x1b[2J\x1b[H" + full + "\x1b[?2026l");
+};
 
 function gradientLogo() {
   const lines = [
@@ -342,7 +350,8 @@ async function main() {
   BANNER = gradientLogo() + "\n\n"
     + "  " + pc.bold("\x1b[38;5;81mPhase 1 of 2\x1b[0m") + pc.dim("  ·  ") + pc.bold("PrimeBrick infrastructure installation") + "\n"
     + "  " + "\x1b[38;5;63m" + "─".repeat(BOX_WIDTH) + "\x1b[0m" + "\n\n";
-  process.stdout.write("\x1b[H\x1b[J" + BANNER);
+  process.stdout.write("\x1b[?1049h\x1b[H\x1b[J" + BANNER);
+  process.on("exit", () => process.stdout.write("\x1b[?1049l"));
 
   const det = detect();
   if (!det.engine) {
