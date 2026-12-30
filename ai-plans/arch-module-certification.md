@@ -851,3 +851,45 @@ DECISIONS dichiari chiusura — da verificare e segnalare, mai agire su branch a
 
 Sequenza per repo: integrate develop -> verifica suite verde -> detach lane ->
 finish dal machine checkout -> verifica post-merge su develop.
+
+### 7.7 WAVE-CLOSE ESEGUITA — i 4 branch chiusi in develop, programma libero per wave 3 (2026-12-30)
+
+Esito della sequenza §7.6, tutto governato:
+
+1. **fabric-spec feature/ed25519-signature-contract** — integrate develop con conflitti
+   risolti nella feature su file machine-generated (registry/test-cases.json rigenerato
+   machine-truth 841 casi; compliance/matrix.json risolto base-develop + doppia surgery:
+   superficie signature-ed25519 24 casi ts=true py=true, e trascrizione misura
+   entity-meta-merge depends-on 16→17 — il debito matrix assegnato alla py-lane in
+   DECISIONS pagato qui). spec census RS_MEASURED_CASE_COUNTS 16→17 allineato.
+   Finish governato eseguito: merge in develop, push, branch cancellato local+remote.
+   Nota onesta: oracle `build-compliance --emit-only` rosso ambientale pre-esistente
+   nella lane (comportamento documentato della macchina, zero fallimenti nuovi).
+2. **Orfano feature/meta-merge-depends-on-golden** — fully merged (il finish l'aveva
+   eseguito la rs-lane), il branch locale era debito di pulizia della py-lane stessa:
+   cancellato. Il remoto era gia' stato cancellato dalla rs-lane — stale refs pruned.
+3. **core-py feature/ed25519-signature-contract** — develop gia' aggiornato, zero
+   integrazione necessaria. Finish governato eseguito. Riparazione accessoria: il ref
+   locale `main` era malposizionato (commit gia' interamente contenuto in origin/develop,
+   zero lavoro unico) — riposizionato su origin/main, audit pulito.
+4. **sdk feature/ed25519-signature-contract** — integrate pulito, verifiche verdi
+   (tsc, 20 test 0 fail). Finish governato eseguito. Stessa riparazione ref `main`
+   malposizionato (55 commit tutti contenuti in origin/develop — misurato, zero perdita).
+5. **sdk feature/brick-signing-tool** — integrate develop pulito (portava http-server.ts
+   iam-lane), verifiche verdi pre-finish (tsc pulito, spec primebrick-brick 11/11,
+   check-standards clean). Finish governato eseguito: merge in develop, push, branch
+   cancellato local+remote.
+
+STATO FINALE: zero branch di lavoro aperti nei repo del programma certificazione —
+tutto il lavoro wave-1+wave-2 e' in develop pushato. Orfani cross-lane SEGNALATI mai
+toccati: sdk remote feature/doctrine-openapi-chain e feature/iam-lane (fully merged,
+territorio di altre lane), feature/platfix-service-actor-spec, security-lane,
+p8-export-document-channel-w3 attivi di altre lane — nessuna azione py-lane.
+
+DIRETTIVA UTENTE 2026-12-30 (scelta B su bivio post-chiusura): i 5 gap authoring python
+segnalati via altra AI vengono registrati come debito tracciato in arch-polyglot-root.md
+(tasks 20-24 con ricevute misurate) e il programma prosegue con la WAVE 3 —
+registry chiavi fidate + emissione KMS. I gap restano backlog non schedulato.
+Nota di verita' per l'utente: il programma polyglot-python era stato archiviato COMPLETO
+il 2026-12-29 (f499edd, re-homing residui in root) — i 5 gap NON erano nel perimetro
+delle superfici misurate: sono gap del DSL di authoring mai schedulati, non regressioni.
