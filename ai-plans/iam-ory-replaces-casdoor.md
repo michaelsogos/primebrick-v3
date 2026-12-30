@@ -4466,3 +4466,49 @@ Companionship note: le altre spec in ory-iam-probe/ (browser-edge, deployment,
 identity-tenancy, login-chain, migration-transplant, probe, tls-posture) sono
 archeologia dello stesso spike — NON censite oggi, candidata una wave
 archiviale unica quando il piano MCP-facade riaprira' la superficie edge.
+
+## CLOSURE 2 — prima regressione full-harness della storia lancelot (2026-12-30)
+
+Harness corretto TROVATO: vitest vive dentro il container lancelot-iam stesso
+(node_modules/.bin/vitest + directory __tests__ completa + spec-helper) —
+l'invocazione ephemeral copia-singola e' RITIRATA. In-container localhost:3001
+E' lancelot: nessun env SPEC_BASE_URL alieno necessario, service-name DNS per
+hydra/kratos/postgres. Run: 130 test, 102 green, 18 red, 10 skip, 17 file.
+
+**GREEN — tutte le suite contratto-vivo della lane**: machine-identity 13/13,
+edge-frontier 7/7, login-ory-chain, login-ory-mfa-stepup, login-ory-refresh-
+logout, e — debito chiuso — auth-uniform-responses 9/9 (la spec che il runner
+ephemeral non raccoglieva: ora raccolta e verde, oracle-oracoli byte-identici).
+
+**RED — tre classi, TUTTE debito preesistente misurato, zero regressioni R3**:
+
+1. GOLDEN MIGRATION OBSOLETI (credentialed 7, public 6, welcome 4,
+   oauth-migration 1 — i soli test rossi sono i byte-compare; i contratti
+   brute-force/passkey/malformed delle stesse spec sono VERDI). I golden
+   casdoor-era sono stati copiati verbatim alla nascita BE-copy (97aedef) e
+   MAI rieseguiti perche' l'harness non esisteva — il wire e' driftato in
+   silenzio: type ora canonico https://primebrick.io/errors/<CODE> (evoluzione
+   deliberata SDK), MA title ora vale "ApiError" invece del titolo umano.
+   **DIFETTO REALE MISURATO**: la catch-all di primebrick-v3-sdk
+   src/http/http-server.ts sendRfcError usa `err.name` come title invece di
+   `err.title` per le ApiError — titoli umani degradati su ogni errore che
+   raggiunge la catch-all, piattaforma-wide. Decisione contrattuale all'utente
+   (fix title + regenerare golden vs accettare shape corrente).
+2. SPEC MCP-FACADE (oauth-success-path, oauth-authorization-security):
+   muoiono su `missing config_entries key idp_client_secret` — la config del
+   facade MCP non e' seeded in lane; il workstream MCP-facade non e' attivo.
+   Prerequisito, non regressione.
+3. UNIT TEST .test.ts (collaboration, mcp-call, role-mappings,
+   translations-find, entity-router-bulk-extjson): TypeError `z.object`
+   undefined dentro le factory vi.mock — RIPRODOTTO IN ISOLAMENTO: non e'
+   avvelenamento incrociato, e' un mismatch di risoluzione zod nell'ambiente
+   vitest (v4.6.7 monorepo + condizioni export). File ereditati BE-copy mai
+   eseguiti in lane. Debito harness-test da wave dedicata, non bloccante.
+
+**Scoperta stale-doc**: lancelot/docs/dev-guide/authentication.mdx documenta
+ancora Casdoor (password grant, cookie access_token/refresh_token) — l'era Ory
+non e' mai stata scritta. Debito doc da merge-prep, segnalato all'utente.
+
+Contratto integratori macchina scritto: lancelot/docs/dev-guide/machine-
+identity.mdx (nuova pagina, audience obbligatorio, rotation, revocation,
+static-key confinata) + _order.json.
