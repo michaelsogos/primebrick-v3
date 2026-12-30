@@ -4618,3 +4618,22 @@ fundamentally changed" — l'intero IDP e' stato sostituito (Casdoor→Ory).
 - `lancelot/docs/dev-guide/machine-identity.mdx` — gia' scritta in lane:
   cross-link, mai duplicazione.
 censimento completo: si.
+
+### Chiusura wave DOC-AUTH-ORY (2026-12-30)
+
+- authentication.mdx riscritta integralmente per l'era Ory (298 righe):
+  catena login orchestrata con Mermaid, superficie endpoint censita dai
+  router reali, enforcement audience stretta (R3.5-B), discriminazione
+  macchina/persona, esempio errore allineato al wire misurato byte-exact.
+- PROVA DEL 9: probe live sulla matrice container. lancelot-iam (lane):
+  401 login porta title:"Authentication failed" + type canonico + severity
+  HIGH — esattamente come documentato. lancelot (istanza flotta era-develop):
+  title:"ApiError" — COMPORTAMENTO ATTESO non anomalia: il fix catch-all SDK
+  (dcfed0d) vive solo su feature/iam-lane, il container develop-era mostra
+  il mondo pre-merge. Convergenza automatica al merge+rebuild.
+- Verifiche: tutti i 5 link interni esistono (machine-identity/rbac/oauth-dcr/
+  security-detection/environment-configuration), _order.json gia' completo.
+- Commit us-v3 5b40142 pushato. INCIDENTE: primo tentativo heredoc troncato
+  a meta' file (delimitatore EOF in collisione col contenuto) — riparato
+  riscrivendo con strumento dedicato, zero contenuto perso.
+- MERGE-READY: l'ultimo debito stale-doc della lane e' chiuso.
