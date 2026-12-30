@@ -46,8 +46,12 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-28 | gosec v2.31.0 positive/clean control | ✅ valido dopo anomalia | positivo rc=1 con G101+G401+G501, pulito rc=0; CAVEAT: non fallisce su alberi non compilabili → va dopo build/test in catena | §6.2 |
 | 2026-12-28 | licenze dipendenze candidate | ✅ complete | ftoa MIT, shopspring MIT, apd Apache-2.0, pgx MIT, nats.go Apache-2.0, excelize BSD-3, raymond(mailgun) MIT, phonenumbers MIT, go-redis BSD-2, x/text BSD-3 | §5.2 |
 | 2026-12-28 | censimento empirico | ✅ CHIUSO | §2 census-closure: elenco integrale fonti + dichiarazione esplicita | piano scrivibile |
+| 2026-12-30 | pulizia census (ratifica Q5) | ✅ eseguita+verificata | temp/go-lane-census+run.py eliminati, volumi cache ereditati rimossi, zero residui misurati | §2.5 |
+| 2026-12-30 | approfondimento sistema numerico ordinato dall'utente | ✅ chiuso | column-types.mdx+precision-model.mdx letti integralmente; correzione errore round-1: scala per-valore illimitata, MAI "N cifre fisse"; confronto per-linguaggio TS/PY/CS/RS completato | §D-GO7 riscritta |
+| 2026-12-30 | Q3 float formatting | ✅ sciolta da docs | precedente ryu-js RS-W02 (`arch-polyglot-rust-microservices.md:1006`): ECMAScript byte-exact è contratto, la meccanica è esecuzione — non era una domanda (errore R5/R6 mio) | §12.1 |
+| 2026-12-30 | ratifiche utente Q2/Q4/Q5/Q6 | ✅ registrate | dipendenze una-alla-volta con confronto per-linguaggio; air delegato+approvato; pulizia eseguita; repo uno-alla-volta con istruzioni | §12.1 |
 
-## Status: 🟠 TIC COMPLETA — piano draft scritto, in attesa di decisioni utente (§12) e PROCEED. Plan date: 2026-12-28
+## Status: 🟠 TIC COMPLETA round-2 — decisioni utente integrate, UNICA questione aperta Q1-decimal (§12.2). In attesa di verdetto Q1 + PROCEED. Plan date: 2026-12-30
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -55,9 +59,10 @@ Every turn, in this order, NO EXCEPTIONS:
 | T2 | Censimento empirico toolchain+supply chain (vet/staticcheck/gosec/govulncheck/licenses/SBOM/race) | ✅ done | 2026-12-28 | §2.2, §6 |
 | T3 | Censimento runtime (pgx/NATS/Redis/HTTP/x/text/ftoa/phonenumbers/cache concorrente) | ✅ done | 2026-12-28 | §2.2, §7-§10 |
 | T4 | Piano dettagliato Go scritto con census-closure, decisioni D-GO, wave W01..Wn | ✅ done | 2026-12-28 | questo file |
-| T5 | Decisioni utente raccolte (§12 — decimal, authoring, dipendenze, volumi ereditati, watch, repo) | ⏳ not done | — | BLOCCANTE per TOC |
-| T6 | GO-W00: creazione repo (utente), toolchain pin, chain, gitflow, boilerplate | ⏳ not done | — | dopo T5 + PROCEED |
-| T7..Tn | Wave GO-W01..GO-Wn dependency-ordered | ⏳ not done | — | §11 |
+| T4b | Round-2: correzione analisi decimal su ordinazione utente + integrazione ratifiche Q2-Q7 | ✅ done | 2026-12-30 | §D-GO7, §12 |
+| T5 | Verdetto utente su Q1-decimal (§12.2 — UNICA questione aperta) | ⏳ not done | — | BLOCCANTE per GO-W01 |
+| T6 | GO-W00: costellazione lane (clone us-v3), toolchain pin, chain, gitflow, boilerplate dev image | ⏳ not done | — | dopo PROCEED — NON bloccato da Q1 |
+| T7..Tn | Wave GO-W01..GO-W16 dependency-ordered | ⏳ not done | — | §11 |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->
@@ -93,6 +98,13 @@ Perché Go, onestamente: Go è il linguaggio cloud-native per eccellenza (Kubern
 | `primebrick-workspace/ai-plans/arch-polyglot-csharp-microservices.md` (struttura wave, converter coverage) | modello coverage converter quasi-isomorfo |
 | `primebrick-workspace/scripts/dev-stack-uat.mjs:127-128,348-357,489-490,597,683-800,836-853,935-985` | gruppi governati, detectLanguage, LANGUAGE_PROFILES, dottrina spec fixtures |
 | `primebrick-decimal/AGENTS.md` | contratto decimal: `v × 10^-scale`, PG parity, HALF_UP, wire `"12.34d"`, NaN/Infinity reject |
+| `primebrick-decimal/docs/dev-guide/precision-model.mdx` (integrale) | il contratto vero della scala: per-valore, illimitata, negativa ammessa internamente; NUMERIC_MIN_SIG_DIGITS=16; il limite è la memoria |
+| `primebrick-decimal/docs/dev-guide/when-to-use.mdx` + `when-not-to-use.mdx` (integrali) | i tre ruoli numerici: money/quantità→Decimal, counts/indexes→number/bigint, scientifico→number |
+| `primebrick-dal-v3/docs/dev-guide/column-types.mdx` (integrale) | il sistema tipi colonna: bigint→int8 default interi, number→float8 default float, narrowing deliberato float4/int4/int2, Decimal→numeric, `number`+`pgType:numeric` rigettato, regola divisione PG `max(16−4·qweight, scale₁, scale₂)` |
+| `primebrick-v3-dal-py/src/primebrick_dal/typemap.py:29-95` | prova della scelta Python: stdlib `decimal.Decimal` + wrapper contrattuale thin, zero runtime dependencies |
+| `primebrick-workspace/ai-plans/arch-polyglot-csharp-microservices.md` (decisioni 6a/6b, ledger CS-W01) | precedente C# decimal custom + BCL gap documentato; frammento extJsonStringify T3 ratificato |
+| `primebrick-workspace/ai-plans/extjson-number-by-contract.md` (integrale, 73 righe) | eccezione RFC7807 shape-scoped chiusa — status number solo nella shape problem-details |
+| `primebrick-workspace/ai-plans/bugfix-bigint-domain-narrowing.md` (DOC RECEIPTS + design) | version bigint-by-construction, narrowing di dominio documentato |
 | `primebrick-v3-dal-rs/AGENTS.md` | modello chain containerizzata, volumi linux-native, exact pins |
 | `primebrick-v3-polyglot-converter/AGENTS.md` | invarianti converter: generated sacro, mai inventare struttura, fail-closed, exact pins |
 
@@ -144,14 +156,9 @@ Il baseline misurato è **47 superfici / 816 casi**; il tree di `golden/` mostra
 
 Baseline conformance alla data del piano: **TS 816/816, Python 816/816, Rust 804 misurati pass + 12 unknown (schema-diff-evolution), C# 177 misurati pass su 5 superfici + 639 unknown. Zero failure misurati su tutte le colonne.** La colonna `go` sarà blank ovunque fino alla prima esecuzione harness reale — blank è onestà, mai assunzione (DR-6).
 
-### 2.5 Stato ereditato non governato — inventario e trattamento
+### 2.5 Stato ereditato non governato — CHIUSA (pulizia ratificata ed eseguita 2026-12-30)
 
-| oggetto | stato | trattamento proposto (decisione utente §12-Q5) |
-|---|---|---|
-| `temp/go-lane-census/` | probe workspace TIC con go.mod, sonde, `.toolbin` (cyclonedx-gomod, go-licenses, govulncheck), hostexec | eliminare dopo harvest ricevute — i test definitivi vivranno nei repo governati, mai in temp |
-| volume `primebrick-go-mod-cache` | cache moduli Go condivisa delle sonde | eliminare e ricreare dal profilo dev-stack governato, oppure assorbire rinominando nel nome governato |
-| volume `primebrick-go-build-cache` | cache build Go condivisa delle sonde | idem |
-| `temp/go-lane-census-run.py` | launcher sonde | eliminare — temp files si puliscono a fine sessione |
+La pulizia è stata ratificata dall'utente ("certo che puoi eliminare — il diktat è che tu tieni pulito") ed eseguita in sessione con verifica: `temp/go-lane-census/` eliminata, `temp/go-lane-census-run.py` eliminato, volumi Docker `primebrick-go-mod-cache`/`primebrick-go-build-cache` rimossi. Verifica post-esecuzione: zero residui `go-lane` in temp, zero volumi `primebrick-go*` nel daemon. Le cache rinasceranno ai nomi governati `primebrick-go-modcache`/`primebrick-go-buildcache` dalla wave dev-stack (D-GO5/D-GO9).
 
 ---
 
@@ -248,7 +255,7 @@ Profilo `go` in `LANGUAGE_PROFILES` (stessa tabella, stessa forma delle quattro 
   - `-v primebrick-go-buildcache:/root/.cache/go-build` (condiviso fleet-wide)
   - nessun overlay per-istanza (a differenza del target cargo — la lezione Rust non si trasferisce perché la causa specifica, fingerprint-con-path, non esiste in Go);
 - **mai artifact di build sul bind mount NTFS/virtiofs**: la penalità misurata Rust (write ~90×, read ~447×; no-op 67s vs 3s) è una proprietà del transport, non del linguaggio — vale identica per Go. Il source mount virtiofs resta inevitabile per il live editing; `go build -o` scrive in tmpfs/volume, mai nella checkout;
-- **watch/restart**: Go non ha un watcher nativo nella toolchain (a differenza di `dotnet watch` e `cargo watch` installabile). Candidati misurabili: `air` (cosmtrek/air, il più diffuso), `reflex`, oppure un wrapper `dev-watch.mjs` stile TS che spawna/restarta `go run`. La scelta è decisione utente §12-Q4 perché determina la DX quotidiana; il vincolo non negoziabile: polling o delay-based, perché inotify **non propaga attraverso virtiofs** (lezione rs-lane già ledgered in dev-stack-uat.mjs commento cs);
+- **watch/restart**: Go non ha un watcher nativo nella toolchain. **Ratifica utente 2026-12-30: scelta delegata all'agente, air esplicitamente approvato** ("usa quella che vuoi, anche Air — i tool devono esserci tutti quelli che servono, non ci limitiamo in dev"). Scelta registrata: **air** (cosmtrek/air) installato nella dev image con pin exact, configurato in **polling** perché inotify non propaga attraverso virtiofs (lezione rs-lane ledgered in dev-stack-uat.mjs commento cs). Se la misura mostrerà costo sproporzionato si rivaluta con evidenza, mai per preferenza;
 - **race detector in dev**: il boot dev usa `go run -race` (cgo presente nella dev image) — le data race nei brick si intercettano in dev, non in produzione;
 - `NODE_ENV`/equivalente binding contract: stessa lezione RS-W47 — il server HTTP del brick deve bindare l'interfaccia raggiungibile nella fabric, non loopback. In Go nessuna variabile magica: il boilerplate codifica il bind corretto e uno spec lo verifica.
 
@@ -264,17 +271,48 @@ Design del codec (pre-TIC sketch, il dettaglio appartiene alla wave GO-W02):
 - **serializer**: compact default, ordine chiavi preservato, escaping minimo richiesto da JSON, non-ASCII diretto;
 - **float formatting — il problema vero**: `strconv.FormatFloat` diverge da JavaScript su casi contrattuali misurati: `1e20` → `1e+20` invece di `100000000000000000000`, `1e-6` → `1e-06` invece di `0.000001`, `-0` → `-0` invece di `0`. Il candidato `github.com/nukilabs/ftoa` v1.0.0 (MIT, verificato) matcha JS-shortest sui casi hard campionati. **Non è ammesso**: prima serve la verifica sull'intero corpus golden float della superficie ext-json, poi l'ammissione utente. Alternativa: implementazione interna delle regole JS Number→String (soglie esponente a 1e21/-1e-6, shortest-round-trip via Ryu/Grisu — nota: Go stdlib ha già shortest in strconv, il problema è solo la *scelta della forma*, quindi un layer di policy sopra strconv è una terza via percorribile senza dipendenze). Questa analisi comparativa completa è la prima micro-task della wave GO-W02 — è l'unico punto del piano dove TIC ha prodotto opzioni misurate ma non una chiusura, perché la chiusura richiede il corpus golden completo che è eseguibile solo con un testee minimo.
 
-### D-GO7 — Decimal: contratto esatto `v × 10^-scale`, tre opzioni misurate, decisione utente
+### D-GO7 — Il sistema numerico Primebrick e il posto di Decimal dentro di esso
 
-Il contratto è fisso (`primebrick-decimal/AGENTS.md`): rappresentazione esatta base-10 `v × 10^-scale` (Java BigDecimal), parità PostgreSQL inclusa divisione con scala ≥16 cifre significative, rounding default HALF_UP = `round()` PG, NaN/Infinity rejected, wire `"12.34d"` self-describing, `toPG` plain string, mai JSON number.
+**Correzione TIC round-2 (2026-12-30): la prima stesura di questa sezione descriveva il contratto in modo impreciso ("virgola fissa", esempio a 4 decimali fissi). L'utente ha ordinato l'approfondimento; questa è la versione corretta con ricevute.**
 
-Opzioni implementative (tutte con licenza verificata §2.3):
+#### Il sistema numerico contrattuale — tre tipi, tre ruoli (`primebrick-dal-v3/docs/dev-guide/column-types.mdx`)
 
-1. **interna su `math/big`** — zero dipendenze, controllo totale delle regole PG-parity, costo: implementare divisione/rounding/scale rules e testarle contro PG live (la battle-test matrix esiste già in TS come blueprints di casi);
-2. **`shopspring/decimal` v1.6.0 (MIT)** — il più diffuso in Go, API ricca, ma: divisione con `DivisionPrecision` globale non PG-parity out-of-the-box, rounding HALF_UP disponibile, internals int64+int32 che potrebbero non coprire la precisione arbitraria del contratto;
-3. **`cockroachdb/apd/v3` v3.2.3 (Apache-2.0)** — arbitrary precision reale, contesti espliciti, più vicino semanticamente a BigDecimal, ma API più complessa e orientata a contesti di precisione fissi.
+| tipo authoring | storage PG | ruolo | ricevuta |
+|---|---|---|---|
+| `bigint` | `int8` | **default per interi** — come C# `long` | column-types.mdx annotation matrix |
+| `number` | `float8` | **default per floating point** — come C# `double`; narrowing deliberato a `float4`/`int4`/`int2` solo quando il dominio limita davvero il valore (`power_level` 1–5, `sort_order`, `version`) — una decisione di narrowing, mai un default | column-types.mdx "Two defaults to memorize" + whitelist pgType |
+| `Decimal` | `numeric` | aritmetica esatta base-10 — money, quantità, ovunque la precisione è obbligatoria; `precision`/`scale` opzionali in colonna → `numeric(p,s)` | column-types.mdx sezione Decimal |
 
-La raccomandazione tecnica del TIC è l'opzione 1 (interna su math/big): Go è l'unico linguaggio della costellazione dove bigint è stdlib, la logica decimal Primebrick è interamente pura (candidata T1/T2 del converter dal TS) e ogni dipendenza in meno è supply-chain purity guadagnata. Ma è decisione utente (§12-Q1) perché determina la prima wave esecutiva.
+Vincoli incrociati contrattuali: `number` + `pgType:"numeric"` è **rigettato** — una colonna `numeric` idrata sempre come `Decimal`, mai come float; gli interi sul wire ext-json sono bigint a precisione arbitraria (possono superare int8 — il wire non è lo storage); NaN/Infinity sono rigettati al confine (`NON_FINITE`).
+
+#### Il contratto Decimal vero (`primebrick-decimal/docs/dev-guide/precision-model.mdx`, `when-to-use.mdx`, `when-not-to-use.mdx`)
+
+- rappresentazione `value = v × 10^(-scale)` con `v` bigint **illimitato** e `scale` **per-valore** (può essere negativa internamente) — il modello Java BigDecimal, l'unico che fa round-trip esatto con PG `numeric` perché numeric stesso è un intero scalato base-10;
+- **nessun numero fisso di cifre decimali**: la scala è una proprietà di ogni valore, non del tipo; il limite è la memoria, non un tetto di precisione — la colonna può opzionalmente dichiarare `numeric(p,s)` ma la libreria non impone scala fissa;
+- divisione con la regola esatta PostgreSQL `select_div_scale`: `max(16 − 4·qweight, scale₁, scale₂)` cifre frazionarie — `div(1,3)` matcha il database cifra per cifra; espansioni non terminanti troncate portano il flag `periodic` (`column-types.mdx` sezione Decimal);
+- rounding default HALF_UP = `round()` PG; `strictEq` confronta v+scale (1.0 ≠ 1), `eq`/`cmp` il valore matematico;
+- wire self-describing `"12.34d"`; `toPG` stringa plain con scala preservata; mai JSON number.
+
+#### Precedenti per linguaggio — la domanda build-vs-adopt è già stata affrontata tre volte
+
+| lane | scelta | perché | ricevuta |
+|---|---|---|---|
+| TypeScript | **custom** `@primebrick/decimal` — zero-dep leaf su bigint nativo | è la reference implementation: il contratto nasce qui | `primebrick-decimal/AGENTS.md` |
+| Python | **stdlib `decimal.Decimal`** + wrapper contrattuale thin (~290 righe typemap) | la stdlib Python copre già la semantica; "zero runtime dependencies by design (stdlib-first invariant)" | `primebrick-v3-core-py/pyproject.toml`, `primebrick-v3-dal-py/src/primebrick_dal/typemap.py:29` |
+| C# | **custom** `primebrick-decimal-cs` repo dedicato | BCL non ha decimal arbitrary-precision (issue Microsoft chiusi not-planned); unica lib terza credibile (PeterO.Numbers) scartata: ferma 2021-07, single-author, semantica floating non PG-parity. Ratifica utente con emendamento qualità open-source "per tutti i devs del mondo" | `arch-polyglot-csharp-microservices.md` decisioni 6a/6b, `arch-polyglot-csharp-decimal.md` |
+| Rust | **custom** `primebrick-decimal-rs` — unica dep num-bigint | Rust non ha bigint in stdlib; mirror del template decimal-cs con PG parity live | `arch-polyglot-rust-microservices.md` §5.1 |
+
+Il pattern misurato: **in nessuna lane una libreria terza è stata adottata** — o la stdlib basta (Python), o si scrive il port custom (TS/C#/Rust). La ragione strutturale: la regola di divisione `select_div_scale` è specifica di PostgreSQL e **nessuna libreria generalista la implementa** — il layer di parità PG è custom in ogni scenario possibile.
+
+#### Le opzioni Go analizzate in profondità
+
+Go sta in una posizione unica nella costellazione: `math/big` è stdlib — l'intero a precisione arbitraria (la parte difficile, che in Rust ha richiesto num-bigint) è già dato. Manca solo il layer scaled-integer con le regole del contratto.
+
+1. **interna su `math/big`** — zero runtime dependencies (come la stdlib-first Python, meglio della Rust che una dep l'ha dovuta ammettere). La logica è pura matematica bigint — esattamente la classe di codice che il converter porta meglio dal reference TS (T1/T2). Battle-test matrix TS come blueprint + PG live come oracolo, identico al metodo C#/Rust. Qualità open-source pubblicabile "per tutti i devs del mondo" (precedente ratificato C# decisione 6b): Go non ha oggi una libreria decimal PG-parity — la niche esiste davvero.
+2. **`shopspring/decimal` v1.6.0 (MIT)** — il modello interno è identico al nostro (`value *big.Int`, `exp int32` — scaled integer). Ma: divisione a precisione globale fissa `DivisionPrecision=16` (non la regola PG per-quoziente), `exp int32` cappato (tetto formale anche se enorme), nessun tracking `periodic`, API class-method invece della nostra functional. Risultato: il layer contrattuale andrebbe comunque scritto sopra, combattendo le scelte della libreria sulla divisione — si adotta un motore il cui comportamento più delicato va aggirato.
+3. **`cockroachdb/apd/v3` v3.2.3 (Apache-2.0)** — arbitrary precision reale ma modello floating-decimal con contesti di precisione espliciti: la semantica "contesto" è più vicina a COBOL/SQL-engine internals che al nostro scaled-integer per-valore; la divisione dipende dal contesto, non dalla regola PG. Stessa conclusione: parity layer custom comunque, più impedance mismatch sul modello.
+
+**Raccomandazione TIC round-2: opzione 1 (interna su math/big), con confidenza più alta che in round-1** — il confronto per-linguaggio mostra che nessuna lane ha mai adottato una libreria terza per decimal e che la stdlib-first è il risultato meglio riuscito (Python). Resta decisione utente perché è la prima wave esecutiva e determina la nascita del primo repo (`primebrick-decimal-go`).
 
 ### D-GO8 — HTTP: `net/http` server sì, `ServeMux` no — dispatch custom strict
 
@@ -346,18 +384,20 @@ Ogni riga diventa **ammessa** solo con: approvazione utente esplicita + slice wa
 
 ### 5.2 Registro candidati
 
-| candidato | pin | licenza | slice d'uso | status |
+**Dottrina di ammissione ratificata 2026-12-30 (§12.1-Q2): una alla volta, quando la wave la incontra, ognuna presentata con perché-sì/perché-no e il confronto con cosa hanno scelto TS/C#/Python/Rust per lo stesso ruolo.** La tabella è inventario di candidati con licenza già verificata — accelera la futura admission, non la sostituisce.
+
+| candidato | pin | licenza | wave d'uso | status |
 |---|---|---|---|---|
-| `github.com/shopspring/decimal` | v1.6.0 | MIT | decimal (alternativa Q1) | ⏳ candidato — subordinato a Q1 |
-| `github.com/cockroachdb/apd/v3` | v3.2.3 | Apache-2.0 | decimal (alternativa Q1) | ⏳ candidato — subordinato a Q1 |
-| `github.com/nukilabs/ftoa` | v1.0.0 | MIT | ext-json float formatting | ⏳ candidato — subordinato a verifica corpus golden completo + Q3 |
-| `github.com/jackc/pgx/v5` | v5.9.2 | MIT | DAL shell | ⏳ candidato — Q2 |
-| `github.com/nats-io/nats.go` | v1.56.0 | Apache-2.0 | messaging shell | ⏳ candidato — Q2 |
-| `github.com/redis/go-redis/v9` | v9.24.1 | BSD-2-Clause | cache shell | ⏳ candidato — Q2 |
-| `github.com/xuri/excelize/v2` | v2.11.1 | BSD-3-Clause | export xlsx | ⏳ candidato — Q2 (richiede Go ≥1.26 ✓) |
-| `github.com/mailgun/raymond/v2` | v2.0.48 | MIT | export HTML templating | ⏳ candidato — alternativa: composizione interna, wave export decide con corpus |
-| `github.com/nyaruka/phonenumbers` | v1.8.1 | MIT | field validation phone | ⏳ candidato — Q2 |
-| `golang.org/x/text` | v0.36.0 | BSD-3-Clause | number/percent locale formatting | ⏳ candidato — MAI per valute (divergenza misurata) |
+| `github.com/shopspring/decimal` | v1.6.0 | MIT | GO-W01 (alternativa decimal, §D-GO7) | ⏳ candidato — subordinato a Q1 |
+| `github.com/cockroachdb/apd/v3` | v3.2.3 | Apache-2.0 | GO-W01 (alternativa decimal, §D-GO7) | ⏳ candidato — subordinato a Q1 |
+| `github.com/nukilabs/ftoa` | v1.0.0 | MIT | GO-W02 ext-json float formatting | ⏳ candidato — il corpus golden completo è l'arbitro (precedente ryu-js rs) |
+| `github.com/jackc/pgx/v5` | v5.9.2 | MIT | GO-W08 DAL shell | ⏳ candidato — admission alla wave |
+| `github.com/nats-io/nats.go` | v1.56.0 | Apache-2.0 | GO-W11 messaging shell | ⏳ candidato — admission alla wave |
+| `github.com/redis/go-redis/v9` | v9.24.1 | BSD-2-Clause | GO-W12 cache shell | ⏳ candidato — admission alla wave |
+| `github.com/xuri/excelize/v2` | v2.11.1 | BSD-3-Clause | GO-W14 export xlsx | ⏳ candidato — admission alla wave (richiede Go ≥1.26 ✓) |
+| `github.com/mailgun/raymond/v2` | v2.0.48 | MIT | GO-W14 export HTML templating | ⏳ candidato — alternativa: composizione interna, il corpus decide |
+| `github.com/nyaruka/phonenumbers` | v1.8.1 | MIT | GO-W13 field validation phone | ⏳ candidato — admission alla wave |
+| `golang.org/x/text` | v0.36.0 | BSD-3-Clause | GO-W14 number/percent locale formatting | ⏳ candidato — MAI per valute (divergenza misurata) |
 
 Toolchain tools (non runtime, pinned per digest/versione nella dev image): `staticcheck`, `gosec` v2.31.0, `govulncheck`, `go-licenses`, `cyclonedx-gomod`. I tool non entrano in go.mod dei prodotti — installati nella dev image con `go install <tool>@<version>` pinnato.
 
@@ -470,72 +510,62 @@ Ogni wave: RED spec end-user prima dell'implementazione, GREEN misurato harness/
 
 | wave | scope | superficie matrice / deliverable | dipende da |
 |---|---|---|---|
-| GO-W00 | repos creati dall'utente, toolchain pin digest, chain skeleton verde su hello-world, gitflow, hooks, boilerplate dev image | chain verde + `dev-stack doctor` pulito | T5+Q utente |
-| GO-W01 | decimal leaf — implementazione opzione Q1, battle-test matrix portata da TS, PG parity live | test decimal verdi + PG live | GO-W00, Q1 |
+| GO-W00 | completamento costellazione lane (clone us-v3), toolchain pin digest, boilerplate dev image in us-v3/go-boilerplate, chain skeleton verde sul modulo hello-world del boilerplate, gitflow, hooks — **nessun repo nuovo upfront** (ratifica Q6: i repo si richiedono uno alla volta quando servono) | chain verde + `dev-stack doctor` pulito | T5+Q utente |
+| GO-W01 | decimal leaf — implementazione secondo verdetto Q1, battle-test matrix portata da TS, PG parity live. **Si apre con la richiesta di creazione repo `primebrick-decimal-go` all'utente (istruzioni incluse — ratifica Q6)** | test decimal verdi + PG live | GO-W00, Q1 |
 | GO-W02 | ext-json codec custom — parser/serializer/float policy; primo testee harness Go; float-corpus arbitration (ftoa vs interna) | `ext-json` 45 casi colonna go | GO-W00 |
 | GO-W03 | converter target `go` — value model emission, coverage baseline | coverage-report go | GO-W02 |
 | GO-W04 | fabric-crypto — AES-256-GCM/key derivation/envelope via crypto stdlib (aes/gcm stdlib — valutare zero-dep) | `fabric-crypto` casi colonna go | GO-W02 |
 | GO-W05 | entity authoring + meta derivation — struct tags, registry, boot-time derivation | `entity-meta-derivation` 66 casi | GO-W01,W02 |
 | GO-W06 | type-mapping + decimal wire integration | `type-mapping` | GO-W01,W05 |
 | GO-W07 | sql-generation | `sql-generation` | GO-W05 |
-| GO-W08 | dal shell pgx — read/write path su PG live | `write-modes-runtime`, `read-path`, `dal-error-mapping` | GO-W07, Q2-pgx |
+| GO-W08 | dal shell pgx — read/write path su PG live | `write-modes-runtime`, `read-path`, `dal-error-mapping` | GO-W07, admission pgx |
 | GO-W09 | migrations | `migration-outcomes` | GO-W08 |
 | GO-W10 | sdk http — server+strict dispatcher, provenance | `http-crud`, `http-provenance`, `route-*` | GO-W02 |
-| GO-W11 | sdk messaging — nats shell, events | `events`, service-lifecycle parziale | GO-W10, Q2-nats |
-| GO-W12 | sdk cache — redis shell SCAN/DEL | `cache-runtime` | GO-W10, Q2-redis |
-| GO-W13 | validation surfaces — field-value-validation 119 casi, iana, phone (phonenumbers) | `field-value-validation` ecc. | GO-W05, Q2-phone |
-| GO-W14 | export engine — csv/html/xlsx byte-contract | `entity-export-engine` 35 casi | GO-W01,W13, Q2-excelize/x-text |
-| GO-W15 | dev-stack profile `go` + watch + go-brick-test pilota in UAT mista | lane boot + UAT green | GO-W10,W11,Q4 |
+| GO-W11 | sdk messaging — nats shell, events | `events`, service-lifecycle parziale | GO-W10, admission nats.go |
+| GO-W12 | sdk cache — redis shell SCAN/DEL | `cache-runtime` | GO-W10, admission go-redis |
+| GO-W13 | validation surfaces — field-value-validation 119 casi, iana, phone (phonenumbers) | `field-value-validation` ecc. | GO-W05, admission phonenumbers |
+| GO-W14 | export engine — csv/html/xlsx byte-contract | `entity-export-engine` 35 casi | GO-W01,W13, admission excelize/x-text |
+| GO-W15 | dev-stack profile `go` + watch air (ratificato) + go-brick-test pilota in UAT mista | lane boot + UAT green | GO-W10,W11 |
 | GO-W16 | lifecycle/boot-orchestration/service surfaces residue + matrix completion audit | superfici restanti | tutte le precedenti |
 
 Numero superfici coperte a completamento: tutte le 47 portate — la matrice dirà la verità colonna per colonna. Blank dove non portato, mai verde assunto.
 
 ---
 
-## 12. DECISIONI UTENTE APERTE — bloccanti per TOC (T5)
+## 12. DECISIONI UTENTE — registro delle ratifiche e questioni aperte
 
-Ogni domanda è self-contained: cosa è, perché conta, cosa cambia in pratica.
+### 12.1 Ratifiche ricevute (2026-12-30, verbatim utente in chat)
 
-### Q1 — Decimal: implementazione interna o libreria terza?
+| # | tema | verdetto | conseguenza operativa |
+|---|---|---|---|
+| Q2 | ammissione dipendenze | **una alla volta, quando servono**, ognuna spiegata con perché-sì/perché-no e confronto con le scelte fatte in TS/C#/Python/Rust | nessuna admission anticipata: la domanda per pgx arriva a W08, nats.go a W11, ecc. — ognuna con tabella comparativa per-linguaggio |
+| Q3 | float formatting | **sciolta — era già deciso nei documenti** (errore mio averla posta: violazione R5/R6, la risposta stava nei piani rs/cs). Precedente ratificato: la stampa float sul wire DEVE essere ECMAScript `Number::toString` byte-exact (ryu-js =1.0.4 ammesso in RS-W02 proprio perché "il formatter default Rust differisce in edge cases" — `arch-polyglot-rust-microservices.md:1006`); i golden vectors sono l'arbitro. In Go: la wave W02 verifica il corpus completo e sceglie la meccanica che lo soddisfa — ftoa (MIT, probe TIC promettente) o policy interna sopra strconv. Non è una decisione di direzione ma esecuzione di contratto già ratificato | chiusa, nessuna azione utente |
+| Q4 | watch/reload dev | **delegata all'agente, air va bene** — verbatim: "usa quella che vuoi, anche Air. Il fatto di avere un tool in più non è un problema […] i tool ci devono essere tanti, tutti quelli che servono, non di più, non di meno […] Non dobbiamo limitarci in dev". Scelta registrata: **air** nella dev image (polling obbligatorio su virtiofs) — se la misura mostrerà costi sproporzionati si rivaluta con evidenza | D-GO5 aggiornata |
+| Q5 | pulizia census | **ratificata ed eseguita** — verbatim: "certo che puoi eliminare […] il diktat è che tu tieni pulito". Esecuzione 2026-12-30: `temp/go-lane-census/` eliminata, `temp/go-lane-census-run.py` eliminato, volumi `primebrick-go-mod-cache`/`primebrick-go-build-cache` rimossi — verificato zero residui | §2.5 chiusa |
+| Q6 | creazione repo | **uno alla volta quando servono, con istruzioni di creazione** — verbatim: "me li chiedi man mano che servono, quando servono, dicendomi cosa fare per crearli". Vale anche per gli artifact-repo dei download futuri | wave plan aggiornato: nessun repo upfront; la richiesta di creazione arriva all'apertura della wave che lo consuma, il primo sarà `primebrick-decimal-go` a GO-W01 |
+| Q7 | estensione harness | **sciolta — non era una domanda**: l'architettura conformance central-runner+testee è già ratificata dal root (DR-3) e il day-one path del fabric-spec (`README.md:23-39`) prescrive esattamente questo per ogni nuovo linguaggio. Estendere il machinery è esecuzione del contratto, non una decisione | chiusa, nessuna azione utente |
 
-Il tipo `numeric` dei database (prezzi, quantità, valute) richiede aritmetica esatta base-10 — i float non bastano mai. Il contratto Primebrick è già fisso (virgola fissa `valore × 10^-scala`, stesse regole di PostgreSQL). Tre opzioni:
+### 12.2 UNICA QUESTIONE APERTA — Q1 decimal, con l'analisi approfondita (D-GO7)
 
-1. **implementazione interna su `math/big`** (l'intero a precisione arbitraria della stdlib Go): zero dipendenze, controllo totale, la logica è pura e il converter può portarla dal TS. Costo: dobbiamo implementare e testare noi divisione/arrotondamenti contro PostgreSQL live — ma la matrice di test esiste già in TS come blueprint;
-2. **`shopspring/decimal`**: la libreria più diffusa in Go (MIT), ma la sua divisione non segue le regole PostgreSQL di default e la precisione interna potrebbe non coprire i casi estremi del contratto;
-3. **`cockroachdb/apd`**: precisione arbitraria vera (Apache-2.0, la usa CockroachDB), più vicina semanticamente, ma API più complessa.
+L'analisi completa è in §D-GO7. Sintesi per la decisione:
 
-Raccomandazione TIC: **opzione 1** — in Go bigint è stdlib (unico linguaggio della costellazione), e ogni dipendenza in meno è supply chain più pulita. La domanda: approvi l'implementazione interna, o preferisci una delle due librerie?
+**Il contesto corretto.** Il sistema numerico Primebrick ha tre tipi con tre ruoli (`primebrick-dal-v3/docs/dev-guide/column-types.mdx`): `number`→`float8` per i floating point (narrowing deliberato a float4/int4/int2 solo quando il dominio lo giustifica), `bigint`→`int8` per gli interi, `Decimal`→`numeric` per l'aritmetica esatta base-10. Decimal **non** è "un numero con N cifre decimali fisse": la scala è per-valore e illimitata (`precision-model.mdx` — il limite è la memoria), la divisione segue la regola esatta PostgreSQL `max(16 − 4·qweight, scale₁, scale₂)`, NaN/Infinity rigettati.
 
-### Q2 — Ammissione dipendenze per slice: approvi i candidati core?
+**Il fatto decisivo emerso dal confronto per-linguaggio**: nessuna lane ha mai adottato una libreria terza per decimal. TypeScript l'ha scritta (reference), Python usa la stdlib che già la copre, C# e Rust l'hanno scritta perché la piattaforma non la offriva — e in tutti i casi la regola di divisione PostgreSQL è implementazione custom perché nessuna libreria generalista la implementa. In Go la parte difficile (`math/big`, intero a precisione arbitraria) è già stdlib: manca solo il layer scaled-integer con le regole del contratto, che è logica pura portabile dal converter.
 
-Le licenze sono tutte verificate e permissive (MIT/Apache/BSD). Le ammissioni restano per-slice: pgx quando inizia la DAL (W08), nats.go a W11, go-redis a W12, excelize+x/text a W14, phonenumbers a W13. In pratica: posso registrare l'ammissione condizionata alla wave, o preferisci approvare slice-per-slice quando la wave parte? Entrambe rispettano la dottrina; la seconda è più lenta ma più granulare.
+**Le tre opzioni** (dettaglio in §D-GO7):
+1. interna su `math/big` — zero runtime dependencies, mirror del risultato migliore della costellazione (Python stdlib-first); libreria pubblicabile open-source come già per C#/Rust;
+2. `shopspring/decimal` (MIT) — modello interno identico al nostro, ma divisione a precisione globale non-PG: il layer di parità andrebbe scritto comunque sopra, combattendo la libreria nel suo punto più delicato;
+3. `cockroachdb/apd` (Apache-2.0) — arbitrary precision vera ma modello a contesti, impedance mismatch sulle stesse regole di divisione.
 
-### Q3 — Float formatting: verifica corpus completo prima di ammettere ftoa
-
-La formattazione dei numeri float sul wire deve essere byte-identica a JavaScript (il contratto nasce dalla reference TS). La stdlib Go diverge su casi reali (`1e20`, `-0`, numeri piccoli). Il candidato ftoa (MIT) ha superato i casi hard campionati, ma non l'intero corpus golden. Le opzioni: (a) wave GO-W02 verifica ftoa sul corpus completo e se passa lo ammettiamo; (b) implementiamo internamente le regole JS sopra strconv (zero dipendenze, ~100 righe di policy); (c) ibrido: interna se la policy è dimostrabilmente completa, ftoa altrimenti. Raccomandazione: (c) — la wave decide con il corpus come arbitro. Approvi?
-
-### Q4 — Watch/reload in dev: quale meccanismo?
-
-In dev il brick deve ripartire quando editi il sorgente. TS usa un wrapper interno (`dev-watch.mjs`), C# usa `dotnet watch`, Rust uno script cargo. Go non ha nulla di nativo. Opzioni: (a) `air` — il tool più diffuso della community, file config semplice, ma è una dipendenza della dev image (non del runtime); (b) `reflex` — più minimale, stesso ruolo; (c) wrapper interno stile dev-watch.mjs — zero dipendenze, controllo totale, ma lo manteniamo noi. Vincolo certo in tutti i casi: polling, perché gli eventi filesystem non passano attraverso virtiofs (misurato nella lane Rust). Raccomandazione: (c) wrapper interno, coerente con ciò che già manteniamo per TS. Approvi o preferisci air?
-
-### Q5 — Stato ereditato del censimento: elimino o assorbisco?
-
-Tre oggetti creati durante le misure: la cartella `temp/go-lane-census/` (sonde+tool) e due volumi Docker cache (`primebrick-go-mod-cache`, `primebrick-go-build-cache`). Proposta: elimino la cartella temp (le ricevute sono già nel piano, i test definitivi vivranno nei repo) e i due volumi (la wave W00 li ricrea coi nomi governati `primebrick-go-modcache`/`primebrick-go-buildcache` — nota: i nomi ereditati differiscono per un trattino, quindi non sono già conformi). Approvi la pulizia completa?
-
-### Q6 — Creazione repository: i quattro nomi proposti
-
-`primebrick-decimal-go`, `primebrick-v3-core-go`, `primebrick-v3-dal-go`, `primebrick-v3-sdk-go` — mirror della famiglia Rust (`-rs`). I repo li crei tu (come per Rust: mai scaffold fuori posto). Approvi i nomi o vuoi varianti (es. `primebrick-go-decimal` stile org o `-golang`)?
-
-### Q7 — Estensione harness: finestra di coordinamento cross-lane
-
-Aggiungere la colonna `go` alla matrice significa modificare il runner nel repo fabric-spec, che è condiviso con le altre lane. Il lavoro avviene nel clone della lane go su feature branch e risale via gitflow, ma tocca il contratto di programma. Approvi che questa estensione avvenga dentro GO-W02 (primo testee) con il machinery esistente, senza cambiare il protocollo testee (che è già language-neutral)?
+**Raccomandazione: opzione 1.** La questione resta aperta perché determina la nascita del primo repo e la wave GO-W01.
 
 ---
 
 ## 13. Escalation aperte
 
 1. **pgvector provisioning gap**: le superfici embedding/vector richiedono l'estensione pgvector nei fixture PG; se il fixture corrente non la provisiona, è un blocco cross-lane da risolvere prima della wave type-mapping vector — da verificare in GO-W06, segnalato ora perché noto dal censimento;
-2. **estinzione debito temp**: la pulizia di Q5 è subordinata a risposta utente — finché aperta, `temp/go-lane-census/` resta in essere ma inutilizzato;
+2. ~~estinzione debito temp~~ — **CHIUSA 2026-12-30**: pulizia ratificata ed eseguita, zero residui verificati (§2.5);
 3. **fle-crypto/fle-mesh-crypto/types-composition**: i tre corpus di supporto fuori matrice — se un giorno entreranno in matrice sarà evoluzione contrattuale root-level, non lavoro di lane Go.
 
 ---
