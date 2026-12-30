@@ -278,3 +278,12 @@ primebrick-observability, primebrick-hosting. Niente -dev, niente -specs.
   (Docker Hub e Quay accesso negato, verificato), candidati Garage o
   RustFS in TLS usa-e-getta Debian, scelta di Michael. Poi Casdoor/Ory
   e ClamAV. Niente finish/merge/release.
+- Compatibilità BYO S3 terzo verificata 2026-12-30 sera su parola
+  Michael (tutti e tre, matrice completa: ok/credenziali sbagliate/
+  bucket inesistente/irraggiungibile/non-S3): RustFS TLS nativo
+  200/403/404; Garage v2.1.0 200/403/404 ma niente TLS nativo, serve
+  reverse proxy TLS davanti (testato con proxy usa-e-getta); LocalStack
+  community 3.8.1 (la latest chiede licenza) 200/404 ma credenziali
+  sbagliate accettate 200, limite simulazione. Garage/RustFS buttati;
+  LocalStack tenuto spento su Debian, namespace localstack-test,
+  deployment replicas=0, da riaccendere per test futuri anche non-S3.
