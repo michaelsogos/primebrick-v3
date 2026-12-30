@@ -520,7 +520,7 @@ async function main() {
   BANNER = gradientLogo() + "\n\n"
     + "  " + pc.bold("\x1b[38;5;81mPhase 1 of 2\x1b[0m") + pc.dim("  ·  ") + pc.bold("PrimeBrick infrastructure installation") + "\n"
     + "  " + "\x1b[38;5;63m" + "─".repeat(BOX_WIDTH) + "\x1b[0m" + "\n"
-    + pc.dim("  Ctrl+Alt+R  reset everything and start over") + "\n\n";
+    + pc.dim("  Ctrl+Alt+R  ·  reset everything and start over") + "\n\n";
   process.stdout.write("\x1b[?1049h\x1b[H\x1b[J" + BANNER);
   process.on("exit", () => process.stdout.write("\x1b[?1049l"));
 
