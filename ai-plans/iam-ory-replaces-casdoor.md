@@ -4203,3 +4203,36 @@ audit-port proprio va censito per la stessa doppia omissione (risoluzione
 nuda + changed_by_name mancante); le tabelle audit negli schemi di servizio
 (crm/avalon/herald/blaise/bedivere) hanno il debito fisico changed_by_name —
 patch speculare per-schema ai proprietari.
+
+---
+
+# R3.4 — rotation action machine_rotate_secret (2026-12-30, esecuzione)
+
+## DOC RECEIPTS (doc-first, mai da memoria)
+
+- `ai-plans/iam-ory-replaces-casdoor.md:3786-3792` — DESIGN R3 §6 provisioning
+  orchestrato: "Rotazione = ri-emit sullo stesso client (hydra: un segreto
+  alla volta per client — la rotazione e' sostituzione, overlap tecnico
+  possibile ma fuori scope R3). Mint static key = azione separata".
+- `ai-plans/iam-ory-replaces-casdoor.md:3715-3717` — la riga machine_profiles
+  e' master della credenziale: hydra_client_id binding 1:1, segreto MAI da
+  noi — la rotazione non tocca la riga (uuid/client_id immutati), solo hydra.
+- `lancelot/src/modules/auth/services/machine-profile.service.ts:100-199` —
+  il pattern actions esistente: provision (hydra client POST + riga +
+  compensation) e mintStaticKey (version-threaded svc.update) — la rotation
+  segue la stessa forma, mai INSERT CRUD.
+- `lancelot/src/controllers/http/auth/machine-profiles.router.ts:56-76` —
+  il wiring actions: makeProtectedRouter + registerRoutes + validateBody.
+- DECISIONS 2026-12-29 machine identity — attore namespaced, tabella gemella,
+  pre-registrata mai JIT: la rotazione preserva identita' (stessa macchina),
+  sostituisce solo il segreto forte.
+
+## SEMANTICA END-USER (spec target)
+
+L'operatore ruota il segreto di una macchina compromessa:
+1. la risposta mostra il segreto nuovo UNA volta (mai recuperabile dopo)
+2. il segreto vecchio MUORE immediatamente — il mint successivo fallisce
+3. il segreto nuovo minta e compone l'identita' macchina per nome
+4. la macchina resta la stessa: uuid immutato, hydra_client_id immutato,
+   permessi/audit/attore immutati — la rotazione non e' rinascita
+5. macchina inesistente/revocata: errore governato, mai segreto emesso
