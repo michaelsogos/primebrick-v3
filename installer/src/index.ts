@@ -526,6 +526,12 @@ async function main() {
     }
   }
 
+  let section = 0;
+  let nsInfra = "primebrick-infra", nsServices = "primebrick-services", nsMode = "create";
+  let nsDone: any, storageDone: any, storagePolicy = "default", chosenFast: any, chosenStandard: any;
+  let defaultStorageFor: any, on = new Set<string>(), byo: Record<string, Record<string, string>> = {}, decided: any[] = [], storageOverride: Record<string, string> = {}, moduleStorage: any, modulesSection: any;
+  sectionLoop: while (section < 3) {
+  if (section === 0) {
   // Q1 namespaces (wizard: subordinate questions can go Back)
   let nsInfra = "primebrick-infra", nsServices = "primebrick-services", nsMode = "create";
   if (!det.namespaces.includes(nsInfra) || !det.namespaces.includes(nsServices)) {
@@ -597,15 +603,18 @@ async function main() {
       }
     }
   }
+  section = 1; continue;
+  }
+  if (section === 1) {
   // Q2 storage policy: PrimeBrick data placement, infra and bricks alike.
   // Each piece has a predefined tier: hot data goes to the fast class.
   const defaultSc = det.storageClasses.find((s) => s.isDefault)?.name ?? det.storageClasses[0]?.name;
   const fastSc = det.storageClasses.find((s) => /fast|ssd|nvme/i.test(s.name))?.name;
   const tiersLabel = fastSc && defaultSc ? `${fastSc} + ${defaultSc}` : (defaultSc ?? "none");
-  const nsDone = nsSection(nsInfra, nsServices);
-  let storagePolicy = "default";
-  let chosenFast = fastSc;
-  let chosenStandard = defaultSc;
+  nsDone = nsSection(nsInfra, nsServices);
+  storagePolicy = "default";
+  chosenFast = fastSc;
+  chosenStandard = defaultSc;
   if (det.engine !== "docker") {
     const q2s = await selectInWindow(
       " Setup question · Storage ",
@@ -625,7 +634,7 @@ async function main() {
       true,
       true,
     );
-    if (q2s === "__back") { p.cancel("Back from Storage: not wired yet."); process.exit(1); }
+    if (q2s === "__back") { section = 0; continue sectionLoop; }
     storagePolicy = q2s;
   }
   if (storagePolicy === "best-practice") {
@@ -743,28 +752,31 @@ async function main() {
       }
     };
     const fastAnswer = await verify("1", "fast", fastSc, "Identified from its name.");
-    if (fastAnswer === "__back") { p.cancel("Back from Storage: not wired yet."); process.exit(1); }
+    if (fastAnswer === "__back") { section = 1; continue sectionLoop; }
     chosenFast = fastAnswer;
     const standardAnswer = await verify("2", "standard", defaultSc, "It is the cluster default.", chosenFast);
-    if (standardAnswer === "__back") { p.cancel("Back from Storage: not wired yet."); process.exit(1); }
+    if (standardAnswer === "__back") { section = 1; continue sectionLoop; }
     chosenStandard = standardAnswer;
   }
-  const storageDone = storageSection(undefined, undefined, storagePolicy === "best-practice"
+  storageDone = storageSection(undefined, undefined, storagePolicy === "best-practice"
     ? `PrimeBrick best practice (${greenVal(`${chosenFast} + ${chosenStandard}`)})`
     : `easy way (${greenVal(defaultSc ?? "docker volumes")})`);
-  const defaultStorageFor = (piece: typeof PIECES[number]) =>
+  defaultStorageFor = (piece: typeof PIECES[number]) =>
     piece.tier === "none" ? null
     : storagePolicy === "default" ? (chosenStandard ?? "")
     : piece.tier === "hot" ? (chosenFast ?? "primebrick-fast (to create)")
     : (chosenStandard ?? "");
 
+  section = 2; continue;
+  }
+  if (section === 2) {
   // Q3 modules, one at a time. Checks shows decided modules + current only.
-  const on = new Set<string>();
-  const byo: Record<string, Record<string, string>> = {};
-  const decided: { piece: typeof PIECES[number]; mode: "install" | "byo" | "disabled" }[] = [];
-  const storageOverride: Record<string, string> = {};
-  const moduleStorage = (piece: typeof PIECES[number]) => storageOverride[piece.id] ?? defaultStorageFor(piece);
-  const modulesSection = (current?: typeof PIECES[number]): CheckSection => ({
+  on = new Set<string>(); decided = []; storageOverride = {};
+
+
+
+  moduleStorage = (piece: typeof PIECES[number]) => storageOverride[piece.id] ?? defaultStorageFor(piece);
+  modulesSection = (current?: typeof PIECES[number]): CheckSection => ({
     label: "Modules", state: "current",
     children: [
       ...decided.map((d) => d.mode === "install"
@@ -787,7 +799,7 @@ async function main() {
     true,
     true,
   );
-  if (gate === "__back") { p.cancel("Back from Modules: not wired yet."); process.exit(1); }
+  if (gate === "__back") { section = 1; continue sectionLoop; }
   if (gate === "all") {
     for (const piece of PIECES) { on.add(piece.id); decided.push({ piece, mode: "install" }); }
   }
@@ -814,7 +826,10 @@ async function main() {
         true,
         true,
       );
-      if (answer === "__back") { p.cancel("Back from Modules: not wired yet."); process.exit(1); }
+      if (answer === "__back") {
+        if (i === 0) { section = 1; continue sectionLoop; }
+        decided.pop(); on.delete(PIECES[i - 1].id); i -= 2; break;
+      }
       if (answer === "change-storage") {
         const picked = await selectInWindow(
           ` Setup question · ${piece.label} storage `,
@@ -838,19 +853,22 @@ async function main() {
         break;
       }
       // BYO: fields one at a time, immediately under the answer
-      byo[piece.id] = {};
+      byo[piece.id] = byo[piece.id] ?? {};
       let backToModule = false;
+      let byoStep = 0;
+      byoLoop: while (byoStep < 3) {
+      if (byoStep === 0) {
       for (let f = 0; f < piece.byoFields.length; f++) {
         const field = piece.byoFields[f];
         const v = await textInWindow(
           ` Setup question · ${piece.label} ${f + 1} of ${piece.byoFields.length} `,
           pc.bold(`Type your ${piece.label} ${field.toLowerCase()}:`),
-          field === "Port" ? String(piece.byoPort) : field.toLowerCase(),
+          byo[piece.id][field] ?? (field === "Port" ? String(piece.byoPort) : field.toLowerCase()),
           (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]),
           () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
           { secret: /password|secret/i.test(field), hint: "Enter confirms · Esc goes back", validate: (x) => x.trim() ? undefined : "Required." },
         );
-        if (v === "__back") { backToModule = true; break; }
+        if (v === "__back") { if (f === 0) { backToModule = true; break byoLoop; } f -= 2; continue; }
         byo[piece.id][field] = v;
         if (piece.id === "postgres" && field === "User" && v.trim().toLowerCase() === "postgres") {
           const warn = await selectInWindow(
@@ -866,7 +884,8 @@ async function main() {
           if (warn === "__back") { f--; continue; }
         }
       }
-      if (backToModule) continue;
+      byoStep = 1; continue;
+      }
       const hostRaw = byo[piece.id]["Host"] ?? byo[piece.id]["Endpoint"] ?? "";
       const host = hostRaw.replace(/^https?:\/\//, "").split(/[:/]/)[0];
       const endpointPort = hostRaw.replace(/^https?:\/\//, "").match(/:(\d+)/)?.[1];
@@ -885,7 +904,7 @@ async function main() {
         () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
         true, true,
       );
-      if (sslMode === "__back") continue;
+      if (sslMode === "__back") { byoStep = 0; continue; }
       byo[piece.id]["SslMode"] = sslMode;
       }
       if (piece.id === "nats") {
@@ -901,11 +920,12 @@ async function main() {
           () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
           true, true,
         );
-        if (natsSecurity === "__back") continue;
+        if (natsSecurity === "__back") { byoStep = 0; continue; }
         byo[piece.id]["Security"] = natsSecurity;
         if (natsSecurity !== "none") {
           let authBack = false;
-          for (const field of ["User", "Password"]) {
+          const authFields = ["User", "Password"];
+          for (let af = 0; af < authFields.length; af++) { const field = authFields[af];
             const v = await textInWindow(
               ` Setup question · NATS JetStream ${field.toLowerCase()} `,
               pc.bold(`Type your NATS JetStream ${field.toLowerCase()}:`),
@@ -914,10 +934,10 @@ async function main() {
               () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
               { secret: field === "Password", hint: "Enter confirms · Esc goes back", validate: (x) => x.trim() ? undefined : "Required." },
             );
-            if (v === "__back") { authBack = true; break; }
+            if (v === "__back") { if (af === 0) { authBack = true; break; } af -= 2; continue; }
             byo[piece.id][field] = v;
           }
-          if (authBack) continue;
+          if (authBack) { byoStep = 1; continue byoLoop; }
         }
       }
       if (piece.id === "redis") {
@@ -932,7 +952,7 @@ async function main() {
           () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
           true, true,
         );
-        if (redisSecurity === "__back") continue;
+        if (redisSecurity === "__back") { byoStep = 0; continue; }
         byo[piece.id]["Security"] = redisSecurity;
         if (redisSecurity === "tls-password") {
           const v = await textInWindow(
@@ -943,7 +963,7 @@ async function main() {
             () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
             { secret: true, hint: "Enter confirms · Esc goes back", validate: (x) => x.trim() ? undefined : "Required." },
           );
-          if (v === "__back") continue;
+          if (v === "__back") { byoStep = 1; continue byoLoop; }
           byo[piece.id]["Password"] = v;
         }
       }
@@ -959,9 +979,10 @@ async function main() {
           () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
           true, true,
         );
-        if (s3Security === "__back") continue;
+        if (s3Security === "__back") { byoStep = 0; continue; }
         byo[piece.id]["Security"] = s3Security;
       }
+      if (byoStep === 1) { byoStep = 2; continue; }
       const verify = async (): Promise<boolean> => {
         if (piece.id === "seaweed") { const r = await s3Check(hostRaw, byo[piece.id]["Security"] === "https-verify", byo[piece.id]["CaCert"], byo[piece.id]["Access key"], byo[piece.id]["Secret key"], byo[piece.id]["Bucket"]); (byo[piece.id] as any)["__verify"] = r; return r === "ok"; }
         if (piece.id === "redis") { const r = await redisCheck(host, port, byo[piece.id]["Password"]); (byo[piece.id] as any)["__verify"] = r; return r === "ok"; }
@@ -989,10 +1010,9 @@ async function main() {
           () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
           true, true,
         );
-        if (retry === "__back") { backToModule = true; break; }
+        if (retry === "__back") { byoStep = 1; continue byoLoop; }
         ok = await workingInWindow(` Setup question · ${piece.label} connection `, `Connecting to your ${piece.label} server at ${host}:${port}…`, (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]), verify);
       }
-      if (backToModule) continue;
       await connectedInWindow(` Setup question · ${piece.label} connection `, `Connected to your ${piece.label} server at ${host}:${port}.`, (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]));
       if (piece.id === "postgres") {
         // Connect first, then census databases: primebrick suggested, pick existing or create new
@@ -1015,7 +1035,7 @@ async function main() {
                 () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
                 { hint: "Enter confirms · Esc goes back", validate: (x) => { try { return readFileSync(x.trim(), "utf8").includes("BEGIN CERTIFICATE") ? undefined : "That file does not contain a PEM certificate."; } catch { return "Cannot read that file."; } } },
               );
-              if (caPath === "__back") { backToModule = true; break; }
+              if (caPath === "__back") { byoStep = 1; break; }
               byo[piece.id]["CaCert"] = readFileSync(caPath.trim(), "utf8");
               continue;
             }
@@ -1027,7 +1047,7 @@ async function main() {
               () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
               true, true,
             );
-            if (retry === "__back") { backToModule = true; break; }
+            if (retry === "__back") { byoStep = 1; break; }
             continue;
           }
           const opts = [
@@ -1045,7 +1065,7 @@ async function main() {
             () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
             true, true,
           );
-          if (pick === "__back") { backToModule = true; break; }
+          if (pick === "__back") { byoStep = 1; break; }
           if (pick === "__create" || pick === "__create_primebrick") {
             if (pick === "__create_primebrick") { byo[piece.id]["Database"] = "primebrick"; byo[piece.id]["CreateDatabase"] = "true"; pickedDb = "primebrick"; break; }
             const name = await textInWindow(
@@ -1061,13 +1081,19 @@ async function main() {
           }
           byo[piece.id]["Database"] = pick; pickedDb = pick;
         }
-        if (backToModule) continue;
+        if (byoStep === 1) continue;
       }
+      byoStep = 3;
+      }
+      if (backToModule) continue;
       decided.push({ piece, mode: "byo" });
       break;
     }
   }
 
+  section = 3;
+  }
+  }
   // Storage assignment: policy defaults per piece tier; per-piece override lives in INFRA step
   const storage: Record<string, string> = {};
   if (det.engine !== "docker") {
