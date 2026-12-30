@@ -1608,6 +1608,89 @@ censimento completo: si'
 - zero secrets.* nel workflow: l'unico token e' l'output OIDC dell'action,
   auto-revocato — e' il punto della wave.
 
+### RS-W65 TIC — org/team wire coverage nel serializer rust + re-misura contratto evoluto (2026-12-31)
+
+Debito cross-lane assegnato (DECISIONS 2026-12-31, py-oidc-contract-realignment):
+il contratto auth-gateway-identity e' evoluto 9→12 casi in develop fabric-spec
+(org_uuid/team_uuids wire coverage — il bug silenzioso TEAM_* permissions che
+la py-lane ha misurato in produzione). Censimento proprio conferma: il rust ha
+lo STESSO difetto — grep org_uuid/team_uuids in sdk-rs/src = zero risultati.
+
+#### census-closure — fonti lette con ricevute
+
+- contratto evoluto in develop: golden/auth-gateway-identity/vectors.json
+  12 casi — 3 additivi (serialize/org-team-scoped-headers-emitted,
+  serialize/empty-team-uuids-header-absent, deserialize/org-team-headers-
+  exact-parse) + outcome shape estesa dei casi deserialize esistenti
+  (org_uuid/team_uuids sempre presenti: null/[] quando mancano);
+- riferimento TS canonico `primebrick-v3-sdk/src/auth/auth-user-serializer.ts:26-27`
+  (DEFAULT_HEADER_NAMES org_uuid/team_uuids), :75-76 emissione serialize
+  (org_uuid truthy-string → header; team_uuids array length>0 → join virgola —
+  LENGTH-based mai content-based), :114-116 deserialize (org_uuid null-or-string,
+  team_uuids split+filter Boolean, SEMPRE presenti nell'output);
+- posizionalita' contratto byte: org_uuid dopo idp_org, team_uuids dopo
+  org_uuid, prima di idp_username — sia negli header serialize sia nel
+  user object deserialize (golden byte-order);
+- rust implementazione attuale `primebrick-v3-sdk-rs/src/auth_gateway.rs:89-114`
+  (HEADER_FIELDS senza i due campi), :153-222 serialize (zero emissione),
+  :224-287 deserialize (zero parse) — il difetto confermato byte per byte;
+- testee `harness/testees/rs/auth-gateway-identity.rs` project_user/:90-102
+  input translation: entrambi da estendere posizionalmente;
+- stato matrix: superficie de-registrata da RS_MEASURED_* dalla py-lane,
+  celle blanked — la re-registrazione avviene nello stesso commit delle
+  celle fresche (ratchet come da design);
+- branch py gia' finito e cancellato — il contratto e' in develop fabric-spec,
+  clone lane integrato al tip in questa sessione.
+
+censimento completo: si'
+
+#### piano esecutivo
+
+1. spec RED = la misura conformance stessa contro il contratto evoluto:
+   attesi fallimenti sui 3 casi nuovi + i 2 deserialize esistenti con shape
+   estesa (5/12 rossi attesi, non-vacuo);
+2. port in auth_gateway.rs: HEADER_FIELDS += org_uuid/team_uuids, emissione
+   serialize posizionale (org truthy-string, team length-based join),
+   parse deserialize posizionale (null-or-string, split+filter);
+3. testee: input translation passthrough + project_user posizionale;
+4. GREEN: PASS 12/12 nella conformance-box, due volte consecutive;
+5. matrix surgery (ts+rs freschi) + re-registrazione RS_MEASURED_* stesso commit;
+6. chain sdk-rs verde — poi il contenuto giustifica la patch 3.0.1 che
+   sara' la prima release CI end-to-end (RS-H3b prova del 9 differita).
+
+### RS-W65 closure ledger — org/team wire coverage (2026-12-31)
+
+Debito cross-lane (DECISIONS 2026-12-31) chiuso nella stessa giornata:
+
+- RED certificato pre-port: 5 fallimenti sostanziali su 12, ogni byte-diff
+  puntava esattamente alle chiavi org/team assenti (serialize org-team,
+  deserialize full/org-team/missing, verify pass-through) — misura
+  non-vacua, gli altri 7 casi verdi gia' prima del fix;
+- port in sdk-rs auth_gateway.rs: HEADER_FIELDS 11→13, emissione serialize
+  posizionale (org_uuid truthy-string, team_uuids length-based join come
+  il riferimento TS auth-user-serializer.ts:75-76), parse deserialize
+  sempre-presente (null/[]) — clippy collapse let-chain incluso;
+- testee: input translation passthrough + projection posizionale;
+- GREEN: PASS 12/12 misurato due volte consecutive + una terza sull'albero
+  finale post-clippy — sequenza pulita stavolta (RED chiuso PRIMA degli
+  edit, lezione RS-W64 applicata);
+- chain sdk-rs verde 6/6 (fmt/clippy/test/deny/audit/arch-lint);
+- matrix surgery per precedente RS-W64 (harness/out gitignored — emissione
+  integrale impossibile in lane parziale): celle rs fresche dal report
+  reale, celle ts/py della py-lane intatte; superficie re-registrata in
+  RS_MEASURED_SURFACES/RS_MEASURED_CASE_COUNTS (12) nello stesso commit;
+- spec matrix mirata 12/13 — il rosso e' il corrosion-guard emit-only,
+  ambientale per design in lane parziale; suite integrale 402/151 stessa
+  classe ambientale, zero rossi nuovi attribuibili;
+- prova del 9: i byte diff del RED sono l'evidenza end-user — prima i
+  mattoni rust non ricevevano MAI x-user-org-uuid/x-user-team-uuids
+  (ogni controllo TEAM_* silenziosamente falso, lo stesso bug produzione
+  misurato dalla py-lane); ora il wire li porta byte-esatti al contratto.
+
+**Conseguenza release**: il fix e' contenuto reale in primebrick-sdk — la
+patch 3.0.1 del treno e' giustificata e diventa la prima release CI
+end-to-end (prova del 9 RS-H3b differita): wave RS-W66.
+
 ### RS-H3b closure ledger — release CI trusted publishing consegnata (2026-12-31)
 
 **Esito: DONE — spec GREEN 5/5 in sessione. Da quando i branch sono mergiati,
