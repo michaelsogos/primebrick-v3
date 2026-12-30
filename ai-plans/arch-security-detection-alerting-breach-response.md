@@ -3081,3 +3081,21 @@ GREEN atteso post-implementazione (stessa azione utente, esito diverso):
 3. immunita' rumore: i log operativi dei brick (che fluiranno a telemetria abilitata) NON classificati primebrick.security — zero hit operativi nella vetrina security;
 4. immunita' dedup: secondo export identico entro il cooldown NON produce secondo finding;
 5. OpenObserve riceve lo stesso finding (consumatore doppio intatto).
+
+### SPEC RED misurata (2026-12-30 15:30Z — verbatim, pre-implementazione)
+
+RED-A CONFERMATO ROSSO: tre anomalie REALI di oggi — BRUTEFORCE_DISTRIBUTED ore 13:52/13:57/14:02, uuids 01a2c742-5604/01a2c73d-c1fa/01a2c739-2e0e, rilevate dal batch detector lancelot su auth_events reali — ZERO hit in wazuh-findings-v5-security, ZERO in wazuh-events-v5-security, ZERO in unclassified; la stringa BRUTEFORCE_DISTRIBUTED non esiste in nessun indice Wazuh. Controllo sanita' non-vacuita': il marcatore di test detector-green-1798629116 si trova (hit 1) — la ricerca funziona, il vuoto e' reale. **Il SIEM del deployer e' muto sulle minacce reali rilevate dalla piattaforma: il gap end-user e' codificato.**
+
+Scoperte di deriva della flotta censite durante la misura (ledgered, mai nascoste):
+1. la flotta principale gira immagini RELEASED 3.6.7 (23/12): avalon risponde 405 al POST export (l'export asincrono P8 non esiste in quell'era) e il GET sincrono e' morto in develop per design — era mista, mai ricostruita;
+2. la detection e' viva anche nel mondo async: reimbrigliata nella pull door machine-to-machine — `primebrick-v3-sdk/src/http/entity-router.ts:966` withMassExportDetection(service.stream(q)) — verificato a lettura sul codice corrente;
+3. crm della flotta principale e' in loop di rigetto registrazione da ~4700 tentativi (REDUNDANT_NAV_SEED su customers_deleted_at_reason_graphs — seme d'era controvalidato dal lancelot corrente): export customer irraggiungibile, non e' territorio di questa lane;
+4. la flotta lane security e' degradata: crm-security crashato in dev-watch, zero servizi *security online nel registry — richiede integrazione develop + riparazione boot prima della GREEN;
+5. lezione di misura: query_string con uuid/marker hyphenated va cercato SENZA quote di frase — la tokenizzazione spezza sui trattini e il match di frase fallisce falso-negativo (prima misura RED falsata, corretta in sessione).
+
+### Implementazione — piano esecutivo
+
+A. SDK `telemetry/otel.ts`: primitiva `emitSecurityFinding(jsonBody, severity)` — emissione diretta nel LoggerProvider corrente, bypass logger operativo; no-op + warning strutturato una-volta-per-processo a pipeline assente (visible degradation); severityNumber OTel INFO9/WARN13/ERROR17/FATAL21.
+B. bedivere `modules/security/ocsf-finding.ts`: costruzione Detection Finding v1.3.0 dalla riga anomalia (mapping del design); wiring nell'intake anomaly-report.ts dopo create riuscito, mai su dedup.
+C. bench: rafforzo check decoder con contains('"class_uid":2004') + promozione + specchio bootstrap job.yaml.
+D. riparazione flotta lane: integrate develop + fix boot (necessaria alla GREEN: export reale bedivere.rate_limit_measurements 963 righe via lancelot-security).
