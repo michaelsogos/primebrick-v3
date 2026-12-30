@@ -216,3 +216,37 @@ wave finale condizionata al censimento.
 
 - Q1: la tabella locale mcp_oauth_clients — morte (raccomandazione: hydra e'
   system-of-record nativo RFC 7591) o specchio write-through?
+
+### Q1 CENSUS — chi usa davvero mcp_oauth_clients (2026-12-30, domanda utente)
+
+Perimetro: lancelot intero + tutti i brick us-v3 + fe-v3 machine checkout.
+
+1. **Consumatori della tabella/entity**: SOLO il facade stesso
+   (oauth-public.routes.ts) + il proprio service/entity + registry.ts:38.
+   Zero altri servizi us-v3 la toccano (grep avalon/bedivere/crm/herald/kay/
+   nimue/blaise/galahad/chancellor: zero hit).
+2. **ENTITY_REGISTRY** (registry.ts:38) serve solo drift-check migrazioni e
+   partition maintenance (index.ts:444, run-module-migrations.ts:61) — la
+   entity NON e' esposta in alcuna meta-surface consumata dal FE.
+3. **FE**: un solo file la riguarda — src/lib/mcp-oauth.ts, helper della
+   pagina consenso (parseConsentParams/buildAuthorizeContinuationUrl).
+   ZERO pagine admin, zero voci nav, zero entity-list sui client MCP.
+   La tabella non e' mai apparsa a FE e niente la richiede oggi.
+4. **La genesi della tabella NON era "evitare di interrogare casdoor"**:
+   nell'architettura casdoor i singoli client MCP non sono MAI esistiti in
+   casdoor — il facade usava UN solo client upstream condiviso
+   (cfg.oidc.client_id) per tutti; la tabella era l'UNICA system-of-record
+   delle registrazioni MCP perche' casdoor non aveva alcun concetto dei
+   client individuali. In hydra e' l'inverso: hydra e' un authorization
+   server col client model completo nativo — il ruolo di system-of-record
+   si trasferisce per natura, non per duplicazione.
+5. **Costo delle letture in hydra-shape**: GET /admin/clients/:id in-network
+   alla authorize — stesso costo di rete del lookup casdoor-era, trascurabile.
+6. **Anche l'ipotesi futura (pagina admin "client registrati") non richiede
+   la tabella**: hydra admin API lista/filtra i client nativamente — una
+   futura pagina FE leggerebbe hydra come oggi il facade.
+
+Verdetto census: nessun uso funzionale sopravvive alla migrazione; la
+tabella in forma specchio sarebbe shadow pura. Resta all'utente la parola
+sulla DESTRUCTION fisica (drop patch) vs dormienza — i dati sono artefatti
+di test in dev e registrazioni dinamiche rigenerabili in produzione.
