@@ -4922,7 +4922,69 @@ Il clone lane del workspace viveva su `feature/rs-w44-instance-pin` — branch p
 
 Misura entity-meta-merge contro `origin/feature/meta-merge-depends-on-golden` (richiesta py-lane 2026-12-29 in DECISIONS): branch checked out nel clone lane fabric-spec (detached 5eca1ad, 17 casi golden verificati, MergeRefEntity×3 nel testee rs del branch), misura in esecuzione nella conformance-box — compile release lunga per invalidazione sdk-rs post-RS-P3. Il branch seqbound è GIÀ mergiato in develop con rs verde 16/16 misurato 2026-12-28T15:25 (matrix.json develop verificato caso per caso: seq-bound-derived/seq-format-authored-throws/seq-identity-authored-throws/seq-surface-config-merges/seq-without-binding-throws tutti rs:true) — quel debito risulta CHIUSO per fatto misurato, la segnalazione 2026-12-28 era nel frattempo stata servita.
 
-**censimento completo: NO — il TIC continua**
+**censimento completo: NO — il TIC continua** → SUPERATO: chiusura sotto, 2026-12-30 sera
+
+### RS-P4 census-closure — inventario integrale fonti lette con ricevute (2026-12-30 sera)
+
+**Scope e piano:**
+1. scope verbatim P4: questo piano :2817 — "entity events envelope exact + audit behavior + shutdown/rotation survival", prova: "evento osservato sul consumer; nessun frame perso a rotation (rust ha già la subscription — la prova la conferma)"
+2. decomposizione slice: :2776-2782, :1308; RS-W60 ledger :4606-4650 (emissione happy path GIÀ pilot-proven: caso 6c spec entity-crud-rs 14/14 — eventi catturati dallo stream con unseal vault produzione; scope note onesta: restore/bulk non esistono nel servizio rust)
+
+**Riferimento TS:**
+3. entity-events.ts L7-20/L34-56/L107+ (subject, stream, envelope schema 3, layer semantico `events.<service>.<entity>.on.<name>` con validazione construction)
+4. audit-log-entity.ts L17-30 (shape: PK DDL (uuid,changed_at), RANGE partition changed_at, uuidv7 default); dal.ts L641-664 (auditDefault construction guarantee), L693+ (tx-scoped draft buffering: drain post-COMMIT, muoiono su ROLLBACK — "entity events must never precede their durable write")
+5. entity-service.ts:416-439 + :647 — resolveActorName reference: cache Map, ACTOR_UUID_RE, non-uuid passa verbatim, uuid → lookup UserProfileRefEntity.display_name via repo.findAll, NULL per orphan (read path fa fallback); changed_by_name scritto SEMPRE frozen
+6. entity-router.ts:25-26,91-96,1103-1114 — audit read surface: GET /:uuid/audit → service.audit(uuid,page,limit); GET /audit-actors capability-conditioned
+7. partition-maintenance-job.ts L1-30 (system job dichiarato in code, materializzato su chancellor.job_triggers, executor=il servizio stesso) + dal partition-maintenance.ts L1-25 (pg_partman executor)
+8. create-microservice.ts L1315-1319 — shutdown chain reference order: stopHeartbeat → unregister → NatsClient.close → dalClose
+9. message-key-provider.ts:6-9,36-44,88-108 (parte_B rotating in system.config_entries scritta da BE RotatingSecretEngine; deriveMessageKey HMAC(partA, partB+":"+gen); window per-generation); internal-kms-provider.ts:143-149 (ROOT rotation = cerimonia umana, mai direct call); secret-vault.ts:60 (**material rotates HOURLY automatico, 7-day window**), :106 (VAULT_SUBJECTS.ROTATED subscription); nats-client.ts L794+ (unknown-generation decode loop: ONE foreground vault refresh + ONE retry — retry decodes→stale cache ok; vault ready e still missing→PROVEN terminal term(); vault throw→UNPROVEN transient nak, mai false-terminal)
+
+**Stato rust attuale (lane clone, lettura integrale):**
+10. sdk-rs nats_events.rs integrale: subject shape ✓, stream ensure idempotent ✓, seal envelope generationed ✓, port stamps service+subject ✓, wiring boot OnceLock ✓ — layer semantico `on.<name>` ASSENTE (perimetro: questo file + entity_events.rs)
+11. dal-rs entity_events.rs integrale: schema 3 ✓, delta shapes ({new} create / {old,new} diff) ✓, fire-and-forget ✓, construction-injected ✓, actor supplier per-call ✓ — tx-scoped buffering ASSENTE (nessun vocabolario tx/commit/buffer/drain nel file), entities{batch,uuids} ASSENTE (bulk ops non esistono nel dal-rs — perimetro: entity_events.rs+entity_service.rs)
+12. dal-rs executor.rs:844-910 write_audit_row ESISTE: INSERT "{meta.schema}"."{table}_audit" — risoluzione schema DELL'ENTITÀ per costruzione (la semantica riparata iam-lane 2026-12-30 nasce corretta qui), changed_by_name scritto con resolve_actor_name, gating meta.audit_trail ✓; :828-840 resolve_actor_name SHALLOW: non-uuid verbatim, uuid → None SENZA lookup user_profiles (gap: frozen name NULL per attori uuid — il caso comune)
+13. sdk-rs graceful_shutdown.rs integrale: chain registration-order ✓, exit codes 143/130 ✓, install() wiring signals ✓; create_microservice.rs:596-640 chain order CORRETTO (stopHeartbeat → unregister → nc.flush → dal_close — flush vs reference close: flush drena il write buffer, il processo esce subito dopo — semantica close approssimata, nota di depth) ; :255-285 rotation-hint subscription PRESENTE e corretta (decode hint, scope+name match, provider.refresh())
+14. brick rs-boilerplate: entities.rs:28 auditable SENZA audit_trail (zero match audit_trail in tutto il brick — perimetro: rs-boilerplate/src), :102 with_event_port wired ✓, :208 auditable capability true; migrations.rs adapter + db-meta/patches fisici esistono ✓; NESSUNA migrazione audit table esiste (perimetro: rs-boilerplate/db-meta)
+15. dal-rs migrations: schema_diff.rs:741-742 emissione `{table}_audit` per is_auditable ✓; engine.rs:94-121 no-audit-trail flag parsing ✓ — la macchina migrazioni copre la nascita della tabella audit
+16. LIVE DB misurato (postgres primebrick): tabelle `*_audit` fisicamente PARTITIONED (pg_partitioned_table: avalon.share_links_audit, blaise.document_templates_audit, public.*, vault.user_keys_audit), pg_partman attivo (schema partman presente), changed_by_name parziale (debito iam ledgered)
+
+**GAP inventory consolidato (il deep di P4):**
+- G1 audit: brick entity senza audit_trail + tabella audit fisica assente → nessuna riga audit può esistere oggi nel brick rust
+- G2 audit: resolve_actor_name senza lookup → changed_by_name NULL per attori uuid (reference: display_name frozen)
+- G3 audit: read surface end-to-end non verificata (router ha le closure, il servizio brick non implementa audit())
+- G4 events: tx-buffering assente — emissione immediata post-write anche dentro tx esplicite (viola "never precede durable write" se il tx rollbacka) — latente finché i servizi rust non usano tx multi-write
+- G5 events: layer semantico `events.on.<name>` assente (validazione construction + emissione)
+- G6 events: restore/bulk events — territorio inesistente nel servizio rust (ledgered W60, fuori scope P4)
+- G7 shutdown: flush vs close nuance (depth note, probabilmente non-gap); prova reale SIGTERM sul container mai eseguita end-to-end con osservazione chain
+- G8 rotation: subscription presente MA mai provata — nessun frame perso a rotation mai misurato sul brick rust
+- G9 partition-maintenance: macchinario system-job + executor pg_partman ASSENTE in rust — le tabelle audit partizionate richiedono maintenance per creare/rotare le partizioni; scope P4 verbatim NON la nomina — questione di design se il brick rust può nascere corretto senza (vedi design)
+
+**precedenti compliance check (R3):** TS boilerplate test_item "audit-columned senza trail" (:2777) — il riferimento NON porta il trail sul boilerplate: la scelta di abilitare audit_trail sul brick rust NON è copia del reference boilerplate ma copertura dello scope P4 "audit behavior" — verdetto scritto: il boilerplate TS come modello-per-audit-trail è "non verificabile/assente", il contratto di comportamento sta nel dal+sdk reference (entity-service.ts, entity-router.ts), compliant: sì.
+
+**censimento completo: sì**
+
+### RS-P4 design — events/audit/shutdown deep (2026-12-30 sera, post census-closure)
+
+**Frame dello scope, dalla prova verbatim (:2817)**: il deep di P4 non è la ri-prova dell'emissione (W60 l'ha già misurata producer-side) — è la coppia **consumption + sopravvivenza** per gli eventi, la **nascita dell'audit end-to-end** nel brick, e la **prova reale dello spegnimento**. Tre gambe, un'unica spec end-user.
+
+**Gamba A — audit end-to-end (G1+G2+G3)**:
+1. `audit_trail` sull'entity test_item del brick (macro attr già supportato — dal-macros lib.rs:257) — il boilerplate TS non la porta (:2777), ma lo scope P4 nomina "audit behavior" e il contratto di comportamento è nel dal reference, non nel boilerplate (R3 verdetto scritto in closure).
+2. Migrazione della tabella `boilerplate.test_items_audit` via la macchina migrazioni esistente (schema_diff.rs:741-742 emette già il DDL audit — conformità misurata sulla superficie schema-ddl-generation) — la tabella nasce partizionata come il contratto fisico live misurato (pg_partman attivo in flotta).
+3. `resolve_actor_name` completo in dal-rs executor.rs:828-840: uuid → lookup `public.user_profiles.display_name` con cache per-processo (mirror entity-service.ts:416-439 — non-uuid verbatim, orphan → NULL, il fallback resta del read path).
+4. Read surface end-user: il servizio brick implementa la closure `audit(uuid,page,limit)` (il router sdk-rs la sa già servire — entity_router.rs:828) — verifica HTTP reale via gateway.
+
+**Gamba B — events consumption + rotation survival (G8)**:
+1. Consumer di misura che specchia la semantica Job Handler: durable pull consumer su ENTITY_EVENTS, unseal attraverso la macchina key-provider (mai materiale scritto a mano) — prova che l'evento del brick è OSSERVABILE dal lato consumatore, schema-3 esatto.
+2. Rotation survival misurata su rotazione VERA: `rotateIfNeeded(policy)` (secret-vault.ts:204) invocata dalla sonda con rotationMs minima — stessa code path produzione (tx + window trim + hint broadcast post-commit), mai rotazione simulata. Prova tripla: (a) evento emesso pre-rotazione resta leggibile post-rotazione (window 7-day); (b) il brick post-hint ri-legge e sigilla con la nuova generazione (la subscription rotation-hint :255-285 finalmente esercitata); (c) il consumer auto-guarisce la generazione sconosciuta (unknown-generation self-heal, nats-client.ts L794+).
+
+**Gamba C — shutdown reale (G7)**: `docker stop` del brick vivo → evidenza end-user: exit code 143, chain nei log nell'ordine reference (heartbeat stop → unregister → flush → dal close), il registry mostra il servizio offline. Mai assert sul meccanismo — solo sull'osservabile.
+
+**Defer ledgered onesti (mai silently dropped)**:
+- tx-scoped event buffering (G4): NESSUNA tx API pubblica esiste nel dal-rs (perimetro: grep `pub async fn transaction` su crates/primebrick-dal-pg/src) — i servizi non possono aprire tx multi-write, l'emissione post-write è sempre post-autocommit quindi corretta per costruzione OGGI. Quando nascerà la tx API il buffering va progettato lì — stesso pattern dello scope-note W60 restore/bulk.
+- semantic events layer `events.on.<name>` (G5): ASSENTE anche in python (perimetro: nats_events.py integrale) — è oltre la frontiera pilota del sibling più vicino; è una superficie contrattuale nuova per TUTTE le lane, non debito rust. Da portare come wave contrattuale dedicata quando la superficie sarà estratta in golden.
+- partition-maintenance machinery (G9): fuori scope verbatim; le partizioni premade alla creazione coprono l'orizzonte pilota — la maintenance è depth operazionale da wave dedicata (da nominare nel piano backlog).
+- restore/bulk events (G6): territorio inesistente, ledgered da W60.
+- flush-vs-close (G7 note): la prova end-user decide se è gap osservabile — se la chain completa senza errori e l'exit è 143, la nuance è non-gap per costruzione.
 
 ### ANOMALIA INFRASTRUTTURALE 2026-12-30 — docker desktop wedged durante la misura depends-on (STOP → report)
 
