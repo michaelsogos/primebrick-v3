@@ -131,3 +131,48 @@ Frame ratificato: il ritiro casdoor = migrazione E4 completa (provisioning
 identita', piano admin, inviti, MFA enrollment, passkey, reset flow) +
 morte fisica finale. Il perimetro include la riparazione urgente del
 provisioning umani (W0) e del tooling cross-lane (W1).
+
+## DESIGN E4 — wave plan esecutivo (2026-12-30 sera, post-ratifiche)
+
+### doc receipts (file:linea)
+- lancelot/docs/dev-guide/authentication.mdx:11 — "passwords, TOTP secrets,
+  and passkeys live in the platform's own Kratos" — doc target-state, la
+  realta' misurata e' enrollment/passkey casdoor: doc aspirazionale da
+  convergere, la piattaforma la raggiunge in questa wave
+- authentication.mdx:83-88 — superficie endpoint mfa/webauthn documentata
+- login-ory-chain.spec.ts:34-36 — fixture creation direct kratos perche'
+  product onboarding scrive casdoor (debito E4 ratificato)
+- login-ory-chain.spec.ts:89-130 — meccanica PROVATA creazione identita':
+  POST {kratos_admin}/identities {schema_id:"default", traits:{login_id:
+  "{org}:{username}",email,org_code,name},credentials:{password:{config:
+  {password}}}} → 201 + uuid; mirror user_profiles con idp_code=uuid
+  kratos, roles jsonb nella riga, onboarding_completed
+- users.router.ts:5-9 — superficie admin CRUD esistente (create/update/
+  delete/restore/change-password) oggi casdoor-orchestrata
+- user.service.ts:595+ — createUser: casdoor-first + mirror locale
+- mfa.service.ts:583,621+ — enrollBegin/enrollFinish casdoor-orchestrati
+- webauthn.service.ts:905+ — passkey fisicamente in casdoor
+- casdoor.service.ts (integrale) — lazy client vault-first
+- test-auth-actor.mjs:63-100 — harness condiviso casdoor machine API
+- DECISIONS.md — auth_engine=ory flotta unificata, zero ponte
+
+### wave esecutive (ordine = critical path sblocco)
+- **W0 PROVISIONING**: servizio dominio kratos-backed; re-point
+  POST /auth/users; bootstrap operator script; spec E2E crea→login→me.
+  RISULTATO END-USER: gli umani rientrano nel dev.
+- **W1 HARNESS**: test-auth-actor.mjs → kratos+locale. Sblocco cross-lane.
+- **W2 ADMIN PLANE**: org/role CRUD locali puri; invitations end-to-end
+  su kratos; update/delete/restore/change-password re-pointed.
+- **W3 MFA+PASSKEY**: enrollment TOTP kratos settings-flow nativo;
+  passkey webauthn kratos native (resurrezione ratificata).
+- **W4 RESET FLOW**: recovery kratos attraverso facade lancelot +
+  mail + pagina FE — verifica E2E mail→reset→login (ordine utente:
+  verificare PRIMA di contare sul reset forzato).
+- **W5 MORTE FISICA**: casdoor.service/api-client/setup-script/config
+  idp_*/vault secret/container+conf/db/seeds/docs/installer.
+- **W6 REGRESSIONE+MERGE**: gate canonico e finish governato.
+
+### tracking
+| wave | stato | spec | esito |
+|------|-------|------|-------|
+| W0 provisioning | in corso | — | — |
