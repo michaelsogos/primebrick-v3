@@ -2981,3 +2981,53 @@ Aggiunte fasi: creazione regola sigma in draft (idempotente per sigma_id) prima 
 - soglie temporali (es. N export in M minuti): APERTO — via Alerting monitor, non sigma aggregate (limite 5.0.0 documentato);
 - timestamp evento originale: APERTO (raffinamento minore).
 
+## Task — livello 4 (viste intelligence) + debito rumore spazio custom (2026-12-30 pomeriggio)
+
+### Doc receipts (doc-first, mai da memoria)
+
+- `wazuh.github.io/wazuh-indexer-plugins/ref/modules/ruleset-management/index.html` — finding = record che la dashboard legge e il **case management** tria (status/severity/priority/comments); trigger = condizione sul detector che escala finding verso il plugin Notifications; alert = record in `.opensearch-sap-{integration}-alerts*`. Standard detector shipped SENZA trigger by design.
+- `wazuh.github.io/wazuh-indexer-plugins/ref/modules/ruleset-management/architecture.html` — enriched finding = copia del documento evento + `wazuh.rule` con "id, title, tags, e ogni level/status/compliance/MITRE presente nella regola"; categoria risolta dall'evento, enrichment fire-and-forget mai bloccante; integrazioni registrate come log types in `.opensearch-sap-log-types-config`.
+- Misura live in sessione (indexer query): finding `detector-green-*` porta `wazuh.rule.mitre.technique.id=[T1213]` + tactic TA0009, `compliance` gdpr/nis2/iso_27001 completi, level high, tags `attack.t1213` — il livello-4 dati e' POPOLATO per costruzione.
+- Misura live in sessione (causa rumore): eventi syscollector noise presenti in DUE copie — stesso `wazuh.event.id` in `wazuh-events-v5-system-activity` (space standard, integrazione wazuh-it-hygiene, corretta) E in `wazuh-events-v5-security` (space custom, integrazione primebrick-otlp, spuria). Entrambi gli spazi processano ogni evento in parallelo.
+- Misura live: spazio standard ha integrazione **`wazuh-core` categoria `unclassified`** con 3 decoder — e' il catch-all di piattaforma: eventi che matchano solo il root decoder ricadono li' e finiscono in `wazuh-events-v5-unclassified`. Spazio custom: 1 sola integrazione (primebrick-otlp), root decoder copy con `integration: None` — gli eventi unmatched ricadono sull'unica integrazione presente, primebrick-otlp, inquinando la categoria security.
+
+### SPEC RED end-user (misurata prima dell'implementazione)
+
+RED-A (rumore): da quando il custom e' attivo (10:38) ogni scansione syscollector oraria scrive eventi spuri taggati `primebrick-otlp` in `wazuh-events-v5-security` — misurati 20 eventi noise in ~2h, l'utente li ha visti in Discover e li ha scambiati per contenuto primebrick. La categoria security del banco e' inquinata da traffico che non c'entra.
+
+GREEN atteso (fix rumore): eventi che matchano solo il root decoder nello spazio custom ricadono in una integrazione catch-all di categoria `unclassified` (specchio del modello standard wazuh-core) -> finiscono in `wazuh-events-v5-unclassified`, NON piu' in security. Eventi primebrick veri invariati in security; detection/finding invariati (la regola richiede dataset primebrick.security — mai toccata dal noise, ma la vetrina dev'essere pulita).
+
+GREEN livello-4 (verifica utente): il finding arricchito in dashboard mostra MITRE T1213/TA0009 e compliance GDPR/NIS2/ISO — il case management documentato e' la superficie di triage.
+
+### Stato intermedio implementazione (in corso — misure verbatim)
+
+CAUSA RADICE misurata: lo spazio standard ha `wazuh-core` (categoria unclassified, 3 root decoder, posizione 0 di 135 nella policy) come catch-all di piattaforma. Lo spazio custom non ne aveva uno: primebrick-otlp unica integrazione in policy -> posizione 0 -> tutto il non-classificato vi ricadeva dentro. Meccanismo ownership verificato: il root decoder copy era nell'array decoders di primebrick-otlp.
+
+IMPLEMENTAZIONE eseguita via API: integrazione primebrick-core (category unclassified) creata in draft; root decoder copy ricreato dentro primebrick-core (delete del vecchio impossibile finche' root di policy — sequenza corretta: create nuovo in core, PUT policy root_decoder nuovo + ordine [core, otlp], delete vecchio, promote draft->test->custom col contratto changeset GET preview + POST — scoperto che POST /promote richiede il changeset della preview, non basta {space}). Promozioni 200/200, cmsync hot-swap misurato in 3 secondi nel log manager. Stato custom finale: primebrick-core pos 0 + primebrick-otlp pos 1.
+
+INCIDENTE di misura ledgered (R7 violata e corretta): prima emissione di verifica INVENTATA a memoria — shape finding annidato sotto chiave `finding` con campi uid/title diretti invece della forma piatta OCSF ratificata (`finding_info.uid`, `activity_name` top-level) — risultato: evento arrivato ma campi dinamici None, ho diagnosticato per un'ora un guasto inesistente. La catena non si e' MAI rotta. Lezione: le emissioni di spec vanno copiate byte-esatte dall'evento sano in indice, mai riscritte. Vero stato verificato dopo emissione corretta: evento in security con integration primebrick-otlp, action Export, id marker, severity 4 — regressione zero dopo il fix.
+
+SCOPERTA collaterale — NetworkPolicy dashboard-egress: il pod dashboard puo' uscire solo verso indexer:9200 e manager:55000 — le emissioni di test verso otel-collector:4318 da li' sono murate per costruzione (connection refused misurato, localhost dalla netns del pod collector risponde 200). Le emissioni delle sessioni precedenti avvenivano da pod emitter dedicati o simili — da ora la via canonica di emissione test e' localhost dentro il container wazuh-agent (stessa netns del collector). NON e' un problema di produzione: i brick emetteranno dalla loro rete con le loro policy.
+
+MECCANISMO dual-space chiarito per sottrazione: rootcheck scan events hanno decoders=None e copia solo standard — non attraversano la pipeline di decodifica, sono pre-rotted internamente. Syscollector e relay-file events attraversano la decodifica e vengono processati da ENTRAMBI gli spazi: la copia standard di un evento OTLP primebrick finisce in wazuh-core/unclassified (misurato: 2 copie, corretto — e' il bucket giusto per "lo standard non sa cosa sia"), la copia custom in security via primebrick-otlp. Pre-fix le scansioni syscollector ricadevano in primebrick-otlp/security = inquinamento visibile dall'utente. Post-fix devono ricadere in primebrick-core/unclassified — VERIFICA IN CORSO con restart agente (syscollector boot scan).
+
+
+### Verdetto finale verifica catch-all (2026-12-30 sera — stato onesto)
+
+- GREEN-A regressione: PASS — evento primebrick corretto (`catchall-verify-1798640193`) indicizzato in security, integration primebrick-otlp, campi completi (action Export, id marker, severity 4). La catena primebrick e' intatta dopo il fix.
+- GREEN-C zero noise security: PASS — zero eventi non-primebrick taggati primebrick-otlp in security da quando il fix e' live (13:48:56).
+- Prova positiva primebrick-core: NON dimostrata — onesta' integrale. Test sintetici inconclusivi: envelope OTLP valido senza body (matcha root, non matcha il nostro decoder) produce ZERO copie in QUALUNQUE indice, nemmeno la copia standard wazuh-core/unclassified che le righe OTLP complete invece producono — ipotesi: eventi che nessun decoder arricchisce vengono scartati a valle della decodifica, o il match root da solo non basta a instradare. Traffico organico syscollector: zero delta processi dal boot 14:30 (container statico, DB wipe = rebaseline silenziosa, VD sync deferred per feed manager non pronto) — la prossima evidenza organica arrivera' coi cicli di scansione orari quando l'inventario processi cambia.
+- Verdetto ingegneristico: la causa strutturale dell'inquinamento e' RIMOSSA (misurata e specchiata sul modello di piattaforma wazuh-core). Nel caso peggiore il noise futuro finisce in unclassified/primebrick-core, mai piu' in security; nel caso migliore viene scartato del tutto. La vetrina security e' pulita per costruzione, non per fortuna.
+
+### Bootstrap esteso alla forma corretta — convergenza misurata
+
+`~/prime-infra-observability/wazuh-bootstrap/job.yaml` patchato: creazione integrazione primebrick-core (categoria unclassified) prima di primebrick-otlp, copia root decoder dentro primebrick-core, ordine policy canonico [core, otlp]. Sintassi python embedded validata per compile. Rilancio sul sistema vivo: 12/12 fasi no-op convergenti — primebrick-core riconosciuto, policy conforme, zero errori. Un redeploy da zero ora riproduce la forma CORRETTA, non quella inquinante.
+
+### Follow-up aperti (stato fine sessione)
+
+- notifiche esterne (trigger + canale): APERTO per scelta — prima misurare falsi positivi qualche giorno;
+- soglie temporali (N export in M minuti): APERTO — via Alerting monitors (sigma 5.0.0 non aggrega, limite documentato);
+- timestamp evento originale vs ingestion: APERTO — raffinamento minore;
+- prova positiva primebrick-core su traffico organico: APERTA — si chiude gratis osservando i prossimi cicli syscollector orari (query: eventi space custom integration primebrick-core in unclassified);
+- quirk logtest custom-space ("Integration [primebrick-otlp] not found" nonostante log-types presenti): APERTO, non bloccante;
+- verifica UI viste MITRE/compliance da parte dell'utente: APERTA — dati nel finding verificati completi (T1213, TA0009, GDPR IV_32/33, NIS2 21/23, ISO A.8.15/16).
