@@ -1377,6 +1377,27 @@ Implementazione = harness di misura in-container (artillery-free: client HTTP
 minimale dentro un container effimero governed, mai host — dottrina lane).
 
 
+### cross-lane authoring-gap census — segnalazione altra AI, verificata con ricevute (2026-12-30)
+
+Segnalazione relayed dall'utente ("un'altra AI dice") — sei gap rust. Verifica
+per-item con ricevute prima di accettare il perimetro altrui (R3/R4):
+
+| # | item | verdetto | ricevute |
+|---|---|---|---|
+| 1 | events opt-out `events:false`/`except` nella macro | **GAP CONFERMATO** | TS: `@Entity({events})` primebrick-dal-v3/src/meta/entity-decorators.ts:575-580 (`events:false` opt-out totale, `except` per write action); vocabolario macro rust integrale censito in dal-macros lib.rs: `events` ASSENTE |
+| 2 | attributo `#[foreign_key]` con constraint FK vero + on-delete | **GAP CONFERMATO authoring** | TS esiste (meta/entity-decorators.ts, cli/primebrick-db.ts); rust vocabolario: assente. Nuance: la LETTURA diff di FK esiste già (golden schema-diff-evolution fk-mismatch verde) — manca l'authoring macro |
+| 3 | attributo `#[cached]` + cache-key | **GAP CONFERMATO** | TS: `@Cached` in entities/dict-entity-base.ts; rust vocabolario: assente |
+| 4 | authoring cascade `depends_on` tra campi ref | **GAP CONFERMATO con nuance** | TS: authoring colonna in meta/column-constraints.ts:519-527; rust: il PASSTHROUGH meta è già byte-conforme (golden caso 17 misurato 2026-12-30) ma l'authoring `#[column(depends_on=...)]` nella macro è assente |
+| 5 | authoring `@Relation` (parent/child/type field) | **GAP CONFERMATO** | TS: `@Relation()` RelationFacet entity-decorators.ts:367-371 (edge-table parent→child); rust vocabolario: assente |
+| 6 | client S3 nell'SDK rust | **SCOPE NON CONFORMANCE — da verificare col segnalante** | il riferimento TS NON ha un client S3 a livello sdk: avalon consuma @aws-sdk nei propri services (bytepath.ts, seaweed-client.ts). Se il TS stesso non lo ha, non è un gap di conformance — è forward-work per quando un brick rust avrà bisogno di S3. Ricevuta negativa perimetro: find primebrick-v3-sdk/src -iname '*s3*' = zero file |
+
+**Collocazione**: sono authoring-surface compile-time, invisibili alla matrix
+wire-level (che resta 47/47 verde per costruzione — non contraddizione). Non
+bloccano RS-H2 (meccanica packaging ortogonale) ma la sequenza H3-vs-gap è
+questione da porre all'utente al gate H3 — publishing 3.0.0 + feature in 3.1
+semver-legittimo vs completare prima. Wave candidata: RS-H6 authoring-surface
+(5 item confermati + decisione s3) — sizing da design wave.
+
 ### RS-H1 closure ledger — performance baseline misurata (2026-12-30)
 
 **Esito: DONE — spec GREEN 7/7, report end-user consegnato a
