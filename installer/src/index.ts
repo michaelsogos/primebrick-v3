@@ -1231,7 +1231,7 @@ async function main() {
   }
   const go = await selectInWindow(
     " Setup question · Confirm ",
-    pc.bold("Confirm and save?") + "\nThis only saves your choices. Nothing is installed yet.\nZero changes until your final confirm, in the run step.\nCredentials will be generated then, and stored as cluster Secrets.",
+    pc.bold("Confirm and save?") + "\nThis only saves your choices. Nothing is installed yet.\nZero changes until your final confirm, in the final step.\nCredentials will be generated then, and stored as cluster Secrets.",
     [
       { value: "yes", label: "Yes, save the survey (default)" },
       { value: "no", label: "No, close without saving" },
