@@ -4623,3 +4623,36 @@ agli identifer le cui inizializzazioni sono tree-read — il primo e'
 semanticamente piu' onesto perche' il tipo della variabile mirror nasce
 dall'inferenza var. Stessa radice per object=>SequenceDecl x8 e
 SequenceRowSpecRaw x4 (variabili gia' degradate a monte).
+
+### CS-W68 wave-2d — narrowing alla LETTURA: object=>string e object=>DateTimeOffset morte complete; regressione container misurata e riparata in-wave
+
+Scoperta strutturale pre-implementazione: il canale esisteva gia' — il
+property-read su shape anonime (convert-expr.ts, dottrina ratificata "the
+checker knows the member type at the access") — ma boundato ai soli membri
+array. Wave-2d ha esteso lo stesso canale ai membri scalari/nominati: il
+cast nasce ALLA LETTURA dell'albero (`(string?)GetOrNull("tz")`), un solo
+punto d'inserzione tipa ogni consumo a valle — la composizione `?? "UTC"`
+inferisce string per costruzione e la famiglia ident-rooted (tz) muore
+senza machinery di assegnazione. Esito misurato: object=>string e
+object=>DateTimeOffset a ZERO residui completi; probe raw 606→604 con
+l'economia unhiding consueta (+2 superficie a valle); blast radius
+Repository.cs 36 righe corpus-wide, una per lettura tipata.
+
+REGRESSIONE R9 misurata e riparata in-wave (anatomia completa): la prima
+versione includeva i membri container — il membro Record<string,string>
+narrowato a Dictionary rompeva la composizione ?? ETEROGENEA in sdk-cs
+MessageEnvelope.cs CS0019 (il reference union-tipa read??fallback con
+fallback di shape diversa; C# non ha union e gli operandi non convertono).
+La suite ha preso la regressione dove il probe dal-cs non poteva vederla:
+i testee batch-12 compilano sdk-cs — lezione registrata: il probe misura
+un repo, la suite misura la costellazione; mai consolidare sul probe solo.
+Riparazione: esclusi i tipi container dal narrowing (mapped con '<' o base
+Record/Dictionary/List/Array/Collections) — batch-12 isolato 3/2→5/5,
+sdk-cs diff zero esatti, suite 246/6 baseline esatta, verify byte-identica.
+
+RESIDUI wave-2e censiti: SequenceDecl x8 + SequenceRowSpecRaw x4 — radice
+misurata distinta: parseSequenceDirective dichiara SequenceDirective|null
+(core, shape type-only senza controparte C# — il mirror degrada il ritorno
+a object?) e il consumo vuole SequenceDecl (dal-pg): la prima radice di
+tipo-shape type-only cross-package. Prede successive invariate: AcceptsDalNow
+x10 width cross-named, CS0030 x80, BigInteger narrowing x8.
