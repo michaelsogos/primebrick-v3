@@ -4399,3 +4399,37 @@ semantica audience, rischio impatto minimo; da includere nella regressione
 completa pre-merge con harness corretto.
 
 Typecheck lancelot verde.
+
+---
+
+# CLOSURE WAVE — frontier.spec.mjs resolution + chiusura piano R3 (2026-12-30, direttiva utente "1+2")
+
+## DOC RECEIPTS (doc-first, mai da memoria)
+
+- `ai-plans/iam-ory-replaces-casdoor.md:4011-4014` — ledger archeologia: le gambe
+  echo di frontier.spec.mjs sono rosse perche' la regola probe/echo fu rimossa
+  DELIBERATAMENTE dalle access-rules lane (upstream echo non esiste piu') —
+  NON una regressione: e' una spec-spike che misura infrastruttura morta.
+- `ai-plans/iam-ory-replaces-casdoor.md:4037-4041` — la porta 4455 NON e' il
+  frontier della lane (topologia SUPPLIED: lancelot primo hop, delega decisions);
+  4455 e' il wiring ENTERPRISE BYO-edge non configurato in lane. Trappola
+  ledgered: mai misurare la lane attraverso 4455 come frontier.
+- `ai-plans/iam-ory-replaces-casdoor.md:252` — scripts/ory-iam-probe e' lo spike
+  della migrazione ory: asset di misura, non superficie di prodotto — le sue
+  spec muoiono o si ritirano consapevolmente, mai si mantengono zombie.
+- DECISIONS 2026-12-30 audience enforcement stretta — contratto integratori:
+  parametro audience obbligatorio al mint — la doc modulo auth deve portarlo
+  agli integratori (deliverable di chiusura).
+- R3.5-B ledger: debito onesto — auth-uniform-responses.spec.ts mai eseguita
+  per limiti del runner effimero (helpers sibling mancanti). La chiusura
+  esige regressione completa con harness corretto.
+
+## SEMANTICA END-USER TARGET
+
+1. frontier.spec.mjs: zero gambe zombie — le gambe che misurano verita' vive
+   restano e passano; le gambe su infrastruttura deliberatamente morta si
+   ritirano con nota ledgered (mai delete silenzioso)
+2. regressione completa lane: TUTTE le spec auth-surface eseguite con harness
+   corretto — verdetti veri su ogni file
+3. doc integratori: il contratto macchina (provision, audience obbligatoria,
+   rotazione, revoca) scritto dove gli integratori lo leggono
