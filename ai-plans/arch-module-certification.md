@@ -823,3 +823,31 @@ piano bundling/publishing futuro.
   nella shell git-bash (shim cmd non risolto) — estrazione eseguita col binario locale
   node_modules/.bin/typedoc replicando il flusso esatto dello script, ledgered non fixato
 - verifiche finali: tsc pulito, check-standards clean, spec 11/11 verde
+
+### 7.6 WAVE CLOSE — chiusura governata branch wave-1+wave-2 (direttiva utente 2026-12-30)
+
+Ricevute doc (mai dalla memoria):
+- `primebrick-v3-sdk/docs/gitflow.md` — finish = `bun ../primebrick-v3-sdk/tools/gitflow.ts finish [name]`
+  merge --no-ff nella base + push base + delete branch local+origin + audit; "a lane behind its
+  base is the normal state — merge the base in before the lane's governed finish"
+- DECISIONS.md cross-lane 2026-12-30 (finish topologia worktree): committare tutto PRIMA,
+  checkout --detach nella lane, finish DAL MACHINE CHECKOUT su develop (ff-pull se dietro)
+- machine checkouts verificati puliti su develop: /d/git/primebrick/primebrick-v3-sdk,
+  primebrick-v3-core-py, primebrick-v3-fabric-spec (0 dirty)
+- DECISIONS.md INTEGRATE DEVELOP standard 2026-12-25: merge di develop nella propria feature,
+  conflitti risolti NELLA feature mai nella base
+
+Branch da chiudere (miei, programma certificazione):
+1. fabric-spec feature/ed25519-signature-contract — spec chapter + corpus + harness + matrix surgery
+2. core-py feature/ed25519-signature-contract — port python
+3. sdk feature/ed25519-signature-contract — riferimento TS
+4. sdk feature/brick-signing-tool — tool wave-2 (dipende da ed25519: finish DOPO ed25519 sdk)
+
+ANOMALIA cross-lane misurata (NON mia, segnalazione): fabric-spec porta il branch
+feature/meta-merge-depends-on-golden ancora aperto locale+origin nonostante DECISIONS
+dichiari il finish eseguito dalla rs-lane — verifica merged-state prima di qualunque azione;
+territorio rs-lane, la py-lane non tocca. Idem sdk origin/feature/iam-lane presente nonostante
+DECISIONS dichiari chiusura — da verificare e segnalare, mai agire su branch altrui.
+
+Sequenza per repo: integrate develop -> verifica suite verde -> detach lane ->
+finish dal machine checkout -> verifica post-merge su develop.
