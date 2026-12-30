@@ -178,3 +178,12 @@ primebrick-observability, primebrick-hosting. Niente -dev, niente -specs.
   password sbagliata → errore → Back → campo User precompilato → Password
   a pallini. GREEN live, fermo lì in attesa giudizio Michael; se sì
   commit+push su `feature/installer-turn-rules`, niente finish/release.
+  Approvato da Michael ("Perfetto"), commit `912ac37a` pushato.
+- Matrice PostgreSQL BYO al 2026-12-30 sera: require-senza-verifica +
+  password giusta = success/lista DB/Create new/Checks ✔; plain + password
+  sbagliata = error window + Back a User ✔; verify-full = error window
+  TLS handshake/certificato non trusted (self-signed proxy, confermato
+  diretto Bun SQL `self signed certificate`) + Back a selezione SSL ✔
+  (primo tentativo aveva dato auth error, rifatto identico ha dato TLS:
+  anomalia non riprodotta, da tenere d'occhio). Mancano: plain + password
+  giusta success, host irraggiungibile error window.
