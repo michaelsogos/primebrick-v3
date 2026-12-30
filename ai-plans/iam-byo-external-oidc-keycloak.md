@@ -42,6 +42,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-31 00:01 CET | Michael approves Identity module choice order A best practice, B enterprise SAML/SSO, C BYO OIDC | ✅ decision | chat sì | wording of the three choices |
 | 2026-12-31 00:03 CET | Michael approves labels: module Identity; A Ory Identity (best practice default); B Ory Identity with single sign-on and SAML (enterprise best practice); C Your own identity provider (OIDC) | ✅ decision | pattern verified in installer/src/index.ts PIECES | path A subordinate questions |
 | 2026-12-31 00:03 CET | Path A subordinate: database selection for Kratos and Hydra from real list | ✅ confirmed | chat | path B subordinate steps |
+| 2026-12-31 00:04 CET | Path B subordinate order: databases Kratos/Hydra/Polis, company email domain, SAML metadata XML or URL, real metadata parse+certificate check, SCIM yes/no | ✅ confirmed | chat | path C subordinate steps |
 | 2026-12-30 23:51 CET | Okta real org integrator-7219834: discovery/JWKS live, OIDC apps+test user created via API, authn SUCCESS; browser auth-code blocked by MFA enrollment/policy, Michael stops this leg | ⏸ partial | org 200, apps created, user assigned, ROPC denied by sign-on policy, cc SKU not enabled; token vs Oathkeeper NOT proven | resume Okta later or skip; bench scaled to 0 |
 
 Related plans: `iam-ory-replaces-casdoor.md`, `infra-installer-guided.md`,
