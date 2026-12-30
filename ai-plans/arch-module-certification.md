@@ -893,3 +893,79 @@ registry chiavi fidate + emissione KMS. I gap restano backlog non schedulato.
 Nota di verita' per l'utente: il programma polyglot-python era stato archiviato COMPLETO
 il 2026-12-29 (f499edd, re-homing residui in root) — i 5 gap NON erano nel perimetro
 delle superfici misurate: sono gap del DSL di authoring mai schedulati, non regressioni.
+
+## 8. WAVE-3 DESIGN — registry chiavi fidate + emissione KMS (apertura 2026-12-30, direttiva B utente)
+
+### 8.0 Doc receipts + census-closure (file:linea — letti questa sessione, mai memoria)
+
+| fonte | fatto |
+|---|---|
+| `primebrick-us-v3/docs/dev-guide/kms.mdx:1-40` | KMS = thin control plane (brick galahad); anatomia trust: passphrase Shamir mai persistita → anchor in PG → mesh root in Redis rendezvous + RAM servizi → DEK per-record; dottrina vincolante "key material never travels NATS" — le notifiche sono pull-trigger |
+| `primebrick-v3-sdk/src/secrets/secret-vault.ts:1-35` | parte_B in `<schema>.secret_vault_generations`, lettura direct-DAL da ogni servizio — il gap che wave-5 chiudera'; nessuna entity audit sul materiale per costruzione |
+| piano §2.5 (ratificato) | anatomia corretta: attestazione firmata autore creata BUILD-TIME, KMS puro verificatore mai originatore di fiducia, emissione solo a verifica passata, sealed artifact-hash; KMS stesso verificato dalla stessa catena; perimetro onesto host-orchestratore escluso |
+| piano §2.6 (ratificato) | ed25519 pinned sig:v1; due piani chiavi distinti; challenge-response mai confronto private; privata runtime "nasce all'enrollment e vive SOLO nel volume di deployment"; TOFU validato |
+| piano §2.7 (ratificato) | runtime key per-tipo-modulo-per-installazione condivisa da repliche (volume condiviso/copia provisioning); keygen+signing tooling language-neutral, sign/verify runtime in-language |
+| piano §2.8 (ratificato) | vendor key embedded prodotto (zero cerimonia ufficiali); terzi = verifica ATTIVA (incollare fingerprint, mai passiva); bootstrap residuo = problema universale distribuzione software |
+| piano §3.1 (misurato) | credenziale DB UNICA condivisa — zero ruoli per-servizio: la protezione del registry deve essere INTEGRITA' CRITTOGRAFICA (righe firmate), mai separazione ruoli PG |
+| piano §3.2 (misurato) | nessun volume privato per-brick esiste oggi (wave 6); in dev ogni brick monta l'intero workspace rw |
+| piano §3.3 (misurato) | service.register vive DENTRO la lane cifrata — l'enrollment non puo' usarla (circolare): serve canale bootstrap |
+| piano §3.5 (misurato) | volumi named persistenti per scale-to-zero, coerente dottrina vault |
+| `primebrick-dal-v3/src/migrations/manifest.ts:8-9,70-82` | precedente keyring: keys.json committed, trust release/dev — "adding a key IS the trust decision". Statico/build-time: NON adatto al registry operatore-sovrano runtime, ma la semantica trust-level e' il riferimento |
+| `primebrick-us-v3/galahad/src/` | struttura galahad censita: thin (config_entry_entity, registry.ts, kms-actions-route.ts, db/dal.ts) — il registry e' territorio nuovo nel dominio kms |
+| `primebrick-us-v3/lancelot/docs/dev-guide/service-registry.mdx:20` | service.register = upsert registry row su NATS lane cifrata — conferma §3.3 |
+| dev-stack.mjs (grep MACHINE/HYDRA env) | zero credenziali machine per i brick: il piano machine-identity iam (hydra/machine_profiles) e' per integratori ESTERNI — i brick non lo usano; la certificazione brick e' un piano separato piu' profondo (la chiave di bus stessa) |
+
+**Dichiarazione: censimento completo per il design wave-3: si.**
+
+### 8.1 Premessa — cosa la wave 3 costruisce (dalla mappa ratificata §6.8)
+
+Due deliverable: (1) il registry delle chiavi autore fidate — operatore-sovrano,
+righe a integrita' crittografica; (2) la macchina di emissione KMS post-prova —
+il brick si presenta con l'attestazione firmata dall'autore, il KMS verifica
+contro il registry, e solo allora emette. Wave 4 consumera' negli SDK
+(challenge-response boot); wave 5 usera' la porta per il rilascio della chiave
+di bus; volumi privati in wave 6.
+
+### 8.2 La tensione aperta nei testi ratificati — la domanda di design centrale
+
+I testi ratificati portano una tensione mai risolta che decide l'anatomia:
+- §2.5.3: "il KMS ... emette la chiave runtime per-modulo" — il KMS GENERA/EMETTE;
+- §2.6 errore 2: "la privata runtime nasce all'enrollment e vive SOLO nel volume
+  di deployment" — se il KMS la generasse, esisterebbe anche nella sua memoria e
+  in transito, mai "solo nel volume".
+Due anatomie coerenti possibili (domanda utente Q1 in chat, con conseguenze):
+  (a) KMS genera la coppia runtime e la emette al brick verificato — transito da
+      proteggere (cifrabile verso chiave effimera del brick, ma tensione con la
+      dottrina key-material-never-NATS di kms.mdx);
+  (b) il brick genera la propria coppia runtime in-processo (la privata non si
+      muove MAI, conforme alla lettera di §2.6) e il KMS emette solo il
+      CERTIFICATO — la firma KMS che lega pubkey-runtime ↔ modulo ↔ artifact-hash,
+      dato pubblico che puo' transitare ovunque senza requisiti di confidenzialita'.
+La scelta determina cosa wave 4 implementa negli SDK e cosa sigilla l'artifact-hash.
+
+### 8.3 Il canale bootstrap — seconda domanda di design
+
+Circolarita' misurata §3.3: lane cifrata NATS e firme HTTP interne derivano
+entrambe dal materiale che si sta distribuendo. Opzioni: subject NATS bootstrap
+plaintext (crittograficamente sano perche' l'attestazione e' auto-autenticante
+e l'emissione non richiede confidenzialita' pre-condivisa in anatomia (b) oppure
+si cifra verso chiave effimera brick in (a)) vs endpoint HTTP enrollment su
+galahad/lancelot. Vincoli: zero-instance (R.10 — il canale deve funzionare a
+freddo), dev=prod.
+
+### 8.4 Dettagli di design derivabili (NON domande — gia' decisi dai principi ratificati)
+
+- integrita' righe registry: chiave di firma derivata dal mesh root in custodia
+  KMS — l'attaccante con sola credenziale DB non puo' forgiare righe (principio
+  §3.1 ratificato, il meccanismo e' design work);
+- semantica trust-level dal precedente primebrick-db (release/dev) valutata nel
+  design — il registry runtime e' operatore-sovrano (§2.5.2), mai committed;
+- collocazione fisica: dominio kms (galahad) — schema sovereignty assoluta
+  (kms.mdx rotation: "KMS never touches a row outside kms" — speculare);
+- interim pre-wave-6: la chiave runtime vive dove vivono oggi i segreti dev —
+  interim onesto documentato, i volumi privati chiudono in wave 6;
+- vendor key: wave 8 la embedda nel prodotto; wave 3 nasce con il registry
+  popolabile — la prova del 9 usa chiavi dev fixture.
+
+Stato: IN ATTESA risposte utente Q1 (anatomia emissione) e Q2 (canale bootstrap) —
+design dettagliato dopo la ratifica.
