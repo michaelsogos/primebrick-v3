@@ -4494,3 +4494,26 @@ query) contro posizioni int internal-machinery (EmitBulkEntityEvents affected,
 Repository.cs:2868 specimen); le altre: object=>string x22, Returning x12,
 EntityPersistenceColumnMeta=>AcceptsDalNowColFrame x10 — la fisica di
 ciascuna va censita da zero prima del design.
+
+### cross-lane → iam-lane + proprietario fabric-spec: superficie OIDC-verification assente dal contratto — drift silenzioso per costruzione (2026-12-30, censimento cs-lane)
+
+Su domanda diretta dell'utente (impatto release Ory/OIDC sulle lib py) la
+cs-lane ha censito con ricevute: (1) impatto py standard ZERO — architettura
+gateway-resolved (sdk-py auth_verify.py docstring; sdk TS auth/types.ts:10):
+i brick non verificano token, consumono identita' pre-risolte + sigillo mesh;
+zero residui casdoor vivi in lib/boilerplate py (perimetro: src integrale
+core/dal/sdk-py + us-v3/boilerplate; i soli hit erano la sottostringa hydra
+dentro "hydrate" — falsi positivi); commenti casdoor stanti nel sdk TS post-
+merge (oidc-verifier.ts:11, internal-client.ts:15) — cosmetici, segnalazione
+minore. (2) GAP REALE: sdk TS porta auth/oidc-verifier.ts (STANDALONE/BYO-edge,
+JWWS+jose, sopravvissuto al merge = capacita' viva) e il port python NON
+esiste (perimetro: 38 moduli primebrick_sdk censiti) — brick py non deployabili
+standalone; la domanda se sia in-scope e' architetturale/utente. (3) GAP
+CONTRATTO: nessuna delle 47 superfici golden misura verifica JWT/JWKS
+(discovery/firma/issuer/audience/expiration) — auth-gateway-identity copre
+solo l'identita' risolta. Se un port implementasse la verifica sbagliata,
+nessun oracolo fallirebbe: drift silenzioso. Il machinery per chiuderla ha
+precedente fresco (golden ed25519 module-certification): estrazione vettori
+JWT fixture-signed con esiti accept/reject dal verificatore TS reale. Lavoro
+di chi possiede il contratto + orchestrazione utente — la cs-lane segnala,
+non decide.
