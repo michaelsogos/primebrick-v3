@@ -119,3 +119,22 @@ Every turn, in this order, NO EXCEPTIONS:
 - Auto path: user who knows nothing presses Enter through every default to confirm-and-save. Zero configuration.
 - Screenshots: one screen per choice, consequence of each answer shown, always provided without being asked.
 - Execution NOT started: implementation waits for Michael TOC word; run together step by step with screenshots.
+
+## NAMESPACE CONVENTION — decisione Michael 2026-12-30
+
+UAT simula produzione: Docker e k8s stessa convenzione, bella e chiara, niente mapping.
+Modifiche Docker NON le fa Muse: le fa fare Michael a qualcun altro. Muse: solo installer.
+
+| Oggi (Docker) | Nuovo nome | Cosa ci sta |
+|---|---|---|
+| prime-infra | primebrick-infra | PostgreSQL, NATS, Redis, SeaweedFS, Ory |
+| prime-bricks | primebrick-services | Brick UAT, nome nudo |
+| prime-bricks-dev | primebrick-services-dev | Brick dev <brick>-<slug> |
+| prime-bricks-specs | primebrick-services-specs | Spec/test |
+| prime-infra-observability | primebrick-observability | GlitchTip, OpenObserve, Wazuh |
+| — nuovo | primebrick-hosting | Frontend |
+| — nuovo | primebrick-hosting-dev | Frontend dev |
+
+Residui (scan, avscan, ory, temp) ricadono nei gruppi sopra.
+In k8s/Debian produzione: solo primebrick-infra, primebrick-services,
+primebrick-observability, primebrick-hosting. Niente -dev, niente -specs.
