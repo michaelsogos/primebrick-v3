@@ -23,6 +23,100 @@ Every turn, in this order, NO EXCEPTIONS:
     spec / spec never executed GREEN in-session / missing commit / plan
     not updated — each BLOCKS the turn's closure.
 
+## TRAIN RELEASE — procedura operativa canonica del treno rust (RS-W68, permanente — leggere ad ogni release, mai improvvisare)
+
+Questa e' la procedura operativa canonica per pubblicare una nuova versione
+del treno rust (decimal / core / dal-macros / dal-pg / sdk si muovono
+accoppiati, stessa versione). E' nata dalla cerimonia 3.0.1 e porta dentro
+ogni lezione misurata. Chi devia da questa procedura senza ratifica utente
+sta improvvisando — il dolore e' gia' stato pagato.
+
+### 0. Regola madre — CI-isolation (vale per OGNI workflow, non solo release)
+
+Ogni prova di un workflow CI va eseguita in **isolamento replicato** — clone
+del solo repository in un container usa-e-getta, senza i fratelli — mai
+dentro la lane. La lane ha la costellazione completa dei repository sullo
+stesso disco; la CI GitHub clona ogni repository DA SOLO. Una prova in lane
+e' verde per costruzione e mente: i riferimenti path ai fratelli risolvono
+in lane e puntano al nulla sul runner. Misurato tre volte nella cerimonia
+3.0.1 (ledger RS-W66): due release fallite + CI develop mai verde. La
+entry canonica cross-lane e' in DECISIONS.md (2026-12-31).
+
+### 1. Pre-bump census
+
+1. Le chain dei quattro repo lib devono essere verdi su develop tip.
+2. Verificare che crates.io non abbia gia' la versione target (la API
+   pubblica /api/v1/crates/<nome> e' leggibile senza auth).
+3. Il contratto trusted publishing e' configurato sui cinque crate
+   (atto umano una-tantum, fatto 2026-12-31).
+
+### 2. Bump delle versioni
+
+Tre siti per crate, piu' i riferimenti inter-crate: il campo `version` del
+manifest, i requisiti `version = "=X.Y.Z"` dei fratelli primebrick dentro
+ogni manifest, e **i quattro Cargo.lock delle lib** — sincronizzarli PRIMA
+delle chain (`cargo update -w` nel dev container per repo), perche'
+`--locked` le protegge correttamente e fallisce se sono stale.
+
+### 3. Consumer-lock sync — MAI DIMENTICARE (miss RS-W67 ledgered)
+
+Esattamente DUE consumer fuori dalle lib portano lock con crate primebrick
+(censimento integrale lane 2026-12-31 — se nasce un nuovo consumer, questa
+lista si aggiorna nella STESSA wave):
+
+- `primebrick-v3-fabric-spec-rs/harness/testees/rs/Cargo.lock` (6 crate) —
+  sync: `cargo update -w` nel container rust dev con working dir
+  harness/testees/rs (il lock testee sta DENTRO il checkout, e' il
+  composite di misura: se resta indietro ogni misura conformance muore di
+  --locked con errore opaco);
+- `primebrick-us-v3/rs-boilerplate/Cargo.lock` (5 crate) — stessa meccanica
+  nella dir rs-boilerplate.
+
+Il diff atteso di ogni sync contiene SOLO flip di versione dei crate
+primebrick — qualunque altra riga e' un segnale di stop (R9).
+
+### 4. Chain sequenziali, poi finish
+
+Chain verdi nei quattro repo (decimal esige l'oracolo PG 18 nella rete
+dedicata, forma canonica nel suo AGENTS.md). Commit bump+lock insieme,
+finish governati in ordine di dipendenza crescente.
+
+### 5. Ordine dei tag: decimal → core → dal → sdk
+
+Un tag numerico per repo (es. `3.0.2`), pushato sul tip di develop, in
+ordine di dipendenza. Ogni pipeline attende fino a 5 minuti le dipendenze
+nel registro (funzione await_dep) — taggare troppo in fretta non rompe
+nulla, ma l'ordine risparmia attese. Attendere il SUCCESS di ogni pipeline
+prima del tag successivo e verificare la versione live sulla API crates.io.
+
+### 6. Regola di sicurezza re-tag
+
+Se una pipeline fallisce DOPO il push del tag: prima verificare sulla API
+crates.io che **nulla e' stato pubblicato** per quella versione (il publish
+e' l'ultimo step; un fallimento a monte lascia il registro pulito). Solo
+allora riparare, mergiare, riposizionare il tag sul nuovo tip
+(`git tag -f` + push force del solo tag) e rilanciare. Se invece la versione
+fosse live anche parzialmente: il tag e' sigillato per sempre — si pubblica
+la patch successiva, mai si riscrive il registro.
+
+### 7. Verifica post-release
+
+La spec duratura parametrizzata `scripts/rs-train-release.spec.mjs` nel
+workspace (parametro versione) e' la verifica end-user: include la PROVA —
+progetto creato dal nulla che compila sul solo sdk dal registro. Eseguirla
+GREEN prima di dichiarare la release chiusa.
+
+### 8. Fisica dei workflow (gia' inside, non ri-debuggare)
+
+I release.yml strippano i path cross-repo prima del publish (cargo li
+rimuove comunque dall'artifact — la verifica risolve contro il registro
+come faranno i consumatori) ma preservano il path INTRA-repo del workspace
+dal (strip uniforme uccide la risoluzione del workspace — misurato). Le
+ci.yml steady-state ricostruiscono la costellazione clonando i fratelli.
+Queste riparazioni sono gia' nei workflow: se una pipeline fallisce su
+questi meccanismi, qualcosa e' regredito — STOP e report, mai patchare
+alla cieca.
+
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|
@@ -1786,6 +1880,29 @@ py-lane ("re-misura verosimilmente banale"):
   misurata: la catena rbac+mfa sul REAL http server rust con il REAL
   serializer porta org/team byte-esatti al contratto — i mattoni rust in
   produzione ricevono l'identita' completa.
+
+### RS-W68 closure ledger — dottrina release scritta nei due luoghi canonici (2026-12-31 notte)
+
+- spec RED pulita certificata 0/5 NON-vacua: la prima versione passava
+  vacuamente su 3 check perche' i frammenti esistevano gia' nei ledger di
+  wave — la trappola vacuum-pass intercettata PRIMA dell'implementazione
+  riscrivendo la spec scoped alla sezione procedura (i ledger menzionano
+  fatti, la procedura li rende eseguibili: la spec deve distinguerli);
+  seconda corrosione escape riparata con edit tool zero-trasporto;
+- implementazione: (1) entry DECISIONS.md cross-lane della lezione
+  lane-proximity/CI-isolation accanto alle sorelle virtiofs e throttled-
+  compile — forma canonica: fatto misurato, numeri, regola, corollario
+  strip-selettivo, puntatore; (2) sezione permanente TRAIN RELEASE in cima
+  al piano (dopo il protocollo di turno, letta ad ogni TIC): census pre-bump,
+  bump tre-siti + lock lib, consumer-lock sync dei DUE consumer censiti con
+  path esatti e segnale di stop su diff inattesi, chain + oracolo PG,
+  ordine dei tag decimal -> core -> dal -> sdk, regola sicurezza re-tag
+  (nulla pubblicato prima di riposizionare, sigillo eterno altrimenti),
+  spec duratura post-release, fisica dei workflow gia' riparata da non
+  ri-debuggare;
+- GREEN 5/5 eseguito due volte nello specbox governato;
+- la procedura e' verita' copiata dall'eseguito: ogni comando e regola in
+  essa proviene dalle esecuzioni reali RS-W66/W67, non da teoria.
 
 ### RS-W68 TIC — dottrina release: lezione CI-isolamento in DECISIONS + procedura canonica train-bump (2026-12-31 notte)
 
