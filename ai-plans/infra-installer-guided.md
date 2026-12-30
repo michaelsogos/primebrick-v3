@@ -157,3 +157,24 @@ primebrick-observability, primebrick-hosting. Niente -dev, niente -specs.
   — Checks: `host=100.119.98.96:5433, database=pb_installer_test (new)`.
 - Stato: fermo su NATS, in attesa giudizio Michael. Se sì: commit+push su
   `feature/installer-turn-rules`, niente finish/release senza sua parola.
+  Approvato da Michael 2026-12-30 sera ("funziona, è bella"), commit
+  `a2fbe4e2` pushato. Niente screenshot quando Michael è in diretta sul
+  terminale: spreco token, guarda lui live.
+
+## Errore connessione BYO — test plain + password sbagliata 2026-12-30 sera
+- RED reale: plain + password sbagliata → errore corretto
+  `Username or password not correct`, ma Back tornava alla selezione SSL e
+  da lì riprovava con le stesse credenziali: loop bloccato, user/password
+  non più correggibili (segnalato da Michael in diretta). Inoltre password
+  già inserita rivista IN CHIARO nel campo al rientro (placeholder =
+  valore salvato, mascherato solo il digitato).
+- Regola Michael: Back dall'errore credenziali torna a User, poi Password,
+  poi SSL. Esteso sensato: errore TLS → selezione sicurezza; server
+  irraggiungibile → Host; bucket → Bucket. Password salvata sempre
+  mascherata a pallini, mai in chiaro.
+- Fix `installer/src/index.ts`: routing Back per tipo di errore +
+  `initial` separato dal placeholder in textInWindow (mascherato se secret,
+  Backspace lo cancella). Bundle su Debian, journey reale rifatta: plain +
+  password sbagliata → errore → Back → campo User precompilato → Password
+  a pallini. GREEN live, fermo lì in attesa giudizio Michael; se sì
+  commit+push su `feature/installer-turn-rules`, niente finish/release.

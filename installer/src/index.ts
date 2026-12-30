@@ -318,15 +318,16 @@ async function textInWindow(
   placeholder: string,
   header: (frame: string) => string,
   headerDone: (value: string) => string,
-  opts: { secret?: boolean; hint?: string; validate?: (v: string) => string | undefined } = {},
+  opts: { secret?: boolean; hint?: string; initial?: string; validate?: (v: string) => string | undefined } = {},
 ): Promise<string> {
   let value = "";
+  let initial = opts.initial ?? "";
   let frame = 0;
   let lastHeight = 0;
   let error = "";
   const valid = (v: string) => /^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/.test(v) && v.length <= 63;
   const render = (first: boolean, done = false) => {
-    const shown = value ? chalk.hex("#38bdf8").bold(opts.secret ? "•".repeat(value.length) : value) + chalk.hex("#38bdf8")("_") : chalk.hex("#64748b")(placeholder) + chalk.hex("#38bdf8")("_");
+    const shown = value ? chalk.hex("#38bdf8").bold(opts.secret ? "•".repeat(value.length) : value) + chalk.hex("#38bdf8")("_") : initial ? chalk.hex("#64748b")(opts.secret ? "•".repeat(initial.length) : initial) + chalk.hex("#38bdf8")("_") : chalk.hex("#64748b")(placeholder) + chalk.hex("#38bdf8")("_");
     const lines = [body, "", "  Back to the previous question", `${chalk.hex("#38bdf8").bold("»")}  ${shown}`, "", pc.dim(opts.hint ?? "Lowercase letters, numbers and dashes · Enter confirms · Esc goes back")];
     if (error) lines.push(pc.red(`✘  ${error}`));
     const box = boxen(lines.join("\n"), { title, titleAlignment: "left", padding: { top: 1, bottom: 1, left: 2, right: 2 }, margin: { left: 2 }, borderStyle: "round", borderColor: "#38bdf8", width: BOX_WIDTH });
@@ -356,12 +357,12 @@ async function textInWindow(
       if (str === "\x1b" || str === "\x1b[D") finish("__back");
       else if (str === "\x03") process.exit(1);
       else if (str === "\r" || str === "\n") {
-        const v = value || placeholder;
+        const v = value || initial || placeholder;
         const err = opts.validate ? opts.validate(v) : (!valid(v) ? "Not a valid namespace name." : undefined);
         if (err) { error = err; render(false); return; }
         value = v;
         finish(v);
-      } else if (str === "\x7f" || str === "\b") { value = value.slice(0, -1); error = ""; render(false); }
+      } else if (str === "\x7f" || str === "\b") { if (value) value = value.slice(0, -1); else initial = ""; error = ""; render(false); }
       else if (/^[\x20-\x7e]+$/.test(str)) { value += str; error = ""; render(false); }
     };
     stdin.on("data", onData);
@@ -856,17 +857,18 @@ async function main() {
       byo[piece.id] = byo[piece.id] ?? {};
       let backToModule = false;
       let byoStep = 0;
+      let byoFieldStart = 0;
       byoLoop: while (byoStep < 3) {
       if (byoStep === 0) {
-      for (let f = 0; f < piece.byoFields.length; f++) {
+      for (let f = byoFieldStart; f < piece.byoFields.length; f++) {
         const field = piece.byoFields[f];
         const v = await textInWindow(
           ` Setup question · ${piece.label} ${f + 1} of ${piece.byoFields.length} `,
           pc.bold(`Type your ${piece.label} ${field.toLowerCase()}:`),
-          byo[piece.id][field] ?? (field === "Port" ? String(piece.byoPort) : field.toLowerCase()),
+          field === "Port" ? String(piece.byoPort) : field.toLowerCase(),
           (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]),
           () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
-          { secret: /password|secret/i.test(field), hint: "Enter confirms · Esc goes back", validate: (x) => x.trim() ? undefined : "Required." },
+          { secret: /password|secret/i.test(field), initial: byo[piece.id][field], hint: "Enter confirms · Esc goes back", validate: (x) => x.trim() ? undefined : "Required." },
         );
         if (v === "__back") { if (f === 0) { backToModule = true; break byoLoop; } f -= 2; continue; }
         byo[piece.id][field] = v;
@@ -884,6 +886,7 @@ async function main() {
           if (warn === "__back") { f--; continue; }
         }
       }
+      byoFieldStart = 0;
       byoStep = 1; continue;
       }
       const hostRaw = byo[piece.id]["Host"] ?? byo[piece.id]["Endpoint"] ?? "";
@@ -932,7 +935,7 @@ async function main() {
               field.toLowerCase(),
               (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]),
               () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
-              { secret: field === "Password", hint: "Enter confirms · Esc goes back", validate: (x) => x.trim() ? undefined : "Required." },
+              { secret: field === "Password", initial: byo[piece.id][field], hint: "Enter confirms · Esc goes back", validate: (x) => x.trim() ? undefined : "Required." },
             );
             if (v === "__back") { if (af === 0) { authBack = true; break; } af -= 2; continue; }
             byo[piece.id][field] = v;
@@ -961,7 +964,7 @@ async function main() {
             "password",
             (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]),
             () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
-            { secret: true, hint: "Enter confirms · Esc goes back", validate: (x) => x.trim() ? undefined : "Required." },
+            { secret: true, initial: byo[piece.id]["Password"], hint: "Enter confirms · Esc goes back", validate: (x) => x.trim() ? undefined : "Required." },
           );
           if (v === "__back") { byoStep = 1; continue byoLoop; }
           byo[piece.id]["Password"] = v;
@@ -1010,7 +1013,17 @@ async function main() {
           () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
           true, true,
         );
-        if (retry === "__back") { byoStep = 1; continue byoLoop; }
+        if (retry === "__back") {
+          const verdict = (byo[piece.id] as any)["__verify"];
+          if (verdict === "tls" || verdict === "wrongpass") { byoStep = 1; }
+          else {
+            byoStep = 0;
+            const wanted = verdict === "auth" ? ["User", "Access key", "Client ID"] : verdict === "bucket" ? ["Bucket"] : ["Host", "Endpoint"];
+            const idx = piece.byoFields.findIndex((f) => wanted.includes(f));
+            byoFieldStart = idx >= 0 ? idx : 0;
+          }
+          continue byoLoop;
+        }
         ok = await workingInWindow(` Setup question · ${piece.label} connection `, `Connecting to your ${piece.label} server at ${host}:${port}…`, (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]), verify);
       }
       await connectedInWindow(` Setup question · ${piece.label} connection `, `Connected to your ${piece.label} server at ${host}:${port}.`, (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]));
@@ -1047,7 +1060,7 @@ async function main() {
               () => renderChecks("◐", [nsDone, storageDone, modulesSection(piece)]),
               true, true,
             );
-            if (retry === "__back") { byoStep = 1; break; }
+            if (retry === "__back") { byoStep = 0; byoFieldStart = Math.max(0, piece.byoFields.indexOf("User")); break; }
             continue;
           }
           const opts = [
@@ -1081,7 +1094,7 @@ async function main() {
           }
           byo[piece.id]["Database"] = pick; pickedDb = pick;
         }
-        if (byoStep === 1) continue;
+        if (byoStep !== 2) continue;
       }
       byoStep = 3;
       }
