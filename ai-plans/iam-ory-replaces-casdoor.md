@@ -4661,3 +4661,40 @@ censimento completo: si.
 
 **Sequenza**: dal → sdk → us-v3 (dipendenze). Per ciascuno: integrate →
 verifica → finish governato.
+
+### MERGE-CLOSE avanzamento (2026-12-30 ore 13)
+
+**CHIUSI:**
+- primebrick-dal-v3: integrate no-op (0 behind), typecheck verde, finish
+  governato completato — merged in develop, pushato, branch cancellato
+  local+remote. Audit pulito.
+- primebrick-v3-sdk: integrate pulita zero conflitti (10 commit develop),
+  typecheck verde, prova del 9 live sullo stato integrato (wire errori
+  con titoli umani, servizio sano), finish governato completato — merged,
+  pushato, cancellato. NOTA ONESTA verifica: la suite bun test host-side
+  e' ineseguibile per lo stato rotto delle junction pnpm host (EACCES,
+  fenomeno ledgered in DECISIONS 2026-12-29 incidente py-lane) — 76 fail
+  tutti della classe EACCES junction/ENOENT sibling-repo, zero legati al
+  merge; verifica alternativa: typecheck + wire live in-container (il
+  container consuma la lane checkout montata, dev-resolution).
+
+**MECCANICA finish in topologia worktree (scoperta operativa, da doc):**
+il finish governato esige checkout di develop impossibile nella lane
+worktree (develop e' checkout del machine checkout condiviso). Sequenza
+corretta misurata: (1) lane worktree `git checkout --detach`, (2) finish
+eseguito DAL MACHINE CHECKOUT (gia' su develop, pulito) — merge/push/
+delete completano senza intoppi.
+
+**us-v3 in corso:** integrate completata — UN solo conflitto
+(lancelot/db-meta/MANIFEST.json, come previsto: union patch gia' presente
+per costruzione, conflitti solo issued_at+signature). Risolto con re-sign
+in-container (primebrick-db sign, chiave dev-micha-3 dal workspace temp,
+mai committata — passata via stdin, shred dopo uso): 139 patch firmate.
+Compare: drift zero. Riparazione integrazione: error-envelope.spec.ts
+allineata al contratto live-stack-lock redis-backed arrivato da develop
+(acquire/release ora esigono il client redis) + budget hook 120s canonico.
+Typecheck verde. Regressione canarina 27/27 verde su 4 file perimetro-merge
+(error-envelope/machine-identity/login-ory-chain/auth-uniform-responses).
+TRAPPOLA REINCISA: vitest senza SPEC_BASE_URL=http://127.0.0.1:3001 fallisce
+per IPv6 localhost — invocazione canonica: export SPEC_BASE_URL esplicito.
+Regressione completa in corso come gate finale pre-finish.
