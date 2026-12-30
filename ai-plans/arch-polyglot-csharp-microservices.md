@@ -4027,3 +4027,93 @@ diversa dalla prima). Zero regressioni vere: blast radius chirurgico,
 la sola cancellazione semantica e' la riga skeleton + lo spostamento
 posizionale inerte di SeqPartitionFrame (copia unica verificata, stessa
 fisica di RevivedLinkFrame inc-5).
+
+### CS-W65 incremento-9 — TIC: error enrichment channel (sequenceReviveAxesUpdate) (2026-12-30)
+
+Censimento chiuso con ricevute — mai da memoria:
+
+**Frontiera misurata live**: 6 membri unresolved — fleDecryptPorts/findAll
+return-type, sequenceReviveAxesUpdate `ValidationError & {...}`,
+uniqueConflictGroups TypeAliasDeclaration, clone generic constraint,
+getClient Object.assign. Target: sequenceReviveAxesUpdate.
+
+**Reference anatomy** (repository.ts:1340-1348): dentro la local function
+`closed` — `const err = new ValidationError(msg) as ValidationError &
+{ issues?: unknown[] }; err.issues = [{ path, code, message }]; throw err`.
+Il cast e' compile-time-only (zero presenza runtime — in TS il cast si
+cancella); la semantica runtime vive nell'ASSEGNAZIONE: l'errore fisico
+trasporta il payload issues perche' in JS ogni oggetto e' estensibile.
+
+**Il canale e' piattaforma, non un one-off** (ricevute): 5 siti `err.issues`
+in sequence-decl.ts:357/375/689/698 (NON target di conversione — solo
+src/sequence.ts lo e', verificato nel coverage) + repository.ts:1343; il
+commento sequence-decl.ts:718-719 documenta il contratto: "issues ride the
+err.issues channel — toValidationError lifts into extra.issues (RFC 7807
+error viewer)". Il consumatore wire misurato: sdk rpc-router.ts:458 —
+`(e as { issues?: unknown })?.issues` lettura duck-typed, normalizzazione
+in `extra.issues` della risposta RFC 7807 (il canale extra riparato dalla
+iam-lane 2026-12-30, DECISIONS).
+
+**Fisica del mirror**: ValidationError generato in DalErrors.cs e' una
+classe statica C# — mai estensibile. L'emissione verbatim `err.issues =`
+sarebbe la fail-open lie della dottrina round-13 (il membro non esiste in
+NESSUNA forma nel mirror — non un mismatch di tipo, un canale mancante).
+Il canale BCL-nativo disegnato esattamente per questo e' `Exception.Data`
+("additional user-defined information about the exception") — zero
+struttura inventata (DR-9/10/11 intatta), una sola famiglia semantica a
+entrambe le estremita': scrittura dal ora, lettura wire quando rpc-router
+si convertira' (wave futura, stessa dottrina).
+
+**Design due pezzi (entrambi position-aware, lezione inc-7 applicata)**:
+
+1. **cast erasure nel canale cast** (convert-expr.ts diversion linea 3879,
+   MAI la tabella condivisa position-blind): il testo `NamedClass & {
+   membri tutti opzionali }` in POSIZIONE CAST erasa alla testa — esatto
+   per costruzione perche' il cast e' runtime-noop in entrambi i mondi.
+   Le posizioni firma NON lo vedono: un frame-intersection in firma deve
+   restare loud in attesa della sua dottrina (i membri extra dei frame
+   vivono fisicamente nel mirror — l'erasure li perderebbe: famiglia
+   diversa, mai coperta).
+2. **enrichment write type-directed** (convert-expr.ts assignment path
+   linea 1473, accanto al caso Record esistente): LHS `ident.prop` dove
+   il checker riporta il ricevitore come intersezione `Head & { ... }` e
+   prop e' tra i membri del literal — emissione `ident.Data["prop"] =`.
+   Esattezza del detection: in un reference type-correct la proprieta'
+   arricchita esiste SOLO perche' il cast l'ha dichiarata — il checker la
+   riporta nel literal, mai nella classe. Fuori dalla forma bounded: il
+   path verbatim preesistente invariato (residuo ledgered onesto: il
+   verbatim member-write non valida l'esistenza — debito dottrinale
+   preesistente, non regressione).
+
+**Rischio cascata dichiarato**: il corpo oltre il sito (local function
+`closed` con return type `never`, Date.now/getTime, la update finale)
+puo' celare bloccanti ulteriori — la spec codifica membro integrale o
+frontiera misurata, composizione di scope ledgered come da precedente.
+
+#### CS-W65 incremento-9 — chiusura: sequenceReviveAxesUpdate INTEGRALE (2026-12-30)
+
+Esito misurato — NESSUN bloccante piu' profondo: la local function `closed`
+converte come delegato `Action<string>` (il return type `never` risolto
+dalla machinery esistente), il lock ottimistico bigint, le guardie in-tempo
+e la update finale tutti dentro machinery consolidata. Suite **239 pass /
+6 fail** — i 6 sono gli oracoli designed-red endgame invariati, zero
+regressioni, rigenerazione byte-identica. Blast radius chirurgico:
+Repository.cs +25/−1, la sola cancellazione la riga skeleton; core-cs e
+sdk-cs intoccati.
+
+Evidenza emissione: `err.Data["issues"] = [new ExtJsonObject { ["path"] =
+axis, ["code"] = "schema_mismatch", ["message"] = "app.common.validation.
+sequence_revive_closed" }]` — il canale Data BCL-native con il payload
+materializzato ad albero dinamico, esattamente il design TIC; il cast
+intersezione erasato (plain `new ValidationError(...)`, zero rumore).
+
+Manutenzione oracoli famiglia-A: tre spec degli incrementi precedenti
+sentinellavano `sequenceReviveAxesUpdate type fallback 'ValidationError &`
+come SECONDA asserzione boundedness (destructuring-rest-mirror,
+intersection-typeparam-erasure, string-literal-union-erasure — tutte con
+uniqueConflictGroups gia' come prima). Riorientate a `getClient Object.assign`
+per ampiezza, messaggi human-readable allineati; 13/13 verdi verificati in
+sessione. Nota di misura onesta: la suite completa ha raccolto gli
+emendamenti lazily (bun carica i file test al momento dell'esecuzione del
+file) — il risultato 239/6 e' la verita' dello stato finale, verificata
+dalla riesecuzione diretta delle tre spec emendate.
