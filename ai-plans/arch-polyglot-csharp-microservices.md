@@ -3922,3 +3922,108 @@ Seconda correzione dell'incidente inc-7 (l'anatomia completa ha due strati):
   scrittura su disco della generazione rotta — i compile-chain test
   misuravano file stantii. La dottrina "rigenera prima di diagnosticare"
   vale anche per i diff: il disco mentisce sempre una generazione indietro.
+
+### CS-W65 incremento-8 — TIC: Promise.all heterogeneous parallel await (sequenceAnalyze) (2026-12-30)
+
+Censimento chiuso con ricevute — mai da memoria:
+
+**Frontiera misurata live** (coverage rigenerato in container, questa sessione):
+7 membri unresolved — fleDecryptPorts return-type, findAll return-type,
+sequenceReviveAxesUpdate `ValidationError & {...}`, sequenceAnalyze
+`Promise.all(...)`, uniqueConflictGroups TypeAliasDeclaration, clone generic
+constraint, getClient Object.assign. Il target dell'incremento e'
+`sequenceAnalyze body: unsupported construct: Promise.all(...)`.
+
+**Reference anatomy** (primebrick-dal-v3 src/repository/repository.ts:1541):
+`const [nextHit, conflicts] = await Promise.all([q.query<...>(...), q.query<...>(...)])`
+— due query SQL indipendenti lanciate in parallelo (probe di collisione del
+valore proposto + conteggio conflitti sopra il corrente), i risultati
+destrutturati posizionalmente e consumati a valle (`nextHit.rows.length`,
+`conflicts.rows[0]!.n` dentro BigInt). La semantica e' CONCORRENZA: le due
+interrogazioni viaggiano in parallelo sul driver — serializzarle sarebbe una
+riduzione comportamentale, mai un mirror.
+
+**Machinery censita (ricevute converter):**
+- await operand conversion esiste: convert-expr.ts:4369-4397 — `{ kind:
+  "await", operand }` IR consolidato, emissione csharp-emit.ts:199.
+- `Promise.all` muore loud per dottrina lib-surface: convert-expr.ts:3573 —
+  il commento round-13 lo nomina esplicitamente tra i leak misurati che il
+  gate type-directed uccide ("Date.now / Promise.all / .catch /
+  Object.assign — all lib-domained"). La rumorosita' e' voluta: questa
+  conversione la disegna QUESTO incremento, bounded.
+- array destructuring declaration ESISTE GIA': convert-stmt.ts:442+ —
+  `const [a,b] = init` converge in temp + indexed extraction. Ma indicizzare
+  un risultato Promise.all non tipa in C# (eterogeneo): la specializzazione
+  deve intercettare la FORMA INTERA prima del path generico.
+- expression-statement IR `{ kind: "expr" }` esiste: csharp-emit.ts:219/251.
+- BigInt(x) conversion esiste: tier T2-bigint (convert-expr.ts:12).
+- mirror query: verbatim passthrough sul port interface (D-CS5), generic
+  type-arg caduto per dottrina, rows dinamico — precedente consolidato in
+  ogni membro convertito (Repository.cs generato passim).
+
+**Design del mirror (decisione di incremento):** la forma
+`const [a, b, ...] = await Promise.all([E1, E2, ...])` — arity esatta,
+binding identifier semplici, array literal diretto — si rispecchia
+nell'idioma C# canonico eterogeneo:
+
+    var aTask = <E1>;
+    var bTask = <E2>;
+    await global::System.Threading.Tasks.Task.WhenAll(aTask, bTask);
+    var a = await aTask;
+    var b = await bTask;
+
+Esattezza semantica misurata contro il reference: (1) le task C# sono HOT
+come le promise JS — entrambe le query partono prima dell'attesa, la
+concorrenza e' preservata; (2) WhenAll attende tutte le completion — il
+mirror della join semantics; (3) await su task completata estrae il
+risultato senza AggregateException wrapping (mai `.Result`); (4) error
+path convergente: rejection/fault propagano come throw del metodo in
+entrambi i mondi — la differenza di timing (fast-reject JS vs complete-all
+C#) e' inosservabile per query che non producono side-effect osservabili
+tra loro. Bounded: arity mismatch, binding non-identifier, Promise.all in
+ogni altra posizione (non-destructuring, non-await, array non-literal)
+restano loud — famiglie diverse, dottrine diverse.
+
+**Rischio cascata dichiarato onestamente**: il coverage riporta il PRIMO
+bloccante per membro — il corpo di sequenceAnalyze e' lungo (regex
+construction, Map, try/catch, loop) e puo' celare bloccanti piu' profondi.
+La spec codifica il risultato end-user (membro integrale o frontiera
+misurata); se la cascata produce un bloccante di famiglia piccola entro il
+perimetro, la composizione di scope va ledgered come da precedente inc-7.
+
+#### CS-W65 incremento-8 — chiusura: sequenceAnalyze INTEGRALE (2026-12-30)
+
+Esito misurato — il mirror Promise.all e' atterrato e il membro e'
+convertito integralmente, NESSUN bloccante piu' profondo: la cascata
+dichiarata nel TIC non si e' materializzata (regex construction, Map,
+try/catch e loop del corpo erano gia' tutti dentro machinery consolidata).
+
+Meccanismo costruito (convert-stmt.ts, intercettazione nel branch
+ArrayBindingPattern prima del path generico): la forma intera
+`const [a, b] = await Promise.all([E1, E2])` si rispecchia nell'idioma
+C# eterogeneo canonico — task locali hot (`var nextHitTask = q.query(...)`),
+il join `await Task.WhenAll(nextHitTask, conflictsTask)`, l'estrazione
+per-task `var nextHit = await nextHitTask`. Bounded strict: arity esatta,
+array-literal diretto, await position — ogni altra forma resta loud.
+Evidenza emissione: il consumo a valle converte nella stessa emissione —
+`nextHit.rows.Count > 0` (idioma length→Count consolidato), BigInteger
+con cast-tree ExtJsonObject (il narrowing numerico interno e' territorio
+compile-frontier gia' ledgered, mai regressione).
+
+Nota di processo R8 — recidiva della trappola heredoc: due scritture
+ledger su piano via shell heredoc sono morte su apostrofi/backtick nonostante
+la lezione inc-5 fosse ledgered. Regola derivata rafforzata e definitiva:
+il testo italiano dei ledger piano va SEMPRE scritto con strumenti di
+editing diretti — gli apostrofi sono strutturali dell'italiano, non una
+densita' occasionale: heredoc vietato per i ledger punto e basta.
+
+Manutenzione oracoli famiglia-A (dovere atteso, precedente inc-1/2/7):
+la prima suite misurava 233/8 — classificati: 6 designed-red endgame +
+2 oracoli boundedness stantii che sentinellavano `sequenceAnalyze
+Promise.all`, il TARGET di questo incremento (inc-7 singola asserzione,
+inc-6 seconda di due). Emendati: inc-7 a uniqueConflictGroups uniforme,
+inc-6 seconda asserzione a getClient Object.assign (ampiezza — sentinella
+diversa dalla prima). Zero regressioni vere: blast radius chirurgico,
+la sola cancellazione semantica e' la riga skeleton + lo spostamento
+posizionale inerte di SeqPartitionFrame (copia unica verificata, stessa
+fisica di RevivedLinkFrame inc-5).
