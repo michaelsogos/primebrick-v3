@@ -115,3 +115,19 @@ segreto vault, container+conf+db casdoor, import/branch residui
 - passkey: kratos webauthn nativo (settings flow) o morte ammessa?
 - organizzazioni/ruoli: kratos non ha questi concetti — diventano puri
   dati applicativi locali (user_profiles/role_mappings gia' li portano)?
+
+## RATIFICHE UTENTE 2026-12-30 sera — esecuzione TOTALE immediata
+
+Verbatim direttiva (tono urgenza massima — utente bloccato fuori dal dev):
+1. **passkey: RESUSCITARE — sono gia' prodotto** — reimplementazione su
+   kratos webauthn nativo obbligatoria, morte NON ammessa;
+2. **password esistenti: opzione (b) reset forzato** — MA PRIMA verifica
+   E2E del flow reimposta-password dalla mail alla pagina di reset
+   (misurato end-to-end, mai assumto);
+3. **TUTTO il debito E4 ORA** — nessuna dilazione, tutte le wave in
+   sequenza continua.
+
+Frame ratificato: il ritiro casdoor = migrazione E4 completa (provisioning
+identita', piano admin, inviti, MFA enrollment, passkey, reset flow) +
+morte fisica finale. Il perimetro include la riparazione urgente del
+provisioning umani (W0) e del tooling cross-lane (W1).
