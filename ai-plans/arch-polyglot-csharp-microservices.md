@@ -4656,3 +4656,30 @@ misurata distinta: parseSequenceDirective dichiara SequenceDirective|null
 a object?) e il consumo vuole SequenceDecl (dal-pg): la prima radice di
 tipo-shape type-only cross-package. Prede successive invariate: AcceptsDalNow
 x10 width cross-named, CS0030 x80, BigInteger narrowing x8.
+
+### CS-W68 wave-2e — la deferral stantia muore: seqBound tipato SequenceDecl?, famiglia morta a zero residui, probe 604→596
+
+Censimento con ricevute prima del design (mai dalla compressione del sommario —
+misura fresca: il sommario attribuiva gli errori alle posizioni dir, la verita'
+era il membro bound). Radice: il frame curato EntityPersistenceColumnMeta
+(support-emit.ts tabella statica) portava seqBound come object? con nota
+"opaque flow until the sequence module converts" — una DEFERRAL STANTIA: il
+modulo sequence e' convertito da wave, il tipo reference e' ESATTAMENTE
+SequenceDecl (entity-decorators.ts:218, interface core sequence.ts:927),
+ogni posizione di scrittura materializza gia' initializer SequenceDecl veri
+(EntityDecorators.cs:1428 — la conversione letterali trattava il valore come
+il tipo vero anche quando il membro era object?). Retype chirurgico del
+membro curato: object? → SequenceDecl? — le posizioni di consumo
+(sequenceSpecFor bound param) si tipano per costruzione, zero cast necessari.
+Esito: object=>SequenceDecl x8 MORTI a zero residui, probe 604→596 raw
+(−8 esatti), zero famiglie nuove, blast radius 3 righe in un file, sdk-cs e
+core-cs zero diff, suite 246/6 baseline esatta, verify byte-identica.
+Lezione registrata: le note di deferral nei frame curati sono debito a
+scadenza — ogni tanto rileggerle alla luce dei moduli convertiti nel
+frattempo; la risposta era scritta nella nota stessa.
+
+RESIDUI wave-2f censiti freschi: ExtJsonObject=>RenderSequenceValueOptsFrame?
+x6 (width-family su frame opzionale — il valore e' albero ext-json dove il
+parametro vuole il frame), object=>SequenceRowSpecRaw x4 (posizioni 994/1007
+col 43 — argomento 1), AcceptsDalNowColFrame x10, long=>int x10, CS0030 x80,
+CS0266 x28, CS0411 x28.
