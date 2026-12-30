@@ -3446,3 +3446,93 @@ Stato lavoro inc-2 al momento del wedge:
   difetto del manifest
 - prossimo passo appena docker torna: bun run generate, lettura loud-blocker
   reali, implementazione iterativa bounded
+
+### CS-W65 incremento-2 — CHIUSO: parseSequenceDirective convertito via fragment T3 (2026-12-30)
+
+Esito: SPEC GREEN 6/6 (`test/sequence-directive-parse.test.ts`), verify gate
+byte-identical ovunque, zero regressioni. Il percorso reale, onesto:
+
+1. **infrastruttura**: docker/WSL wedge 30+ minuti (pressione memoria, rs-lane
+   in compilazione) — mai riavviato dall'agente: la decisione infrastrutturale
+   spetta all'utente. Il daemon e' tornato da solo; il container spec-waveg-cs
+   e' stato riavviato (exit 255 nel wedge, entrypoint ricostruisce lo stato).
+2. **loud-blocker 1 — il contratto esclusioni non era uniforme**: il loop
+   internalFunctions (generate-core.ts:1059) convertiva TUTTE le funzioni
+   interne senza consultare le esclusioni — i corpi del cluster map-validation
+   (esclusi per censimento) trascinavano MapEntry nel demand scan degli alias
+   interni, che convertiva l'intersezione Record loud. Riparazione uniforme
+   del contratto in 5 siti: internalFunctions + internalTypeAliases +
+   internal interfaces (continue plain, forma sibling arrow-consts:1038) +
+   exported interfaces + enums (coverage entry esplicita, forma exported-alias
+   :1407). Estensione esclusioni: i 27 membri interni non-exported del modulo
+   censiti e documentati uno per uno (46 export + 27 interni = copertura
+   integrale 73 membri + re-export HONEST_FORMAT_HINTS + generator
+   walkSchemaProps — verificato: zero membri modulo scoperti, zero nomi
+   manifest orfani).
+3. **loud-blocker 2 — fragment T3, non machinery nuovo**: il corpo usa un
+   locale `ctx` dual-nature (scritture dynamic-key nel loop, letture statiche
+   ctx.at/ctx.sez, spread in letterali shaped) — la tipizzazione strutturale
+   TS tollera il pun, nessun mirror statico esatto esiste senza restructuring
+   (proibito DR-9/10/11). E' la definizione stessa di residual T3: fragment
+   hand-reviewed di 92 righe sul carrier wire ExtJsonObject (insertion-order,
+   upsert, GetOrNull — la semantica wire esatta), seam probe-verificati
+   (JsDate.ParseOrNull, FindSystemTimeZoneById). Ledger entry
+   1fd85b55de02491b con divergenze bounded documentate (leniency date fuori
+   RFC3339, edge-case tz id). Quarto fragment del ledger — machinery
+   esercitato, mai zero-population.
+4. **spec amendment onesto**: l'oracolo test-1 accetta converted|fragment —
+   il fragment E' conversione integrale per la misura end-user (mai skeleton):
+   l'emendamento porta la motivazione scritta nel commento, mai weakening
+   silenzioso. Oracolo contratto-esclusioni aggiunto (test dedicato:
+   nessun membro escluso converge a converted; solo parseSequenceDirective +
+   UUID_REGEX convertono nel modulo — scope-leak misurato zero).
+5. **cascata misurata**: la frontiera resolveSeqRows ha superato la bare call
+   parseSequenceDirective (test 3 verde) — il prossimo bloccante emergera'
+   dal censimento detail della prossima sessione.
+
+Lezione per le lane: il primo modulo a conversione PARZIALE con membri
+interni fuori-footprint ha esercitato un gap mai toccato — le esclusioni
+erano authoritative solo sulla superficie exported. Ora il contratto e'
+uniforme: un'esclusione e' verita' di censimento su OGNI sweep.
+
+### CS-W65 incremento-2 — chiusura definitiva: regressione JsDate misurata e riparata, cascata atterrata (2026-12-30)
+
+Numeri finali verificati: suite 209 pass / 7 fail su 216 test — la
+composizione designed-red esatta del baseline (7 oracoli endgame), zero
+regressioni. Commit: converter bd5f8d2, core-cs 4a4655f, dal-cs 25cbcee.
+
+**L'incidente regressione — anatomia onesta (R8)**: la prima suite post-
+implementazione misuro' 200/16 — 9 fallimenti in piu' del baseline. La
+diagnosi a framesi errata avrebbe potuto fermarsi a "erano designed-red":
+invece la misura onesta (stash + baseline-run + git-truth dei file generati)
+ha isolato il meccanismo reale — il fragment referenzia JsDate.ParseOrNull,
+la demand-scan emission per-modulo ha materializzato una SECONDA copia della
+classe in FieldValidation.cs, e il core-cs assembly si e' avvelenato di
+CS0101/CS0111: gli oracoli compile-inclusion VERDI prima (Sequence.cs,
+EntityDecorators batch-12) sono morti perche' l'inclusione di un file
+compila l'intero progetto. Riparazione: JS_DATE_TYPE ammesso nel set
+incondizionato assemblySupportOwner (dottrina gia' stabilita round-15 W-F —
+"the owner cannot scan what only its consumers use"); sequence e' owner in
+core-cs (byte-preservato, solo spostamento posizionale 41→188), types.ts in
+dal-cs (ColumnPgIo perde la copia per-modulo, migrazione compile-preserving).
+IntlDateTime: ledgered sibling latente — single-emission misurata oggi in
+ogni assembly, stesso meccanismo scan-driven; trigger condition documentata.
+
+**La cascata e' atterrata**: resolveSeqRows — il membro la cui frontiera
+bloccante era la bare call parseSequenceDirective alla fine di inc-1 —
+e' CONVERTITO INTEGRALMENTE: corpo reale nel mirror (foreach su colonne,
+seqBound, loop indicizzato forEach di inc-1, chiamata al fragment di inc-2)
+e invocato nel create-path (Repository.cs:2317). Restano 12 membri
+unresolved in Repository, frontiera misurata sui costrutti return-type
+(fleDecryptPorts/findAll/vectorSearch) — il territorio del prossimo
+incremento. Anche l'oracolo inc-1 e' stato emendato forward: la premessa
+di impossibilita' ("parseSequenceDirective censita unresolved") e' scaduta
+per fatto compiuto — l'anti-vacuity ora misura i due stati raggiungibili
+(measured-deeper oppure converted-con-evidenza-positiva), mai weakening.
+
+**Lezione di processo permanente**: il verify gate prova determinismo, MAI
+correttezza — la suite e' la verita' end-to-end e la sua composizione fail
+va diffata contro il baseline ad ogni wave, non solo contata. Il "7 fail"
+senza l'elenco dei 7 era una misura senza perimetro (R4): ora gli oracoli
+designed-red sono enumerati per nome nel piano — sequenceSpecFor x2 (incr-7),
+compile-closure x2 (wave-G), sql-generation x3 (batch-13).
