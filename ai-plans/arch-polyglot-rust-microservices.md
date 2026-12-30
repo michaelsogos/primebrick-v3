@@ -1549,6 +1549,57 @@ pubblicato deve essere esattamente il tip di develop verificato.
 
 censimento completo: **si**.
 
+### RS-H3 closure ledger — il treno rust 3.0.0 e' PUBBLICO su crates.io (2026-12-30 notte)
+
+**Esito: DONE — cinque crate pubblicati in cascata, cerimonia exit 0,
+zero interventi manuali correttivi. I nomi primebrick-* sono claimati
+permanentemente: il rischio asimmetrico e' chiuso per sempre.**
+
+#### sequenza misurata (transcript committato in us-v3 out/rs-h3-publish-transcript.txt)
+
+1. primebrick-decimal 3.0.0 — Published (dry-run verde 1.2s, live upload pulito);
+2. primebrick-dal-macros 3.0.0 — Published;
+3. primebrick-core 3.0.0 — Published (dep decimal gia' in index al primo poll);
+4. primebrick-dal-pg 3.0.0 — Published (tutte e tre le deps risolte da registry);
+5. primebrick-sdk 3.0.0 — Published (verify compile 43s — l'albero tokio intero).
+
+Propagazione sparse index misurata: immediata (0 poll di attesa su ogni
+dipendente) — il ritardo indice temuto nel design non esiste nella pratica
+attuale di crates.io. Rate-limit mai sfiorato: 5 pubblicazioni dentro il
+burst di 5 nuovi crate, come da design censito.
+
+#### contabilita' onesta della wave
+
+- **correzione di design in volo ratificata dall'utente**: il primo design
+  metteva il token file in C:/Users/Micha (macchina-specifico, non
+  replicabile) — critica utente corretta: il file vive ora in
+  `.secrets/crates-io-bootstrap-token` dentro us-v3, con la regola gitignore
+  committata PRIMA che il file esistesse (ordine enforcement verificato
+  empiricamente: probe file invisibile a git status, check-ignore nomina la
+  regola). Precedente di piattaforma confermato: `py-*/db-meta/.signing-key`
+  usa lo stesso pattern. Anche il percorso lane nello script ora e'
+  auto-localizzante (pattern chain-container.sh) — la cerimonia e'
+  replicabile su qualunque macchina con l'albero lane;
+- la cerimonia stessa e' stata smoke-testata end-to-end con token FINTO
+  prima del vero: meccanica mount/substitution/dry-run/errore-403 verificata
+  senza rischio — il lancio vero e' filato senza una singola sorpresa;
+- il token non e' mai apparso: non in conversazione, non in command line,
+  non nel transcript committato (verificato grep forma-token = 0);
+- token file cancellato subito dopo il consumo (zero residui in .secrets);
+- RESTA all'utente la revoca del token su crates.io (bootstrap consumato)
+  e la configurazione trusted publishing per la CI duratura — wave
+  successiva RS-H3b: workflow release.yml tag-driven nei 4 repo lib, forma
+  OIDC rust-lang/crates-io-auth-action speculare al precedente npm.
+
+#### cosa e' pubblico da ora
+
+Chiunque nel mondo: `cargo add primebrick-sdk` riceve il treno 3.0.0 —
+la superficie rust completa misurata conforme (47/47 wire + il fix
+machine-actor RS-W64 dentro i byte pubblicati). Le pagine crates.io portano
+descrizione, licenza, link repository. La publicazione e' irreversibile per
+i nomi (per design crates.io) — i contenuti evolvono con patch/minor nel
+flusso standard.
+
 ### RS-W64 closure ledger — apikey machine-actor conformance correction (2026-12-30)
 
 **Esito: DONE — unica superficie driftata post-iam riallineata in rust.**
