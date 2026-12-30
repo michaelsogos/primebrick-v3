@@ -174,6 +174,12 @@ function natsCheck(host: string, port: number, security: string, user?: string, 
   return new Promise((resolve) => {
     let buf = ""; let stage = "info"; let done = false;
     const finish = (r: any) => { if (!done) { done = true; try { sock.destroy(); } catch {} resolve(r); } };
+    const sendConnect = () => {
+      stage = "connect"; buf = "";
+      const opts: any = { verbose: false, pedantic: false, name: "primebrick-installer" };
+      if (user) { opts.user = user; opts.pass = password ?? ""; }
+      sock.write(`CONNECT ${JSON.stringify(opts)}\r\nPING\r\n`);
+    };
     const onData = (d: Buffer) => {
       buf += d.toString();
       if (stage === "info") {
@@ -182,20 +188,26 @@ function natsCheck(host: string, port: number, security: string, user?: string, 
           let info: any = {}; try { info = JSON.parse(line.slice(5)); } catch {}
           if (security === "tls-auth" && !info.tls_required) return finish("tls");
           if (!info.jetstream) return finish("nojetstream");
-          stage = "connect"; buf = "";
-          const opts: any = { verbose: false, pedantic: false, name: "primebrick-installer" };
-          if (user) { opts.user = user; opts.pass = password ?? ""; }
-          sock.write(`CONNECT ${JSON.stringify(opts)}\r\nPING\r\n`);
+          if (security === "tls-auth") {
+            // NATS TLS is an upgrade after the plain INFO, not TLS from byte zero.
+            stage = "tls"; buf = "";
+            sock.removeListener("data", onData);
+            const plain = sock;
+            sock = tlsConnect({ socket: plain, rejectUnauthorized: false, ...(/^[0-9.]+$/.test(host) ? {} : { servername: host }) });
+            sock.setTimeout(5000);
+            sock.once("timeout", () => finish("unreachable"));
+            sock.once("error", (e: any) => finish(/tls|ssl|handshake|certificate|wrong version|packet|record/i.test(String(e?.message ?? e)) ? "tls" : "unreachable"));
+            sock.once("secureConnect", sendConnect);
+            sock.on("data", onData);
+          } else sendConnect();
         } else if (buf.length > 8) finish("notnats");
-      } else {
+      } else if (stage === "connect") {
         if (buf.includes("PONG")) finish("ok");
         else if (/-ERR.*(Authorization|authentication|permission)/i.test(buf)) finish("auth");
         else if (buf.includes("-ERR")) finish("auth");
       }
     };
-    const sock: any = security === "tls-auth"
-      ? tlsConnect({ host, port, rejectUnauthorized: false, ...(/^[0-9.]+$/.test(host) ? {} : { servername: host }) })
-      : connect({ host, port });
+    let sock: any = connect({ host, port });
     sock.setTimeout(5000);
     sock.once("timeout", () => finish("unreachable"));
     sock.once("error", (e: any) => finish(/tls|ssl|handshake|certificate|wrong version|packet|record/i.test(String(e?.message ?? e)) ? "tls" : "unreachable"));

@@ -224,3 +224,22 @@ primebrick-observability, primebrick-hosting. Niente -dev, niente -specs.
   Michael conferma tutto: Checks `encrypt=..., auth=..., host=...`,
   JetStream non abilitato blocca con errore, NATS usa-e-getta sulla Debian
   quando serve per le prove, un passo alla volta, concetto: fai.
+  Dottrina ribadita: JetStream non è caratteristica separata/opzionale,
+  è parte della verifica di connessione NATS — connesso senza JetStream
+  non è connesso per PrimeBrick, il sistema non sta in piedi senza.
+  Container S3 TLS test lasciato lì per il modulo S3; NATS usa-e-getta
+  sono processi Debian da buttare a fine matrice.
+  Matrice NATS verificata live: plain lab reale success
+  encrypt=none/auth=none; TLS verso plain error + Back security;
+  unreachable + Back Host; non-NATS (SSH) + Back Host; auth password
+  sbagliata error + Back security + password mascherata; auth giusta
+  success encrypt=none/auth=password. Restano TLS success e no-JetStream.
+  Chiusura matrice NATS 2026-12-30 sera: no-JetStream blocca con errore
+  dedicato (JetStream parte della connessione, attivazione solo admin
+  server, nessuna chiamata remota; verificato Invalid Publish Subject su
+  $JS.API). TLS success inizialmente FALLITO: bug vero trovato dalla
+  matrice — il check apriva TLS dal byte zero, NATS invece manda INFO
+  plain e poi upgrade TLS. Fix in natsCheck (plain INFO → tls_required →
+  upgrade → CONNECT/PING), ritestato live: encrypt=untrusted,
+  auth=password, host 127.0.0.1:4225, spunta verde. Processi NATS
+  usa-e-getta e file /tmp rimossi, porte libere verificate. NATS chiuso.
