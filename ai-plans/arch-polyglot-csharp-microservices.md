@@ -283,6 +283,10 @@ disordine è sistemico, la cura è questa dottrina adottata per iscritto.
 | 2026-12-27 | FORENSICA detrito checkout macchina + pulizia eseguita (ordine utente: verificare il perche', poi pulire senza perdere nulla) | chiuso | RICOSTRUZIONE CON RICEVUTE: (1) il detrito data 2026-12-23 16:55:14 — TUTTI i file nello stesso secondo, una sola rigenerazione; (2) la lane migration closeout :257 documenta che fino al 23/12 la cs-lane lavorava NEI CHECKOUT MACCHINA (pre-dottrina) e la migrazione completo' alle 17:34 (commit 64edb33 lane-agnostic) — il detrito fu scritto 39 minuti PRIMA del completamento migrazione, output di lavoro pre-dottrina; (3) meccanismo dell'evasione: il checkout fu riposato a develop con working tree sporco — git TRASPORTA i file dirty attraverso lo switch di branch; il closeout migrazione registro' il residuo sdk-cs (MessageEnvelope 1 riga) ma NON enumero' la classe dal-cs — gap di documentazione della migrazione, NON un leak continuativo; (4) verifica anti-perdita: TUTTE le divergenze sono meccanica di versione converter (PascalCase methods, frame typing, partial class, public const) — zero contenuto scritto a mano per costruzione (dottrina D-CS6: Generated mai hand-edited) e per evidenza diff; EntityDecorators byte-identico al commit epoca; il tip lane attuale supera tutto (606 righe diff, 11 incrementi di miglioramento); (5) SCOPO ALLARGATO dalla scansione: stessa classe trovata in core-cs (ExtJson mod + Sequence untracked) e sdk-cs (MessageEnvelope + MessageKeyProvider — il residuo documentato) — stessa verifica, stessa meccanica, stessa pulizia; (6) backup paranoico pre-pulizia: 11 file in temp/debris-backup-2026-12-23 — riproducibili per costruzione ma conservati; (7) MISURA FINALE: 4/4 checkout macchina (converter/core-cs/sdk-cs/dal-cs) su develop dirty=0 — mai piu' falsamente rotti. PERCHE' NON PUO' RICADERE: la dottrina lane-isolation (worktree dedicati, checkout macchina a riposo, rigenerazione solo verso path lane) e' posteriore al fatto — l'evasione e' un artefatto una-tantum del momento di transizione, non un buco del flusso corrente. |
 | 2026-12-27 | batch-13 ROUND-15 wave-F incremento-15 TIC — WAVE AMPIA residuo (direttiva wave ampie): 6 meccanismi sui 14 siti residui | design ratificato, censimento chiuso | DOC RECEIPTS: pianalea incr-14 closeout :282; probe FRESCO rilanciato sul committato b01b332+b8fc525: RAW 28 / 14 posizioni (conferma esatta del closeout — strumento validato; prima esecuzione fallita exit 125 per target "dal" invece del nome repo completo — episodio ledgered). CENSIMENTO CHIUSO per famiglia con ricevute: W1 null-init widening (QB:567/576 CS0815 x2pos) — reference query-builder.ts:232 `const leftOverride = undefined` e :247 `let colMeta = null` con riassegnazione :253 `colMeta = meta.columns[rightColName]` — widening control-flow TS, `var x = null` illegale C# — meccanismo: inferenza checker del tipo alla dichiarazione/uso (probe empirica obbligatoria — strict mode evolving-type incerto); W2 WriteOptions nullable type-arg (Repo:358/364 CS8714 x2pos) — reference repository.ts:546/601/1663 usa `WriteOptions<any>` — il mirror any=object? viola il constraint notnull (WriteOptions<TEntity> where notnull DalTypes.cs:342, dal reference types.ts:156 extends object) — TS ammette perche any soddisfa qualunque constraint — meccanismo candidato: type-argomento any in posizione vincolata specchia constraint-aware (probe: dynamic oblivious vs object non-null); W3 conditional element-access (Repo:1365 CS8602) — reference repository.ts:201 `const v = r?.["id"]` optional-chain su elemento nullable della lista (records Array<Record|undefined>) — il mirror ha PERSO il ?. emettendo r["id"] su receiver nullable — meccanismo: element-access su receiver nullable specchia accesso condizionale; W4 enum-string comparison (Repo:1380 CS0252) — AuditableFieldType reference enum STRINGA (entity-decorators.ts:29-34 UPDATED_AT="UPDATED_AT"), mirror static class con const string (EntityDecorators.cs:330) — il confronto IDENTICO compila a EntityDecorators.cs:1327 perche reg.auditableType e string, fallisce a Repo:1380 perche il tipo elemento di meta.columns.Values porta auditableType tipizzato object (degradazione mirror del tipo enum nel carrier meta) — meccanismo: tipizzazione enum-stringa nel carrier colonne; W5 eventBuffer init (Repo:342 CS0649) — reference :534 `eventBuffer?: EntityEventDraft[]` opzionale (undefined iniziale), assegnato esternamente :1668 nel corpo tx conversion-pending — init `= null` semanticamente veritiera (undefined≈null) sopprime legittimamente CS0649 (l'inizializzatore CONTA come assegnazione — probe empirica); W6 SEQ_SPEC_COLS static initializer (Repo:343) — reference :1699 inizializzatore stringa-letterale banale, il mirror emette `object? = default!` — gap di conversione inizializzatori statici (qualita' conversione); CS0414 assigned-never-used persiste perche' querySequence body conversion-pending — artefatto onesto di conversione pendente, DESCOPED come tale; DESCOPED ONESTI: walker/tree-probe structural-param (QB:862 CS0030 + QB:872 CS1503 — parametro reference `{entity,key}` strutturale anonimo, macchinario sostanziale — il blocco finale), typeof-release probe CS0837 (capability-probe dinamico JS inerente — poolBound reference :1693), Vector.from CS0117 (Vector nativo hand-written TypeMap.cs — confine cross-class native/generated murky), ColumnPgIo:391/287 murky. PERIMETRO WAVE: W1-W5 misurabili (~7 posizioni stimate), W6 qualita'. zero-rumore core/sdk/decimal; esperimento controllato obbligatorio. |
 | 2026-12-27 | batch-13 ROUND-15 wave-F incremento-15 CLOSEOUT — WAVE AMPIA residuo: 6 posizioni morte su 14, le 4 famiglie target a zero | chiuso | SPEC GREEN 5/5 (scritte RED prima, misurate 0/4 sul contratto positivo — boundary verde per costruzione). MECCANISMI ATTERATI: W1 — null/undefined-init locals: il checker misura evolving-any (`let colMeta = null` strict-mode — PROBE empirica: decltype any, il tipo evolve per control-flow anche in strict) e bare-undefined (`const leftOverride = undefined`) — il mirror e' dynamic? (MICRO-EPISODIO ledgered: prima emissione `dynamic` bare — in nullable-context plain dynamic e' NON-nullable dynamic, CS8600 x2pos maschera scoperta al probe e corretta in volata — il valore NASCE null, dynamic? e' la verita'); W2 — `any` type-argument in posizione notnull-vincolata specchia dynamic: registry parallelo genericCarrierNotnullParams popolato dagli stessi scan delle constraint stringhe (proprie + import-reachable), constraint `extends object`/`{}` rilevato — WriteOptions<dynamic> misurato (probe empirica pre-design: dynamic soddisfa notnull per obliviousness, object? viola); W3 — conditional element access `r?["id"]` — nuovo CsExpr kind condindex, il questionDot non e' piu' perso al fallthrough (cascata semantica verificata in ColumnPgIo: GetOrNull()?[k] — il reference optional-chaina ESATTAMENTE perche' GetOrNull puo' tornare null); W4 — strict-equality broad-operand vs enum-member: il reference dichiara `auditableType?: unknown` (entityUpdatedAt repository.ts:215 — il broad typing e' AUTHORED, TS ammette === contro unknown) — il mirror constant-pattern `is AuditableFieldType.UPDATED_AT` (compile-time const nel mirror world) — detection strutturale via symbol EnumMember, mai testuale. EPISODIO SPEC ledgered: indexOf trovava il frame carrier invece del metodo, poi -1 su seconda occorrenza — due correzioni in volata, misurate entrambe. MISURE END-USER (baseline probe FRESCO di sessione sul committato RAW28/14pos — strumento validato, nessun esperimento controllato necessario: aritmetica chiusa per-costruzione): posizioni 14 → 8, RAW 28 → 16. Morti esatti i 6 predetti: CS0815 x2pos (W1), CS8714 x2pos (W2), CS8602 x1 (W3), CS0252 x1 (W4) — ZERO rumore nuovo: CS8600 apparso e morto nella stessa wave (la correzione dynamic?, mai un rumore residuo). DIFF CHIRURGICO: 7 righe in 3 file (Repository 4, QueryBuilder 2, ColumnPgIo 1), core/sdk/decimal zero diff. GATE: typecheck pulito, chain-dal GREEN (standards 0 violazioni, build 0/0, test pass), verify byte-identica GREEN, suite in chiusura. RESIDUO 8 posizioni tutte onestamente descoped: walker/tree-probe structural-param (CS0030 x3pos+CS1503 — il blocco finale), CS0837 typeof-release-probe (capability-probe dinamico JS inerente), CS0649/CS0414 artifact-pair (conversion-pending bodies — muoiono alla conversione corpi), CS0117 Vector.from (confine native/generated — Vector hand-written in TypeMap.cs). COMMITS: converter pending, dal-cs pending, ledger pending. |
+| 2026-12-27 | batch-13 ROUND-15 wave-F incremento-16 TIC — walker/tree-probe structural-param block: il blocco finale censito (CS0030 x3pos + CS1503) | design ratificato, censimento chiuso | DOC RECEIPTS (letti in sessione): pianalea incr-15 closeout :285 (residuo 8pos/RAW16); pianalea incr-11 TIC :275 (M2 boundary-cast descoped — macchinario param-type-aware); pianalea incr-9 TIC :271 (M1 unificazione strutturale); probe FRESCO rilanciato sul committato: RAW 16 / UNICI 8 esatti — strumento validato. CENSIMENTO CHIUSO per radice con ricevute: (1) QB:862 CS0030 x2col — reference query-builder.ts:54-57 `getColumnName(ref.entity, ref.key)` — il parametro `ref` e' tipato shape INLINE `{entity: EntityClass; key: string}` (query-builder.ts:50); il mirror TIPA il parametro correttamente FieldRef<object?,string> (unificazione alias in posizione tipo, generate-core.ts:492-520 unifyWithAliasCarrier) ma il MEMBER-ACCESS cade nel probe dinamico: convert-expr.ts:1483 il branch anonymous-frame (`as {p,h}` su nodi albero) intercetta OGNI tipo il cui testo inizia per `{` — la dottrina ivi codificata ("the frame IS a tree object at runtime") e' vera per alberi asseriti a shape ma FALSA per valori il cui tipo dichiarato e' la shape stessa (nel mirror sono frame tipizzate); la carrier-machinery a :1324 non intercetta perche' unifyLiteralFrame:3433 consulta SOLO FRAME_SHAPES (transpile.ts:259-314 — FieldRef NON registrato: e' un alias con type-param, la famiglia frame-shape e' shape concrete) mentre l'unificazione alias vive solo in generate-core scan-side — DUE TABELLE, la classe di bug proibita; (2) QB:872 CS1503 — reference :63 `check((f as any).left, "filter")` — f union carrier FilterExpr (membro left object?), l'autore ERASE con as-any e TS accetta silenziosamente; il mirror emette f.left diretto (carrier access corretto) ma manca la conversione al tipo parametro — NESSUNA param-type-awareness esiste nella conversione argomenti (convert-expr.ts:524-571 args.map bare ovunque). VERITA' RUNTIME misurata: la factory mirror `QueryDslOps.Field` QueryDsl.cs costruisce new FieldRef<object?,string> — i valori in f.left SONO istanze frame per costruzione nel mirror world (kind-guard field_value/field_field + factory tipate) — il cast esplicito e' il mirror onesto dell'asserzione autore, mai un guess; (3) ColumnPgIo:391 CS0030 — reference meta/column-pg-io.ts:309 `(meta as {calculated?: Record<...>}).calculated?.[sqlName ?? k]` — VERIFICATO: EntityPersistenceMeta reference DICHIARA calculated non-opzionale (entity-decorators.ts relativo :102 nel type export) — il cast autore e' type-theater ridondante anche nel reference; il mirror EntityPersistenceMeta.cs porta calculated tipizzato Dictionary<string, CalculatedMetaFrame> e meta.columns due righe sopra emette correttamente direct — la radice e' il cast-shape anonimo che devia nel probe albero. MECCANISMI: M1 — unifyLiteralFrame esteso a consultare le alias-shapes threadate in ctx (stesso oracle scan-side, UNA TABELLA): receiver shape inline che unifica strutturalmente a un alias-carrier => member access diretto, mai probe albero; M2 — boundary cast param-type-aware CENSUS-BOUNDED: argomento il cui tipo checker e' `any` (erasure autore o territorio non tipato — in TS silent-assignable) passato a parametro che risolve a carrier frame => cast esplicito al tipo mirror del parametro; gate stretto: solo tipo checker esattamente any, solo carrier frame targets; M3 — as-cast transparency: cast a object-shape i cui membri sono TUTTI dichiarati sul tipo statico dell'operando => cast trasparente, si dropa — gli accessi membro fluiscono alla carrier-machinery esistente. FUORI SCOPE (descoped onesto immutato): CS0837 typeof-release-probe, CS0649/CS0414 artifact-pair, CS0117 Vector.from — i 4 singleton non-walker. SPEC RED prossima: contratto end-user sui 3 siti + zero rumore + verify byte-identica. | in esecuzione |
+| 2026-12-27 | batch-13 ROUND-15 wave-F incremento-16 CHIUSO — walker/tree-probe structural-param block: tre meccanismi onesti, compile-probe dimezzato (RAW 16/UNIQ 8 => RAW 8/UNIQ 4), tre file re-inclusi nel perimetro compile ufficiale | verde, blast radius chirurgico | M1 — unifyLiteralFrame consulta il registry dinamico scan-side (chiusa la classe due-tabelle): shape alias-unificate (FieldRef famiglia) risolvono member access diretto `@ref.entity/@ref.key`; absence-constituent stripping all'ingresso (`{p,h} | undefined` alle optional-chain E' la shape frame piu' la null-absorption della catena — stessa dottrina identity-probe). M2 — boundary cast param-type-aware in projectStructurally: argomento checker-tipo esattamente any a parametro che risolve carrier frame => cast esplicito con null-forgiving (l'erasure as-any asserisce shape TOTALE, presenza inclusa — skip dove l'operando porta gia' presence-proof `so.field!`); fix regex carrier generici (FieldRef<object?,string>). M3 — author-cast transparency al MEMBER-READ (prima inserzione as-expression RIMOSSA: troppo larga, non misurata): ricevitore parenthesized `(x as {shape})` con shape TUTTA dichiarata sul tipo statico operando => member read diretto — `meta.calculated` (EntityPersistenceMeta dichiara calculated non-opzionale: type-theater anche nel reference). MISURA END-USER compile-probe full-perimeter: baseline RAW 16/UNIQ 8 => finale RAW 8/UNIQ 4 dimezzato (transito onesto RAW 18/UNIQ 9 pre-forgiveness: il cast senza forgiveness e la unification che surfacia downstream spostano errori prima di chiuderli) — blocco walker ZERO residui. RE-INCLUSIONE endgame file-per-file: QueryBuilder+DalUuid+QueryStreaming zero-errori rientrano nel csproj (3/5 esclusioni cadono), chain GREEN standards+build+test col perimetro allargato, commit dal-cs pushato; restano ColumnPgIo (CS0117 Vector.from — reference array-subclass con static from/fromNumbers, censimento fatto: incremento dedicato classe array-subclass/species, non banale) e Repository (finale: CS0837 method-group operand poolBound:520, CS0649 eventBuffer, CS0414 SEQ_SPEC_COLS const-init). BLAST RADIUS git-diff: 6 linee in 2 Generated, solo siti censiti, zero deriva. Spec walker-structural-param 4/4 (M1/M2/M3 emission-shape + boundary regression-guard). Falsa pista documentata: timeout default node:test 5s/120s sotto contesa CPU = artefatti harness mai regressioni — il canon tmpfs+socket (spec-wavef-incrN-verify) esiste per questo; docker-in-docker senza socket fallisce i batch-spec end-user. | chiuso |
+| 2026-12-27 | batch-13 ROUND-15 wave-G COMPILE-CLOSURE TIC — chiusura integrale del censimento compile: Vector.from + il trio Repository, zero esclusioni csproj (direttiva utente 'procedi a wave piu' ampie') | design ratificato, censimento chiuso | DOC RECEIPTS (letti in sessione): piano :184 (CS-W03 MG2 oracle shape — 8 casi RECORDING TRANSCRIPT captureTranscript su recording fake client, mai PG live); piano :185-186 (Repository exclusion TRANSITORIA loud, removal parte esplicita del closeout; Queryable seam hand-written class-B); testee harness/testees/cs/sql-generation.cs:20-27 (la seam NotImplemented e' lo spec-first oracle: entity metadata derivation, query builders, Repository operations, recording-client capture — la catena oracle e' multi-wave, questa wave e' il prerequisito compile); reference types/vector.ts:12-45 (Vector extends Array<number> — static from union-dispatch Vector|number[]|string, fromNumbers finite-check, species pattern); shell TypeMap.cs:62-94 (Vector class-B ESISTE: ctor finite-validation, FromText pgvector-literal, Literal() — manca il from union-dispatch); reference repository.ts:1690-1693 (poolBound = `typeof (db as PoolClient).release !== 'function'` — duck-type discrimination pool-vs-client); seam Queryable.cs:36-68 (il seam GIA' modella la discriminazione: PoolClient : Queryable — release member con default throwing, il docstring narra esattamente questo problema — `db is PoolClient` E' il mirror onesto della duck-type); reference repository.ts:1699-1701 (SEQ_SPEC_COLS = no-substitution template literal — il mirror emette `default!` placeholder, gap const-init); reference repository.ts:1666-1677 (withSeqTx assegna txRepo.eventBuffer — il metodo e' STUB nel mirror: CS0649/CS0414 sono SINTOMI di corpi non convertiti, mai errori isolati). CENSIMENTO CHIUSO per radice con ricevute — census-closure: fonti lette integralmente elencate sopra, dichiarazione esplicita 'censimento completo: si'. RADICI: (1) CS0117 Vector.from — la conversione emette la chiamata verbatim lowercase perche' vector.ts NON e' target manifest e Vector e' shell class-B; fix onesto: conversion-mapping seam static (Vector.from => Vector.From — dottrina casing seam-type query=>Query) + implementazione shell union-dispatch mirror esatto del reference (instanceof Vector => identita', array => finite-check, string => parse); (2) CS0837 poolBound — capability conversione typeof-function-check su membro seam: `typeof (x as T).m !== 'function'` dove m e' metodo di T => `!(x is T)` — la duck-type discrimination mirrorata come type-test interfaccia; (3) SEQ_SPEC_COLS — capability piccola: no-substitution template literal => string literal verbatim; (4) CS0649/CS0414 — conversione dei corpi che usano i membri (withSeqTx la catena), profondita' incognita misurata al primo loop — i costrutti edgy censiti: `(db as Pool).connect()` cast+seam, `new Repository(client, REPO_INTERNAL...)` self-construction token, `(client as any).release?.()` as-any+qdot-call. SCALA ONESTA ledgered: mirror 71 metodi di cui 28 stub NotImplemented, reference 6031 righe vs mirror 1453 — la catena oracle completa (8/8 byte-exact) e' multi-wave per costruzione; QUESTA wave chiude il perimetro compile (probe zero + zero esclusioni + chain green) — il prerequisito end-user misurabile, mai l'oracle stesso. FUORI SCOPE onesto: conversione dei 28 stub oltre quelli richiesti dal censimento compile, recording client, entity-meta chain. SPEC RED prossima: probe RAW 0 full-perimeter + zero esclusioni + chain green + Vector.cs contract spec. | in esecuzione |
+| 2026-12-27 | CONVERGENZA ARC + RESTART — finish integrale, pulizia totale, rinascita sotto dottrina ARC (devstack-uat-naming) | chiuso, infrastruttura operativa | DIRETTIVA UTENTE: convergenza totale in develop poi attesa istruzioni ARC. ESEGUITO: (1) finish governati 4/4 repo cs (converter 54c, dal-cs 37c, core-cs 22c, sdk-cs 5c — merge --no-ff verificati, branch eliminati local+remote, audit puliti); (2) workspace feature/cs-lane: integrate-develop obbligatorio (behind 111) con 9 conflitti risolti nella feature per verita' misurate — enforcement devin-workspace/hooks develop-wins (copie lane pre-EH stantie, ratifica EH-2 casa canonica), buildbox cs-lane-wins (bun 1.5.0 digest-pin verita' fleet ratificata piu' nuova di 12h), piano cs superset verificato (131 righe uniche zero perdita), piano fabric UNION-CON-NOTA: scoperta collisione numerazione parallela pre-release (due serie R.29-R.38 diverse) — entrambe preservate verbatim con nota riconciliazione, la numerazione duplicata E' la verita' storica; finish via scratch-clone perche' ws-share-wt occupa develop sporco di lavoro altrui (mai disturbato, blocco gia' noto alla compliance-lane); (3) FALLIMENTO PULIZIA ledgered R8: prima dichiarazione "pulito" falsa — container incr9-spec vivo 24h (scappato a timeout esterno: client morto, container no — trappola nota mai verificata), immagini/volumi/worktree residui; seconda passata totale: 0 container 0 immagini (5 rimosse ~5.7GB) 0 volumi 11 worktree rimossi 0 branch cs in 11 repo, _lanes/cs eliminata; (4) SALVATAGGIO CRITICO: commit bbd1303 "field-value-validation contract 119 casi" trovato UNPUSHED nel worktree fabric-spec detached — lavoro unico che la pulizia avrebbe distrutto — pushato su origin/feature/wvalid-field-value-validation (base c529864, dietro develop tip — il proprietario integra); due branch orfani cs locali (feature/cs-lane macchina, cs-w03-entity-meta-testee) verificati zero-commit-unici prima dell'eliminazione. RESTART ARC (dottrina arch-devstack-uat-naming R-N1/R-N4 letta da origin/feature/iam-lane): il lavoro cs NON e' un brick ma pipeline batch (converter bun + chain dotnet + probe — esecutori che muoiono col comando, zero persistenza per costruzione); worktree ricreati freschi off develop (4 repo cs su feature/cs-w03-batch13-sql-generation, reference detached develop tip, workspace su feature/cs-lane); scaffolding pnpm lane ricreato (documentato migrazione); install --no-lockfile in container exit 0 con EACCES virtuofs al primo tentativo (classe nota — retry riuscito, prepare-tsc chain decimal->core->dal->sdk automatica); testbox+4 chain images rebuildate; container csboot-cs effimero slug+gruppo prime-bricks-dev. DRIFT REFERENCE assorbito: security-lane mergiata nei reference durante lo stop — verify byte-identica GREEN comunque (le superfici del manifest conversione non toccate — predizione censimento realignment verificata una seconda volta). GATE RESTART: typecheck verde in container, verify GREEN byte-identica ovunque, chain-dal smoke GREEN (standards+build+test). RESIDUI ONESTI: ws-share-wt sporco altrui invariato (territorio non nostro); spec-post-release-realignment.sh baseline stantia (91 pass — mai aggiornata alle baseline wave-F: debito di spec da riscrivere al primo uso). PROSSIMO: wave-F endgame — walker/tree-probe structural-param (il blocco finale censito) o conversione corpi metodo, poi oracle 8/8. |
 | 2026-12-23 | batch-13 ROUND-11 TIC — derivePeriodLabel compile census (34 residui misurati: narrowing call-boundary 28, UNIT_GRAIN 2, frame access/construction 4) | design ratificato, spec RED prossima | DOC RECEIPTS: (1) round-10 ledger — census attribution completa con linee SEQ misurate; (2) convert-expr.ts identityProbe+isCarrier — il frame-hit detection esiste ma frameTypeObjects non cattura il tipo-elemento degli array-of-objects consts (round-9 emissione skeleton-emit.ts:297+ mai registrata); (3) generate-core.ts:250 — frameTypeObjects.push pattern esistente per i return-position frames, la cattura element-type segue lo stesso oracolo identita'; (4) convert-module.ts:258-262 paramTypeCs/annotationToCs — l'oracolo mirror-param-type UNICO che le firme consumano, il narrowing ai confini di chiamata deve consultare lo stesso oracolo mai una seconda tabella (dottrina round-5); (5) round-6 ledger — integer-domain enumeration esaustiva del modulo ratificata, memberSemantics internal: i narrowing cast sono valore-esatti perche' i valori frazionari sono irraggiungibili per costruzione in ogni posizione misurata. DESIGN RATIFICATO quattro meccanismi: M-A FRAME TYPE REGISTRATION — la emissione array-of-objects cattura il tipo-elemento TS (array element type object) in frameTypeObjects: member access s.re/shape.grain converte diretto via identityProbe hit esistente. M-B FRAME CONSTRUCTION — assegnazione `shape = { re, shape, grain }` con target frame-typed: costruzione objinit `new LabelShapesEntry { re = … }` — type-directed sul target, bounded strict. M-C UNIT_GRAIN MATERIALIZATION — object literal con annotation Record<union,number> e valori tutti int-literal: static readonly Dictionary<string,int> — estensione della catena const round-9. M-D CALL-BOUNDARY NARROWING — argomenti lattice-double passati a parametri mirror-int: cast (int) esplicito con risoluzione callee type-directed (internal functions via annotationToCs sui parametri TS, closure locali via scope-recorded mirror delegate types). Posizioni misurate: Pad2 878/884, addMonths 890/897/906, UtcMs 906/913, WithUtcDay 915. |
 | 2026-12-23 | batch-13 ROUND-9 TIC — const-init cluster (4/6 census: TokenExampleDefaults x4 + LABEL_SHAPES coverage) design + measured inventory | design ratificato, spec RED prossima | DOC RECEIPTS: (1) piano ledger round-4 — const initializer tables famiglia meccanica quick-win indipendente (AsExpression/Identifier/ArrayLiteral inventory gia' misurato li'); (2) skeleton-emit.ts:174-186 — il precedente deterministic-data array (List<string> emission, extraction strutturale loud-fuori-shape); (3) converter AGENTS.md — T2 idioms per known shapes, mai inventare struttura, unmodelled lands in coverage loud; (4) worst-kind doctrine — l'alias forwarding mai renaming: conversion never renames structure. INVENTARIO MISURATO PRECISO: (a) census CS0103 x4 = TokenExampleDefaults a L1004 DUE posizioni x2 TFM (counter access + partitions spread in tokenCtx); LABEL_SHAPES NON in census perche' il consumatore derivePeriodLabel e' skeleton sullo switch (round-10) — coverage-completion scope; (b) consumo counter: ctx?.counter(BigInteger?) ?? TOKEN_EXAMPLE_DEFAULTS.counter — deve essere BigInteger non-null; (c) consumo partitions: spread merge nel tipo Required<SequencePartitions> che materializza Dictionary<string,string> ovunque (verificato TokenCtxFrame L219) — il mirror nested-object come ordered string-dictionary e' coerente col consumo per costruzione; (d) LABEL_SHAPES elements shape uniforme {re: regex-literal, shape: string-union-literal, grain: int-literal} + shape-rebuild literal dentro derivePeriodLabel (round-10 consumption). DESIGN RATIFICATO: M1 data-object-const mirror — static class con membri static readonly tipizzati (bigint literal → new BigInteger(n), nested uniform-string object → Dictionary<string,string> collection-init); emission in skeleton-emit accanto ai precedenti set/array. M2 identifier-alias mirror — static forwarding class con membri expression-bodied (mai alias-inline renaming — la struttura reference e' due nomi, il mirror tiene due nomi). M3 array-of-objects const mirror — element frame class (re: Regex compiled, shape: string, grain: int) + static readonly List<frame> con objinit entries; extraction strutturale bounded: uniform object-literal elements con scalar/regex-literal values, loud fuori shape. M4 consumption conversion — il member access sui data-object-const converte diretto (registry dei nomi const tipizzati, mai tree-fallback); le posizioni rotte residue misurate empiricamente post-producer e iterate (failure-driven doctrine) | implementazione: spec RED (census TokenExampleDefaults morto + emission shapes + coverage resolution x3), poi M1/M2/M3 + consumption iterate |
 | 2026-12-15 | `dotnet --info` | ⚠️ still gap, now irrelevant by design | host: SDK solo 9.0.321; runtime Microsoft.NETCore.App/ASP.NET 10.0.16 | canonical build/run resta container SDK pinned; host SDK opzionale |
@@ -873,7 +877,6 @@ Format obbligatorio della domanda quando la slice arriva: scopo exact, perché B
 - actor obbligatorio propagato con `AsyncLocal`/scoped accessor; mai `ThreadStatic` attraverso await;
 - transactions tx-scoped; consumer mai `NpgsqlConnection` raw;
 - migration engine formato byte-compatible, registry/advisory lock/degraded mode semanticamente compatibile.
-- **risoluzione attori `system:<code>` (W-PLATFIX.1, ratificato 2026-12-22 — contratto cross-linguaggio)**: MAI un join verso `service_registry` per risolvere gli attori di servizio — la molteplicità di righe per `code` è legale per design piattaforma (la re-registrazione a indirizzo nuovo lascia la riga vecchia come storia offline; l'unicità reale è parziale su `(code, base_url)`) e un join su chiave non unica **moltiplica le righe base** (mina misurata ×4 nel dev, crash browser su uuid duplicati — scoperta dalla prova del 9 python). La risoluzione è **subquery scalare correlata** dentro le proiezioni: `(SELECT sr."name" FROM "public"."service_registry" sr WHERE <col> LIKE 'system:%' AND sr."code" = split_part(<col>, ':', 2) ORDER BY (sr."status" = 'online') DESC, sr."updated_at" DESC LIMIT 1)` — al più un valore per riga per costruzione, fanout impossibile; vincitore deterministico online-first poi più-recente, la storia offline continua a risolvere. I verdict `<col>_ref_entity`/`_ref_key` usano `EXISTS` con la stessa guardia `LIKE 'system:%'`; NULL quando niente risolve. Identica forma per la variante audit-trail (`changed_by`). Costo confinato alle righe di pagina (postgres valuta la targetlist post-limit) e nullo per attori umani (COALESCE/CASE lazy) — misurato: 0.319ms vs 0.404ms del join nel caso peggiore. Implementazioni di riferimento: TS `primebrick-dal-v3/src/audit/auditable-joins.ts`, python `primebrick-v3-dal-py/src/primebrick_dal/entity_service.py` (`_svc_resolution_sql` — unico punto di costruzione condiviso da proiezioni e search). Misura di tribunale: golden `entity-list-composition` casi `service-actor/*` — C# e Rust devono riprodurre gli stessi outcome byte-per-byte.
 
 ### L4 — module surface/FE/docs/compliance
 
@@ -1113,3 +1116,588 @@ Ordine orientativo, ogni elemento con propria mini-slice:
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
 > archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+### 2026-12-27 sera — ARC naming non-brick applicato + input cross-lane al devstack
+
+Direttiva utente verbatim (sessione cs-lane): i container NON-brick non stanno nel gruppo
+prime-bricks-dev — tassonomia: carichi di test/verifica → gruppo compose `prime-bricks-specs`,
+qualunque altra cosa → `prime-bricks-temp`; nomi con prefisso di tipo `spec-<cosa>-<slug>` /
+`temp-<cosa>-<slug>` (gruppo mandatario, prefisso nice-to-have).
+
+Esecuzione cs-lane:
+- input di design per la CLI dev-stack scritto nel piano arch-devstack-uat-naming.md sul branch
+  iam-lane (commit 04ff5df, push diretto su ref remoto — meccanica: il branch locale era occupato
+  dalla iam-lane stessa; commit eseguito su branch di servizio feature/cs-note-nonbrick-groups
+  perche' il guard gitflow rifiuta commit detached, poi pushato HEAD:feature/iam-lane e branch
+  di servizio eliminato — precedente cross-lane: security-lane commit 873385c).
+- verificato stato CLI dev-stack: NON finita — T1-T5 tutti pending nel piano iam-lane, il
+  dev-stack.mjs in develop e' ancora la versione vecchia. Si opera a manina fino al suo arrivo.
+- dottrina applicata ai 5 punti di lancio container della lane (compile-probe.sh,
+  spec-post-release-realignment.sh x2, spec-wavef-incr5/6-verify.sh): --name spec-<cosa>-cs +
+  label com.docker.compose.project=prime-bricks-specs. Nessuno spawn docker dentro i test
+  (test/ws-docker.ts e' solo un helper di path). Scelta deliberate: collisione di nome =
+  failure RUMOROSO che surface-a il detrito invece di nasconderlo (lezione incr9-spec).
+- prova del 9: probe reale dal-cs — container `spec-probe-dal-cs` visibile nel gruppo
+  prime-bricks-specs via label-filter mentre viveva, morto col comando (--rm). Numeri probe
+  RAW 16 / UNICI 8 — byte-consistency esatta col baseline incr-15: pipeline coerente post-rebuild.
+
+
+### 2026-12-27 — ARC naming enforcement wave (user escalation: random-named containers)
+
+User escalation (verbatim anger, justified): a chain-gate container ran as
+`wonderful_moser` — docker-assigned random name, invisible to the
+prime-bricks-specs taxonomy ratified hours earlier. Root cause measured: the
+spec chain-gate spawn sites never carried `--name`/`--label` — the scripts had
+been patched in the earlier wave, the TEST files had not. Census closure: 6
+spec files in the converter (`"run", "--rm"` verbatim) + 3 docker-target sites
+in the fabric-spec harness (shared tooling, rs/cs/py). Fix: `specRunArgs(slug)`
+helper in test/ws-docker.ts (name `spec-<slug>-cs`, label
+`com.docker.compose.project=prime-bricks-specs`); harness targets named
+`spec-harness-<lang>-<adapter>-<pid>` (pid keeps parallel lane runs
+collision-free). Parse checks green both repos; argv shape verified empirically.
+Commits: converter f789680, fabric-spec (new branch
+feature/cs-w03-batch13-sql-generation off develop-tip, after the rs-w43 merge
+landed mid-session — the lane worktree was detached at the pre-merge position;
+realigned reset --mixed + re-applied patch on the upstream-touched run.ts,
+verified site order rs/cs/py unchanged). Anomaly ledgered per R8: first commit
+attempt failed silently-truncated on the detached HEAD (gitflow guard), caught
+by the push failure — never pipe-truncate git output. NOT mine: `fervent_wing`
+(buildbox, deploy-service.mjs lancelot) — the dev-stack construction session
+spawns it; the naming requirement note is already in their plan (iam-lane
+04ff5df).
+
+
+### 2026-12-27 — round-15 wave-G increment-1: three compile-error families dead, the endgame census measured
+
+**Increment state** (spec `test/compile-closure-waveg.test.ts` — the persistent
+wave contract, RED-measured before implementation): compile-probe census
+**8 RAW/4 UNIQ → 4 RAW/2 UNIQ**. Dead families:
+
+- CS0117 x2 Vector.from — root measured: `pgValueToJsValue` is a T3 ledgered
+  FRAGMENT (fragments/column-pg-io.pgValueToJsValue.csfragment — LLM-synthesized
+  hand-authored body, never converter output — two debug-instrumentation probes
+  proved the call never reaches convertExpr at all). Fix shape: shell TypeMap.cs
+  gained the reference-exact union factory `Vector.From`/`FromNumbers` plus the
+  `ToString()` override (reference toString IS the literal — the instance-call
+  emission at :226 is exact-by-construction now, closing a latent semantic bug
+  the compile census could not see); fragment casing corrected to the PascalCase
+  seam. Blast radius proof: 1 line in ColumnPgIo.cs.
+- CS0837 x2 poolBound — typeof-function duck-type discrimination (repository.ts
+  :1693) converts to the interface type test `!(this.db is PoolClient)`: the
+  cast the author wrote IS the discriminated type. Bounded strict to the
+  cast-member shape (paren-unwrapped — the measured AST carries the cast
+  parenthesized); constructor-value typeof-function sites keep System.Type
+  (correct for class-valued refs — column-pg-io.ts:211/entity-decorators:1325
+  census).
+- static field initializers convert for real (SEQ_SPEC_COLS `object? = default!`
+  → `string` + the exact column-list literal) — the convert-class default! seam
+  dies; conversion failure records honest unresolved, never a silent wrong value.
+
+**The endgame census — measured, never estimated**: Repository carries **50
+unresolved members** (generate-core detail string). The families, by first
+blocker: pg-driver seam calls (query/connect/release — FIXED this increment:
+the verbatim-lowercase seam exception type-directed on the closed driver-type
+set, exactly the NODE_CRYPTO pattern), Date.now, .catch promise chains, bare
+module-function calls out of scope, readonly string[] annotations. Method-body
+conversion is all-or-nothing per method — the seam fix alone does not unlock
+bodies hitting further families. The surviving probe errors CS0649/CS0414
+(eventBuffer never assigned, SEQ_SPEC_COLS never read) are symptoms of the
+stubbed consumers (withSeqTx/querySequence) — they die only inside the
+method-body endgame campaign, never in isolation. This is the final campaign
+of the conversion arc: family-by-family construct elimination against the
+persistent wave-G contract.
+
+
+### 2026-12-27 — round-15 wave-G increment-2 TIC: the Date.now family + method-unlock measurement
+
+Doc receipts checked this increment (never memory):
+- plan ledger wave-G incr-1 — arch-polyglot-csharp-microservices.md:1171-1211
+  (endgame census: 50 unresolved Repository members, families enumerated)
+- reference Date.now sites — primebrick-dal-v3/src/repository/repository.ts
+  (3 sites: assertBulkAlive deadline arithmetic family)
+- reference .catch shapes — repository.ts:584/730/1676/1681/2460/3891/4055
+  (three shapes: fire-and-forget log, awaited swallow-rollback, chain-tail)
+- the docker accountability answer to the user this turn: persistent testbox
+  deviation declared honestly — interpretation question open to user.
+
+Scope decision: Date.now is small and exact (epoch-ms mirror exists since
+.NET epoch — DateTimeOffset.UtcNow.ToUnixTimeMilliseconds), assertBulkAlive
+blocks on it as first-family — the increment measures the METHOD-UNLOCK count,
+the honest currency of the endgame. .catch is multi-shape machinery deferred
+to increment-3.
+
+
+### 2026-12-27 — round-15 wave-G increment-2 CLOSEOUT: the Date.now family is dead — zero probe regression with method unlocks
+
+**Currency measured (the end-user result):** compile probe RAW 4→4, UNIQ 2→2
+— ZERO regression against the increment-1 baseline — while two methods
+unlocked from stubs (bulkBegin + assertBulkAlive, census 28→26 stubs) and the
+newly-converted bodies compile CLEAN. The increment's own spec: 3/3 GREEN in
+session (Date.now never verbatim + UnixTimeMilliseconds mirror present /
+assertBulkAlive fully converted / unresolved census < 50). The wave-G
+persistent contract: designed-red unchanged (withSeqTx, csproj-zero,
+probe-zero — the endgame finish line, unchanged by design); the increment-1
+mechanism tests stay green (Vector/typeof/chain-gate). Adjacent machinery
+regression: equality-mirror + structural-shape 6/6, element-access 4/4,
+method-placement 3/3 — zero regressions. Chain GREEN in-container on the
+exact committed tree.
+
+**Mechanisms implemented (four, each evidence-driven):**
+1. Date.now() → global::System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+   — exact epoch-ms mirror, same construction ratified for new Date().
+2. CS0472 dead null-check folding: `x !== undefined/null` over non-nullable
+   primitives is statically constant in BOTH worlds (the reference checks are
+   dead even in TS's own analysis — belt-and-braces paranoia). Detection:
+   numKinds lattice first, checker fallback (the lattice misses coalesce
+   initializers — budget is `a ?? b`, never registered; checker type flags on
+   non-union Number/Boolean operands is authoritative). The && / || chain
+   conversion absorbs the emitted constants (true && x ≡ x) — the emission
+   is idiomatic (`if (budget > 0)`), never constant-noise.
+3. CS0266/SYSLIB — the nullable-numeric widening doctrine: `number | null` /
+   `number | undefined` mirror **long?**, never int?. EVIDENCE-DRIVEN
+   doctrine decision: the epoch-ms chain (deadline local + assertBulkAlive
+   param + BulkBeginFrame field — ALL annotated `number | null`) overflows
+   int32 (epoch-ms ≈ 1.7e12 vs int32 max 2.1e9) — a LATENT SEMANTIC BUG the
+   compile gate caught. The wholesale int→long experiment measured 58 CS1503
+   errors (BCL interop friction — exactly why round-6 chose int) and was
+   REVERTED on evidence. Nullable numerics are value payloads, never index
+   machinery — they cannot index arrays without .Value in either world, so
+   the interop rationale does not apply; uniform annotation-driven widening
+   types the whole epoch chain consistently with zero flow analysis. Loop
+   counters stay int by independent design (for-statement machinery pins
+   them, bounded by collection sizes). The probe is the judge: CS0266 dead,
+   blast radius zero.
+4. SYSLIB0050 in the hand-written fragment: FormatterServices.GetUninitializedObject
+   → RuntimeHelpers.GetUninitializedObject — the Microsoft-documented .NET 8
+   migration path, drop-in exact.
+
+**Blast radius verified surgical:** 4 generated files, 12 hunks — the epoch
+chain (Repository), the fragment migration (ColumnPgIo), and pure noise
+absorption in EntityDecorators/QueryBuilder (pre-existing `&& true` constants
+dropped by the chain absorption — semantically exact, compile-verified).
+
+**Spec-bug caught and fixed honestly:** the incr-2 spec measured assertBulkAlive
+through a fixed 1500-char window that included the NEXT method's stub — the
+spec lied fail on green implementation. Corrected to the method-boundary
+region; the corrected measure is the honest green.
+
+**Endgame census after increment:** 26 stubs remain of 28 (census detail:
+unresolved members < 50 verified by spec). Next families by coverage: .catch
+promise chains (multi-shape machinery — increment-3 candidate), bare
+module-function calls, readonly string[] annotations.
+
+
+### 2026-12-28 — INTEGRATE DEVELOP: dev-stack v1.1 integrato e verificato (direttiva utente)
+
+Merge origin/develop → feature/cs-lane (f831570) — pulito per costruzione
+(zero file comuni: le 55 posizioni incoming sono iam-lane ory-probe + dev-stack;
+il ledger della lane intatto). Gli altri repo della lane non necessitavano
+integrate (0 commit behind ovunque — misurato).
+
+**Verifica eseguita (ricevute):**
+- parse verdi entrambi i file (node --check)
+- dev-stack-uat.mjs e' LIBRERIA di export (machineRoot/BRICKS/printGuidance/
+  cmdLane/cmdUatStart/cmdUatStop) — l'entry point e' dev-stack.mjs, dispatcher
+  a dev-stack.mjs:933-969
+- guidance bare-start stampata corretta (dottrina R-N4: --uat mai default,
+  lane <brick> <slug> per sviluppo, disclaimer restart-dottrina in output)
+- status read-only funziona come documentato
+- gruppi container: prime-bricks UAT / prime-bricks-dev lane / il nostro
+  prime-bricks-specs e' terzo gruppo non in collisione per costruzione
+- la pipeline UAT bare = tutti i brick con preflight ff-only dei checkout
+  macchina (R-N2) — NON provata perche' modificherebbe checkout di macchina
+  non miei: territorio iam-lane, la misura end-to-end spetta al proprietario
+
+**ANOMALIE misurate — report all'utente, mai fix silenzioso:**
+1. `dev-stack doctor` e' PUBBLICIZZATO nella guidance (dev-stack-uat.mjs:116)
+   ma NON ESISTE nel dispatcher (dev-stack.mjs:969 unknown command) —
+   implementazione mancante o guidance stantia. Territorio iam-lane —
+   coordinamento per iscritto qui: chi legge, il defect e' misurato.
+2. il bare `dev-stack start` esce 0 dopo la guidance — R-N4 ratifico' exit
+   NONZERO per il caso brick-nudo (che infatti esce 2 correttamente); il caso
+   zero-args non era esplicitamente ratificato — osservazione, non violazione
+   misurabile. Una shell automation potrebbe credere riuscito un no-op.
+3. `intelligent_ritchie` (buildbox, deploy nimue) spawna ANCORA senza --name
+   in questo momento — la machinery deploy-service.mjs in us-v3 non segue la
+   dottrina naming. NON e' dev-stack 1.1 — e' il deployer di us-v3, altra
+   sessione attiva ora. Segnalato gia' in turni precedenti, persiste.
+
+**Usabilita' per la cs-lane — verdetto onesto:** marginale ora. La lane non
+sviluppa brick — il nostro delivery e' il converter e il perimetro compile.
+I nostri container di misura (spec-*, prime-bricks-specs) sono conformi alla
+dottrina naming per costruzione parallela indipendente. Rilevanza futura:
+quando la conformance runtime del DAL cs maturera' oltre i transcript SQL
+offline, la flotta UAT (lancelot + fabric) diventa il target di prova —
+il machinery lane-instance (dev-stack lane <brick> <slug>) e' la porta
+corretta per un eventuale brick di test cs. Nessun uso immediato richiesto.
+
+
+## W-LANE-CS — dev-stack polyglot: base machinery + profilo C# (2026-12-28) — TIC census-closure
+
+Censimento completo: si. Direttiva utente verbatim: "Tu ti occupi della parte di C Sharp e
+quando hai finito poi lo pushi e lo finisce in develop, e a Rust faro' fare quella di Rust.
+Ognuno per il suo." — perimetro: la lane cs implementa il supporto C# del comando lane di
+dev-stack e lo chiude in develop; python e' della py-lane (design pubblicato, zero
+implementazione misurata), rust della rs-lane.
+
+Contesto misurato (2026-12-28, tutto su develop post-merge v1.1):
+1. `scripts/dev-stack.mjs:921-926` — la validazione args contro SERVICES esegue PRIMA
+   dell'intercept `lane` (`:933-936`): qualunque slug fallisce "unknown service(s)" exit 1.
+   cmdLane dead-on-arrival. Misura live cs-lane: `dev-stack lane herald cstest` -> exit 1.
+2. `scripts/dev-stack.mjs:948-952` — il rifiuto v1.1 uccide `start <brick>` per qualunque
+   entry con flag docker: misura live `dev-stack start rs-boilerplate` -> RIFIUTO exit 2.
+   NET: in develop non esiste alcun cammino funzionante per avviare brick non-TS.
+3. `scripts/dev-stack-uat.mjs:518-567` — cmdLane hardwired TS: lookup `_lanes/<slug>/
+   primebrick-us-v3/<brick>`, watcher `bun dev-watch.mjs` + watch-roots 4 lib TS, immagine
+   `primebrick-<brick>:dev`. La lane cs NON ha us-v3 (misura: `_lanes/cs/` listing — zero
+   us-v3): il lookup hardwired non vale — il dir dei laneOnly deve venire dalla tabella.
+4. `scripts/dev-stack-uat.mjs:56-66` — BRICKS = flotta UAT TS (10 brick), nessun laneOnly.
+5. `arch-polyglot-python-microservices.md` W-LANE.1 (branch py-lane) — design pubblicato:
+   fix ordinamento, autodetect linguaggio da file caratteristici, laneOnly flag, immagini
+   esplicite, spec che esercita per davvero. Verdetto cs-lane gia' ledgered: corretto.
+   Misura aggiornata 2026-12-28: zero implementazione su origin in qualunque branch.
+6. Naming ratificato `arch-devstack-uat-naming.md`: dev = `<brick>-<slug>` gruppo
+   prime-bricks-dev, monta solo la root della lane `_lanes/<slug>` — lo slug E' il nome
+   della lane (il mount esige una directory lane reale).
+7. Risorse cs misurate: immagine base pinnata `mcr.microsoft.com/dotnet/sdk:10.0.404-noble`
+   (dal-cs Dockerfile), volume `primebrick-nuget-cache` esistente, dotnet 10.0.404 verificato
+   in-container. DOTNET_USE_POLLING_FILE_WATCHER=1 per virtiofs (lezione rs: inotify non
+   attraversa il mount — polling obbligatorio).
+8. Fixture: `_lanes/cs/primebrick-v3-sdk-cs` su branch lane — fixtures/ da creare.
+   Mirror del precedente py-dev-demo (`sdk-py/python/fixtures/dev-demo`).
+
+Design wave (chiamate ingegneristiche documentate, nessuna decisione utente aperta):
+- BASE condivisa (dipendenza dura di qualunque profilo, zero overlap col lavoro py
+  perche' zero implementazione esiste): (a) fix ordinamento intercept-prima-validazione;
+  (b) tabella LANGUAGE_PROFILES in dev-stack-uat.mjs — ts estratto dal comportamento
+  corrente invariato, cs nuovo; python/rust plug-in delle loro lane ("ognuno per il suo" —
+  la tabella e' il punto di innesto, una entry per linguaggio); (c) entry BRICKS laneOnly
+  con dir esplicito relativo alla lane root; (d) autodetect linguaggio da file
+  caratteristici nel brick dir (pyproject.toml/*.csproj/Cargo.toml, default ts).
+- PROFILO CS: cmd `dotnet watch run --project <csproj>` con DOTNET_USE_POLLING_FILE_WATCHER=1;
+  mount /lane-root rw + volume nuget-cache; immagine `primebrick-cs-dev-demo:dev` da
+  Dockerfile del fixture (FROM sdk:10.0.404-noble, dev target); workdir brick dir.
+- FIXTURE cs-dev-demo in `_lanes/cs/primebrick-v3-sdk-cs/fixtures/cs-dev-demo`: web minimo
+  ASP.NET Core BCL-only (zero PackageReference — zero admission, zero restore network),
+  porta 3022, endpoint /health + /version (marcatore hot-reload). Scope: attore di misura
+  del machinery lane — il brick citizenship C# completo (register/heartbeat/migrations) e'
+  l'arco microservizi cs futuro, NON questa wave.
+- SPEC: estendo devstack-uat.spec.mjs — esercitazione REALE: boot `dev-stack lane
+  cs-dev-demo cs`, container nel gruppo dev, HTTP /health risponde, hot-reload provato
+  (edit /version -> rebuild -> risposta nuova -> restore byte-exact), cleanup. Mai piu'
+  porta chiusa verde.
+- Chiusura: merge feature/cs-lane in develop del workspace repo (pattern lane: merge,
+  branch continua — precedente iam-lane 6720cef). Coordinamento scritto per py/rs:
+  la base e' in develop, i profili python/rust sono plug-in di una entry ciascuno.
+
+
+### W-LANE-CS — execution ledger (2026-12-28, chiusura wave)
+
+**Implementazione eseguita** — due repo, perimetro esatto del TIC:
+
+1. `scripts/dev-stack.mjs` (workspace repo) — FIX ORDINAMENTO: gli intercept v1.1
+   (lane/--uat/bare-start) eseguono ora PRIMA della validazione argomenti SERVICES;
+   la validazione resta per il solo machinery legacy che consuma nomi di servizio.
+   Prova: `dev-stack lane no-such-brick zzz` ora muore dentro cmdLane con
+   "brick sconosciuto" invece che nella validazione — la porta e' raggiungibile.
+2. `scripts/dev-stack-uat.mjs` — (a) LANGUAGE_PROFILES: tabella plug-in dei
+   linguaggi; ts = estrazione byte-exact del comportamento originale (zero
+   regressione per costruzione, verificato sulle 4 watch-roots + dev-watch.mjs);
+   cs = dotnet watch run + volume nuget-cache. python/rust: innesto di una entry
+   per la lane proprietaria ("ognuno per il suo"). (b) detectLanguage automatica:
+   pyproject.toml/Cargo.toml/*.csproj, default ts — rifiuto onesto con rimedio
+   scritto se il profilo manca. (c) entry BRICKS laneOnly cs-dev-demo con dir
+   esplicito relativo alla lane root. (d) UAT pipeline esclude i laneOnly per
+   costruzione in start e stop.
+3. `_lanes/cs/primebrick-v3-sdk-cs/fixtures/cs-dev-demo/` — fixture attore di
+   misura: web minimo ASP.NET Core BCL-only (zero PackageReference — zero
+   admission, restore offline misurato), /health + /version, porta 3022,
+   Dockerfile dev FROM sdk:10.0.404-noble + curl + DOTNET_USE_POLLING_FILE_WATCHER=1.
+   Compilazione provata in-container: 0 warning 0 errori.
+4. `scripts/devstack-uat.spec.mjs` — sezione L: L1 raggiungibilita' comando,
+   L2 boot reale gruppo/nome corretti, L3 risposta HTTP sul network fabric via
+   container-DNS, L4 hot-reload reale (edit /version -> rebuild -> risposta
+   cambiata -> restore byte-exact), L5 cleanup. Lezione porta-chiusa onorata:
+   la spec esercita il comando per davvero. Correzione in corso d'opera ledgered:
+   le sonde one-shot misuravano l'impazienza della spec (boot dotnet ~15-20s),
+   non il machinery — riscritte con polling a deadline onesta (evidenza positiva).
+
+**Misure** — spec GREEN in sessione: L1-L5 tutti verdi (RED baseline onesto
+pre-implementazione: L1-L4 rossi con prova esatta del bug di ordinamento).
+Prova del 9 end-user: il comando utente `dev-stack lane cs-dev-demo cs` crea
+il container, l'istanza risponde `{"status":"ok","service":"cs-dev-demo"}`
+sul network fabric, hot reload osservato entro il polling window, stop pulito.
+Regressioni: i check A/B/C/E della flotta UAT invariati (verdi come prima);
+i due RED preesistenti (B1.bedivere assente, D1 registry avalon/galahad) sono
+stato flotta di altre lane, presenti identici nel baseline pre-wave — NON
+causati da questa wave, non in perimetro.
+
+**Residui onesti (non in perimetro wave, ledgered per le lane proprietarie)**:
+- `dev-stack status` non mostra le istanze lane `<brick>-<slug>` nel tabellone
+  (superficie di consumo, residuo gia' annotato dalla py-lane) — la correzione
+  e' piccola ma cross-linguaggio: la proponiamo alla lane che chiude il wave
+  python o come wave successiva condivisa.
+- `dev-stack doctor` resta pubblicizzato e inesistente (difetto v1.1 iam,
+  ledgered 2026-12-27/28 — invariato).
+- Il profilo rust NON e' implementato per direttiva "ognuno per il suo":
+  LANGUAGE_PROFILES e' il punto di innesto pronto; il wiring canonico provato
+  rs (volumi cargo rw, watcher pipefail/trap) vive nella entry SERVICES legacy
+  rs-boilerplate da cui estrarlo.
+- Bare `dev-stack start` exit 0 con sola guidance (borderline R-N4, ledgered
+  2026-12-27) — invariato, non in perimetro.
+
+**Coordinamento cross-lane scritto**: la base polyglot del comando lane e'
+ora implementata e verificata. La py-lane innesta il profilo python (design
+W-LANE.1 gia' pubblicato e convergente — la loro cura di ordinamento e' gia'
+dentro questa base, il loro ingresso python diventa una entry di profilo +
+entry BRICKS invece che una wave intera); la rs-lane innesta il profilo rust.
+Conflitti di merge attesi minimi: le regioni toccate sono il blocco intercept
+di dev-stack.mjs e la sezione cmdLane/BRICKS di dev-stack-uat.mjs.
+
+
+**Merge collisione py-lane risolta (2026-12-28 notte)** — durante l'implementazione
+la py-lane ha mergiato in develop `feature/lane-python-entry` (bb05002 ordinamento+
+dispatch python, a6a5b3a logs/stop docker-aware): stessa cura in parallelo, collisione
+prevista dal design. Integrate eseguito, risoluzione: dev-stack.mjs interamente alla
+loro versione (miglioramento stretto — stessa fix piu' la superficie docker-aware che
+chiude un residuo ledgered); dev-stack-uat.mjs convergente nella struttura generalizzata
+LANGUAGE_PROFILES col profilo python estratto byte-faithful dalla loro implementazione
+(dir semantics unificata lane-root-relative — superset: i brick in us-v3 dichiarano il
+prefisso). Due regressioni di fusione misurate e riparate in sessione: variabile `dir`
+morta residua (rimossa) e log finale che riferiva la loro variabile `python` (ora `lang`).
+VERIFICA INCROCIATA decisiva: la spec py-lane lane-command.spec.mjs (portata dal merge)
+passa 15/15 sul machinery fuso — boot python reale, health intra-fabric, registrazione
+a codice puro, logs/stop docker-aware — e la spec cs L1-L5 verde. La convergenza e'
+empirica nei due sensi, non argomentata.
+
+
+## ENDGAME incremento-3 — TIC census-closure (2026-12-28) — seam query alias + famiglie misurate
+
+Censimento completo: si. R9 FRAME CORRECTION ledgered: il frame ereditato dal riassunto
+sessione ("catch e' la famiglia piu' grande") e' SBAGLIATO — il censimento completo dei
+48 membri irrisolti (coverage-report detail esteso a 4000 char in sessione, prima troncato
+a 400) dimostra che .catch e' primo-bloccante di UN solo metodo (bulkAbort); le famiglie
+vere per primo-bloccante: (a) seam query `this.db.query/q.query/db.query` ~15 membri,
+(b) parametri `options` 9 membri + altri parametri tipati 4, (c) bare module-fn calls 4,
+(d) return types 3, (e) misc 4. Lezione: la conversione tutto-o-niente per metodo fallisce
+al PRIMO costrutto non supportato — il censimento per primo-bloccante misura l'ordine di
+sblocco, non la copertura latente (catch resta dentro i corpi di insert/update come
+bloccante latente che emergera' a valle).
+
+DOC RECEIPTS (letti/misurati in sessione):
+1. reference `primebrick-dal-v3/src/repository/repository.ts:512` — `private readonly db:
+   Queryable` — il tipo e' l'alias reference, mai il driver diretto.
+2. `converter/src/convert-expr.ts:2759-2767` — la seam query/connect/release dell'inc-1
+   esiste ma interroga solo `getSymbol()`/type-text/union-constituents.
+3. `converter/src/convert-expr.ts:4332-4340` — seamTypeNamesInUnion: i membri del
+   Pick-union sono object anonimi `__type` — mai nomi seam.
+4. PROBE empirica in sessione (testbox, ts-morph sul reference): `db` type — getSymbol()
+   (none), getAliasSymbol() "Queryable", isUnion true, membri Pick<...> sym __type.
+   Il nome vive SOLO nell'alias-symbol: la seam non scatta per costruzione.
+5. coverage-report.json target repository — 48 unresolved members censiti integralmente
+   (detail esteso, lista completa nel ledger sessione).
+6. reference repository.ts:584/730/1676/1681/2460/3891/4055/4219/4353/4598 — 11 siti
+   .catch in tre forme: fire-and-forget voidata, fire-and-forget nuda (audit chain),
+   awaited swallow `await x.catch(() => {})`.
+7. `converter/src/convert-expr.ts:3402-3403` — IR kind "await" esistente; nessun handling
+   void-operator censito.
+
+DESIGN incremento-3 (bounded, failure-driven):
+- M1 SEAM ALIAS FIX: la rilevazione seam consulta anche `getType().getAliasSymbol()` —
+  fix chirurgico di una riga-concetto, sblocca il primo-bloccante di ~15 metodi.
+  Atteso: i corpi sbloccati rivelano i bloccanti a valle (misura failure-driven).
+- M2 CATCH FAMILY (le tre forme censite): awaited-swallow `await x.catch(() => {})` ->
+  `try { await x; } catch { }` (mirror semanticamente esatto); fire-and-forget ->
+  continuazione OnlyOnFaulted con err bound a t.Exception — la lambda converte col
+  macchinario esistente. Bounded: solo quando il receiver e' Promise surface.
+- Iterazione failure-driven sui bloccanti a valle misurati dopo M1 — la wave si ampia
+  solo su evidenza, mai su invenzione.
+
+SPEC RED (prima dell'implementazione): (1) compile-probe posizioni/RAW non regrediscono;
+(2) metodi seam-family escono dagli stub misurato sul generato (regioni metodo-delimitate,
+lezione spec-bug inc-2); (3) le forme catch mirror-asserite quando i corpi sbloccano.
+PROVA DEL 9 end-user: probe compile + chain dal-cs verdi, blast radius censito sul generato.
+
+
+### 2026-12-28 — round-15 wave-G increment-3 CLOSEOUT: seam query alias + catch family — 13 metodi sbloccati, frontiera compile misurata
+
+**Currency misurata (il risultato end-user):** unresolved members 48 → 35
+(coverage-report detail esteso — censimento completo mai troncato); spec
+incremento 4/4 GREEN in sessione (count/sequenceSet convertiti, bulkAbort col
+mirror try/catch esatto, zero .catch verbatim nel file). Probe compile:
+4 → 58 RAW — REGRESSIONE ONESTA LEDGERED, non nascosta: i corpi appena
+convertiti portano massa reale al confine wire-shape — gli stub compilavano
+perche' vuoti. La frontiera e' censita per famiglie (il materiale inc-4+):
+CS0103 x12 SequenceEntity/SequenceCounterEntity (dichiarazioni entita' native
+MANCANTI nel mirror — slice governata separata classe C, non macchinario
+converter — le entita' non sono target di conversione per D-CS6), CS1503 x16
+(object→SequenceRowSpecRaw hydration, ActorFrame→WriteOptions, List→array
+params), CS0266/CS0029 x12 (cast wire-boundary assenti), CS1061 x4 (row.first/
+row.last duck-typed su object — hydration ExtJsonObject mancante in quella
+posizione), CS0183 x2 (typeof-validation su frame statically-typed — tensione
+semantica profonda: la validazione e' reale nel reference duck-typed, morta
+nel mirror tipizzato — questione di design frame), CS0173 x2, CS0403 x2,
+CS860x x6. 58/58 in Repository.cs, regione 342-695 (la massa sequence+query).
+
+**Meccanismi implementati (due, evidence-driven):**
+1. M1 SEAM ALIAS FIX — una riga-concetto: la rilevazione seam query/connect/
+   release consulta anche getType().getAliasSymbol(). Probe empirico decisivo
+   pre-implementazione: `this.db` tipato Queryable — getSymbol() (none),
+   getAliasSymbol() "Queryable", union members anonymous Pick __type. Il nome
+   vive SOLO nell'alias symbol: la seam inc-1 era cieca alla forma receiver
+   dominante del reference per costruzione. Blast: 13 metodi sbloccati.
+2. M2 CATCH FAMILY — statement-position bounded: awaited-swallow
+   `await X.catch(() => {})` → try { await X; } catch { } (mirror esatto —
+   rollback compensation); fire-and-forget → ContinueWith OnlyOnFaulted con
+   err bound a t.Exception! (lambda IR esistente, pushScope/popScope pattern
+   ratificato). Posizioni non-statement cadono loud — mai inventate.
+
+**R9 FRAME CORRECTION ledgered:** il frame ereditato ("catch e' la famiglia
+piu' grande") era SBAGLIATO — censimento completo: catch primo-bloccante di
+UN metodo, seam query ~15. La conversione tutto-o-niente fallisce al primo
+costrutto — il censimento per primo-bloccante misura ordine di sblocco, mai
+copertura latente (catch resta latente dentro insert/update).
+
+**LEZIONI LEDGERED:**
+- Spec-bug mio corretto in volata: l'asserzione count negava il verbatim
+  lowercase — ma il verbatim IS il mirror ratificato MG2 per i membri seam
+  (la shell Queryable.cs porta query verbatim per costruzione). La spec
+  contraddiceva la dottrina — corretta sul contratto vero.
+- CONTAMINAZIONE DI MISURA autoindotta: probe compile e suite completa NON
+  devono mai correre in parallelo — condividono il csproj (probe disarma/
+  ripristina esclusioni). Il +1 fail suite (152/7 vs baseline 149/6) e'
+  l'artifact della race — DalTypes chain-gate verde in isolamento (18.8s
+  chain reale), mai regressione di prodotto. Strumento: chain-gate test in
+  suite parallela + probe manuale = misura contaminata.
+- Nota non-vacuita' onesta: spec test-4 (zero .catch verbatim) verde
+  vacuamente in RED (i corpi erano stub) — resta gate valido in GREEN.
+  Shape-B fire-and-forget implementata ma non ancora esercitata end-to-end:
+  i siti audit-chain vivono dentro insert/update bloccati su options-params
+  — emergera' con quella famiglia.
+
+**Verifiche:** typecheck pulito; spec inc-3 4/4; adiacenze 14/14 (equality/
+structural/element-access/method-placement); verbatim-failopen 3/3 (il
+contratto round-13 regge con M2); suite 152 pass — fail solo oracle
+disegnati-rossi + artifact race documentato; blast radius CHIRURGICO
+(Repository.cs +169/-14 unico file modificato, QueryBuilder byte-identico,
+core/sdk/decimal zero diff); chain dal-cs verde sul tree (esclusioni
+intatte — il rosso probe e' censimento cantiere, mai gate).
+
+**Instrumentazione ratificata:** coverage detail cap 400 → 4000 con
+motivazione in codice — il censimento 48-membri non entrava in 400 char;
+senza il detail completo la R9 correction era impossibile.
+
+
+## DEV-STACK v1.5 — TIC census-closure (2026-12-28) — integrate v1.2-1.4 verificato + superficie end-user
+
+Censimento completo: si. Mandato utente verbatim: integrate develop del dev-stack
+aggiornato, verificarlo, verificare se la parte cs rientra/migliora, produrre la
+versione 1.x+1 e metterla in develop; problemi -> stop e domanda.
+
+DOC RECEIPTS (letti/misurati in sessione):
+1. piano cs-lane :1400-1448 — la wave polyglot W-LANE-CS: LANGUAGE_PROFILES,
+   detectLanguage, fixture cs-dev-demo, residui ledgered (status lane enumeration,
+   doctor inesistente, bare-start exit 0).
+2. git rev-list feature/cs-lane..origin/develop = 25 commit — incoming waves:
+   v1.2 spec-env governato (a225296), v1.3 rust lane profile (57d0808, RS-W44),
+   v1.4 python UAT dispatch dir-semantics (63dea6f). Next = v1.5.
+3. merge origin/develop -> feature/cs-lane (2525951) PULITO zero conflitti.
+4. `scripts/dev-stack-uat.mjs:642-653` — profilo cs INTATTO post-merge;
+   :88-94 entry laneOnly boilerplate/cs-dev-demo/rs-boilerplate convergenti;
+   :614-621 detectLanguage intatta; rust profile :672-690 con dottrina misurata
+   (per-instance target volume, NODE_ENV=production obbligatorio).
+5. `scripts/dev-stack.mjs:784-806` — cmdStatus legacy: SERVICES + spec-env soltanto;
+   :1009 — `dev-stack status` esegue SOLO cmdStatus legacy.
+6. `scripts/dev-stack-uat.mjs:137` — guidance PROMETTE "status la flotta come sta:
+   UAT, lane, gruppi"; :140 — guidance pubblicizza `dev-stack doctor` che NESSUNA
+   riga implementa (grep integrale entrambi i file — perimetro dichiarato).
+7. `scripts/dev-stack.mjs:959-962` — bare start stampa guidance ed esce 0
+   (residuo R-N4 borderline ledgered, NON in perimetro v1.5).
+8. VERIFICA EMPIRICA post-merge in sessione: `dev-stack lane cs-dev-demo cs` ->
+   container creato, health `{"status":"ok","service":"cs-dev-demo"}` misurato sul
+   network fabric via container-DNS, forma corretta (bind solo lane-root
+   _lanes/cs rw, volume primebrick-nuget-cache, PortBindings {} vuoto, gruppo
+   prime-bricks-dev). Il machinery integrato FUNZIONA per il cs — zero regressioni.
+9. `scripts/devstack-uat.spec.mjs` merged — 27 check: A-E flotta, L1-L5 cs,
+   R1-R6 rust, P1-P6 python. ASIMMETRIA MISURATA: la sezione cs manca del check
+   shape-doctrine che R2/P2 hanno (bind-only/volumes/no-publish/env) — L2 copre
+   solo gruppo+nome+running. Registry truth (R5/P5) NON applicabile al fixture:
+   cs-dev-demo e' attore di misura ASP.NET minimale senza sdk — mai brick con
+   citizenship fabric; scope boundary onesta, non gap.
+10. Qualita' incoming waves valutata: rust profile con rationale misurati inline,
+    spec R/P esercitano boot reali con polling-deadline (lezione impazienza
+    onorata ovunque), spec-env governato. Verdetto: fatto bene, convergente.
+
+DESIGN v1.5 (bounded, end-user surface — le tre chiusure misurate):
+- V5.1 STATUS FLEET BOARD: `dev-stack status` enumera la verita' docker viva —
+  sezioni prime-bricks (UAT), prime-bricks-dev (lane instances), prime-bricks-specs
+  — chiude la menzogna guidance :137. Read-only docker ps+inspect raggruppato,
+  mai side-effect. Superficie cross-linguaggio benefica per TUTTE le lane.
+- V5.2 DOCTOR IMPLEMENTATO: il comando pubblicizzato esiste davvero — report
+  conformita' read-only dei container vivi contro la dottrina (label gruppo
+  presente, zero host bind per UAT, publish solo lancelot:3001 in UAT/zero in
+  dev, restart unless-stopped UAT). La logica esiste gia' codificata nei check
+  B/C della spec — porting meccanico alla superficie live, mai duplicazione
+  inventata. Chiude la porta morta :140.
+- V5.3 CS SPEC PARITY: la sezione L guadagna il check shape-doctrine (mirror
+  R2/P2) — la forma cs passa gia' empiricamente (misura punto 8) — GREEN per
+  costruzione, il valore e' il gate permanente anti-deriva.
+NON in perimetro v1.5 (ledgered): bare-start exit-0 borderline; registry truth
+per il fixture cs; overlay bin/obj per performance dev-loop (boot misurato
+accettabile 15-20s, mai collo di bottiglia lamentato).
+
+SPEC RED (prima dell'implementazione): sezione V in devstack-uat.spec.mjs —
+V1 status enumera i tre gruppi con le istanze lane visibili; V2 doctor esiste,
+exit zero, stampa conformita' reale; V3 shape-doctrine cs; V4 doctor red-flag
+su container non conforme fabbricato (non-vacuita' positiva del detector).
+PROVA DEL 9 end-user: `dev-stack status` e `dev-stack doctor` come li vede
+l'utente sulla flotta viva reale.
+
+TOC v1.5 — closeout (2026-12-28) — implementato, verificato, correzioni R9 in rotta:
+
+IMPLEMENTATO (scripts/dev-stack-uat.mjs + dev-stack.mjs):
+1. FLEET BOARD — fleetContainers() legge la verita' docker viva (ps -a + inspect
+   per container, race-tolerant), fleetBoard() raggruppa per i gruppi governati.
+   Gruppi censiti: prime-bricks (UAT), prime-bricks-dev (lane), prime-bricks-specs
+   (fixture), prime-infra (edge — vedi correzione R9.1). I container fuori gruppo
+   governato appaiono in sezione dedicata, mai silenziati.
+2. DOCTOR — cmdDoctor() read-only, exit zero sempre: il report E' la risposta.
+   conformanceViolations() applica SOLO dottrina ratificata (vedi R9.2) — UAT e
+   lane groups hanno verdict conforme/NON CONFORME; tutto il resto e' riportato
+   come "fuori perimetro dottrina ratificata" senza verdict.
+3. WIRING — doctor intercettato nel dispatcher prima della validazione legacy;
+   cmdStatus stampa il fleet board IN TESTA (docker-only, secondi) prima della
+   tabella processi legacy (enumerazione PowerShell full-system 45-90s misurati
+   — difetto legacy preesistente ledgered come residuo UX, fuori perimetro v1.5).
+4. CS SPEC PARITY — V3 = shape-doctrine check mirror R2/P2 per la lane cs.
+5. Header version chain v1.1→v1.5 nel file (deriva documentale chiusa).
+
+CORREZIONI R9 IN SESSIONE (evidenza ha rovesciato il frame, rotta corretta):
+- R9.1 CENSIMENTO GRUPPI INCOMPLETO: il primo doctor flaggava dmz-proxy come
+  "nessun gruppo governato" — il gruppo prime-infra della campagna iam
+  (arch-prime-infra.md) mancava dal mio frame. Aggiunto ai gruppi censiti.
+- R9.2 DOTTRINA INVENTATA SCOPERTA DAL VIVO: il primo doctor condannava 14
+  container di infrastruttura legittima (postgres/redis/nats restart 'no',
+  config bind mounts di casdoor/seaweedfs/ory-probes, docker.sock del waker).
+  La dottrina prime-infra che avevo scritto era GENERALIZZAZIONE INVENTATA
+  della spec dmz-proxy — mai ratificata per datastore/waker/probe. Correzione
+  dottrinale onesta: verdict SOLO dove la dottrina e' ratificata (UAT+lane per
+  arch-devstack-uat-naming); tutto il resto riportato trasparentemente senza
+  verdict — un rosso inventato e' peggiore di un rosso mancante.
+- R9.3 V4 RIDISEGNATO su dottrina ratificata: la prima versione fabbricava un
+  rogue ungrouped — ma nessuna dottrina ratificata copre gli ungrouped, quindi
+  il rosso avrebbe misurato dottrina inventata. Ora fabbrica un fake-UAT
+  (label prime-bricks) con host bind mount — violazione ratificata vera.
+  Risultato misurato post-correzione: 18 conformi, 0 non conformi, 16 fuori
+  perimetro — la flotta viva e' doctrine-clean dove la dottrina esiste.
+- R9.4 STATUS REORDERING: la spec V1 falliva per timeout — lo status impiega
+  45-90s per la processTable legacy. Cura in perimetro: board veloce in testa
+  (l'utente interattivo legge la flotta in secondi, mai un minuto di silenzio)
+  + timeout spec onesto 150s. Il costo legacy resta residuo misurato.
+
+LEZIONI: (a) la trappola heredoc backslash/apostrofi-italiani-in-single-quote
+colpita 4 volte in questa wave — il token placeholder e la doppia virgoletta
+per l'italiano sono la prassi, applicarla dal primo colpo; (b) il doctor ha
+prodotto valore immediato misurando il mondo reale — incluso primebrick-pg-proxy
+vivo che la spec iam D5 voleva morto (evidenza per la iam-lane, mai azione mia).
+

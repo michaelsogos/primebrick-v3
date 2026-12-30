@@ -16,7 +16,15 @@
 import { randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 
-const BE_BASE = process.env.BE_BASE_URL ?? 'http://localhost:3001';
+// vault-custody probe domicile (lane doctrine, ported from develop 2026-12-31):
+// the probe runs in the lane brick, which carries the workspace mount + linux
+// sdk deps + fabric network. Set BEFORE any vault-custody import.
+process.env.VAULT_PROBE_CONTAINER ??= 'blaise-compliance';
+process.env.VAULT_PROBE_WORKDIR ??= '/mnt/host/d/git/primebrick/_lanes/compliance/primebrick-us-v3/blaise';
+
+// 127.0.0.1 mai localhost: Docker desktop non forwarda IPv6 — localhost risolve
+// ::1 a intermittenza e il fetch muore ECONNRESET (evoluzione develop).
+const BE_BASE = process.env.BE_BASE_URL ?? 'http://127.0.0.1:3001';
 // Lane-edge shape (drivex native lane, 2026-12-30): in a native lane the
 // stack is mesh-only — API traffic rides the edge (traefik → vite → lane
 // gateway) keyed on the Host header, and Windows never resolves *.localhost
@@ -263,7 +271,8 @@ export async function revokeFieldsecurityGrants() {
  * platform pattern; destroyEphemeralActor removes it after the run.
  * Returns { username, password } — random password per mint.
  */
-export async function mintEphemeralAdminActor(actorName = ACTOR_NAME) {
+export async function mintEphemeralAdminActor(actorName = ACTOR_NAME, opts = {}) {
+  const email = opts.email ?? `${actorName}@e2e.local`;
   const cfg = await loadIdpConfig();
   const password = `E2E-${randomBytes(12).toString('hex')}!`;
 
@@ -281,7 +290,7 @@ export async function mintEphemeralAdminActor(actorName = ACTOR_NAME) {
       owner: cfg.org,
       name: actorName,
       displayName: `E2E ${actorName}`,
-      email: `${actorName}@e2e.local`,
+      email,
       password,
       isAdmin: true,
       isVerified: true,
@@ -313,7 +322,7 @@ export async function mintEphemeralAdminActor(actorName = ACTOR_NAME) {
      idp_is_admin, idp_is_verified, idp_email_verified, idp_issuer, roles, last_synced_at,
      created_at, created_by, updated_at, updated_by, version,
      auth_method_enforcer_dismissed)
-    VALUES (${sqlString(uuidV7())}, ${sqlString(casdoorUser.id)}, ${sqlString(ACTOR_EMAIL)}, ${sqlString(ACTOR_DISPLAY)},
+    VALUES (${sqlString(uuidV7())}, ${sqlString(casdoorUser.id)}, ${sqlString(email)}, ${sqlString(ACTOR_DISPLAY)},
      ${sqlString(cfg.org)}, ${sqlString(actorName)}, '#4f46e5', 'TA',
      true, true, true, ${sqlString(cfg.endpoint)}, '["administrators"]', NOW(),
      NOW(), 'e2e-setup', NOW(), 'e2e-setup', 1,
@@ -405,16 +414,32 @@ export async function mintEphemeralUserActor(actorName, opts = {}) {
  * suitable for `Authorization: Bearer`.
  */
 export async function loginActor({ username, password }) {
-  const res = await beFetch(`/api/v1/auth/login`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ username, password }),
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!res.ok) {
+  // Rate-limit calibration (direttiva utente 2026-12-28, ported from develop):
+  // the auth-public budget is dual-bucket — per-user AND per-IP — and the IP
+  // is the machine-shared NAT identity, so EVERY lane's logins draw from one
+  // budget. A 429 is therefore fabric contention, never a product verdict:
+  // the calibrated harness answers with patience, not a crashed run.
+  const MAX_ATTEMPTS = 4;
+  let res = null;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    res = await beFetch(`/api/v1/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (res.ok) break;
     const body = await res.text().catch(() => '');
+    if (res.status === 429 && attempt < MAX_ATTEMPTS) {
+      // 70s step: longer than the refill cadence, short of the 300s window;
+      // the escalation penalty makes hammering suicidal, patience is the fix.
+      console.warn(`[test-auth] login 429 (attempt ${attempt}/${MAX_ATTEMPTS}) — fabric budget contention, waiting 70s before retry`);
+      await new Promise((r) => setTimeout(r, 70_000));
+      continue;
+    }
     throw new Error(`[test-auth] login failed with ${res.status}: ${body.slice(0, 300)}`);
   }
+  if (!res.ok) throw new Error('[test-auth] login still 429 after calibrated retries — the machine IP budget is hot, rerun later');
   const cookies = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [];
   // The login response emits TWO access_token cookies: first a clearing one
   // (empty value, Expires 1970) then the real JWT — later wins. Take the last

@@ -47,7 +47,7 @@ const SUBJECT = 'events.api.user_profile.on.locked';
 
 function psql(sql) {
   return execSync(
-    `docker exec primebrick-postgres-18 psql -U primebrick -d primebrick -t -A -c "${sql.replace(/"/g, '\\"')}"`,
+    `docker exec postgres psql -U primebrick -d primebrick -t -A -c "${sql.replace(/"/g, '\\"')}"`,
     { encoding: 'utf8' },
   ).trim();
 }

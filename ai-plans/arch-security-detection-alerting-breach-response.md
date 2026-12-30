@@ -325,8 +325,6 @@ Il design seed originale è RAFFINATO dal censimento; le parti cambiate sono mar
 
 config-governed (`config_entries`, pattern esistente usato anche da telemetry): il numero è tuning per-installazione come i rate-limit budgets, NON costante di legge — l'esempio utente fissa il default. Verdetto TIC: config-governed con default 250. ← domanda sciolta dal censimento: config_entries è il meccanismo piattaforma per ogni tuning operativo
 
-
-
 Shape candidata del record anomalia (candidato = NON ratificato, punto di partenza TIC):
 - `anomaly_type` — vocabolario chiuso tipizzato estendibile per aggiunta: seed types `DATA_BREACH` (mass-export oltre soglia, esempio verbatim utente), `CREDENTIAL_SPRAYING` (1 IP → N utenti), `BRUTEFORCE_DISTRIBUTED` (1 utente → N IP), `SCRAPING_CADENCE` (pattern enumerazione liste), `RATE_LIMIT_DEGRADED` (fail-open entrato in funzione — i security_event rpc-router:541,628,683,711 sono già emissioni embrionali di questo tipo)
 - `severity` — scala da definire allineata a quella error-plane esistente (LOW/MEDIUM/HIGH/CRITICAL già in sendRfcError rpc-router.ts:473)
@@ -518,7 +516,6 @@ RIMEDIATO il giorno stesso: la risposta corretta non era vitest su host ma **bun
 
 Prossimo mattone (tabella task): TIC-6 mappatura OCSF oppure primo rivelatore mass-export
 
-
 ---
 
 ## SESSIONE 2026-12-24 — ripresa post-release transversale: verifiche eseguite (ZERO implementazione)
@@ -599,7 +596,6 @@ al chokepoint streamEntityExport — ordine esatto in COLD START section.
 **Tecnica probe-sonda documentata per le prossime sessioni**: verifica evento emissione = bun script in-container con boot-chain fedele (initDal → SecretVaultReader(getDal().getPool(), schema system) → MessageKeyProvider.refresh → setMessageKeyProvider → connect → subscribe raw wildcard → scrittura svc in actorSession → cattura). File sonda temporanei, eliminati dopo uso.
 
 Commit: brick in `feature/bedivere-scaffold`, workspace in `feature/security-lane` — vedi git log.
-
 
 ---
 
@@ -1535,7 +1531,6 @@ Fonti lette integralmente con ricevute file:linea:
 8. tutte le 14 chiavi presenti → snapshot completo con i nomi ESATTI che l'SDK consuma
    (shared-config.ts:57-83 — il contratto e' la compatibilita' consumatore)
 
-
 ### TASK 21 execution ledger — S2-B (2026-12-27 sera)
 
 #### RED/GREEN/proof status
@@ -1585,7 +1580,6 @@ vale per i MICROSERVIZI ma è FALSA per lancelot stesso:
   config valida (config_unavailable spariti), MA would-block con budget=5 mai osservati → propagazione
   live config.changed in questione. Boot-isolation test in corso per separare boot-fetch da live-propagation.
 
-
 ### TASK 21bis — TIC verification round (2026-12-27 notte, direttiva utente D1/D2)
 
 #### D1 uuid — VERDETTO EMPIRICO DEFINITIVO (filo reale, non diagnosi)
@@ -1620,7 +1614,6 @@ vale per i MICROSERVIZI ma è FALSA per lancelot stesso:
 - Conclusione: nessun blocco architetturale; il residuo è conversione di superficie con UN solo
   delta logico reale (translations piggyback) da risolvere come estensione edge-edition o redesign.
 
-
 ### TASK 21ter — root-cause verification round (2026-12-27 notte, domande utente Q1/Q2)
 
 #### Q1 — come è entrato il v4: TIMELINE MISURATA (git, mai memoria)
@@ -1646,7 +1639,6 @@ vale per i MICROSERVIZI ma è FALSA per lancelot stesso:
 - il contratto servizio del router SDK è strutturale (`EntityServiceLike`, entity-router.ts:70-130)
   soddisfatto da dal-pg makeEntityService — gli STESSI service objects che il legacy già usa.
   Il delta reale residuo: translations piggyback same-tx + config_entry hand-written specials.
-
 
 ### TASK 21quater — TIC wave: patch-enforcer census + entity behavior mapping (2026-12-27 notte)
 
@@ -1682,7 +1674,6 @@ vale per i MICROSERVIZI ma è FALSA per lancelot stesso:
   listOrganizations ecc.), superficie translations entity, specials config_entry dettagliati,
   matrice byte-parity definitiva
 
-
 ### Scoping decision point (2026-12-27 notte — domanda utente "blocco o no")
 - Utente: migrazione entity lancelot prematura ORA — iam-lane sta riscrivendo Casdoor→Ory sulle
   stesse entità/servizi/rotte. Domanda: serve ora o si può andare avanti?
@@ -1694,7 +1685,6 @@ vale per i MICROSERVIZI ma è FALSA per lancelot stesso:
   Opzione per l'utente: wiring dello STESSO port SDK (libreria identica, zero logica duplicata) in
   quel chokepoint = misura shadow della superficie lancelot prima della migrazione, wiring che muore
   quando la migrazione atterra. Alternativa: gap accettato fino a post-Ory.
-
 
 ### Frame corretto (2026-12-27 — direttiva utente, drift corretto)
 - FALLIMENTO di framing mio: avevo trasformato "la misura rivela un gap di copertura" in "devo
@@ -1709,7 +1699,6 @@ vale per i MICROSERVIZI ma è FALSA per lancelot stesso:
 - Prossime slice vive, tutte indipendenti: (1) enforcer uuid-v7 patch; (2) correzione 9 righe login
   valori invariati; (3) isolamento gap distribuzione crm boot-fetch; (4) harness misura istogrammi
   sul perimetro coperto (microservizi) con denominatore dichiarato.
-
 
 ### Slice-2 (correzione 9 righe login uuidv7) — stato avanzamento 2026-12-27 sera
 - Patch scritta: `lancelot/db-meta/patches/20270109090200_security_rate_limit_login_uuidv7_correction.sql`
@@ -1728,7 +1717,6 @@ vale per i MICROSERVIZI ma è FALSA per lancelot stesso:
   porta gateway 3001 è unica, va coordinato) → boot applica → verifica v7 + PUT same-value 200.
 - Slice 1 (enforcer), 3 (gap distribuzione), 4 (istogrammi): non iniziate — contesto sessione esaurito.
 
-
 ### SLICE 2 COMPLETA — prova del 9 verde (2026-12-27 pomeriggio)
 - Fallimento di misura mio ledgered (R8): "l'overlay è sparito" era FALSO — i mount erano corretti
   fin dall'inizio (lane bindata sul path canonico in-container, è il design); avevo letto /proc/1/cwd
@@ -1745,7 +1733,6 @@ vale per i MICROSERVIZI ma è FALSA per lancelot stesso:
   valori tutti identici alla tabella ratificata (5/300/900/50/300/false/86400/[60,300,900,3600]/'').
 - Lezione harness: il write-path entity esige l'entità completa (version, optimistic concurrency) —
   la forma corretta di misura è GET→PUT invariata, esattamente ciò che fa la UI admin.
-
 
 ### SLICE 1 — enforcer uuid-v7 PK sulle patch: census closure (2026-12-27 sera)
 
@@ -1773,7 +1760,6 @@ vale per i MICROSERVIZI ma è FALSA per lancelot stesso:
 - Residui onesti ledgered: INSERT...SELECT (nessuna tupla VALUES) non verificabile staticamente —
   la mia stessa correction patch è di questa forma e usa uuidv7() nel SELECT; DDL DEFAULT
   gen_random_uuid() fuori scope (è schema-generation, territorio schema-diff).
-
 
 ### SLICE 1 — CLOSED: enforcer uuid-v7 PK implementato, GREEN, prova del 9 sullo stack reale (2026-12-27 notte)
 
@@ -1878,3 +1864,95 @@ Nota build lane documentata: tsc host-side per sdk/dal (output OS-independent, l
 install) — il tsc in-container fallisce perché node_modules sdk di lane è host-shaped (symlink
 verso store workspace host irrisolvibili in-container); la tecnica compliance-lane (tree copiato)
 resta l'alternativa documentata per verification in-container.
+
+### SLICE 4 — TIC: harness misura istogrammi (2026-12-27 sera, aperta)
+
+#### DOC RECEIPTS (file:linea controllate questo turno)
+
+| doc:line | cosa dice | applicazione |
+|---|---|---|
+| piano :1710-1711 | slice 4 = "harness misura istogrammi sul perimetro coperto (microservizi) con denominatore dichiarato" | la slice è l'harness, non la calibrazione finale |
+| piano :1702 | "misura → outcome onesto → dichiarazione del denominatore di copertura (dottrina VPAT)" | l'output dichiara sempre perimetro misurato/non misurato |
+| piano :1106 (H3 CONFERMATA) | bulk operations scope=all: loop `/list` paginato a velocità MACCHINA nel browser (useBulkActions.svelte.ts:107-132) — "la calibrazione DEVE misurare questo" | il burst legittimo è il dato decisivo: l'harness deve misurare la forma del generatore legittimo reale |
+| piano :1364 | soglie PROVISIONAL "da calibrazione shadow, numeri mai ratificati" | gli istogrammi sono la materia per la proposta di calibrazione |
+| `sdk/src/http/traffic/rate-limit.ts:596-604` | evento shadow `rate_limit_would_block` = logger.warn con traffic_class/route_pattern/user_key/limit_key/retry_after_sec | gli eventi catturano solo ECCESSI — distribuzione troncata, insufficiente da sola |
+| `sdk/src/http/traffic/rate-limit.ts:357-361,503` | chiavi bucket Redis: `${class}:${route_pattern}:${identity}`, ip `${class}:${route_pattern}:${ip_key}`, class-global `${class}:${user_key}` — contatori consumo per finestra TTL | il consumo REALE per-ora-finestra vive in Redis: ogni richiesta consumata incrementa — la distribuzione completa è lì |
+
+#### Census-closure — misure empiriche questo turno
+
+1. **Nessuna pipeline log esiste** (docker ps grep otel/loki/vector/fluent = vuoto, misurato): gli eventi
+   `rate_limit_would_block` muoiono nello stdout dei container. Costruire la misura sui log esige
+   infrastruttura nuova — fuori dalla slice, e comunque catturerebbe solo eccessi.
+2. **I contatori Redis sono la superficie di misura completa e già esistente**: ogni consume() scrive
+   il consumo per finestra; il valore della chiave in un istante = richieste consumate nella finestra
+   corrente per quella identità. TTL = finestra: la chiave sparisce a finestra chiusa.
+   Completi (tutto il traffico consumato, non solo eccessi) ma effimeri: servono campionamento
+   continuo a cadenza sub-window O misura attiva su traffico guidato.
+3. **Dev ha traffico organico ~zero**: la misura passiva da sola non produce distribuzione. H3 è il
+   punto decisivo: il burst legittimo è GENERABILE fedelmente — il loop bulk-operations è una forma
+   di traffico nota e riproducibile da un attore harness contro lo stack reale.
+4. **Perimetro coperto misurabile**: microservizi la cui chain monta il consume post-auth (rpc-router
+   sdk — in develop dalla chiusura lane). Superficie entity lancelot FUORI perimetro per scoping
+   ratificato (:1695-1708) — il denominatore lo dichiara.
+   censimento completo: sì (perimetro: piano slices+design traffic, port rate-limit integrale, stato
+   pipeline docker, fonte burst H3 — NON censito: il comportamento runtime effettivo di ogni brick,
+   che la misura stessa rivelerà)
+
+#### Design proposto (da ratificare) — tre componenti
+
+- **C1 sampler** — processo harness che campiona le chiavi Redis dei bucket a cadenza sub-window,
+  ricostruendo picchi di consumo per (classe, identità-aggregata, route_pattern) per finestra —
+  output serie temporale di conteggi per finestra. Identità aggregata per privacy di misura:
+  l'istogramma conta distribuzioni, non profila utenti.
+- **C2 burst-driver** — attore effimero che guida i generatori legittimi noti (forma H3: raffica
+  paginata a velocità macchina) contro lo stack reale attraverso il gateway, mentre C1 campiona —
+  produce la distribuzione del traffico legittimo veloce: il confine che le soglie non devono
+  mai violare.
+- **C3 aggregatore istogrammi + artifact** — riduzione delle serie in istogrammi per classe
+  (bucket di rate), artifact JSON + tabella leggibile nel ledger del piano, denominatore
+  dichiarato dentro l'artifact stesso (perimetro coperto/non coperto, finestre osservate,
+  tipo di traffico: guidato/organico).
+
+### 2026-12-28 — collaterale lancelot: violazione gate risolta per conformità, MAI esenzione
+
+Il test `entity-router-bulk-extjson.spec.ts:67` (unica violazione non-grandfathered di lancelot)
+usava `JSON.stringify` nudo per simulare il wire FE. Proposta iniziale dell'agente: esenzione
+documentata — RESPINTA dall'utente ("la dottrina dice ext-json: o mi spieghi perché, oppure risolvi
+il problema"). Misura empirica sul container vivo: `extJsonStringify` emette byte IDENTICI per il
+payload (gli interi viaggiano come interi JSON nudi in ext-json; il parser server idrata come
+bigint — verificato `byte-identici: true`). La narrativa dell'agente "ext-json distruggerebbe il
+test" era inventata mai censita (violazione R2, ledgered). Fix: una riga sul serializer canonico —
+`check-standards: clean [profile=consumer]` verificato in sessione, commit 27ab9cf pushato.
+Lezione permanente: le esenzioni non si propongono mai prima di aver misurato se il conforme costa
+zero — qui costava letteralmente una riga e il codice conforme è PIÙ fedele alla realtà del FE.
+Anomalia preesistente lane nuova (NON causata dal fix): vitest sotto runtime bun fallisce il LOAD
+del module graph (`z.coerce` interop a import-time in entity-write.ts:38) — z.coerce misurato
+presente in bun E node direct-run; fallimento vitest-specifico, territorio dev-stack/iam-lane.
+
+### SLICE 4 — TOC: harness istogrammi CHIUSA (2026-12-28 notte) — spec GREEN 7/7 sullo stack reale
+
+Wrapper completo eseguito in sessione. Spec RED prima dell'implementazione (7 fail, harness
+assente) → implementazione tre componenti → spec GREEN 7/7 eseguita nel container di lane →
+prova del 9: artifact JSON letto e verificato come deliverable utente.
+
+**File** (lane us-v3, commit 76d0ecf): `bedivere/tools/traffic-histogram/harness.mjs`
+(C1 sampler RESP raw zero-deps + C2 burst-driver + C3 aggregatore), `spec-harness.mjs` (7 assertion),
+`out/artifact-spec.json` (evidenza).
+
+**Misura reale ottenuta** (artifact-spec.json): burst 4x30 login a velocita' macchina via gateway
+vivo → 120 risposte osservate: 401x5 poi 429x115 — il rate-limiter ENTRA IN AZIONE dopo ~5 richieste
+per identita' su auth-public. consumption_events=30 su 9 chiavi osservate, picco 30 in un bucket
+analitico 5s. INSEGNAMENTO DECISIVO per la calibrazione: l'harness misura ANCHE il confine di
+enforcement — il blocco 429 interrompe il consumo, quindi la distribuzione misurata e' la coppia
+(consumo, blocco). Per la calibrazione delle soglie servono burst guidati su classi authed con
+soglie shadow piu' larghe, altrimenti la misura campiona il muro e non il traffico — ledgered per
+la slice di calibrazione.
+
+**Onesta' della misura**: finestre analitiche sintetiche 5s mai allineate alle finestre redis —
+l'artifact lo dichiara nel denominatore. Chiavi con consumo: 1 identita' (harness-probe) —
+perimetro guidato dichiarato. Fallimento procedurale ledgered (R8): primo tentativo di scrittura
+harness via heredoc rotto per lunghezza comando — riscritto col write tool; primo commit bloccato
+dal gate path-scoped (staging a directory) — rieseguito a file espliciti.
+
+<!-- INTEGRATE-UNION: lane-unique ledger blocks preserved below (merge resolution 2026-12-29) — content not present in develop at integrate time -->
+

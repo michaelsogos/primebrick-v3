@@ -268,7 +268,7 @@ function sqlLiteral(value) {
 }
 
 function psql(sql) {
-  const result = spawnSync('docker', ['exec', '-i', 'primebrick-postgres-18', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-v', 'ON_ERROR_STOP=1', '-qAt'], {
+  const result = spawnSync('docker', ['exec', '-i', 'postgres', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-v', 'ON_ERROR_STOP=1', '-qAt'], {
     input: sql,
     encoding: 'utf8',
     timeout: 30_000,
