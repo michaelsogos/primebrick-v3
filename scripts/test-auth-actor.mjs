@@ -6,12 +6,19 @@
 //   - primebrick-fe-v3/src/e2e/helpers/test-users.ts:125-157,343-375 (role semantics + cleanup)
 //   - primebrick-be-v3/docs/dev-guide/authentication.mdx:15,24-37,43 (login + Bearer contract)
 //
-// Shape: mint a throwaway admin actor in Casdoor + user_profiles (random password,
-// NEVER the dev bootstrap admin), log in through the REAL public login endpoint
-// (Casdoor password grant), use the JWT as Bearer — exactly what a non-browser
-// client of the platform does. destroyEphemeralActor removes every trace.
+// Shape (E4 casdoor retirement, iam-lane): mint a throwaway admin actor in
+// KRATOS + user_profiles (random password, NEVER the dev bootstrap admin),
+// log in through the REAL public login endpoint (the ory chain), use the
+// hydra JWT as Bearer — exactly what a non-browser client of the platform
+// does. destroyEphemeralActor removes every trace.
 //
 // No static privileged test users: an always-on admin account is a latent backdoor.
+//
+// Transition note: the rewrite targets the post-convergence fleet (ory engine).
+// Verification against the pre-merge machine fleet is impossible by
+// construction — the casdoor-era login cannot see kratos identities. The
+// harness is verified against the ory-era lane service via BE_BASE_URL and
+// becomes the shared truth at fleet convergence (ledgered iam-casdoor-retirement).
 
 import { randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
@@ -58,108 +65,81 @@ function uuidV7() {
   return `${ms.slice(0, 8)}-${ms.slice(8, 12)}-${group3}-${group4}-${group5}`;
 }
 
-// ── Casdoor machine-API client (idp_* config from system.config_entries) ────
-async function loadIdpConfig() {
-  const res = psql(`SELECT key || '|' || value FROM system.config_entries WHERE key IN ('idp_endpoint', 'idp_client_id', 'idp_client_secret', 'idp_organization')`);
-  if (res.code !== 0) throw new Error(`[test-auth] reading idp config failed: ${res.stderr}`);
+// ── Kratos admin client + ory config (system.config_entries) ──────────────
+// The org truth still rides the idp_organization row (organizations are a
+// platform-local concept — kratos never modelled them; the composite login_id
+// `{org}:{username}` is the credential identifier).
+async function loadOryHarnessConfig() {
+  const res = psql(`SELECT key || '|' || value FROM system.config_entries WHERE key IN ('ory_kratos_admin_url', 'idp_organization')`);
+  if (res.code !== 0) throw new Error(`[test-auth] reading ory config failed: ${res.stderr}`);
   const map = Object.fromEntries(res.stdout.split('\n').filter(Boolean).map((line) => {
     const idx = line.indexOf('|');
     return [line.slice(0, idx), line.slice(idx + 1)];
   }));
-  for (const key of ['idp_endpoint', 'idp_client_id', 'idp_organization']) {
-    if (!map[key]) throw new Error(`[test-auth] missing ${key} in system.config_entries`);
-  }
-  // idp_client_secret post-migration (arch-vault-kms V2): the config row is
-  // DEAD — the harness acts as the operator and reads through the custody
-  // chain like every legitimate consumer. Config fallback only serves
-  // pre-migration environments.
-  let clientSecret = map.idp_client_secret;
-  if (!clientSecret) {
-    const { readVaultSecretsThroughCustody } = await import('./vault-custody-read.mjs');
-    clientSecret = (await readVaultSecretsThroughCustody(['idp_client_secret'])).get('idp_client_secret');
-  }
-  if (!clientSecret) throw new Error('[test-auth] idp_client_secret unavailable in config AND vault custody');
-  // Host-side translation (docker-dev cutover 2026-12-20): the runtime
-  // config rows are container-shaped — lancelot runs in a prime-bricks
-  // container and reaches infra by container name or the universal
-  // docker-dev address. This harness runs on the HOST, where the same
-  // infra is reachable through the loopback-published ports at the same
-  // port numbers. The translation is mechanical and behavior-preserving:
-  // localhost/127.0.0.1 pass through untouched; container-only names
-  // (primebrick-*) and host.docker.internal map onto the host loopback.
-  const rawEndpoint = String(map.idp_endpoint).replace(/\/$/, '');
-  const endpoint = rawEndpoint.replace(
-    /^(\w+:\/\/)(host\.docker\.internal|primebrick-[a-z0-9-]+)(?=[:/])/i,
+  if (!map.idp_organization) throw new Error('[test-auth] missing idp_organization in system.config_entries');
+  // Host-side translation identical in spirit to the casdoor-era harness:
+  // container-only names map onto the host loopback at the same port numbers.
+  const rawAdmin = String(map.ory_kratos_admin_url ?? '').replace(/\/$/, '');
+  const kratosAdmin = rawAdmin.replace(
+    /^(\w+:\/\/)(host\.docker\.internal|primebrick-[a-z0-9-]+|kratos)(?=[:/])/i,
     '$1' + '127.0.0.1',
-  );
-  return {
-    endpoint,
-    clientId: map.idp_client_id,
-    clientSecret,
-    org: map.idp_organization,
-  };
+  ) || 'http://127.0.0.1:4434';
+  return { kratosAdmin, org: map.idp_organization };
 }
 
-async function casdoorFetch(cfg, path, init) {
-  const url = new URL(`${cfg.endpoint}/api${path}`);
-  url.searchParams.set('clientId', cfg.clientId);
-  url.searchParams.set('clientSecret', cfg.clientSecret);
-  const res = await fetch(url.toString(), {
+function compositeLoginId(org, username) {
+  return `${org}:${username}`;
+}
+
+async function kratosFetch(cfg, path, init) {
+  const res = await fetch(`${cfg.kratosAdmin}${path}`, {
     ...init,
     headers: { 'content-type': 'application/json', ...init?.headers },
     signal: AbortSignal.timeout(10000),
   });
-  const text = await res.text();
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
+  return res;
 }
 
-async function getCasdoorUser(cfg, name) {
-  const got = await casdoorFetch(cfg, `/get-user?id=${encodeURIComponent(`${cfg.org}/${name}`)}`);
-  return got?.data ?? null;
-}
-
-async function deleteCasdoorUser(cfg, name) {
-  const user = await getCasdoorUser(cfg, name);
-  if (!user?.id) return;
-  await casdoorFetch(cfg, `/delete-user?id=${encodeURIComponent(`${cfg.org}/${name}`)}`, {
+async function createKratosActor(cfg, { username, email, password, displayName }) {
+  const loginId = compositeLoginId(cfg.org, username);
+  const res = await kratosFetch(cfg, '/identities', {
     method: 'POST',
-    body: JSON.stringify({ id: user.id, owner: cfg.org, name }),
+    body: JSON.stringify({
+      schema_id: 'default',
+      traits: {
+        login_id: loginId,
+        email,
+        org_code: cfg.org,
+        name: { first: displayName, last: '' },
+      },
+      credentials: { password: { config: { password } } },
+    }),
   });
-}
-
-async function getRole(cfg, roleName) {
-  const got = await casdoorFetch(cfg, `/get-role?id=${encodeURIComponent(`${cfg.org}/${roleName}`)}`);
-  return got?.data ?? null;
-}
-
-// update-role applies the body verbatim — omitted fields reset to zero values.
-// Always send the full role object back with only `users` modified.
-async function updateRoleUsers(cfg, roleName, role, users) {
-  const res = await casdoorFetch(cfg, `/update-role?id=${encodeURIComponent(`${cfg.org}/${roleName}`)}`, {
-    method: 'POST',
-    body: JSON.stringify({ ...role, users }),
-  });
-  if (res?.status !== 'ok' && res?.success !== true) {
-    throw new Error(`[test-auth] Casdoor update-role(${roleName}) failed: ${JSON.stringify(res)}`);
+  if (res.status !== 201) {
+    throw new Error(`[test-auth] kratos identity creation failed: ${res.status} ${(await res.text()).slice(0, 200)}`);
   }
+  return ((await res.json())).id;
 }
 
-async function linkUserToRole(cfg, roleName, userKey) {
-  const role = await getRole(cfg, roleName);
-  if (!role) throw new Error(`[test-auth] Casdoor role ${roleName} missing`);
-  const users = role.users ?? [];
-  if (!users.includes(userKey)) await updateRoleUsers(cfg, roleName, role, [...users, userKey]);
+async function findKratosIdentity(cfg, username) {
+  const loginId = compositeLoginId(cfg.org, username);
+  const res = await kratosFetch(cfg, `/identities?page_size=250&credentials_identifier=${encodeURIComponent(loginId)}`);
+  if (!res.ok) return null;
+  const list = await res.json();
+  return list.find((i) => i.traits?.login_id === loginId) ?? null;
 }
 
-async function unlinkUserFromRole(cfg, roleName, userKey) {
-  const role = await getRole(cfg, roleName);
-  if (!role) return;
-  const users = (role.users ?? []).filter((u) => u !== userKey);
-  if (users.length !== (role.users ?? []).length) await updateRoleUsers(cfg, roleName, role, users);
+async function deleteKratosActor(cfg, username) {
+  const found = await findKratosIdentity(cfg, username);
+  if (!found?.id) return;
+  await kratosFetch(cfg, `/identities/${found.id}`, { method: 'DELETE' }).catch(() => {});
+}
+
+/** roles ride the user_profiles row as the object shape the ory-era login
+ *  contract consumes ({name, display_name, owner}) — the casdoor role.users
+ *  linkage mechanism is dead; the row IS the linkage home. */
+function rolesJsonb(org, names) {
+  return JSON.stringify(names.map((name) => ({ name, display_name: name, owner: org })));
 }
 
 // ── public harness API ───────────────────────────────────────────────────────
@@ -168,113 +148,80 @@ const FLE_GRANT_ROLE = 'e2e_fle_granter';
 
 /**
  * Grant fieldsecurity permissions to an ephemeral actor through a dedicated
- * throwaway role — never by mutating the shared administrators mapping.
- * Chain: ephemeral Casdoor role + role_mapping row (data-driven expansion)
- * + user link + role-cache flush (the BE caches mappings 5min in Redis).
+ * throwaway role — never by mutating the shared administrators roles.
+ * Chain: role_mapping row (data-driven expansion) + role on the actor's
+ * user_profiles row + role-cache flush (the BE caches mappings 5min in Redis).
  * revokeFieldsecurityGrants removes every trace.
  */
 export async function grantFieldsecurity(username, permissions) {
-  const cfg = await loadIdpConfig();
-  // 1. ensure the Casdoor role exists (update-role upserts by id)
-  const existing = await getRole(cfg, FLE_GRANT_ROLE);
-  if (!existing) {
-    const addRes = await casdoorFetch(cfg, '/add-role', {
-      method: 'POST',
-      body: JSON.stringify({
-        owner: cfg.org,
-        name: FLE_GRANT_ROLE,
-        displayName: 'E2E FLE granter',
-        users: [],
-        roles: [],
-        domains: [],
-        isEnabled: true,
-      }),
-    });
-    if (addRes?.status !== 'ok' && addRes?.success !== true) {
-      throw new Error(`[test-auth] Casdoor add-role(${FLE_GRANT_ROLE}) failed: ${JSON.stringify(addRes)}`);
-    }
-  }
-  // 2. upsert the role_mapping row — the data-driven expansion source
+  const cfg = await loadOryHarnessConfig();
+  // 1. upsert the role_mapping row — the data-driven expansion source. In the
+  // ory era there is no upstream role object to create: role_mappings IS the
+  // role registry the RBAC expansion reads.
   psql(`
     INSERT INTO public.role_mappings (idp_role, permissions, is_admin, idp_org)
     VALUES ('${FLE_GRANT_ROLE}', '${JSON.stringify(permissions)}'::jsonb, false, '${cfg.org}')
     ON CONFLICT (idp_role) DO UPDATE SET permissions = '${JSON.stringify(permissions)}'::jsonb
   `);
-  // 3. link the actor to the granter role
-  await linkUserToRole(cfg, FLE_GRANT_ROLE, `${cfg.org}/${username}`);
-  // 4. flush the BE role-mapping cache so the expansion sees the new row now
+  // 2. the granter role rides the actor's user_profiles row — the ory-era
+  // linkage home. Merge-shaped: never overwrite roles the actor already carries.
+  psql(`
+    UPDATE public.user_profiles
+       SET roles = (SELECT jsonb_agg(DISTINCT elem) FROM (
+             SELECT elem FROM jsonb_array_elements(roles) elem
+             UNION
+             SELECT '{"name":"${FLE_GRANT_ROLE}","display_name":"${FLE_GRANT_ROLE}","owner":"${cfg.org}"}'::jsonb elem
+           ) merged)
+     WHERE idp_username = '${username}' AND idp_org = '${cfg.org}'
+  `);
+  // 3. flush the BE role-mapping cache so the expansion sees the new row now
   spawnSync('docker', ['exec', 'redis', 'redis-cli', 'del', 'be:role_mappings:all'], { encoding: 'utf8', timeout: 10000 });
 }
 
-/** Remove every trace of the granter role (mapping row + Casdoor role users). */
+/** Remove every trace of the granter role (mapping row + cache flush). */
 export async function revokeFieldsecurityGrants() {
   psql(`DELETE FROM public.role_mappings WHERE idp_role = '${FLE_GRANT_ROLE}'`);
   spawnSync('docker', ['exec', 'redis', 'redis-cli', 'del', 'be:role_mappings:all'], { encoding: 'utf8', timeout: 10000 });
 }
 
 /**
- * Mint a throwaway admin actor (Casdoor `administrators` role + user_profiles
- * idp_is_admin). Fixed name with drop-leftover-first semantics, mirroring the
+ * Mint a throwaway admin actor (kratos identity + user_profiles row carrying
+ * the `administrators` role and idp_is_admin). Fixed name with drop-leftover-first semantics, mirroring the
  * platform pattern; destroyEphemeralActor removes it after the run.
  * Returns { username, password } — random password per mint.
  */
 export async function mintEphemeralAdminActor(actorName = ACTOR_NAME, opts = {}) {
   const email = opts.email ?? `${actorName}@e2e.local`;
-  const cfg = await loadIdpConfig();
+  const cfg = await loadOryHarnessConfig();
   const password = `E2E-${randomBytes(12).toString('hex')}!`;
 
-  // 1. Drop leftovers from a previous crashed run (Casdoor + profile + MFA).
-  await deleteCasdoorUser(cfg, actorName);
+  // 1. Drop leftovers from a previous crashed run (kratos + profile + MFA).
+  await deleteKratosActor(cfg, actorName);
   psql(`DELETE FROM public.user_mfa_factors WHERE user_profile_uuid IN (SELECT uuid FROM public.user_profiles WHERE idp_username = '${actorName}')`);
   psql(`DELETE FROM public.user_profiles WHERE idp_username = '${actorName}'`);
 
-  // 2. Create in Casdoor — enabled, verified. NOTE: do NOT pass `?id=` — with
-  // machine client creds Casdoor answers "Unauthorized operation" when id is
-  // set; without it the user lands in the application's organization.
-  const addRes = await casdoorFetch(cfg, '/add-user', {
-    method: 'POST',
-    body: JSON.stringify({
-      owner: cfg.org,
-      name: actorName,
-      displayName: `E2E ${actorName}`,
-      email,
-      password,
-      isAdmin: true,
-      isVerified: true,
-      emailVerified: true,
-      isForbidden: false,
-      signupApplication: 'primebrick-api',
-      roles: [{ name: ADMIN_ROLE }],
-    }),
+  // 2. Create the identity in kratos — the authentication system of record.
+  const identityId = await createKratosActor(cfg, {
+    username: actorName,
+    email,
+    password,
+    displayName: `E2E ${actorName}`,
   });
-  if (addRes?.status !== 'ok' && addRes?.success !== true) {
-    throw new Error(`[test-auth] Casdoor add-user failed: ${JSON.stringify(addRes)}`);
-  }
 
-  // get-user is eventually consistent right after creation → retry briefly.
-  let casdoorUser = null;
-  for (let i = 0; i < 10 && !casdoorUser?.id; i++) {
-    casdoorUser = await getCasdoorUser(cfg, actorName);
-    if (!casdoorUser?.id) await new Promise((r) => setTimeout(r, 500));
-  }
-  if (!casdoorUser?.id) throw new Error('[test-auth] Casdoor did not return the actor after creation');
-
-  // 3. Link into the role's users list — the JWT roles claim is populated from
-  // role.users; the add-user body roles field alone is ignored.
-  await linkUserToRole(cfg, ADMIN_ROLE, `${cfg.org}/${actorName}`);
-
-  // 4. Mirror into public.user_profiles (idp_is_admin → admin bypass).
+  // 3. Mirror into public.user_profiles — idp_code is the kratos uuid, roles
+  // ride the row in the object shape the ory-era login consumes.
   const insert = psql(`INSERT INTO public.user_profiles
     (uuid, idp_code, email, display_name, idp_org, idp_username, avatar_color, avatar_initials,
-     idp_is_admin, idp_is_verified, idp_email_verified, idp_issuer, roles, last_synced_at,
+     idp_is_admin, idp_is_verified, idp_email_verified, roles, last_synced_at,
      created_at, created_by, updated_at, updated_by, version,
-     auth_method_enforcer_dismissed)
-    VALUES (${sqlString(uuidV7())}, ${sqlString(casdoorUser.id)}, ${sqlString(email)}, ${sqlString(ACTOR_DISPLAY)},
+     auth_method_enforcer_dismissed, onboarding_completed)
+    VALUES (${sqlString(uuidV7())}, ${sqlString(identityId)}, ${sqlString(email)}, ${sqlString(ACTOR_DISPLAY)},
      ${sqlString(cfg.org)}, ${sqlString(actorName)}, '#4f46e5', 'TA',
-     true, true, true, ${sqlString(cfg.endpoint)}, '["administrators"]', NOW(),
+     true, true, true, ${sqlString(rolesJsonb(cfg.org, [ADMIN_ROLE]))}::jsonb, NOW(),
      NOW(), 'e2e-setup', NOW(), 'e2e-setup', 1,
-     true)`);
+     true, true)`);
   if (insert.code !== 0) {
+    await deleteKratosActor(cfg, actorName).catch(() => {});
     throw new Error(`[test-auth] user_profiles insert failed: ${insert.stderr}`);
   }
 
@@ -282,13 +229,13 @@ export async function mintEphemeralAdminActor(actorName = ACTOR_NAME, opts = {})
 }
 
 /**
- * Mint a throwaway NON-admin actor — Casdoor account with no administrators
- * role and a user_profiles row with idp_is_admin=false and empty roles.
+ * Mint a throwaway NON-admin actor — kratos identity with only the customer-scoped
+ * test-role and a user_profiles row with idp_is_admin=false.
  * Exists to prove RBAC denial end-to-end: this actor authenticates fine but
  * holds zero storage permissions. Same drop-leftover-first semantics.
  */
 export async function mintEphemeralUserActor(actorName, opts = {}) {
-  const cfg = await loadIdpConfig();
+  const cfg = await loadOryHarnessConfig();
   // the username is parameterizable because the be login rate limiter keys on
   // it (user_points per window) — a lockout spec that reuses a fixed name is
   // non-rerunnable inside the block window. Random suffixes keep every run a
@@ -303,52 +250,29 @@ export async function mintEphemeralUserActor(actorName, opts = {}) {
   const email = opts.email ?? `${name}@e2e.local`;
   const password = `E2E-${randomBytes(12).toString('hex')}!`;
 
-  await deleteCasdoorUser(cfg, name);
+  await deleteKratosActor(cfg, name);
   psql(`DELETE FROM public.user_mfa_factors WHERE user_profile_uuid IN (SELECT uuid FROM public.user_profiles WHERE idp_username = '${name}')`);
   psql(`DELETE FROM public.user_profiles WHERE idp_username = '${name}'`);
 
-  const addRes = await casdoorFetch(cfg, '/add-user', {
-    method: 'POST',
-    body: JSON.stringify({
-      owner: cfg.org,
-      name,
-      displayName: display,
-      email,
-      password,
-      isAdmin: false,
-      isVerified: true,
-      emailVerified: true,
-      isForbidden: false,
-      signupApplication: 'primebrick-api',
-      roles: [{ name: USER_ROLE }],
-    }),
+  const identityId = await createKratosActor(cfg, {
+    username: name,
+    email,
+    password,
+    displayName: display,
   });
-  if (addRes?.status !== 'ok' && addRes?.success !== true) {
-    throw new Error(`[test-auth] Casdoor add-user failed: ${JSON.stringify(addRes)}`);
-  }
-
-  let casdoorUser = null;
-  for (let i = 0; i < 10 && !casdoorUser?.id; i++) {
-    casdoorUser = await getCasdoorUser(cfg, name);
-    if (!casdoorUser?.id) await new Promise((r) => setTimeout(r, 500));
-  }
-  if (!casdoorUser?.id) throw new Error('[test-auth] Casdoor did not return the actor after creation');
-
-  // Link into the role's users list — the JWT roles claim is populated from
-  // role.users; without it the login itself is rejected (user_no_permission).
-  await linkUserToRole(cfg, USER_ROLE, `${cfg.org}/${name}`);
 
   const insert = psql(`INSERT INTO public.user_profiles
     (uuid, idp_code, email, display_name, idp_org, idp_username, avatar_color, avatar_initials,
-     idp_is_admin, idp_is_verified, idp_email_verified, idp_issuer, roles, last_synced_at,
+     idp_is_admin, idp_is_verified, idp_email_verified, roles, last_synced_at,
      created_at, created_by, updated_at, updated_by, version,
-     auth_method_enforcer_dismissed)
-    VALUES (${sqlString(uuidV7())}, ${sqlString(casdoorUser.id)}, ${sqlString(email)}, ${sqlString(display)},
+     auth_method_enforcer_dismissed, onboarding_completed)
+    VALUES (${sqlString(uuidV7())}, ${sqlString(identityId)}, ${sqlString(email)}, ${sqlString(display)},
      ${sqlString(cfg.org)}, ${sqlString(name)}, '#4f46e5', 'TU',
-     false, true, true, ${sqlString(cfg.endpoint)}, '["test-role"]', NOW(),
+     false, true, true, ${sqlString(rolesJsonb(cfg.org, [USER_ROLE]))}::jsonb, NOW(),
      NOW(), 'e2e-setup', NOW(), 'e2e-setup', 1,
-     true)`);
+     true, true)`);
   if (insert.code !== 0) {
+    await deleteKratosActor(cfg, name).catch(() => {});
     throw new Error(`[test-auth] user_profiles insert failed: ${insert.stderr}`);
   }
 
@@ -356,8 +280,8 @@ export async function mintEphemeralUserActor(actorName, opts = {}) {
 }
 
 /**
- * Log the actor in through the REAL public endpoint — Casdoor password grant,
-// same contract a non-browser client uses. Returns the access_token JWT string
+ * Log the actor in through the REAL public endpoint — the ory password chain,
+// same contract a non-browser client uses. Returns the hydra JWT string
  * suitable for `Authorization: Bearer`.
  */
 export async function loginActor({ username, password }) {
@@ -394,33 +318,33 @@ export async function loginActor({ username, password }) {
 }
 function extractAccessToken(res) {
   const cookies = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [];
-  // The login response emits TWO access_token cookies: first a clearing one
-  // (empty value, Expires 1970) then the real JWT — later wins. Take the last
-  // non-empty value, never the first match.
-  const accessValues = cookies
-    .filter((c) => c.startsWith('access_token='))
-    .map((c) => c.slice('access_token='.length).split(';')[0])
-    .filter((v) => v.length > 0);
-  if (accessValues.length === 0) {
-    throw new Error('[test-auth] login succeeded but no non-empty access_token cookie — MFA challenge or contract drift');
+  // The ory-era login emits TWO pb_at cookies per emission (duplicate-emission
+  // ledgered iam-casdoor-retirement) — the server reads the FIRST but the
+  // LAST non-empty value is the real hydra JWT: take last-wins, never first.
+  // access_token fallback: pre-merge casdoor-era shape, transition tolerance
+  // until fleet convergence — removed with the retirement completion.
+  for (const cookieName of ['pb_at', 'access_token']) {
+    const values = cookies
+      .filter((c) => c.startsWith(`${cookieName}=`))
+      .map((c) => c.slice(cookieName.length + 1).split(';')[0])
+      .filter((v) => v.length > 0);
+    if (values.length > 0) return values[values.length - 1];
   }
-  return accessValues[accessValues.length - 1];
+  throw new Error('[test-auth] login succeeded but no non-empty pb_at/access_token cookie — MFA challenge or contract drift');
 }
 
 /**
- * Destroy an ephemeral actor — unlink role, delete Casdoor account, delete
+ * Destroy an ephemeral actor — delete the kratos identity, delete
  * user_mfa_factors + user_profiles rows. Best-effort every step: a partially
  * destroyed actor must never block the spec's failure path.
  */
 export async function destroyEphemeralActor(username) {
   const errors = [];
   try {
-    const cfg = await loadIdpConfig();
-    await unlinkUserFromRole(cfg, ADMIN_ROLE, `${cfg.org}/${username}`).catch(() => {});
-    await unlinkUserFromRole(cfg, USER_ROLE, `${cfg.org}/${username}`).catch(() => {});
-    await deleteCasdoorUser(cfg, username);
+    const cfg = await loadOryHarnessConfig();
+    await deleteKratosActor(cfg, username);
   } catch (err) {
-    errors.push(`casdoor cleanup: ${err.message}`);
+    errors.push(`kratos cleanup: ${err.message}`);
   }
   const mfa = psql(`DELETE FROM public.user_mfa_factors WHERE user_profile_uuid IN (SELECT uuid FROM public.user_profiles WHERE idp_username = ${sqlString(username)})`);
   if (mfa.code !== 0) errors.push(`mfa cleanup: ${mfa.stderr}`);
