@@ -986,3 +986,315 @@ nasce all'enrollment, senza significato fuori. Nessuna relazione KMS↔KMS esist
 l'unica cosa che attraversa il confine autore→mondo e' l'artifact firmato + fingerprint
 pubblica fuori banda. Il certificato KMS e' artifact runtime dell'installazione, mai
 contenuto nel pacchetto distribuito. Q2 (canale bootstrap) resta aperta.
+
+### 8.6 Ratifica Q2 = canale A (subject NATS bootstrap plaintext) — chiusura domande design (2026-12-30)
+
+RATIFICA UTENTE: Q2 = opzione A — subject NATS bootstrap dedicato in chiaro.
+Sano per costruzione in anatomia B: niente di segreto viaggia mai (attestazione e
+certificato sono dati pubblici; la privata runtime nasce e resta nel brick).
+
+## 9. WAVE-3 DESIGN DETTAGLIATO — registry + emissione (post-ratifiche Q1=B Q2=A)
+
+### 9.1 Il certificato runtime — formato contrattuale
+
+Oggetto JSON canonico (canonicalJson — precedente manifest migrazioni dal-pg):
+
+```
+{
+  "cert_type": "brick-runtime-v1",
+  "module_code": "<code del modulo, es. crm>",
+  "artifact_hash": "<sha256-hex del canonicalJson del brick-manifest>",
+  "runtime_public_key": "<spki base64, stessa forma del tool wave-2>",
+  "issued_at": "<iso8601>",
+  "kms_generation": "<generazione mesh root al momento dell'emissione>"
+}
+```
+
+piu' il campo `signature` — ed25519 del KMS sul canonicalJson di tutto tranne
+`signature` (stesso contratto di shaping del brick-manifest wave-2: la firma copre
+tutto fuorché se stessa). Schema pinned `sig:v1`, algoritmo unico piattaforma.
+
+- `artifact_hash` lega il certificato all'esatto albero di file firmato dall'autore:
+  artifact manomesso post-installazione = hash diverso = certificato che non
+  rappresenta piu' quei byte (la verifica file-per-file resta territorio install-time
+  wave 7; qui il binding e' identita'-dell'artifact).
+- NESSUNA scadenza nel certificato v1: rinnovo per ri-emissione ad ogni boot (l'
+  enrollment e' cheap); la cadence di rinnovo a caldo e' territorio wave 4/5 — interim
+  onesto registrato.
+- `kms_generation` permette ai verificatori (wave 4) di tollerare la finestra di
+  rotazione mesh: certificati firmati da qualunque generazione in-window restano
+  verificabili (retention 7 giorni — kms.mdx rotazione).
+
+### 9.2 La chiave di firma KMS — derivazione, mai storage
+
+La chiave di firma del certificato e' DERIVATA dal mesh root, mai persistita:
+`seed = HMAC-SHA256(mesh_root, "brick-cert-signing-v1")` → coppia ed25519
+deterministica (stessa derivazione seed→chiave del corpus wave-1). Proprieta':
+- mai una riga nel database — l'attaccante con sola credenziale DB non puo'
+  forgiare certificati ne' righe del registry (conseguenza §3.1 ratificata);
+- ogni servizio della flotta che possiede il mesh root puo' derivare la chiave
+  pubblica di verifica — zero distribuzione di chiavi per i verificatori wave 4;
+- la rotazione mesh la ruota naturalmente: `kms_generation` nel certificato
+  discrimina la verifica nella finestra.
+
+### 9.3 Il registry delle chiavi autore fidate — entita` + integrita' righe
+
+Tabella `kms.trusted_author_keys` (dominio galahad — schema sovereignty, kms.mdx):
+- `uuid` key, `author_label` text (nome umano, es. "primebrick-vendor" o "acme-dev"),
+- `public_key` text spki base64, `fingerprint` text sha256-hex UNIQUE (la forma
+  che l'operatore confronta — wave-1 contract),
+- `trust_level` text: `vendor` | `author` | `dev` (precedente primebrick-db
+  keyring: la semantica per livello si rifinisce in wave 7 — v1 li registra),
+- `status`: `active` | `revoked` — revoca = flip, mai delete (storia audit),
+- colonne audit standard (Auditable) + `row_signature` text.
+
+INTEGRITA' RIGHE: `row_signature` = ed25519 sul canonicalJson dei campi di contenuto
+della riga, con chiave derivata `HMAC-SHA256(mesh_root, "trusted-author-registry-v1")`
+(distinta da quella dei certificati — domain separation). Il KMS ri-verifica TUTTE
+le righe al boot e ad ogni lettura: riga con firma invalida = trattata come
+assente + allarme (security anomaly territory — emissione evento, mai silenzio).
+L'attaccante con credenziale DB condivisa (§3.1) puo' INSERIRE una riga ma non
+firmarla → inerte per costruzione.
+
+### 9.4 Il registro dei brick installati — autorizzazione, non solo autenticita'
+
+Tabella `kms.installed_bricks`: `module_code` UNIQUE, `artifact_hash` del manifest
+accettato all'installazione, `installed_by` attore, audit standard, `row_signature`
+stessa disciplina di 9.3. L'enrollment esige ENTRAMBI: autore fidato (9.3) E brick
+installato (9.4). Senza il secondo gate, chiunque copi un artifact genuino di un
+autore fidato potrebbe enrollarlo anche se mai installato — il gate di installazione
+e' la risposta autorizzativa (l'ATTO di installazione con UI e' wave 7; in wave 3 le
+righe nascono dal seed/installer — la verifica end-to-end le usa).
+
+PERIMETRO ONESTO residuo (da §2.5.5, ribadito): una copia rogue byte-identica di un
+artifact genuino installato NON e' distinguibile all'enrollment — e' genuina per
+costruzione. La discriminazione rogue-instance e' censimento orchestrazione/behavioral
+(detection plane), mai certificazione: il perimetro software-only lo dichiara, non lo
+nasconde.
+
+### 9.5 Il flusso enrollment — passo per passo
+
+1. Il brick boota: PRIMA di qualunque consumo della lane cifrata, l'SDK legge il
+   proprio `brick-manifest.json` dall'albero artifact (in dev: firmato dal dev-key
+   col tool wave-2 nel flusso dev-stack — vedi 9.8).
+2. Genera la coppia runtime ed25519 in-processo (webcrypto/cryptography — in-language
+   per §2.7). Interim pre-wave-6: la coppia e' EFFIMERA per-boot — nessuna persistenza;
+   i volumi privati la renderanno persistente in wave 6. Effimero = identita' nuova a
+   ogni boot, accettato e documentato: nessun consumatore dipende ancora dalla
+   continuita' (wave 4 non esiste ancora).
+3. Pubblica su subject plaintext `service.enroll` (NATS request-reply, correlazione
+   inbox nativa): `{ manifest: <brick-manifest.json integrale>, runtime_public_key,
+   module_code }`.
+4. Galahad (sottoscrittore plaintext dedicato — mai sulla lane cifrata) verifica
+   IN ORDINE, fail-closed ad ogni passo:
+   a. manifest self-consistente: firma ed25519 valida contro la public_key inclusa
+      (matematica universale — piano 1 della spiegazione due-mondi);
+   b. fingerprint della public_key presente in `trusted_author_keys` con status
+      active (autorizzazione autore);
+   c. module_code presente in `installed_bricks` E artifact_hash coerente col
+      manifest presentato (autorizzazione installazione);
+   d. righe registry con row_signature valida (integrita' — riga manomessa =
+      rigetto + evento anomalia).
+5. Verifica passata: il KMS emette il certificato (9.1) firmato (9.2) e risponde
+   sulla inbox di correlazione. Rigetto: risposta di errore tipizzata
+   (`enroll_untrusted_author` | `enroll_not_installed` | `enroll_bad_manifest` |
+   `enroll_registry_corrupt`) — mai silenzio, mai timeout come risposta di design.
+6. Il brick riceve il certificato, lo tiene in memoria (piu' copia nel volume in
+   wave 6) e prosegue il boot. Rigetto = il brick NON puo' partecipare: log strutturato
+   + retry backoff (il KMS potrebbe essere in cold-start) ma mai boot operativo senza
+   certificato quando il piano certificazione sara' attivo — in wave 3 l'enrollment
+   e' aggiuntivo non gateante (il gate arriva in wave 4/5, mai big-bang).
+7. Enrollment auditato: riga in `kms.brick_enrollments` (module_code, artifact_hash,
+   fingerprint runtime key, esito, timestamp) — la risposta operativa a "cosa sta
+   girando nella mia installazione".
+
+### 9.6 Il canale bootstrap — forma fisica
+
+Subject NATS dedicato plaintext: `service.enroll` (request-reply). UNQUEUED per il
+sottoscrittore KMS (singleton logico: galahad e' l'unico emittente — se replicato,
+queue group per evitare emissioni doppie). Nessuna confidenzialita' richiesta per
+costruzione (anatomia B); l'integrita' e' garantita dalle firme mai dal trasporto.
+Perimetro onesto: MITM dentro NATS richiede accesso al substrate fidato — coerente
+col threat model ratificato; le risposte forgiate non possono portare firma valida.
+
+### 9.7 Consumo immediato — nessuno (per design)
+
+Wave 3 NON cambia il boot di produzione: service.register resta com'e' (lane cifrata),
+nessun gate. La wave produce la macchina registry+emissione MISURATA end-to-end; wave 4
+la consuma negli SDK (challenge-response), wave 5 la usa per il rilascio parte_B.
+Mai big-bang: ogni wave e' verde in isolamento.
+
+### 9.
+
+### 8.6 Ratifica Q2 = canale A (subject NATS bootstrap plaintext) — chiusura domande design (2026-12-30)
+
+RATIFICA UTENTE: Q2 = opzione A — subject NATS bootstrap dedicato in chiaro.
+Sano per costruzione in anatomia B: niente di segreto viaggia mai (attestazione e
+certificato sono dati pubblici; la privata runtime nasce e resta nel brick).
+
+## 9. WAVE-3 DESIGN DETTAGLIATO — registry + emissione (post-ratifiche Q1=B Q2=A)
+
+### 9.1 Il certificato runtime — formato contrattuale
+
+Oggetto JSON canonico (canonicalJson — precedente manifest migrazioni dal-pg):
+
+    {
+      "cert_type": "brick-runtime-v1",
+      "module_code": "<code del modulo, es. crm>",
+      "artifact_hash": "<sha256-hex del canonicalJson del brick-manifest>",
+      "runtime_public_key": "<spki base64, stessa forma del tool wave-2>",
+      "issued_at": "<iso8601>",
+      "kms_generation": "<generazione mesh root al momento dell'emissione>"
+    }
+
+piu' il campo `signature` — ed25519 del KMS sul canonicalJson di tutto tranne
+`signature` (stesso contratto di shaping del brick-manifest wave-2: la firma copre
+tutto fuorche' se stessa). Schema pinned `sig:v1`, algoritmo unico piattaforma.
+
+- `artifact_hash` lega il certificato all'esatto albero di file firmato dall'autore:
+  artifact manomesso post-installazione = hash diverso = certificato che non
+  rappresenta piu' quei byte (la verifica file-per-file resta territorio install-time
+  wave 7; qui il binding e' identita'-dell'artifact).
+- NESSUNA scadenza nel certificato v1: rinnovo per ri-emissione ad ogni boot
+  (l'enrollment e' cheap); la cadence di rinnovo a caldo e' territorio wave 4/5 —
+  interim onesto registrato.
+- `kms_generation` permette ai verificatori (wave 4) di tollerare la finestra di
+  rotazione mesh: certificati firmati da qualunque generazione in-window restano
+  verificabili (retention 7 giorni — kms.mdx rotazione).
+
+### 9.2 La chiave di firma KMS — derivazione, mai storage
+
+La chiave di firma del certificato e' DERIVATA dal mesh root, mai persistita:
+`seed = HMAC-SHA256(mesh_root, "brick-cert-signing-v1")` -> coppia ed25519
+deterministica (stessa derivazione seed->chiave del corpus wave-1). Proprieta':
+- mai una riga nel database — l'attaccante con sola credenziale DB non puo'
+  forgiare certificati ne' righe del registry (conseguenza §3.1 ratificata);
+- ogni servizio della flotta che possiede il mesh root puo' derivare la chiave
+  pubblica di verifica — zero distribuzione di chiavi per i verificatori wave 4;
+- la rotazione mesh la ruota naturalmente: `kms_generation` nel certificato
+  discrimina la verifica nella finestra.
+
+### 9.3 Il registry delle chiavi autore fidate — entita' + integrita' righe
+
+Tabella `kms.trusted_author_keys` (dominio galahad — schema sovereignty, kms.mdx):
+- `uuid` key, `author_label` text (nome umano, es. "primebrick-vendor" o "acme-dev"),
+- `public_key` text spki base64, `fingerprint` text sha256-hex UNIQUE (la forma
+  che l'operatore confronta — wave-1 contract),
+- `trust_level` text: `vendor` | `author` | `dev` (precedente primebrick-db
+  keyring: la semantica per livello si rifinisce in wave 7 — v1 li registra),
+- `status`: `active` | `revoked` — revoca = flip, mai delete (storia audit),
+- colonne audit standard (Auditable) + `row_signature` text.
+
+INTEGRITA' RIGHE: `row_signature` = ed25519 sul canonicalJson dei campi di contenuto
+della riga, con chiave derivata `HMAC-SHA256(mesh_root, "trusted-author-registry-v1")`
+(distinta da quella dei certificati — domain separation). Il KMS ri-verifica TUTTE
+le righe al boot e ad ogni lettura: riga con firma invalida = trattata come
+assente + allarme (security anomaly territory — emissione evento, mai silenzio).
+L'attaccante con credenziale DB condivisa (§3.1) puo' INSERIRE una riga ma non
+firmarla -> inerte per costruzione.
+
+### 9.4 Il registro dei brick installati — autorizzazione, non solo autenticita'
+
+Tabella `kms.installed_bricks`: `module_code` UNIQUE, `artifact_hash` del manifest
+accettato all'installazione, `installed_by` attore, audit standard, `row_signature`
+stessa disciplina di 9.3. L'enrollment esige ENTRAMBI: autore fidato (9.3) E brick
+installato (9.4). Senza il secondo gate, chiunque copi un artifact genuino di un
+autore fidato potrebbe enrollarlo anche se mai installato — il gate di installazione
+e' la risposta autorizzativa (l'ATTO di installazione con UI e' wave 7; in wave 3 le
+righe nascono dal seed/installer — la verifica end-to-end le usa).
+
+PERIMETRO ONESTO residuo (da §2.5.5, ribadito): una copia rogue byte-identica di un
+artifact genuino installato NON e' distinguibile all'enrollment — e' genuina per
+costruzione. La discriminazione rogue-instance e' censimento orchestrazione/behavioral
+(detection plane), mai certificazione: il perimetro software-only lo dichiara, non lo
+nasconde.
+
+### 9.5 Il flusso enrollment — passo per passo
+
+1. Il brick boota: PRIMA di qualunque consumo della lane cifrata, l'SDK legge il
+   proprio `brick-manifest.json` dall'albero artifact (in dev: firmato dal dev-key
+   col tool wave-2 nel flusso dev-stack — vedi 9.8).
+2. Genera la coppia runtime ed25519 in-processo (webcrypto/cryptography — in-language
+   per §2.7). Interim pre-wave-6: la coppia e' EFFIMERA per-boot — nessuna persistenza;
+   i volumi privati la renderanno persistente in wave 6. Effimero = identita' nuova a
+   ogni boot, accettato e documentato: nessun consumatore dipende ancora dalla
+   continuita' (wave 4 non esiste ancora).
+3. Pubblica su subject plaintext `service.enroll` (NATS request-reply, correlazione
+   inbox nativa): `{ manifest: <brick-manifest.json integrale>, runtime_public_key,
+   module_code }`.
+4. Galahad (sottoscrittore plaintext dedicato — mai sulla lane cifrata) verifica
+   IN ORDINE, fail-closed ad ogni passo:
+   a. manifest self-consistente: firma ed25519 valida contro la public_key inclusa
+      (matematica universale — piano 1 della spiegazione due-mondi);
+   b. fingerprint della public_key presente in `trusted_author_keys` con status
+      active (autorizzazione autore);
+   c. module_code presente in `installed_bricks` E artifact_hash coerente col
+      manifest presentato (autorizzazione installazione);
+   d. righe registry con row_signature valida (integrita' — riga manomessa =
+      rigetto + evento anomalia).
+5. Verifica passata: il KMS emette il certificato (9.1) firmato (9.2) e risponde
+   sulla inbox di correlazione. Rigetto: risposta di errore tipizzata
+   (`enroll_untrusted_author` | `enroll_not_installed` | `enroll_bad_manifest` |
+   `enroll_registry_corrupt`) — mai silenzio, mai timeout come risposta di design.
+6. Il brick riceve il certificato, lo tiene in memoria (piu' copia nel volume in
+   wave 6) e prosegue il boot. Rigetto = il brick NON puo' partecipare: log strutturato
+   + retry backoff (il KMS potrebbe essere in cold-start) ma mai boot operativo senza
+   certificato quando il piano certificazione sara' attivo — in wave 3 l'enrollment
+   e' aggiuntivo non gateante (il gate arriva in wave 4/5, mai big-bang).
+7. Enrollment auditato: riga in `kms.brick_enrollments` (module_code, artifact_hash,
+   fingerprint runtime key, esito, timestamp) — la risposta operativa a "cosa sta
+   girando nella mia installazione".
+
+### 9.6 Il canale bootstrap — forma fisica
+
+Subject NATS dedicato plaintext: `service.enroll` (request-reply). Il sottoscrittore
+KMS in queue group dedicato (se replicato, una sola emissione per richiesta).
+Nessuna confidenzialita' richiesta per costruzione (anatomia B); l'integrita' e'
+garantita dalle firme mai dal trasporto. Perimetro onesto: MITM dentro NATS richiede
+accesso al substrate fidato — coerente col threat model ratificato; le risposte
+forgiate non possono portare firma valida.
+
+### 9.7 Consumo immediato — nessuno (per design)
+
+Wave 3 NON cambia il boot di produzione: service.register resta com'e' (lane cifrata),
+nessun gate. La wave produce la macchina registry+emissione MISURATA end-to-end; wave 4
+la consuma negli SDK (challenge-response), wave 5 la usa per il rilascio parte_B.
+Mai big-bang: ogni wave e' verde in isolamento.
+
+### 9.8 Dev = prod — la firma dev nel flusso banco
+
+In dev i brick non nascono da artifact firmati: dev-stack integra il tool wave-2
+(`primebrick-brick sign`) nel flusso di boot del banco — firma dell'albero artifact
+del brick con la dev-key canonica (~/.primebrick/keys), seed del fingerprint dev nel
+registry + righe installed_bricks per l'inventario moduli dello stack. Implementazione
+dev-stack territorio wave-3 stessa o follow-up misurato in sede di spec — la forma
+esatta si decide in implementazione col vincolo: nessun bypass dev-only della
+verifica (dev=prod dottrina).
+
+### 9.9 La spec end-user (codifichera' il RED)
+
+Contratto end-user che la spec misurera' (live stack, container reali):
+1. brick con manifest firmato da autore fidato + installato -> enrollment riuscito,
+   certificato valido matematicamente (verify offline contro chiave pubblica KMS
+   derivata — prova non-vacua).
+2. autore NON fidato -> rigetto `enroll_untrusted_author`, zero certificato.
+3. brick fidato ma non installato -> rigetto `enroll_not_installed`.
+4. manifest manomesso (1 byte) -> rigetto `enroll_bad_manifest`.
+5. riga registry manomessa nel DB (attaccante credenziale) -> quella riga inerte:
+   enrollment fallisce + evento anomalia emesso.
+6. revoca: autore revocato -> enrollment successivo rigettato; il certificato gia'
+   emesso resta storicamente valido ma non rinnovabile (politica v1 — wave 4
+   dichiarera' la revoca a caldo).
+7. enrollment audit: ogni tentativo (riuscito o no) produce la riga in
+   brick_enrollments — prova DB diretta.
+8. zero-residue: teardown ripristina registry/volatili come trovati.
+
+### 9.10 Boundary espliciti
+
+FUORI wave 3: challenge-response SDK (4); rilascio parte_B attestato (5); volumi
+privati (6); pagina admin installazione/TOFU UI (7); vendor key embedded (8);
+assemblaggio zip (piano bundling). DENTRO: entita' registry+installed+enrollments,
+macchina verifica+emissione in galahad, subject bootstrap, spec end-to-end live.
+
+Stato: design dettagliato completo — IN ATTESA ratifica utente del design prima
+dell'implementazione (spec RED -> implementazione per protocollo).
