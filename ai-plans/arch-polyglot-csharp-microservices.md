@@ -4552,3 +4552,37 @@ dichiarata: la prima radice cross-boundary, design piu' profondo);
 BigInteger? => BigInteger x8 (nullable-flow-narrowing: il reference guarda
 expectedVersion !== null prima della chiamata, TS narrowing legale, C#
 esige unwrap — machinery di flow analysis, incremento dedicato).
+
+### CS-W68 wave-2 parziale — confine dinamico tipizzato APERTO: object=>string dimezzato, probe 626→614
+
+Anatomia completa con classificazione R9 (il frame iniziale e' MORTO per
+misura): la wave si apri' sul frame "any-erasure boundary" — ma la sonda
+empirica sul checker (repository.ts:1234) misuro' che il ricevitore NON e'
+any: le righe query nel reference sono STATICAMENTE TIPATE (prev.expire_at
+IS Date, prev.revive_every IS string — shape precisa). La radice vera: il
+mirror degrada le righe ad albero ext-json per design, dove il reference
+porta shape statiche — l'asserzione statica dell'autore E' la prova di
+forma runtime, il cast al consumo e' il suo mirror onesto (lancia esattamente
+dove il reference fallirebbe a valle, mai prima — dottrina round-5/.Value
+gia' ratificata per le shape).
+
+Implementazione (v1 fallita misurata zero-delta, v2 green): estensione del
+canale position-aware projectStructurally (convert-expr.ts) oltre il suo
+bound shape-only — per parametri scalari/nominati (string, Date, tipi
+classe) due canali di ammissione: (1) l'any-erasure classico gia' ratificato,
+(2) tipi-reference-coincidenti dove l'espressione convertita legge attraverso
+l'albero (GetOrNull/MapGetOrNull/index — i siti della degradazione). Il gate
+treeRead evita cast ridondanti rumore sulle posizioni mai degradate.
+
+Esito misurato: probe 626→614 raw. object=>string 22→12, object=>DateTimeOffset
+6→4. Zero codici errore nuovi. Suite 246/6 INVARIATA, verify byte-identica,
+blast radius 4 file +35/−35. RESIDUI CLASSIFICATI per la prosecuzione:
+(1) le posizioni member-call (conflicts.Add, index.UpdateRow, UpsertEntry —
+specimen SecuredUniqueness.cs:132/140, RamIndex.cs:105) NON passano per
+projectStructurally: il canale copre solo le chiamate a identificatore
+semplice, le chiamate a metodo convertono gli argomenti plain — estensione
+del canale al member-path e' la wave-2 continuazione; (2) object=>SequenceDecl
+x8 intatto — posizioni ident-rooted (variabili gia' degradate a monte), la
+porta treeRead le esclude per costruzione: servono narrowing sui locali o
+casts all'assegnazione, design dedicato; (3) SequenceRowSpecRaw x4 emerso
+per unhiding — stessa famiglia di (2).
