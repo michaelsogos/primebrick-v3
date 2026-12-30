@@ -4236,3 +4236,47 @@ L'operatore ruota il segreto di una macchina compromessa:
 4. la macchina resta la stessa: uuid immutato, hydra_client_id immutato,
    permessi/audit/attore immutati — la rotazione non e' rinascita
 5. macchina inesistente/revocata: errore governato, mai segreto emesso
+
+## R3.4 LEDGER — rotation action GREEN 11/11 (2026-12-30, wrapper steps 2-5 completi)
+
+**Spec RED→GREEN**: leg 10 certificata RED genuina (404 azione inesistente,
+zero skip-cleanly, 10/11 al RED); dopo implementazione 11/11 GREEN non-vacuo
+(457ms di esecuzione reale, zero skip). Sei verita' end-user assertite:
+segreto nuovo mostrato una volta e diverso dal vecchio; segreto vecchio morto
+IMMEDIATAMENTE al mint successivo; segreto nuovo minta e compone la macchina
+PER NOME con uuid invariato; hydra_client_id immutato sulla riga (rotazione
+non e' rinascita); nessuna traccia del segreto nella superficie entity;
+rotazione di macchina inesistente = errore governato 4xx mai segreto emesso.
+
+**Misura preliminare hydra** (probe live, client sacrificale): PATCH
+/clients/{id} con json-patch replace /client_secret → 200; mint vecchio
+segreto → 401 immediato; mint nuovo → 200. La semantica design §6
+("rotazione = ri-emit sullo stesso client, sostituzione") e' confermata
+byte-per-byte sul motore reale.
+
+**Implementazione**: machine-profile.service.ts rotateSecret(uuid) — guardie
+fail-closed in sequenza: macchina inesistente 404 / revocata 409 (mai
+segreto per macchina morta — la riattivazione precede sempre la rotazione) /
+senza binding hydra 409 / motore non-ory 503 / hydra rifiuta 502. Nessuna
+scrittura sulla riga: il segreto non e' materiale nostro per costruzione
+(la custodia e' di hydra — la riga non porta nulla da aggiornare, nessun
+finto touch per audit). Router: POST /api/v1/actions/machine_rotate_secret
+con permesso machine_profile.update.single, body schema condiviso col mint
+(uuid-only). Entropia segreto: 24 byte random hex (48 char) — stessa forma
+del provisioning.
+
+**Correzione spec in-wave ledgered (R8)**: la prima run GREEN falliva
+sull'asserzione identita' per shape sbagliata nella spec (name/user?.name
+invece di profile.display_name — il contratto reale di /auth/me leg 1) —
+l'implementazione era gia' corretta, era la spec a leggere male. Fissato
+e ri-verde.
+
+**Anomalia minore ledgered, non in scope**: mintStaticKey non verifica
+is_active — una chiave statica puo' essere mintata su macchina revocata
+(inerte per costruzione: la composizione la rigetta comunque; ma la forma
+non e' coerente con la guardia rotation). Allineamento candidato futuro,
+valutazione separata.
+
+Typecheck lancelot verde. Regressione piano persone non rieseguita: il diff
+e' additivo puro sulle superfici machine-profiles (service+router+spec) —
+il percorso composizione auth e' intoccato.
