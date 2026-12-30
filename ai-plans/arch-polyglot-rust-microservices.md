@@ -1466,6 +1466,31 @@ rs (piccolo: apikey→machine) → misura verde → pubblicazione. py-lane: il l
 3.0.0 pubblico porta la forma morta — patch 3.0.1 territorio loro, notifica
 DECISIONS dovuta alla prima wave utile.
 
+### RS-W64 TIC — apikey machine-actor conformance correction (2026-12-30 sera)
+
+**Trigger**: direttiva utente — la fix del drift OIDC e' territorio rs-lane,
+esecuzione immediata. Census-closure in `census OIDC-impact` (sezione sopra):
+ricevute complete li'. Sintesi operativa:
+
+- golden `route-apikey-auth` pinna `apikey:<uuid>` — riferimento develop-tip
+  produce `machine:<uuid>` (grammatica ratificata R3, DECISIONS 2026-12-29
+  machine identity) — drift misurato per riestrazione empirica;
+- rs implementa la forma morta (sdk-rs api_key.rs:138,157-158);
+- superficie misurata rs: 10 casi in RS_MEASURED_SURFACES.
+
+**Design** (wave piccola, tre repo):
+1. fabric-spec-rs: golden evolution — riestrazione committata come contract
+   evolution deliberata (dottrina: reference changes → re-extract → review);
+   il diff e' la sola grammatica attori, review triviale;
+2. misura rs in conformance-box → RED certificato (spec preesistente: la
+   superficie conformance stessa e' il contratto end-user);
+3. sdk-rs: fix api_key.rs forma machine: — specchio del riferimento TS
+   verify-api-key.ts develop-tip;
+4. misura rs → GREEN; matrix surgery; oracle byte-verification;
+5. cross-lane DECISIONS: notifica py-lane (stesso drift, territorio loro;
+   il loro 3.0.0 pubblico porta la forma morta — patch release loro);
+6. blocco RS-H3 registrato: la pubblicazione crates attende questa wave.
+
 ### cross-lane authoring-gap census — segnalazione altra AI, verificata con ricevute (2026-12-30)
 
 Segnalazione relayed dall'utente ("un'altra AI dice") — sei gap rust. Verifica
