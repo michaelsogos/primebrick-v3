@@ -825,7 +825,7 @@ async function main() {
     label: "Modules", state: "current",
     children: [
       ...decided.map((d) => d.piece.id === "identity" && byo[d.piece.id]?.["Path"] ? { label: d.piece.label, state: "done" as const, suffix: byo[d.piece.id]["Path"] === "ory" ? `idp=${greenVal("ory (PrimeBrick default)")}, components=${greenVal("kratos+hydra")}` : byo[d.piece.id]["Path"] === "ory-saml" ? `idp=${greenVal("ory-saml (enterprise best practice)")}, domain=${greenVal(byo[d.piece.id]["Domain"] ?? "")}` : `idp=${greenVal("byo-oidc")}, issuer=${greenVal(byo[d.piece.id]["Issuer URL"] ?? "")}, client=${greenVal(byo[d.piece.id]["Client ID"] ?? "")}` } : d.mode === "install"
-        ? { label: d.piece.label, state: "done" as const, suffix: `version=${greenVal(`v${(d.piece as any).version} (PrimeBrick default)`)}, namespace=${greenVal(nsInfra)}${moduleStorage(d.piece) ? `, storage=${greenVal(moduleStorage(d.piece)!)}` : ""}` }
+        ? { label: d.piece.label, state: "done" as const, suffix: `${(d.piece as any).version ? `version=${greenVal(`v${(d.piece as any).version} (PrimeBrick default)`)}, ` : ""}namespace=${greenVal(nsInfra)}${moduleStorage(d.piece) ? `, storage=${greenVal(moduleStorage(d.piece)!)}` : ""}` }
         : d.mode === "byo" ? { label: d.piece.label, state: "done" as const, suffix: `${d.piece.id === "postgres" && byo[d.piece.id]?.["SslMode"] ? `encrypt=${greenVal(byo[d.piece.id]["SslMode"] === "verify-full" ? "trusted" : byo[d.piece.id]["SslMode"] === "require" ? "untrusted" : "none")}, ` : d.piece.id === "nats" && byo[d.piece.id]?.["Security"] ? `encrypt=${greenVal(byo[d.piece.id]["Security"] === "tls-auth" ? "untrusted" : "none")}, auth=${greenVal(byo[d.piece.id]["Security"] === "none" ? "none" : "password")}, ` : d.piece.id === "redis" && byo[d.piece.id]?.["Security"] ? `encrypt=${greenVal("untrusted")}, auth=${greenVal(byo[d.piece.id]["Security"] === "tls-password" ? "password" : "none")}, ` : d.piece.id === "seaweed" && byo[d.piece.id]?.["Security"] ? `encrypt=${greenVal(byo[d.piece.id]["Security"] === "https-verify" ? "trusted" : "untrusted")}, ` : ""}host=${greenVal((byo[d.piece.id]?.["Host"] ?? byo[d.piece.id]?.["Endpoint"] ?? "") + (byo[d.piece.id]?.["Port"] ? ":" + byo[d.piece.id]["Port"] : ""))}${byo[d.piece.id]?.["Database"] ? `, database=${greenVal(byo[d.piece.id]["Database"])}${byo[d.piece.id]?.["CreateDatabase"] === "true" ? " (new)" : ""}` : ""}${byo[d.piece.id]?.["Bucket"] ? `, bucket=${greenVal(byo[d.piece.id]["Bucket"])}` : ""}` } : { label: d.piece.label, state: "off" as const, value: "disabled" }),
       ...(current ? [{ label: current.label, state: "current" as const }] : []),
     ],
@@ -1236,7 +1236,7 @@ async function main() {
     [
       `Engine: ${det.engineLabel}`,
       `Namespaces: ${nsMode} ${nsInfra} + ${nsServices}`,
-      `INFRA: ${PIECES.map((x) => x.id + (on.has(x.id) ? " ON" : " BYO")).join(", ")}`,
+      `INFRA: ${PIECES.map((x) => x.id + (on.has(x.id) ? " ON" : x.id === "clamav" ? " OFF" : " BYO")).join(", ")}`,
       `Storage: ${Object.entries(storage).map(([k, v]) => `${k}=${v}`).join(", ") || "docker volumes"}`,
       "Zero changes until you confirm. Confirm saves; run is a separate command.",
     ].join("\n"),
