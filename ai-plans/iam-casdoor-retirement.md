@@ -176,3 +176,18 @@ provisioning umani (W0) e del tooling cross-lane (W1).
 | wave | stato | spec | esito |
 |------|-------|------|-------|
 | W0 provisioning | in corso | — | — |
+
+### W0 RED certificato (2026-12-30 sera)
+Spec: user-provisioning-ory.spec.ts. Matrice genuina misurata:
+- leg 1 VERDE — fixture admin (kratos diretto) logga: scaffolding sano;
+- leg 2 VERDE — il prodotto risponde 201 success alla creazione;
+- leg 3 ROSSA — l'utente creato NON ESISTE in kratos (scritto solo in casdoor);
+- leg 4 ROSSA — login impossibile (401 invalid credentials);
+- leg 5 ROSSA — cascata.
+Il difetto E4 in fotografia: il prodotto dichiara successo creando utenti
+che non potranno mai autenticarsi. Incidenti di percorso ledgered: (1) la
+piattaforma vieta login a utenti senza ruoli (auth-session.service.ts:518,
+fixture iniziale ruoli vuoti = 403); (2) cookie pb_at duplicati nel flusso
+login — il join raw manda la copia spazzatura e il server prende la PRIMA
+occorrenza: harness allineato al parseSetCookies last-wins delle spec sorelle;
+(3) vacuita' skip-cleanly a servizio in reboot — attendere health nel comando.
