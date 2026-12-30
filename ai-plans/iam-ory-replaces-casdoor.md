@@ -4280,3 +4280,30 @@ valutazione separata.
 Typecheck lancelot verde. Regressione piano persone non rieseguita: il diff
 e' additivo puro sulle superfici machine-profiles (service+router+spec) —
 il percorso composizione auth e' intoccato.
+
+## R3.5 MISURA EMISSIONE aud — la matrice completa (2026-12-30, probe live)
+
+Misure empiriche sullo stack lane (hydra v26, catena login reale):
+
+| token | aud | evidenza |
+|---|---|---|
+| macchina, mint SENZA audience richiesta | `[]` vuota | anche con client audience-ristretto |
+| macchina, mint CON audience ammessa | `["https://api.primebrick.local"]` | hydra la popola correttamente |
+| macchina, mint con audience ALIENA | rifiutata al mint `invalid_request` | hydra enforcea la allowlist in emissione |
+| PERSONA (login browser reale, client primebrick-login) | `[]` vuota | sub != client_id, attivo |
+
+CONSEGUENZA MISURATA sul design ratificato §5 ("fail-closed su mancata/
+aliena, uniforme per macchine E persone", piano :3778-3782): l'enforcement
+stretta uniforme e' fisicamente incompatibile con l'emissione corrente —
+ucciderebbe TUTTE le persone e tutte le macchine integratrici semplici.
+L'iniezione audience lato emissione esiste come meccanica ratificata solo
+per il facade MCP (R-IAM-7 consent-accept grant_access_token_audience,
+piano :198-199) — la catena login browser NON la porta.
+
+Dettaglio probe tecnico ledgered: il cookie pb_at viene prima cancellato
+poi settato nella risposta login (Set-Cookie multipli) — il valore reale
+e' l'ultimo non-vuoto; il token persona e' hydra-opaco introspectabile.
+
+Resource-id canonico GIA' fissato in codice durante R3: PRIMEBRICK_API_AUDIENCE
+= "https://api.primebrick.local" (machine-profile.service.ts:41, URL-shaped
+come i probe/facade audience esistenti).
