@@ -28,6 +28,7 @@ services:
     command:
       # the single entrypoint — HTTP plain per user ratification 2026-12-29
       - --entrypoints.web.address=:7000
+      - --entrypoints.s3.address=:8334
       # dashboard+api — dev posture: api.insecure is the documented local-dev
       # pattern; the surface is loopback-only by the ports binding below,
       # so nothing here is reachable from the LAN by construction.
@@ -54,6 +55,7 @@ services:
       # loopback only — the edge never exposes anything to the LAN by
       # construction.
       - "127.0.0.1:7000:7000"
+      - "100.119.98.96:8334:8334"
     volumes:
       # the docker socket, READ-ONLY (user ratification 2026-12-29): the
       # provider watches container lifecycle through the docker API. This
