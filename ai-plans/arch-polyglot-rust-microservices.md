@@ -1755,6 +1755,38 @@ Esito finale della cerimonia, dopo gli incidenti gia' ledgered:
    della prova; la lezione e' che ogni prova di workflow CI va eseguita in
    isolamento replicato, mai nella lane.
 
+### RS-W67 closure ledger — tre superfici auth re-misurate post-D4, rs verde ovunque (2026-12-31 notte)
+
+Debito cross-lane chiuso in giornata, esattamente come predetto dalla nota
+py-lane ("re-misura verosimilmente banale"):
+
+- RED non-vacuo certificato sullo stato non-esteso: gateway **12/12 gia'
+  verde** (il testee RS-W65 input-driven non richiedeva nulla — conferma
+  che il port serializer era completo), rbac 5 fallimenti + mfa 1, ogni
+  byte-diff chirurgico sulle chiavi `org_uuid:null,team_uuids:[]` assenti
+  tra idp_org e idp_username — la misura punta esattamente al difetto;
+- implementazione: proiezione presence-conditional posizionale nei testee
+  rbac/mfa, specchio byte del riferimento (auth-gateway-identity-fixture.ts
+  :57-62 — le chiavi si inseriscono solo se presenti nella sorgente;
+  deserialize le porta sempre null/[]). Nessun edit a sdk-rs: il port
+  produzione era gia' conforme, il difetto era solo nella proiezione testee;
+- GREEN: **12/12 + 9/9 + 8/8 misurati due volte consecutive** sull'albero
+  stabile nella conformance-box (throttled image, wedge-lesson applicata);
+- consumer-lock: il lock testee era fermo a 3.0.0 — il bump del treno RS-W66
+  l'ha mancato. MISS ONESTO ledgered: la lezione lock-consumatori era nota
+  da RS-W64 ma la checklist di bump non la copriva — la checklist va estesa
+  (proposta: la wave di train-release include sempre `cargo update -w` nel
+  composite testee). Sync eseguito in-wave, diff solo flip primebrick;
+- matrix surgery per precedente + re-registrazione RS_MEASURED_* (12/9/8)
+  nello stesso commit; oracolo 12/13 col solo corrosion-guard ambientale
+  documentato — zero rossi sostanziali;
+- prova del 9 end-user: cio' che una lane qualunque vede consultando la
+  matrice di conformita' — le tre superfici auth mostrano rs verde con
+  timestamp fresco e count corretto, accanto a ts/py. E la verita' profonda
+  misurata: la catena rbac+mfa sul REAL http server rust con il REAL
+  serializer porta org/team byte-esatti al contratto — i mattoni rust in
+  produzione ricevono l'identita' completa.
+
 ### RS-W67 TIC — re-misura tre superfici auth sul contratto post-D4 + ri-registrazione (2026-12-31 notte)
 
 Contenuto giustificante: nota cross-lane py-lane in DECISIONS (2026-12-31) —
