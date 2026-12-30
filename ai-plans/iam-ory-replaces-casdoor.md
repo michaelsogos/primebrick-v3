@@ -4433,3 +4433,36 @@ Typecheck lancelot verde.
    corretto — verdetti veri su ogni file
 3. doc integratori: il contratto macchina (provision, audience obbligatoria,
    rotazione, revoca) scritto dove gli integratori lo leggono
+
+## CLOSURE 1 — frontier.spec.mjs RITIRATA consapevolmente (2026-12-30, matrice verdict misurata)
+
+**Misura finale prima del ritiro** (run reale in-host): 6/12 GREEN. La matrice:
+
+- GREEN — gambe di verita' viva ma GIA' ASSORBITE altrove: probe client con
+  allowlist, client_credentials emette JWT, audience binding nel token, hydra
+  rifiuta audience aliena. Tutte coperte superiormente da machine-identity
+  spec.ts sulla superficie governata (leg 1/2/5/11 — contratto reale, non spike).
+- RED — le 6 gambe echo: misurato che NON testano piu' la catena edge-affine:
+  la richiesta a 4455/probe/echo oggi cade nella catch-all lane-authenticated-
+  default e viene inoltrata a LANCELOT — il "Cannot GET /probe/echo" nelle
+  risposte e' la 404 page di lancelot, mai dell'upstream echo (il container
+  echo e' vivo ma nessuna regola lo raggiunge — zombie infrastrutturale).
+  Le gambe erano zombie che misuravano una pagina di errore irrilevante.
+
+**Perche' ritiro e non riparazione**: le verita' di sostituzione edge
+("l'upstream non vede mai il token utente") appartengono alla topologia
+ENTERPRISE BYO-edge — deployment shape non configurata in lane (ledgered
+:4037). Nella topologia SUPPLIED della lane lancelot E' l'upstream finale:
+non esiste downstream a cui leak-are token — la proprieta' e' vera per
+costruzione. Riparare avrebbe significato rianimare infrastruttura spike
+morta per misurare una topologia che la lane non usa — violazione della
+trappola ledgered. Se/quando la shape BYO-edge verra' configurata, la sua
+misura sara' una spec di deployment-shape dedicata, non archeologia spike.
+
+**Censimento riferimenti**: zero runner/CI coinvolti (grep su scripts/,
+.github, workflows) — la spec era manuale-only. Il file resta in storia git.
+
+Companionship note: le altre spec in ory-iam-probe/ (browser-edge, deployment,
+identity-tenancy, login-chain, migration-transplant, probe, tls-posture) sono
+archeologia dello stesso spike — NON censite oggi, candidata una wave
+archiviale unica quando il piano MCP-facade riaprira' la superficie edge.
