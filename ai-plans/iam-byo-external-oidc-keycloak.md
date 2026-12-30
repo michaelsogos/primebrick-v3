@@ -38,6 +38,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-30 22:44 CET | Path A bench Debian: Kratos identity+login, Hydra JWT token, Oathkeeper validates | ✅ probe green | identity 201, login 200 session, wrong password 400, Hydra discovery/token 200, Oathkeeper 401 no-token / 200 with Hydra JWT; user auth-code browser journey still open | Path B enterprise SAML (Keycloak IdP + Polis) |
 | 2026-12-30 23:08 CET | Path B enterprise SAML: Keycloak SAML IdP -> Polis -> OIDC code/token/userinfo | ✅ probe green | SAML client+mappers in KC, Polis connection from KC metadata, authorize redirect to KC, login mario, SAMLResponse to Polis ACS, code, token+id_token 200, userinfo email/name claims | Path C providers: Entra Floci-az, Cognito Floci AWS, Okta real |
 | 2026-12-30 23:16 CET | Path C Entra emulated (Floci-az) + Cognito emulated (Floci AWS) -> Oathkeeper | ✅ probe green | Entra discovery/JWKS, client_credentials+password tokens, tenant issuer, Oathkeeper 200; Cognito pool/client/user, InitiateAuth id+access token, discovery/JWKS, Oathkeeper 200; Floci scaled back to 0 | Okta real (needs Michael org URL + app config) |
+| 2026-12-31 00:00 CET | Michael stops Okta leg, orders all A/B/C + Okta results written into plan | ⏸ Okta parked | Any-two-factors app policy found and set to 1FA password-only, Everyone group assigned, still not completed in browser; do not retry without Michael | next: installer Identity windows from proven paths |
 | 2026-12-30 23:51 CET | Okta real org integrator-7219834: discovery/JWKS live, OIDC apps+test user created via API, authn SUCCESS; browser auth-code blocked by MFA enrollment/policy, Michael stops this leg | ⏸ partial | org 200, apps created, user assigned, ROPC denied by sign-on policy, cc SKU not enabled; token vs Oathkeeper NOT proven | resume Okta later or skip; bench scaled to 0 |
 
 Related plans: `iam-ory-replaces-casdoor.md`, `infra-installer-guided.md`,
@@ -68,7 +69,7 @@ Related plans: `iam-ory-replaces-casdoor.md`, `infra-installer-guided.md`,
 Doctrine: components mount and unmount **together**. A customer either
 takes our IAM whole, or brings theirs whole. No half stacks.
 
-| Component | A. Supplied IAM (ours) | B. BYO IAM (theirs, e.g. Keycloak) | C. BYO IdP, our IAM |
+| Component | A. Best practice (our stack) | C. BYO OIDC (their issuer, e.g. Keycloak) | B. Enterprise SAML/SSO (their SAML IdP, our stack) |
 |---|---|---|---|
 | Kratos (identity + login) | ✅ runs | ❌ gone — identities live with them | ✅ runs |
 | Hydra (OIDC token issuer) | ✅ runs | ❌ gone — they issue tokens | ✅ runs |
@@ -127,6 +128,91 @@ Checks line candidates (Michael approves live):
 4. Then stop and think about cloud IAM (Cognito/Entra/Google) and
    what Floci really simulates there, before touching installer
    windows.
+
+## Results — all paths tested 2026-12-30 evening (Michael order 2026-12-31 00:00 CET)
+
+Bench: Debian k3s namespace `iam-test`, throwaway, hostNetwork.
+Keycloak 8080, Kratos 4433/4434, Hydra 4444/4445, Oathkeeper
+4455/4456, Polis 5225, echo backend 8081, PostgreSQL 5433 with
+separate databases kratos/hydra/polis (shared database breaks
+migrations). Bench scaled to replicas=0 at the end. Lancelot and
+Traefik/TLS were NOT in this bench; chain position is doctrine,
+not yet E2E-proven here.
+
+### Path A — best practice, our stack (Kratos + Hydra + Oathkeeper)
+
+- Kratos identity create: 201. Login flow: 200. Login correct
+  password: 200 with session token. Wrong password: 400.
+- Hydra discovery: 200, issuer local bench. Client create: 201.
+  Client-credentials token: 200. Access token strategy must be
+  `jwt` (default opaque token is rejected by Oathkeeper JWT
+  authenticator, proven 401 before the fix).
+- Oathkeeper: no token 401; Hydra JWT 200, echo backend received
+  identity headers.
+- Open: full browser authorization-code journey with login/consent
+  screens and user id_token; Polis in path A when enterprise SSO
+  is requested.
+
+### Path B — enterprise SAML/SSO (their SAML IdP via Polis, our stack)
+
+- Keycloak as SAML IdP: SAML client, email/firstName/lastName
+  mappers, IdP metadata fetched 200.
+- Polis connection created from Keycloak metadata (tenant/product),
+  OIDC authorize redirects to Keycloak SAML, user login, signed
+  SAMLResponse to Polis ACS, code issued, token + id_token 200,
+  userinfo 200 with email/name claims.
+- Polis needs id_token signing keys configured
+  (`OPENID_PRIVATE_KEY`/`OPENID_PUBLIC_KEY`, base64) or authorize
+  fails; proven by failure then fix.
+- Open: Polis -> Hydra/Kratos complete chain with final Hydra token
+  validated by Oathkeeper; SCIM provisioning; negative cases
+  (expired/tampered assertion, unknown domain, disabled user);
+  HTTPS real.
+
+### Path C — BYO OIDC, their issuer (Lancelot + Oathkeeper only)
+
+Providers proven against Oathkeeper (401 no-token, 200 valid token
+with identity headers, 401 tampered where tested):
+
+| Provider | Discovery/JWKS | Token | Oathkeeper |
+|---|---|---|---|
+| Keycloak real (Debian) | 200 / 2 keys | user token 200, wrong secret 401 | 200 + X-User/X-Email |
+| Entra emulated (Floci-az) | 200 / 1 key | client-credentials + password 200 | 200 (tenant issuer must be trusted, not `common`) |
+| Cognito emulated (Floci AWS) | 200 / 1 key | InitiateAuth id+access token 200 | 200 |
+
+- Oathkeeper lessons: `jwks_urls` explicit besides
+  `trusted_issuers`; header mutator needs global `config.headers`;
+  rule match `<.*>` not `<**>`; config reload can take ~45-85s,
+  early 401s may be stale config.
+- Emulator limits: Floci Entra/Cognito accept credentials
+  permissively; negative auth verdicts are NOT proven by emulators.
+- Open: authorization-code browser journey per provider, key
+  rotation, logout, HTTPS real, audience pinning per provider.
+
+### Okta real — parked by Michael 2026-12-31 00:00 CET
+
+- Org `integrator-7219834.okta.com` created by Michael, discovery
+  and JWKS live 200. OIDC apps and test users (Mario, Luigi, Paolo)
+  created via API and assigned; API login (authn) SUCCESS.
+- Blocked legs, all proven: ROPC denied by sign-on policy;
+  client-credentials SKU not enabled on default authorization
+  server; interaction_code grant not available in org; SAML app
+  creation via API not found in org; browser authorization-code
+  stopped at MFA enrollment because the app access policy was
+  "Any two factors" — found and changed to 1FA password-only,
+  Everyone group assigned to the app, journey still not completed
+  in browser. Token vs Oathkeeper NOT proven for Okta.
+- Michael decision: stop Okta here, move on. API token revocation
+  together with Michael still owed. Do not retry Okta without his
+  word.
+
+### Next step
+
+Installer Identity module windows from the proven paths A/B/C:
+path question first, subordinate questions immediate, real checks,
+verdict/error/Back map above, Checks wording approved live by
+Michael. Casdoor module 5 of 6 is replaced by Identity.
+
 
 ---
 
