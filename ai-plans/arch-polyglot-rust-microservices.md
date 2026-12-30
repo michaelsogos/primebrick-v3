@@ -1787,6 +1787,52 @@ py-lane ("re-misura verosimilmente banale"):
   serializer porta org/team byte-esatti al contratto — i mattoni rust in
   produzione ricevono l'identita' completa.
 
+### RS-W68 TIC — dottrina release: lezione CI-isolamento in DECISIONS + procedura canonica train-bump (2026-12-31 notte)
+
+Contenuto giustificante: approvazione utente in chat 2026-12-31 ("ok a tutto"
++ "procedi") — registrare nei documenti operativi la regola nata dal dolore
+della cerimonia 3.0.1 ed estendere la checklist di bump col consumer-lock
+sync che e' mancato in RS-W67.
+
+#### doc receipts (file:linea)
+- piano :1709-1756 — incidente CI physics RS-W66: lane-proximity blindspot,
+  la spec RS-H3b provava i workflow nella costellazione lane; la lezione
+  misurata: "ogni prova di workflow CI va eseguita in isolamento replicato,
+  mai nella lane" (:1754-1756)
+- piano :1775-1777 — consumer-lock miss RS-W67: il lock testee fermo a 3.0.0,
+  "la checklist va estesa" — miss onesto ledgered
+- piano :1832-1834 — seconda registrazione dello stesso miss nel TIC W67
+- devin-workspace/DECISIONS.md:69 — precedente di forma canonica per lezioni
+  cross-lane misurate (parete virtiofs): fatto misurato + numeri + avviso
+  anti-overreaction + puntatore al ledger
+- devin-workspace/DECISIONS.md:425 — secondo precedente (throttled compile)
+- censimento consumer-lock integrale lane (fd + scan primebrick): ESATTAMENTE
+  due consumer oltre ai lock delle lib stesse —
+  primebrick-v3-fabric-spec-rs/harness/testees/rs/Cargo.lock (6 crate) e
+  primebrick-us-v3/rs-boilerplate/Cargo.lock (5 crate); i lock delle quattro
+  lib rientrano nel bump stesso (furono sincronizzati in RS-W66 prima delle
+  chain)
+- i repo lib rust NON hanno docs/ (verificato ls): il canone operativo di
+  lane e' il piano + DECISIONS.md — nessuna nuova casa documentale va
+  inventata in questa wave
+
+censimento completo: si
+
+#### design
+1. DECISIONS.md: entry cross-lane della lezione CI-isolamento — forma
+   canonica dei precedenti (fatto misurato, numeri, regola, puntatore).
+2. Piano: sezione operativa PERMANENTE "TRAIN RELEASE — procedura canonica"
+   (non un ledger di wave: il riferimento che il prossimo esecutore legge
+   al TIC), contenente: pre-bump census, ordine bump, sync dei DUE consumer
+   lock enumerati con path esatti e comandi container, chains, finish order,
+   tag order, regola di sicurezza re-tag (verificare nulla pubblicato prima
+   di riposizionare), verifica post-release (spec duratura parametrizzata),
+   e la regola CI-isolamento per ogni prova di workflow futura.
+3. spec RED/GREEN della wave: script di asserzione byte-presence dei
+   contratti (entry DECISIONS completa delle frasi chiave + sezione piano
+   completa dei path e delle regole) — eseguita in container.
+4. ledger + commit + finish governati.
+
 ### RS-W67 TIC — re-misura tre superfici auth sul contratto post-D4 + ri-registrazione (2026-12-31 notte)
 
 Contenuto giustificante: nota cross-lane py-lane in DECISIONS (2026-12-31) —
