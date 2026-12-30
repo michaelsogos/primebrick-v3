@@ -3131,3 +3131,53 @@ SCOPERTA-ARCHITETTURA — v5 layout diverso: manager in /var/wazuh-manager (non 
 4. notifiche esterne (trigger detector -> canale herald/email): deliberatamente spente in attesa di misura falsi positivi — ora che la catena reale spara su attacchi reali, l'osservazione diventa significativa.
 5. dedup GREEN verificato strutturalmente (secondo report soppresso pre-emissione, quindi anche il finding non si duplica — semantica anti-rumore gratis come da design).
 
+
+---
+
+## FOLLOW-UP T6.1 — export template security_anomaly (2026-12-30 sera, lane security) — TIC
+
+### Censimento chiuso (R1) — ricevute (R2)
+
+1. **Porta template owner** — `primebrick-v3-sdk/src/http/entity-router.ts:~991`: POST `internal/export-template` risolve `config.export?.templates?.[ext]` override, altrimenti convenzione `joinPath(process.cwd(), "templates", "<entity>_export_template.<ext>")`; ext = `html` se file_type=html altrimenti `xlsx` (csv DERIVA dal template xlsx — `blaise/src/services/export-renderer.ts:91-95`). File assente → errore "export template missing" = il RED già osservato live nella sessione precedente (generazione fallita alla pull template).
+2. **Contratto strutturale xlsx** (`primebrick-v3-sdk/src/export/index.ts:236-300`): ≥1 worksheet; righe statiche prima dei dati; celle `{?chiave}` → traduzioni; **una riga dati** con celle `{#campo}` = loop verticale, colMapping posizionale (dataStartRow = la riga che contiene i tag); stili catturati per riga e riapplicati; assenza tag `{#` → throw costruzione.
+3. **Risoluzione label auto-generativa** (`primebrick-v3-sdk/src/http/entity-export.ts:225-228`): `translations["col_"+key] = dict[label_key] ?? humanize(key)` — il template `{?col_K}` non dipende da voci i18n pre-confezionate: il motore genera la mappa dalle colonne meta stesse. `fieldMapping` = identità (`:184-187`).
+4. **Colonne export security_anomaly** (`bedivere/src/modules/security/security-anomaly.meta.ts:19-27`): anomaly_type, severity, actor, ip, subject, service_code, detected_at — nessuna in NEVER_EXPORTED (`entity-export.ts:67` = version/deleted_at/*_by). evidence jsonb NON è colonna meta → fuori dalla superficie export per design (drill-down resta runtime-federato, coerente col contratto "l'export rispecchia la lista").
+5. **Specchio empirico** (`crm/templates/customer_export_template.xlsx` — ispezionato zip): 2 righe — header `{?col_uuid}`/`{?col_code}`/`{?col_display_name}`, dati `{#uuid}`/`{#code}`/`{#display_name}`.
+6. **Spedizione produzione**: `scripts/deploy-service.mjs:44,56` — `templates` già in OPTIONAL_CONTEXT_ENTRIES (contesto build automatico se presente); Dockerfile opt-in per COPY — precedente `blaise/Dockerfile:17` `COPY templates ./templates`. **crm NON copia templates nel Dockerfile** — gap latente ledgered (export customer in produzione presumibilmente rotto/mai esercitato — territorio owner crm, non questa lane).
+7. **Dev lane live**: `docker inspect bedivere-security` — mount lane → cwd container = `<brick>/bedivere` stesso: creare `bedivere/templates/security_anomaly_export_template.xlsx` nel repo lo rende live IMMEDIATO, zero rebuild.
+
+### Design (pre-implementazione, mai post-hoc)
+
+- **Template xlsx**: riga 1 header con `{?col_anomaly_type}` `{?col_severity}` `{?col_actor}` `{?col_ip}` `{?col_subject}` `{?col_service_code}` `{?col_detected_at}` (bold, stile minimo); riga 2 dati `{#...}` stessi campi in stesso ordine colonne. Ordine = meta.order crescente, coerente con defaultExportColumns sort.
+- **Scope html**: deciso NO per questo follow-up — xlsx copre xlsx+csv (formati evidenza audit); html richiederebbe secondo template Handlebars; ledgered come follow-up opzionale. Errore html resta loud-by-construction (nessuna silent degradation).
+- **Dockerfile bedivere**: +`COPY templates ./templates` (specchio blaise:17) — produzione onesta.
+- **GREEN end-user**: POST export reale via gateway come admin → 202 → generazione blaise completa (template door + stream pull) → artifact xlsx valido in avalon con header e righe attese. Bonus atteso: se righe ≥ soglia (3, ancora la soglia di test), la pull scatena anche la detection mass-export — la via non dimostrata ieri si dimostra gratis.
+
+### Spec RED/GREEN
+
+- RED: probe export reale → generazione fallisce con errore template door (atteso, già osservato ieri — ri-misurato ora per receipt fresco).
+- GREEN: artifact xlsx valido, header 7 colonne, ≥1 riga dati; nessun errore in log blaise/bedivere.
+
+### T6.1 — esecuzione: RED misurato, scoperte collaterali censuate (2026-12-30 sera)
+
+**RED verbatim** (receipt generation_logs): `template door answered 500 — the owner carries no usable export layout for 'security_anomaly'` — il gesto utente (202 ack) era accettato ma il documento non nasceva mai. Spec: `primebrick-workspace/scripts/security-anomaly-export-template-proof.test.mjs` (M1-M5).
+
+**Implementazione**: template generato con exceljs stessa (byte-compatibilità per costruzione), contratto verificato nello zip (14 tag, 2 righe). Posizionato in `bedivere/templates/` — live immediato nel container lane via mount, zero restart (la door legge per-richiesta). Dockerfile +COPY templates (riga specchio blaise:17). Commit lane `808492f`.
+
+**Scoperta collaterale 1 — scanner morto nella flotta** (R8 ledger): la GREEN si è scontrata col serving gate fail-closed (`scan_state pending`). Censimento: scan a layer (l1 hash, l2 structural, l3 clamav) — l3 non correva più da stamattina 08:32; backlog 495 versioni. Root cause: container `avscan` INESISTENTE (non fermo — rimosso) mentre il waker è vivo ma può solo avviare container esistenti-fermi (design: restart:"no" load-bearing, compose up una volta per infra-boot). Riparazione: `compose up -d avscan` — drain completo in ~2min (verdict ~200ms/versione). **Gap strutturale ledgered: la sparizione del container avscan non è autorigenerante — un prune/down della flotta uccide la scansione finché nessuno ricrea il container. Follow-up candidato: il waker o l'infra-boot dovrebbero garantire l'esistenza, non solo l'avvio.**
+
+**Scoperta collaterale 2 — 409 upload su export ripetuto**: NON un difetto. Il path Downloads è date-stamped per design ratificato (generation-worker.ts:284-291): re-export stesso giorno = nuova VERSIONE dello stesso oggetto (replace+history, semantica compliance voluta). Il 409 nella colonna error di righe done è rumore transitorio del primo tentativo prima del fallback versioning — osservabilità confusa ma comportamento corretto. Ledgered come candidato polish minore.
+
+**Scoperta 3 — detection mass-export GIÀ operativa**: le pull reali dei test hanno prodotto anomalie MASS_EXPORT genuine (17:26 rows 66, 17:34 rows 68) prima ancora della spec M5 — la via si è dimostrata da sola. La spec M5 iniziale misurava male (export dedicato in coda al run soppresso dalla dedup intake — stesso attore+entità dentro cooldown, stessa lezione degli attacchi credenziali): ristrutturata su finestra-run.
+
+### T6.1 — GREEN COMPLETO (2026-12-30 ~18:50Z) — 4/4 PASS
+
+`bun test scripts/security-anomaly-export-template-proof.test.mjs` — exit 0:
+- **M1 PASS**: click export 202+generation id admin, 401 anonimo — superficie viva.
+- **M2+M3 PASS**: generazione csv done in Downloads/, download attraverso il serving gate scan-cleared (porta user-context avalon), header con le 7 colonne meta (zero tag template grezzi), righe csv = visibilità list admin (paginata 50×n fino ad esaurimento — mai più mai meno), contenuto nel vocabolario chiuso anomalie reale.
+- **M4 PASS**: xlsx done, bytes magic PK\x03\x04 valido — doppia derivazione csv/xlsx dallo stesso template confermata.
+- **M5 PASS**: detection mass-export scattata sulle pull reali del run — evidence rows_exported > soglia 50 — la via mai dimostrata live è ora provata end-to-end sullo stack vivo.
+
+Bug di spec corretti durante la misura (onestà: erano misura sbagliata, mai prodotto): list è GET `/list` non collezione nuda; page_size max 50 (paginazione onesta); M5 dedup-aware su finestra run.
+
+**Chiusura**: lane commit `808492f` → merge --no-ff develop → integrato origin/develop (5 commit altrui, rs-release) → push `5b48a00`; branch lane pushato. Flotta ripristinata: bedivere uat riavviato. avscan ora esiste come container (stato waker-compatibile ripristinato). Scope html export template ledgered follow-up opzionale. Gap avscan-existence ledgered come candidato follow-up infrastrutturale.
