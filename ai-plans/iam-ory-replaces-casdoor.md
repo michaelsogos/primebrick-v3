@@ -4637,3 +4637,27 @@ censimento completo: si.
   a meta' file (delimitatore EOF in collisione col contenuto) — riparato
   riscrivendo con strumento dedicato, zero contenuto perso.
 - MERGE-READY: l'ultimo debito stale-doc della lane e' chiuso.
+
+## WAVE MERGE-CLOSE — integrazione e chiusura feature/iam-lane → develop (2026-12-30, direttiva "procedi")
+
+**Ricevute doc controllate prima di agire:**
+- `primebrick-us-v3/docs/gitflow.md` (prime righe): chiusura SOLO via
+  `bun ../primebrick-v3-sdk/tools/gitflow.ts finish [name]` — merge --no-ff
+  nella base, push base, delete branch locale+origin, audit finale.
+  STALE BASE si risolve mergiando la base nel branch di lavoro.
+- DECISIONS 2026-12-25 INTEGRATE DEVELOP: `git fetch origin && git merge
+  origin/develop` nella propria feature, conflitti risolti NELLA feature,
+  mai nella base — operazione ordinaria, mai proibita.
+
+**Misura pre-merge (fetchato):**
+- primebrick-dal-v3: ahead 2 / behind 0 — integrazione no-op.
+- primebrick-v3-sdk: ahead 2 / behind 10 — integrazione piccola.
+- primebrick-us-v3: ahead 17 / behind 42 — integrazione grande
+  (security-lane ha mergiato rate-limit/config-version in territorio
+  lancelot-auth — conflitti probabili; db-meta MANIFEST union + re-sign).
+- Branch estranei presenti nel checkout (drivex-lane con + worktree,
+  p8-export-document-channel-w3, t7-generation-log-surface): NON miei,
+  mai toccati — la chiusura riguarda solo feature/iam-lane.
+
+**Sequenza**: dal → sdk → us-v3 (dipendenze). Per ciascuno: integrate →
+verifica → finish governato.
