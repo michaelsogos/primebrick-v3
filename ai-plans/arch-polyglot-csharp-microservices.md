@@ -3822,3 +3822,103 @@ La wave CS-W65 prende il nome da questo membro: la discriminazione di forma
 della direttiva sequence era il costrutto critico del cammino write-path.
 Con la sua caduta la risoluzione sequence-spec e' integrale end-to-end:
 parse della direttiva (inc-2), revival chain (inc-5), spec resolution (inc-6).
+
+### CS-W65 incremento-7 — TIC: new Array(len) contextual inference (extractExpectedVersions) (2026-12-30)
+
+Censimento chiuso con ricevute — census-closure: si'.
+
+- sito misurato (repository.ts ~3104): `const versions: number[] = new Array(rows.length);`
+  — pre-sizing con assegnazione indicizzata TOTALE nel forEach downstream:
+  ogni slot mancante e' raccolto in `missing` e la funzione THROWA prima del
+  return — i buchi non escono mai, il pre-sizing e' contratto+hint.
+- machinery ESISTENTE (convert-expr.ts:4213-4247): new Array<T>(len) coperto —
+  il mirror e' la null-filled exact-length list (NON il capacity constructor —
+  l'inversione semantica documentata nel commento machinery). Ma il gate
+  :4227 esige typeArgs.length===1 — il reference omette il type argument
+  affidandosi all'inferenza contestuale. Esatto match col messaggio coverage.
+- SONDA MISURATA (strumentazione temporanea nel throw path): il checker
+  riporta il NewExpression come `any[]` — l'inferenza contestuale NON
+  raggiunge il costruttore (la lib d.ts dichiara Array(len): any[]).
+  Quindi il tipo elemento va risolto dall'ANNOTAZIONE della variabile —
+  `number[]` nel sito — mai dal checker sul new.
+- frame mirror presente: ExtractExpectedVersionsFrame con versions gia'
+  tipato dal return-type — la forma emissione convergera' col frame.
+- design bounded: typeArgs vuoto + esattamente 1 argomento + il new e'
+  initializer di una VariableDeclaration con annotazione array-type il cui
+  elemento risolve nella tabella interna → elemento da annotazione.
+  Qualunque altra forma loud.
+
+#### CS-W65 incremento-7 — chiusura in corso (2026-12-30)
+
+Spec-first RED genuino (2 fail/2 invarianti), GREEN 4/4. Risultato misurato:
+**extractExpectedVersions CONVERTITO INTEGRALMENTE** — la guardia di versione
+delle bulk-write auditable (ogni deleteMany/hardDeleteMany la invoca): il
+pre-sizing della lista versioni, la raccolta missing, il throw all-or-nothing.
+
+Machinery implementato — due pezzi, composizione di scope ledgered onestamente:
+1. **new Array(len) contextual inference** — il costrutto titolare: il
+   machinery esisteva per la forma esplicita `new Array<number>(len)` ma il
+   reference omette il type argument. SONDA MISURATA nel throw path: il
+   checker riporta il costruttore nudo come `any[]` — la lib d.ts dichiara
+   l'overload single-length cosi', l'inferenza contestuale NON lo raggiunge.
+   Il tipo elemento vive nell'annotazione della variabile: bounded exact
+   shape (initializer diretto di VariableDeclaration annotata T[]) risolve
+   l'elemento dalla annotation, mai dal checker.
+2. **inline object-literal array annotation erasure** — il bloccante a valle
+   misurato dopo la morte del primo (`missing: {index,input}[]`): famiglia
+   stretta (zero altre occorrenze nel coverage), consumo interamente dentro
+   la dottrina dinamica consolidata — erasure a List<ExtJsonObject> nella
+   tabella unica. La forma e' compile-time bookkeeping su oggetti plain —
+   nati e consumati dentro un solo corpo, mai attraverso confini.
+
+Evidenza emissione: `List<int> versions = new List<int>(new int[rows.Count])`
+— il mirror null-filled exact-length della dottrina machinery esistente,
+con il narrowing number→int interno consolidato (il mismatch col frame
+double e' territorio compile-frontier, gia' ledgered come wave futura —
+non una regressione). Il fold `undefined||null → ==null || ==null` e'
+machinery preesistente semanticamente inerte.
+
+Incidente regressione inc-7 e riparazione (R8 — stessa prominenza dei successi):
+- **regressione misurata**: 25 fail contro 6 baseline — la regola erasure
+  `{...}[]` inserita nella TABELLA TESTUALE CONDIVISA (typeNodeToCs) colpiva
+  anche le posizioni firma, dove la stessa forma deve materializzare frame
+  carrier attraverso l'idioma dedicato. Rotte: compile-inclusion DalTypes,
+  entity-declaration byte-conformance, return-inference oracles.
+- **classificazione onesta dei 25**: famiglia A = 6 oracoli boundedness degli
+  incrementi precedenti diventati stantii perche' extractExpectedVersions —
+  la loro sentinella — e' il TARGET di questo incremento (manutenzione oracoli,
+  precedente inc-1/2: emendati alla sentinella corrente uniqueConflictGroups);
+  famiglia B = regressioni vere da posizionalita' errata.
+- **riparazione**: la regola spostata nel canale declType — la risoluzione
+  delle annotazioni delle sole dichiarazioni locali (usato una sola volta,
+  convert-stmt.ts convertVariableStatement) — posizione-aware per costruzione.
+  La tabella condivisa non la vede piu'.
+- **LEZIONE STRUTTURALE ledgered**: la tabella testuale condivisa e'
+  POSITION-BLIND — le risoluzioni che dipendono dalla posizione (locale vs
+  firma) NON vi appartengono MAI, neppure quando la forma sembra stretta.
+  I canali posizione-aware (declType, signature resolution, cast channel)
+  sono l'unico domicilio onesto. Stessa fisica della lezione JsDate inc-2:
+  il determinismo verde non prova mai la correttezza — solo la suite intera.
+
+Seconda correzione dell'incidente inc-7 (l'anatomia completa ha due strati):
+- **scoperta dentro la riparazione**: la prima correzione posizionale (erasure
+  in declType prima di tutto) DISTRUGGEVA risoluzioni corrette esistenti —
+  le annotazioni locali `{...}[]` le cui forme possiedono frame registrati
+  (EqualityLiteralFrame, ConflictPredicateFrame, KeyRefFrame...) risolvevano
+  GIA' correttamente ai carrier attraverso il canale strutturale
+  (resolveStructuralText → checker-print → frame registry). Misurato nel
+  diff: 4 cancellazioni di List<Frame> in altri membri — mai accettabili.
+- **design finale**: erasure come ULTIMA RISORSA dentro declType — frame
+  first attraverso il canale strutturale, erasure solo quando nessun frame
+  esiste (la forma missing-rows e' puramente locale, mai in firma). Diff
+  finale chirurgico: +26/−1, la sola riga skeleton.
+- **lezione strutturale completa ledgered**: le risoluzioni nuove si
+  inseriscono sempre in CODA alle catene esistenti, mai in testa — il
+  primo inserimento in tabella condivisa (position-blind) e il secondo in
+  testa al canale locale (frame-preempting) sono lo stesso errore in due
+  forme: la precedenza delle risoluzioni esistenti e' sacra, la novita'
+  copre solo il residuo loud.
+- nota di processo onesta: l'artefatto mass-erasure nel primo diff era la
+  scrittura su disco della generazione rotta — i compile-chain test
+  misuravano file stantii. La dottrina "rigenera prima di diagnosticare"
+  vale anche per i diff: il disco mentisce sempre una generazione indietro.
