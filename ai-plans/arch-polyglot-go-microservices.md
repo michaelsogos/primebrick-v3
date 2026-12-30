@@ -265,6 +265,29 @@ Profilo `go` in `LANGUAGE_PROFILES` (stessa tabella, stessa forma delle quattro 
 - **race detector in dev**: il boot dev usa `go run -race` (cgo presente nella dev image) — le data race nei brick si intercettano in dev, non in produzione;
 - `NODE_ENV`/equivalente binding contract: stessa lezione RS-W47 — il server HTTP del brick deve bindare l'interfaccia raggiungibile nella fabric, non loopback. In Go nessuna variabile magica: il boilerplate codifica il bind corretto e uno spec lo verifica.
 
+### TIC GO-W02 — ricevute documentali (2026-12-31, censimento chiuso)
+
+Censimento completo: sì. Fonti lette integralmente con ricevute:
+
+| fonte | fatto acquisito |
+|---|---|
+| `primebrick-v3-fabric-spec/spec/ext-json.md:1-130` | contratto v0.2.0 integrale: strict JSON, bigint bare token, interi→bigint sempre (anche forme 1e3/1.0 entro safe domain), ordine chiavi significativo, eccezione RFC7807 shape-scoped (type+title+detail stringhe ⇒ status resta number), errori contrattuali solo dal marker `ext-json:` in poi, confronto ser byte-exact / des strutturale order-sensitive / neg da marker |
+| `primebrick-v3-core/src/ext-json.ts:1-273` (checkout macchina, lettura) | reference implementation: pipeline a 3 stadi — validateStrict tokenizer single-pass (reject duplicate key con posizione `@i` DOPO il consumo del colon — misura `{"a":1,"a":2}` → @11), JSON.parse nativo, bigintWalk DFS in ordine sorgente; unsafe-digit array solo per int oltre 2^53 con lit.length>15; forme exponent oltre safe domain restano float (flag 0 — buco spec §4.1.5 congelato) |
+| `primebrick-v3-fabric-spec/golden/ext-json/vectors.json` | corpus completo: 20 ser + 15 des + 10 neg = 45 casi — float nel corpus: solo 1.5 e -0.25 (la copertura float del golden ext-json è MINIMA misurata — l'arbitrato di formato va misurato su corpus auto-costruito, non basta il golden) |
+| `primebrick-v3-fabric-spec/harness/testee-protocol.md` | protocollo integrale: JSON-lines batch stdin/stdout, exit 0 sempre, testee mai giudice, tagged descriptor codec chiuso 7 kind (+4 type-mapping mai inviati a ext-json) |
+| `primebrick-v3-fabric-spec/harness/run.ts:74-160` | dispatch per estensione: `.py`→docker python, `.cs`→composite cs in container, `.rs`→composite rs in container (build dentro, exec argv adapterId), resto→bun. Go richiede ramo `.go` ADDITIVO — machinery condiviso tra lane, modifica governata |
+| `primebrick-v3-fabric-spec/harness/run.ts:106-163` | pattern rs docker: mount read-only dei repo implementazione, volume linux-native `primebrick-rs-testee-target:/cargo-target` (parete virtiofs misurata 85× fingerprint scan), build+exec in un solo spawn, stdout=protocollo mai build noise |
+| `primebrick-v3-fabric-spec/harness/testees/rs/ext-json.rs` | adapter thin: materialize descriptor→nativo, delega a `ext_json_parse`/`ext_json_stringify` dell'implementazione reale, describe risultato — zero logica re-implementata |
+| `primebrick-v3-fabric-spec/harness/testees/rs/src/main.rs:1-140` | composite binary: argv[1]=adapter id, loop stdin lines, catch per-request, exit 0 — il codec sotto test porta ANCHE il transport (dogfooding) |
+| `primebrick-v3-fabric-spec/tools/build-compliance.ts:380-520` | matrice: colonne ts/py/cs/rs riempite SOLO da report reali `harness/out/compliance/<surface>.<lang>.json`; GO_TESTEES registrabile DOPO la misura mai prima (dottrina registration-after-measurement ripetuta per cs e rs); emissione `--emit-only` oracolo read-only |
+| `primebrick-v3-fabric-spec/docs/ai/conformance-environment.md` | dottrina enforcement: testee nel container dev pinnato, mai host; preflight immagine loud; blank onesto mai cella corrotta |
+| `primebrick-v3-fabric-spec/AGENTS.md` | golden mai hand-editati; byte fidelity LF; commit cadence + oracle extraction |
+| `primebrick-v3-sdk/docs/gitflow.md:1-150` (re-read utente 2026-12-31) | commit⇒push immediato; chiusura solo `gitflow finish`; basi merge-only enforced da hook; vocabulary chiuso feature/release/hotfix; version bump committato pre-merge |
+| `primebrick-workspace/scripts/dev-stack-uat.mjs:683-760` | LANGUAGE_PROFILES plug-in point: entry per linguaggio owned dalla lane; rust=per-instance target overlay (fingerprint cargo path-dependent); cs=polling watcher; NODE_ENV=production per bind fabric. Entry `go` NON ancora presente — territorio wave brick (GO-W00 residuo), non serve a GO-W02 perché la misura conformance ha il proprio machinery container |
+| piano §D-GO2/D-GO5/D-GO6 (questo file :196-280) | topologia repo ratificata: `primebrick-v3-core-go` = casa del codec (value model, ext-json, crypto pure, errori — zero I/O); module path `github.com/michaelsogos/primebrick-v3-core-go/v3`; cache condivise fleet-wide (Go build cache content-addressed path-independent — probe TIC); mai artifact su NTFS; encoding/json escluso per costruzione |
+
+**Blocking requirement**: il repo `primebrick-v3-core-go` NON esiste su GitHub (verificato 2026-12-31: HTTP 404 api.github.com/repos/michaelsogos/primebrick-v3-core-go) — la wave lo consuma, richiesta creazione all'utente per la direttiva Q6 ratificata.
+
 ### D-GO6 — Ext-JSON: codec custom scritto a mano, `encoding/json` escluso dal wire path per costruzione
 
 Evidenza TIC: `encoding/json` viola il contratto su almeno quattro punti misurati — duplicate key accettate a qualsiasi profondità (contratto: reject), interi materializzati in float64 con perdita di precisione oltre 2^53 (contratto: bigint exact arbitrary precision), ordine chiavi non preservato (Go map iteration è randomizzata; contratto: ordine wire significativo), escaping HTML default di `<`, `>`, `&` nell'encoder (contratto: emissione diretta non-ASCII/UTF-8). Come serde è stato escluso in Rust (D-RS10), `encoding/json` è escluso dal wire path Primebrick per costruzione — può vivere solo per payload interni non-contrattuali, mai per ext-json.
