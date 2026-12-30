@@ -145,7 +145,7 @@ const PIECES = [
   { id: "postgres", tier: "hot", label: "PostgreSQL", own: "PostgreSQL server", version: "18", desc: "It will install PostgreSQL 18 with the pgvector, pg_partman and pgcrypto extensions.", byoFields: ["Host", "Port", "User", "Password"], byoPort: 5432 },
   { id: "nats", tier: "hot", label: "NATS JetStream", own: "NATS JetStream server", version: "2.14.3", desc: "It will install NATS 2.14.3 with JetStream durable messaging.", byoFields: ["Host", "Port"], byoPort: 4222 },
   { id: "redis", tier: "hot", label: "Redis cache", own: "Redis cache server", version: "8.8.0", desc: "It will install Redis 8.8.0 as the PrimeBrick cache.", byoFields: ["Host", "Port"], byoPort: 6379 },
-  { id: "seaweed", tier: "standard", label: "SeaweedFS S3", own: "SeaweedFS S3 storage", version: "4.56", desc: "It will install SeaweedFS 4.56 with the S3 object storage API.", byoFields: ["Endpoint", "Access key", "Secret key", "Bucket"], byoPort: 8333 },
+  { id: "seaweed", tier: "standard", label: "S3 storage", own: "S3 storage", version: "4.56", desc: "It will install SeaweedFS 4.56 with the S3 object storage API.", byoFields: ["Endpoint", "Access key", "Secret key", "Bucket"], byoPort: 8333 },
   { id: "casdoor", tier: "standard", label: "Casdoor", own: "Casdoor server", version: "3.118.0", desc: "It will install Casdoor 3.118.0 for identity and single sign-on.", byoFields: ["Endpoint", "Client ID", "Client secret"], byoPort: 8000 },
   { id: "clamav", tier: "none", label: "ClamAV", desc: "It will install ClamAV antivirus scanning for uploaded files.", byoFields: [], byoPort: 0 },
 ] as const;
