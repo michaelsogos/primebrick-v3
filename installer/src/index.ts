@@ -1300,17 +1300,16 @@ async function main() {
   }
   const go = await selectInWindow(
     " Setup question · Confirm ",
-    pc.bold("Confirm and save?") + "\nThis only saves your choices. Nothing is installed yet.\nZero changes until your final confirm, in the final step.\nCredentials will be generated then, and stored as cluster Secrets.",
+    pc.bold("Infrastructure setup complete. What next?") + "\nYour choices are already saved. Nothing is installed yet.\nZero changes until your final confirm, in the final step.",
     [
-      { value: "yes", label: "Yes, save the survey (default)" },
-      { value: "no", label: "No, close without saving" },
+      { value: "bricks", label: "Continue: configure the bricks too (Phase 2) (default)" },
+      { value: "install", label: "Start installing the infrastructure now" },
     ],
     (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection()]),
     () => renderChecks("◐", [nsDone, storageDone, modulesSection()]),
     true,
-    true,
+    false,
   );
-  if (go !== "yes") { console.log(pc.red("Survey closed without confirming. Your answers stay saved in " + SETUP_FILE + ".")); return; }
   setupConfirmed = true; saveSetup();
 
   const survey = {
@@ -1322,8 +1321,11 @@ async function main() {
     savedAt: new Date().toISOString(),
   };
   writeFileSync(SAVE_FILE, JSON.stringify(survey, null, 2) + "\n");
-  p.log.success(`Survey saved to ${SAVE_FILE}.`);
-  p.outro(pc.green("Run when ready:  primebrick-installer run"));
+  if (go === "bricks") {
+    drawScreen(renderChecks("✔", [nsDone, storageDone, modulesSection()]) + "\n\n" + boxen(pc.bold("Phase 2 of 2 · PrimeBrick bricks") + "\n\nBrick configuration comes next. Your infrastructure choices are saved.", { title: " Setup question · Bricks ", titleAlignment: "left", padding: { top: 1, bottom: 1, left: 2, right: 2 }, margin: { left: 2 }, borderStyle: "round", borderColor: "#38bdf8", width: BOX_WIDTH }));
+    return;
+  }
+  drawScreen(renderChecks("✔", [nsDone, storageDone, modulesSection()]) + "\n\n" + boxen(pc.bold("Installing the infrastructure") + "\n\nFinal confirm and installation happen in the final step.", { title: " Setup question · Install ", titleAlignment: "left", padding: { top: 1, bottom: 1, left: 2, right: 2 }, margin: { left: 2 }, borderStyle: "round", borderColor: "#38bdf8", width: BOX_WIDTH }));
 }
 
 const cmd = process.argv[2];
