@@ -4042,3 +4042,164 @@ Misurate le tre classi di costo:
 2. **Install pnpm: scrive nel tree NTFS attraverso virtiofs** (node_modules in-tree, 45K junction farm + contenuto .pnpm) — MA è evento raro di lane-setup, non loop continuo. La brick website ha gli shadow volume (primebrick-website-nm ecc.), lancelot no — asimmetria misurata, candidata a livellamento SE gli install diventano frequenti.
 3. **Costo continuo reale: il polling dev-watch** — misurato: scan completo di lancelot/src (237 file) costa 0.70s attraverso virtiofs; gli alberi watched totali ~750 file → il watcher è in polling permanente sul bridge. MA è metadata-only (stat), non contenuto: costo CPU trascurabile (sys 0.02s), il dev loop riavvia in secondi come misurato tutta la sessione. NON è la classe write-wall 90x di rust.
 VERDETTO: la lane TS/bun non richiede la migrazione artifact su volumi nativi — il modello rust si applica dove esistono artifact di compilazione; qui non esistono. L'unico livellamento candidato (shadow volume node_modules per install più veloci) è decisione utente, non urgente.
+
+## R3.6a — ledger anomalia AUDIT PLATFORM-WIDE + ratifica opzione A (2026-12-30)
+
+### L'anomalia misurata (R9 — stop, report, utente ha deciso)
+
+Durante la certificazione RED di leg 8 la spec ha scoperto che l'endpoint audit
+delle macchine risponde 500 `relation "system.machine_profiles_audit" does not exist`.
+Il censimento della causa ha prodotto un fatto molto piu' grande del task:
+
+- `public.user_profiles_audit` — ultima riga 2026-11-20 (misura psql live)
+- `public.role_mappings_audit` — ultima riga 2026-10-24
+- `public.teams_audit` — zero righe dopo il 2026-11-20
+- `system.config_entries_audit` — 226 righe, viva (schema primario funziona)
+
+Causa radice misurata con ricevute:
+- `primebrick-dal-v3/src/meta/entity-decorators.ts` getEntityPersistenceMeta:
+  `effectiveSchema = resolveEntitySchema(classMeta, tableSchema ?? "public")` —
+  per AuditLogEntity schema-less il cascade risolve `domain.primary` = system
+- write path `primebrick-dal-v3/src/repository/repository.ts` (~2449): writeAudit
+  riceve `tableName: meta.tableName` non qualificato; repo.add con override risolve
+  lo schema da AuditLogEntity (system) — la scrittura su entita' public muore nel
+  catch fire-and-forget (`.catch((err) => logger.error("[DAL Audit Error]", err))`)
+- read path `primebrick-dal-v3/src/entity/audit-query.ts:71`:
+  `baseRef = quoteIdent(auditMeta.tableSchema).quoteIdent(opts.tableName)` — stessa
+  risoluzione system, ma la read non e' swallowed: 500
+- data del guasto: closed schema model commit dal `74d62ef` (2026-11-24) —
+  user_profiles_audit si ferma il 2026-11-20, la finestra combacia
+
+Esperimento decisivo eseguito: creata manualmente `public.machine_profiles_audit`,
+scrittura macchina ripetuta — ZERO righe atterrate (la scrittura cerca comunque in
+system). Conferma: la risoluzione ignora lo schema dell'entita' auditata in entrambi
+i percorsi.
+
+### Verdetto utente: OPZIONE A (2026-12-30)
+
+La tabella audit si risolve nello schema DELL'ENTITA' AUDITATA (meta.tableSchema
+del target, gia' risolto dal cascade), mai nel primary del servizio. Razionale
+misurato: le entita' condivise (public) sono scritte da piu' servizi — il loro
+storico deve vivere in un posto solo accanto alla tabella; le tabelle audit in
+public esistono gia' con la forma canonica, zero migrazione dati. Il buco storico
+24/11→30/12 e' irrecuperabile in ogni caso. Ledgered in DECISIONS.md (workspace
+develop commit add2bc8).
+
+### Doc receipts per la riparazione (doc-first gate)
+
+- `primebrick-dal-v3/src/meta/entity-decorators.ts` getEntityPersistenceMeta —
+  cascade risoluzione schema (meta.tableSchema del target e' GIA' risolto)
+- `primebrick-dal-v3/src/meta/schema-domain.ts` resolveEntitySchema — regola dominio
+- `primebrick-dal-v3/src/repository/repository.ts` — 4 call-site writeAudit
+  (insert/update/delete paths), override tableName resolution linee ~1008/2164
+- `primebrick-dal-v3/src/entity/entity-service.ts` — writeAudit port (linea ~650),
+  audit() read entry (linea ~2027), auditTable = `${meta.tableName}_audit` (~896)
+- `primebrick-dal-v3/src/entity/audit-query.ts:66-100` — findAuditPage + baseRef
+- forma canonica audit table misurata live: `\d public.user_profiles_audit` —
+  entity_uuid/action/changed_at/changed_by/version/delta/uuid uuidv7/changed_by_name,
+  PK (uuid, changed_at), idx action + entity_uuid
+
+### Scope della riparazione
+
+DENTRO: fix risoluzione schema audit write+read nel dal (feature/iam-lane) ·
+migrazione public.machine_profiles_audit in us-v3 · leg 9 spec: resurrezione audit
+utente (end-user truth della riparazione) · regressione
+FUORI: recupero storico perso (impossibile — mai esistito) · audit delle lane
+non-ts · la valutazione se altri servizi hanno audit endpoint rotti da segnalare
+cross-lane (nota: la riparazione e' additiva-correttiva, il comportamento
+"giusto" ritorna — le lane non devono fare nulla)
+
+### R3.6a-repair — scoperta a strati: il guasto audit e' DOPPIO, non singolo (2026-12-30 notte)
+
+L'implementazione della risoluzione schema (write+read, dal feature/iam-lane) ha
+rivelato per evidenza empirica che il freeze audit ha DUE cause stratificate:
+
+1. **shape mismatch (la causa PRIMA, ~2026-11-16/20)**: la migrazione
+   uuid_pk_swap (patch 20261116100000) ha eliminato `entity_id` dalle tabelle
+   audit e il contratto ha aggiunto `changed_by_name` (frozen write-time
+   attribution) — MA solo user_profiles_audit lo porta fisicamente. Misura
+   diretta col DAL reale in container:
+   - insert in teams_audit → FAIL `column "changed_by_name" does not exist`
+   - insert in user_profiles_audit/machine_profiles_audit → OK
+   - insert con RETURNING completo → FAIL `column "entity_id" does not exist`
+     su TUTTE le tabelle post-swap (il writeAudit evita questo con returning
+     esplicito uuid+changed_at — la mia prima sonda non fedele ha prodotto un
+     falso sentiero, corretto misurando la forma esatta del port)
+2. **schema resolution (la causa SECONDA, 2026-11-24)**: gia' ledgered sopra —
+   qualificazione primary invece che schema-dell'entita'.
+
+Riparazione eseguita (tre cantieri):
+- dal feature/iam-lane: `qualifiedTableRef` — l'override tableName accetta la
+  forma dotted `schema.table` emessa verbatim; writeAudit porta tableSchema
+  (schema dell'entita' auditata, meta.tableSchema gia' risolto); findAuditPage
+  idem read-side; i 5 call-site writeAudit in repository.ts passano meta.tableSchema
+- migrazione machine_profiles_audit (patch 20261230100000, applicata — plain
+  table specchio user_profiles_audit per dottrina misurata: mai partizionata,
+  retention sweep row-level)
+- migrazione changed_by_name-everywhere (patch 20261230101000 — IF NOT EXISTS
+  su tutte le audit table public+system)
+- machine_profile_entity: `@AuditTrail()` AGGIUNTO — omissione R3.1 trovata
+  dalla spec (senza il decoratore il gate resolveAuditPort non lega mai il port)
+
+APERTO — verifica spec finale bloccata da congestione docker-desktop (daemon
+unresponsive misurato 23:30-23:45, stesso degradamento gia' visto in sessione);
+a docker ripreso: spec 10/10 attesa, regression, prova del 9, commit.
+
+CROSS-LANE (da scrivere in DECISIONS a verifica avvenuta): ogni servizio con
+tabelle audit nel proprio schema (crm, avalon, herald…) ha lo STESSO debito
+fisico — changed_by_name mancante — la stessa patch va replicata per schema
+dal proprietario; il fix DAL e' condiviso e vale per tutti una volta integrato.
+
+### 2026-12-30 — R3.6a + riparazione audit CHIUSI IN VERDE — verifica completa e tre cause radice misurate
+
+VERIFICA FINALE (tutta non-vacua, zero skip-cleanly):
+- machine-identity.spec.ts **10/10 verde** — leg 8 (risoluzione nome macchina
+  entity+audit surface) e leg 9 (resurrezione audit utente: righe fisiche
+  INSERT+UPDATE in public.teams_audit + endpoint 200) verdi con evidenza
+  fisica; zero MissingVersionError e zero errori audit nei log runtime durante
+  la run verde (misura negativa pulita)
+- regressione piano persone **15/15 verde su 4 file** (login-ory-chain,
+  login-ory-mfa-stepup, login-ory-refresh-logout, edge-frontier)
+- typecheck verdi: dal `tsc` 0 errori, lancelot `tsc --noEmit` 0 errori
+
+LE TRE CAUSE RADICE COMPLETE (la riparazione misurata finale):
+1. **risoluzione schema** (ledgered sopra, commit dal feature/iam-lane)
+2. **changed_by_name fisico mancante** (patch 20261230101000, applicata)
+3. **EntityAuditPort di lancelot — il port DI PRODUZIONE, non quello DAL**:
+   `src/db/entity-audit-port.ts` e' l'adapter marker-publishing iniettato in
+   TUTTI i domain service (`domain-service.ts:127` factory per-write). La
+   riparazione DAL non bastava: l'adapter reimplementa la scrittura riga con
+   risoluzione NUDA (`{table}_audit` senza schema → qualificata primary
+   system → il bug identico, sopravvissuto al fix DAL) E non scriveva
+   changed_by_name. Riparato: override schema-qualified da params.tableSchema
+   + changed_by_name via `resolveActorName` canonico (ora esportato dal
+   dal — la risoluzione write-time macchina/persona/servizio vive in UN
+   punto solo). LEZIONE: la duplicazione del port e' come il bug nacque —
+   la sonda decisiva (PORT-PROBE mai eseguito mentre il catch sparava) ha
+   rivelato che il runtime invocava un'ALTRA implementazione.
+
+ANOMALIE RISOLTE IN VERIFICA (ledgered perche' istruiscono):
+- **leg-4 spec bug latente**: la restore PUT era fire-and-forget SENZA
+  asserzione e con shape-mismatch sul reread (`.entity ?? {}` senza fallback
+  top-level) — version undefined → MissingVersionError 500 silenzioso ad
+  ogni run da sempre, la macchina restava morta e le leg successive passavano
+  per fortuna strutturale. Misleading green. Riparato: fallback shape +
+  expect(restore.status).toBe(200) — la prova: zero errori runtime nella run
+  finale.
+- **spec key-shape**: l'endpoint audit emette `{data, pagination}` (wire
+  contract misurato nel service.audit) — la spec leggeva items/rows — falso
+  rosso sulla lettura riparata; aggiunto `data` alla catena.
+- **casdoor crashato ambientale**: il container casdoor (legacy dual-path
+  migration-era, ancora health-probed come `idp`) era exited da stamattina —
+  health 503 → gate spec irraggiungibile → la trappola skip-cleanly ha
+  prodotto DUE false corse "10 passed" vacue misurate prima della diagnosi.
+  Lezione gia' nota ribadita: duration NON discrimina — i fixture beforeAll
+  corrono comunque; solo il grep esplicito di skip-cleanly certifica.
+  Riparato con docker start casdoor — la rimozione del legacy idp-check e'
+  territorio della migrazione facade MCP (piano suo, mai in R3).
+
+DEBITO RESIDUO APERTO (cross-lane, da DECISIONS): ogni brick con adapter
+audit-port proprio va censito per la stessa doppia omissione (risoluzione
+nuda + changed_by_name mancante); le tabelle audit negli schemi di servizio
+(crm/avalon/herald/blaise/bedivere) hanno il debito fisico changed_by_name —
+patch speculare per-schema ai proprietari.
