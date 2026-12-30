@@ -357,7 +357,7 @@ async function selectInWindow(
     const head = done && headerDone
       ? (typeof headerDone === "function" ? headerDone(options[idx].value) : headerDone)
       : header ? header(SPINNER[frame % SPINNER.length]) : "";
-    const screen = (head ? head + "\n\n" + box : box) + "\n" + pc.dim("  Ctrl+Alt+R  reset everything and start over");
+    const screen = (head ? head + "\n\n" + box : box);
     drawScreen(screen);
     lastHeight = screen.split("\n").length;
     lastScreenHeight = lastHeight;
@@ -419,7 +419,7 @@ async function textInWindow(
     if (error) lines.push(pc.red(`✘  ${error}`));
     const box = boxen(lines.join("\n"), { title, titleAlignment: "left", padding: { top: 1, bottom: 1, left: 2, right: 2 }, margin: { left: 2 }, borderStyle: "round", borderColor: "#38bdf8", width: BOX_WIDTH });
     const head = done ? headerDone(value || "__back") : header(SPINNER[frame % SPINNER.length]);
-    const screen = head + "\n\n" + box + "\n" + pc.dim("  Ctrl+Alt+R  reset everything and start over");
+    const screen = head + "\n\n" + box;
     drawScreen(screen);
     lastHeight = screen.split("\n").length;
     lastScreenHeight = lastHeight;
@@ -519,7 +519,8 @@ async function multiselectInWindow(
 async function main() {
   BANNER = gradientLogo() + "\n\n"
     + "  " + pc.bold("\x1b[38;5;81mPhase 1 of 2\x1b[0m") + pc.dim("  ·  ") + pc.bold("PrimeBrick infrastructure installation") + "\n"
-    + "  " + "\x1b[38;5;63m" + "─".repeat(BOX_WIDTH) + "\x1b[0m" + "\n\n";
+    + "  " + "\x1b[38;5;63m" + "─".repeat(BOX_WIDTH) + "\x1b[0m" + "\n"
+    + pc.dim("  Ctrl+Alt+R  reset everything and start over") + "\n\n";
   process.stdout.write("\x1b[?1049h\x1b[H\x1b[J" + BANNER);
   process.on("exit", () => process.stdout.write("\x1b[?1049l"));
 
