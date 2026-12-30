@@ -310,3 +310,15 @@ primebrick-observability, primebrick-hosting. Niente -dev, niente -specs.
 - Limite comune emulatori: credenziali sbagliate ACCETTATE (200) su
   AWS, GCP e Oracle, come LocalStack. Il verdict auth dell'installer
   resta provato su SeaweedFS/RustFS/Garage veri, non sugli emulatori.
+
+### Resumable setup file — implemented 2026-12-31
+
+- `primebrick-installer-setup.json` created at start; every answer
+  saved immediately (step, question, answer), secrets base64
+  obfuscated (not encryption).
+- Reopen: Resume replays saved answers to first unanswered question;
+  Back re-asks with saved value prefilled and updates the file.
+- Start over deletes the file; `primebrick-installer reset` too.
+- Confirm screen only sets `confirmed: true`; answers already saved.
+- Verified live Debian: interrupt after module 2, resume lands on
+  module 3.

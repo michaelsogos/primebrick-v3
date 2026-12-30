@@ -8,7 +8,7 @@ import boxen from "boxen";
 import chalk from "chalk";
 import Table from "cli-table3";
 import { execSync } from "node:child_process";
-import { writeFileSync, existsSync, readFileSync, readdirSync, accessSync, constants } from "node:fs";
+import { writeFileSync, existsSync, readFileSync, readdirSync, accessSync, constants, unlinkSync } from "node:fs";
 import { connect } from "node:net";
 import { connect as tlsConnect } from "node:tls";
 import { createHash, createHmac } from "node:crypto";
@@ -17,6 +17,33 @@ const VERSION = "0.1.8";
 const BOX_WIDTH = 78;
 const AUTHOR = "PrimeBrick";
 const SAVE_FILE = "primebrick-installer.json";
+const SETUP_FILE = "primebrick-installer-setup.json";
+// Resumable setup: every answer is saved as it is given, secrets
+// base64-obfuscated (not encryption). Resume replays saved answers
+// until the first unanswered question. Delete the file to reset.
+type SetupAnswer = { step: string; question: string; answer: string; secret?: boolean };
+let setupAnswers: SetupAnswer[] = [];
+let setupConfirmed = false;
+let replaying = false;
+let suppressRecord = false;
+const setupKey = (title: string, body: string) => (title + "|" + body).replace(/\x1b\[[0-9;]*m/g, "").replace(/\s+/g, " ").trim();
+const saveSetup = () => { try { writeFileSync(SETUP_FILE, JSON.stringify({ version: VERSION, confirmed: setupConfirmed, answers: setupAnswers }, null, 2) + "\n"); } catch {} };
+const loadSetup = () => { try { const s = JSON.parse(readFileSync(SETUP_FILE, "utf8")); setupAnswers = s.answers ?? []; setupConfirmed = !!s.confirmed; } catch { setupAnswers = []; } };
+const recordAnswer = (title: string, body: string, answer: string, secret = false) => {
+  if (suppressRecord) return;
+  if (answer === "__back") { replaying = false; return; }
+  const step = setupKey(title, body);
+  const stored = secret ? "b64:" + Buffer.from(answer).toString("base64") : answer;
+  const i = setupAnswers.findIndex((a) => a.step === step);
+  const entry = { step, question: body.replace(/\x1b\[[0-9;]*m/g, ""), answer: stored, ...(secret ? { secret: true } : {}) };
+  if (i >= 0) setupAnswers[i] = entry; else setupAnswers.push(entry);
+  saveSetup();
+};
+const savedAnswer = (title: string, body: string): string | undefined => {
+  const a = setupAnswers.find((x) => x.step === setupKey(title, body));
+  if (!a) return undefined;
+  return a.secret && a.answer.startsWith("b64:") ? Buffer.from(a.answer.slice(4), "base64").toString() : a.answer;
+};
 let BANNER = "";
 let lastDrawn = "";
 const drawScreen = (screen: string) => {
@@ -306,7 +333,11 @@ async function selectInWindow(
   allowBack = false,
 ): Promise<string> {
   if (allowBack) options = [{ value: "__back", label: "Back to the previous question" }, ...options];
+  const savedSel = savedAnswer(title, body);
+  if (replaying && savedSel && options.some((o) => o.value === savedSel)) return savedSel;
+  if (replaying) replaying = false;
   let idx = options.findIndex((o) => o.value !== "__back" && o.value !== "__header"); if (idx < 0) idx = 0;
+  if (savedSel) { const si = options.findIndex((o) => o.value === savedSel); if (si >= 0) idx = si; }
   let frame = 0;
   let lastHeight = 0;
   const render = (first: boolean, done = false) => {
@@ -341,6 +372,7 @@ async function selectInWindow(
         stdin.setRawMode?.(false);
         stdin.pause();
         stdin.off("data", onData);
+        recordAnswer(title, body, options[idx].value);
         resolve(options[idx].value);
       } else if (allowBack && (s === "\x1b" || s === "\x1b[D")) {
         if (timer) clearInterval(timer);
@@ -349,6 +381,7 @@ async function selectInWindow(
         stdin.setRawMode?.(false);
         stdin.pause();
         stdin.off("data", onData);
+        recordAnswer(title, body, "__back");
         resolve("__back");
       } else if (s === "\x03") { process.exit(1); }
     };
@@ -364,8 +397,11 @@ async function textInWindow(
   headerDone: (value: string) => string,
   opts: { secret?: boolean; hint?: string; initial?: string; validate?: (v: string) => string | undefined } = {},
 ): Promise<string> {
+  const savedTxt = savedAnswer(title, body);
+  if (replaying && savedTxt !== undefined) return savedTxt;
+  if (replaying) replaying = false;
   let value = "";
-  let initial = opts.initial ?? "";
+  let initial = opts.initial ?? savedTxt ?? "";
   let frame = 0;
   let lastHeight = 0;
   let error = "";
@@ -394,6 +430,7 @@ async function textInWindow(
       stdin.setRawMode?.(false);
       stdin.pause();
       stdin.off("data", onData);
+      recordAnswer(title, body, result, !!opts.secret);
       resolve(result);
     };
     const onData = (buf: Buffer) => {
@@ -552,6 +589,29 @@ async function main() {
           ...(fast && !standard ? [{ label: "Standard", state: "current" as const }] : []),
           ...(standard ? [{ label: "Standard", state: "done" as const, value: standard }] : []),
         ] };
+
+  // Resume: a setup file with answers means a previous session.
+  loadSetup();
+  if (setupAnswers.length > 0) {
+    suppressRecord = true;
+    const resume = await selectInWindow(
+      " Setup question · Resume ",
+      pc.bold("We found a previous setup in progress.") + `\n${setupAnswers.length} answers saved in ${SETUP_FILE}.\nResume where you left off, or start over?`,
+      [
+        { value: "resume", label: "Resume where I left off (default)" },
+        { value: "reset", label: "Start over (delete the saved setup)" },
+      ],
+      (frame) => renderChecks(frame, []),
+      () => renderChecks("◐", []),
+      true,
+      false,
+    );
+    suppressRecord = false;
+    if (resume === "reset") { setupAnswers = []; setupConfirmed = false; try { unlinkSync(SETUP_FILE); } catch {} }
+    else replaying = true;
+  } else {
+    saveSetup();
+  }
 
   // Re-run: review or go to bricks
   if (det.existingInfra && existsSync(SAVE_FILE)) {
@@ -1241,7 +1301,8 @@ async function main() {
     true,
     true,
   );
-  if (go !== "yes") { console.log(pc.red("Survey closed without saving. Nothing changed.")); return; }
+  if (go !== "yes") { console.log(pc.red("Survey closed without confirming. Your answers stay saved in " + SETUP_FILE + ".")); return; }
+  setupConfirmed = true; saveSetup();
 
   const survey = {
     version: VERSION,
@@ -1257,6 +1318,11 @@ async function main() {
 }
 
 const cmd = process.argv[2];
+if (cmd === "reset") {
+  for (const f of [SETUP_FILE, SAVE_FILE]) { try { unlinkSync(f); console.log(`Deleted ${f}`); } catch {} }
+  console.log("Setup reset. Next run starts from zero.");
+  process.exit(0);
+}
 if (cmd === "run") {
   gradientLogo();
   if (!existsSync(SAVE_FILE)) {
