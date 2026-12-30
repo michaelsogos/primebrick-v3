@@ -3679,3 +3679,63 @@ la dottrina static-type-surface pre-esistente (il cast `as Array<TResult &
 dinamiche). La convergenza compile e' territorio della frontiera write-path
 (444 raw censiti), mai di questo incremento — il difetto si manifesta solo
 al compile gate, la conversione-shape e' coerente con la famiglia esistente.
+
+### CS-W65 incremento-5 — TIC: string-literal union erasure (2026-12-30)
+
+Censimento chiuso con ricevute — il costrutto e la famiglia:
+
+- **sito misurato**: `repository.ts` sequenceRevive —
+  `const slot = prev.revive_slot as "sez" | "sez2" | "sez3";` — il cast
+  raffina la stringa DB al vocabolario delle chiavi sequence.
+- **consumo censito — la famiglia property-key dinamica pura**:
+  `prev[slot] as string` (lettura dinamica per chiave) e
+  `{ sez: ..., sez2: ..., sez3: ..., [slot]: nextSlotValue }` (scrittura
+  computed-key in object literal). Slot e' un valore stringa a runtime in
+  ogni posizione — la union e' precisione compile-time, zero presenza runtime.
+- **dottrina gia' ratificata nella stessa famiglia** (mai una nuova invenzione):
+  keyof erasure (convert-expr.ts:650 — "property-key types are compile-time
+  refinements of the string domain"), registered string-union alias collapse
+  (convert-stmt.ts:184 isStringUnionAlias, la famiglia SqlOperator :140),
+  EntityWriteAction collapse (convert-stmt.ts EntityWriteAction = string).
+  La union inline e' lo stesso caso senza il nome alias.
+- **computed-key machinery esiste** (convert-expr.ts:4593-4608 — "computed
+  keys convert their expression") — la via del corpo e' aperta oltre il cast.
+- **canale del fallimento**: resolveFallback (convert-expr.ts:646-678) — la
+  union non e' la string-or-array a due membri, il regex finale non ammette
+  virgolette — loud. Design dell'innesto: (1) typeNodeToCs guadagna il
+  collapse union-di-soli-letterali-stringa → "string" (la tabella unica);
+  (2) il canale cast diverte i testi che iniziano per `"` verso typeNodeToCs —
+  drift-free per costruzione (nessun tipo inizia per virgolette fuori da
+  questa famiglia, mai risolvibili oggi — sempre loud).
+- scoping: sequenceRevive. La conversione integrale NON e' garantita a priori
+  (corpo lungo, blocker a strati) — la spec misura onestamente deeper-or-integral.
+
+#### CS-W65 incremento-5 — chiusura in corso (2026-12-30)
+
+Spec-first RED genuino (2 fail/2 invarianti), implementazione in 2 pezzi,
+GREEN 4/4. Risultato misurato: **sequenceRevive CONVERTITO INTEGRALMENTE** —
+la revival-chain delle sequence (il loop FOR UPDATE che avanza la catena di
+una generazione alla volta, la derivazione degli slot sez, l'INSERT del
+successore) — firma con frame SeqReviveSpec/SeqReviveResultFrame/RevivedLinkFrame,
+corpo profondo reale con il template SQL parametrizzato condizionale.
+
+Machinery implementato — la string-literal union erasure:
+1. typeNodeToCs: collapse union-di-soli-letterali-stringa inline → "string"
+   (la tabella unica — stessa dottrina ratificata della famiglia registered-
+   alias, keyof erasure, EntityWriteAction: mai una nuova invenzione). Split
+   quote-state-aware — un `|` dentro un letterale non splitta mai. Bounded:
+   solo double-quoted, single-quote e mixed union loud.
+2. canale cast: diversion estesa ai testi quote-leading — drift-free per
+   costruzione (nessun tipo inizia per virgolette fuori da questa famiglia).
+
+Incidenti riparati nel percorso (ledger R8, stessa prominenza dei successi):
+- **corruzione escaping heredoc**: l'inserzione del blocco quote-denso via
+  python-heredoc ha scritto backslash letterali nel TS (`\"` come due caratteri)
+  — il nesting python-in-bash con quote TS e' fisicamente inaffidabile.
+  Riparato con l'edit tool. REGOLE OPERATIVE derivate: contenuto quote-denso
+  si scrive SEMPRE con edit tool o file temp, mai heredoc annidati.
+- **substring trap seconda ricorrenza**: il marker `sequenceRevive` collide
+  con `sequenceReviveAxesUpdate` (prefisso) — stessa famiglia del bug regex
+  inc-3. Oracolo riparato alla forma member-exact con em-dash
+  (`sequenceRevive —` — il formato emitter). REGOLA derivata: gli oracoli
+  member-keyed usano SEMPRE il delimitatore completo, mai la substring nuda.
