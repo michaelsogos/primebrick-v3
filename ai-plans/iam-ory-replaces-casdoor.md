@@ -4512,3 +4512,37 @@ non e' mai stata scritta. Debito doc da merge-prep, segnalato all'utente.
 Contratto integratori macchina scritto: lancelot/docs/dev-guide/machine-
 identity.mdx (nuova pagina, audience obbligatorio, rotation, revocation,
 static-key confinata) + _order.json.
+
+## WAVE ERR-ENVELOPE — RFC props mapping nella catch-all SDK (2026-12-30, direttiva utente in chat)
+
+**Direttiva**: utente — "non dovresti mappare gli errori che ricevi oltre che
+con il code corretto anche con le props a disposizione per RFC errors?" —
+verdetto: SI, l'analisi conferma integralmente. Ratifica implicita esecutiva.
+
+**Ricevute doc/code controllate (census-closure di questa wave):**
+- primebrick-us-v3 `lancelot/src/http/error-handler.ts:24-29` — l'handler
+  EXPRESS mappa CORRETTAMENTE: isApiError → err.toResponse() integrale
+  (type/title/status/detail/internal_code/severity/extra). NON e' lui il colpevole.
+- primebrick-us-v3 `lancelot/src/controllers/http/auth/auth-invitation.router.ts:8`
+  — "The PUBLIC welcome/otp + login-alert endpoints migrated onto the SDK route":
+  gli endpoint welcome NON passano da express ma dal router SDK.
+- primebrick-v3-sdk `src/http/rpc-router.ts:972-976` — il catch del router
+  gestisce OAuth/Validation/Auth/Rbac e RILANCIA tutto il resto (`throw err`):
+  ApiError (classe lancelot, ignota al SDK per direzione dipendenze) esce.
+- primebrick-v3-sdk `src/http/http-server.ts:246-263` — la catch-all del
+  server: title = `err.name` ("ApiError"), detail = `err.message` (coincide
+  per costruzione ma per caso), type rigenerato canonico da internal_code,
+  severity computato da status, extra PERSO. L'errore trasportava TUTTE le
+  props RFC (api-errors.ts:33-80 — type/title/status/detail/internal_code/
+  severity/extra) e la catch-all le scarta: difetto misurato su wire live.
+- primebrick-us-v3 `lancelot/src/http/api-errors.ts:33-80` — la shape
+  integrale di ApiError (toResponse): le props esistono gia' sull'errore.
+
+**Design della riparazione** (minimo drift di wire): la catch-all legge le
+props RFC duck-typed — title/err.title, detail/err.detail, severity/err.severity,
+extra/err.extra. Il TYPE resta rigenerato canonico da internal_code (forma
+wire di oggi, deliberata in provenance/proxy — zero drift d'identita'); i type
+legacy relativi nei throw-site ("/errors/verification-failed") restano inerti
+morte-weight, cleanup opzionale futuro. Errori plain (non-RFC): comportamento
+invariato — nessuna superficie nuova di leak (err.message gia' oggi in detail).
+censimento completo: si.
