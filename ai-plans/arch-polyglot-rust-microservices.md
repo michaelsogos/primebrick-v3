@@ -1691,6 +1691,56 @@ Debito cross-lane (DECISIONS 2026-12-31) chiuso nella stessa giornata:
 patch 3.0.1 del treno e' giustificata e diventa la prima release CI
 end-to-end (prova del 9 RS-H3b differita): wave RS-W66.
 
+### RS-W66 TIC — train 3.0.1 patch release: prima release CI end-to-end (2026-12-31)
+
+Contenuto giustificante: RS-W65 (org/team wire coverage — bug produzione
+TEAM_* permissions nei mattoni rust). E' anche la prova del 9 differita di
+RS-H3b: il primo publish OIDC trusted-publishing reale, zero token.
+
+#### census-closure — fonti lette con ricevute
+
+- stato manifest misurato in sessione: tutti e cinque i crate a version
+  "3.0.0"; pin interni exact `=3.0.0` con path (stripped at publish) in
+  core/dal/sdk — il bump di treno muove versioni E pin interni nella
+  stessa mozione (il treno e' una unita' di consumo);
+- contratto workflow (sdk-rs release.yml): trigger tag numerico bare
+  semver; invariante tag==manifest-version fail-closed; OIDC permissions
+  id-token: write; await_dep delle dipendenze ALLA STESSA VERSIONE del
+  tag — il modello operativo ratificato e' lockstep train: tutti e cinque
+  i crate pubblicano 3.0.1, anche i quattro senza contenuto nuovo —
+  non si riapre il design (R5);
+- pre-flight trusted-publishing config: API crates.io
+  /trusted_publishing/github risponde 403 senza token owner — la config
+  non e' leggibile esternamente per costruzione; la prima pipeline E'
+  la verifica (fallisce chiusa con errore esplicito, zero side-effect —
+  nessun artifact parziale: il publish e' l'ultimo step);
+- ordine tag operativo ratificato: decimal → core → dal → sdk;
+  sequenziale (un tag alla volta, pipeline verde + indice visibile prima
+  del successivo) — il ceiling await_dep e' 5 minuti e il compile CI di
+  un upstream puo' superarlo: il fan-out simultaneo rischierebbe falsi
+  fallimenti di timing, non di contratto;
+- pre-push hook: i tag rust sono bare semver (3.0.1) — forma accettata,
+  nessuna tensione col hook (la questione v-prefix e' solo Go);
+- token crates.io: revocato dall'utente — nessuna credenziale esiste,
+  la CI e' l'unico canale per costruzione. Questo e' il punto del design.
+
+censimento completo: si'
+
+#### piano esecutivo
+
+1. spec RED: estensione della spec publish RS-H3 — il risultato end-user
+   e' crates.io che serve il treno 3.0.1 completo + progetto fresco che
+   risolve primebrick-sdk 3.0.1 dal solo registro. RED atteso: 3.0.1
+   non esiste (non-vacuo per costruzione);
+2. implementazione per-repo in ordine: bump version+pins a 3.0.1,
+   Cargo.lock sync, chain verde, finish in develop;
+3. tag sequenziali sul tip di develop: decimal → (pipeline verde +
+   indice) → core → dal → sdk — ogni pipeline osservata fino al verdetto;
+4. spec GREEN: verifica end-user finale;
+5. ledger + chiusura. Failure mode documentata: se la prima pipeline
+   fallisce OIDC, la config trusted-publishing va corretta su crates.io
+   (azione utente) — il fallimento e' chiuso, mai parziale.
+
 ### RS-H3b closure ledger — release CI trusted publishing consegnata (2026-12-31)
 
 **Esito: DONE — spec GREEN 5/5 in sessione. Da quando i branch sono mergiati,
