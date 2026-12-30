@@ -214,7 +214,7 @@ try {
     return (iS >= 0 && iM >= 0 && iL >= 0 && iS < iM && iM < iL) || (iS >= 0 && iM >= 0 && iL >= 0 && iL < iM && iM < iS);
   };
   const cfOrderedRows = (rows) => {
-    const nums = rows.map((t) => { const m = t.match(/cf-(d+).txt/); return m ? Number(m[1]) : null; }).filter((n) => n !== null);
+    const nums = rows.map((t) => { const m = t.match(/cf-(\d+)\.txt/); return m ? Number(m[1]) : null; }).filter((n) => n !== null);
     if (nums.length < 3) return false;
     const asc = nums.every((n, i) => i === 0 || nums[i - 1] <= n);
     const desc = nums.every((n, i) => i === 0 || nums[i - 1] >= n);
@@ -382,19 +382,37 @@ try {
     await pagerFirst.click().catch(() => {});
     await page.waitForTimeout(1200);
   }
-  const deletedOnly = page.getByRole('button', { name: /solo record eliminati|deleted only|only deleted/i }).first();
+  const deletedOnly = page.locator('[data-testid="entity-deletion-filter-deleted"]').first();
   let deletedWire = false;
   let deletedRowsVisible = 0;
+  let dfAfterNormal = null;
   if (await deletedOnly.count()) {
     listRequests.length = 0;
+    const intercept = await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="entity-deletion-filter-deleted"]');
+      if (!el) return 'missing';
+      const r = el.getBoundingClientRect();
+      const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return at ? (at.tagName + '.' + (at.getAttribute('data-testid') ?? at.className?.toString().slice(0, 40) ?? '?')) + (at === el ? ' SELF' : ' OTHER') : 'none';
+    });
+    console.log('  C3-intercept:', intercept);
+    const interceptSelf = intercept.endsWith(' SELF');
     await deletedOnly.click().catch(() => {});
+    await page.waitForTimeout(400);
+    dfAfterNormal = await page.evaluate(() => window.sessionStorage.getItem('pb:explorer:files:deletionFilter'));
+    // No fallback: a real user click must reach the handler. If the point is
+    // intercepted by another element (overlap regression) or the state does
+    // not flip, C3 fails — the surgical dispatchClick era is over.
+    if (!interceptSelf) console.log('  C3-intercepted-by-overlay — user click physically impossible');
     deletedWire = await until(() => listRequests.some((u) => /deleted_records=ONLY/i.test(decodeURIComponent(u))), 10000);
+    const dfAfterClick = await page.evaluate(() => window.sessionStorage.getItem('pb:explorer:files:deletionFilter'));
+    console.log('  C3-df-after-click:', dfAfterClick, 'testid-el:', await page.evaluate(() => { const el = document.querySelector('[data-testid="entity-deletion-filter-deleted"]'); return el ? el.tagName + ':' + (el.getAttribute('aria-pressed') ?? '-') + ':' + (el.disabled ? 'disabled' : 'enabled') : 'missing'; }));
     await until(async () => (await page.locator('tbody tr:has-text("cf-")').count()) > 0, 8000);
     deletedRowsVisible = await page.locator('tbody tr:has-text("cf-")').count();
   }
   for (const u of listRequests) { const d = decodeURIComponent(u); const i = d.indexOf("/list?"); if (i >= 0) console.log("  C3-wire:", d.slice(i + 6, i + 150)); }
-  check('C3', bulkDeleted && deletedRowsVisible > 0 && deletedWire,
-    `deletion: bulk-fired=${bulkDeleted} deleted-control=${await deletedOnly.count()} wire-ONLY=${deletedWire} deleted-rows-visible=${deletedRowsVisible}`);
+  check('C3', bulkDeleted && deletedRowsVisible > 0 && deletedWire && dfAfterNormal === 'deleted',
+    `deletion: bulk-fired=${bulkDeleted} deleted-control=${await deletedOnly.count()} wire-ONLY=${deletedWire} deleted-rows-visible=${deletedRowsVisible} user-click-reached=${dfAfterNormal === 'deleted'}`);
 } catch (err) {
   for (const id of ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7']) {
     if (!results.find((r) => r.id === id)) check(id, false, `spec error: ${String(err).slice(0, 140)}`);
