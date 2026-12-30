@@ -4963,6 +4963,22 @@ Misura entity-meta-merge contro `origin/feature/meta-merge-depends-on-golden` (r
 
 **censimento completo: sì**
 
+### RS-P4 RED certificato (2026-12-30 sera, specbox governata)
+
+Spec `scripts/events-audit-shutdown-rs.test.mjs` misurata fresca nella specbox: **PASS 7 FAIL 5 — i 5 FAIL sono esattamente le feature assenti, i 7 PASS sono regression-control o harness**.
+
+Verdetto di valore inatteso — la gamba events/rotation è GIÀ VERDE senza scrivere codice:
+- B4 PASS: la write post-rotazione sigilla con la NUOVA generazione — la subscription rotation-hint (create_microservice.rs:255-285) + provider.refresh funzionano in produzione, **prima esercitazione in assoluto misurata**;
+- B5 PASS: nessun frame perso — gli eventi pre-rotazione riaprono dopo la rotazione (window 7-day onesta);
+- B1 PASS: regression-control W60 stabile.
+
+RED genuini — il lavoro reale della wave:
+- A1/A2/A3: nessuna tabella `boilerplate.test_items_audit`, nessuna scrittura audit;
+- A4: read surface audit 404 (la closure service non è implementata nel brick);
+- C1: exit code **137** a docker stop — la chain SIGTERM non completa entro la grace window e il kernel uccide: diagnosi in implementazione (handler mancante nel main del brick oppure cleanup che si impalla — nc.flush/dal_close sospetti).
+
+Note di harness: probe `scripts/probe-rotate-message-key.mjs` validato in smoke isolato prima della misura (rotazione reale 492→493 committata dal motore produzione invariato, hint sigillato reale); fabric-events esteso con output `gen` per frame; difetto spec iniziale (campo description inesistente, delete non version-guarded) corretto prima della certificazione — il RED viziato non è mai stato evidenza.
+
 ### RS-P4 design — events/audit/shutdown deep (2026-12-30 sera, post census-closure)
 
 **Frame dello scope, dalla prova verbatim (:2817)**: il deep di P4 non è la ri-prova dell'emissione (W60 l'ha già misurata producer-side) — è la coppia **consumption + sopravvivenza** per gli eventi, la **nascita dell'audit end-to-end** nel brick, e la **prova reale dello spegnimento**. Tre gambe, un'unica spec end-user.
