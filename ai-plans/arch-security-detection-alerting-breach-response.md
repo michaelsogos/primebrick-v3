@@ -3031,3 +3031,53 @@ MECCANISMO dual-space chiarito per sottrazione: rootcheck scan events hanno deco
 - prova positiva primebrick-core su traffico organico: APERTA — si chiude gratis osservando i prossimi cicli syscollector orari (query: eventi space custom integration primebrick-core in unclassified);
 - quirk logtest custom-space ("Integration [primebrick-otlp] not found" nonostante log-types presenti): APERTO, non bloccante;
 - verifica UI viste MITRE/compliance da parte dell'utente: APERTA — dati nel finding verificati completi (T1213, TA0009, GDPR IV_32/33, NIS2 21/23, ISO A.8.15/16).
+
+## TASK 6 — TIC census-closure: emissione OCSF/OTLP reale dai brick (2026-12-30 sera, PROCEED utente)
+
+### census-closure — fonti integrali lette con ricevute (censimento completo: si)
+
+| # | fonte | ricevuta | fatto acquisito |
+|---|---|---|---|
+| 1 | ratifica formato | questo piano :243 (R-D9) | payload OCSF Detection Finding su trasporto OTLP logs — ratificato, mai riaprire |
+| 2 | direzione emissione | questo piano :381 | "all'emissione nel record, anche log strutturato OCSF-shaped; il ponte logger→OTLP esiste, il deployer che configura l'endpoint riceve gli artefatti standard senza re-instrumentazione" |
+| 3 | taxonomy ratificata | `_lanes/security/primebrick-us-v3/bedivere/src/domain/entities/security_anomaly_entity.ts:25-33` | ANOMALY_TYPES chiusa: MASS_EXPORT/CREDENTIAL_SPRAYING/BRUTEFORCE_DISTRIBUTED/SCRAPING_CADENCE/RATE_LIMIT_DEGRADED/DATA_BREACH; severity LOW/MEDIUM/HIGH/CRITICAL |
+| 4 | intake machine-door | `bedivere/src/controllers/nats-sub/anomaly-report.ts:106-140` | dedup (type,ip,actor,subject) entro cooldown poi service.create — UNICO punto di nascita della riga anomalia, copre ogni rivelatore presente e futuro |
+| 5 | rivelatore chokepoint | `_lanes/security/primebrick-v3-sdk/src/http/mass-export-detection.ts:130-160` | publish fire-and-forget su bedivere.anomaly.report, mai blocca l'export, evidence non-PII |
+| 6 | pipeline OTLP logs | `_lanes/security/primebrick-v3-sdk/src/telemetry/otel.ts:122-140` | OTLPLogExporter batch su `${endpoint}/v1/logs`, hot-swap via restartTelemetry; il sink operativo emette body=messaggio stringa |
+| 7 | wiring telemetria brick | `_lanes/security/primebrick-v3-sdk/src/microservice/create-microservice.ts:636-650` | ogni brick riceve telemetry config da SharedConfig (config_entries telemetry_enabled/otel_exporter_otlp_endpoint, BE-owned lancelot) — zero configurazione per-brick |
+| 8 | infra banco | kubectl live 2026-12-30 | collector NodePort `4318:30418` — raggiungibile dalla flotta dev Windows a `http://192.168.0.50:30418`; pipeline logs → exporters [otlphttp/openobserve, file/wazuh-relay jsonl] misurato in cm/otel-collector-config |
+| 9 | decoder custom vivo | indexer wazuh-threatintel-decoders, uuid ce409f36 | check `exists(...body.stringValue)` — matcha QUALUNQUE log OTLP, anche plaintext operativo; normalize setta event.dataset=primebrick.security INCONDIZIONATamente — buco di discriminazione misurato a lettura: abilitando la telemetria i log operativi dei brick verrebbero misclassificati security |
+| 10 | check language decoder | campionamento 30 decoder standard in indexer | funzioni disponibili misurate: contains() 20 usi, exists() 17, regex_match() 19, string_eq(), starts_with(), not_exists(), composabili AND/OR — contains($field,'substring') e' la forma canonica di discriminazione contenuto |
+| 11 | OCSF detection_finding classe | `raw.githubusercontent.com/ocsf/ocsf-schema/v1.3.0/events/findings/detection_finding.json` + `finding.json` + `base_event.json` + `includes/classification.json` + `includes/occurrence.json` | required: activity_id, category_uid, class_uid, type_uid, severity_id, time, metadata, finding_info; finding_info richiede uid+title; activity enum 1=Create/2=Update/3=Close |
+| 12 | OCSF severity enum | `raw.githubusercontent.com/ocsf/ocsf-schema/v1.3.0/dictionary.json` severity_id | 2=Low 3=Medium 4=High 5=Critical — la scala interna mappa 1:1 senza perdita |
+| 13 | OCSF metadata/actor/attack objects | stesso repo objects/metadata.json + actor.json + attack.json | metadata.product REQUIRED + metadata.version REQUIRED (semver schema); actor constraint at_least_one[process,user,...]; attacks array di {tactic,technique,version} |
+| 14 | MITRE mass-export | la regola sigma live nel banco (finding detector-green verificato 2026-12-30) porta technique T1213 tactic TA0009 — coerenza emissione/regola obbligatoria | MASS_EXPORT → technique T1213 (Data from Information Repositories), tactic TA0009 (Collection) |
+
+### Design proposto (derivato dal censimento, zero invenzione)
+
+**Punto di emissione**: bedivere intake, subito dopo `service.create` riuscito — mai sul ramo dedup (la copia SIEM del duplicato soppresso e' gia' partita alla prima creazione: la dedup interna vale anche per il SIEM, stessa semantica anti-rumore ratificata). Copertura: ogni tipo di anomalia presente e futuro gratis — la taxonomy e' chiusa-per-aggiunta e il punto e' unico. `finding_info.uid` = uuid della riga security_anomalies — correlazione SIEM↔drill-down interno per costruzione.
+
+**Mapping** (tutti i campi required + high-value recommended; evidence interno non-PII in `unmapped` — semantica esatta del campo: dati non mappati allo schema):
+- activity_id 1/activity_name Create (il lifecycle Update/Close arrivera' col workflow conformity — gia' ratificato che il SIEM vedra' il lifecycle);
+- category_uid 2/category_name Findings; class_uid 2004/class_name Detection Finding; type_uid 200401/type_name "Detection Finding: Create";
+- severity_id mappa LOW2/MEDIUM3/HIGH4/CRITICAL5 + caption severity;
+- time = detected_at epoch ms; status_id 1/status New; message = sommario umano;
+- metadata.version "1.3.0" (schema consultato), metadata.product {name Primebrick, vendor_name Primebrick, version del servizio};
+- finding_info.uid/title/types[anomaly_type]/desc; attacks SOLO dove verificato: MASS_EXPORT→T1213+TA0009 (ricevuta 14); altri tipi senza attacks questo round — il campo e' optional, mai inventare mapping;
+- actor.user.uid quando actor presente (constraint at_least_one rispettato per costruzione: emesso solo se presente);
+- unmapped: evidence snapshot + ip + service_code + anomaly_type.
+
+**Trasporto**: estensione SDK `telemetry/otel.ts` — primitiva `emitSecurityFinding(jsonString)` che emette DIRETTAMENTE nel LoggerProvider corrente (bypass del logger operativo: i finding non sono rumore console); no-op + warning strutturato una-volta-per-processo se la pipeline e' assente (visible degradation, dottrina); severityNumber OTel mappa INFO9/WARN13/ERROR17/FATAL21 per scala interna (spec OTel 1-24). Il body viaggia come stringValue — la forma esatta che il decoder gia' verificato consuma. NOTA accoppiamento dichiarato: l'emissione cavalca la pipeline telemetria — deployer senza endpoint OTLP non emette (corretto: non c'e' consumatore); telemetry_enabled=false spegne anche l'emissione security — coerente con R-D6 (l'emissione E' telemetria standard-first) e va documentato nella doc utente (TASK 9).
+
+**Rafforzo decoder (bench, obbligatorio prima di abilitare telemetria)**: check esteso con `AND contains(...body.stringValue, '"class_uid":2004')` — byte-pin garantito dalla nostra serializzazione JSON.stringify senza spazi. Effetto: log operativi plaintext/JSON non-OCSF cadono nel catch-all primebrick-core (unclassified) invece di essere misclassificati security. Bootstrap job.yaml aggiornato in specchio.
+
+### SPEC RED definitiva (end-user, misurata PRIMA dell'implementazione)
+
+RED-A: un export reale sopra soglia eseguito sullo stack dev vivo produce la riga in bedivere.security_anomalies (detection interna funziona gia') MA zero finding correlato in wazuh-findings-v5-security e zero evento in wazuh-events-v5-security — l'artefatto security non esiste fuori dal perimetro interno. Questo e' il gap end-user vero: il SIEM del deployer resta muto su minacce reali.
+
+GREEN atteso post-implementazione (stessa azione utente, esito diverso):
+1. finding in wazuh-findings-v5-security entro ~3 minuti (pipeline + detector schedule 2min) con uid = uuid anomalia interna, MITRE T1213, severity coerente;
+2. evento decodificato in wazuh-events-v5-security dataset primebrick.security con campi estratti;
+3. immunita' rumore: i log operativi dei brick (che fluiranno a telemetria abilitata) NON classificati primebrick.security — zero hit operativi nella vetrina security;
+4. immunita' dedup: secondo export identico entro il cooldown NON produce secondo finding;
+5. OpenObserve riceve lo stesso finding (consumatore doppio intatto).
