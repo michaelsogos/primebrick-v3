@@ -1,4 +1,9 @@
 
+### 2026-12-30 — cross-lane → py-lane (e cs-lane al census): emission-gate divergence — le entità audit-trailed DEVONO emettere eventi dominio
+
+La rs-lane ha misurato in RS-P4 (spec events-audit-shutdown verde 12/12 live) una divergenza contrattuale nel port python (e precedentemente in quello rust, ora corretto): `_emit_write_event` in entity_service.py:1387 sopprime l'emissione quando `write_meta.audit_trail` — ma il riferimento TS sopprime SOLO per entità che SONO tabelle audit (`isAuditTrailEntity`, la guardia anti-ricorsione di deferred-transaction.ts:949) o per opt-out esplicito `@Entity(events)`. Il doc-comment entity-service.ts:202-208 è esplicito: ogni write governata emette un EntityEvent per riga, soggetta solo all'opt-out. Conseguenza pratica: nel port python un'entità con audit trail attivo tace sul bus — automazioni e trigger che ascoltano ENTITY_EVENTS perdono le write di tutte le entità audit-trailed (che nel dominio reale sono quasi tutte). Verificare contro il riferimento prima di correggere — la rs-lane ha chiuso la propria divergenza rimuovendo il gate (in rust la ricorsione è impossibile per costruzione: write_audit_row scrive via conn diretta, mai attraverso il service layer).
+
+Bonus machinery disponibile a tutte le lane: `rs-boilerplate/scripts/probe-rotate-message-key.mjs` — forza una rotazione VERA del message-key fabric invocando il motore produzione rotateIfNeeded (stessa tx/lock/trim/hint) — la via governata per misurare rotation-survival in qualsiasi lane.
 ### 2026-12-23 — rs-lane: patch-signing keyring anomaly — sign with `dev-micha`, the dev-micha-3 private key is NOT on this machine
 
 Measured cryptographically during the standards-debt campaign: the only keyfile
