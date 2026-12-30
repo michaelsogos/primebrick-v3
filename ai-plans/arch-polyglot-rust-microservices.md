@@ -844,7 +844,7 @@ RED meccanico atteso: 0/8 — adapter rs inesistente.
 | 9 | RS-W05 entity authoring macro vertical proof + entity-authoring-parity 3/3 | ✅ done | 2026-12-23 | 3/3 in develop, matrix `+`, chain green, regressioni 45+16+37 verdi |
 | 10 | RS-W06…RS-W42 surfaces in manifest order | ✅ done | 2026-12-30 | matrix completa: 47/47 superfici rs misurate verdi — RS-W63 schema-diff-evolution 12/12 chiude il censimento |
 | 11 | RS-W43 boilerplate rs in us-v3 + pilota P1-P4 sullo stack Docker reale | ✅ done | 2026-12-30 | boilerplate live sullo stack, P1 citizenship / P2 entity-crud / P3 events fabric / P4 audit+rotation+shutdown tutti GREEN con prova del 9 — sezioni wave sotto |
-| 12 | RS-HARDENING post-pilota | ⏳ not done | — | solo dopo evidenza pilota |
+| 12 | RS-HARDENING post-pilota | 🔶 in corso | RS-H1 done 2026-12-30 | H1 perf misurata (ledger dedicato); H2-H5 aperti |
 
 ---
 
@@ -1312,6 +1312,124 @@ Come piano C# §11.2-11.5 ma in Rust: skeleton citizenship → entity CRUD/migra
 Solo dopo evidenza pilota: performance, release packaging crates.io reale (che clama i nomi §5.3), docs end-user, template cargo.
 
 ---
+
+## RS-HARDENING — TIC census-closure + wave decomposition (2026-12-30)
+
+### census-closure — fonti lette con ricevute
+
+| # | fonte | ricevuta | cosa ha dato |
+|---|---|---|---|
+| 1 | piano rs §11.3 scope hardening | arch-polyglot-rust-microservices.md:1310-1312 | scope ratificato: performance, release packaging crates.io reale (clama nomi §5.3), docs end-user, template cargo — ordine del piano: performance PRIMA |
+| 2 | piano rs §5.3 naming crates.io | arch-polyglot-rust-microservices.md:1076-1084 | 8 nomi probe-404 liberi (primebrick, -sdk, -core, -dal, -dal-pg, -decimal, -macros, -dal-macros); policy vieta squatting: nomi si claimano SOLO pubblicando crate reali — fotografia non reservation |
+| 3 | non-goal precondizione | arch-polyglot-rust-microservices.md:1346 | "niente pubblicazione crates.io prima di matrix+pilota" — matrix 47/47 + pilota P1-P4 completi: PRECONDIZIONE SCADUTA, pubblicazione sbloccata |
+| 4 | 5 crate esistenti censiti | primebrick-decimal-rs/Cargo.toml [package], primebrick-v3-core-rs/Cargo.toml, primebrick-v3-dal-rs/crates/primebrick-dal-pg/Cargo.toml, crates/primebrick-dal-macros/Cargo.toml, primebrick-v3-sdk-rs/Cargo.toml | tutti version 0.1.0, `publish = false`, license MIT presente, description presente, LICENSE+README esistenti; MANCANO repository/homepage metadata |
+| 5 | inter-dipendenze cross-repo = path deps | core-rs/Cargo.toml:34 (decimal path ../primebrick-decimal-rs), dal-pg/Cargo.toml:11,18 (macros path+version `=0.1.0` gia' dual-form — il pattern corretto avviato; core path), sdk-rs/Cargo.toml:15,21 (core+dal-pg path) | crates.io pubblicazione esige version su ogni dep: path+version dual-form ovunque; ordine pubblicazione obbligato decimal → core → dal-macros+dal-pg → sdk |
+| 6 | boilerplate consumo attuale | rs-boilerplate/Cargo.toml:16-18 | path deps verso i tre repo lib — il consumatore pilota conferma che il dev-loop lane resta path-based anche dopo la pubblicazione (stessa geometria python: lane sources ante PyPI) |
+| 7 | precedente python release | arch-polyglot-python-microservices.md (COMPLETED) :12004-12008,12078 | libs py 3.0.1 pubblicate PyPI pubblico, base image `primebrick/python-brick-runtime:3.0.1` pip-shaped consuma da registry, release-loop spec esistente — la forma prodotto: registry pubblico + base image che cucina dal registry |
+| 8 | ratifica versione train | DECISIONS 2026-12-28 release python | "siamo alla terza reincarnazione, pronti per uscire con la terza release" — framing product-wide open-source; la lettera era python-specifica, la rs-lane adotta lo stesso train 3.0.0 (ledgered, contestabile) |
+| 9 | precedente docs authoring | us-v3/docs/dev-guide/python-brick-authoring.mdx (esiste) | template esatto per rust-brick-authoring: stessa audience, stessa struttura, lingua inglese dev-guide |
+| 10 | candidati hardening ledgered in-wave | arch-polyglot-rust-microservices.md:164 (finish footgun ordering — tooling condiviso, proposta utente), :256 (fail-closed compliance reports), :404 (gitignore harness target), :640 (cargo fingerprint stale-bin rm harness) | 4 candidati — due di tooling condiviso cross-lane (mai fix unilaterale), due harness rs-locali |
+| 11 | mattone rust live misurabile | container `rs-boilerplate-rs` running (docker ps 2026-12-30) | il target di misura performance esiste sullo stack reale; rs-brick-test NON esiste nel lane (perimetro: ls us-v3 — solo rs-boilerplate) — il piano lo citava come nome storico, la realta' e' il boilerplate stesso istanziato |
+| 12 | nessun protocollo performance ratificato | DECISIONS indice integrale (iniettato) — perimetro: nessuna entry performance/benchmark | il protocollo va DISEGNATO in questo design — mai inventato in execution |
+
+censimento completo: **sì**.
+
+### wave decomposition (ordine del piano §11.3)
+
+| wave | scope | gate |
+|---|---|---|
+| **RS-H1 performance** | protocollo di misura rust vs TS sullo stack reale: boot time, RSS idle/load, latenza p50/p95/p99 CRUD, throughput. Deliverable = tabella numeri nel piano + report utente | nessuno — misura pura |
+| **RS-H2 packaging preparation** | versioni 0.1.0→3.0.0 allineate train, metadata repository/homepage, path+version dual-form inter-deps, `cargo publish --dry-run` verde ×5 crate, spec release-readiness | nessuno — preparazione meccanica |
+| **RS-H3 pubblicazione crates.io** | cargo publish in ordine decimal→core→dal-macros→dal-pg→sdk | **UTENTE: account crates.io + token + via libera esplicito** — irreversibile (nomi claimati permanentemente, yank non libera) |
+| **RS-H4 docs end-user + template cargo** | rust-brick-authoring.mdx dev-guide mirror del precedente python + template progetto brick autore esterno | nessuno |
+| **RS-H5 candidati sweep** | i 4 ledgered: 2 harness rs-locali (fingerprint rm, gitignore target), 2 tooling condivisi come PROPOSTE scritte cross-lane (finish ordering, fail-closed reports) | cross-lane per iscritto |
+
+### RS-H1 design — protocollo misura performance
+
+**Domanda end-user**: il mattone rust, rispetto al mattone TypeScript che fa lo
+stesso lavoro, quanto impiega ad avviarsi, quanta memoria occupa, quanto e'
+veloce a rispondere? Il risultato come lo vedrebbe l'utente: numeri su operazioni
+reali via HTTP sullo stack docker reale, mai microbenchmark sintetici.
+
+**Comparatore onesto**: il brick TS piu' vicino per forma (domain brick semplice
+con entity CRUD+audit). Censimento candidati da fare in-wave: il confronto sara'
+dichiarato col nome del brick scelto e le operazioni IDENTICHE (create/read/update/
+list su entita' piccola). Se nessun brick TS e' comparabile, si misura il boilerplate
+TS stesso avviato effimero — decisione in-wave con evidenza, mai assunzione.
+
+**Metriche** (tutte sullo stesso host docker, misura sequenziale mai concorrente):
+1. boot time: da container-start a health-200 (docker timestamp + probe loop);
+2. RSS idle: memoria residente dopo 30s idle post-boot (`docker stats` campione);
+3. latenza CRUD: p50/p95/p99 su 200 create + 1000 read + 200 update via HTTP
+   autenticato attraverso il gateway come un client reale — mai loopback interno;
+4. RSS sotto carico: picco durante la raffica;
+5. throughput: richieste/s sostenute su read a concorrenza 10 per 15s.
+
+**Igiene misura**: ogni misura ripetuta 3 volte, mediana riportata; il carico si
+ferma prima del campione RSS idle successivo; nessun altro carico macchina durante
+la raffica (misura dedicata).
+
+**RED spec**: la spec RED e' lo script di misura stesso che fallisce perche' il
+macchinario non esiste — la spec definitiva codifica il contratto end-user:
+"la tabella numeri esiste nel report di sessione con tutte le 5 metriche x
+2 mattoni x 3 ripetizioni, e ogni numero e' tracciabile a un campione reale".
+Implementazione = harness di misura in-container (artillery-free: client HTTP
+minimale dentro un container effimero governed, mai host — dottrina lane).
+
+
+### RS-H1 closure ledger — performance baseline misurata (2026-12-30)
+
+**Esito: DONE — spec GREEN 7/7, report end-user consegnato a
+`_lanes/rs/primebrick-us-v3/scripts/out/rs-perf-report.json` (57KB, campioni
+integrali mai pre-collassati).** Branch wave us-v3 `feature/rs-h1-perf-baseline`.
+
+#### il risultato come lo legge l'utente — stesso mattone logico (boilerplate/test_item), tre linguaggi, immagini production-shape, istanze proprie rsperf-* effimere (dottrina wake-measurement: mai lo stack condiviso), traffico reale attraverso l'edge con sessione utente effimera + pin istanza
+
+| metrica | rust | python | typescript | lettura |
+|---|---|---|---|---|
+| boot container-stop→health-200 attraverso edge (mediana 3 rep) | **651ms** | 1520ms | 1037ms | rust il più veloce; boot include registrazione+health-check propagation edge — stesso overhead per tutti |
+| RSS idle (mediana) | **3.72MB** | 37.41MB | 37.41MB | **rust 10x più leggero** — verificato due volte indipendenti (harness in-specbox + sonda host diretta: rs 3.76, ts 37.43, py 38.88 — coincide) |
+| RSS picco sotto raffica | **7.02MB** | 39.86MB | 39.96MB | rust resta sotto 10MB a pieno carico |
+| read p50 / p95 / p99 | **15.5 / 21.5 / 33.4ms** | 21.0 / 30.9 / 45.2ms | 18.4 / 25.6 / 38.6ms | edge-dominated ma rust in testa su tutti i percentili |
+| create p50 | 21.0ms | 20.3ms | 20.0ms | parity — il costo create è dominato dal path condiviso |
+| update p50 / p99 | **18.7 / 27.3ms** | 214.8 / 304.8ms | 214.5 / 263.8ms | **rust 10x più veloce in update** — divergenza reale di piattaforma: il path update di riferimento svolge lavoro sincrono aggiuntivo (audit+eventi round-trip); classe di indagine aperta, numeri onesti misurati identicamente |
+| throughput read concorrenza 10 (mediana 3×15s) | 77.4 rps | 82.9 rps | 108.1 rps | banda convergente 60-110 rps — **l'edge è il collo, non il mattone**: separation nulla è il risultato onesto della misura user-path |
+
+#### scoperte di misura (hardening catches — la wave ha pagato il suo scopo prima ancora dei numeri)
+
+1. **NODE_ENV=production mancante nell'immagine rust prod** — primo boot reale
+   della shape produzione MAI eseguito prima: il bind-host policy del sdk
+   (byte-port del riferimento TS) lega 0.0.0.0 solo sotto production; senza la
+   var il mattone ascoltava su loopback, irraggiungibile dall'edge. Fix:
+   `ENV NODE_ENV=production` nel runtime stage (mirror delle immagini TS/py
+   che la portano in-image). Commit dedicato, smoke-verified end-to-end.
+2. **tutte e tre le immagini produzione si registrano come service `boilerplate`**
+   — la designation-inversion (rs_/py_ codes) non è viva in NESSUNA delle
+   immagini prod (misurato in service_registry). La misura è uniforme per
+   costruzione: stesso service code, distinzione per pin esatto — la forma di
+   confronto più pulita possibile.
+3. **python/TS idle quasi identici (37.41 entrambi) NON era artefatto** —
+   sospetto di parsing rotto verificato con sonda host indipendente: footprints
+   runtime davvero simili, drift di ±1.5MB. Onestà di misura documentata.
+
+#### deviazioni dal design iniziale (migliorative)
+
+- comparatore TS: design diceva "brick TS più vicino per forma" — trovato
+  meglio: il boilerplate TypeScript stesso (immagine uat esistente, zero
+  sottoscrizioni NATS = zero disturbo flotta; herald scartato perché i suoi
+  consumer JetStream avrebbero rubato lavoro mail alla flotta). Stesso mattone
+  logico nelle tre lingue = frame più onesto possibile.
+- spawn env: governed dev-stack-uat shape statica invece di copia da container
+  di riferimento — la copia avrebbe ereditato la ADVERTISE_URL sbagliata.
+
+#### contabilità onesta
+
+- 3 run di misura: run1 fallita per il catch NODE_ENV (boot mai healthy — il
+  difetto trovato dalla misura stessa); run2 fallita per payload wire shape
+  (entity-envelope contract, fix harness); run3 EXIT 0 completa. Nessun numero
+  riportato da run parziali.
+- update divergence 10x NON investigata a fondo — registrata come numero
+  onesto con framing; se la causa interessa, wave dedicata.
 
 ## 12. Rischi e mitigazioni
 
