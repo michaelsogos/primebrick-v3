@@ -3382,3 +3382,44 @@ nel checkout principale (lavoro genuino non pubblicato ALTRUI — mai toccato).
 conformita' 200 (era 404 nello screenshot utente), sidebar "Archivio compliance/
 Conformita'/Sicurezza/Impostazioni" in italiano dove c'erano le chiavi raw,
 zero chiavi raw in pagina/nav/drive.
+
+## 2026-12-30 — NIMUE-REPAIR wave: cura glibc del brick embeddings (direttiva utente "procedi")
+
+### census-closure — censimento completo: si
+
+Fonti lette con ricevute:
+- `primebrick-us-v3/docs/dev-guide/docker-images.mdx:30` — runtime fleet pin
+  oven/bun:1.5.0-alpine digest-pin, contratto integrale
+- `primebrick-us-v3/docs/dev-guide/docker-images.mdx:74` — il pin DEBIAN di
+  bun 1.5.0 (sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8)
+  e' GIA' dottrinale e in uso produzione nella buildbox, con la ragione
+  scritta: "the alpine/musl binary does not execute on this glibc base"
+- `primebrick-us-v3/scripts/docker-image-doctrine.test.mjs:41-44` — i pin
+  dottrinali vivono in un blocco unico; D1 esige il pin alpine in OGNI stage
+  di OGNI servizio censito meccanicamente; D3 esige il pin debian in buildbox
+- `primebrick-us-v3/nimue/package.json` — @huggingface/transformers 4.3.1:
+  UNICO brick flotta con dipendenza nativa glibc-only (censimento fleet-wide
+  sharp/bcrypt/sqlite/canvas/onnx/argon2 su tutti i package.json)
+- misura live container nimue: onnxruntime-node@1.30.0/bin/napi-v6/linux
+  contiene SOLO x64/arm64 glibc — NESSUNA variante musl esiste nel pacchetto;
+  errore runtime verbatim: "glibc-targeted native addons cannot be loaded on
+  Alpine/musl even with gcompat. Use a glibc-based image (e.g. oven/bun:debian)"
+- docker logs nimue: embedding-pipeline batch error in loop continuo,
+  docs-pack ingestion "0 chunks embedded" — ricerca semantica documenti morta
+- docker ps: nimue Up (unhealthy) — l'healthcheck della piattaforma fallisce
+- avalon/sharp: sharp HA prebuild musl ufficiali (@img/sharp-linuxmusl) —
+  percio' avalon e' sano su alpine: il discrimine non e' nativo si/no ma
+  "esiste il prebuild musl del pacchetto"
+- ANOMALIA collaterale misurata: nimue/Dockerfile dev-stage CMD punta a
+  `primebrick-us-v3/ai` — directory INESISTENTE (residuo rename ai→nimue):
+  il dev watcher morirebbe sul path sbagliato. Da riparare nella stessa wave.
+
+### Decisione di cura (spazio delle alternative censito)
+- A. nimue runtime+dev su oven/bun:1.5.0 DEBIAN digest-pin — il pin e' gia'
+  dottrinale (buildbox): stessa versione runtime, stessa disciplina di pin,
+  famiglia libc diversa. Emendamento dottrinale: classe eccezione glibc-native
+- B. musl build onnxruntime da sorgente: toolchain C++ custom ore-di-build
+  fuori contratto — infattibile in pratica, scartata
+- C. redesign embedding runtime — fuori scope, scartata
+La risposta e' gia' nei doc (R6): il contratto stesso porta il pin debian
+con la ragione glibc scritta — nessuna domanda all'utente necessaria.
