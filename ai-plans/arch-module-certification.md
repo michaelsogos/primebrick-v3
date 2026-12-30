@@ -657,3 +657,44 @@ ZERO fallimenti coinvolgono la wave; matrix spec stesso identico set 4-fail pre-
 misurato su pristine HEAD (3 rs-debt segnalati + 1 emit-only ambientale per design).
 WAVE-1 CHIUSA lato ts+py. Aperta: attesa misura rs/cs (surface-alerts machinery a regime),
 riparazione negative-proof, debito rs-lane spec.
+
+### 6.11 Wave riparazione negative-proof — extraction-diff zero-residue (2026-12-30, approvata utente "procedi")
+
+DOC RECEIPTS (mai dalla memoria — verificate in lettura questa sessione):
+- `primebrick-v3-fabric-spec/specs/extraction-diff-check.spec.ts:41-53` — la negative proof corrompe
+  il golden e ripristina SOLO il golden nel finally (riga 52 belt-and-braces); mai il registry alerts.
+- `primebrick-v3-fabric-spec/tools/check-extraction-diff.ts:142-146` — nel branch drift: applyDrift +
+  writeFileSync su registry/surface-alerts.json — la scrittura e' il comportamento CORRETTO della
+  macchina (l'allarme deve nascere su drift reale); il difetto e' nella spec che non ripristina.
+- `primebrick-v3-fabric-spec/tools/lib/surface-alerts.ts:76-114` — applyDrift: entry awaiting-alignment
+  nasce su drift; la firma della nascita spuria = cases_added/removed vuoti (byte-diff senza casi).
+- `primebrick-v3-fabric-spec/AGENTS.md` commit-cadence — ogni turno che modifica file finisce in commit,
+  verifica = bun test + rigenerazione extractor byte-identica.
+- `primebrick-v3-sdk/tools/gitflow.ts:35-36` — close governato `finish` + `integrate` (base nella feature,
+  conflitti nella feature). DECISIONS 2026-12-25 INTEGRATE DEVELOP: chiudere le feature appena verificate.
+- DECISIONS 2026-12-30 (commit a54cb01) — segnalazione cross-lane del veleno, questa riparazione proposta.
+- Perimetro avvelenamento verificato: `grep check-extraction-diff|writeFileSync.*golden specs/*.spec.ts`
+  → solo extraction-diff-check.spec.ts — punto unico, nessun altro test della suite muta golden.
+
+DESIGN DELLA RIPARAZIONE (ratificato in questa wave):
+la negative-proof diventa end-to-end onesta: snapshot del registry PRIMA della corruzione; dopo il run
+asserzione POSITIVA che la entry ext-json e' nata (la macchina allarme funziona davvero — oggi mai
+verificato end-to-end); finally ripristina golden E registry byte-exact. Nuovo test zero-residue dopo
+la negative-proof: il registry byte-corrente == snapshot — il contratto end-user "la suite lascia il
+mondo come lo ha trovato". Geometria git: branch dedicato `feature/extraction-diff-alerts-residue`
+off develop (indipendente da ed25519, zero file in comune), finish governato, poi integrate develop
+nella branch ed25519 — flusso textbook INTEGRATE DEVELOP.
+
+CHIUSURA §6.11 (2026-12-30) — wave zero-residue COMPLETA in develop:
+spec RED misurato (zero-residue rosso, catturate ENTRAMBE le dimensioni del veleno: entry
+spuria + byte-noise em-dash; negative proof verde con asserzione positiva nascita allarme),
+implementazione restore byte-exact nel finally, GREEN 6/6, prova del 9 suite completa:
+sha256 registry identico prima/dopo (2823f14d…), zero residue su registry/ e golden/.
+Governed finish in develop (commit merge), branch chiuso local+remote, integrate develop
+nella branch ed25519 eseguito e pushato — la riparazione ora protegge anche la wave-1.
+Post-integrazione verificato: spec ed25519 8/8 verde.
+SCOPERTA EXTRA ledgered in DECISIONS (commit 9ee9180): debito censimento schema-diff-evolution
+— manifest 47 superfici vs hardcoded golden-format.spec 46, rosso pre-esistente su develop
+tip f1bfdeb, territorio della lane proprietaria della superficie (riparazione meccanica +1 nome).
+I 65 fail della suite in questo clone restano la condizione lane-parziale documentata in §6.10
+piu' questo debito censimento — zero regressioni dalla riparazione misurate test-per-test.
