@@ -4698,3 +4698,35 @@ Typecheck verde. Regressione canarina 27/27 verde su 4 file perimetro-merge
 TRAPPOLA REINCISA: vitest senza SPEC_BASE_URL=http://127.0.0.1:3001 fallisce
 per IPv6 localhost — invocazione canonica: export SPEC_BASE_URL esplicito.
 Regressione completa in corso come gate finale pre-finish.
+
+### MERGE-CLOSE COMPLETATO (2026-12-30 ore 14)
+
+**feature/iam-lane chiusa in tutti e tre i repo prodotto:**
+- primebrick-dal-v3: merged in develop, pushato, cancellato (finish governato)
+- primebrick-v3-sdk: merged in develop, pushato, cancellato (integrate 10 commit + finish)
+- primebrick-us-v3: merged in develop `177d3d5`, pushato, cancellato
+  (integrate 42 commit, UN conflitto MANIFEST risolto con re-sign dev-micha-3,
+  139 patch; snapshot db-meta rigenerati post-merge e committati 2261b7b)
+
+**Gate di verifica finale pre-finish: REGRESSIONE COMPLETA 121verde/1rosso/10skip
+— matrice IDENTICA al baseline pre-merge, classi di fallimento identiche**
+(1 rosso = oauth-migration DCR debito MCP-facade; file failures = artifact zod
+vitest + idp_client_secret MCP — tutto debito preesistente ledgered).
+
+**ANOMALIA INVESTIGATA E RISOLTA in wave (R9):** le lane-spec fallivano nella
+run completa con ECONNREFUSED pur passando in focused. Root cause misurata:
+le spec leggono SPEC_KRATOS_ADMIN/SPEC_HYDRA_*/SPEC_BASE_URL con default
+localhost:* — dentro il container localhost NON e' la flotta (bridge network):
+i default funzionano solo su host. INVOCAZIONE CANONICA in-container:
+export SPEC_BASE_URL=http://127.0.0.1:3001 SPEC_KRATOS_ADMIN=http://kratos:4434
+SPEC_KRATOS_PUBLIC=http://kratos:4433 SPEC_HYDRA_PUBLIC=http://hydra:4444
+SPEC_HYDRA_ADMIN=http://hydra:4445. Nota onesta irrisolta: la canary 27/27
+delle 13:43 passo' senza la dotazione — meccanismo non spiegato (forse
+risoluzione localhost temporaneamente diversa); non impedisce la chiusura
+perche' la matrice finale con env corrette e' byte-identica al baseline.
+
+**Meccanica finish worktree ledgered** (vedi entry precedente): detach lane +
+finish dal machine checkout. Ulteriore nota: machine checkout us-v3 era dietro
+origin con rumore rigenerabile nimue — restore artifact + ff-pull prima del
+finish; il pre-commit hook rifiuta commit in detached HEAD ('illegal branch'),
+committare PRIMA di detachare.
