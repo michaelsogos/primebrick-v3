@@ -1755,6 +1755,75 @@ Esito finale della cerimonia, dopo gli incidenti gia' ledgered:
    della prova; la lezione e' che ogni prova di workflow CI va eseguita in
    isolamento replicato, mai nella lane.
 
+### RS-W67 TIC — re-misura tre superfici auth sul contratto post-D4 + ri-registrazione (2026-12-31 notte)
+
+Contenuto giustificante: nota cross-lane py-lane in DECISIONS (2026-12-31) —
+la nostra evidenza RS-W65 su auth-gateway-identity e' stata invalidata una
+seconda volta dalla wave D4 py-lane (fixture ory-truthful: i byte golden sono
+contratto, misurare su byte pre-D4 non vale), e la stessa invalidazione copre
+route-auth-rbac e route-mfa-stepup (ri-estratti per propagazione org/team —
+outcome estesi con org_uuid/team_uuids presence-conditional posizionali).
+Stato in develop verificato: tutte e tre de-registrate da RS_MEASURED_*,
+celle rs blanked. Obligo lane: re-misura + re-registrazione.
+
+#### doc receipts (file:linea)
+- devin-workspace/DECISIONS.md (iniettato, canon): entry 2026-12-31
+  "cross-lane → rs-lane: attenzione, la vostra evidenza RS-W65 ...
+  INVALIDATA DI NUOVO — re-misura richiesta sulle TRE superfici auth" —
+  testee gateway gia' org/team-capable, re-misura "verosimilmente banale";
+  nessuna ulteriore evoluzione auth pendente: i byte ora sono stabili
+- ai-plans/py-oidc-contract-realignment.md:97-99 (via git show
+  origin/feature/py-lane) — outcome shape estesa presence-conditional
+  posizionale: deepEqual confronta chiavi POSIZIONALMENTE, l'ordine e'
+  contratto byte
+- ai-plans/py-oidc-contract-realignment.md ledger D3+D4 — tribunale ts
+  12/12+9/9+8/8, py identico dopo estensione proiezione testee rbac/mfa
+  (RED 3/9+7/8 pre-fix): la stessa estensione serve quasi certamente ai
+  testee rs rbac/mfa
+- golden/auth-gateway-identity/vectors.json — 12 casi; valori post-D4:
+  idp_org "acme", idp_code bare-uuid mascherato <uuid-2>; deserialize
+  outcomes con org_uuid/team_uuids posizionali dopo idp_org
+- golden/route-auth-rbac/vectors.json — 9 casi; golden/route-mfa-stepup —
+  8 casi; outcomes user: ordine chiavi id,idp_code,email,name,roles,
+  permissions,isAdmin,isSystem,idp_org,org_uuid,team_uuids,idp_username
+- harness/testees/rs/route-auth-rbac.rs:100-115 — project_user NON inserisce
+  org_uuid/team_uuids: difetto certo, la misura fallira' su quelle chiavi
+- harness/testees/rs/auth-gateway-identity.rs:79-81 — proiezione gia'
+  org/team estesa (RS-W65), input-driven: verosimilmente conforme
+- input identities rbac/mfa: MAI org_uuid/team_uuids (scansione integrale
+  17 casi) — zero estensione input-translation richiesta, solo proiezione
+- harness/run.ts:29 — invocazione `bun harness/run.ts <vectors> <testee>
+  <report>`; run.ts:118-150 — dispatch rust: build --release --locked nel
+  container, image env-overridable PRIMEBRICK_RS_DOCKER_IMAGE
+- harness/testees/rs/Cargo.lock — primebrick-* fermi a 3.0.0 mentre le lib
+  lane sono 3.0.1 (misurato: sdk-rs Cargo.toml version 3.0.1): drift
+  consumer-lock della stessa classe RS-W64 — `--locked` fallirebbe,
+  sync necessario in questa wave (il bump RS-W66 ha mancato il lock
+  testee — miss onesto da ledgered: la lezione era nota, la checklist
+  di bump non la copriva)
+
+censimento completo: si
+
+#### design
+1. branch fabric-spec-rs + workspace; niente branch sdk-rs atteso (il port
+   serializer e' gia' org/team-capable da RS-W65 — se la misura smentisce,
+   il port si apre in wave).
+2. sync lock testee ai 3.0.1 lane (cargo update -w nel container, diff-only
+   primebrick) — precondizione di misura, non opzionale.
+3. RED: misura delle tre superfici sullo stato non-esteso — atteso: gateway
+   possibilmente verde gia', rbac/mfa rossi sulle chiavi org_uuid/team_uuids
+   mancanti in proiezione. Ogni fallimento byte-diff e' la prova non-vacua.
+4. implementazione: estensione proiezione project_user nei testee rbac/mfa
+   (inserimento posizionale org_uuid+team_uuids tra idp_org e idp_username —
+   specchio della forma gateway RS-W65).
+5. GREEN: PASS 12/12 + 9/9 + 8/8 nella conformance-box, due volte consecutive.
+6. matrix surgery (precedente RS-W64/65: harness/out gitignored) +
+   re-registrazione RS_MEASURED_* nello stesso commit (12/9/8).
+7. prova del 9 end-user: oracolo compliance-matrix spec — le celle rs delle
+   tre superfici verdi con timestamp fresco e count corretto e' cio' che
+   qualunque lane vede consultando la matrice di conformita'.
+8. ledger + commit path-scoped + finish governati.
+
 ### RS-W66 TIC — train 3.0.1 patch release: prima release CI end-to-end (2026-12-31)
 
 Contenuto giustificante: RS-W65 (org/team wire coverage — bug produzione
