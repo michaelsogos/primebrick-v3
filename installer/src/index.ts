@@ -170,7 +170,7 @@ function redisCheck(host: string, port: number, password?: string): Promise<"ok"
   });
 }
 
-function natsCheck(host: string, port: number, security: string, user?: string, password?: string): Promise<"ok" | "auth" | "tls" | "unreachable" | "notnats"> {
+function natsCheck(host: string, port: number, security: string, user?: string, password?: string): Promise<"ok" | "auth" | "tls" | "unreachable" | "notnats" | "nojetstream"> {
   return new Promise((resolve) => {
     let buf = ""; let stage = "info"; let done = false;
     const finish = (r: any) => { if (!done) { done = true; try { sock.destroy(); } catch {} resolve(r); } };
@@ -181,6 +181,7 @@ function natsCheck(host: string, port: number, security: string, user?: string, 
           const line = buf.split("\r\n")[0];
           let info: any = {}; try { info = JSON.parse(line.slice(5)); } catch {}
           if (security === "tls-auth" && !info.tls_required) return finish("tls");
+          if (!info.jetstream) return finish("nojetstream");
           stage = "connect"; buf = "";
           const opts: any = { verbose: false, pedantic: false, name: "primebrick-installer" };
           if (user) { opts.user = user; opts.pass = password ?? ""; }
@@ -782,7 +783,7 @@ async function main() {
     children: [
       ...decided.map((d) => d.mode === "install"
         ? { label: d.piece.label, state: "done" as const, value: `supplied${(d.piece as any).version ? ` v${(d.piece as any).version}` : ""}`, suffix: `namespace=${greenVal(nsInfra)}${moduleStorage(d.piece) ? `, storage=${greenVal(moduleStorage(d.piece)!)}` : ""}` }
-        : d.mode === "byo" ? { label: d.piece.label, state: "done" as const, suffix: `${d.piece.id === "postgres" && byo[d.piece.id]?.["SslMode"] ? `encrypt=${greenVal(byo[d.piece.id]["SslMode"] === "verify-full" ? "trusted" : byo[d.piece.id]["SslMode"] === "require" ? "untrusted" : "none")}, ` : ""}host=${greenVal((byo[d.piece.id]?.["Host"] ?? byo[d.piece.id]?.["Endpoint"] ?? "") + (byo[d.piece.id]?.["Port"] ? ":" + byo[d.piece.id]["Port"] : ""))}${byo[d.piece.id]?.["Database"] ? `, database=${greenVal(byo[d.piece.id]["Database"])}${byo[d.piece.id]?.["CreateDatabase"] === "true" ? " (new)" : ""}` : ""}${byo[d.piece.id]?.["Bucket"] ? `, bucket=${greenVal(byo[d.piece.id]["Bucket"])}` : ""}` } : { label: d.piece.label, state: "off" as const, value: "disabled" }),
+        : d.mode === "byo" ? { label: d.piece.label, state: "done" as const, suffix: `${d.piece.id === "postgres" && byo[d.piece.id]?.["SslMode"] ? `encrypt=${greenVal(byo[d.piece.id]["SslMode"] === "verify-full" ? "trusted" : byo[d.piece.id]["SslMode"] === "require" ? "untrusted" : "none")}, ` : d.piece.id === "nats" && byo[d.piece.id]?.["Security"] ? `encrypt=${greenVal(byo[d.piece.id]["Security"] === "tls-auth" ? "untrusted" : "none")}, auth=${greenVal(byo[d.piece.id]["Security"] === "none" ? "none" : "password")}, ` : ""}host=${greenVal((byo[d.piece.id]?.["Host"] ?? byo[d.piece.id]?.["Endpoint"] ?? "") + (byo[d.piece.id]?.["Port"] ? ":" + byo[d.piece.id]["Port"] : ""))}${byo[d.piece.id]?.["Database"] ? `, database=${greenVal(byo[d.piece.id]["Database"])}${byo[d.piece.id]?.["CreateDatabase"] === "true" ? " (new)" : ""}` : ""}${byo[d.piece.id]?.["Bucket"] ? `, bucket=${greenVal(byo[d.piece.id]["Bucket"])}` : ""}` } : { label: d.piece.label, state: "off" as const, value: "disabled" }),
       ...(current ? [{ label: current.label, state: "current" as const }] : []),
     ],
   });
@@ -1001,6 +1002,8 @@ async function main() {
             ? pc.bold(`Your ${piece.label} server at ${host}:${port} rejected the password.`) + "\n" + pc.red("Password not correct. Check the Redis password, then try again.")
             : (byo[piece.id] as any)["__verify"] === "tls"
             ? pc.bold(`Your ${piece.label} server at ${host}:${port} did not complete the TLS handshake.`) + "\n" + pc.red(piece.id === "seaweed" ? "TLS handshake failed. The server is reachable but is not speaking TLS/HTTPS. PrimeBrick requires HTTPS for S3 storage." : "TLS handshake failed. The server is reachable but is not speaking TLS, or its certificate is not trusted.")
+            : (byo[piece.id] as any)["__verify"] === "nojetstream"
+            ? pc.bold(`JetStream is not enabled on your ${piece.label} server at ${host}:${port}.`) + "\n" + pc.red("PrimeBrick requires JetStream. Enable JetStream on the server, then try again.")
             : (byo[piece.id] as any)["__verify"] === "auth"
             ? pc.bold(`Your ${piece.label} server at ${host}:${port} rejected the credentials.`) + "\n" + pc.red(piece.id === "seaweed" ? "Access key or secret key not correct. Check them, then try again." : "Username or password not correct. Check them, then try again.")
             : (byo[piece.id] as any)["__verify"] === "notnats"
@@ -1015,7 +1018,7 @@ async function main() {
         );
         if (retry === "__back") {
           const verdict = (byo[piece.id] as any)["__verify"];
-          if (verdict === "tls" || verdict === "wrongpass") { byoStep = 1; }
+          if (verdict === "tls" || verdict === "wrongpass" || (verdict === "auth" && (piece.id === "nats" || piece.id === "redis"))) { byoStep = 1; }
           else {
             byoStep = 0;
             const wanted = verdict === "auth" ? ["User", "Access key", "Client ID"] : verdict === "bucket" ? ["Bucket"] : ["Host", "Endpoint"];

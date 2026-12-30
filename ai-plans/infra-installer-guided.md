@@ -203,3 +203,24 @@ primebrick-observability, primebrick-hosting. Niente -dev, niente -specs.
   hostname mismatch (verificato diretto Bun). Fix da approvare: errore TLS
   in verify-full → domanda path CA PEM → retry check con CA; per il test
   live serve hostname primebrick-dmz-proxy risolto verso il proxy.
+  Michael 2026-12-30 sera: non serve ora, sappiamo che va fatto, Postgres
+  chiuso così; commit `b77f2e8e` pushato. Passaggio a NATS: prima capire
+  insieme path/TLS/mTLS/password e outcome, aspettare sua parola, niente
+  mondo nuovo in quarta.
+- NATS stato censito 2026-12-30 sera: BYO Host/Port, security attuale
+  `none` (no auth, default), `auth` (user/password plain), `tls-auth`
+  (TLS rejectUnauthorized=false, quindi untrusted, + user/password).
+  Mancano TLS trusted/CA, TLS senza auth, mTLS client cert, token/nkey.
+  Check attuale: INFO + CONNECT + PING/PONG; NON verifica JetStream
+  abilitato. Lab reale: NATS 2.14.3 `-js` senza auth/TLS, proxy Tailscale
+  4223 plain, INFO jetstream=true; TLS verso lab fallisce wrong version.
+  Checks BYO NATS oggi solo host, niente encrypt/auth. Back da auth error
+  oggi cade su Host (User non è nei byoFields), da correggere verso
+  security/credenziali come Postgres. Decisione Michael 2026-12-30 sera:
+  per adesso solo i tre path attuali — plain, autorizzato user/password,
+  TLS autorizzato user/password. Niente trusted/mTLS/token per ora.
+  Decisioni ancora aperte: forma Checks encrypt/auth, errore JetStream
+  non abilitato, lab usa-e-getta auth/TLS per success path.
+  Michael conferma tutto: Checks `encrypt=..., auth=..., host=...`,
+  JetStream non abilitato blocca con errore, NATS usa-e-getta sulla Debian
+  quando serve per le prove, un passo alla volta, concetto: fai.
