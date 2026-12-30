@@ -2453,3 +2453,66 @@ LA PAGINA EXPLORER RESTA — tree, breadcrumb/quota strip, upload panel, securit
 | 6 | DECISIONS 2026-12-25 — T7 deep-link `?path=` in develop | la posizione cartella nell'URL è già contratto ratificato — l'URL è la fonte di verità della posizione, il filtro deriva da essa |
 
 **Design sciolto**: nessun remount, nessuna machinery nuova. La posizione cartella vive nell'URL (già legge T7); l'explorer — compositore del proprio useEntityList — traduce la posizione in filter expression sulla colonna calcolata folder_path, la passa come fixedFilters reattivo (riletto ad ogni refresh) e scatena refreshRows — oppure effetto reattivo interno se in TOC si preferisce lo scatter automatico. Entrambe le forme sono ARC, dettaglio di design TOC.
+
+---
+
+## SLICE-F TIC — migrazione explorer alla composizione canonica (2026-12-30, procedi utente)
+
+### census-closure: SÌ — fonti lette con ricevute
+
+|| # | fonte | ricevuta | cosa prova |
+|---|---|---|---|
+|| 1 | slice S server-side GIA' ESEGUITA | us-v3 commit `4d915e3` (2026-12-28) | file entity first-class: 6 colonne @Calculated (name/folder_path/size_bytes/mime/scan_state/versions_count), FilesService list/get/delete/restore/bulk canonicali, scope = namespace personale + esclusione folder-marker come predicati AND esterni, spec server 10/10 verde. Additivo per design: il fork resta vivo finche' slice F non migra la pagina |
+|| 2 | FilesService contratto scope | `avalon/src/modules/catalog/files.service.ts:60-78` | extraFilters sincrono + risoluzione namespace async via ALS; fail-closed senza namespace; NotFoundError mai 403 su righe straniere |
+|| 3 | registrazione entita canonica | `avalon/src/controllers/http/entities-route.ts:363-371` | entityName "file" nel pipeline entita — endpoint `/api/v1/entities/file/list|get|delete...` esistono per costruzione |
+|| 4 | meta servita: folder_path e' il target filtro | `avalon/src/modules/catalog/metas.ts:365` | folder_path kind:"calculated" default_visible:false — mai hidden:true (la macchina spoglia le hidden dal meta servito): filtrabile/sortabile su wire, invisibile di default. Security badge sticky order 0, name sticky order 1 |
+|| 5 | prova live slice S nel container lane | docker logs avalon-drivex 2026-12-29T22:40 | `withColumnConstraints[file (ObjectEntity)]` — la meta file e' costruita nel processo vivo. Sonda edge non autenticata: 401 sia su /file/meta che su entita inesistente — VACUA per costruzione (auth gateway pre-routing), la verifica end-user e' delegata alla spec autenticata |
+|| 6 | il fork FE che muore | `ExplorerFileTable.svelte:174-229` | engine hand-rolled: search/sort/paginazione CLIENT-side sul payload RPC, cap server 100 mai superato (ricevuta 13 R8-TIC), deletion filter zombie, persistenza assente, filtri tradotti mai |
+|| 7 | righe oggi: files_list RPC | `ExplorerPage.svelte:184-192` | unico consumer non-test di files_list in tutto il repo fe (grep census) — la morte del verbo non ha altri impatti |
+|| 8 | meta gia' server-served (rewire R7.1e' 2026-12-23) | `ExplorerPage.svelte:161-168` + spec drive-explorer-rewire 5/5 | il vocabolario colonne arriva GIA' da GET entities/file/meta — il fork residuo e' SOLO il path righe |
+|| 9 | la macchina canonica | `useEntityList.svelte.ts:64-127` (opzioni) + `:948-1049` (superficie) | costruttore con basePath/fixedFilters/storageKeyPrefix/deletionFilter; init+refreshRows pubblici; handler per ogni mutazione; persistenza completa session/local |
+|| 10 | composizione canonica di riferimento | `EntityTablePage.svelte:130-149` + `:275-340` | compositore sottile: useEntityList una tantum (untrack), init onMount, tutti list.X legati dritti nei props EntityListTable; meta/actions/custom actions da list.meta |
+|| 11 | fixedFilters riletto ad ogni refresh | `useEntityList.svelte.ts:540` | `...(opts.fixedFilters ?? [])` dentro refreshRows — mutazione dell'array + refreshRows() = reattivita' cartella ARC (R8-quater) |
+|| 12 | cell snippet passthrough canonico | `EntityTablePage.svelte:339` + ExplorerFileTable:292-314 | il punto di iniezione custom esiste: size format, mime humanization, shadow rows scan_state viaggiano invariati |
+|| 13 | spec rewire esistente | `scripts/drive-explorer-rewire.test.mjs` | R1-R5 coprono regressioni gesti (download/delete/upload/folder/share) — la nuova spec le estende, non riparte da zero. NOTA: targetta host-era localhost:5173/3001 — env FE_BASE_URL/BE_BASE_URL override verso drivex.localhost:7000 |
+|| 14 | shared mode NON e' entita personale | files.service.ts:14-18 | scope = namespace personale del chiamante: il contenuto condiviso vive in namespace ALTRUI — la modalita' shared e' genuinamente extra-entita (discovery read-model cross-namespace), il controlled-table li' NON e' un fork: e' lo strumento corretto |
+
+### DESIGN TOC (trascritto — zero analisi aperta)
+
+**Perimetro**: modalita' DISK (personale) migra alla composizione canonica; modalita' SHARED resta controlled-table su RPC (ricevuta 14 — non e' un fork, e' la forma corretta per un read-model cross-namespace).
+
+**Forma**: ExplorerFileTable si sdoppia per verita' di dominio:
+1. `ExplorerCanonicalTable` (nuovo, la pagina disk) — compositore sottile tipo EntityTablePage: costruisce useEntityList({ basePath: `/svc/${service}/api/v1/entities/file`, storageKeyPrefix: 'pb:explorer:files:', fixedFilters: folderFilterArray, deletionFilter: true, t: $t }), init onMount, binding integrale macchina→EntityListTable come EntityTablePage:275-340, cell snippet custom preservato (size/mime/shadow), customActionHandlers per download/share/security_state (RPC orchestration invariata), onCreateAction override → file picker (upload NON e' entity create). La mutazione cartella: il parent riscrive il contenuto dell'array folderFilter e invoca refreshRows esposto — la posizione vive gia' in URL/sessione per T7.
+2. ExplorerFileTable controllato RESTA solo per shared (rinominato nella verita' shared se chiarisce — decisione cosmetica TOC: resta com'e', scope stretto).
+
+**Morti espliciti**: files_list RPC nel FE (ricevuta 7 — zero altri consumer); il verbo server resta temporaneamente vivo (additive slice S) — la sua morte server-side e' slice successiva. Il cap-100 silenzioso muore per costruzione (paginazione server vera). Il deletion-filter zombie si accende (la macchina manda deleted_records e FilesService serve il lifecycle).
+
+**Persistence dividendi gratis**: sort/visibleKeys/pageSize/search scope/deletion mode persistono in sessionStorage canonico — il deficit ricevuta-15 R8-TIC muore senza lavoro dedicato.
+
+**Dettagli di wiring censiti**: uid passa da meta (uuid); row_key normalizzazione muore (le righe entita hanno uuid nativo); le azioni delete.single/delete.bulk sono machine-dispatched sugli endpoint entita canonici (FilesService li serve — ricevuta 1) — gli handler RPC custom restano SOLO per download/share/security_state.
+
+### SPEC RED end-user (da scrivere prima dell'implementazione)
+
+`scripts/drive-explorer-canonical.test.mjs` — browser-real playwright, attore effimero mintato, edge drivex.localhost:7000:
+- C1 sorting server-side: seed 3 file con nomi dimensioni diverse, click header size_bytes → ordine righe cambia secondo la colonna (il fork ordinava solo i primi 100 client-side — la non-vacuita': la richiesta di lista porta sort_key nel querystring, verifica network-level)
+- C2 paginazione server vera: seed 30 file in una cartella (pageSize 25) → il pager mostra total>25, pagina 2 raggiungibile e mostra righe diverse (il fork le troncava a 100 e paginava client-side)
+- C3 deletion filter vivo: delete di un file → il controllo deletion mode esiste E la vista "solo eliminati" lo mostra (era zombie — non-vacuita' strutturale)
+- C4 persistenza canonica: imposta sort su size, reload pagina, il sort e' ancora attivo (era assente — sessionStorage pb:explorer:files:sort)
+- C5 reattivita' cartella invariata: naviga nel tree a sottocartella → la lista si filtra (regressione — fixedFilters folder_path)
+- C6 regressione gesti: upload picker, download row, share dialog apre, security sheet apre, bulk delete su 2 file — vivi come da spec rewire R3-R5
+- C7 ricerca server-side: search con >=3 char filtra righe che il client-side mai vedrebbe oltre pagina 1 (non-vacuita': la query wire porta search=)
+
+### LEDGER 2026-12-30 (sessione root-cause + GREEN parziale) — slice F debug forense
+
+**Ricevute di verità misurate — la macchina canonica è sana, i fallimenti erano artefatti harness**:
+
+1. **Impostore search shell-header** — `input[placeholder^="Cerca"]` matcha la search GLOBALE della shell (HEADER sticky, presente su ogni pagina, morta per la macchina tabella). Il campo canonico è dentro `[data-testid="entity-search"] input`. Ore di root-cause sulla catena eventi svelte si sono sciolte in un solo fatto: ogni sonda e la spec digitavano nell'input sbagliato — la catena leaf→SearchInput→SearchBar→machine non è mai stata rotta (prova: strumentazione DBG live + digitazione nel campo giusto → tutta la catena spara).
+2. **Impostore pager/deletion ButtonGroup** — il ButtonGroup segmented porta lo STESSO aria-label del bottone interno: `getByLabel().first()` colpisce il container div genitore (viene prima nel DOM) — click morto. Cura canonica: `getByRole('button', {name})` — filtra il container. C2 verde immediato dopo la cura.
+3. **Select-all è una checkbox** — `#select-all-table-header` in header row, non un bottone "Seleziona Tutto" — il locator button-role non matchava nulla.
+4. **Scope-artifact C1/C4** — l'explorer auto-naviga nella cartella seeded entro ~6s dal boot (wire timeline: folder=∅ @4s → folder=canonical-slicef/ @6s, prima di qualsiasi interazione) — i file sized al root non sono mai in scope al momento della misura. Verità sostitutiva: i cf-file sono size-progressivi (cf-01=41B…cf-30=70B) — la misura d'ordine corretta è per-riga su cf-xx dentro la cartella. Prova payload: dopo click sort il payload server passa da cf-30→cf-23 (updated_at desc) a cf-01→cf-08 (size_bytes asc) — **il sort server-side è perfetto**, era la spec a misurare file assenti.
+5. **C4 persistenza vera** — dopo reload il wire porta `sort=size_bytes/asc` e la chiave `pb:explorer:files:sort` esiste in sessionStorage (13 chiavi macchina) — la persistenza funziona, era misurata su righe fuori scope.
+6. **Rate-limit budget matematica** — bucket per-operazione: `PUT upload_part` auth-public 50pts/300s per-IP (l'IP mesh del gateway, condivisa). Un run = 33 puts — entra nel budget solo con finestra fresca; due run entro 300s = 66 puts = muro garantito. Retry onesto implementato; la regola operativa è UN run per finestra.
+
+**Stato GREEN**: 4/7 (C7 C5 C2 C6 verdi misurati; C1/C4 riscritti su verità cf — in attesa di run; C3 select-all riparato — in attesa di run).
+
+**Nota fuori-scope scoperta**: la search globale shell-header non reagisce alla digitazione sulla pagina explorer (zero wire) — probabile command-palette non wired in questa build — NON slice F, da segnalare.

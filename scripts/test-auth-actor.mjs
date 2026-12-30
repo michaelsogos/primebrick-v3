@@ -17,6 +17,47 @@ import { randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 
 const BE_BASE = process.env.BE_BASE_URL ?? 'http://localhost:3001';
+// Lane-edge shape (drivex native lane, 2026-12-30): in a native lane the
+// stack is mesh-only — API traffic rides the edge (traefik → vite → lane
+// gateway) keyed on the Host header, and Windows never resolves *.localhost
+// for Node. BE_HOST_HEADER switches BE calls to a raw http.request carrier
+// with the explicit Host header — additive: unset preserves the direct-port
+// shape byte-identically.
+const BE_HOST_HEADER = process.env.BE_HOST_HEADER ?? null;
+import { request as httpRequest } from 'node:http';
+function beFetch(path, init = {}) {
+  if (!BE_HOST_HEADER) return fetch(`${BE_BASE}${path}`, init);
+  return new Promise((resolve, reject) => {
+    const url = new URL(`${BE_BASE}${path}`);
+    const req = httpRequest(
+      {
+        host: url.hostname,
+        port: url.port || 80,
+        path: url.pathname + url.search,
+        method: init.method ?? 'GET',
+        headers: { Host: BE_HOST_HEADER, ...(init.headers ?? {}) },
+        timeout: 15000,
+      },
+      (res) => {
+        const chunks = [];
+        res.on('data', (c) => chunks.push(c));
+        res.on('end', () => {
+          const body = Buffer.concat(chunks).toString('utf8');
+          resolve({
+            ok: res.statusCode >= 200 && res.statusCode < 300,
+            status: res.statusCode,
+            headers: { getSetCookie: () => res.headers['set-cookie'] ?? [] },
+            text: async () => body,
+            json: async () => JSON.parse(body),
+          });
+        });
+      },
+    );
+    req.on('error', reject);
+    if (init.body) req.write(init.body);
+    req.end();
+  });
+}
 const ACTOR_NAME = 'e2e_spec_admin';
 const ACTOR_DISPLAY = 'E2E Spec Admin';
 const ACTOR_EMAIL = `${ACTOR_NAME}@e2e.local`;
@@ -364,7 +405,7 @@ export async function mintEphemeralUserActor(actorName, opts = {}) {
  * suitable for `Authorization: Bearer`.
  */
 export async function loginActor({ username, password }) {
-  const res = await fetch(`${BE_BASE}/api/v1/auth/login`, {
+  const res = await beFetch(`/api/v1/auth/login`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ username, password }),
@@ -450,12 +491,12 @@ const enrolledSecrets = new Map();
 async function ensureTotpEnrolled(token) {
   if (enrolledSecrets.has(token)) return enrolledSecrets.get(token);
   const authHeaders = { 'content-type': 'application/json', authorization: `Bearer ${token}` };
-  const begin = await fetch(`${BE_BASE}/api/v1/auth/mfa/enroll/begin`, { method: 'POST', headers: authHeaders, body: '{}' });
+  const begin = await beFetch(`/api/v1/auth/mfa/enroll/begin`, { method: 'POST', headers: authHeaders, body: '{}' });
   const beginBody = await begin.json().catch(() => null);
   if (!begin.ok) throw new Error(`[test-auth] enroll/begin failed ${begin.status}: ${JSON.stringify(beginBody)?.slice(0, 200)}`);
   const secret = beginBody.secret;
   if (!secret) throw new Error('[test-auth] enroll/begin response carries no secret — contract drift');
-  const finish = await fetch(`${BE_BASE}/api/v1/auth/mfa/enroll/finish`, {
+  const finish = await beFetch(`/api/v1/auth/mfa/enroll/finish`, {
     method: 'POST', headers: authHeaders,
     body: JSON.stringify({ enrollment_token: beginBody.enrollment_token, passcode: totpNow(secret), label: 'spec-harness' }),
   });
@@ -476,7 +517,7 @@ async function ensureTotpEnrolled(token) {
 export async function mintStepUpToken(token, { action, target_resource }) {
   const secret = await ensureTotpEnrolled(token);
   const authHeaders = { 'content-type': 'application/json', authorization: `Bearer ${token}` };
-  const initiate = await fetch(`${BE_BASE}/api/v1/auth/mfa/step-up/initiate`, {
+  const initiate = await beFetch(`/api/v1/auth/mfa/step-up/initiate`, {
     method: 'POST', headers: authHeaders,
     body: JSON.stringify({ action, target_resource }),
   });
@@ -485,7 +526,7 @@ export async function mintStepUpToken(token, { action, target_resource }) {
   const factor = (initBody.available_factors ?? [])[0];
   const factorId = factor?.uuid ?? factor?.id ?? factor?.factor_id;
   if (!factorId) throw new Error(`[test-auth] step-up/initiate returned no usable factor: ${JSON.stringify(initBody)?.slice(0, 200)}`);
-  const verify = await fetch(`${BE_BASE}/api/v1/auth/mfa/step-up/verify`, {
+  const verify = await beFetch(`/api/v1/auth/mfa/step-up/verify`, {
     method: 'POST', headers: authHeaders,
     body: JSON.stringify({ mfa_challenge_token: initBody.mfa_challenge_token, factor_id: factorId, code: totpNow(secret) }),
   });
