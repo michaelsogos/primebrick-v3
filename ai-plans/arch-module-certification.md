@@ -240,3 +240,44 @@ APERTO per TIC integrativo: topologia ruoli PG (la trust store deve stare
 dietro il ruolo piu' stretto — verificare i grant reali per-schema delle
 credenziali servizio); formato envelope versionato; binding artifact-hash ↔
 runtime key; injection della runtime key nel volume in dev-stack e produzione.
+
+## 2.7 Le due risposte mancanti — a cosa serve BRICK_PRIV_KEY e chi genera le chiavi (2026-12-30)
+
+Round utente: (1) la responsabilita' keygen potrebbe essere del build tooling
+(dockerfile/bash) mai del codice in-language — "analizza meglio"; (2) se il
+pacchetto contiene solo artifact+pubkey e l'installazione genera le sue
+INSTALL_ keys — la chiave privata dell'autore non serve a niente? Verdetto:
+l'osservazione (2) e' CORRETTA e smaschera il teatro della fingerprint — la
+risposta completa scritta in chat, registrata qui in forma compressa:
+
+**A cosa serve BRICK_PRIV_KEY — la firma e' il legante, senza e' teatro:**
+se il pacchetto porta solo artifact+pubkey, un attaccante puo' prendere il
+pacchetto genuino, TENERE la pubkey genuina e sostituire i byte dell'artifact
+con malware: la fingerprint mostrata all'admin e' quella genuina, il controllo
+passa, il malware si installa. La chiave pubblica da sola non dimostra
+niente sui byte. La firma dell'autore sull'hash dell'artifact e' cio' che
+LEGA la chiave ai byte: la verifica all'installazione e' doppia — (a) la
+fingerprint della chiave pubblica corrisponde all'attesa out-of-band (solo
+alla prima installazione del brick: TOFU), (b) la firma sui byte dell'artifact
+verifica contro quella chiave. Il ruolo duraturo di BRICK_PRIV_KEY: la
+continuita' d'autore — ogni UPDATE successivo e' verificato
+crittograficamente contro la chiave gia' pinned, zero cerimonie umane per
+sempre; la finestra umana vulnerabile e' solo la prima installazione.
+
+**Chi genera le chiavi — il punto dell'utente e' corretto e riduce la
+superficie polyglot**: keygen+signing in fase di build/publish e' TOOLING
+language-neutral (piattaforma CLI/docker, consumabile da autori di qualunque
+linguaggio — l'autore python non installa la toolchain TS); quello che DEVE
+essere in-language e' solo il runtime: firma della challenge-response e
+verifica dentro ogni brick, perche' avviene in-processo nella lingua del
+brick. Superficie contrattuale polyglot ridotta a sign/verify+envelope format.
+
+**Scale-up repliche**: la chiave runtime e' per-tipo-modulo-per-installazione,
+condivisa da tutte le repliche — mai per-istanza: lo scale-up concorrente
+funziona per costruzione (volume condiviso/copia provisioning).
+
+**Caveat algoritmo per TIC integrativo**: ed25519 resta la preferenza ma la
+scelta finale va validata contro il supporto nativo per-linguaggio — python
+stdlib non ha asimmetrica affatto (dipendenza pinned da decidere), .NET non
+ha ed25519 nativo (P-256 e' il fallback universalmente nativo). Il pinned-
+scheme singolo resta il principio; quale scheme e' la verifica del censimento.
