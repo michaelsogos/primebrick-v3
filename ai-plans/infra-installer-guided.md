@@ -185,5 +185,7 @@ primebrick-observability, primebrick-hosting. Niente -dev, niente -specs.
   TLS handshake/certificato non trusted (self-signed proxy, confermato
   diretto Bun SQL `self signed certificate`) + Back a selezione SSL ✔
   (primo tentativo aveva dato auth error, rifatto identico ha dato TLS:
-  anomalia non riprodotta, da tenere d'occhio). Mancano: plain + password
-  giusta success, host irraggiungibile error window.
+  anomalia non riprodotta, da tenere d'occhio). Completata poi in diretta:
+  host irraggiungibile = `Could not reach... Connection failed` + Back a
+  Host ✔; plain + password giusta = connected + lista database vera ✔.
+  Matrice PostgreSQL BYO chiusa, fermo sulla scelta database.
