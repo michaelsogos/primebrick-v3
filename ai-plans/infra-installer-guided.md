@@ -189,3 +189,17 @@ primebrick-observability, primebrick-hosting. Niente -dev, niente -specs.
   host irraggiungibile = `Could not reach... Connection failed` + Back a
   Host ✔; plain + password giusta = connected + lista database vera ✔.
   Matrice PostgreSQL BYO chiusa, fermo sulla scelta database.
+- Checks PostgreSQL, decisione Michael 2026-12-30 sera: la riga deve dire
+  la scelta TLS prima dell'host, chiave `encrypt`, valori `trusted`
+  (verify-full/CA), `untrusted` (require senza verifica), `none` (plain).
+  Forma: `PostgreSQL: encrypt=none, host=..., database=primebrick`.
+  Implementata e vista live in plain su NATS modulo 2 of 6; in attesa
+  giudizio Michael, poi commit+push su `feature/installer-turn-rules`.
+  Visto live anche `encrypt=untrusted` (require senza verifica, database
+  primebrick). `encrypt=trusted` NON ancora mostrabile: verify-full fallisce
+  TLS nel check prima della domanda CA (la domanda CA esiste solo nel
+  censimento database, irraggiungibile con self-signed), e il certificato
+  proxy è CN=primebrick-dmz-proxy senza SAN, quindi con CA e host IP dà
+  hostname mismatch (verificato diretto Bun). Fix da approvare: errore TLS
+  in verify-full → domanda path CA PEM → retry check con CA; per il test
+  live serve hostname primebrick-dmz-proxy risolto verso il proxy.
