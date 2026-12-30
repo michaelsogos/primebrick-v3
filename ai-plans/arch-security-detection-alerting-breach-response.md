@@ -2881,3 +2881,39 @@ Gli eventi arrivano sì in Wazuh ma come JSON grezzo dell'envelope OTLP nella ca
 ### 7. Riparazione git workspace repo (2026-12-30, autorizzazione utente verbatim: "risolvilo, frega cazzi")
 
 Root cause della HEAD distaccata (richiesta dall'utente — mai più diagnosi senza causa): il reflog mostra sessioni agente del 29/12 (01:35→14:11) che usano `git checkout origin/develop` come scorciatoia per "sincronizzarsi con develop" — ma quel comando in git STACCA la HEAD per costruzione (checkout di un ref remoto, non di un branch). Pattern ripetuto nelle operazioni di merge transversali py-lane (tmp-arch-24154, tmp-arch2-9350, tmp-pylane-merge-15238). Nessuno si è mai riattaccato a un branch locale. **Falso allarme di ieri corretto qui (R8)**: il commit 63e668b NON era orfano — è contenuto in origin/develop (misurato con `git branch -r --contains`); le ff-merge delle 19:00/21:08 erano solo avanzamenti lungo la storia del remoto. Nessun lavoro era mai stato a rischio tranne il ledger non committato. Riparazione eseguita: contenuto consolidato in QUESTO file nel worktree di lane `_lanes/security/primebrick-workspace` su `feature/security-lane` (la lane worktree esisteva già — la domanda "che nome dare al branch" posta ieri all'utente era lavoro non fatto, R6: la risposta era gia' nella dottrina lane-isolation in DECISIONS.md), machine checkout ripristinato a develop pulito.
+
+## Ledger — TASK decoder custom COMPLETATO: integrazione primebrick-otlp classificata in Wazuh 5 (2026-12-30, SPEC GREEN)
+
+Task nato dalla domanda utente verbatim del 2026-12-30 ("in Wazuh non ci sono le ruleset? i decoder? non si può costruire qualcosa di giusto per il SIEM derivato dall'OTel? perché sennò cosa stiamo facendo?"). Risposta misurata: SI, e ora esiste.
+
+### Doc receipts (fonti lette prima dell'implementazione)
+
+- `wazuh/wazuh` branch 5.0.1 `docs/ref/modules/engine/README.md` — decoder tree root→integrations→figli; `_tmp_json: parse_json($event.original)` nel root decoder; sintassi array `$obj.nodes.0.name`; temp vars `_` pulite automaticamente; helper `parse_json/array_append/map`.
+- `wazuh.github.io/wazuh-indexer-plugins/ref/modules/content-manager/index.html` — spazi: Standard=baseline CTI read-only, Draft=scrivibile CUD, Test=logtest, **Custom=usato dall'engine in produzione**; catena Draft→Test→Custom.
+- `.../content-manager/api.html` — contratti POST /integrations (category enum chiuso: security accettato), POST /decoders (validato dal motore alla creazione), PUT /policy/{space}, GET+POST /promote, POST /logtest.
+- Ground truth misurata: decoder `aws-cloudtrail` e `core-wazuh-message` negli indici sistema; riga reale OTLP catturata dal file relay (954 byte, shape `resourceLogs.0.scopeLogs.0.logRecords.0.body.stringValue` = OCSF finding come JSON-string annidata).
+
+### Implementazione eseguita (tutto via content-manager API, mai edit diretti agli indici)
+
+1. Integrazione `primebrick-otlp` category `security` creata in draft → uuid d950baca.
+2. Decoder `decoder/primebrick-otlp/0` — check `exists($_tmp_json.resourceLogs.0.scopeLogs.0.logRecords.0.body.stringValue)`; normalize: `_tmp_finding: parse_json(body.stringValue)` poi mapping WCS (event.kind/category/dataset/id/action/severity, data_stream.*, observer.vendor, message). Validato dal motore al primo colpo.
+3. **Scoperta architetturale misurata**: ogni spazio è auto-contenuto — il root decoder `core-wazuh-message` (che fa il parse_json iniziale di event.original) ESISTE come documento solo nello spazio standard; `decoder/integrations/0` invece e' built-in nel motore (non un documento). La promozione falliva con "Missing root decoder" poi "Resource with UUID does not exist" → copiato core-wazuh-message nel draft via API (uuid copia 20b4955f), impostato come root_decoder della policy draft via PUT.
+4. Promozione draft→test GREEN, **logtest space=test PERFETTO al primo colpo**: output normalizzato con event.action=Export, event.id=marker, severity, category=intrusion_detection estratti dalla doppia annidazione OTLP→JSON-string→OCSF.
+5. Promozione test→custom GREEN — contenuto LIVE in produzione.
+
+### Spec GREEN end-to-end (eseguita in sessione, evidenza verbatim)
+
+Marcatore `classified-green-8624452` emesso una volta via OTLP HTTP → collector → file relay → agente → manager → engine → indexer. Documento trovato in `.ds-wazuh-events-v5-security-000001` con: `wazuh.integration.name=primebrick-otlp`, `category=security`, `event.action=Export`, `event.id=classified-green-8624452`, `event.severity=4`, `event.category=[intrusion_detection]`, `event.dataset=primebrick.security`, `message=MASS_EXPORT spec-green`. NON piu' unclassified: gli eventi primebrick sono contenuto classificato di primo livello.
+
+**GOTCHA temporale ledgered**: prima emissione di verifica fini' comunque in unclassified perche' il manager sincronizza gli spazi dall'indexer a intervalli (cmsync) — log manager: "Changes detected for space 'custom', updating... Successfully synchronized" alle 09:52:53; la dir `cmsync_custom_c5b8` appare in `/var/wazuh-manager/data/ruleset/`. Dopo il sync, classificazione corretta. Regola: dopo ogni promozione attendere il ciclo cmsync prima di verificare.
+
+### Prova del 9 end-user
+
+Dashboard Wazuh → Explore → Discover → index pattern `wazuh-events-v5-security*` — gli eventi primebrick appaiono con campi decodificati cercabili/filtrabili (event.id contiene il marcatore, event.action, severity numerica). Piu' niente JSON grezzo illeggibile.
+
+### Debiti aperti onesti
+
+1. **Bootstrap job da estendere**: il contenuto custom (integrazione+decoder+policy+promozioni) vive negli indici sistema dell'indexer — sopravvive ai riavvii via PVC, ma un redeploy da zero lo perde. Il job `wazuh-bootstrap-unclassified` va esteso per ricreare l'intera catena custom (script gia' scritti in `/tmp/build*.py` sul server — da consolidare nel manifest del banco).
+2. **Regole sigma non ancora scritte**: il detection (rules sulla superficie normalizzata) e' il prossimo gradino — il logtest supporta gia' la valutazione regole con `integration` parametro.
+3. **Batching OTLP**: se il collector accorpa piu' logRecords in una riga, il decoder vede solo il primo — irrilevante per eventi security rari, da notare per volumi alti.
+4. Campi `time` OCSF (epoch millis) non ancora mappati a @timestamp — si usa ora di ingestion.
