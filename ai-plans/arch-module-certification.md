@@ -316,3 +316,70 @@ correggere), uno perche' AVEVA RAGIONE (da accettare):
    tutti: HTTPS/PKI del canale + code-signing dell'installer. Non e' un
    problema nuovo introdotto dal design, e' lo stesso guscio esterno che ha
    ogni software al mondo.
+
+## 3. TIC INTEGRATIVO — chiusura censimento implementativo (2026-12-30)
+
+Censimento eseguito dopo la ratifica concettuale. Ricevute file:linea e
+misure probe. Dichiarazione: censimento integrativo completo: si (per lo
+scope del design wave 1 — il dettaglio envelope/formati si rifinisce nel
+design stesso).
+
+### 3.1 FATTO — credenziale database UNICA condivisa da tutti i servizi
+`primebrick-workspace/scripts/dev-stack.mjs:75` (e :98, :122, :138, :160…):
+TUTTI i brick e lancelot ricevono la STESSA `DATABASE_URL =
+postgres://primebrick:primebrick_dev@postgres:5432/primebrick`. Un solo
+ruolo PG `primebrick`; i GRANT in `lancelot/db-meta/patches/00000000000000_init_database.sql:18-19`
+sono TO primebrick/public, zero separazione per servizio (grep CREATE ROLE/
+GRANT su tutte le patch: nessun ruolo per-servizio esiste — perimetro:
+tutti i `*/db-meta/patches/*.sql` di us-v3).
+CONSEGUENZA DESIGN: la trust store NON puo' essere protetta da ruoli PG —
+non esiste separazione alcuna. Chi ruba la credenziale di UN servizio ha
+read/write su tutto il database, incluse le righe del registro fidato.
+La protezione del registro deve essere INTEGRITA' CRITTOGRAFICA (righe
+firmate da una chiave in custodia KMS — le chiavi pubbliche sono pubbliche,
+non serve confidenzialita', serve non-falsificabilita'), mai separazione
+di ruoli. Alternativa maggiore (ruoli PG per-servizio) e' migrazione
+piattaforma separata — fuori scope wave 1, da registrare come debito/
+opzione futura.
+
+### 3.2 FATTO — in dev OGNI brick monta l'intero albero workspace in rw
+`dev-stack.mjs:71` (lancelot) e speculare per ogni brick:
+`mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']]` — nessun volume privato per-brick
+esiste. Qualunque processo brick legge qualunque file dell'albero.
+CONSEGUENZA DESIGN: l'iniezione della chiave runtime "nel volume del brick"
+richiede volumi privati per-brick NUOVI — modifica topologica dev-stack +
+produzione. E la produzione non ha ancora alcun compose per-brick
+(`primebrick-workspace/infra/` contiene solo postgres/vault/ai-llm/seaweedfs
+— censito ls + rg volumes): il deployment brick prod e' greenfield,
+territorio in intersezione col seed bundling/packaging.
+
+### 3.3 FATTO — service.register vive DENTRO la lane cifrata
+`lancelot/src/controllers/nats-sub/service-lifecycle-subscriber.ts:43-52`:
+handshake correlation-reply su subject NATS con `serviceLaneVerify` —
+la prova e' l'envelope sigillato, cioe' la chiave di bus che il design
+vuole smettere di distribuire via DB. CONSEGUENZA DESIGN: l'enrollment
+del brick non-certificato NON puo' avvenire sulla lane cifrata (circolare):
+serve un canale bootstrap — subject NATS bootstrap dedicato o endpoint
+HTTP enrollment su lancelot. Scelta nel design wave 1.
+
+### 3.4 MISURATO — supporto algoritmi firma per linguaggio (probe eseguiti)
+- ed25519: Bun 1.5.0 OK (probe webcrypto generateKey in container
+  oven/bun:1.5.0-alpine — ed25519 OK); python OK (cryptography 51.0.1 GIA'
+  nell'immagine primebrick-py-boilerplate:dev — probe import misurato);
+  rust via ed25519-dalek (crate standard, nuova dep); **C# NO nativo:
+  probe su mcr.microsoft.com/dotnet/sdk:10.0, errore compilazione CS0234 —
+  Ed25519 non esiste in System.Security.Cryptography net10.0** (servirebbe
+  BouncyCastle/NSec — dipendenza esterna).
+- P-256 ECDSA: Bun OK (probe); python OK (cryptography); rust via crate
+  p256; **C# OK nativo** (probe net10.0 — p256 NATIVE OK).
+TRADE-OFF per il design: ed25519 = firme deterministiche, moderno, ma dep
+esterna in C#. P-256 = nativo ovunque, ma firme non-deterministiche di
+default (la verifica resta il contratto cross-linguaggio; RFC6979 dove
+supportato). La decisione algoritmo resta nel design wave 1 con questi
+fatti misurati — mai dalla memoria.
+
+### 3.5 FATTO — scala a zero / volumi
+I brick dormienti (R.10) perdono il container ma non devono perdere la
+chiave: il volume privato per-brick deve essere named-volume persistente
+(non il container). Coerente con la dottrina vault = infrastruttura di
+prodotto.
