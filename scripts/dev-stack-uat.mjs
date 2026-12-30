@@ -745,7 +745,7 @@ const LANGUAGE_PROFILES = {
   rust: {
     boot({ vroot, brickDirRel, container }) {
       return {
-        cmd: 'bash scripts/dev-watch.sh',
+        cmd: 'exec bash scripts/dev-watch.sh',
         workdir: `${vroot}/${brickDirRel}`,
         extraDockerArgs: [
           '-v', `${container}-target:${vroot}/${brickDirRel}/target`,
