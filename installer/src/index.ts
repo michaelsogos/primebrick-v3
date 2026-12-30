@@ -115,12 +115,15 @@ function tcpCheck(host: string, port: number, timeoutMs = 5000): Promise<boolean
 }
 
 // Real Redis protocol check over TLS: AUTH (when password given) + PING.
-async function s3Check(endpoint: string): Promise<boolean> {
+async function s3Check(endpoint: string): Promise<"ok" | "tls" | "unreachable"> {
   try {
     const url = endpoint.startsWith("http") ? endpoint : `https://${endpoint}`;
     const res = await fetch(url, { signal: AbortSignal.timeout(5000), tls: { rejectUnauthorized: false } } as any);
-    return res.status > 0;
-  } catch { return false; }
+    return res.status > 0 ? "ok" : "unreachable";
+  } catch (e: any) {
+    const m = String(e?.message ?? e) + String(e?.cause?.message ?? "") + String(e?.cause?.code ?? "");
+    return /tls|ssl|handshake|certificate|wrong version|packet|record/i.test(m) ? "tls" : "unreachable";
+  }
 }
 function redisCheck(host: string, port: number, password?: string): Promise<"ok" | "wrongpass" | "unreachable"> {
   return new Promise((resolve) => {
@@ -875,7 +878,7 @@ async function main() {
         }
       }
       const verify = async (): Promise<boolean> => {
-        if (piece.id === "seaweed") return s3Check(hostRaw);
+        if (piece.id === "seaweed") { const r = await s3Check(hostRaw); (byo[piece.id] as any)["__verify"] = r; return r === "ok"; }
         if (piece.id !== "redis") return tcpCheck(host, port);
         const r = await redisCheck(host, port, byo[piece.id]["Password"]);
         (byo[piece.id] as any)["__verify"] = r;
@@ -887,6 +890,8 @@ async function main() {
           ` Setup question · ${piece.label} connection `,
           (byo[piece.id] as any)["__verify"] === "wrongpass"
             ? pc.bold(`Your ${piece.label} server at ${host}:${port} rejected the password.`) + "\n" + pc.red("Password not correct. Check the Redis password, then try again.")
+            : (byo[piece.id] as any)["__verify"] === "tls"
+            ? pc.bold(`Your ${piece.label} server at ${host}:${port} did not complete the TLS handshake.`) + "\n" + pc.red("TLS handshake failed. The server is reachable but is not speaking TLS/HTTPS. PrimeBrick requires HTTPS for S3 storage.")
             : pc.bold(`Could not reach your ${piece.label} server at ${host}:${port}.`) + "\n" + pc.red("Connection failed. Check the server is running and reachable, then try again."),
           [{ value: "retry", label: "Try the connection again" }],
           (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection(piece)]),
