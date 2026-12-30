@@ -203,12 +203,12 @@ wave finale condizionata al censimento.
 | # | task | stato | commit |
 |---|------|-------|--------|
 | M0 | lane setup: branch feature/iam-lane fresco off develop in us-v3 — fe-v3 zero-touch atteso (consent page contract invariato) | ✅ | branch creazione |
-| M1 | spec RED riscritte: oauth-success-path + oauth-authorization-security + oauth-migration era-hydra (end-user contract: register→authorize→consent→token→refresh→mcp-call) | ⏳ | |
-| M2 | DCR plane hydra (register/delete/read via admin API, risposta RFC7591 byte-shape) | ⏳ | |
-| M3 | authorize dance server-side + transaction v2 + resource capture + audience injection | ⏳ | |
-| M4 | token endpoint proxy hydra + morte della validazione duplicata + callback death | ⏳ | |
-| M5 | consent endpoint subject binding kratos | ⏳ | |
-| M6 | spec GREEN end-to-end + prova del 9 utente (flusso claude.ai-shape completo) | ⏳ | |
+| M1 | spec RED riscritte: oauth-success-path + oauth-authorization-security + oauth-migration era-hydra (end-user contract: register→authorize→consent→token→refresh→mcp-call) | ✅ | us-v3 bddeb7b |
+| M2 | DCR plane hydra (register/delete/read via admin API, risposta RFC7591 byte-shape) | ✅ | client-service.ts riscritto hydra-backed |
+| M3 | authorize dance server-side + transaction v2 + resource capture + audience injection | ✅ | hydra-dance.ts + transaction store v2 |
+| M4 | token endpoint proxy hydra + morte della validazione duplicata + callback death | ✅ | token proxy + callback mai esistito in era nuova |
+| M5 | consent endpoint subject binding kratos | ✅ | binding corretto per costruzione (idp_code = kratos uuid) |
+| M6 | spec GREEN end-to-end + prova del 9 utente (flusso claude.ai-shape completo) | ✅ | canarina 17/17 verde 2026-12-30; prova del 9 wire: discovery+register+delete RFC-shape |
 | M7 | cleanup: tabella mcp_oauth_clients (decisione Q1), config idp_* retirement, docs | ⏳ | |
 | M8 | regressione full-harness + merge prep | ⏳ | |
 
@@ -250,6 +250,51 @@ Verdetto census: nessun uso funzionale sopravvive alla migrazione; la
 tabella in forma specchio sarebbe shadow pura. Resta all'utente la parola
 sulla DESTRUCTION fisica (drop patch) vs dormienza — i dati sono artefatti
 di test in dev e registrazioni dinamiche rigenerabili in produzione.
+
+
+### Scoperte implementazione M2-M6 (2026-12-30, sessione vivacious-fish cont.)
+
+1. **Redirect hydra riscritti in-network**: hydra emette redirect assoluti sul
+   suo issuer pubblico (https://localhost:4444 — irraggiungibile in-container
+   E schema https mentre dev serve http). Il dance server-side riscrive
+   protocollo+host sull endpoint in-network prima di seguire — stessa
+   semantica canonica dell orchestrator persone (ory-login.orchestrator).
+2. **RFC 6819 replay revocation**: hydra revoca la catena token emessa da un
+   authorization code rigiocato — proprieta di sicurezza che casdoor non
+   aveva. Conseguenza contrattuale spec: il probe replay va ULTIMO nel
+   flusso, qualunque cosa dopo misurerebbe la catena revocata.
+3. **Refresh rotation uccide l access token predecessore** (semantica hydra
+   gia misurata nel flusso login): la spec consuma il token a /mcp PRIMA
+   del refresh, mai dopo.
+4. **ext-json bigint coercion uccide JSON-RPC** — la scoperta piu costosa
+   della wave: il parser ext-json della piattaforma converte OGNI intero in
+   bigint nativo; un id JSON-RPC numerico bigint non e ne string ne number
+   per lo schema zod del MCP SDK, e zod riporta l errore mascherante della
+   variante notification (unrecognized key id) invece del fallimento reale
+   della variante request. RIPARAZIONE ARCHITETTURALE — wire sovereignty:
+   mountMcp spostato PRIMA del body parser in index.ts, il transport possiede
+   lo stream grezzo con semantica JSON standard. La superficie MCP e un
+   protocollo esterno: non entra mai nel codec interno della piattaforma.
+   (diagnosi per esclusione empirica: probe con server http reale in-process,
+   estromessi fake-req artifacts — TypeError rawHeaders — che producevano
+   falsi positivi nelle prime iterazioni)
+5. **token-verifier rewirato sulla composizione canonica**: la verifica JWT
+   standalone del SDK e strutturalmente morta in-container (jwks_uri del
+   discovery = issuer pubblico irraggiungibile) e sbagliata in ogni topologia
+   frontier per token di client ESTERNI. Esportata verifyForeignBearerToken
+   da auth.middleware (introspezione live + audience law + discriminazione
+   classe) — il verifier MCP la consuma. Aggiunta osservabilita: i fallimenti
+   di verifica bearer su superficie protocollo sono ora loggati (mai il token).
+6. **Anti-flood cross-test pollution**: i bucket primebrick:security_rate_limit:*
+   si accumulano tra spec in parallelo/sequenza — 429 al register misurato
+   avvelenare gambe a valle. Igiene canonica (pattern auth-uniform-responses):
+   KEYS+DEL delle chiavi security_rate_limit in beforeEach/prima del flusso.
+   L enforcement non e mai indebolito — il bucket ricomincia da zero per ogni
+   sonda, e le gambe di rate-limit lo verificano ancora.
+7. **meccanica audience per-request**: il facade deriva il resource audience
+   dal Host della richiesta (mcpResourceAudience) come da sempre — il
+   canonical PRIMEBRICK_API_AUDIENCE e iniettato al consenso e enforceato
+   alla validazione (R-IAM-7 rispettato per costruzione).
 
 ### Q1 RATIFICATA (2026-12-30): opzione A — morte completa della tabella
 
