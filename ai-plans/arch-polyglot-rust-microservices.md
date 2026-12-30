@@ -1491,6 +1491,59 @@ ricevute complete li'. Sintesi operativa:
    il loro 3.0.0 pubblico porta la forma morta — patch release loro);
 6. blocco RS-H3 registrato: la pubblicazione crates attende questa wave.
 
+### RS-W64 closure ledger — apikey machine-actor conformance correction (2026-12-30)
+
+**Esito: DONE — unica superficie driftata post-iam riallineata in rust.**
+Golden evoluto + oracle ts 10/10 + fix rs 10/10 misurato due volte consecutive
++ chain sdk green 6/6 + matrix surgery + notifica DECISIONS cross-lane live.
+
+#### sequenza eseguita
+
+1. golden evolution fabric-spec-rs: ri-estrazione dal riferimento develop-tip
+   committata come contract evolution deliberata (diff review: sola grammatica
+   attori, isSystem/RBAC invariati); pin prose-spec evoluto nella stessa mozione
+   (l'assertion text e' contratto);
+2. oracle ts re-misurato PASS 10/10 contro il golden evoluto;
+3. fix sdk-rs api_key.rs: 4 siti — apikey:→machine: e il caso is_system che
+   non produce piu' il nudo "system" (era una menzogna: la chiave appartiene
+   a un profilo macchina, risolve machine:<uuid> come il riferimento);
+4. misura conformance rs PASS 10/10 due volte consecutive su tree stabile;
+5. matrix surgery: ts+rs timestamps freschi, py BLANKED — evidenza 26/12
+   nota-falsa contro il contratto evoluto, mai pubblicare verde stantio;
+6. notifica py-lane in DECISIONS (b8bc186) — loro port stesso drift, loro
+   patch release 3.0.x pubblica.
+
+#### contabilita' onesta
+
+- RED mai misurato pulito: il fix e' entrato nell'albero mentre la prima
+  misura compilava — il compile ha raccolto il fix in flight. La deriva era
+  gia' certa per evidenza diretta dei due lati del byte-compare (estrazione
+  diff + stringhe letterali pre-fix lette e sostituite), ma la disciplina
+  vuole RED prima del fix: registrato come violazione di sequenza autonoma,
+  mitigazione futura = fix solo dopo report RED in mano;
+- debito infrastrutturale pescato in-wave: il lock dei testee rs era rimasto
+  a 0.1.0 dopo il version bump H2 — conformance rs rotta da H2 a oggi per
+  causa ambientale, invisibile perche' nessuno misurava. Riparato con
+  cargo update --workspace, committato. Lezione: i lock dei consumatori
+  path-based vanno risincronizzati nella STESSA wave dei version bump;
+- i 6 fail della spec compliance-matrix nel clone lane sono pre-esistenti
+  identici pre/post surgery (misurato con stash): debito py-lane depends-on
+  (registry 17 vs matrix 16) + corrosion-guard ambientale — territorio loro;
+- la misura py NON eseguibile nella geometria lane-rs (sdk-py non montabile
+  come sibling read-only senza provisioning dedicato): la cella blanked e'
+  la rappresentazione onesta, la re-misura e' della py-lane.
+
+#### la risposta strutturale per l'utente (domanda: il macchinario produce FAIL corretto?)
+
+Misurato end-to-end: SI — il golden evoluto contro un'implementazione driftata
+produce FAIL byte-exact per costruzione (il rust era in quella esatta
+condizione fino a questa wave). MA l'allarme non scatta da solo: l'estrazione
+e' manuale e nessuno l'aveva rieseguita post-merge iam. La superficie
+surface-alerts non e' nata perche' il gate non e' mai corso — il design
+W-ALARM copre la nascita-durante-estrazione, non l'estrazione-mai-eseguita.
+Questo e' il gap di processo misurato, registrato per la futura wave di design
+allarmi (territorio condiviso, non rs).
+
 ### cross-lane authoring-gap census — segnalazione altra AI, verificata con ricevute (2026-12-30)
 
 Segnalazione relayed dall'utente ("un'altra AI dice") — sei gap rust. Verifica
