@@ -427,6 +427,7 @@ per-punto con evidenza, mai in astratto):
 | C6 | JetStream consumer shapes di OGNI subscriber | fanout accidentale invece di queue-share |
 | C7 | proxy retry on connection-refused | istanza morta entro la finestra heartbeat-stale → errore utente evitabile |
 | C8 | FE dev host multi-lane (5173) | collisione vite tra lane (minore) |
+| C9 | **consistenza meta/dati HTTP sotto round-robin con repliche divergenti in forma** (misurata rs-lane 2026-12-28) | valzer meta-heal-retry nel browser: meta servita da una replica, query costruita sulla sua forma, lista instradata a una replica che quelle colonne non dichiara -> 400 fail-closed -> heal loop -> oltre budget. Misurato live: T2 python-brick-citizenship rosso deterministico 2/2 con py+rs online; stessa classe della rolling-upgrade window typescript (R.5.5 curriculum voluto) — NON e' solo polyglot. Analisi opzioni + design raccomandato (rendezvous-hash session affinity nel proxy + warn osservabilita' divergenza, mai enforcement): `arch-polyglot-rust-microservices.md` RS-W49b. Misura di accettazione proposta: T2 verde con entrambe le implementazioni online senza pin |
 
 ## R.5 Conseguenze sulla campagna (ordine di lavoro)
 
@@ -1980,6 +1981,81 @@ Fonti lette con ricevute (file:linea):
 - M1 wake contract: avscan fermo → wake token → avscan UP entro 60s (RED oggi: mai — `docker start failed`).
 - M2 verita' end-user: upload file reale via API avalon con attore e2e mentre avscan dorme → scan_state pending → la catena wake lo porta a `clean` → il download ticket passa il gate (SCAN_GATE_DENIED sparisce) — la prova del 9 e' il download che l'utente farebbe.
 
+### C9 — aggiornamento rs-lane 2026-12-28 sera: convergenza misurata con drivex E5 + evidenza aggiuntiva
+
+**Coordinamento per iscritto — lettura cross-lane di `toc-drive-explorer-arc-rebuild.md` (branch drivex-lane, commit 843c811):**
+
+La lane drivex ha enunciato e implementato lane-side la cura del census duplication
+(§ E5 modules discovery, design D1-D4): filtro righe online, dedupe per code, census
+pin-aware, plugin vite che estende il pin a /api/v1/modules. Il loro blocco misurato:
+il gateway di bordo UAT esegue codice develop baked — la fix e' viva solo dopo merge
+in develop + rebuild immagine. CONVERGENZA TOTALE col mio C9: stessa radice, misurata
+indipendentemente da angoli diversi nello stesso giorno.
+
+**Evidenza rs-lane che INTEGRA il loro caso (tre morti distinte della stessa radice):**
+
+1. **La morte silenziosa del form** (inedita — loro hanno il crash pagine canoniche
+   da guard requireUnambiguous e la nav icon stantia): il page-resolver FE first-match
+   (`primebrick-fe-v3/src/lib/navigation/page-resolver.ts:98`) pesca la create-route
+   python dal census duplicato; la meta pinnata e' rust; build-entity-form-schema
+   throw su drift placement/colonne -> form completamente vuoto senza errori console.
+   Cattura byte-level: 7 voci boilerplate in un census da 39 (5 python STALE con
+   fields=12, 2 rust online con fields=3) — la dimostrazione diretta che il filtro
+   online di D1 e' necessario, non opzionale: python spento dominava il documento.
+2. **D3 (census pin-aware) chiude la mia catena**: col pin che vince anche sul census,
+   la dichiarazione rust vince per il client pinnato e il drift muore per costruzione —
+   la spec rust-brick-citizenship T3-T5 e' l'harness di verifica indipendente pronto:
+   diventa verde esattamente quando la loro fix e' live, prima verifica
+   cross-implementazione della semantica D3 nel browser reale.
+3. **Caveat che la loro analisi non copre** (perche' typescript-only: repliche identiche
+   per costruzione): nel mondo polyglot due implementazioni dello stesso brick logico
+   possono divergere in forma VERAMENTE (python estende test_items a 12 campi per le
+   sue wave; rust serve i 3 base del perimetro P2). Con D1-D4 il client pinnato e'
+   sempre coerente — chiuso. Il client NON pinnato in una flotta divergente riceve una
+   forma arbitraria: e' la finestra di divergenza R.2, debito di convergenza shape
+   py/rs che nessuna fix del census puo' chiudere — va nel coordinamento shape a parte.
+   La mia raccomandazione C9 originale (rendezvous-hash session affinity) resta valida
+   per quel residuo, ma scende di priorita': D3 copre il caso lane/test/produzione-admin.
+
+**Stato rs-lane**: spec T1/T2 verdi, T3-T5 in attesa della loro fix — NESSUN lavoro
+duplicato da parte mia: non implemento nulla in lancelot, la cura e' la loro.
+
+### 2026-12-28 pm — rs-lane: CONFERMA OPERATIVA — la cura census drivex e' live in UAT (verifica browser indipendente)
+
+Misura in-spec sulla flotta reale: `/api/v1/modules` ora serve UNA voce deduplicata
+per boilerplate con forma coerente (`T3-CENSUS {"boilerplate_entries":"#9 routes:2
+create:fields=3"}` — ieri 6-7 voci divergenti). La suite browser citizenship rs-lane
+e' passata 6/6 di conseguenza — incluso il create dal form auto-derivato che ieri
+moriva silenziosamente vuoto per shape drift. La cura `c33fa7c`+merge `89bee63`
+(dedupe per service code + pin-aware declaration pick) risulta deployata nel gateway
+UAT e chiude anche il caso d'angolo rs (form che si svuota in silenzio), il terzo
+dei tre sintomi documentati. Prima verifica browser end-to-end indipendente della
+cura: esito positivo. Debito residuo rs-lane tracciato nel piano polyglot-rust
+(check-exists 400 sul precheck unicità, righe fantasma rs_boilerplate).
+
+
+### 2026-12-28 pm — rs-lane: DEBITO DI PIATTAFORMA scoperto — il riferimento typescript viola la dottrina anti-drift per check-exists
+
+Misura durante RS-W50 (implementazione check-exists rust, ora GREEN 9/9 + browser):
+la rotta derivata `check-exists` SERVE correttamente ma non compare MAI nell'openapi
+servito — e la causa e' nel riferimento typescript stesso, non in un port:
+`entityCrudSpec` (`primebrick-v3-sdk/src/http/openapi.ts:165-261`) non possiede
+alcuna emissione per check-exists — il vocabolario ops copre meta/list/export/get/
+create/update/delete/purge/restore/audit/duplicate/bulk_* e si ferma li'. La rotta
+deriva live dal registrar (`http/check-exists.ts` — la registration machinery c'e'
+e funziona) ma la spec documentale non la emette: violazione della dottrina
+anti-drift (`api-path-conventions` — "the spec can never drift from the registered
+routes") nel riferimento stesso, per TUTTE le implementazioni typescript oggi in
+produzione. Impatto misurato: nullo a runtime (il FE consuma la rotta, non la spec),
+ma qualsiasi consumer generato dall'openapi (client codegen, contract test esterni)
+non sa che la rotta esiste. Proposta di cura (territorio piattaforma, non lane):
+aggiungere l'emissione condizionale in entityCrudSpec — stessa condizione di
+derivazione del registrar (permissions.list AND uniques presenti) — cosi' la spec
+torna per costruzione uguale alle rotte registrate. La lane rs NON ha corretto
+unilateralmente: specchiare il riferimento byte-exact e' la dottrina di conformita',
+e la cross-proof T6 (parita' byte openapi rust/crm) fallirebbe introducendo un path
+alieno. Quando la piattaforma corregge, tutte le lane seguono. Tracciato nel piano
+polyglot-rust RS-W50 closeout.
 
 <!-- INTEGRATE-UNION: lane-unique ledger blocks preserved below (merge resolution 2026-12-29) — content not present in develop at integrate time -->
 
