@@ -4312,3 +4312,71 @@ ledgered qui per non perderlo: la chiusura compile giudichera'.
 
 ANTI-LOOP ESCALATION APERTA (riportata come da protocollo):
 [2026-12-29T17:38:48] classe commit (sessione vivacious-fish).
+
+---
+
+## CS-W67 — TIC apertura frontiera compile write-path (2026-12-30, direttiva "procedi")
+
+### census-closure — fonti lette con ricevute
+
+- piano:3085-3093 — DOTTRINA CASCATA CS0246 ratificata in-lane: UN tipo mancante
+  sopprime l'intera superficie errori dei corpi in Roslyn (misurato 440->2->444);
+  ogni misura probe con CS0246/CS0234 nel perimetro e' VACUA a prescindere; la
+  famiglia missing-type e' sempre la prima da chiudere.
+- piano:200 (batch-12) — il metodo compile-round failure-driven: censimento per
+  famiglie, root-cascade-first (una radice molti downstream: il sort avvelenava
+  l'inferenza Select in 4 errori), mai errori uno-a-uno.
+- scripts/compile-probe.sh — lo strumento censimento: csproj exclusions disarmed
+  in copia transiente, restore nel medesimo ciclo, RAW/UNICI/per-famiglia.
+- probe post-wave FRESCO 2026-12-30: CS0246 x2 a Repository.cs:61 — il frame
+  curato SeqGroupFrame (support-emit.ts:1433) portava `SequenceDirective?` bare
+  col commento "dependency-web, resolves when the web converts" — STANTIO: il
+  tipo ESISTE dal modulo sequence convertito (core-cs Generated/Sequence.cs:463,
+  flattened carrier). La wave W65/66 ha convertito il web: la forward reference
+  era diventata risolvibile e nessuno aveva aggiornato la cura.
+- RIPARAZIONE inc-0 (la prima della frontiera, missing-type-first per dottrina):
+  campo qualificato `global::PrimeBrick.Core.SequenceDirective?` — la stessa
+  forma del registry type-position (generate-core.ts:366). Commento corretto.
+- MISURA FRONTIERA VERA post-riparazione (non-vacua, CS0246 zero):
+  RAW 666 / UNICI 333 (era 444/222 pre-wave — la wave-close ha aggiunto 228
+  righe integrali e la superficie errori si e' allargata di conseguenza: il
+  numero che SALE a censimento onesto e' il fronte che si rivela, mai una
+  regressione — stessa fisica del 440->444 ledgered). Distribuzione famiglie:
+  CS1503 x198 (argument mismatch — la famiglia dominante), CS0030 x80 (cast
+  impossibili — la famiglia tree-vs-carrier), CS0029 x58, CS1061 x40 (membro
+  mancante), nullability cluster CS8600/8602/8604/8605 x78 combinati,
+  CS0411 x28 (inferenza generici), CS0103 x22 (nome inesistente — riferimenti
+  web/frame), CS0266 x26, CS0019 x26 (operatori), CS0117 x16, CS7036 x14.
+  File coinvolti: Repository.cs (dominante), RamIndex.cs, SchemaSnapshot.cs.
+  Nota metrologica: RAW/UNICI = 2 esatto — multi-targeting raddoppia ogni
+  errore; le famiglie si contano sugli UNICI.
+- esternalita' ledgered della wave-close: cast `as TResult` erasato sullo yield
+  di findAll (machinery preesistente) — visibile ora dentro la frontiera,
+  verra' giudicato nella famiglia corrispondente, mai prima.
+
+### segnale utente 2026-12-30 — valutazione lista "manca questo in C#" da altra AI
+
+Censimento incrociato con ricevute (verdetto completo in chat all'utente):
+- manifest fabric-spec 46 superfici (spec/manifest.json) — la tabella §10.2
+  del piano ne porta 30: il contratto e' cresciuto di 16 superfici dopo la
+  ratifica della tabella. Riconciliazione inventariale ledgered qui, mai
+  riordino esecutivo: la regola §10.5 (sequenziale stretta) resta la legge.
+- matrix.json measured_at_cs: null su TUTTE le superfici della lista — vero:
+  non esistono in C# perche' il piano le esegue in ordine ratificato e la
+  lane e' nell'era write-path. Di quelle, 3 erano gia' nella tabella 30
+  (route-mfa-stepup riga 19, route-sse-stream riga 20, service-routes-
+  composition riga 25); 4 sono superfici-contratto nate dopo (dal-error-
+  mapping 26 casi, cache-runtime 8, ref-display-joins 7, depends_on dentro
+  entity-meta-merge caso 17); 1 (client S3) NON ha superficie contratto
+  (perimetro: tutti i 46 nomi) NE' modulo nel sdk TS (perimetro: filename+
+  grep in primebrick-v3-sdk/src) — e l'architettura ratificata manda i file
+  via lancelot->avalon multipart, mai S3 diretto dai brick (DECISIONS
+  dottrina-file 2026-12-23). Verdetto: 7/8 lavoro pianificato nel ordine
+  ratificato, 1/8 non corrisponde a nessuna superficie esistente.
+- moduli reference censiti: sdk/src/cache/cache-decorators.ts (i decoratori
+  [Cached]/[CacheKey] del mondo TS), sdk/src/errors/dal-error-mapper.ts,
+  dal-v3/src/query/display-template.ts — tutti territorio conversione futura
+  nelle superfici corrispondenti.
+
+Censimento completo: si. La wave si esegue per famiglie root-cascade-first
+come da dottrina batch-12: CS1503 e' il primo censimento.
