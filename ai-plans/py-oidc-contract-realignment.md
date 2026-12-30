@@ -1,0 +1,136 @@
+# py-oidc-contract-realignment — D1+D2: port python sulla verita' contrattuale auth post-iam
+
+## GENESI
+
+Censimento OIDC-impact commissionato dall'utente (2026-12-31): verificare impatti
+della migrazione casdoor->Ory su libs python + coerenza fabric-spec/polyglot.
+Esito censimento: architettura brick zero-impact CONFERMATA (R-IAM-5), ma tre
+derive trovate. Utente ha ratificato D1+D2 (2026-12-31):
+- D1: port sdk-py sulla grammatica machine:<uuid> + re-misura + ripubblicazione cella
+- D2: chiusura buco team_uuids — vettori golden + port py + boilerplate
+
+## DOC RECEIPTS (file:linea — censimento chiuso)
+
+### Verita' reference TS (develop tip)
+- `primebrick-v3-sdk/src/auth/verify-api-key.ts:75-76` — id+idp_code risolti
+  come `machine:${record.uuid}`; commento :8-9 "never the legacy apikey: shape"
+- `primebrick-v3-sdk/src/auth/auth-user-serializer.ts:27` — DEFAULT_HEADER_NAMES
+  include `team_uuids: "x-user-team-uuids"`; :70 emissione condizionata
+  `if (user.team_uuids && user.team_uuids.length > 0)` join ","; :118-119,139
+  parse lato deserialize
+- `primebrick-v3-sdk/src/auth/types.ts:65` — `team_uuids?: string[]` nel tipo AuthUser
+
+### Stato python (develop tip, verificato in sessione)
+- `primebrick-v3-sdk-py/src/primebrick_sdk/api_key.py:74,87` — emette
+  `idp_code: f"apikey:{record['uuid']}"` — grammatica LEGACY morta nel reference
+- `primebrick-v3-sdk-py/src/primebrick_sdk/auth_user_serializer.py` — 11 campi in
+  DEFAULT_HEADER_NAMES/_FIELDS, team_uuids ASSENTE in serialize e deserialize
+- `py-boilerplate/src/py_boilerplate/adapters.py:50-70` — config gateway headers
+  senza team_uuids (fallback ai default: non rompe, ma va dichiarato)
+
+### Stato contratto fabric-spec (origin/develop tip 16f8873)
+- `golden/route-apikey-auth/vectors.json` — GIA' evoluto machine: (RS-W64 merged,
+  commit 0ae2997): oracle ts PASS 10/10, rs PASS 10/10
+- `compliance/matrix.json` — celle py route-apikey-auth mostrano True ma sono
+  evidenza RESUSCITATA STALE dal merge 16f8873 (misura 2026-12-26 pre-evoluzione);
+  la surgery RS-W64 (5b0dd4d) le aveva blanked onestamente. Da ripubblicare su
+  misura reale post-port
+- `golden/auth-gateway-identity/vectors.json` — 9 casi, ZERO occorrenze team_uuids
+  (grep -c = 0 su origin/develop): il campo non e' coperto dal contratto
+- `tools/extract-auth-gateway-identity.ts` — catalogo CATALOG additivo, fixture
+  FULL_USER/FULL_HEADERS senza team; pattern evoluzione additiva = nuovi casi,
+  byte esistenti invariati (precedente entity-meta-merge 10->16->17)
+- `tools/auth-gateway-identity-fixture.ts` — userFromInput/projectUser NON
+  trasportano team_uuids: estensione necessaria nella stessa wave dell'estrattore
+  (condiviso extractor+testee ts: divergence condemned by construction)
+- `docs/ai/conformance-environment.md` — py testee SEMPRE in container
+  primebrick-py-boilerplate:dev via docker, mai host python; harness/run.ts
+  spawns docker by default; immagine verificata presente (sha256:5aaf5a52)
+
+### Precedenti governati
+- DECISIONS [2026-12-30] cross-lane RS-W64: "dopo il fix del port (specchio:
+  stessa edit di 4 righe) serve re-misura + ripubblicazione cella + patch release
+  secondo il vostro governo" — rs commit 2aa7d00 feature/rs-w64-apikey-machine-actor
+- Matrix surgery = pratica governata per update mirati: edit chirurgico celle
+  con evidenza harness reale in harness/out/compliance/ committata (RS-W64)
+- DECISIONS [2026-12-30] "l'estrazione va rieseguita nella stessa wave del merge"
+
+## SCOPE
+
+### D1 — route-apikey-auth py reale
+1. RED: harness py pre-port atteso FAIL 3/10 (prova non-vacua drift)
+2. Port api_key.py machine: grammar (mirror rs)
+3. GREEN: harness py 10/10
+4. Matrix surgery cella py + report committati
+
+### D2 — team_uuids contract hole
+1. Branch fabric-spec: estensione fixture+estrattore, casi ADDITIVI team
+   (serialize join header, deserialize parse list, empty-teams no-header)
+2. Re-estrazione golden auth-gateway-identity (sdk dist sibling deve essere
+   build corrente — verifica preventiva)
+3. Oracle ts 12/12 atteso; py RED sui casi nuovi (prova non-vacua buco)
+4. Port serializer py + boilerplate config
+5. GREEN py 12/12
+6. Matrix surgery + report + spec suite fabric-spec verde
+
+### Fuori scope (mai sconfinare)
+- D3 estensione gate freschezza: NON ratificato
+- D4 cleanup fixture casdoor-shaped: NON ratificato
+- Patch release PyPI: governance utente, si segnala non si esegue
+- Nessuna modifica al reference TS: la verita' e' develop, ci si allinea noi
+
+## LEDGER
+
+(censimento chiuso 2026-12-31 — ricevute sopra; esecuzione completata 2026-12-31)
+
+### Esecuzione D1+D2 — completata, tutte le misure verdi
+
+**D1 — route-apikey-auth py**: RED non-vacuo misurato 3/10 pre-port con drift
+esatto `apikey:uuid-fixture` vs `machine:uuid-fixture` (incluso caso system-key);
+port `api_key.py` alla grammatica machine:<uuid> per id+idp_code in entrambi i
+path; GREEN 10/10 post-port. Branch `feature/auth-contract-realignment` in
+sdk-py, pushato.
+
+**D2 — org_uuid/team_uuids**: buco DOPPIO (non solo team: anche org_uuid mancava
+in py, TS wire x-user-org-uuid riga 28). Evoluzione contratto ADDITIVA 9→12 casi
+(serialize/org-team-scoped-headers-emitted, serialize/empty-team-uuids-header-absent,
+deserialize/org-team-headers-exact-parse) + outcome shape estesa presence-conditional
+posizionale (deepEqual confronta chiavi POSIZIONALMENTE — l'ordine è contratto byte).
+Accoppiamento scoperto e risolto: route-apikey-auth fixture condivide projectUser —
+proiezione resa truthful per entrambe le superfici con una sola semantica.
+RED py non-vacuo 5/12; port serializer py (ordine emissione speculare al reference,
+parse failure tipizzata mai silenziosa); testee py esteso in sincronia (user_from_input
+scartava i campi nuovi — stesso buco del fixture TS); GREEN py 12/12.
+Tribunale: ts 12/12 + 10/10, py 12/12 + 10/10 — quattro su quattro.
+Oracle byte-identico al fixed point (sha256 doppia estrazione).
+Spec contrattuali 18/18. Suite sdk-py 165/165 in dev container.
+
+**rs blanked onesto** su auth-gateway-identity: evidenza committata pre-evoluzione,
+re-misura impossibile in py-lane (sibling rust assenti). De-registrato da
+RS_MEASURED_SURFACES/RS_MEASURED_CASE_COUNTS — ratchet come da design.
+Nota cross-lane in DECISIONS.md per la rs-lane.
+
+**Matrix surgery**: manifest count 9→12 chirurgico (linea singola); celle ts/py
+da report freschi; coerenza byte emission-vs-committed verificata per-superficie
+(sonda python): True su entrambe. L'unico rosso residuo della suite è l'oracolo
+emit-only — fallimento AMBIENTALE documentato per design nelle lane parziali
+(report stale/mancanti sulle superfici non toccate), verificato non riconducibile
+alla surgery.
+
+**Incidente di editing risolto in-sessione**: primo tentativo di edit spec/manifest
+riscrisse wholesale il file e la replace colpi' anche i loop ts/py (ripristinato
+con git checkout, rifatto line-targeted — lezione: mai replace-all su file spec).
+
+### Commit
+- fabric-spec `feature/py-auth-contract-realignment` cc18132 — pushato
+- sdk-py `feature/auth-contract-realignment` — pushato
+- us-v3 `feature/py-auth-contract-realignment` a051458 — pushato
+- galahad/docs/openapi.json ESCLUSO dai commit (rumore CRLF pre-esistente non mio)
+
+### Restano aperti (decisioni utente pendenti)
+- D3 estensione gate freschezza alle superfici auth — NON ratificato
+- D4 cleanup fixture casdoor-shaped — NON ratificato (i casi nuovi usano forme neutre,
+  i casi vecchi portano ancora casdoor-org/alice.rossi)
+- Finish/merge dei tre branch in develop — SOLO su comando esplicito utente
+- rs-lane re-misura auth-gateway-identity — nota cross-lane scritta
+
