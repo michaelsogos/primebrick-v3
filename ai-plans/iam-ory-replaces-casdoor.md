@@ -4307,3 +4307,45 @@ e' l'ultimo non-vuoto; il token persona e' hydra-opaco introspectabile.
 Resource-id canonico GIA' fissato in codice durante R3: PRIMEBRICK_API_AUDIENCE
 = "https://api.primebrick.local" (machine-profile.service.ts:41, URL-shaped
 come i probe/facade audience esistenti).
+
+---
+
+# R3.5-B — audience enforcement stretta completa (2026-12-30, ratifica utente B)
+
+## DOC RECEIPTS (doc-first, mai da memoria)
+
+- `ai-plans/iam-ory-replaces-casdoor.md:183-215` — R-IAM-7 ratificato: enforcement
+  audience-resource INTRINSICO in lancelot sempre-on, authorization mai
+  authentication; il confine crypto=edge/semantica=lancelot non si muove mai;
+  iniezione consent-accept `grant_access_token_audience` meccanica nostra gia'
+  ratificata per il facade MCP.
+- `ai-plans/iam-ory-replaces-casdoor.md:2311-2328` — i client OAuth di prodotto
+  sono asset dichiarativi: `seed-product-clients.mjs` idempotente create-if-absent
+  + drift-repair — aggiungere audience alla shape desiderata + rerun = il client
+  live viene riparato, questa e' la verita' install-time per la dev topology.
+- `scripts/ory-iam-probe/seed-product-clients.mjs:46-62` — shape desiderata
+  corrente: primebrick-login SENZA audience allowlist (authorization_code +
+  refresh_token); primebrick-machine-facade CON audience mcp.
+- `lancelot/src/modules/auth/services/ory/ory-login.orchestrator.ts:292-303` —
+  il punto di iniezione: consent accept body, oggi grant_scope openid +
+  offline_access, nessuna audience — qui entra grant_access_token_audience.
+- `lancelot/src/modules/auth/auth.middleware.ts:127-147` — enforceAudienceBinding
+  corrente = semantica opzione-A (aliena muore, vuota tollerata), invocata a :213
+  in composeOryAuthUser uniforme per entrambe le classi subject. Da evolvere a
+  stretta: vuota/mancante muore come l'aliena.
+- `lancelot/src/modules/auth/services/machine-profile.service.ts:34-41` —
+  PRIMEBRICK_API_AUDIENCE = "https://api.primebrick.local" canonico gia' fissato.
+- Misura matrice emissione (ledger R3.5 sopra): persona aud=[], macchina senza
+  richiesta aud=[], macchina con richiesta aud corretta, aliena rifiutata al mint.
+
+## SEMANTICA END-USER B (spec target)
+
+1. persona: login browser produce token CON audience canonica — /auth/me e
+   l'intero piano persone continuano a funzionare (iniezione trasparente)
+2. macchina che minta SENZA audience: morta alla composizione 401 — il
+   contratto integratore ora esige il parametro audience
+3. macchina che minta CON audience canonica: vive, compone per nome
+4. token refresh della persona: l'audience sopravvive alla rotazione
+   (misura — la allowlist allowlisted la preserva per costruzione hydra)
+5. enforcement uniforme: stessa legge per entrambe le classi subject,
+   intrinseca in lancelot (R-IAM-7), mai delegata all'edge
