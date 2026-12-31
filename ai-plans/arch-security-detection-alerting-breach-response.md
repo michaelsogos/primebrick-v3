@@ -2834,6 +2834,25 @@ Warning minore aperto: exporter alias `otlphttp` deprecato in 0.166 — rinomina
 
 ## Ledger
 
+### 2026-12-31 (sera) — UAT rebuild: gap lane-geometry scoperto e riparato
+
+Pilot-discovery security-lane: lancelot e' l'unico brick il cui deploy richiede
+primebrick-fe-v3 (docs-gen carica il compilatore svelte da fe-v3 root perche'
+il dialetto AST delle host-page deve matchare, e il vite build FE e' baked
+nell'immagine lancelot). La geometria lane autonoma non includeva fe-v3 nella
+costellazione — UAT_REPOS non lo copre perche' non e' un input di commit.
+Riparazione applicata: clone fe-v3 nella lane (shared, origin/develop) +
+pnpm install DALLA RADICE workspace lane (il workspace yaml spanna gia' i
+clone lane — fe-v3 non e' installabile standalone, usa workspace:* protocol).
+Nota per la piattaforma: ogni lane che vorra' buildare lancelot in geometria
+autonoma avra' bisogno dello stesso completamento — candidato per il
+machinery di bootstrap lane (upstreamare).
+
+Effetto cascata misurato: il workspace install ha modificato pnpm-lock.yaml
+→ la chiave costellazione e' girata (0cf2b28d → 0a8c1bed) → rebuild integrale
+seconda passata. Costo reale ma corretto per costruzione (dependency truth).
+
+
 ### 2026-12-31 — journal-into-develop COMPLETATO + cura iam riconciliata + stream-fix
 
 Wave gitflow eseguita (ordine utente 2026-12-31): sdk finito in develop
@@ -3790,3 +3809,68 @@ RATIFICA UTENTE verbatim: 'B in tua feature subito in develop dopo cosi possiamo
 2. test: .json() -> extJsonParse helper dove la lettura e' il nostro wire; letture hydra/kratos -> exempt dottrina; verifica empirica per-esecuzione in-container
 3. 3 errori tsc oauth-public.routes.ts: narrowing corretto del tipo client hydra
 4. gate: pnpm check + check:standards verdi in lancelot, poi finish governato in develop
+
+
+## LEDGER BOOT-DEADLOCK turno 31/12 sera — RIPARAZIONE DEADLOCK deferredOnReady self-wait (opzione A ratificata utente)
+
+RATIFICA UTENTE verbatim: 'a' (riparo io nella lane security, poi in develop).
+
+### FORENSICS — la prova byte-exact del deadlock (misura live su bedivere-security strumentata)
+
+| file:linea | fatto misurato |
+|---|---|
+| `sdk/src/microservice/create-microservice.ts:554-582` | attemptMigrationRecovery: in clean state awaita INCONDIZIONATamente deferredOnReady ("finish any pending init — no-op once completed"); guard escape solo se recoveryInFlight \|\| !dbPatches \|\| !deferredOnReady |
+| `sdk/src/microservice/create-microservice.ts:1143-1148` | registrarHealthCheckFn invoca `if (dbOk) await attemptMigrationRecovery()` in OGNI health check |
+| `sdk/src/service/service-registrar.ts:212-214` | buildRegisterPayload awaita runHealthChecks (nessun timeout — 368-377 naked await) |
+| `sdk/src/microservice/create-microservice.ts:1399-1403` | la closure deferredOnReady contiene la seconda register() (callable census) |
+| `sdk/src/microservice/db-migration-step.ts:154-169` | makeRunOnceInit: second invocation durante in-flight ritorna la STESSA promise in esecuzione — attesa circolare su se stessa |
+| `sdk/src/microservice/create-microservice.ts:1297 vs 1355` | prima register precede l'assegnazione deferredOnReady → guard escape !deferredOnReady → la prima sopravvive sempre |
+
+TRACCIA LIVE (bedivere-security 19:46:25): prima register — recovery guard-escape →
+payload built → registered. Seconda register (dentro closure): recovery entered →
+pre-await deferredOnReady → NULLA per sempre. Deadlock empirico, non teoria.
+
+ATTRIBUZIONE: la catena mortale e' interamente nella macchina self-heal nata in
+5b4b2da (2026-11-11) + reordering startHeartbeat di 274cd67 (2026-12-31 wave
+py-full-gate-coverage boot-remediation). La telemetria security-lane e' ESTRANEA
+(mai tocca questi path). QUESTIONE ARCHEOLOGICA APERTA (ledgered, non bloccante):
+il cerchio era armato dal 11/11 eppure la flotta del 29/12 viveva — ipotesi non
+verificata: il firing dipende da condizioni di timing/callables cambiate di recente;
+la riprova decisiva sara' la rinascita della flotta era dopo la cura.
+
+### SPEC END-USER (RED prima dell'implementazione)
+
+`primebrick-us-v3/scripts/boot-heartbeat-deadlock.spec.mjs` — il risultato come lo
+vede la piattaforma: un brick che boota sano deve (1) completare due registrazioni
+(callable census), (2) avviare il loop heartbeat, (3) risultare online nel registry
+entro budget. RED misurato sullo stato rotto corrente prima della cura.
+
+### CURA DESIGN
+
+Guardia di rientranza: il boot dichiara init-in-flight durante il proprio
+`await deferredOnReady()`; attemptMigrationRecovery esce immediatamente se
+l'init e' in volo per conto del boot — il boot stesso sta completando l'init,
+la recovery non ha nulla da fare. In boot degrado il flag non e' mai attivo:
+la recovery heartbeat-driven conserva il comportamento per cui la wave esiste
+(retry migrazioni + completion init) — zero regressione del loro intento.
+
+
+## Ledger — 2026-12-31 sera — boot-deadlock deadlock circolare: riparazione cross-lane completata
+
+Emergenza piattaforma rientrata: la flotta era post-rebuild non heartbeatava
+(boot impallato silenzioso). Root cause catturata in diretta con boot
+strumentato: attesa circolare promise-su-se-stessa — closure deferredOnReady
+→ seconda registrazione callable-census → healthcheck in payload →
+attemptMigrationRecovery → await deferredOnReady (la stessa promise in-flight).
+Combinazione fatale resa deterministica dallo spostamento startHeartbeat di
+274cd67 (wave boot-heartbeat-remediation-fix, territorio altra lane).
+
+Cura: guardia rientranza bootInitInFlight nel sdk (a1f260c, in develop via
+finish governato e543e02) — degradati non la settano, recovery-wave intatta.
+Harness permanente: primebrick-us-v3/scripts/boot-heartbeat-deadlock.spec.mjs
+(RED misurato registrations stuck a 1 / GREEN 2/2 in 90-112s production-shaped).
+Nota cross-lane in DECISIONS.md con forensics completa + metodologia harness
+(stdout/stderr separation docker, maxBuffer, finestra autoallineante).
+
+Lezione registrata (seconda oggi): mai lasciare lavoro non committato mentre
+un build gira — il cleanup UAT spazza via il lavoro non protetto.
