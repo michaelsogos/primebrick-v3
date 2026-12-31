@@ -4987,3 +4987,145 @@ assumere la simmetria class/interface.
 ARITMETICA ONESTA CORRETTA: 578→536 netto −42 = morti −64 esatti, unhiding
 +22 numerico a valle (il +6 inizialmente contato era rumore di regressione,
 ora morto). Blast radius finale: dal-cs 2 file ±21 righe, core/sdk zero.
+
+### CS-W68 wave-2j TIC — wide wave: keyof tree-arms + long→int call-boundary + bigint assignment narrowing (fino a ~32 errori, tre radici censite fresche)
+
+DOC RECEIPTS (letti in sessione): piano lane :4492 (censimento inc-4 long=>int
+x10 — rowCount mirror long contro posizioni int internal-machinery, specimen
+EmitBulkEntityEvents affected); piano :541 D-CS14 (version shape logica long,
+mai int per la sola colonna int4); piano :1258-1265 (nullable numerics mirror
+long? never int? — epoch-ms overflow evidence, il wholesale int→long REVERTED
+su misura); D-CS13 :529 (bigint narrowing checked a long solo dove contratto
+PG int8 lo richiede); convert-expr.ts:2440-2480 (keyof-indexing channel —
+obj[key] su union di letterali stringa → switchexpr con member(recv,lit)
+DIRETTO, il commento cita il caso SequenceRowSpec carrier dove il receiver E'
+tipato); convert-expr.ts:5715-5724 (normalizeTypeShape strip nullish — il bug
+wave-2i F3); Queryable.cs:36 (shell class-B hand-written: rowCount long? —
+nullable esattamente come il reference); Repository.cs:369 (EmitBulkEntityEvents
+parametro int affected — round-6 integer-domain ratificato module-interno);
+ram-index.ts:160-164 reference (upsertEntry version?: bigint — guardia
+`if (version !== undefined)` poi versionByUuid.set — flow-proven non-null,
+stessa fisica F3 ma posizione assegnazione/indexer mai call-argument);
+repository.ts:4898 (const affected = insertRes.rowCount ?? 0 — la nascita long);
+repository.ts:1223 (prev[slot] as string — dynamic-key su row), :1921-1924
+(s[k]!/s[k] con k loop-variable su ["sez","sez2","sez3"] — stessa fisica);
+Sequence.cs:468 mirror (public object? seq — l'unione mista string|shape
+collassa a object nel mirror, il letterale anonimo del caso oggetto
+materializza albero ext-json per costruzione — il tree-read e' il mirror
+onesto del post-narrowing che C# non puo' esprimere sul tipo dichiarato).
+
+CENSIMENTO FRESCO per famiglia (probe 536 raw, posizioni x2 TFM):
+F-A keyof-tree ×22 (sez x18 + at x4): UNA radice — il canale keyof-indexing
+emette le arm dello switch con accesso diretto membro, giusto solo quando il
+receiver mirror e' il carrier tipizzato (spec:SequenceRowSpec — posizioni
+711/848/874 compilano verde); dove il receiver mirror e' object (s unione
+collassata, prev row tree) l'accesso diretto e' CS1061. Le posizioni `s.at`
+stessa radice: member-access plain su receiver union-collapsed il cui flow
+type ristretto e' una shape oggetto — ne' carrier (unione mista, il gate
+object-only wave-2i correttamente rifiuta) ne' tree (il tipo reference e'
+una shape, mai unknown/any) — il fallthrough emette diretto.
+F-B long→int x10: 5 posizioni x2 TFM — affected/rowCount long (shell PG wire)
+contro parametri int module-owned (round-6). La verita' reference: entrambi
+number — lo split e' artefatto mirror. narrowIntArg esiste ma copre solo
+double→int (convert-expr.ts narrowIntArg: mirrorNumKind===double gate).
+F-C bigint-assignment x4: RamIndex.cs:120 versionByUuid[uuid]=version +
+Repository.cs:721 object-initializer — la stessa fisica F3 (dichiarato
+nullable union, flow-proven non-null alla posizione) ma in scrittura
+assegnazione/indexer/object-init invece che argomento di chiamata.
+
+FUORI SCOPE (censito, wave future): TSource→ExtJsonObject x22 (generics —
+inference design nuovo), List<object?>→List<ExtJsonObject> x16 (covarianza
+assente — la proiezione LINQ costa O(n) dove il reference e' type-theater
+zero-cost, serve decisione su retype rows upstream), CS0411 x28, CS0019 x26.
+
+DESIGN:
+M1 keyof tree-arms — il canale keyof-indexing decide per-arm in base al
+MIRROR del receiver, mai solo al tipo reference: receiver carrier tipizzato
+(pure named type che mappa a carrier) → accesso diretto membro (invariato);
+receiver il cui tipo reference e' union (collasso mirror a object) oppure
+object/unknown-ish → la arm porta il tree-read tipizzato
+((string?)((ExtJsonObject)recv).GetOrNull("sez")) — la chiave compile-time
+dentro ogni arm, esattamente la stessa semantica dell'esplosione. Estensione
+alle posizioni member-access plain (s.at): dove il flow type ristretto e'
+una shape oggetto con il membro ma il declared e' unione mista collassata,
+il member-access cade nel tree-read invece che nel fallthrough diretto —
+stessa fisica, stesso gate: mai dove un carrier esiste (object-only proof
+wave-2i invariata ha priorita').
+M2 long→int call-boundary — estensione del canale narrowIntArg: argomento
+lattice/checker-proven long integer-domain contro parametro module-owned int
+→ conversione esplicita (int). Dottrina round-6 estesa: il modulo e'
+ratificato integer-domain, il reference unifica entrambi in number — la
+truncation e' identita' su ogni valore che puo' fluire davvero (conteggi
+righe DML — int4-bounded nel protocollo PG per statement singolo). Bounded:
+solo posizioni argomento, mai assegnazioni large-domain (epoch-ms resta long
+per la dottrina :1258).
+M3 bigint assignment narrowing — il canale F3 esteso: posizioni assegnazione/
+indexer-write/object-init dove il target e' non-nullable bigint/number/
+boolean/Date, la sorgente e' identificatore dichiarato nullable union il cui
+residuo coincide e il flow type all'uso e' non-null → .Value. Stessa prova,
+stesso boundedness, posizioni nuove.
+
+### CS-W68 wave-2j CLOSEOUT — keyof discriminator + integer-domain narrowing: probe 536->520, tre famiglie a zero residui
+
+MECCANISMI LANDED (tre, piu' una riparazione in-wave):
+M1 keyof tree-arms — il canale keyof-indexing (obj[k] su union di letterali)
+ora discrimina per-arm sul MIRROR del receiver, mai sul tipo reference:
+l'oracolo e' mapType stesso (la one-oracle doctrine — FRAME_MAP curati piu'
+registry scansionati), piu' il canale param-annotation (il testo del nodo
+tipo autoriale e' la chiave esatta che la tabella curata codifica — il print
+del checker decora gli opzionali con undefined e non converge mai). Receiver
+carrier (spec/SeqAnalyzeSpec/SequenceRowSpec) -> accesso diretto invariato;
+receiver union-collassato (s) o row-shape anonima (prev) -> tree-read per-key
+((ExtJsonObject)recv).GetOrNull("sez") — compile-time literal dentro l'arm.
+Bug in-wave misurato: il primo tentativo consultava frameShapeCarrier — il
+registry scan-only che NON vede i curati (SeqAnalyzeSpec e' curated
+FRAME_SHAPES, mai scan-registrato) — posizioni verdi regredivano; e la regex
+costruita via new RegExp con stringhe escape collassava gli escape JS
+(backspace a runtime — la trappola escape in forma nuova: anche le stringhe
+JS dentro script Python vanno scritte come regex literal, mai costruite
+per concatenazione).
+M2 long-int integer-domain — la radice misurata dalla sonda (narrow=undefined):
+numericNarrowing era gated su memberSemantics==="internal" e repository non
+lo e' — ma la misura empirica delle firme mirror mostrava int ovunque
+(page/recordsPerPage/count/affected): il modulo E' integer-domain nel
+machinery interno pur restando wire-shaped al confine. Meccanismo: campo
+manifest per-target numericNarrowing (whitelist validation extended — il
+manifest e' fail-closed su campi ignoti), il lattice rowCount-long gia'
+scritto in-wave completa la prova. narrowIntArg ora spara ai 5 call-site
+((int)affected, (int)(result.rowCount ?? 0)) e la cxNarrowEntry checker-
+diretta (il tipo membro dal type object, mai da registry) copre le posizioni
+objinit BulkResult — la famiglia muore intera, zero residui long-int.
+M3 bigint .Value al canale Map.set — confermato invariato (RamIndex.cs:120
+version.Value verde).
+
+MORTI MISURATE: sez/sez2/sez3 CS1061 zero residui (erano x18); long-int
+CS0266 zero residui (x10 call + x10 objinit — la seconda meta' era invisibile
+al censimento iniziale perche' il grep pattern misurava solo i call-site:
+lezione di censimento — la famiglia va misurata sul tipo-errore, non sulla
+posizione attesa); bigint x2 RamIndex morti, residuo x2 a Repository.cs:721
+classificato fuori scope (objinit tree-boundary SeqCounterRowFrame — il
+membro non-null e' nutrito da tree-read nullable, fisica della famiglia
+nullable-boundary, non del guard-narrowing).
+ARITMETICA ONESTA: 536->520 netto -16 = morti -40 esatti, unhiding +24
+(cascade physics documentata — il compilatore raggiunge posizioni prima
+mascherate dagli errori a monte: CS8600/CS8602/CS8605 nullable-flow classes
+sono la frontiera che si scopre, coerente col +22 di wave-2i).
+BLAST RADIUS: dal-cs 2 file ±13 righe (Repository.cs, RamIndex.cs 1 riga),
+core/sdk zero, EntityEvents/QueryDsl byte-identici a HEAD — il perimetro
+armato wave-2i intatto.
+INCIDENTE DI SPEC (non di conversione): la prima stesura dell'oracolo
+risolveva i path via git rev-parse — fragile in worktree e impossibile nel
+container (7mo fallimento suite). Riscritta pipeline-direct in-memory come
+la dottrina wave-2i — geometry-independent per costruzione.
+GATE FINALI: verify byte-identica GREEN; suite canonica testbox 251 pass/6 fail (i 6 endgame intenzionali, 257 totali = 256 baseline + 1 spec nuova);
+spec wave2j verde standalone (26s, pipeline-direct).
+
+PROSSIME PREDE CENSITE FRESCHE (post-wave-2j, in ordine di economicita'):
+1. TSource-ExtJsonObject CS0029/CS0030 — la famiglia generica irrisolta,
+   ora il blocco singolo piu' grande della frontiera shape/albero.
+2. AcceptsDalNowColFrame x10 CS1503 — censita da quattro wave, width-view.
+3. CS1061 at/uuid/first/last x10 — member-access plain su receiver
+   collassati — l'estensione naturale di M1 oltre il keyof (il design TIC
+   l'aveva gia' abbozzata: stessa fisica, stesso gate object-only wave-2i).
+4. bigint objinit tree-boundary x2 (Repository.cs:721) + CS860x nullable
+   classes — la frontiera nullable-flow che l'unhiding ha scoperto.
