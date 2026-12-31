@@ -430,3 +430,8 @@ Phase 2 decisions (Michael, 2026-12-31):
   Per brick declare only non-mandatory deps (e.g. S3 only
   Avalon, Ory stack only Lancelot and maybe Kay).
 - Plan updated every turn as transcript (doctrine).
+- Lancelot ALWAYS first (Michael, 2026-12-31): Galahad
+  without service registry can do nothing, and nothing
+  works until the frontend is reachable. Ceremony after
+  Lancelot/FE reachable; bricks needing required secrets
+  complete boot after ceremony.
