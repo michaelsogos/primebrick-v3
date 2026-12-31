@@ -94,15 +94,18 @@ export function checksSuffix(piece: Piece, mode: string, byo: Record<string, str
     + (b["Bucket"] ? `, bucket=${greenVal(b["Bucket"])}` : ""); }
 export const Q = { resume: (n: number, file: string) => ({ title: " Setup question · Resume ", body: pc.bold("We found a previous setup in progress.")
       + `\n${n} answers saved in ${file}.\nResume where you left off, or start over?`, options: [ { value: "resume", label: "Resume where I left off (default)" },
-      { value: "reset", label: "Start over (delete the saved setup)" } ] }), namespaces: { title: " Setup question ",
-    body: `${pc.bold("We need to create namespaces on your k3s.")}\nWe suggest these names: ${blue("primebrick-infra")} and ${blue("primebrick-services")}.\nCan we create them for you, or do you want to specify them yourself?`,
-    options: [ { value: "create", label: "Yes, create them for me (default)" }, { value: "reuse", label: "No, reuse existing namespaces" },
-      { value: "rename", label: "No, I specify different names" } ] }, storagePolicy: (fastSc?: string, defaultSc?: string) => ({ title: " Setup question · Storage ",
+      { value: "reset", label: "Start over (delete the saved setup)" } ] }), engineChoice: (cands: { engine: string; label: string }[]) => ({ title: " Setup question · Engine ",
+    body: pc.bold("We found more than one infra engine on this machine.") + "\nWhere should PrimeBrick be installed?",
+    options: cands.map((c, i) => ({ value: c.engine, label: c.label + (i === 0 ? " (default)" : "") })) }),
+  namespaces: (engine: string | null) => { const docker = engine === "docker", what = docker ? "groups" : "namespaces", where = docker ? "Docker" : engine === "k3s" ? "k3s" : "Kubernetes";
+    return { title: " Setup question ", body: `${pc.bold(`We need to create ${what} on your ${where}.`)}\nWe suggest these names: ${blue("primebrick-infra")} and ${blue("primebrick-services")}.\nCan we create them for you, or do you want to specify them yourself?`,
+      options: [ { value: "create", label: "Yes, create them for me (default)" }, { value: "reuse", label: `No, reuse existing ${what}` },
+        { value: "rename", label: "No, I specify different names" } ] }; }, storagePolicy: (fastSc?: string, defaultSc?: string) => ({ title: " Setup question · Storage ",
     body: pc.bold("Where should PrimeBrick data live?"), options: [ { value: "best-practice", label: fastSc ? `Use PrimeBrick best practice (${fastSc} + ${defaultSc}) (default)`
-        : `Create PrimeBrick best practice (fast path + ${defaultSc}) (default)` }, { value: "default", label: `Use the easy way (${defaultSc} for everything)` } ] }), modulesGate: {
+        : `Create PrimeBrick best practice (fast path + ${defaultSc}) (default)` }, { value: "default", label: `Use the easy way (${defaultSc} for everything)` } ] }), modulesGate: (engine: string | null) => ({
     title: " Setup question · Modules ",
-    body: `${pc.bold("Do you want the small server, all-in-one full optional?")}\nAll modules installed for you, inside your k3s:\n${PIECES.map((x) => x.label).join(", ")}.`, options: [
-      { value: "all", label: "Yes, small server all-in-one (default)" }, { value: "choose", label: "No, I choose my modules one by one" } ] },
+    body: `${pc.bold("Do you want the small server, all-in-one full optional?")}\nAll modules installed for you, inside your ${engine === "docker" ? "Docker" : engine === "k3s" ? "k3s" : "Kubernetes"}:\n${PIECES.map((x) => x.label).join(", ")}.`, options: [
+      { value: "all", label: "Yes, small server all-in-one (default)" }, { value: "choose", label: "No, I choose my modules one by one" } ] }),
   module: (piece: Piece, i: number, ns: string, sc: string | null) => ({ title: ` Setup question · Modules ${i + 1} of ${PIECES.length} `,
     body: `${pc.bold(`Should we install the ${piece.label} module for you?`)}\n${piece.desc}\n\nNamespace: ${blue(ns)}${sc ? `\nStorage: ${violet(sc)}` : ""}`, options: piece.options }),
   confirm: { title: " Setup question · Confirm ", body: pc.bold("Infrastructure setup complete. What next?")

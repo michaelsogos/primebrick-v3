@@ -400,3 +400,12 @@ Docker (same bug in original); src-next detect now requires
 a current kubectl context, Docker 29.10.2 detected live on
 GSW-PREDATOR, screenshot taken. Wording drift: namespaces
 question still says k3s under Docker.
+
+Engine choice (2026-12-31, Michael): detect all candidates
+(k3s, kubernetes kubectl+context deduped against local k3s
+API, docker binary+daemon); >1 asks choice before namespaces,
+priority winner preselected, recorded/resumed in setup;
+1 = no question, 0 = fatal. Namespaces/modules wording
+engine-aware (Docker groups). Live Debian: k3s+Docker choice,
+Docker path, resume replay, k3s path all verified; Docker
+stopped/disabled after.

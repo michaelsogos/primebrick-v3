@@ -3,7 +3,7 @@
 // by hand (render.ts) and never invents content (journey.ts).
 import pc from "picocolors"; import { existsSync, readFileSync, readdirSync, accessSync, constants, writeFileSync } from "node:fs"; import { Setup, SETUP_FILE, SAVE_FILE, listenKeys, resetNow } from "./setup";
 import { drawScreen, enterScreen, leaveScreen, checksBox, selectBox, textBox, shownValue, workingBox, connectedBox, fatalBox, infoBox, SPINNER, greenVal, blue, violet,
-  type CheckSection, type Option, rerunGate } from "./render"; import { detect, s3Check, redisCheck, natsCheck, postgresCheck, pgDatabases, oidcCheck, mountOptions, sh, type Detection } from "./probes";
+  type CheckSection, type Option, rerunGate } from "./render"; import { detectCandidates, detectionFor, s3Check, redisCheck, natsCheck, postgresCheck, pgDatabases, oidcCheck, mountOptions, sh, type Detection } from "./probes";
 import { JOURNEY, backTarget, checksSuffix, type Piece } from "./journey";
 const { pieces: PIECES, questions: Q, identityFields: IDENTITY_FIELDS, identityFieldNames: IDENTITY_FIELD_NAMES, byoErrors: BYO_ERRORS } = JOURNEY; type Sections = (frame: string) => CheckSection[]; export class Engine { setup = new Setup(); det!: Detection; checkLines: string[] = [];
   nsInfra = "primebrick-infra"; nsServices = "primebrick-services"; nsMode = "create"; nsDone!: CheckSection; storageDone!: CheckSection; storagePolicy = "default"; chosenFast?: string; chosenStandard?: string; on = new Set<string>(); decided: { piece: Piece; mode: string }[] = [];
@@ -52,24 +52,29 @@ const { pieces: PIECES, questions: Q, identityFields: IDENTITY_FIELDS, identityF
       : piece.tier === "hot" ? (this.chosenFast ?? "primebrick-fast (to create)") : (this.chosenStandard ?? "")); modulesSection = (current?: Piece): CheckSection => ({ label: "Modules", state: "current", children: [ ...this.decided.map((d) => d.mode === "disabled"
         ? { label: d.piece.label, state: "off" as const, value: "disabled" } : { label: d.piece.label, state: "done" as const,
             suffix: checksSuffix(d.piece, d.mode, this.byo[d.piece.id], this.nsInfra, this.moduleStorage(d.piece)) }),
-      ...(current ? [{ label: current.label, state: "current" as const }] : []) ] }); modSections = (piece: Piece): Sections => () => [this.nsDone, this.storageDone, this.modulesSection(piece)]; async run() { enterScreen(); this.det = detect(); if (!this.det.engine) return this.fatal(
-      `${pc.red("✘")}  ${pc.bold("No infra engine detected.")}\n\n${pc.yellow("Required:")}  Install k3s/k8s or Docker + Compose first, then re-run.`); this.checkLines = [`${pc.green("✔")}  Engine detected: ${blue(this.det.engineLabel)}`]; if (this.det.storageClasses.length)
-      this.checkLines.push(`${pc.green("✔")}  StorageClasses: ${this.det.storageClasses .map((s) => violet(s.name) + (s.isDefault ? pc.dim(" (default)") : "")).join(", ")}`);
-    else if (this.det.engine !== "docker") return this.fatal(
-      `${pc.red("✘")}  ${pc.bold("No StorageClass found and no cluster default.")}\n\n${pc.yellow("Required:")}  Volumes cannot be provisioned. Installer stops here.`); this.checkLines.push(this.det.existingInfra ? `${pc.green("✔")}  Existing PrimeBrick: found (primebrick-infra)`
-      : `\x1b[38;5;75m●\x1b[0m  Existing PrimeBrick: \x1b[38;5;75mnot yet configured\x1b[0m`); this.setup.load(); if (this.setup.answers.length > 0) { const q = Q.resume(this.setup.answers.length, SETUP_FILE); this.setup.suppress = true;
+      ...(current ? [{ label: current.label, state: "current" as const }] : []) ] }); modSections = (piece: Piece): Sections => () => [this.nsDone, this.storageDone, this.modulesSection(piece)]; async run() { enterScreen(); const cands = detectCandidates(); if (!cands.length) return this.fatal(
+      `${pc.red("✘")}  ${pc.bold("No infra engine detected.")}\n\n${pc.yellow("Required:")}  Install k3s/k8s or Docker + Compose first, then re-run.`);
+    const head = () => { this.checkLines = [`${pc.green("✔")}  Engine detected: ${blue(this.det.engineLabel)}`]; if (this.det.storageClasses.length)
+        this.checkLines.push(`${pc.green("✔")}  StorageClasses: ${this.det.storageClasses .map((s) => violet(s.name) + (s.isDefault ? pc.dim(" (default)") : "")).join(", ")}`);
+      this.checkLines.push(this.det.existingInfra ? `${pc.green("✔")}  Existing PrimeBrick: found (primebrick-infra)`
+        : `\x1b[38;5;75m●\x1b[0m  Existing PrimeBrick: \x1b[38;5;75mnot yet configured\x1b[0m`); };
+    this.det = detectionFor(cands[0]); head(); this.setup.load(); if (this.setup.answers.length > 0) { const q = Q.resume(this.setup.answers.length, SETUP_FILE); this.setup.suppress = true;
       const resume = await this.ask(q.title, q.body, q.options, () => [], () => [], false); this.setup.suppress = false; if (resume === "reset") this.setup.clear(); else this.setup.replaying = true; } else this.setup.save();
+    if (cands.length > 1) { const q = Q.engineChoice(cands); const chosen = await this.ask(q.title, q.body, q.options, () => [], () => [], false);
+      this.det = detectionFor(cands.find((c) => c.engine === chosen) ?? cands[0]); head(); }
+    if (!this.det.storageClasses.length && this.det.engine !== "docker") return this.fatal(
+      `${pc.red("✘")}  ${pc.bold("No StorageClass found and no cluster default.")}\n\n${pc.yellow("Required:")}  Volumes cannot be provisioned. Installer stops here.`);
     if (this.det.existingInfra && existsSync(SAVE_FILE)) { if (await rerunGate(this.checks("◐", []))) return; }
     let section = 0; while (section < 3) { if (section === 0) { await this.namespaces(); section = 1; }
       else if (section === 1) { section = await this.storage() ? 2 : 0; }
       else section = await this.modules() ? 3 : 1; }
     await this.confirm(); }
   fatal(body: string): never { console.log(fatalBox(body)); process.exit(1); }
-  async namespaces() { this.nsInfra = "primebrick-infra"; this.nsServices = "primebrick-services"; this.nsMode = "create"; if (this.det.namespaces.includes(this.nsInfra) && this.det.namespaces.includes(this.nsServices)) return; let first = true; q1: while (true) { const q = Q.namespaces;
+  async namespaces() { this.nsInfra = "primebrick-infra"; this.nsServices = "primebrick-services"; this.nsMode = "create"; if (this.det.namespaces.includes(this.nsInfra) && this.det.namespaces.includes(this.nsServices)) return; let first = true; q1: while (true) { const q = Q.namespaces(this.det.engine);
       const answer = await this.ask(q.title, q.body, q.options, () => [this.nsSection()],
         (v) => [v === "create" ? this.nsSection("primebrick-infra", "primebrick-services") : this.nsSection()], false); first = false; this.nsMode = answer; if (answer === "create") break;
       if (answer === "reuse") { const pick = (what: string, step: string, chosen?: string) => this.ask( ` Setup question · Namespaces ${step} of 2 `,
-          pc.bold(`Pick the ${what} namespace from the ones already on your k3s:`), this.det.namespaces.map((n) => ({ value: n, label: n })),
+          pc.bold(`Pick the ${what} namespace from the ones already on your ${this.det.engine === "k3s" ? "k3s" : "Kubernetes"}:`), this.det.namespaces.map((n) => ({ value: n, label: n })),
           () => [this.nsSection(chosen, undefined, !chosen)], (v) => [v === "__back" ? this.nsSection(chosen) : chosen ? this.nsSection(chosen, v) : this.nsSection(v)]); while (true) { const infra = await pick("PrimeBrick infrastructure", "1");
           if (infra === "__back") continue q1; const services = await pick("PrimeBrick services", "2", infra); if (services === "__back") continue; this.nsInfra = infra; this.nsServices = services; break q1; } }
       if (answer === "rename") { const store: Record<string, string> = {}; const ok = await this.fields( (_f, i) => ` Setup question · Namespaces ${i + 1} of 2 `, ["infra", "services"],
@@ -93,7 +98,7 @@ const { pieces: PIECES, questions: Q, identityFields: IDENTITY_FIELDS, identityF
              { value: "pick", label: `No, let me pick the ${tier} StorageClass` }, { value: "create", label: `No, create a new ${tier} path` }]
           : [{ value: "create", label: `Create primebrick-fast (fast path to define)` }, { value: "pick", label: `Let me pick the ${tier} StorageClass` }], todo,
           (v) => [this.nsDone, this.storageSection(chosenFast ?? (v === "yes" ? identified : undefined), chosenFast ? (v === "yes" ? identified : undefined) : undefined)]); if (answer === "__back" || answer === "yes") return answer === "yes" ? identified! : "__back";
-      if (answer === "pick") { const picked = await this.ask(` Setup question · Storage ${step} of 2 `, pc.bold(`Pick the ${tier} StorageClass from the ones already on your k3s:`),
+      if (answer === "pick") { const picked = await this.ask(` Setup question · Storage ${step} of 2 `, pc.bold(`Pick the ${tier} StorageClass from the ones already on your ${this.det.engine === "k3s" ? "k3s" : "Kubernetes"}:`),
           this.det.storageClasses.map((s) => ({ value: s.name, label: s.name + (s.isDefault ? " (default)" : "") })), todo,
           (v) => [this.nsDone, this.storageSection(chosenFast ?? (v === "__back" ? undefined : v), chosenFast ? (v === "__back" ? undefined : v) : undefined)]); if (picked === "__back") continue; return picked; }
       const created = await this.createPath(step, tier, todo, chosenFast); if (created) return created; } }
@@ -110,7 +115,7 @@ const { pieces: PIECES, questions: Q, identityFields: IDENTITY_FIELDS, identityF
       else { blocked = true; lines.push(`${pc.red("✘")}  StorageClass ${scName} already exists${configuredPath ? ` and points to ${configuredPath}` : ""}. We cannot reuse that name here.`); }
     } else lines.push(`\x1b[38;5;75m●\x1b[0m  StorageClass ${scName} does not exist. We will create it.`); const verdict = await this.ask(` Setup question · Storage ${step} of 2 `, `${pc.bold(`Checking ${path}:`)}\n\n${lines.join("\n")}`,
       blocked ? [] : [{ value: "use", label: `Yes, use ${path} for ${tier} storage (default)` }], todo, (v) => [this.nsDone, this.storageSection(chosenFast ?? (v === "use" ? `primebrick-${tier} (to create on ${path})` : undefined), chosenFast ? (v === "use" ? `primebrick-${tier} (to create on ${path})` : undefined) : undefined)]); return verdict === "__back" ? null : `primebrick-${tier} (to create on ${path})`; }
-  async modules(): Promise<boolean> { this.on = new Set(); this.decided = []; this.storageOverride = {}; const gateQ = Q.modulesGate; const gate = await this.ask(gateQ.title, gateQ.body, gateQ.options, () => [this.nsDone, this.storageDone, this.modulesSection()], (v) => [this.nsDone, this.storageDone, v === "all"
+  async modules(): Promise<boolean> { this.on = new Set(); this.decided = []; this.storageOverride = {}; const gateQ = Q.modulesGate(this.det.engine); const gate = await this.ask(gateQ.title, gateQ.body, gateQ.options, () => [this.nsDone, this.storageDone, this.modulesSection()], (v) => [this.nsDone, this.storageDone, v === "all"
         ? { label: "Modules", state: "done", summary: greenVal("small server all-in-one") } : this.modulesSection()]); if (gate === "__back") return false; if (gate === "all") { for (const piece of PIECES) { this.on.add(piece.id); this.decided.push({ piece, mode: "install" }); }
       return true; }
     for (let i = 0; i < PIECES.length; i++) { const piece = PIECES[i]; while (true) { const q = Q.module(piece, i, this.nsInfra, this.moduleStorage(piece));
@@ -121,7 +126,7 @@ const { pieces: PIECES, questions: Q, identityFields: IDENTITY_FIELDS, identityF
         if (answer === "disabled") { this.decided.push({ piece, mode: "disabled" }); break; }
         if (await this.byoFlow(piece)) break; } }
     return true; }
-  async changeStorage(piece: Piece) { const sc = this.moduleStorage(piece); const picked = await this.ask(` Setup question · ${piece.label} storage `, pc.bold(`Pick the ${piece.label} StorageClass from the ones already on your k3s:`),
+  async changeStorage(piece: Piece) { const sc = this.moduleStorage(piece); const picked = await this.ask(` Setup question · ${piece.label} storage `, pc.bold(`Pick the ${piece.label} StorageClass from the ones already on your ${this.det.engine === "k3s" ? "k3s" : "Kubernetes"}:`),
       [...this.det.storageClasses] .sort((a, b) => (a.name === sc ? -1 : b.name === sc ? 1 : 0)) .map((x) => ({ value: x.name, label: x.name === sc ? `${x.name} (best practice default)`
           : x.isDefault ? `${x.name} (k8s default)` : x.name })), this.modSections(piece)); if (picked !== "__back") this.storageOverride[piece.id] = picked; }
   async identity(piece: Piece, answer: string): Promise<boolean> { const store = this.byo[piece.id] = this.byo[piece.id] ?? {};

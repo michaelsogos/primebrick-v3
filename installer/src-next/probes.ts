@@ -4,20 +4,24 @@ import { execSync } from "node:child_process"; import { connect } from "node:net
 import { createHash, createHmac } from "node:crypto"; import Table from "cli-table3";
 export function sh(cmd: string): string | null { try { return execSync(cmd, { encoding: "utf8", timeout: 15000, stdio: ["ignore", "pipe", "ignore"] }).trim(); }
   catch { return null; } }
-export interface Detection { engine: "k3s" | "kubernetes" | "docker" | null; engineLabel: string;
+export type EngineKind = "k3s" | "kubernetes" | "docker"; export interface Candidate { engine: EngineKind; label: string; }
+export interface Detection { engine: EngineKind | null; engineLabel: string;
   storageClasses: { name: string; isDefault: boolean }[]; namespaces: string[]; existingInfra: boolean; }
-export function detect(): Detection { const k3s = sh("k3s --version"), kubectl = sh("kubectl version --client -o json"), docker = sh("docker --version");
-  let engine: Detection["engine"] = null, engineLabel = "none";
-  if (k3s) { engine = "k3s"; engineLabel = `k3s ${k3s.split("\n")[0].replace("k3s version ", "")}`; }
-  else if (kubectl && sh("kubectl config current-context")) { engine = "kubernetes"; engineLabel = "kubernetes"; }
-  else if (docker) { engine = "docker"; engineLabel = docker; }
-  const storageClasses: Detection["storageClasses"] = [], namespaces: string[] = [];
-  if (engine === "k3s" || engine === "kubernetes") { const sc = sh("kubectl get storageclass -o json");
+// All engines present, priority order: k3s, kubernetes, docker.
+export function detectCandidates(): Candidate[] { const out: Candidate[] = []; const k3s = sh("k3s --version");
+  if (k3s) out.push({ engine: "k3s", label: `k3s ${k3s.split("\n")[0].replace("k3s version ", "")}` });
+  const ctx = sh("kubectl version --client -o json") && sh("kubectl config current-context");
+  const server = ctx ? sh("kubectl config view --minify -o jsonpath={.clusters[0].cluster.server}") ?? "" : "";
+  if (ctx && !(k3s && /127\.0\.0\.1:6443|localhost:6443/.test(server))) out.push({ engine: "kubernetes", label: `kubernetes (${ctx})` });
+  const docker = sh("docker --version"); if (docker && sh("docker version --format {{.Server.Version}}")) out.push({ engine: "docker", label: docker });
+  return out; }
+export function detectionFor(c?: Candidate): Detection { const storageClasses: Detection["storageClasses"] = [], namespaces: string[] = [];
+  if (c && c.engine !== "docker") { const sc = sh("kubectl get storageclass -o json");
     if (sc) for (const item of JSON.parse(sc).items ?? [])
       storageClasses.push({ name: item.metadata.name, isDefault: item.metadata.annotations?.["storageclass.kubernetes.io/is-default-class"] === "true" });
     const ns = sh("kubectl get namespaces -o json");
     if (ns) for (const item of JSON.parse(ns).items ?? []) namespaces.push(item.metadata.name); }
-  return { engine, engineLabel, storageClasses, namespaces, existingInfra: namespaces.includes("primebrick-infra") }; }
+  return { engine: c?.engine ?? null, engineLabel: c?.label ?? "none", storageClasses, namespaces, existingInfra: namespaces.includes("primebrick-infra") }; }
 const tlsErr = (e: any) => /tls|ssl|handshake|certificate|wrong version|packet|record/i .test(String(e?.message ?? e) + String(e?.cause?.message ?? "") + String(e?.cause?.code ?? ""));
 export async function s3Check(endpoint: string, verifyCa = false, ca?: string, accessKey = "", secretKey = "", bucket = ""):
   Promise<"ok" | "tls" | "unreachable" | "auth" | "bucket" | "nots3"> { try { const base = endpoint.startsWith("http") ? endpoint.replace(/\/$/, "") : `https://${endpoint}`;
