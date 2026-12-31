@@ -90,3 +90,14 @@ Nota host-3.14 (già ledgered, rilevante qui): l'estrazione su host python 3.14 
 - treno 3.0.3: version-sync ha auto-allineato i pin family (`primebrick-core==3.0.3` in dal, `core+dal==3.0.3` in sdk — prova visibile della riparazione); estrazioni byte-stabili nella geometria full-sibling corretta (core 55/11, dal 207/34, sdk 223/48); governance+compileall verdi in container 3.13 per tutti e tre; finish governati; tag 3.0.3 su origin ×3; CI Release 3.0.3 success ×3.
 - nota verifica: 4 errori unittest dal (fle_read/write_path, schema_ddl_dx) sono connessioni live-db `127.0.0.1:5432` inesistente nella geometria effimera — ambientali per costruzione (setUpClass connection-refused, mai raggiunto codice sotto test; zero src/tests toccati nella wave — prova byte `git diff --stat`). Debito lane: i test live-db di dal-py non hanno geometria d'invocazione documentata — da censire come igiene lane futura, non blocco release.
 - PyPI: pubblicazione propagata in modo disuniforme sugli edge CDN — core visibile subito, dal in ritardo. Spec end-user in attesa di propagazione completa.
+
+## CHIUSURA — wave completata verde end-user
+
+| # | step | stato |
+|---|---|---|
+| R1 | version-sync inter-pin ×3 + fail-closed extraction ×3 + docs dal rigenerate — merged develop, finish governati | ✅ |
+| R2 | treno 3.0.3 con machinery riparata — tag ×3 su origin, CI Release success ×3 | ✅ |
+| R3 | spec end-user GREEN in container pulito: 6/6 PASS su artifact PyPI pubblico (eseguita in sessione, due run) | ✅ |
+| R4 | DECISIONS cross-lane ×3 in develop workspace (treno 3.0.3 + gap chain + orfano rs); spec machinery `scripts/py-release-verify.spec.mjs` finita in us-v3 develop (merge d1f2217) | ✅ |
+
+Note di chiusura oneste: (1) il treno 3.0.2 resta pubblico rotto-resolution — superato da 3.0.3, mai yank per dottrina; (2) la spec end-user ha catturato il conflitto inter-pin al PRIMO run — esattamente il lavoro per cui esiste; durante la calibrazione finale due bug di costruzione della sonda stessa corretti (aspettativa versione hardcoded, chiamata apikey con header sbagliato — l'implementazione legge `authorization: apikey <key>` correttamente); (3) 4 test live-db di dal-py rossi in geometria effimera per connection-refused — ambientali preesistenti, debito lane documentato non bloccante.
