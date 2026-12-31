@@ -296,3 +296,25 @@ con git checkout, rifatto line-targeted — lezione: mai replace-all su file spe
   parte solo dopo `dev-stack status` — verifica spec-env attivo e flotta sana;
   mai spec runs che disturbino fixture mentre altre lane misurano (la spec
   devstack-spec-env.spec.mjs esegue start/stop reali — vietata durante misure altrui).
+
+## 2026-12-31 — wave full-gate-coverage: FORENSIC boot-orchestration + ratifica utente opzione 1 (fix reference)
+
+### Doc receipts (file:linea controllate questa sessione)
+- `primebrick-v3-sdk/src/microservice/create-microservice.ts:1299` — `registrar.startHeartbeat()` spara la prima heartbeat immediata PRIMA dell'assegnazione deferredOnReady
+- `primebrick-v3-sdk/src/microservice/create-microservice.ts:1347` — `deferredOnReady = makeRunOnceInit(...)` assegnato 48 righe dopo lo sparo
+- `primebrick-v3-sdk/src/microservice/create-microservice.ts:555` — guardia `if (recoveryInFlight || !dbPatches || !deferredOnReady) return;` — la recovery muore silenziosa se la heartbeat vince la corsa
+- `primebrick-v3-sdk/src/microservice/create-microservice.ts:1146` — `if (dbOk) await attemptMigrationRecovery()` nella healthcheck heartbeat
+- `primebrick-v3-sdk/src/service/service-registrar.ts:336-352` — design immediate-first documentato: "The first heartbeat is sent immediately"
+- `primebrick-v3-sdk/src/microservice/db-migration-step.ts:205-215` — path boot degradato NON scrive mai state.lastError (presente dal commit originale feature 5b4b2da del 2026-11-11 — verificato git show)
+- `primebrick-v3-sdk/src/microservice/db-migration-step.ts:145` — rerunMigrations scrive `state.lastError = result.failed[0]?.error ?? null` (la riprova si', il boot no)
+- `primebrick-v3-sdk/src/microservice/create-microservice.ts:1159` — heartbeat payload `migrationState.lastError ?? "critical patch failure"` — il fallback che il golden drifted mostra
+- `primebrick-v3-sdk/src/http/migration-routes.ts:69-82` — rotta admin POST /retry immediata (non percorribile dal fixture black-box: auth user+admin)
+- `fabric-spec/tools/fixtures/boot-orchestration/boot-entry.ts` — fixture comment "first heartbeat is immediate-first — the auto-recovery tick flips the gate without any 30s wait", finestra poll 8s
+- git show 5b4b2da — l'ordine startHeartbeat-prima-di-deferredOnReady esiste dal commit originale feature: la corsa e' sempre esistita, il flip e' timing evolution legittima (mesh-census 1308, config propagation)
+
+### Verdetto forense (R9 chiusa)
+Il drift boot-orchestration NON e' evoluzione contrattuale: e' regressione di misura (corsa heartbeat/deferredOnReady flippata) + difetto latente osservabilita' (lastError mai scritto nel boot path, mascherato per anni dal side-effect della recovery). La feature contrattuale "reboot without shutdown" in produzione regge via heartbeat +30s e rotta admin immediata.
+
+### Ratifica utente 2026-12-31: OPZIONE 1 — fix reference nella wave
+Utente: "opzione 1 - ma riguarda solo PY o tutti? in riferimento a OTel, altra lane, questo deve uscire poi". Risposta data: fix solo nel reference TS condiviso (py/rs/cs hanno macchine boot proprie misurate separatamente); contratto language-neutral invariato semanticamente; coordinamento OTel-lane via nota DECISIONS (file ortogonali: internal-client.ts loro vs create-microservice/db-migration-step nostri).
+Fix: (1) db-migration-step.ts scrivere lastError nel path degradato (specchio riga 145); (2) create-microservice.ts spostare startHeartbeat() prima di return ctx (dopo assegnazione+invocazione healthy) — ripristina immediacy recovery documentata.
