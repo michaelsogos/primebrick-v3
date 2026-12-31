@@ -388,3 +388,27 @@ Doc receipts (file:linea controllate questa sessione):
 - surgery fabric-spec: totals_py 6/0, 2 case flip, expectations verdict green (nota rimossa), matrix.md riga +
 - verifiche: service-routes-contract 7/7, m3 8/8, compliance-matrix 13/1 (oracolo strutturale documentato)
 - resta wave-3: entity-export-engine (1/34) — la grande: morte sync export, rewrite async
+
+### TIC wave-3 entity-export-engine — census-closure: SI'
+
+Doc receipts (file:linea controllate questa sessione):
+- `primebrick-v3-sdk/src/http/entity-router.ts:836-873` — P8 document-generation: GET /export e' TOMBSTONE contrattuale — 405 problem+json export-channel-migrated, body esatto 5 chiavi (type,title,status,detail,internal_code); senza il tombstone esplicito il path cadrebbe in :uuid come misleading malformed-uuid 400 — "the death of a contract must be stated, never leaked through routing internals"
+- `primebrick-v3-sdk/src/http/entity-router.ts:875+` — POST /export e' il canale async VIVO nel reference: RBAC guard, file_type validation, x-user-* headers verbatim, uuid v7 generation identity, JetStream trigger, 202 dopo publish ack
+- golden entity-export-engine VERITA' MISURATA: probe surface = SOLO GET /api/v1/entities/fixture_entity/export — 34 casi 405 uniforme + 1 caso 404 (shape/route-absent-without-permission: permissions.export false, route mai registrata). Il POST async NON e' misurato dal contratto (richiederebbe JetStream+Blaise consumer — non estraibile black-box)
+- decisione di scope R1: la wave implementa ESATTAMENTE la superficie misurata (tombstone GET) — il POST async resta debito designed per una wave futura CON la compliance-lane (loro posseggono le probe di estrazione: quando estenderanno le probe al POST, il contratto pinna il comportamento e py implementa contro misura, mai per traslitterazione non misurata). La macchina di encoding (export_engine/openpyxl) resta inerte nel tree — servira' la generazione async futura, esattamente come il reference conserva entity-export.ts
+- `primebrick-v3-sdk-py/src/primebrick_sdk/entity_router.py:495-518` — py export_handler corrente: streaming sincrono csv/xlsx/html via stream_entity_export — la macchina morta da sostituire col tombstone
+- `primebrick-v3-sdk-py/src/primebrick_sdk/rpc_router.py:516-518` — escape hatch _control:"response" esiste e serializza con ext_json_dumps Content-Type application/json — semantica identica al reference
+- golden body byte-shape: chiavi in ordine type,title,status,detail,internal_code — py dict insertion order le preserva
+
+### WAVE-3 entity-export-engine catch-up — TRIBUNALE VERDE 35/35 (2026-12-31) — LE TRE SUPERFICI DESIGNED-RED SONO CHIUSE
+
+- implementazione sdk-py: GET /export tombstone P8 — costante di modulo EXPORT_CHANNEL_MIGRATED_BODY (5 chiavi esatte in ordine, mai letterale copiato nella closure che puo' driftare) + handler control-response; macchina streaming sincrona rimossa dal path morto; moduli encoding (export_engine/openpyxl) restano inerti per la generazione async futura, come il reference conserva entity-export.ts
+- DX spec onesta: i pin unitari stanno sul seam pinnabile (costante esatta, niente reimport dello streaming nel path morto) — il comportamento wire (405 uniforme, 404 senza permesso, validazione mai eseguita) e' superficie da tribunale harness, mai mock che testano se stessi
+- testee harness ZERO modifiche — capture_response gia' onesto (json parse per non-xlsx)
+- suite container 171/171 verde
+- tribunale harness: PASS 35 FAIL 0 — evidence harness/out/compliance/entity-export-engine.py.json started_at 2026-12-31T11:21:39Z
+- surgery fabric-spec: totals_py 35/0, 34 case flip, expectations green, matrix.md +
+- POST async channel: debito designed esplicito — NON misurato dal contratto (probe surface solo GET), richiede Jetstream+Blaise — wave futura CON la compliance-lane che possiede le probe di estrazione
+- verifiche: entity-export-contract verde, m3 8/8, compliance-matrix 13/1 (oracolo strutturale documentato)
+
+### STATO FINALE py lane (2026-12-31): tutte le superfici misurate py sono GREEN — zero designed-red residui nel port python. Debiti aperti: POST export async (cross-lane), le evoluzioni future del reference.
