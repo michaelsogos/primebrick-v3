@@ -1164,3 +1164,16 @@ mai committato, visibile in `git stash list` del machine checkout fe-v3.
    herald/avalon/blaise muoiono in build container per il binding nativo.
    Iniezione chirurgica replicata dal tree lane (6 pacchetti copiati + symlink
    lattice in-container) — verifica pipeline round 2.
+
+**CURA RADICE rolldown — misura decisiva (2026-12-31 sera)**: il CRLF non e' nel
+blob git (.npmrc in repo e' LF-pulito) — e' artefatto del checkout Windows
+(core.autocrlf). La cura duratura committata in develop `be28d53`:
+`.gitattributes` + `.npmrc text eol=lf` (stessa classe del caso .sh). Misura
+post-cura nel tree macchina: pnpm config rilegge tutti e 5 i valori (win32+linux,
+glibc+musl), il pacchetto binding-linux SI MATERIALIZZA in .pnpm (mai successo
+prima su host). Il relink dei consumatori gia' installati richiede
+`pnpm install --force` — il lattice non e' retroattivo. Iniezione chirurgica
+manuale NON e' piu' necessaria e mai stabile: ogni pnpm install/deploy la
+ricostruzione del lattice la cancella (misurato in pipeline round-2: symlinks
+rimossi a meta' corsa, herald/nimue/chancellor morti di nuovo).
+Snapshot db-meta nullability mergiato in develop (finish dbmeta-snapshot-mfa-null).
