@@ -1791,3 +1791,272 @@ governato eseguito in topologia machine-checkout per 5 repo.**
 - Matrix compliance: rigenerazione autorevole = compliance:update in machine
   checkout (report signature-ed25519 mancante lì — operazione dedicata pesante);
   il trapianto lane è verificato zero-drift sulle superfici della wave.
+
+## 13. WAVE-5 TIC+DESIGN — chiave bus fuori dal database, IL CUORE (2026-12-31, direttiva "procedi seguendo dottrina e wave più ampie — MACHINERY, DEV STACK, INTEGRATE DEVELOP")
+
+### 13.1 Censimento implementativo — ricevute (mai dalla memoria)
+
+| fonte | fatto misurato |
+|---|---|
+| `primebrick-v3-sdk/src/nats/message-key-provider.ts:11-45` | anatomia split-key: `enc_key(gen)=HMAC-SHA256(parte_A, parte_B_gen+":"+gen)`; parte_A costante compile-time PUBBLICA (piattaforma open-source — decisione 2026-12-28); la nota posteri dichiara parte_A temporanea "finché module certification non atterra" — la wave-5 È quell'atterraggio |
+| `primebrick-v3-sdk/src/secrets/secret-vault.ts:16-46` | parte_B in `<schema>.secret_vault_generations` — una riga per generazione, PLAINTEXT (`crypto_scheme='raw-v1'`); la colonna crypto_scheme nasce per l'evoluzione: "when external key custody lands (KMS/attestation endgame), the column carries the envelope format without a contract change" — la porta enc:v1 è progettata, mai inventata |
+| `primebrick-v3-sdk/src/microservice/create-microservice.ts:531-547` | wiring A6: OGNI servizio legge parte_B via direct-DAL (`SecretVaultReader` su schema system) e deriva localmente — la credenziale DB statica condivisa legge tutto |
+| `primebrick-us-v3/lancelot/src/modules/secrets/secret-vault.ts` + `index.ts` | il writer vault (rotazione oraria, advisory lock, trim finestra) è proprietà lancelot — il punto dove un envelope si innesta senza contratto nuovo |
+| `primebrick-us-v3/docs/dev-guide/kms.mdx:1-40` | mesh root = root key live in Redis rendezvous + RAM servizi, MAI in PG in chiaro (anchor = root wrapped passphrase, DR-only); dottrina "key material never travels NATS"; il mesh root è nel trusted substrate per costruzione |
+| piano §4 punto 3 (ratificato) | threat model: la certificazione chiude il gap credenziale-DB — NON protegge da compromissione host completa; Redis+PG+RAM insieme restano il trusted substrate. PG-only È l'avversario della wave |
+| piano D2b (visione ratificata) | "parte_B viene rilasciata dal KMS solo a moduli attestati, mai più scritta in config_entries leggibile da tutti" — la lettura DB sola non deve più bastare |
+| piano §11.3 (misura ledgerata) | ZERO artifact firmati nella flotta piattaforma — galahad/lancelot/avalon non portano brick-manifest.json; la firma artifact ufficiali è wave-8 vendor-key + bundling. Qualunque gate certificazione hard sulle chiavi bus oggi UCCIDE la flotta first-party |
+| piano §6.8 mappa ratificata | wave-5 testo letterale: "chiave bus fuori dal database (il cuore)" |
+| grep x25519/curve25519 sdk+core-py | conversione ed25519→x25519 NON ESISTE in nessuna delle due librerie — il canale cifrato-verso-runtime-key richiederebbe superficie contrattuale NUOVA (golden vectors 4 linguaggi) oppure certificato esteso con chiave encryption dedicata |
+| `secret_vault.rotated` hint (secret-vault.ts:34) | rotazione oraria: hint metadata-only post-commit, i consumer ri-leggono — qualunque release channel nuovo deve onorare la cadence oraria, non solo il boot |
+
+**Dichiarazione censimento: completo per il design wave-5: sì.**
+
+### 13.2 La tensione centrale misurata — il cuore ha una biforcazione genuina
+
+La lettera della mappa dice "chiave bus FUORI dal database". La visione D2b dice
+"rilasciata solo a moduli attestati". La fisica misurata dice: la flotta first-party
+non è certificata e non può esserlo prima di wave-8. Tre opzioni coerenti coi testi
+ratificati, nessuna eliminabile per via documentale — è una decisione utente:
+
+- **A — wrap-only (chiusura substrate)**: parte_B resta in PG ma cifrata dal mesh root
+  (envelope enc:v1, la porta progettata nella colonna crypto_scheme). I servizi la
+  scartano localmente col mesh root che GIÀ hanno in RAM per FLE. L'avversario PG-only
+  legge ciphertext: gap ratificato chiuso INTEGRALMENTE. Zero canali nuovi, zero
+  graduation problem, flotta invariata, uncertified bricks continuano. NON realizza
+  "chiavi solo ai certificati": chiunque abbia accesso al substrate (Redis) deriva tutto
+  — ma quello è DENTRO il trusted substrate ratificato.
+- **B — attested release (gate certificazione)**: parte_B esce da PG del tutto. Galahad/KMS
+  la rilascia solo a chi presenta certificato valido, cifrata verso la chiave runtime
+  (certificato esteso con chiave encryption x25519 dedicata — la conversione non esiste,
+  la chiave dual nel certificato la evita). Rotazione oraria: re-fetch attestato su hint.
+  PROBLEMA FISICO: i servizi platform first-party non sono certificati — serve o l'esenzione
+  first-party (architettura a due classi: platform via substrate, terzi via attestazione)
+  oppure tirare avanti la firma vendor (esplosione di scope verso wave-8).
+- **C — graduation ibrida (spirito D2c)**: A adesso — chiusura completa del gap ratificato
+  con la porta enc:v1 già progettata; B come endgame quando la firma vendor atterra
+  (wave-8), senza una seconda migrazione perché l'envelope già isola i lettori dal
+  formato di custodia. Sequenza onesta: il cuore (DB-gap) chiuso SUBITO, il gate
+  certificazione quando la flotta può fisicamente certificarsi.
+
+Raccomandazione tecnica del redattore: **C** — B-oggi è fisicamente impossibile senza
+uccidere la flotta (ricevuta §11.3), A chiude da solo il threat model ratificato, e la
+porta enc:v1 rende la transizione a B una sostituzione di canale, mai una migrazione dati.
+
+### 13.3 Ciò che è invariante in tutte le opzioni (la spec RED può nascere prima della risposta)
+
+1. PG-only adversary: lettura diretta di `system.secret_vault_generations` con la
+   credenziale di servizio NON deve più produrre materiale bus utilizzabile.
+2. La flotta continua a funzionare: bus cifrato operativo, rotazione oraria invariata,
+   brick python pilota certificato operativo end-to-end.
+3. backward-compatibilità di lettura: righe raw-v1 preesistenti devono restare
+   apribili fino a esaurimento finestra (mai big-bang — ratifica trasversale).
+
+### 13.4 RETTIFICA — la biforcazione A/B/C era lavoro non fatto: il design è ratificato nel piece 11 FLE (2026-12-31, correzione utente "leggi meglio — è già tutto ARCH")
+
+**ERRORE COMMESSO E REGISTRATO (R8/R9)**: ho proposto all'utente una fork A/B/C
+come se il design wave-5 fosse aperto. NON lo era: la forma è ratificata dal
+2026-12-15 nel piece 11 del piano FLE — censimento incompleto, violazione R1/R5.
+La domanda all'utente non avrebbe dovuto mai esistere: si è sciolta leggendo.
+
+**Le ratifiche vincolanti trovate (ricevute — `feature-field-security-fle.md`)**:
+
+1. **F11.2 RATIFICATA — v1 = unification COMPLETA della custody, nessuno lasciato
+   indietro** (linea F11.2): parte_B candidato A del census — verbatim ratificato:
+   "CONVERGE nel KMS: at-rest shape cambia da `raw-v1` plaintext a wrapped-by-root
+   nel persistence-layer KMS; canale direct-DAL-pull SOPRAVVIVE come wrapped-pull +
+   unwrap in RAM con root mesh-resident; rotation hourly automatica resta automatica
+   (non è root, mai passphrase); **PART_A hardcoded pensionato come quality-debt
+   piece 1 perché PG-compromise solo ora yielda blob inutili**".
+2. **La migration è parte del deliverable, MAI debito** (completness check binding,
+   utente verbatim "non si lascia indietro nessuno"): migration-runner che rewrapha
+   le righe parte_B raw-v1 → wrapped-by-root.
+3. **Gerarchia envelope unica** (derivazione piece 11.1): passphrase → wrap root
+   (anchor PG) → root wraps TUTTO il resto: fabric parte_B, service secrets,
+   FLE wrapped_dek.
+4. **Il threat model vero — backup immunity, NON live-DB-access** (piece 1 ratificato,
+   vault-secrets.mdx: "the backup is useless to an attacker by construction";
+   conferma utente 2026-12-31: "se hai accesso al db, c'è ben poco da cui posso
+   salvare chiunque" — il live-DB-access non è l'avversario difendibile; il backup
+   PG che oggi porta parte_B in chiaro è il gap reale). PG TLS in arrivo è
+   ortogonale: trasporto, mai custody.
+5. **I pezzi di piattaforma già esistenti che la wave compone** (mai reinventare):
+   - `wrapped:v1:<gen>:<base64url(iv‖ct‖tag)>` self-describing blob —
+     `sdk/src/kms/mesh-blob-format.ts` + doctrine piece-10 (stessa shape del wire
+     envelope generations già in produzione);
+   - mesh sync in ogni servizio al boot per costruzione (vault-secrets.mdx: "every
+     service participates in the mesh by construction") — la root è GIÀ in RAM
+     dove serve per l'unwrap;
+   - boot self-healing migration precedente: vault-secrets boot migration
+     (seal+reload+delete plaintext nel medesimo boot, due-pass anti-immortalizzazione);
+   - degraded-boot + auto-recovery machinery in createMicroservice (evidence piece 11).
+6. **La derivazione della chiave bus NON cambia in questa wave**: parte_A resta nella
+   formula come costante pubblica di domain-separation (sicurezza zero, costo zero) —
+   rimuoverla cambierebbe le chiavi derivate e romperebbe la cifratura in flotta
+   mista rolling. Il "pensionamento" ratificato è di pretesa securità (la nota
+   posteri viene aggiornata: il dual-control non è più il meccanismo di difesa),
+   mai della formula — la derivazione post-attestazione è l'endgame certificazione,
+   territorio separato. Wire-compatibilità preservata per costruzione: stessa
+   parte_B materiale → stesse chiavi → zero disruption.
+
+**La fork A/B/C è MORTA — si esegue la ratifica, non si ri-discute (R5).**
+
+### 13.5 Design wave-5 — anatomia vincolata dalle ratifiche (riscrittura post-rettifica)
+
+1. **Write path (lancelot, owner del vault)**: alla rotation oraria e al provisioning,
+   il materiale parte_B nuovo viene wrappato dalla mesh root corrente nel blob
+   self-describing `wrapped:v1:<gen>:` PRIMA della insert — plaintext mai in PG
+   in nessuna forma (neanche transitoria), `crypto_scheme` colonna porta il formato.
+2. **Migration-runner self-healing al boot del writer**: righe `raw-v1` preesistenti
+   vengono lette, rewraphate col blob, riscritte — stessa tx per riga, precedente
+   due-pass vault-secrets: una riga crashata a metà resta apribile perché il formato
+   è per-riga auto-descritto dal crypto_scheme.
+3. **Read path (ogni servizio, SDK)**: il SecretVaultReader legge le righe come oggi
+   (canale direct-DAL invariato), rileva il formato per riga: `wrapped:v1` → unwrap
+   in RAM con rootFor(gen) mesh-resident; `raw-v1` → plaintext come oggi
+   (tolleranza finestra finché la migration non è passata — mai big-bang).
+   Reader senza mesh root disponibile che incontra blob wrapped = errore tipizzato,
+   mai plaintext-fallback silenzioso.
+4. **Boot ordering**: mesh sync precede il primo vault read per costruzione —
+   verifica implementativa contro createMicroservice, la macchina degraded-boot
+   esistente copre il caso mesh-non-pronto (precedente vault-secrets).
+5. **Rotazione**: invariata — oraria, advisory lock, trim finestra, hint
+   metadata-only post-commit. Le righe trimmate portano via anche il ciphertext:
+   forward secrecy backup rafforzata.
+6. **Port python nella stessa wave** (guard release ratificato 2026-12-28: niente
+   produzione TS se gli altri linguaggi non sono allineati): sdk-py reader stessa
+   semantica — il blob format è contratto byte-level esistente (fabric-crypto/
+   message-envelope family), verifica conformance contro i golden esistenti dove
+   applicabile.
+7. **Nota posteri parte_A aggiornata** nel sorgente: il dual-control artifact non
+   è più il meccanismo di difesa — la custody mesh-wrapped lo è; la nota deve dire
+   la verità nuova, mai restare stantia (debito doc ledgered nel censimento §1).
+
+### 13.6 La spec end-user (codificherà il RED)
+
+Live stack, container reali:
+1. **Backup immunity**: lettura diretta `system.secret_vault_generations` con la
+   credenziale DB → il campo material NON contiene parte_B in chiaro per nessuna
+   generazione scritta post-wave; la forma è il blob self-describing.
+2. **Derivazione intatta**: le chiavi bus derivate pre/post wave sono byte-identiche
+   a parità di materiale — prova che la wire-compatibilità è preservata
+   (rolling upgrade non rompe la flotta).
+3. **Servizio reale operativo**: un brick (il pilota python certificato) continua a
+   comunicare sul bus cifrato dopo la migration — roundtrip end-to-end misurato,
+   non assunto.
+4. **Migration self-healing**: una riga raw-v1 piantata a mano nel DB viene
+   rewraphata al boot/restart del writer — prova DB diretta prima/dopo.
+5. **Rotazione invariata**: la rotation oraria scrive righe wrapped; il trim
+   rimuove le vecchie — verifica forma righe dopo rotation forzata.
+6. **Zero residui**: teardown ripristina il mondo come trovato.
+
+### 13.7 Raffinamento implementativo — graduation e seam fisici (censimento chiuso, stessa sessione)
+
+Ricevute implementative aggiuntive:
+- `sdk/src/secrets/secret-vault.ts:228-250` — write path esatta: INSERT nella critica
+  advisory-lock con `newMaterial()` plaintext + `CRYPTO_SCHEME_RAW`; seam innesto = il
+  punto di generazione materiale, crypto_scheme per-riga.
+- `sdk/src/microservice/vault-boot.ts:1-30` — precedente boot ordering: mesh sync DOPO
+  cache-init (Redis rendezvous) PRIMA di onReady; store dedicato per-path accettato
+  (certification-verifier lancelot ha il suo — convergenza part B ledgerata upstream).
+- `sdk-py/src/primebrick_sdk/kms_mesh.py:1-50` — il mirror python del blob wrapped:v1
+  ESISTE GIÀ byte-exact (AES-256-GCM iv12/tag16 ct‖tag): il port reader python è
+  composizione di primitive esistenti, mai superficie contrattuale nuova.
+- `sdk-py/src/primebrick_sdk/secret_vault.py` — reader python direct-DAL: la seam
+  unwrap entra dentro read_generations, consumers invariati come nel TS.
+
+**Graduation — il problema della flotta mista misurato a design time**: i reader del
+parco congelato (immagini pre-wave) tratterebbero il blob wrapped come materiale
+plaintext derivando chiavi SBAGLIATE — split-brain del bus. La migration runner al
+boot di un writer nuovo romperebbe la flotta dev condivisa per giorni prima del
+rebuild. Soluzione nella classe ratificata shadow-rollout (precedente rate-limit
+enforce=false): **gate di scrittura live** `system.config_entries` chiave
+`vault_wrapped_writes` — assente/false = il writer scrive raw-v1 (comportamento
+identico a oggi); true = write wrapped + migration runner attiva. La chiave si legge
+ad ogni decisione di scrittura (config cache live, zero restart per il flip). Sequenza
+operatore documentata: upgrade flotta (reader tolleranti ovunque) → flip true →
+convergenza. Produzione rolling-upgrade: stessa sequenza, mai default-on in v1.
+
+**Misura end-user onesta pre-rebuild**: la flotta dev condivisa NON può essere
+migrata real-ref prima del rebuild UAT (a sua volta bloccato dal debito iam-lane
+misurato in DECISIONS 2026-12-31 — cross-lane, non mio). La spec misura perciò:
+meccanica integrale su ref di test dedicato nella stessa tabella reale (stesso PG,
+stesso engine, stessa advisory-lock class — impatto flotta zero perché nessun
+consumer legge quel ref) + roundtrip envelope end-to-end con chiavi derivate da
+quel ref + regression live sul bus reale (brick python pilota) + tolleranza mixed
+rows sul ref REALE in sola lettura (le righe reali oggi sono raw — il reader nuovo
+le deve leggere corrette). Prova integrale della migration real-ref = endgame
+post-rebuild, ledgered come debito di misura onesto, mai nascosto.
+
+**Seam design finale**:
+1. SDK writer (`secret-vault.ts`): `wrapPort` opzionale iniettato — quando presente
+   E il gate config è on, `newMaterial()` viene wrappato root-corrente prima della
+   INSERT; scheme per-riga `wrapped:v1`. Migration runner `migrateToWrapped()`:
+   lettura righe raw del ref owned → rewrap → UPDATE in place, una tx per riga
+   (crash-mid = formato per-riga auto-descritto, mai corruzione); invocata al boot
+   del writer e ad ogni rotation pass quando il gate è on.
+2. SDK reader: `unwrapPort` opzionale — readGenerations ispeziona il prefix
+   `wrapped:v1:` per riga (self-describing, mai scheme column nel hot path);
+   wrapped → unwrap in RAM; root mancante = errore tipizzato `VAULT_UNWRAP_UNAVAILABLE`,
+   mai fallback silenzioso; raw → passthrough (tolleranza finestra).
+3. Wiring createMicroservice: RedisMeshRootStore costruito pre-step-2.6 (RAM view
+   vuota, si riempie al sync); reader unwrapPort legge rootFor da quello store;
+   sync esplicito dello store dopo cache-init + refresh del key provider a sync
+   completato (chiude la finestra boot-tolerant senza attese al primo traffico).
+4. Wiring lancelot: provisioning resta pre-NATS per la forma tabella, ma la write
+   materiale wrapped avviene solo quando mesh disponibile — al boot: attempt post
+   mesh-sync in onReady + retry bounded self-heal fino al primo successo, poi
+   cadence oraria normale. Fresh-install pre-genesis: fail-closed rumoroso con
+   retry, coerente col fatto che senza mesh la piattaforma custody è comunque ferma.
+5. Python: reader unwrap dentro read_generations usando kms_mesh primitives +
+   mesh store già syncato al boot python (evidenza boot log wave-4). Writer mai
+   python per design (BE-owned).
+
+### 13.8 CLOSEOUT wave-5 slice custody — GREEN 17/17 misurato sullo stack vivo (2026-12-31)
+
+Implementazione e misura complete nella stessa sessione. Verdetto spec end-user
+`wave5-bus-key-custody.spec.mjs`: **17/17 PASS** (RED onesta misurata prima:
+s3/s4/s5/s6 FAIL con la vulnerabilità nuda — `differ:false` = la chiave bus si
+derivava dalla sola credenziale DB).
+
+Consegnato:
+- SDK TS engine (`secret-vault.ts`): write path wrapped sotto gate live
+  `vault_wrapped_writes` (config_entries, consultato ad ogni decisione, zero
+  restart per il flip); migration runner `migrateToWrapped` con sweep nella
+  stessa advisory-lock della rotation pass — rewrap raw→wrapped E re-seal
+  delle righe sigillate sotto generazioni mesh non più correnti (le righe in
+  finestra non sopravvivono mai alla root che le protegge); skip-with-retry
+  fail-closed quando gate-on ma mesh assente.
+- SDK TS reader: unwrap per-riga self-describing dentro readGenerations,
+  tipizzato `VaultUnwrapUnavailableError` fail-closed, raw passthrough per la
+  finestra di graduation. Wiring createMicroservice: store mesh del fabric-key
+  sincronizzato post-cache-init con watchdog collective-memory write-capable.
+- Lancelot composition root: mesh store processo unico scritturale scritto/
+  lettore, sync pre-provisioning (redis è già su per boot-order), bounded
+  boot-retry 5s×24 per il fresh-install edge, gate via config cache live.
+- Port python mirror: reader mesh-aware in sdk-py + wiring factory interno
+  (store proprio, sync post-redis con probe PG via pool.raw, refresh provider).
+- Prova cross-language decisiva misurata: python apre byte-exact la riga
+  sigillata dal writer TS (p1), derivazione bus-key bit-identica (p2), errore
+  tipizzato mirror (p3), envelope roundtrip (p4).
+- Regression live: brick python certificato operativo (certified=t ripristinato
+  dopo i restart dev-watch della sessione — il FAIL intermedio era la finestra
+  del restart causato dalle mie stesse modifiche, misurato e spiegato).
+
+Verifiche: tsc sdk+lancelot zero errori filtrati; 14/14 unit secret-vault;
+unittest python in container OK; governance sdk-py GREEN (riestrazione docs).
+Standards: due seam allowlistate in .devin/check-standards.json (meccanismo
+sanzionato, precedente diretto vault-boot/secret-vault): create-microservice
+raw-query (probe PG-metadata boot-infra) + runtime-identity ext-json (lettura
+file artifact locale, mai wire).
+
+Debiti onesti ledgerati:
+1. real-ref migration integrale = endgame post-rebuild flotta UAT (a sua volta
+   bloccato dal debito iam-lane in develop, cross-lane entry 2026-12-31): la
+   meccanica è misurata sul ref dedicato nella stessa tabella reale, la prova
+   della flotta intera arriva col flip del gate dopo il rebuild.
+2. duplicazione crypto vault-custody vs InternalKmsProvider — stessa grammatica
+   frozen byte-identica, semantica gate diversa (skip vs fail-close): convergenza
+   possibile ma non urgente, entrambe le superfici contratto-coperte.
+3. escalation anti-loop aperta [2026-12-31T16:36:56Z] classe spec-run
+   (different-lyric) — riportata nel report finale come da debito informazioni.
