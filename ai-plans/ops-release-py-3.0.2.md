@@ -60,3 +60,18 @@ trasversale TS; wave-4 certification challenge-response.
 | 4 | verifica CI publish PyPI ×3 | ⬜ |
 | 5 | spec GREEN end-user in sessione (pip probe container pulito) | ⬜ |
 | 6 | commit spec machinery in us-v3 lane + finish governato + ledger finale | ⬜ |
+
+## ANOMALIA R9 — il treno 3.0.2 pubblicato è ROTTO end-user (misurato, in riparazione)
+
+**Misura live**: core/dal/sdk 3.0.2 tutti su PyPI, MA `pip install primebrick-core==3.0.2 primebrick-dal==3.0.2` → ResolutionImpossible: `primebrick-dal 3.0.2 depends on primebrick-core==3.0.1`. Idem sdk 3.0.2 (pin core==3.0.1 + dal==3.0.1).
+
+**Radice (ricevute)**: i pin incrociati inter-pacchetto sono testo statico in pyproject.toml — `primebrick-v3-dal-py/pyproject.toml` dependencies `primebrick-core==3.0.1`, `primebrick-v3-sdk-py/pyproject.toml` dependencies `primebrick-core==3.0.1`/`primebrick-dal==3.0.1`. `scripts/version-sync.mjs` riscrive SOLO la versione propria (sorgente letto: sentinel regex su `^version`), mai i pin family. `release-chain.ts` non ha logica inter-pin (gap di design mai implementato — verificato grep integrale). PyPI immutabile: 3.0.2 non sovrascrivibile. Effetto end-user: install esplicita del treno = errore risolutore; install semplice `primebrick-sdk` = treno MISCHIATO silenzioso (sdk 3.0.2 + core/dal 3.0.1). Il peccato originale: i pin non furono mai bumpati nemmeno al treno 3.0.1 (erano ==3.0.0 dentro i 3.0.1) — la spec end-user pip-probe ha fatto esattamente il suo lavoro: RED non-vacuo sulla ragione vera.
+
+**Riparazione in wave (direzione forzata da dottrina ratificata — pin esatti obbligatori + treno installabile)**: (1) version-sync.mjs esteso in tutti e tre i repo: riscrive i pin `primebrick-core==`/`primebrick-dal==` alla versione del treno in rilascio; (2) merge develop per repo; (3) treno 3.0.3 rieseguito colla machinery riparata — i pin si auto-bumpano sui branch release; (4) spec end-user parametrizzata a 3.0.3 → GREEN. 3.0.2 resta pubblico rotto-resolution — documentato, mai yank (non è un incidente di sicurezza, e 3.0.3 lo supera in ore).
+
+| # | step | stato |
+|---|---|---|
+| R1 | version-sync inter-pin extension ×3 repo + merge develop | 🟠 |
+| R2 | treno 3.0.3 con machinery riparata | ⬜ |
+| R3 | spec end-user GREEN 3.0.3 in container pulito | ⬜ |
+| R4 | ledger finale + cross-lane note (orfano rs hungry_swirles spento, gap chain segnalato al proprietario) | ⬜ |
