@@ -3597,3 +3597,36 @@ Nota di processo onesta: il RED iniziale di T1/T2 misurava 401 per un bug
 della mia spec (cookie invece di Bearer — il contratto non-browser canonico);
 il RED reale era comunque certificato dalle sonde dirette (502 + chiavi
 presenti). Spec corretta — la forma committata misura il contratto vero.
+
+## P14 — fieldsecurity-audit spec riscritta sul canale asincrono (2026-12-31 notte, ~03:00)
+
+Debito ledgered da prima di P9 chiuso: `crm-customer-fieldsecurity-audit.spec.ts`
+era red per il trasporto morto (GET sincrono 405), non per il contratto.
+Riscrittura meccanica del solo test export (gli altri sei non toccano il canale):
+POST 202 ack + generation_uuid, poll `blaise.generation_logs` fino a done,
+download via ticket presigned user-context avalon — pattern calco della spec P8.
+Assertion identiche; re-login dopo ogni mutazione di grant (la generazione
+eredita lo snapshot permessi della sessione — dottrina P8 misurata live).
+Merged develop `cd069570` via finish governato.
+
+Verifiche (dottrina: mai solo typecheck):
+- typecheck mirato pulito — 224 file in chiusura transitiva, 0 diagnostici
+  (in-container: gli shim lane sono linux-shaped dopo la riparazione install);
+- dance esatto eseguito live sulla fabric con l'attore pooled: POST 202 ->
+  generation done in ~10s -> ticket 200 -> download 200 csv bytes
+  (header "UUID,Code,Display Name" — nessuna colonna secured per l'admin
+  pooled, coerente con l'ortogonalita' leaf: admin non detiene leaf automaticamente).
+
+Limite onesto ledgered: il run playwright completo richiede il dev server FE
+(porta 5173 morta — nessun container lo serve) e l'attore audit provisionato in
+env (E2E_FLE_AUDIT_USERNAME/PASSWORD assenti) — debito AMBIENTE preesistente,
+non del rewrite: la spec non girava da prima di P9 per le stesse ragioni.
+Decisione utente richiesta: provisioning del FE dev server e' wave a se'.
+
+Osservazioni di igiene riportate (tool gitflow: "STOP and report", non tocchiamo):
+- branch orfani fully-merged mai chiusi: fe-multiservice-form-threading,
+  p9-export-journey (lane compliance, nostro — da chiudere a conferma utente),
+  rs-brick-citizenship (rs-lane);
+- checkout macchina fe-v3: en-GB-fallback.json sporco da 2 giorni — verificato
+  artefatto rigenerato gia' presente in history (929336ae, drivex-lane),
+  ripristinato senza perdita; dottrina: mai hand-edit, si rigenera.
