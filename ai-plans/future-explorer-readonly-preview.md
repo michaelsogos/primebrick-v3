@@ -50,3 +50,72 @@ Note di confine iniziali (da verificare in TIC, mai assumere):
 - i bytes passano solo via ticket short-lived (contratto storage) — la preview non è un bypass del serving gate scan_state=clean
 - la conversione office→renderable è probabilmente pipeline/servizio dedicato — NON dentro lo storage service; valutare dipendenze (libreoffice headless, servizi commerciali, viewer js-only)
 - thumbnails immagini nella card grid dell'explorer sono affini ma NON questo piano (sono parte dell'explorer stesso)
+
+
+### RATIFICHE UTENTE VERBATIM 2026-12-31 (binding, mai riaprire senza contro-decisione)
+
+**Q1 = 1b CORRETTA**: "ma poi che cazzo dici, ma chi ha mai chiesto il supporto ai formati non open !!! supportiamo solo OpenXML e OpenDocument !!!! GIA DETTO! per il resto viene trattato come binary !" — i formati office supportati sono SOLO OpenXML (docx/xlsx/pptx) + OpenDocument (odt/ods/odp). I legacy binari (doc/xls/ppt) NON esistono come categoria — trattati come binary generico, mai preview. La mia opzione 1c era un'invenzione mai richiesta — cestinata.
+
+**Q2 = 2a con correzione CSV**: "attenzione che CSV non è testo !! è tabella e la forma minimale a noi va bene !!!! capiamo cosa abbiamo , cerca web latest 6 month!" — viewer js-only nel browser, MAI conversione libreoffice server. CSV si renderizza come TABELLA (griglia), non come testo — la forma minimale è accettabile. Ricerca web obbligatoria dello stato ecosistema ultimi 6 mesi prima del design.
+
+**Q3 = 3d — SHEET RIGHT PANEL con contratto responsive esatto** (verbatim): "SHEET RIGHT PANEL !!!!! solo che deve essere width 960px, e se è >= 80% view port allora è full width direttamente, ma sempre right sheet !!!! ed è responsive nel senso che è fit width sotto i 960 o adattato per oltre 80%, quindi può diventare anche 700px ma solo perchè è fit width ! chiaro ?"
+
+Interpretazione geometrica derivata (da verificare in spec RED — la misura decide):
+- viewport > 1200px (960 < 80% vw): sheet width = 960px, il contesto lista resta visibile
+- viewport <= 1200px (960 >= 80% vw): sheet width = 100vw — full width direttamente, sempre right-anchored (il restante <20% sarebbe uno sliver inutile)
+- viewport stretto (es. 700px): fit width = 700px — il restringimento sotto 960 esiste SOLO per fit width, mai per altro motivo
+
+
+### TIC round-2 — ricerca web ecosistema ultimi 6 mesi (direttiva verbatim "capiamo cosa abbiamo, cerca web latest 6 month") — census-closure
+
+| fonte | fatto verificato |
+|---|---|
+| npm registry probe 2026-12-31 | **@silurus/ooxml 0.92.0 MIT** — viewer WASM (parser Rust) unified read-only docx+xlsx+pptx, canvas-rendered, examples React/Vue/**Svelte**/Solid; creato 2026-04, ultimo update 2026-12-28, caduta rilasci rapidissima; **3.1M download/mese** — adozione reale; unpacked 22.8MB full-package ma subpath exports ./docx ./xlsx ./pptx tree-shakeable; readme: "optional experimental OpenDocument add-on reads .odt/.odp/.ods" — UNICA copertura OpenDocument js esistente, sperimentale dichiarata |
+| npm registry probe | docx-preview 0.4.1 Apache-2.0, 20.7M download/mese — standard ecosistema per docx→HTML semantico |
+| npm registry probe | @meshesha/pptxjs 2.0.0 MIT (update 2026-11) + @web-ppt/core 1.1.0 MIT (update 2026-12-28, 156KB gz, fidelity LibreOffice-referenced) — alternative pptx pure-js esistono e sono vive |
+| npm registry probe | papaparse 5.7.2 MIT, 118M download/mese — lo standard CSV parsing (quotes/escape edge cases) |
+| npm api probe | nessuna alternativa OpenDocument js mantenuta esiste oltre silurus (perimetro: npm search + web) — per odt/ods/odp silurus e' l'unico gioco in citta', qualita' sperimentale dichiarata onestamente |
+| docs silurus (ooxml.silurus.dev) | fonts pluggable — googleFonts() e' UNA opzione di configurazione, mai obbligo: nessuna dipendenza di rete esterna forzata; viewer supportano text selection; headless engines componibili |
+| web-ppt docs | anche web-ppt legge legacy .ppt — irrilevante per ratifica: legacy = binary, MAI preview |
+
+**census-closure round-2: si.** Verdetto librerie: **@silurus/ooxml** come engine unico per tutti e sei i formati office ratificati (una dipendenza, un modello mentale, MIT, licenza pulita per la matrice condivisa) — sostituibile per-formato dietro il nostro dispatch mime→renderer se la fidelity misurata fallisse (docx-preview/pptxjs/web-ppt sono fallback caldi verificati). Rischio aperto onesto: progetto giovane pre-1.0 + WASM-in-vite mai misurato sul nostro stack — la spec RED misura il rendering reale, mai la promessa.
+
+### DESIGN TOC (trascritto da ratifiche + fatti — zero analisi aperta)
+
+**Architettura della slice** (tutto territorio lane: avalon BE + fe-v3 FE):
+
+1. **Serving inline minimale** — `download_object` onora il parametro `disposition=inline` SOLO per mime in whitelist sicura (v1: `application/pdf` unicamente — unico consumatore: iframe embed nativo; le immagini/video/audio renderizzano via tag dedicati che ignorano Content-Disposition per costruzione; testo/office/csv viaggiano via fetch()+ArrayBuffer mai eseguito come documento). Qualunque altro mime ricade attachment. Gate scan-clean/TOCTOU/ticket single-use invariati — la preview eredita il contratto bytes intero, mai bypass.
+   - Nota sicurezza censita: inline su mime arbitrari e' stored-XSS vector (html/svg attivi nel origin prodotto) — la whitelist esiste per questo; SVG renderizza via `<img>` (scriptless per costruzione browser) mai inline-document.
+2. **RPC preview-init**: riuso `files_download_init` ESISTENTE — il ticket e' identico, la preview e' una lettura owner-scoped come il download. ZERO endpoint nuovi lato azioni. (Anatomia verificata: download_url e' gia' il serving ticket URL — il FE aggiunge `&disposition=inline` solo per pdf.)
+3. **PreviewSurface — right sheet** (fe-v3, componente explorer-page): contratto responsive ratificato verbatim —
+   - vw > 1200px → width 960px (il contesto lista resta visibile)
+   - vw <= 1200px → width 100vw full-takeover (960 sarebbe >= 80% vw — lo sliver sotto il 20% e' inutile), sempre right-anchored
+   - il restringimento sotto 960 accade SOLO per fit-width (vw < 960 → width = vw, es. 700px a vw 700)
+   - implementazione: misura in spec a tre viewport (1280/1024/700) — mai classi a memoria
+4. **Renderer dispatch per mime** (PreviewSurface internals):
+   - `application/pdf` → `<iframe src=ticket+disposition=inline>` native browser viewer
+   - `image/png|jpeg|gif|webp` → `<img src=ticket>`; `image/svg+xml` → `<img>` (mai inline-doc)
+   - `video/mp4|webm`, `audio/mpeg|wav|ogg` → elementi nativi con controls
+   - `text/plain`, `text/markdown`, `application/json`, code-like → fetch bytes → `<pre>` escaped (mai innerHTML)
+   - `text/csv` → fetch → papaparse → **TABELLA minimale** (ratifica verbatim: "CSV non è testo!! è tabella e la forma minimale a noi va bene") — griglia html semplice, mai la ELT machine (e' preview read-only, non una vista entita')
+   - `docx/xlsx/pptx` (openxmlformats-officedocument mimes) + `odt/ods/odp` (vnd.oasis.opendocument mimes) → fetch ArrayBuffer → viewer @silurus/ooxml dedicato per famiglia (docx/xlsx/pptx subpath); ODF passa per gli stessi viewer (sperimentale — superficie dichiarata)
+   - tutto il resto (zip, octet-stream, legacy doc/xls/ppt binary) → superficie onesta "anteprima non disponibile per questo tipo" + gesto download offerto — binary per ratifica, MAI tentativo di rendering
+5. **Gesto preview**: row custom action `preview` server-declared nella meta file (icona eye, placement row) — stesso canale macchina di download/share/security_state; disponibile in readonly/shared mode (la preview e' read come il download). Click → PreviewSurface si apre sulla row. La sheet mostra: nome file, mime, azione download sempre disponibile, contenuto o stato onesto.
+6. **i18n**: chiavi en-GB+it-IT per titolo sheet, stati loading/errore/unsupported, copy-tone doctrine (mai jargon).
+7. **Fuori scope ledgered**: thumbnails grid card (affine, altro piano); editing (mai — read-only per definizione seed); legacy binary conversion (morta per ratifica); html-copy rinascita dai tre animali ELT (decisione separata, non questa slice).
+
+### SPEC RED end-user — `scripts/drive-explorer-preview.test.mjs` (browser-real, attore efemero, edge lane)
+
+Seed: pdf+png+txt+csv+docx+xlsx+pptx+odt+zip file reali (fixture generate in-run: pdf/png programmatici, office zip-minimali OOXML validi).
+- P1 gesto: row custom action preview esiste e apre la sheet sulla row cliccatA — testid + nome file corretto
+- P2 contratto width: vw1280 → sheet 960px esatti; vw1024 → full width (>= 1000px effettivi); vw700 → fit width <= 700px — misura bounding box reale
+- P3 pdf: iframe presente, wire download_object con disposition=inline, response content-type application/pdf, NESSUN attachment header nel probe diretto della stessa URL
+- P4 csv: la sheet renderizza una TABELLA (tr/td) con le celle del csv seedato — mai testo raw
+- P5 txt: il contenuto testuale seedato appare escaped nel pre
+- P6 png: img elementi naturalWidth > 0 (decodifica reale, mai solo tag)
+- P7 docx: viewer silurus renderizza — canvas o contenuto non-vuoto entro budget tempo; wire bytes passati
+- P8 xlsx: griglia viewer renderizza non-vuota
+- P9 zip/binary: superficie unsupported onesta + gesto download presente, zero errori console
+- P10 scan gate eredita': la preview usa lo stesso download_object ticket (wire evidence URL pattern) — il gate e' il contratto serving, mai reimplementato
+- P11 regressione canonica: la spec drive-explorer-canonical resta 8/8 (run separata, stessa sessione)
+- P12 pptx/odt honest-measure: rendering non-vuoto misurato e dichiarato per quello che e' (odf sperimentale)
