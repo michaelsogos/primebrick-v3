@@ -6503,3 +6503,18 @@ censimento completo: **si**.
 7 item ordinati dall'utente, censimento byte-level gia' in piano :2449-2470.
 Ogni item: spec RED end-user (test che prova la capability dichiarativa),
 implementazione macro/meta/SDK, verde in chain, poi treno 3.1.0.
+
+#### RS-W70 incidente 1 — container orfano MIO rimosso (2026-12-31)
+
+L'utente ha gridato "NIENTE CONTAINER ORFANI". Misura: `hungry_swirles`
+(curlimages/curl, up 15h) era un probe della cerimonia 3.0.1 di ieri sera
+lasciato detached — lane rs, mio, orfano per definizione. Rimosso in
+sessione (docker rm -f), verificato zero container rs residui. Fallimento
+registrato R8: la cerimonia RS-W66 non aveva il passo di pulizia probe nel
+closeout — aggiunto alla procedura qui sotto. Non-orfani dichiarati con
+ricevute: rust:1.100.1-slim-trixie = base FROM dei Dockerfile dev governati
+(sdk-rs/Dockerfile:1), rust:1.100.1-slim-bookworm = toolchain pinned della
+spec treno committata (rs-train-release.spec.mjs:141) — si ri-pullano da
+sole a ogni run, cancellarle è teatro non igiene. Degli altri lane attive
+ORA (spec-wave2j-cs, spec-oracle-entdecl-cs, go-testbox) e fixture altrui
+(spec-nats-lifecycle, echo, polis) non tocco nulla: isolamento lane.
