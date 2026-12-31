@@ -26,11 +26,19 @@
  *      of the existing emission paths.
  *
  * Measurement doctrine: the converter executes INSIDE the lane testbox
- * container (cross-lane user decision D1-b 2026-12-24), hot read-only input
- * trees copied fresh onto container-native tmpfs at start (the virtiofs
- * re-read wall is measured physics), writes land on the host bind coherently.
- * Go compilation artifacts live in linux-native cache volumes, never on the
- * NTFS bind (RS-W62 measured: write ~90x, read ~447x).
+ * container (cross-lane user decision D1-b 2026-12-24). The dependency trees
+ * are linux-native shadow volumes mounted at their exact node_modules paths
+ * (ratified doctrine 2026-12-21: "install solo in-container; node_modules dev
+ * = shadow linux-native volume, host mai consumato" — dev-stack.mjs:299-310
+ * mechanism) — installed once in-container, NEVER copied: the cs-style tmpfs
+ * copy-per-start was measured wrong for this lane (276MB of small files
+ * through the virtiofs bind, ~312s cold, machine-destroying under concurrent
+ * lane load — GO-W03 failure ledger 2026-12-31). The lane workload through
+ * the pure bind measured ~11s total (typecheck 5.1s / generate 1.4s /
+ * verify 1.3s / scoped tests 3.3s): sources on bind, dependencies and
+ * compilation artifacts on linux-native volumes — the hybrid verdict of
+ * RS-W62/CS-W63. Go compilation artifacts live in linux-native cache
+ * volumes, never on the NTFS bind (RS-W62 measured: write ~90x, read ~447x).
  *
  * RED at writing: the converter knows only `--lang cs|rs` — every downstream
  * check fails honestly. Positive controls mutate then restore: regeneration
@@ -67,14 +75,28 @@ function docker(args, opts = {}) {
 console.log('=== GO-W03 converter target go spec — end-user contract ===\n');
 
 // ── testbox provisioning: one long-lived container per spec run ─────────────
+// Shadow-volume shape (GO-W03 redesign 2026-12-31, doctrine DECISIONS
+// 2026-12-21): the dependency trees live in linux-native named volumes
+// mounted at their exact node_modules paths — installed once in-container,
+// never copied, never consumed from the host. Zero copy storms, zero virtiofs
+// contention with sibling lanes. The fingerprint of each lockfile is written
+// inside the volume at install time; drift triggers a self-healing reinstall
+// in-container — cache invalidation is a hash comparison, milliseconds.
+// Anti-orphan by construction: deterministic container name, force-removed
+// before start — even a killed spec process can never leave a residue the
+// next run does not reabsorb.
 const BOX = 'primebrick-go-testbox:dev';
+const BOXNAME = 'primebrick-go-testbox-spec';
+const ISLAND_VOL = 'primebrick-go-island-nm';
+const CONV_VOL = 'primebrick-go-converter-nm';
+const PNPM_STORE_VOL = 'primebrick-pnpm-store';
 let cid = null;
 function cleanup() {
-  if (cid) { docker(['rm', '-f', cid]); cid = null; }
+  if (cid) { docker(['rm', '-f', BOXNAME]); cid = null; }
 }
 process.on('exit', cleanup);
 
-console.log('— provisioning: go testbox container');
+console.log('— provisioning: go testbox container (shadow volumes, zero copies)');
 if (docker(['image', 'inspect', BOX]).code !== 0) {
   const b = docker(['build', '-f', `${CONVERTER}/scripts/testbox/testbox.Dockerfile`, '-t', BOX, `${CONVERTER}/scripts/testbox`]);
   check('P1 testbox image builds from the lane converter scripts/testbox', b.code === 0,
@@ -82,26 +104,25 @@ if (docker(['image', 'inspect', BOX]).code !== 0) {
 } else {
   check('P1 testbox image present (pre-built)', true, '');
 }
-const tmpfs = [
-  '--tmpfs', '/ws/_lanes/go/primebrick-v3-core:rw,exec,size=64m',
-  '--tmpfs', '/ws/_lanes/go/node_modules:rw,exec,size=640m',
-  '--tmpfs', '/ws/_lanes/go/primebrick-v3-polyglot-converter/node_modules:rw,exec,size=128m',
-];
-const started = docker(['run', '-d',
-  '-v', 'D:/git/primebrick:/ws', '-v', 'D:/git/primebrick:/hostws:ro',
+for (const v of [ISLAND_VOL, CONV_VOL, PNPM_STORE_VOL]) docker(['volume', 'create', v]);
+docker(['rm', '-f', BOXNAME]); // orphan reabsorption — never an error if absent
+const started = docker(['run', '-d', '--name', BOXNAME,
+  '-v', 'D:/git/primebrick:/ws',
+  '-v', `${ISLAND_VOL}:/ws/_lanes/go/node_modules`,
+  '-v', `${CONV_VOL}:/ws/_lanes/go/primebrick-v3-polyglot-converter/node_modules`,
+  '-v', `${PNPM_STORE_VOL}:/root/.local/share/pnpm/store`,
+  '-v', '/var/run/docker.sock:/var/run/docker.sock',
+  '-e', 'TESTBOX_SKIP_COPY=1',
   '-e', 'TESTBOX_LANE=go',
-  '-e', 'TESTBOX_TREES=primebrick-v3-core',
-  ...tmpfs, BOX, 'sleep', 'infinity']);
+  BOX, 'sleep', 'infinity']);
 cid = started.out.split('\n')[0] || null;
-check('P2 testbox container starts with lane-go env wiring', started.code === 0 && cid, started.err.slice(0, 200));
-// readiness physics, measured GO-W03: the cold-cache copy of the ~276MB
-// input set (228MB island + 42MB converter node_modules + reference trees,
-// thousands of small files through the virtiofs bind) takes ~312s; warm-cache
-// reruns measure 111-147s. The 480s budget is cold physics +50% — never trim
-// it against warm numbers, the first run of the day IS the cold one.
+check('P2 testbox container starts with shadow-volume wiring', started.code === 0 && cid, started.err.slice(0, 200));
+// readiness physics after the redesign: with zero copies the entrypoint
+// touches the marker immediately — seconds, never minutes. A slow readiness
+// here is itself the anomaly signal.
 let ready = false;
 if (cid) {
-  for (let i = 0; i < 160 && !ready; i++) {
+  for (let i = 0; i < 20 && !ready; i++) {
     ready = docker(['exec', cid, 'test', '-f', '/tmp/.testbox-ready']).code === 0;
     if (!ready) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 3000);
   }
@@ -111,8 +132,37 @@ if (!ready && cid) {
   const state = docker(['inspect', cid, '--format', '{{.State.Status}} exit={{.State.ExitCode}}']);
   console.log(`  evidence: container state=${state.out} logs=${(logs.out + logs.err).slice(0, 300) || '(empty)'}`);
 }
-check('P3 testbox readiness marker — tmpfs copies complete', ready,
-  'never ready in 480s — cold-copy physics measured ~312s: investigate, never trim blindly');
+check('P3 testbox readiness marker — zero-copy provisioning completes in seconds', ready,
+  'never ready in 60s — with zero copies readiness is immediate: investigate, something is deeply wrong');
+
+// P4: dependency volumes populated and fingerprint-fresh — self-healing
+// reinstall in-container when the lockfile drifts (never a copy, always a
+// native install). One-time cost measured 2026-12-31: island 87s cold
+// (including the reference repos' prepare-tsc), converter 0.8s.
+function fingerprintFresh(workdir, lockfile) {
+  const want = docker(['exec', '-w', workdir, cid, 'sha256sum', lockfile]);
+  const got = docker(['exec', '-w', workdir, cid, 'bash', '-c', 'cat node_modules/.lane-install-fingerprint 2>/dev/null']);
+  return want.code === 0 && got.code === 0 && want.out.split(' ')[0] === got.out.trim();
+}
+if (ready) {
+  let installs = [];
+  if (!fingerprintFresh('/ws/_lanes/go', 'pnpm-lock.yaml')) {
+    const inst = docker(['exec', '-w', '/ws/_lanes/go', cid, 'bash', '-c',
+      'pnpm install --prefer-offline 2>&1 | tail -2 && sha256sum pnpm-lock.yaml | cut -c1-64 > node_modules/.lane-install-fingerprint'], { timeout: 600000 });
+    installs.push(`island reinstall rc=${inst.code}`);
+  }
+  if (!fingerprintFresh('/ws/_lanes/go/primebrick-v3-polyglot-converter', 'bun.lock')) {
+    const inst = docker(['exec', '-w', '/ws/_lanes/go/primebrick-v3-polyglot-converter', cid, 'bash', '-c',
+      'bun install 2>&1 | tail -2 && sha256sum bun.lock | cut -c1-64 > node_modules/.lane-install-fingerprint'], { timeout: 300000 });
+    installs.push(`converter reinstall rc=${inst.code}`);
+  }
+  const fresh = fingerprintFresh('/ws/_lanes/go', 'pnpm-lock.yaml') &&
+    fingerprintFresh('/ws/_lanes/go/primebrick-v3-polyglot-converter', 'bun.lock');
+  check('P4 shadow volumes populated + lockfile-fingerprint-fresh (self-healing install)', fresh,
+    `fingerprints stale after provisioning — ${installs.join(' | ') || 'no reinstall attempted'}`);
+} else {
+  check('P4 (blocked — no testbox)', false, 'testbox never ready');
+}
 
 function inBox(workdir, cmd) {
   return docker(['exec', '-w', workdir, cid, 'bash', '-c', cmd]);
@@ -125,10 +175,17 @@ if (ready) {
   const tc = inBox(CONV_IN_BOX, 'bun run typecheck 2>&1');
   check('A1 converter typecheck green in-container', tc.code === 0, tc.out.split('\n').slice(-3).join(' | ').slice(0, 300));
 
-  const bt = inBox(CONV_IN_BOX, 'bun test 2>&1 | tail -8');
+  // A2 honest scope: the lane-relevant unit tests — lang-filter (the go
+  // dispatch cases), go-emit (this wave's contract suite), rs-emit (the
+  // fragment-first sibling whose shape go mirrors), skeleton (the shared
+  // emission substrate). The remaining ~28 test files are the cs lane's deep
+  // type-graph machinery — they re-load the reference graphs once per file
+  // (the heavy workload the cs tmpfs-copy was born for) and their green is
+  // the cs lane's own measurement duty in the cs lane, never this lane's.
+  const bt = inBox(CONV_IN_BOX, 'bun test test/lang-filter.test.ts test/go-emit.test.ts test/rs-emit.test.ts test/skeleton.test.ts 2>&1 | tail -8');
   const btPass = bt.out.match(/(\d+) pass/);
   const btFail = bt.out.match(/(\d+) fail/);
-  check('A2 converter unit tests green in-container (lang-filter go cases included)',
+  check('A2 lane-scoped converter unit tests green in-container (lang-filter/go-emit/rs-emit/skeleton)',
     bt.code === 0 && btPass && Number(btPass[1]) > 0 && btFail && Number(btFail[1]) === 0,
     `exit=${bt.code} tail: ${bt.out.split('\n').slice(-3).join(' | ').slice(0, 200)}`);
 
@@ -169,16 +226,20 @@ if (ready) {
   // byte-identical verify inside the cs/rs lanes stays the sibling lanes'
   // own spec duty at integration — their target repos never exist in the go
   // lane, so a verify here is impossible by construction, never a signal.
-  const EMISSION_FILES = ['src/cs-emit.ts', 'src/rs-emit.ts', 'src/rs-support-emit.ts', 'src/transpile.ts', 'src/skeleton-emit.ts'];
+  const EMISSION_FILES = ['src/csharp-emit.ts', 'src/support-emit.ts', 'src/rs-emit.ts', 'src/rs-support-emit.ts',
+    'src/transpile.ts', 'src/skeleton-emit.ts', 'src/convert-class.ts', 'src/convert-expr.ts', 'src/convert-module.ts',
+    'src/convert-stmt.ts', 'src/ir.ts', 'src/parse.ts', 'src/megaframe-keys.ts'];
+  // vacuity guard: every listed file must exist or the zero-diff is meaningless
+  const missing = EMISSION_FILES.filter((f) => !existsSync(`${CONVERTER}/${f}`));
   const diffOut = run('git', ['diff', 'origin/develop...HEAD', '--', ...EMISSION_FILES], { cwd: CONVERTER });
   check('A7 cs/rs emission paths byte-untouched vs develop (deterministic pipelines cannot regress what they never change)',
-    diffOut.code === 0 && diffOut.out === '',
-    `unexpected emission-path diff: ${diffOut.out.slice(0, 200) || diffOut.err.slice(0, 150)}`);
+    missing.length === 0 && diffOut.code === 0 && diffOut.out === '',
+    missing.length ? `guard: files missing ${missing.join(',')}` : `unexpected emission-path diff: ${diffOut.out.slice(0, 200) || diffOut.err.slice(0, 150)}`);
 
   // ...and the sibling emitters never learned about go: the dispatch branches
   // BEFORE them (generate-core.ts), never inside them — no go knowledge may
   // leak into cs/rs emission code.
-  const csEmit = readFileSync(`${CONVERTER}/src/cs-emit.ts`, 'utf8');
+  const csEmit = readFileSync(`${CONVERTER}/src/csharp-emit.ts`, 'utf8');
   const rsEmit = readFileSync(`${CONVERTER}/src/rs-emit.ts`, 'utf8');
   check('A8 cs/rs emitters carry zero go-lane knowledge — the dispatch branches before them, never inside',
     !csEmit.includes('"go"') && !rsEmit.includes('"go"'),
@@ -214,9 +275,17 @@ console.log('\n— C: end-user behavioral proof through the central harness');
   check('C1 composite testee compiles UNMODIFIED against the generated-backed core-go',
     build.code === 0, `build: ${(build.out + build.err).split('\n').slice(-3).join(' | ').slice(0, 250)}`);
 
-  const reportPath = `${SPEC_REPO}/harness/out/go-w03-ext-json.go.json`;
-  const measure = run('bun', ['harness/run.ts', 'golden/ext-json/vectors.json', 'harness/testees/go/ext-json.go', reportPath],
-    { cwd: SPEC_REPO, timeout: 600000 });
+  // the measurement executes INSIDE the testbox (never host bun — the host
+  // is never consumed, doctrine 2026-12-21): the harness spawns the go testee
+  // as a sibling container through the bind-mounted host socket, the shimmed
+  // docker CLI translating /ws/ bind sources to the host view byte-exact.
+  const reportRel = 'harness/out/go-w03-ext-json.go.json';
+  const reportPath = `${SPEC_REPO}/${reportRel}`;
+  try { (await import('node:fs')).rmSync(reportPath, { force: true }); } catch { /* absent is fine */ }
+  const measure = ready
+    ? inBox('/ws/_lanes/go/primebrick-v3-fabric-spec',
+        `bun harness/run.ts golden/ext-json/vectors.json harness/testees/go/ext-json.go ${reportRel} 2>&1`)
+    : { code: -1, out: '', err: 'no testbox' };
   let counts = 'no report';
   if (existsSync(reportPath)) {
     const rep = JSON.parse(readFileSync(reportPath, 'utf8'));

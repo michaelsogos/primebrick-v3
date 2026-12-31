@@ -847,3 +847,37 @@ Censimento completo: sì. Fonti lette integralmente con ricevute:
 - **trappola yaml+heredoc misurata**: delimitatore EOF indentato in run-block spezza l'heredoc; newline reali in stringhe single-quote producono righe a colonna 0 che spezzano il block scalar YAML. Forma printf con 
  letterali — release.yml scritto con write tool dedicato dopo due fallimenti di escape-pyramid bash→python→yaml
 
+
+### 2026-12-31 (turno 2) — GO-W03 provisioning REDESIGN — la copia testbox muore, shadow volume dottrinali
+
+**FAILURE LEDGER (R8/R9) — errore grave di lane, richiamo utente verbatim**: la spec adottò il pattern cs testbox-copy (copia integrale 276MB di input tree su tmpfs ad ogni avvio) senza mai valutarlo contro la dottrina shadow-volume ratificata. Tre fallimenti consecutivi di readiness (270s/480s, fisica fredda ~312s in solitaria, peggio sotto contesa legittima cs-lane) + tempeste di copia virtiofs sulla macchina utente. Richiamo utente: "è un problema già risolto ed è pure dottrina ed è pure documentato — guarda Rust, guarda C Sharp — fanno già un disco apposta Linux nativo, te l'avevo già chiesto all'inizio". La dottrina era in DECISIONS.md iniettata ad ogni turno — mai applicata.
+
+**Doc receipts (letti questa sessione, file:linea)**:
+- `_lanes/go/primebrick-workspace/ai-plans/DECISIONS.md:10` — [2026-12-21] ratifica: "install solo in-container; node_modules dev = shadow linux-native volume, host mai consumato" → puntatore dev-stack.mjs:291-299.
+- `primebrick-workspace/scripts/dev-stack.mjs:299-310` — la meccanica sanzionata (entry website): named volume montato ESATTAMENTE al path node_modules dentro il container (`primebrick-website-nm` → `.../node_modules`), l'albero host resta shadowed mai consumato; store pnpm in volume condiviso `primebrick-pnpm-store`; commento :293-298 "The three shadow volumes are structural, never optional".
+- `_lanes/cs/primebrick-workspace/ai-plans/arch-polyglot-csharp-microservices.md:1939-1995` (CS-W63) — direzione utente: "adopt the rs-lane shape — shadow build artifacts into a native volume, sources stay on the host bind"; misura ibrida: cattura 86-92% del vantaggio full-volume a costo-zero di workflow; il costo è artifact/metadata IO, mai source reads.
+- `_lanes/cs/.../arch-polyglot-csharp-microservices.md:2029-2040` — microbench misurato cs: write bind 7971ms vs volume 21ms (380x); full-volume migration misurata ma il verdetto rs/cs è artifact-shadowing.
+- `_lanes/drivex/primebrick-workspace/ai-plans/arch-dynamic-port-fabric.md:3797-3810` — forma lane-src volume-resident per workload resolver-continui (vite): volume `primebrick-lane-src-<lane>`, una copia sola, git transport via bundle. Scope esplicitamente vite/fe, mai generalizzato.
+- `primebrick-v3-polyglot-converter/scripts/testbox/testbox-entrypoint.sh:1-25` — la razionale della copia cs: la suite cs ricarica i type graph una volta per test file (gigabyte di read ripetute). La copia risponde a input read-only riesaminati massicciamente.
+- Misura propria 2026-12-31: il carico completo della spec go attraverso la bind pura senza copie = typecheck 5.1s, generate 1.4s, verify 1.3s, scoped tests 3.3s — ~11s totali. La copia da 276MB non comprava nulla per questo carico.
+- Fisica lane go misurata: isola pnpm alla radice lane (`_lanes/go/node_modules` = virtual store .pnpm, dominante); ogni repo reference ha symlink farm propria minuscola che risolve nel virtual store; workspace members: decimal/core/dal/sdk (`pnpm-workspace.yaml`).
+
+**census-closure — censimento completo: sì.**
+
+**REDESIGN (dottrina applicata, mai inventata)**:
+1. **Shadow volume isola**: `primebrick-go-island-nm` montato a `/ws/_lanes/go/node_modules` — install pnpm UNA VOLTA in-container, store condiviso `primebrick-pnpm-store`. Le symlink farm dei reference repos restano sulla bind (metadati minuscoli) e risolvono nel volume per topologia identica.
+2. **Shadow volume converter**: `primebrick-go-converter-nm` a `/ws/_lanes/go/primebrick-v3-polyglot-converter/node_modules` — bun install una tantum in-container.
+3. **Zero copie, sempre**: la spec usa TESTBOX_SKIP_COPY=1 — niente tmpfs copy storm, niente tempeste virtiofs, niente contesa con la cs-lane. I tmpfs mount escono dalla spec.
+4. **Invalidazione onesta piccola**: fingerprint sha256 di pnpm-lock.yaml/bun.lock scritto nel volume al completamento install; la spec verifica il fingerprint al provisioning e reinstalla in-container se driftato — la copia-per-sempre evitava invalidazione al costo di 312s+/avvio; il fingerprint la risolve in millisecondi.
+5. **Anti-orfano strutturale**: nome container deterministico `primebrick-go-testbox-spec` + force-remove preventivo ad ogni avvio spec — anche un processo ucciso non lascia residui non riassorbibili.
+6. **dist-completeness guard** dei reference verificato dalla spec stessa in-container (read piccolo, centinaia di file).
+7. Il carico residuo attraverso la bind (sorgenti reference + converter + golden) è la tassa onesta misurata ~11s — il verdetto ibrido rs/cs: sources on bind, artifacts/deps su volume.
+
+**ESITO MISURATO (stessa sessione) — SPEC GREEN 18/18 end-to-end:**
+- Provisioning: P1-P4 verdi — readiness in secondi (era: mai in 480s), fingerprint freschi senza reinstall (install una tantum già eseguita: isola 87s cold incluso prepare-tsc dei reference, converter 0.77s).
+- A1-A8 tutti verdi in-container: typecheck 5s classe, scoped tests, generate/verify byte-identical, coverage 12/12 accounted, emission cs/rs zero-diff (con vacuity guard — bug latente trovato e riparato in-wave: la lista file citava `cs-emit.ts` inesistente, il controllo era vacuamente vero per costruzione; nomi reali `csharp-emit.ts`/`support-emit.ts` + guardia esistenza).
+- B1-B2 verdi: gofmt-stable, chain 10/10 nel dev container con cache linux-native.
+- C1-C2 verdi: composite testee compila immodificato, harness 45/45 sul codec GENERATO — misura eseguita DENTRO il testbox attraverso socket host + docker-shim (mai bun host — il passaggio in-container chiude anche la violazione dottrinale residua della forma precedente).
+- D1-D2 verdi: hand-edit detectato RED + rigenerazione byte-exact, ledger corruption fail-closed.
+- Wall time spec completa: pochi minuti (era: mai completata in tre tentativi con copy storm). Zero container orfani post-run misurato — il nome deterministico + force-remove preventivo funziona per costruzione.
+- Commit wave: spec redesign + questo ledger in workspace feature/go-lane.
