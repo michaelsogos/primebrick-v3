@@ -4900,5 +4900,24 @@ user_profiles e2e* residue accumulate. Ricevute: test-users.ts:273-350
   sonda la validità sessione alle transizioni; il browser logga ogni non-2xx;
   comportamento corretto misurato, nessuna azione.
 
-**Verifica post-merge:** preview production rebuild da develop merge +
-entrambe le spec contro il production-shape — esito in coda a questa sezione.
+**Verifica post-merge — ESITO FINALE:**
+- collisione d'attore scoperta e curata: le due spec condividevano e2e_mfa_user
+  e in un'invocazione parallela la deletion di una correva l'enrollment
+  dell'altra (deadlock 30s misurato). Attore dedicato e2e_mfa_enforcer_user —
+  covenant una-suite-un-attore ora vale anche per l'enforcer. Merge 401cb928.
+- entrambe le spec in UNA invocazione: 10/10 GREEN in 23s contro il preview
+  production del develop merged.
+- prova del 9 browser (playwright, locale it-IT, utente uatprobe sul preview
+  production): INVALIDAZIONE misurata — lista aggiornata senza reload
+  (1 fattore visibile subito dopo la cerimonia dentro l'enforcer, notifica
+  "Fattore 2FA aggiunto" in italiano); COPY misurato — rifiuto re-enrollment
+  reso in italiano seeded verbatim ("Hai già un metodo di verifica attivo.
+  Per usarne uno diverso, rimuovi prima quello attuale."). 4 screenshot
+  evidenza in D:/tmp/prova9/.
+- patch registry: boot migration della patch copy fallita due volte per
+  duplicato (l'INSERT di validazione manuale aveva preceduto il boot) —
+  risolta resolved_manual con evidenza byte-identica, zero data change.
+- lane workspace integrata su develop (0 behind, merge f67be59 — la migrazione
+  ory parallela in test-auth-actor.mjs risolta per la forma canonica develop).
+- machine workspace install ripristinata (staleness dipendenze drivex curata).
+
