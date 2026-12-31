@@ -1090,3 +1090,28 @@ dev-stack) oppure verifica FE nella wave successiva.
   batterie ripetute. Non è regressione di prodotto: login-ory-chain green e
   admin-plane/provisioning green coprono la stessa superficie. Ri-verifica dopo
   la riparazione del tree e la finestra rate-limit.
+
+
+### W3.5-A CHIUSA — verifica finale sull'ambiente ricostruito (2026-12-31)
+
+Regression matrix completa sullo stack reale, tutta green:
+- mfa-custody-stepup 8/8 · mfa-passkey-ory 7/7 · login-ory battery 8/8
+- admin-plane-ory ✓ · user-provisioning-ory ✓ · edge-frontier 7/7 · machine-identity 13/13
+- FE typecheck 0 errori (4 warning preesistenti explorer-page, fuori scope)
+
+**Riparazione ambiente — la verità finale misurata**: il .npmrc lane ERA corretto
+ma il file era CRLF — i valori con  non matchano mai le stringhe piattaforma
+(fallback silenzioso a host-only: win32). Il bug è presente anche nel workspace
+principale (misurato: main .npmrc CRLF anch'esso) — da propagare. Ma la correzione
+LF da sola NON basta su pnpm 9.15.9 host: i binding linux non si materializzano
+lo stesso (resolution saltata a lockfile-current). La geometria che FUNZIONA,
+misurata end-to-end: install HOST (deterministica, veloce, store condiviso) +
+iniezione dei binding linux copiati dal tree del workspace principale (stessi
+pacchetti npm immutabili) + symlink in-container. In-container install muore su
+EACCES rename anche a tree vuoto — Windows Defender/lock attraverso virtiofs:
+MAI reinstallare in-container su questa lane. La geometria lunga corretta è i
+volumi docker stile fe-compliance — registrata come progetto dev-stack futuro
+insieme al provisioning fe-iam (container FE lane inesistente: la prova browser
+della cerimonia aspetta quella geometria).
+
+Commit della wave: us-v3 ea79453+a4cd394 · fe-v3 ffb8652a · ledger workspace.
