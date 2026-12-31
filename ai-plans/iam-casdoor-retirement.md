@@ -616,3 +616,52 @@ internal-request-routes.ts:121, auth-session.service.ts:303. Re-point su aal2 kr
 censimento vault avalon completato (entries AEAD-sealed zero-knowledge, scope org progettato
 non costruito), enforcer FE esistente (AuthMethodsPromptDialog dismissible), kratos admin
 DELETE credentials/{totp,webauthn} misurato esistente. Domande utente in attesa.
+
+## W3.5 TIC — census+misura enforcement/recovery (2026-12-31, pre-design utente)
+
+censimento completo: **sì**. Fonti con ricevute:
+**Config surface live (misurata db + wire):**
+- system.config_entries live: `enable_mfa=true`, `passkey_required=false`,
+  `mfa_challenge_token_ttl_seconds=300` — NON esiste `mfa_required` come config
+  (esiste solo come outcome del login). Granularita' oggi: binaria per-metodo.
+- auth-public.routes.ts:42-49 — GET /auth/config pubblica espone enable_webauthn/
+  passkey_required/enable_mfa. Misura live in-container: `{"enable_webauthn":true,
+  "passkey_required":false,"enable_mfa":true}`.
+- kratos probe config (workspace scripts/ory-iam-probe/kratos/kratos.yml):
+  `lookup_secret.enabled=true` — recovery codes sono toggle NATIVO kratos,
+  disattivabile. `totp.issuer=PrimeBrickProbe` — probe-grade (debito W-INFRA noto).
+
+**Enforcer FE (lettura, perimetro primebrick-fe-v3/src/lib):**
+- auth-enforcer-store.svelte.ts:62-92 shouldShowEnforcer — truth table:
+  no-config→hidden; dati incompleti→hidden; has_passkey||has_mfa→hidden;
+  niente da enrollare→hidden; passkey_required+webauthn→show IGNORANDO dismiss;
+  non-required→show solo se non-dismissed.
+- AuthMethodsPromptDialog.svelte:111-115 — showCloseButton=false, escape ignore,
+  MA dismiss action chiude il dialog per la sessione SEMPRE (hideEnforcer nel
+  finally:100-106) anche se la write di dismissal fallisce server-side.
+  VERDETTO: enforcement oggi = insistenza per-login, MAI blocco operativo.
+  Nessun gate BE impedisce l'USO dell'app senza enrollment — e' UX-nudge,
+  non hard-enforcement.
+
+**Misura E2E live lancelot-iam (probe in-container, senza toccare config):**
+1. login plain-username 200 (il BE compone org internamente — la forma composta
+   `org:user` NON si passa al login, produce acme:acme:user → 401).
+2. /me porta il contratto enforcer esatto: `{has_passkey:false,has_mfa:false,
+   auth_method_enforcer_dismissed:false}` per utente senza metodi.
+3. POST /me/dismiss-auth-method-enforcer 200 → dismissed=true su /me E sulla
+   riga db — il roundtrip dismissal funziona end-to-end.
+4. auth-session.service.ts:893-901 — dismiss RIFIUTATO 403 PASSKEY_REQUIRED se
+   passkey_required=true (lettura, non misura live: config non toccata per vincolo).
+5. ARTEFATTO probe classificato: crypto.randomUUID()=v4 rifiutato dalla write
+   validation v7 (stessa classe W2) — con newUuidV7 il dismiss e' 200.
+
+**Admin capability misurate (W3)**: kratos admin DELETE credentials/totp+webauthn
+esistenti; hydra consent revocation uccide sessioni (W2); kratos non ha concept
+org (multi-tenancy in casa, login_id composto).
+**Vault avalon (user_vault_entry_entity.ts:30-52)**: zero-knowledge AEAD, server
+opaque, scope 'org' progettato non costruito, owner_user_uuid isolation.
+**Security emission**: bedivere security_anomaly store + machine-door NATS;
+lancelot security-detection-job.ts:221 publishFinding pattern esistente.
+**Step-up hole (ledgered W3)**: verifyAtLogin/verifyStepUp verificano contro
+segreto PG che era-Ory non scrive piu' — broken-by-design post-W3, consumatori
+vivi (middleware sensitive-ops, NATS internal, auth-session).
