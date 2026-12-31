@@ -595,13 +595,19 @@ export async function destroyEphemeralActor(username) {
       errors.push(`ory cleanup: ${err.message}`);
     }
   }
-  try {
-    const cfg = await loadIdpConfig();
-    await unlinkUserFromRole(cfg, ADMIN_ROLE, `${cfg.org}/${username}`).catch(() => {});
-    await unlinkUserFromRole(cfg, USER_ROLE, `${cfg.org}/${username}`).catch(() => {});
-    await deleteCasdoorUser(cfg, username);
-  } catch (err) {
-    errors.push(`casdoor cleanup: ${err.message}`);
+  // era-gate (integrate-develop 2026-12-31): in ory mode the actor was never
+  // minted in casdoor — the leg would only probe a dead plane and fail
+  // alarmingly on the vault-custody read (measured: blaise-compliance probe
+  // down -> misleading "partial cleanup" noise on every green run).
+  if (readAuthEngine() !== 'ory') {
+    try {
+      const cfg = await loadIdpConfig();
+      await unlinkUserFromRole(cfg, ADMIN_ROLE, `${cfg.org}/${username}`).catch(() => {});
+      await unlinkUserFromRole(cfg, USER_ROLE, `${cfg.org}/${username}`).catch(() => {});
+      await deleteCasdoorUser(cfg, username);
+    } catch (err) {
+      errors.push(`casdoor cleanup: ${err.message}`);
+    }
   }
   const mfa = psql(`DELETE FROM public.user_mfa_factors WHERE user_profile_uuid IN (SELECT uuid FROM public.user_profiles WHERE idp_username = ${sqlString(username)})`);
   if (mfa.code !== 0) errors.push(`mfa cleanup: ${mfa.stderr}`);
