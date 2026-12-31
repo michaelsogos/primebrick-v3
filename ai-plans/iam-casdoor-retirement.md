@@ -1147,3 +1147,20 @@ tracing-e2e-proof) spostati byte-exact in `primebrick-workspace/temp/preserved-f
 In fe-v3 machine: stash "FOREIGN-WIP p14 export-delivery i18n keys" — chiavi
 mail-delivery NON presenti né in develop né in feature/iam-lane: lavoro p14
 mai committato, visibile in `git stash list` del machine checkout fe-v3.
+
+**UAT round 1 — fratture misurate e curate (2026-12-31 sera)**:
+1. lockfile drift (sopra) — riparato e mergiato in develop `24310a7` via
+   ws-share-wt (il gitflow finish non puo' checkout develop perche' occupato
+   dal worktree di servizio — la merge-infrastructure e' la via designata).
+2. **ext-json debt iam-lane**: 87 violazioni in 7 file (kratos-flows 15,
+   kratos-admin 12, webauthn 6, 4 spec ory 54) — il dev-loop lane non enforcea
+   check-standards, il debito e' emerso solo al gate production-shape UAT.
+   Cura meccanica mirata per-linea (JSON.parse→extJsonParse, stringify→,
+   .json()→.text()+parse), verde: standards clean, tsc 0, custody 8/8,
+   passkey 7/7. Mergiata in develop via finish governato feature/extjson-cure-iam.
+   LEZIONE STRUTTURALE: il gate standards vive solo nel prebuild production —
+   la lane lo scopre sempre troppo tardi; candidato per enforcement in dev-loop.
+3. **rolldown-binding-linux mancanti nel tree MACCHINA** (stessa frattura lane):
+   herald/avalon/blaise muoiono in build container per il binding nativo.
+   Iniezione chirurgica replicata dal tree lane (6 pacchetti copiati + symlink
+   lattice in-container) — verifica pipeline round 2.
