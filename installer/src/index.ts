@@ -1302,8 +1302,8 @@ async function main() {
     " Setup question · Confirm ",
     pc.bold("Infrastructure setup complete. What next?") + "\nYour choices are already saved. Nothing is installed yet.\nZero changes until your final confirm, in the final step.",
     [
-      { value: "bricks", label: "Continue: configure the bricks too (Phase 2) (default)" },
-      { value: "install", label: "Start installing the infrastructure now" },
+      { value: "bricks", label: "Yes, continue with Phase 2: configure the bricks (default)" },
+      { value: "exit", label: "Exit for now, I will continue later" },
     ],
     (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection()]),
     () => renderChecks("◐", [nsDone, storageDone, modulesSection()]),
@@ -1325,7 +1325,8 @@ async function main() {
     drawScreen(renderChecks("✔", [nsDone, storageDone, modulesSection()]) + "\n\n" + boxen(pc.bold("Phase 2 of 2 · PrimeBrick bricks") + "\n\nBrick configuration comes next. Your infrastructure choices are saved.", { title: " Setup question · Bricks ", titleAlignment: "left", padding: { top: 1, bottom: 1, left: 2, right: 2 }, margin: { left: 2 }, borderStyle: "round", borderColor: "#38bdf8", width: BOX_WIDTH }));
     return;
   }
-  drawScreen(renderChecks("✔", [nsDone, storageDone, modulesSection()]) + "\n\n" + boxen(pc.bold("Installing the infrastructure") + "\n\nFinal confirm and installation happen in the final step.", { title: " Setup question · Install ", titleAlignment: "left", padding: { top: 1, bottom: 1, left: 2, right: 2 }, margin: { left: 2 }, borderStyle: "round", borderColor: "#38bdf8", width: BOX_WIDTH }));
+  process.stdout.write("\x1b[?1049l");
+  console.log("Setup saved. Run the installer again to continue with Phase 2.");
 }
 
 const cmd = process.argv[2];
