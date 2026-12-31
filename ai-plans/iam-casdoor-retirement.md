@@ -975,3 +975,92 @@ Il wire resta code-only esattamente come la cerimonia KMS lo usa oggi
 (KmsCeremonyDialog.svelte:42-43,195-207 — stesso MfaStepUpDialog deployato).
 La meccanica server (stash sessione kratos in cache, disclosure T4 ledgered)
 e' dettaglio implementativo eseguito per disegno, non questione utente.
+
+### Misure ceremony-mechanics CHIUSE (2027-01-02, sonda temp/w35/ceremony-mechanics.mjs in-container)
+- Q1: lookup_secret_confirm (boolean submit) accettato PRE-attivazione TOTP →
+  200 success, credenziale persiste con totp:false — l'ordinamento sicuro
+  echo-prima/attivazione-dopo e' FISICAMENTE possibile.
+- M1b: post-regen i nodi lookup sono testo-codici + submit lookup_secret_confirm
+  — il confirm kratos e' BOOLEANO, mai echo di un codice.
+- Q2: re-confirm NON idempotente (400) — la coreografia server traccia
+  lookup_confirmed nello stash e salta il re-submit al retry.
+- Q4: codice usato in elevazione → 200 aal2; replay → 400 "already been used";
+  gli ALTRI codici restano validi — il confirm booleano NON consuma nulla.
+  CONSEGUENZA DI DESIGN: l'echo di custodia e' enforcement del NOSTRO strato
+  (confronto server-side echo vs codici parcheggiati in chiaro nel token
+  enrollment) — mai raggiunge kratos, quindi tentativi falliti non bruciano
+  nulla per costruzione e tutti i 12 codici restano validi dopo la cerimonia.
+- Q4a: identita' lookup-only — il flow aal2 offre il gruppo lookup_secret:
+  il percorso telefono-perso funziona anche come unico fattore residuo.
+
+---
+
+## W3.5-A IMPLEMENTATION LEDGER — ceremony + re-point GREEN (2026-12-31)
+
+**Stato: IMPLEMENTATA E VERDE sullo stack reale — spec 8/8, regressioni lane zero.**
+
+### La misura che ha deciso la coreografia (sonde in-container, lane temp/w35)
+
+Il disegno ratificato (echo+passcode in un form unico, custody-first) ha rischiato
+di morire su una meccanica kratos non misurata dalla sonda originale: **qualunque
+submit settings che raggiunge state=success rigenera la superficie TOTP del flow**
+(post-confirm il segreto mostrato nel QR è morto — misurato: F1 activation con il
+segreto pre-confirm → 400 invalid-code anche elevando aal2). La via d'uscita
+misurata: **le superfici sono flow-scoped** — due flow paralleli portano segreti
+indipendenti e il confirm in uno non tocca la superficie dell'altro (P2: activation
+nel flow2 post-confirm-in-flow1 → 200 success, totp attivo + lookup presenti).
+La cerimonia implementata è quindi quella ratificata byte-per-byte lato utente
+(due prove insieme nel form finale), con DUE flow paralleli lato server:
+codes-flow (regen al begin, confirm al finish) + totp-flow (superficie al begin,
+attivazione al finish — ultimo gesto). X1 misurato: l'attivazione NON committa i
+codici pending — il confirm è indispensabile, l'invariante regge per costruzione.
+
+### Implementato (lancelot)
+
+- **Cerimonia enrollment echo-first** (mfa.service enrollBegin/enrollFinish):
+  echo validato prima di qualunque submit (mismatch → 401 abort-harmless, retry
+  gratis, niente commit); confirm lookup nel codes-flow (tracked `lookup_confirmed`
+  — re-confirm misurato non idempotente 400); attivazione TOTP nel totp-flow come
+  ultimo gesto. Invariante per costruzione: TOTP attivo ⟹ codici esistenti.
+- **Mirror death**: enrollment non scrive più `totp_secret_encrypted` (null) —
+  patch `20270111090000_mfa_mirror_death_nullable_totp_secret.sql` (nullable),
+  MANIFEST ri-firmato in-container dev-micha-3 (142 patch, chiave shred-data dopo
+  l'uso), entity nullable allineata.
+- **verifyStepUp re-point kratos-native**: niente più decrypt+compute locale —
+  stash sessione kratos (cache-port + memory fallback, keyed user uuid, TTL =
+  expiry sessione) popolato al login (password-only + MFA completion + passkey
+  signin via jar browser-flow); elevazione aal2 con `refresh=true` (misurato:
+  senza refresh la ri-elevazione muore session_already_available); shape-dispatch
+  6-digit=totp altrimenti lookup_secret — i codici di recupero sono prova valida.
+- **Login con recovery code**: oryTotpStepUpChain shape-dispatch + available
+  factors estesi ai metodi presenti + 501 gate solo per webauthn-only.
+  Schemi wire allargati (min6/max64) — la forma del codice È il metodo.
+- **delete-factor completo**: `lookup_secret_disable` prima di `totp_unlink`
+  (misurato: nodo esiste, submit 200, credenziale lookup sparisce) — i codici
+  muoiono COL fattore, niente credenziali orfane invisibili nell'UI.
+- **Wire**: `qr_code_url` → `qr_image_data_uri` (data-uri immagine kratos,
+  mai re-encode, mai terze parti); `recovery_echo` obbligatorio nel finish.
+
+### Evidenza verde (dev-stack, in-container lancelot-iam)
+
+- `mfa-custody-stepup.spec.ts` **8/8** — RED certificato pre-implementazione
+  (6 leg red non-vacui: noEcho 200→400, login recovery 400, replay, step-up
+  recovery, mirror presente, QR assente) → GREEN completo.
+- `mfa-passkey-ory.spec.ts` **7/7** (allineata al wire cerimonia: echo nei
+  finish, qr_image_data_uri) — incluso leg 6: rimozione fattore ripristina
+  login password-only (i codici muoiono col fattore).
+- `login-ory-mfa-stepup + login-ory-chain + login-ory-refresh-logout` **8/8**.
+- Typecheck lancelot verde (tsc --noEmit zero errori).
+
+### ANOMALIA GEOMETRIA FE (aperta — decisione utente)
+
+Il FE della cerimonia è scritto nella lane worktree appena creata
+(`_lanes/iam/primebrick-fe-v3`, branch feature/iam-lane): MfaEnrollmentSection
+riscritto (intro+password, QR data-uri diretto, copy/download codici, form due
+prove), MfaStepUpDialog + MfaChallenge con toggle recovery-code, 15 chiavi i18n
+nel fallback en-GB. MA: la lane non ha il worktree `primebrick-v3-ui` (il
+workspace yaml referenzia fe-v3 ma l'install fallisce su @primebrick/ui mancante)
+e non esiste container fe-iam nella flotta — typecheck e runtime verification FE
+sono bloccati dalla geometria, non dal codice. Opzioni: provision completo
+(worktree ui + install workspace in-container + container fe-iam — progetto
+dev-stack) oppure verifica FE nella wave successiva.
