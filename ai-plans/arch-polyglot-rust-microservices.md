@@ -6944,3 +6944,165 @@ Semver note: 3.1.0 minor — backward-compatible authoring surface additions
 (events opt-out/except, clonable, depends_on, foreign_key, cached/cache_key,
 relation, internal_fetch + avalon file client). Nothing an existing 3.0.x
 brick wrote changes meaning.
+
+
+## RS-W72 — TIC: re-misura tre superfici auth su golden post-D4 (2026-12-31)
+
+**Input**: handoff cross-lane py->rs in canone — devin-workspace/DECISIONS.md:219
+(invalidazione integrale evidenza RS-W65: golden evoluti ory-truthful in D4,
+idp_code uuid nudo mai piu stringa composta; stessa invalidazione su
+route-auth-rbac e route-mfa-stepup per propagazione org/team) + DECISIONS.md:218
+(prima invalidazione 9->12 casi, gia servita da RS-W65). Direttiva utente
+"procedi" 2026-12-31. I byte sono stabili: nessuna evoluzione auth pendente
+nota (DECISIONS.md:219 coda).
+
+### R9 — ANOMALIA misurata pre-TIC, ledgered a vista
+
+DECISIONS.md:219 dichiara "Stato in develop: rs blanked su tutte e tre,
+superfici de-registrate da RS_MEASURED_*". Misura sui byte origin/develop tip
+in questa sessione: **il blanking non e mai atterrato in develop** —
+compliance-matrix.spec.ts:63-64 contiene le tre superfici registrate
+(12/9/8 casi), m3-exit-gate.spec.ts:54 idem, matrix.json celle rs:true con
+measured_at_rs 2026-12-30T23:36-38Z (i timestamp RS-W65). Ipotesi di causa:
+corsa di merge union tra la re-registrazione RS-W65 e il blanking py-D4 nella
+stessa giornata — archeologia non necessaria perche l'azione e identica.
+Conseguenza peggiore del blanking: la matrice pubblica ha mostrato celle verdi
+su evidenza pre-D4 = conformita dichiarata su byte mai misurati, invisibile.
+La cura e la stessa: re-misura reale + celle fresche + timestamp fresco.
+
+### census-closure — fonti lette con ricevute
+
+- golden evoluto auth-gateway-identity (12 casi) —
+  golden/auth-gateway-identity/vectors.json @ origin/develop: idp_code
+  uuid nudo mascherato <uuid-N> (caso serialize/full-user-exact-headers:
+  input 9a1b2c3d-... outcome x-user-idp-code <uuid-2>); posizionalita
+  org/team: x-user-org-uuid dopo x-user-idp-org, x-user-team-uuids dopo
+  org-uuid, prima di x-user-idp-username; deserialize outcome org_uuid/
+  team_uuids SEMPRE presenti (null/[] quando assenti) dopo idp_org prima
+  di idp_username; masking posizionale first-appearance-order runner-side;
+- golden route-auth-rbac (9 casi) @ origin/develop — outcome user esteso:
+  org_uuid:null + team_uuids:[] presence-conditional dopo idp_org
+  (caso happy/granted-permission-user-populated, byte letti);
+- golden route-mfa-stepup (8 casi) @ origin/develop — stessa estensione
+  (caso happy/valid-token-action-authorized, byte letti);
+- testee rs harness/testees/rs/route-auth-rbac.rs:97-123 + route-mfa-stepup
+  .rs:107-133 — project_user GIA posizionale org/team presence-conditional
+  (estensione RS-W65 ereditata via sdk-rs auth_gateway.rs port);
+- sdk-rs/src/auth_gateway.rs:92,109,192 — team_uuids/org_uuid nel port
+  (ricevuta citata da DECISIONS.md:219, verificata in RS-W65);
+- machinery misura — harness/conformance-box.Dockerfile header L14-21:
+  docker run --rm -i -v docker.sock -v /mnt/host/d/git/primebrick:...
+  -w <lane clone VM path> primebrick-rs-conformance:dev bun harness/run.ts
+  golden/<surface>/vectors.json harness/testees/rs/<surface>.rs
+  harness/out/<surface>.rs.json — mai host (dottrina 2026-12-21);
+- precedente surgery — piano RS-W69 ledger: celle rs fresche dal report
+  reale harness/out, diff post-surgery per-superficie esatto, mai repair
+  manuale degli artefatti machine-generated;
+- immagine testee throttled — PRIMEBRICK_RS_DOCKER_IMAGE=
+  primebrick-rs-testee-throttled:dev inoltrato (precedente RS-W63, piano
+  :6322) per il wedge OOM da link parallelo (MACHINERY.md §7).
+
+censimento completo: si
+
+### piano esecutivo
+
+1. integrate lane clone fabric-spec-rs a origin/develop tip (4 indietro);
+2. spec RED end-user = la misura conformance-box delle tre superfici sullo
+   stato attuale — atteso verde o quasi (testee gia estesi), ma il verdetto
+   e dei byte, mai della previsione: qualsiasi diff e RED sostanziale;
+3. fix port/testee solo su diff byte misurato;
+4. GREEN due run consecutive in-box sulle tre;
+5. matrix surgery: celle rs fresche + measured_at_rs fresco dal report
+   reale; registrazione spec gia presente (anomalia R9) — verifica count
+   counts 12/9/8 invariata, zero edit spec atteso;
+6. chain sdk-rs SOLO se il port cambia (altrimenti nessun edit rs);
+7. prova del 9: matrice pubblicata riletta fresca dai byte origin/develop —
+   le tre superfici auth con timestamp post-misura;
+8. ledger + finish governato fabric-spec-rs (+ workspace).
+
+
+### RS-W72 — R9 FRAME CORRECTION (2026-12-31, sessione corrente)
+
+Il frame del TIC e morto su evidenza, il fatto resta — la scoperta e
+migliore del previsto e diversa:
+
+1. **il lavoro di re-misura era GIA CHIUSO**: RS-W67 (2026-12-31 notte,
+   piano :1852) ha re-misurato le tre superfici post-D4 — 12/12+9/9+8/8
+   verdi due volte consecutive, surgery + re-registrazione committate in
+   160b34a (2026-12-31 00:39:47+0100, in develop). I timestamp
+   2026-12-30T23:36-38Z letti nel censimento SONO la misura RS-W67
+   (UTC = notte locale), non evidenza pre-D4: la matrice pubblica e
+   corretta e fresca. DECISIONS.md:219 e servita per intero da RS-W67 —
+   la entry resta in canone come storia, il debito non esiste piu;
+2. **il difetto VERO scoperto dalla misura RED di questa wave**: il lock
+   del composite testee e STALEO in develop — primebrick pins 3.0.2 vs
+   manifest sibling 3.1.0 post-treno (misurato: sdk-rs Cargo.toml 3.1.0,
+   lock 3.0.2). Il build --locked della harness muore = TUTTE le misure
+   conformance rs sono rotte in develop, non solo le auth. Causa: il
+   treno 3.1.0 ha ripetuto il miss consumer-lock di RS-W67 nonostante la
+   checklist permanente al piano :61 ("MAI DIMENTICARE") — la checklist
+   esiste ma la wave di treno non l'ha eseguita. Lezione R8 raddoppiata:
+   la voce checklist non basta, il machinery dovrebbe fallire chiuso —
+   proposta cross-lane gia aperta (DECISIONS fail-closed report stantii)
+   trova qui il secondo caso concreto;
+3. il RED certificato di sessione e quindi infrastrutturale-vero:
+   12/12 FAIL "no response from testee" con causa cargo lock — evidenza
+   harness/out/auth-gateway-identity.rs.json di questa run.
+
+**Piano corretto**: (a) lock sync minimale in-container (cargo build
+senza --locked, mount rw solo fabric-spec, tutto il resto ro — la
+riproducibilità resta enforced per costruzione); (b) re-misura delle tre
+superfici come VERIFICA end-to-end del sync + evidenza fresca su golden
+stabili — se verdi x2 la matrice non richiede surgery alcuna (celle gia
+corrette e registrate), il deliverable e il lock + la prova; (c) se una
+superficie e rossa sui byte, allora e diff sostanziale post-RS-W67 e si
+tratta per iscritto; (d) ledger + finish.
+
+
+### RS-W72 closure ledger — consumer-lock sync post-treno, misure conformance rs riattivate (2026-12-31)
+
+Wave nata come re-misura delle tre superfici auth (debito DECISIONS.md:219)
+e chiusa come riparazione infrastrutturale: il debito era gia servito da
+RS-W67 nella stessa notte in cui la nota py-lane lo assegnava — scoperta
+in-corsa ledgered nel frame correction sopra.
+
+**RED certificato**: 12/12 FAIL "no response from testee" sulla prima
+misura — causa cargo: lock testee stale (primebrick pins 3.0.2 vs manifest
+sibling 3.1.0 post-treno), il build --locked muore per costruzione. TUTTE
+le misure conformance rs in develop erano rotte dal treno 3.1.0 — la wave
+di treno ha ripetuto il miss consumer-lock RS-W67 violando la checklist
+permanente del piano :61. Secondo caso concreto per la proposta cross-lane
+fail-closed su report/manifest stantii (DECISIONS 2026-12-31).
+
+**Implementazione**: lock sync minimale in-container (cargo build senza
+--locked, fabric-spec rw, tutti gli impl-repo ro, volumi cargo/target
+nativi — forma replicata da rsDockerTesteeCommand harness/run.ts:139-178).
+Diff misurato: esattamente 5 flip version 3.0.2->3.1.0 (sdk/dal-pg/
+dal-macros/core/decimal), zero foreign — la risoluzione e deterministica
+perche i pin sono esatti ovunque.
+
+**GREEN due volte consecutive in-box** (primebrick-rs-conformance:dev,
+throttled testee image, albero stabile): auth-gateway-identity 12/12,
+route-auth-rbac 9/9, route-mfa-stepup 8/8 — entrambe le run. I byte dei
+golden sono stabili (nessuna evoluzione auth pendente, DECISIONS.md:219
+coda): la misura di sessione conferma che l'evidenza RS-W67 in matrice
+era ed e valida — nessuna surgery richiesta, nessun edit di spec.
+
+**Matrix surgery: NESSUNA per costruzione** — celle rs gia verdi con
+timestamp RS-W67 (misura valida su golden identici), registrazione
+RS_MEASURED_* gia presente (l'anomalia blanking-mai-atterrato documentata
+nel TIC: a posteriori e irrilevante perche RS-W67 aveva re-registrato
+tutto prima che la nota py fosse scritta — corsa di giornata chiusa
+senza perdita).
+
+**Prova del 9 end-user**: la domanda end-user e "una lane puo misurare
+la conformita rust oggi?" — prima di questa wave NO (build rotto in
+develop per chiunque), dopo questa wave SI: le tre misure eseguite sono
+la prova stessa, eseguite nella forma canonica documentata
+(conformance-box.Dockerfile header) sul contenuto che va in develop.
+La matrice pubblicata continua a mostrare le tre superfici auth rs verdi
+12/9/8 accanto a ts/py — verita' confermata da misura fresca indipendente.
+
+**Nota machinery ledgered**: la conformance-box e alpine/bun — nessun
+bash, la forma multi-superficie passa per sh -c (bun singolo per invocazione
+come da header canonico). Dettaglio operativo, zero impatto dottrinale.
