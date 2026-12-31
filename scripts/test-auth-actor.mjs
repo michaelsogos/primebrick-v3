@@ -584,7 +584,17 @@ export async function loginActor({ username, password }) {
  * user_mfa_factors + user_profiles rows. Best-effort every step: a partially
  * destroyed actor must never block the spec's failure path.
  */
-export async function destroyEphemeralActor(username) {
+export async function destroyEphemeralActor(usernameOrActor) {
+  // caller-shape tolerance (measured 2026-12-31: several specs passed the
+  // minted actor OBJECT instead of the username string — the interpolation
+  // produced '[object Object]', every delete silently matched zero rows,
+  // and kratos+profile residue accumulated across green runs). Accept both
+  // shapes; refuse garbage loudly — a silent no-op teardown is a lie.
+  const username = typeof usernameOrActor === 'string' ? usernameOrActor : usernameOrActor?.username;
+  if (!username || typeof username !== 'string') {
+    console.warn(`[test-auth] destroyEphemeralActor: unusable actor reference — teardown skipped`, usernameOrActor);
+    return;
+  }
   const errors = [];
   // Ory-era teardown first when the engine is ory: the kratos identity must
   // die too — its linkage (idp_code) is read before the profile row drops.

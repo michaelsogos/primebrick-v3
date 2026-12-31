@@ -184,3 +184,16 @@ Misura decisiva sullo stato integrato — `drive-explorer-preview.test.mjs`
 
 **SLICE COMPLETA** — la preview read-only explorer e' verificata end-to-end
 sullo stato integrato della lane.
+
+### 2026-12-31 15:55 — teardown harness riparato: residuo attori estinto
+
+Debito scoperto in chiusura: le spec passavano l'oggetto attore a
+`destroyEphemeralActor` invece della stringa username — l'interpolazione
+produceva `[object Object]`, ogni delete matchava zero righe in silenzio,
+e 20 attori efimeri si erano accumulati su kratos+user_profiles attraverso
+i run verdi. Riparazione sistemica harness-side: il destroy accetta entrambe
+le forme (stringa o oggetto con `.username`) e rifiuta garbage rumorosamente
+— un teardown no-op silenzioso e' una menzogna. Sweep residue: 20 attori
+distrutti, entrambi i piani a zero. Prova finale: run 11/11 verde (secondo
+consecutivo, stabilita' confermata) seguito da verifica residuo — zero su
+entrambi i piani: il teardown ora si autopulisce end-to-end.
