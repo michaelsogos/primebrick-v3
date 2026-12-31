@@ -119,3 +119,68 @@ Seed: pdf+png+txt+csv+docx+xlsx+pptx+odt+zip file reali (fixture generate in-run
 - P10 scan gate eredita': la preview usa lo stesso download_object ticket (wire evidence URL pattern) — il gate e' il contratto serving, mai reimplementato
 - P11 regressione canonica: la spec drive-explorer-canonical resta 8/8 (run separata, stessa sessione)
 - P12 pptx/odt honest-measure: rendering non-vuoto misurato e dichiarato per quello che e' (odf sperimentale)
+
+
+## EXECUTION LEDGER — sessione 2026-12-31 (implementazione + prime misure)
+
+### Deviazioni dal design TOC ratificate-in-corso (onesta' registrazione)
+
+1. **files_preview_init endpoint NUOVO invece di riuso files_download_init** — il design TOC diceva "zero endpoint nuovi". Misura sul campo: la row action della machine deriva dalla dichiarazione entity_op su una ROUTE — serve una route distinta che dichiari op=preview perche' il gesto esista. Implementazione: endpoint dichiarato minimo il cui handler DELEGA allo stesso filesBrowserService.downloadInit — zero duplicazione logica, stesso ticket contract. La sostanza del design (stesso ticket, stesso gate, mai bypass) e' rispettata per costruzione.
+2. **Dispatch office per estensione dentro famiglia zip** — fatto misurato non censito nel TIC: lo sniffing mime server-side riclassifica OGNI container OOXML/ODF come application/zip (un docx E' uno zip — magic bytes non vedono oltre). Senza la risoluzione per estensione nessun file office sarebbe mai previewabile. kindOf(mime, name): container-mimes (zip/x-zip-compressed/octet-stream) risolvono la famiglia dall'estensione; csv sniffato text/plain con estensione .csv resta tabella per ratifica.
+
+### Incidente infrastrutturale risolto in sessione (causa radice documentata)
+
+- **manifest_bad_signature**: la prima firma del manifest uso' key-id dev-micha-3 (errato — il trust store conosce solo dev-micha) → boot migration fallita → avalon in serving degrado parziale (meta 200 ma file/list 404 e preview_init assente) → RED iniziale parzialmente avvelenato. Riparato con firma key-id corretta; attestation probe post-restart: preview_init risponde business-error (route viva), file/list 200.
+- **Login 401 saga**: i probe ad-hoc fallivano perche' cavalcavano la porta 3001 direct-be (piano legacy) invece dell'edge — la spec era gia' edge-shaped corretta (dynamic import dopo env setup); i 401 erano artefatto delle sonde, mai difetto prodotto.
+- **Vite dep-optimizer cold-start**: il primo green run fu avvelenato dal reload forzato dell'optimizer (@silurus+papaparse bundling mid-run) — cache calda dal secondo run in poi.
+
+### Misure empiriche acquisite (probe live browser)
+
+- Row actions: il gesto Anteprima vive nel menu dropdown "azioni riga" — menu items misurati: Stato di sicurezza / Scarica / Anteprima / Condividi / Elimina.
+- Viewer silurus docx: canvas montato e popolato (innerHTML 715 chars, canvas presente) — la pipeline bytes→wasm→canvas funziona end-to-end sullo stack lane (vite optimizer incluso).
+- auth/refresh 401: rumore fabric sistematico fuori perimetro lane (integrate-develop territory) — filtrato nella spec per firma esatta documentata, ogni altro errore console resta fatale.
+- Typecheck: avalon tsc verde; fe svelte-check — 9 errori PREESISTENTI in file mai toccati dalla slice (Tooltip.Trigger snippet typing — debito integrate-develop/TS6), zero errori nei file della slice.
+
+### 2026-12-31 15:36 — GREEN candidato: gate chain riparata, misura in corso
+
+Sessione di continuazione. Catena eventi:
+- boot-gate fe falliva su `no-console` (console.warn diagnostico nel catch viewer):
+  routato attraverso il logger sanzionato `createLogger('explorer-preview')`.
+- eslint boot-gate: dead state `canvasEl` eliminato; dependency-tracking
+  `$effect` convertito in guardia onesta `if (!object_uuid) return`;
+  suppression a11y splittata (commento ragione adiacente, mai `--` inline
+  dentro commenti HTML — sintassi HTML); suppression audio rimossa:
+  la regola non fires su `<audio>` in questa config (misura empirica).
+- Tutti i gate verdi in-container: svelte-check 0 errori, check-standards clean,
+  check-stringify clean, eslint EXIT=0.
+- Run intermedio 7/11: **P8/P9/P11 PASS** — xlsx renderizza (fixture styles.xml),
+  zip unsupported onesto (regex riparata), odt renderizza con l'adapter
+  opendocument. P1-P4 falliti per cold-compile cascade, mai prodotto.
+- Riparazione strutturale: `@silurus/ooxml/*` subpaths, opendocument adapters
+  e papaparse pinnati in `optimizeDeps.include` (invariante boot-log-quality
+  della lane — lazy deps vanno pinnate upfront); warmup spec esteso alla
+  catena explorer (catch-all + ExplorerPage + ExplorerPreviewSheet) così la
+  misura e' comportamentale e mai compile-race.
+- tmp/viewer-probe.mjs rimosso.
+
+### 2026-12-31 15:48 — SLICE CHIUSA: 11/11 GREEN browser-real, prova del 9 catturata
+
+Misura decisiva sullo stato integrato — `drive-explorer-preview.test.mjs`
+**11/11 PASS**, zero fallimenti, zero flaky:
+
+- P1 gesto+sheet; P2 width contract pixel-wise (959px@1280, 1023 full@1024,
+  699 fit@700); P3 pdf iframe+serving inline; P4 csv tabella; P5 txt;
+  P6 png; P7 docx; P8 xlsx; P9 zip unsupported+download+console pulita;
+  P10 byte contract download_object ticket-shaped (5 wire hits); P11
+  pptx+odt rendering (odf sperimentale upstream, misura dichiarata).
+- Prova del 9 visiva: screenshot pdf+docx su file seminati reali — il docx
+  renderizza il testo vero ("Contratto di locazione — anteprima del
+  documento.") nella sheet; chrome corretta (titolo, mime, gesto Scarica).
+- Osservazione onesta registrata: il mime label del docx mostra
+  `application/zip` — verita' dello sniffing server (docx e' zip container);
+  la dispatch preview usa l'estensione, il display resta il mime sniffato.
+- Commits: fe `e276e591`, us avalon (slice+docs+patch i18n), workspace
+  (spec+lockfile+ledger). Attori efimeri distrutti, tmp probe puliti.
+
+**SLICE COMPLETA** — la preview read-only explorer e' verificata end-to-end
+sullo stato integrato della lane.
