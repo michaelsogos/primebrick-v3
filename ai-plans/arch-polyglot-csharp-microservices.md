@@ -5243,3 +5243,97 @@ a HEAD. Testbox mintato nel gruppo prime-bricks-specs e rimosso a fine misura.
 K2 (AcceptsDalNowColFrame x10 width-view nominale) NON in scope — fisica
 diversa censita: TS strutturale accetta il superset dove il mirror nominale
 no — preda wave futura insieme a TSource-generics e bigint objinit boundary.
+
+### CS-W68 wave-2l TIC — width-view nominale AcceptsDalNowColFrame x10: estensione guard width-subsumption
+
+DOC RECEIPTS (file:linea):
+- piano :4521 wave-1 closeout — la fisica Returning era IDENTICA (vista narrow
+  di shape prodotta wide); riparazione = remap statico vista narrow al carrier
+  wide nella tabella curata, dottrina inc-2.
+- piano :4549 — AcceptsDalNow x10 width-view oltre il confine dei tipi NOMINATI,
+  "la prima radice cross-boundary, design piu' profondo".
+- transpile.ts:457-498 — il loop width-subsumption ESISTE in frameShapeCarrier:
+  sale narrow->wide con guard "member types AND optionality must match exactly"
+  e rifiuto su ambiguita'. Precedente matchCols bulkJoinPredicate.
+- column-pg-io.ts:142 — la vista narrow autoriale: `{ jsType?: unknown;
+  pgType?: string; inferredPgType?: string } | undefined`.
+- megaframe-keys.ts:11 — la shape wide COLUMN_META: jsType?: JsType,
+  pgType?: string, inferredPgType: string NON-optional.
+- EntityDecorators.cs:231 — il carrier wide mirror: jsType object?, pgType
+  string?, inferredPgType string — membri verbatim presenti tutti e tre.
+- ColumnPgIo.cs:134 — la firma mirror attuale: AcceptsDalNow(AcceptsDalNowColFrame? col)
+  — il mismatch nominale misurato CS1503 x5 posizioni (1348/2068/2797/3426/3445).
+
+CENSIMENTO CHIUSO — perche' il loop non spara, misurato membro per membro:
+1. jsType narrow `unknown` vs wide `JsType` — typeText MISMATCH. Ma l'autore
+   reference ha CANCELLATO il tipo nella vista (unknown = erasure autoriale):
+   la lettura `col.jsType === "instant"` e' type-erased per costruzione e il
+   tipo wide e' strettamente piu' informato — la compatibilita' TS esatta:
+   unknown e' il supertipo universale, ogni wide type gli e' assegnabile.
+2. inferredPgType narrow OPTIONAL vs wide REQUIRED — optionality mismatch.
+   La regola TS di assegnabilita' width: membro narrow opzionale accetta
+   qualunque optionalita' wide (la vista tollera assenza, l'oggetto la ha
+   sempre — la lettura e' esatta per costruzione); narrow-required+wide-
+   optional non compilerebbe NEL REFERENCE stesso, mai osservabile.
+3. pgType string/string optional/optional — MATCH esatto gia' oggi.
+L'oggetto runtime E' EntityPersistenceColumnMeta sempre (colMeta =
+meta.columns[sqlName] — il meta entity decorato, mai una costruzione narrow):
+la risoluzione narrow->wide e' la verita' runtime, identica dottrina Returning.
+
+DESIGN: estendere il guard del loop width-subsumption con la regola di
+assegnabilita' TS per-membro: (a) narrow typeText unknown/any matcha ogni
+wide typeText (erasure autoriale); (b) narrow optional accetta ogni
+optionalita' wide, narrow required esige wide required; (c) typeText identici
+restano match esatto come oggi. Ambiguita' invariata (rifiuto loud). Il
+mirroring semantico e' provato: il reference stesso compila solo dove la
+sussunzione e' legale — il mirror applica la STESSA regola.
+PREDA UNICA di questa wave: la famiglia x10. Spec RED pipeline-direct.
+
+### CS-W68 wave-2l closeout — width-view nominale AcceptsDalNow x10 MORTA a zero residui, probe 524→514
+
+Meccanismo landed: remap statico curato della vista narrow al carrier wide in
+FRAME_SHAPES (transpile.ts) — la dottrina Returning wave-1 applicata oltre il
+confine dei tipi nominati, esattamente come il TIC la disegno'. La vista
+`{ jsType?: unknown; pgType?: string; inferredPgType?: string }` risolve ora a
+EntityPersistenceColumnMeta: la scan non minta piu' AcceptsDalNowColFrame
+(typeNodeToCs risolve prima), la firma mirror e' `AcceptsDalNow(
+EntityPersistenceColumnMeta? col)` e i cinque siti di chiamata compilano.
+Censimento guardia verificato: la vista esiste SOLO come annotazione parametro
+(column-pg-io.ts:142), zero costruzioni narrow nel reference (grep integrale).
+
+Incidente di percorso ledgered: la prima implementazione estese il guard del
+loop width-subsumption dinamico (regola assegnabilita' TS per-membro) — poi
+ritirata perche' prey non misurata: il loop non vede il wide perche' vive
+nella tabella curata statica, mai nel registry dinamico (stessa anatomia del
+ Returning wave-1, ruoli invertiti). Il remap curato e' il canale dottrinale;
+l'estensione del loop resta materiale di design futuro SE una famiglia la
+misura. SPEC RED misurato onesto via stash (0/1 pre, firma narrow), GREEN
+post (1/1), pipeline-direct.
+
+Numeri: probe 524→514 — aritmetica esatta −10 famiglia, zero unhiding netto
+(nessuna morte collaterale, nessuna scoperta a valle: la famiglia era foglia).
+Blast radius: 1 file converter (transpile.ts +6 righe curate) + 1 spec nuova +
+ColumnPgIo.cs soltanto, +1/−19 (la classe narrow morta mai piu' emessa).
+Verify byte-identica GREEN. Suite canonica in testbox gruppo specs.
+
+Prede aggiornate per la prossima wave (probe 514): TSource→ExtJsonObject
+(generics non risolti alla posizione d'uso, blocco singolo piu' grande);
+frontiera nullable-flow CS8600/8602/8604/8605 scoperta dall'unhiding wave-2k;
+famiglie CS1061 Values/Remove/Contains/Add x2 ciascuna; residui objinit
+bigint. Le famiglie morte a zero residui nella lane sono ora sedici.
+
+
+### cross-lane → go-lane (e tutte): il test verify-contract go ora SKIPPA onesto fuori dalla lane go — riparazione meccanica cs-lane, ledgered
+
+Misurato nella suite cs-lane wave-2l dopo l'INTEGRATE DEVELOP (merge GO-W03):
+`go-emit.test.ts` "the real committed target generates byte-identical output"
+falliva nella lane cs con `lane siblings missing` — il test esige il repo
+primebrick-v3-core-go fratello, che esiste solo nella lane go. MA il commento
+del test stesso dichiara "the test skips loudly when they are absent" — il
+codice faceva assert.fail contro il proprio contratto documentato. Riparazione
+meccanica alla lettera del contratto: skip esplicito (t.skip + return) quando
+i fratelli mancano FUORI dalla lane go; dentro la lane go (path _lanes/go)
+la guardia rumorosa assert.fail resta intatta — li' l'assenza e' un difetto
+di provisioning reale. Verificato in testbox: 7 pass / 1 skip / 0 fail sul
+file. La riparazione vive nel branch cs del converter, arriva in develop col
+prossimo merge — la go-lane non deve fare nulla, la sua guardia e' intatta.
