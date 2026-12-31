@@ -1406,3 +1406,192 @@ corruzione surfacing in audit detail (`registry_corrupt:N`); revoca → rigetto;
 - finish governato dei 3 branch feature/brick-enrollment (sdk, dal-pg, us-v3) in develop — dopo
   ratifica utente della wave misurata.
 - wave 4: challenge-response negli SDK (il certificato diventa il credenziale di identità runtime).
+
+## 11. WAVE-4 TIC+DESIGN — challenge-response boot negli SDK (2026-12-31, direttiva utente "dobbiamo fare tutto")
+### 11.1 Censimento implementativo — ricevute (mai dalla memoria)
+| fonte | fatto misurato |
+|---|---|
+| `primebrick-v3-sdk/src/brick/enrollment.ts:59-65` | GAP PROTOCOLLO wave-3: la EnrollmentRequest porta version/module_code/artifact_hash/runtime_public_key/manifest — NESSUNA prova di possesso della chiave privata. Chiunque osservi il bootstrap plaintext puo' ri-inviare la stessa richiesta; il certificato ottenuto e' inutile all'impostore (non possiede la privata) ma il protocollo non dimostra possessione — semantica CSR (certificate signing request) assente |
+| `primebrick-v3-sdk/src/microservice/create-microservice.ts` (grep integrale) | l'enrollment NON e' wired nel boot: zero chiamate a enrollmentRequest/generateRuntimeKeypair — wave-3 costrui' la macchina, il boot dei brick resta invariato per design ("wave-3 non e' un gate") |
+| `primebrick-v3-sdk/src/service/service-registrar.ts:250,317` | service.register = callNats request/reply con ack; heartbeat = publishEphemeralLossy su service.heartbeat — entrambi non firmati, nessun legame col certificato |
+| `primebrick-v3-sdk/src/cli/primebrick-brick.ts:18,49` | wave-2: brick-manifest.json firmato autore, MANIFEST_FILENAME costante — il brick DEVE leggere il manifest dal proprio artifact a runtime (deploytime lo porta) |
+| `primebrick-us-v3/lancelot/src/controllers/nats-sub/service-lifecycle-subscriber.ts:40-100` | i gate registrazione oggi solo strutturali — il punto di enforcement naturale del gate wave-4 |
+| piano §2.6 ratificato | "challenge-response mai confronto private" — sign/verify mai disclosure; privata runtime in-processo/volume |
+| piano §9 ledger wave-3 | certificati ri-emessi a ogni boot (chiave effimera per-boot) — auto-guarigione; "il gate arriva in wave 4/5, mai big-bang" |
+**Dichiarazione censimento: completo per il design wave-4.**
+
+### 11.2 Design — anatomia challenge-response (vincolata dalle ratifiche)
+1. **Proof-of-possession all'enrollment (semantica CSR)**: la EnrollmentRequest guadagna
+   `pop_signature` — firma ed25519 della privata runtime su canonicalJson del resto della richiesta.
+   Il verificatore galahad la controlla PRIMA di ogni altro gate: rigetto tipizzato
+   `enroll_bad_pop`. Chiude il gap wave-3: il certificato e' emesso solo a chi dimostra il possesso.
+2. **Boot wiring in createMicroservice** (ordine fisico): generazione keypair in-processo →
+   lettura brick-manifest.json dall'artifact → enrollment request con retry self-heal (dottrina
+   zero-instance: galahad giu' a freddo non ammazza il boot — il brick ritenta in background,
+   si certifica quando galahad torna) → certificato tenuto in-processo, mai persistito.
+3. **Registrazione firmata**: il payload service.register porta `certificate` (il documento
+   KMS) + `payload_signature` (ed25519 privata runtime su canonicalJson del payload).
+   Freschezza senza roundtrip extra: il payload porta timestamp boot; la firma su payload+cert
+   fresco-per-boot E' il challenge-response — un nonce-scambio aggiungerebbe un roundtrip senza
+   guadagno perche' le chiavi sono effimere per-boot (ratifica §9 ledger: ri-emesse a ogni boot).
+4. **Heartbeat firmato**: stessa macchina — heartbeat non firmato/invalido non conta come
+   liveness. Il certificato diventa credenziale continua, mai solo boot-once.
+5. **Verifica lancelot offline**: cert verificato matematicamente contro la pubkey KMS derivata
+   (verifyCertificateOffline esiste gia', enrollment.ts) — zero roundtrip galahad nel hot path,
+   zero nuove dipendenze di disponibilita'.
+6. **Gate semantics — DECISIONE UTENTE PENDENTE** (presentata in chat): hard-gate subito
+   (registrazione rifiutata senza prova valida) vs observe-mode (registrato ma flaggato, gate
+   duro in wave-5). Raccomandazione tecnica: hard-gate — la flotta platform risale atomica via
+   sdk, i brick esterni python ricevono il port nella stessa wave, il prodotto e' pre-release.
+7. **Perimetro polyglot**: reference TS prima → estrazione contratto fabric-spec → port python
+   misurato (protocollo compliance standard). Il contratto lingua-neutra pinna: formato pop,
+   canonicalJson bigint-aware, algebra verifica offline.
+FUORI wave-4: rilascio parte_B attestato (wave-5), volumi privati (6), admin UI (7), vendor key (8).
+
+### 11.3 Raffinamento gate semantics — misura implementativa (2026-12-31, stessa sessione)
+MISURA che raffina il punto 6 del design: `find brick-manifest.json` in us-v3 → ZERO risultati —
+nessun servizio della flotta porta oggi un manifest firmato, nemmeno il brick pilota. Il manifest
+esiste solo nei fixture wave-2/3. CONSEGUENZA: l'hard-gate universale alla registrazione e'
+IMPOSSIBILE in wave-4 — rifiuterebbe il boot dell'intera flotta piattaforma (galahad stesso,
+lancelot, avalon non sono artifact firmati; la firma degli artifact ufficiali e' territorio
+wave-8 vendor-key + piano bundling zip).
+Semantica gate raffinata (coerente con "mai big-bang" ratificato):
+- **enforce sul presente-invalido**: chi presenta un certificato/prova INVALIDA alla registrazione
+  viene rifiutato — presentare credenziali false e' un attacco attivo, mai un caso di transizione;
+- **audit sull'assente**: chi non presenta nulla viene registrato ma la registrazione porta il
+  flag di non-certificazione surfacing nel registry — la piattaforma SA quali servizi sono
+  certificati e quali no, il gate duro diventa una decisione operativa informata;
+- **il perimetro hard-gate wave-4 sono i moduli**: l'artifact che porta brick-manifest.json
+  (il brick pilota cittadino firmato in questa wave e' il proving ground) — un modulo che
+  dichiara il manifest ma fallisce la prova non si registra, punto.
+Esposizione residua onesta ledgerata: un processo rogue che NON presenta nulla resta nel
+perimetro pre-wave-5 — la chiusura del substrate arriva con la firma degli artifact ufficiali
+(bundling) + wave-5 bus keys. Wave-4 e' indurimento incrementale misurato, mai endgame.
+
+### 11.4 Ledger wave-4 implementazione — stato al primo checkpoint (2026-12-31)
+COMPLETATO E VERIFICATO (branch feature/brick-challenge-response in sdk + us-v3, pushati):
+1. **pop CSR nel protocollo** (sdk `2300b96` + us-v3 `13f7a79`): EnrollmentRequest.pop_signature,
+   buildEnrollmentRequest costruzione unica, verifyEnrollmentPop offline; gate pop PRIMO gate
+   crittografico in galahad con rigetto tipizzato enroll_bad_pop; driver+spec aggiornati.
+   MISURA LIVE: spec wave3 11/11 verde (scena 4b nuova). Unit 20/20 → poi 24/24.
+2. **boot wiring reference TS** (sdk `9122a0f`): brick/runtime-identity.ts holder+loop self-heal
+   (mai bloccante, rigetto tipizzato = stop perche' verdict, re-enroll su rotazione mesh);
+   signServicePayload/verifyServicePayloadProof; registrar attachProof unica seam (register+
+   heartbeat firmati quando certificato presente, unsigned altrimenti — observe-mode per
+   costruzione); create-microservice legge brick-manifest.json da process.cwd(). SMOKE LIVE:
+   galahad-py boota invariato loggando uncertified observe-mode — fleet non disturbata.
+   Suite 1123 pass, 3 fail ambientali geometria lane parziale (mai i miei file).
+SCOPERTE LEDGERATE:
+- la registrazione e' gia' periodica per costruzione (rendezvous-by-repetition R.48): la
+  freschezza della prova viene gratis — ogni tick ri-firma, nessun nonce-scambio necessario.
+- prebuild sdk rotto in develop per tutti (2 violazioni standards telemetry/payload-capture.ts
+  preesistenti, riprodotte su machine checkout develop pulito) — SEGNALAZIONE cross-lane, non
+  scope wave: il build vero e' tsc diretto che e' verde.
+- verifica consumer typecheck: la geometria governata e' tsc DENTRO il container (risoluzione
+  workspace ai sorgenti lane) + dist sdk ribuildato (types dist/index.d.ts, dev-condition src).
+RESTA (ordine di ripresa):
+3. lancelot verification a registrazione — IL CONSUMO: verifyCertificateOffline contro pubkey
+   KMS mesh-derivata + verifyServicePayloadProof; enforce su presente-invalido (rigetto
+   registrazione), audit/flag su assente (serve colonna o superficie registry — DECIDERE
+   leggendo service_registry schema); heartbeat verification stessa matematica.
+4. firma brick pilota cittadino (proving ground hard-gate per moduli) — il tool wave-2 esiste.
+5. spec end-user wave-4 completa (boot firmato → registrazione verificata → impostore rigettato).
+6. estrazione contratto fabric-spec (formato pop + algebra verifica) + port python misurato.
+7. finish governato + ledger chiusura.
+NOTA OPERATIVA: mai editare sorgenti watchati (sdk/src, galahad/src, dal-v3/src) mentre una
+spec live misura — il dev-watch riavvia i servizi e inquina la misura (inflitto e riparato).
+
+### 11.5 Wave-4 slice 3 TIC — consumo verifica in lancelot (2026-12-31, ripresa post-cure)
+**Censimento consumo — ricevute (mai dalla memoria):**
+| fonte | fatto misurato |
+|---|---|
+| `lancelot/src/controllers/nats-sub/service-lifecycle-subscriber.ts:40-220` (lettura integrale 771 linee) | catena gate register: forma → code integrity → schema ownership (DB) → nav seeds (DB) → events/callables/entities/fieldsecurity → handleRegister; heartbeat fire-and-forget `handleHeartbeat`: update diretto o warnUnregistered-once |
+| `sdk/src/service/service-lifecycle-subjects.ts:60-95` | ServiceHeartbeatPayload gia' esteso: `certificate?` + `payload_signature?` sul wire ENTRAMBI register e heartbeat — la prova viaggia gia', il consumo manca |
+| `sdk/src/brick/enrollment.ts:273-302` | verifyServicePayloadProof = UNA delle DUE gambe, verifyCertificateOffline l'altra — il verificatore DEVE farle entrambe (firma valida sotto certificato forgiato e' worthless, documentato nel codice) |
+| `galahad/src/services/cert-issuance.ts:36-57` | la chiave certificazione KMS e' derivata dalla mesh root per uso, MAI storage — la pubkey e' deterministica ed25519 dalla stessa root: chiunque abbia la root deriva la STESSA pubkey offline |
+| `sdk/src/kms/redis-mesh-root-store.ts:1-25` + `mesh-client-sync.ts:1-30` | la mesh root vive in Redis rendezvous `kms:mesh:root` + RAM dei consumatori; syncMeshFromInfra boot/hint con self-heal watchdog — contratto piece-11 ratificato "Mesh client SDK-level in OGNI servizio" |
+| grep integrale `lancelot/src` | ZERO consumo mesh in lancelot oggi — mai stato consumer FLE (nessuna custody propria). `wireFabricKeyProvider` esiste ma e' la split-key BUS da PG vault (secret-vault.ts), territorio diverso dalla mesh root |
+| `avalon/src/db/dal.ts:60-100` | precedente wiring consumatore mesh: RedisMeshRootStore + syncMeshFromInfra con ports redisGet/redisSetNx/anchorExistsPg/maxAnchorGenerationPg — probe SQL cross-schema galahad.root_anchor metadata-only sanzionato (lancelot ha gia' il precedente vault-custody-probe avalon.vault_entries stessa classe) |
+| `lancelot/src/index.ts:362-478` | boot lifecycle: initCacheFromConfig (redis) negli startup tasks pre-lifecycle → provisionSecretVault → wireFabricKeyProvider → NATS → subscriber start. Punto di montaggio mesh: post-redis pre-subscriber |
+| `lancelot/src/modules/system/service_registry_entity.ts` | entity Deletable(Auditable(EntityBase)) public.service_registry — NESSUNA colonna certificazione; patch addcols generate via tooling (20261219113427 instance_id precedente) |
+| `sdk/src/service/service-registrar.ts:218-236` | attachProof firma il payload VERBATIM prima di aggiungere i due campi — il verificatore strips esattamente certificate+payload_signature e verifica il resto byte-per-byte |
+**Dichiarazione censimento: completo per il design consumo.**
+
+**Design consumo (determinato dai vincoli):**
+1. **Lancelot diventa mesh client** — wiring avalon-identico (R3: precedente compliant verificato):
+   RedisMeshRootStore + syncMeshFromInfra al boot lifecycle post-redis pre-subscriber.
+   Giustificazione perimetro: la verifica offline ESIGE la pubkey KMS che si deriva solo dalla
+   root; la threat model wave-3 e' "database-credential thief" — la RAM dei servizi piattaforma
+   e' GIA' dentro il perimetro fidato (ogni brick FLE ha la root). Opzione alternativa (pubkey
+   in DB o su bus) e' MORTA per costruzione: il nemico DB la sostituirebbe e rifirma — circolare.
+   Nessun rotation sweep wiring: lancelot non ha tabelle FLE proprie.
+2. **Verdict algebra** — verifyServiceProof(payload) → certified | invalid | absent | unverifiable:
+   strip proof fields → leg1 verifyCertificateOffline contro pubkey derivata per cert.mesh_generation
+   (cache Map generazione→pubkey, immutabile per costruzione) → leg2 verifyServicePayloadProof.
+   Coercizione Number() su mesh_generation/version (bigint wire ext-json — precedente gate 0 galahad).
+   - UNO solo dei due campi presente = invalid per costruzione (prova incompleta e' malformata);
+   - root assente per quella generazione = unverifiable (substrate gap, MAI attacco provato —
+     passa in observe-mode, zero-instance doctrine: il gate non blocca la flotta per KMS giu').
+3. **Gate register** nel subscriber subito dopo il gate di forma (prima dei gate DB-consuming —
+   la verifica e' offline cheap, un impostore non deve consumare DB): invalid → rigetto tipizzato
+   `CERTIFICATION_PROOF_INVALID` + log security; certified/absent/unverifiable → passa, il verdict
+   scrive la row: `certified` boolean + `certification_detail` jsonb (module_code, key_fingerprint,
+   mesh_generation, verified_at).
+4. **Gate heartbeat**: invalid → NON conta come liveness: skip update + warn-once security (pattern
+   warnedUnregistered) — un servizio i cui heartbeat sono tutti invalidi va stale/offline per la
+   piattaforma, enforcement reale. valid/absent → update normale. Il flag certified NON viene mai
+   toccato dagli heartbeat (upgrade/downgrade): la registration periodica 30s lo rinfresca da sola
+   (rendezvous-by-repetition) — evita flap nel boot window dove l'enrollment background non e'
+   ancora atterrato.
+5. **Migration**: ServiceRegistryEntity + `@Column certified boolean default false` +
+   `certification_detail jsonb nullable` — patch GENERATA via tooling governato, mai SQL a mano.
+6. **Spec end-user** `scripts/wave4-registration-verification.spec.mjs` (pattern wave3: orchestratore
+   host, crypto in-container, psql probes): enrollment reale via galahad-py → register firmato valido
+   → row certified=true; firma corrotta → rigetto+nessuna row; assente → row certified=false;
+   heartbeat invalido → last_health_check invariato; heartbeat valido → avanza. Zero residue teardown.
+
+### 11.6 Ledger slice-3 — harness root-cause analysis (2026-12-31 sera, stessa sessione)
+**Sei run RED prima della misura onesta — TUTTI difetti harness, mai comportamento prodotto. Censimento perche' la classe e' istruttiva:**
+1. `ENOENT` writeFileSync state file — nessuno creava `.scratch-wave4` (riparato: mkdirSync nel driver).
+2. `ORDER BY id` nel probe psql — la tabella chiavea su `uuid`, la query errorava silenziosa e ogni probe leggeva null (riparato: drop order, una sola row per costruzione).
+3. residuo da run interrotte/manuali — seed insert-once non idempotente contaminava ogni scena (riparato: teardown-first doctrine, census `before` catturato DOPO la pulizia).
+4. `doEnroll` senza `process.exit` — connessione NATS aperta teneva vivo l'event loop, pipe mai flusciata (riparato).
+5. **ROOT CAUSE dominante misurato: import del grafo sdk costa 58 SECONDI a processo dentro il container** (transpilazione bun a freddo su filesystem host Windows montato). Ogni scena pagava 58s+, i timeout execFileSync al limite uccidevano il client docker ma MAI il processo in-container → zombie accumulate che contendevano risorse → hang a cascata non deterministici. Misura discriminante: probe strumentata con log su file (immune al buffering di pipe su kill).
+   Riparazione ingegneristica: **bundle precompilato** (`bun build --target bun`, terzo-partito external, workspace @primebrick/* inlined da lane src) — esecuzione scena passa da ~60s a <1s misurato. Trappola misurata: `--packages external` esternalizza ANCHE i workspace package e la risoluzione runtime cade sulla cache globale bun con versioni PUBBLICATE STANTIE (`flattenNavLeaves` assente in core@3.4.11) — gli external devono essere solo terzo-partito vero (pg, redis, nats).
+6. Timeout wrapper `timeout` IN-CONTAINER — il kill host-side non propaga, quello in-container si' (anti-zombie strutturale).
+
+**Lezione di classe trasversale (ledgerata per le prossime spec in-container):** eseguire script che importano il grafo sdk src dentro container lane costa ~1 minuto a processo su questa macchina. Le spec multi-scena DEVONO bundlare gli attori o budgetare il costo nei timeout. Il buffering di pipe + kill nasconde l'output — sonde diagnostiche scrivono SU FILE, mai su stdout.
+
+### 11.7 Ledger slice-3 implementazione consumo (2026-12-31 sera)
+**RED onesta misurata 4/9** (dopo 10 run — 9 fallimenti erano TUTTI difetti harness, censiti in 11.6):
+S1/S2/S3 verdi (fixture reale, seed signed write-path, enrollment genuino emesso), SCENE 1-5 rosse
+per assenza prodotto: prove corrotte accettate (`registered:true`), nessuna colonna certified,
+heartbeat vacui per costruzione pin. SCENA 6 verde (zero residuo).
+
+**Fatto di design emerso dalla misura RED — pin shadow heartbeat**: `NatsClient.subscribe` plain NON
+monta shadow pin (solo le route request/reply le hanno, nats-routes.ts). Con 5 lancelot in flotta
+condivisa la consegna canonica heartbeat e' queue-lottery — la scena 5 era vacua per costruzione,
+misurava nulla. Riparazione nel perimetro lancelot: il subscriber monta anche
+`pin.<instance>.service.heartbeat` (stesso handler, stessa semantica — dottrina S1 estesa alle
+sottoscrizioni lifecycle, ledgerata come completamento piattaforma nel lane scope).
+
+**Implementazione (branch feature/brick-challenge-response):**
+1. `service_registry_entity`: colonne `certified` boolean default false + `certification_detail` jsonb nullable.
+2. `modules/system/certification-verifier.ts` NUOVO: verdict algebra certified|invalid|absent|unverifiable,
+   doppia gamba (cert offline vs mesh-derived KMS key per cert.mesh_generation con cache immutabile
+   + payload proof vs runtime key), strip esatto dei due campi, coercizione Number su bigint wire,
+   read-through mesh re-sync su generazione ignota (rotation self-heal), mai eccezioni — ogni payload
+   ostile e' un verdict non un crash.
+3. Boot wiring index.ts: syncCertificationMesh pre-subscriber, fail-soft (zero-instance doctrine).
+4. Gate register nel subscriber: verification PRIMA dei gate DB-consuming; invalid → rigetto tipizzato
+   `CERTIFICATION_PROOF_INVALID: <reason>` + log security; verdict persiste su row (certified/detail).
+5. Gate heartbeat: invalid → drop + warn-once security (mai liveness); certified mai toccato dagli
+   heartbeat (rendezvous-by-repetition via register 30s, zero flap boot window).
+6. Migration: patch generato via tooling in-container, curato (drift totp auth-lane NON scopiato —
+   nota esplicita nel patch header, pratica dei patch recenti), firmato dev-micha-3, applicato al boot:
+   misura live `applied 20261231190713` + mesh sync resolved + subscriber mounted.
+
+**Trappole misurate in sessione**: primebrick-db sign con path relativo crea db-meta vuoti altrove
+(sempre path assoluti); la firma dev e' accettata al boot container solo via PRIMEBRICK_MIGRATION_TRUST=dev
+(NODE_ENV=production nei container dev per costruzione); la window pre-migration con codice nuovo e
+colonne assenti produce errorMissingColumn transitori attesi — la migration boot-time li chiude.
