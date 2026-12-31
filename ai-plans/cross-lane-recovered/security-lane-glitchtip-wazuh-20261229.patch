@@ -1,0 +1,47 @@
+diff --git a/ai-plans/arch-security-detection-alerting-breach-response.md b/ai-plans/arch-security-detection-alerting-breach-response.md
+index 3060109..f093478 100644
+--- a/ai-plans/arch-security-detection-alerting-breach-response.md
++++ b/ai-plans/arch-security-detection-alerting-breach-response.md
+@@ -1967,3 +1967,42 @@ l'artifact lo dichiara nel denominatore. Chiavi con consumo: 1 identita' (harnes
+ perimetro guidato dichiarato. Fallimento procedurale ledgered (R8): primo tentativo di scrittura
+ harness via heredoc rotto per lunghezza comando — riscritto col write tool; primo commit bloccato
+ dal gate path-scoped (staging a directory) — rieseguito a file espliciti.
++
++### BANCO prime-infra-observability — risoluzione blocco pod-network + GlitchTip UP (2026-12-29 sera)
++
++**Root cause del fallimento migrazioni GlitchTip (ore di falso inseguimento "rete che flappa")**:
++l'overlay upstream `wazuh-kubernetes` local-env include NetworkPolicies zero-trust che avevo
++applicato senza ispezionarle: `default-deny-all` (podSelector `{}` = TUTTI i pod, Ingress+Egress)
++e `allow-dns` (podSelector `{}`, egress solo verso coredns:53). Effetto: ogni pod non-wazuh del
++namespace poteva risolvere DNS ma non aprire NESSUNA connessione TCP in egress — per questo
++coredns rispondeva e tutto il resto rifiutava attivamente (reject netfilter, non drop: per questo
++"connection refused" invece di timeout). Prova regina raccolta con matrice sistematica:
++ping/ARP/DNS ok + TCP refused + host→pod ok (regola `fib saddr type local accept`) + coredns ok
++(eccezione esplicita) + veth fresco stesso rifiuto (no stato sporco) = policy, non rete.
++Diagnosi eseguita con pod privilegiato hostNetwork+hostPID (`hostprobe`) leggendo `nft list ruleset`
++dal nodo senza sudo: catene `KUBE-POD-FW-*` del controller kube-router embedded k3s con reject finale.
++**Fix**: delete delle due policy velenose (default-deny-all, allow-dns); le policy wazuh-specifiche
++(selectors app=wazuh-*) lasciate in piedi — sono additive e upstream-designed.
++Post-delete: psql netdbg→postgres OK immediato, migrazione GlitchTip applicata in un passaggio,
++web 1/1, nodeport 30274 HTTP 200 (anche via tailscale IP).
++
++**Pivot architetturale ratificato dall'utente**: postgres 18 dedicated in-cluster (deployment
++`postgres` + PVC) a simulare infra esternalizzata — GlitchTip punta al service in-cluster, zero
++dipendenza dalla flotta Windows/DMZ per questo consumatore. Convenzione mount pg18: il volume va
++su `/var/lib/postgresql` (NON `/var/lib/postgresql/data` — cambio pg18, crash al primo boot).
++Utente+db `glitchtip` creati in-cluster; il db omonimo nel postgres Windows resta leftover innocuo
++(decisione cleanup rimandata).
++
++**Lezione permanente (R8/R9)**: il frame "rete che flappa" era vero sul piano fisico (ethernet down,
++wifi con perdita misurata da Windows) ma NON era la causa del sintomo inseguito — ho attribuito al
++frame noto un fallimento che era invece configurazione applicativa importata. Correttivo: quando un
++sintomo persiste oltre una finestra di flapping, esigere prova deterministica per-endpoint
++(la matrice ripetuta 10x ha falsificato il frame in 20 secondi). Manifest upstream vanno ispezionati
++per NetworkPolicy/ResourceQuota/PSA prima dell'apply, non dopo il disastro.
++
++**Stato banco a fine sessione**: TUTTI i pod 1/1 — openobserve, otel-collector, postgres, glitchtip
++(web+valkey), wazuh 5 completo (dashboard+indexer+manager master+worker). Dashboard raggiungibili:
++OO :30580 (308 healthy), Wazuh :30443 (302 healthy), GlitchTip :30274 (200 OK anche via tailscale).
++Restano aperti: indagine fisica rete server (ethernet down, wifi flapping misurato), verifica
++end-user delle dashboard da parte dell'utente, cablaggio ingestion Wazuh (catena collector→agent),
++decisione leftover db glitchtip su postgres Windows.

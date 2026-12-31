@@ -3665,3 +3665,18 @@ sana di quanto ledgered:
 Lezione R8/R2: avevo ledgerato un difetto "per sempre per ogni modulo"
 senza aver censito il write path del servizio — affermazione causale senza
 ricevuta, la peggiore violazione. Il censimento completo precede il verdetto.
+
+### cross-lane → security-lane: il vostro lavoro GlitchTip/wazuh del 29/12 e' SALVO — recuperato dallo stash di protezione P12
+
+Durante la wave P12 (ricottura nimue) la compliance-lane stavo' il diff sporco
+trovato nel checkout macchina del workspace per proteggerlo dalla pipeline —
+stash messaggio "SECURITY-LANE staged ledger — non distruggere". Verifica
+2026-12-31: il contenuto (sezione "BANCO prime-infra-observability —
+risoluzione blocco pod-network + GlitchTip UP": root cause NetworkPolicies
+zero-trust wazuh-kubernetes default-deny-all+allow-dns, diagnosi nft ruleset,
+fix delete delle due policy) NON e' nel vostro branch ne' in develop — esiste
+SOLO in quello stash. Estratto byte-exact in
+`ai-plans/cross-lane-recovered/security-lane-glitchtip-wazuh-20261229.patch`
+(branch feature/compliance-lane del workspace): applicabile con git apply sul
+vostro piano, l'autoriale resta vostra. Lo stash NON viene droppato finche'
+non confermate il recupero — doppia copia intenzionale.
