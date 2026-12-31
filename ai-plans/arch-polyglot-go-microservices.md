@@ -318,6 +318,36 @@ Censimento completo: sì. Fonti lette integralmente con ricevute:
 
 **Repo requirement (BLOCCANTE, direttiva Q6)**: `primebrick-v3-core-go` — pubblico, MIT, branch main, solo LICENSE iniziale. Module path `github.com/michaelsogos/primebrick-v3-core-go/v3`. Scaffold = fisica boilerplate decimal-go replicata (Dockerfile digest-pin, chain 10 anelli, CI+release machinery, VERSION sentinel). Dipendenza verso decimal-go v3.0.1 — grafo ratificato D-GO2, nessuna ammissione necessaria (modulo nostro interno).
 
+### TIC GO-W02R — refactor value model a tagged struct tipato (2026-12-31, censimento chiuso)
+
+**Ordine utente verbatim**: "a me sembra pigrizia da dev che non vuole fare typing su go!" — la deviazione `any` ledgered in EXECUTION GO-W02 (:333) è RIFIUTATA. Il design receipted si esegue come prescritto: value model chiuso tipato. Seconda direttiva: "procedi come preferisci le domande a me, dottrina e workflow sempre" — la scelta della wave successiva è delegata all'agente (fabric-crypto), ma PRIMA questa correzione perché tutto il downstream consuma il value model.
+
+**census-closure — fonti lette con ricevute, censimento completo: sì**
+
+| fonte | ricevuta | fatto acquisito |
+|---|---|---|
+| design receipted | `arch-polyglot-go-microservices.md:306` | "tagged struct chiuso mirror rs (Kind enum + payload typed) — niente type-switch su any (fragile: float64/int64/*big.Int ambigui). OrderedObject con keys slice + map. Kind semantiche (Decimal/Instant/Bytes/Vector) additive nelle wave successive — ext-json produce solo i 7 kind base per contratto" |
+| mirror rs — value enum | `primebrick-v3-core-rs/src/generated/ext_json.rs:101-140` | enum Value chiuso: Null/Bool/Number(f64)/BigInt/Str/Array(Vec<Value>)/Object(OrderedObject) + 4 semantic kinds; constructor convenience object/string/bigint; accessor as_* Option-shaped |
+| mirror rs — OrderedObject | stesso file :30-56 | entries Vec<(String,Value)>; insert = upsert-in-place (update in place se la chiave esiste, append altrimenti) — semantica JavaScript object mutation |
+| mirror rs — degradazione wire | stesso file :185-215 + :290-296 | `to_wire()` su Value: Decimal → Str self-describing suffisso d; il serializer degrada i kind semantici INTERNAMENTE via to_wire — un solo meccanismo definito sul value model (D-RS8) |
+| reference TS — serializer | `primebrick-v3-core/src/ext-json.ts:264-272` | `extJsonStringify(data, space?)` — decimal degrada via toJSON dell'istanza; NaN/±Inf → null per semantica ECMA; **parametro `space` esiste nel contratto** |
+| stato attuale Go — codec | `primebrick-v3-core-go/extjson.go:477` | `SerializeExtJSON(v any) string` — firma any, NESSUN parametro space: gap contrattuale misurato rispetto al reference (il corpus non lo copre ma la porta byte-exact lo esige; rs lo porta). Chiusura del gap IN QUESTA WAVE |
+| stato attuale Go — value model | `primebrick-v3-core-go/value.go` intero | modello any + corrispondenza canonica — la forma rifiutata dall'utente, da rifattorizzare |
+| stato attuale Go — floatprint | `primebrick-v3-core-go/floatprint.go:21-25` | NaN/±Inf → null già corretto — invariato nel refactor |
+| decimal-go API | `primebrick-decimal-go/decimal.go:41,89` | `Decimal` struct valore immutabile (copia gratis), `ToWireString()` = String()+"d" — la degradazione wire esatta |
+| adapter testee | `harness/testees/go/ext-json.go` intero | materialize/describe navigano alberi `any` — il transport parse dogfooda il codec; dopo il refactor tutto il composite è Value-tipato |
+
+**decisioni di design GO-W02R (derivate dalle fonti, non inventate):**
+
+1. **Go non ha sum types** — il mirror chiuso tipato è struct con kind + un campo per payload, TUTTI unexported, ZERO metodi mutatori: `type Value struct { kind Kind; b bool; n float64; bi *big.Int; s string; arr []Value; obj *OrderedObject; dec decimal.Decimal }`. Value è immutabile per costruzione. `Kind` enum int: KindNull/KindBool/KindNumber/KindBigInt/KindString/KindArray/KindObject + **KindDecimal presente da subito** — razionale ledgered: decimal-go è GIÀ la dipendenza ammessa ratificata di core-go nel grafo D-GO2, il mirror rs la include nel chiuso, la semantica di degradazione è pinned nel golden type-mapping; la deferral del design riguarda i kind senza presenza nella lane (Instant/Bytes/Vector aspettano la loro wave come da :306).
+2. **Costruttori package-level** (Go non ha enum constructors): `Null()/Bool(b)/Number(f)/BigInt(v)/Str(s)/Array(...)/Object(...)/Decimal(d)` — mirror dei convenience rs (:130-140). BigInt copia difensiva in costruzione E in accesso (big.Int Go è mutabile, la semantica valore rs è immutabile — la copia è il prezzo onesto dell'immutabilità).
+3. **Accessori comma-ok** mirror degli Option rs: `AsBool() (bool, bool)` ecc.; `AsArray` copia lo slice (append-aliasing su backing condiviso sarebbe un buco di mutabilità); `AsObject` condivide il puntatore per design (reference semantics — come il vecchio modello e come JS).
+4. **OrderedObject** keys slice + `map[string]Value` — upsert-in-place come rs :44-56 (la semantica attuale è già corretta, cambia solo il tipo del valore).
+5. **Parser**: produce Value tipato, MAI decimal (7 kind base per contratto — :306). Posizioni errore e macchina a stati INVARIATE — solo la costruzione dell'output cambia.
+6. **Serializer**: `SerializeExtJSON(v Value) string` — degrada KindDecimal internamente via ToWire() (mirror rs :290-296, meccanismo unico sul value model). **Gap space chiuso**: `SerializeExtJSONIndent(v Value, space int) string` con semantica mirror rs (newline + space*depth dopo ogni boundary, spazio dopo i due punti) — il compact resta `SerializeExtJSON(v)` byte-invariato.
+7. **`IsValueKind` muore** — il tipo chiuso la rende assurda per costruzione. `TypeError` resta per errori di programmatore (ObjectOf malformed).
+8. **Adapter testee + main.go**: transport parse produce Value; materialize/describe navigano con accessor tipati — zero type-assertion su any in tutto il composite.
+
 ### EXECUTION GO-W02 — ext-json codec + prima colonna go nella matrice pubblica (2026-12-31)
 
 **Misura end-user: PASS 45/45 attraverso l'harness centrale reale nel container pinnato** — ser byte-exact, des deep order-sensitive, neg error positions byte-exact dal marker `ext-json:`. Controllo positivo nella spec: una expectation manomessa in una copia torna rossa — la pipeline sa fallire.
