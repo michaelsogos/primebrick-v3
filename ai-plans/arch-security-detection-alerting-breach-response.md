@@ -3919,3 +3919,85 @@ INTEGRATE DEVELOP eseguito su tutta la costellazione lane: ui ff 14-commit, us-v
 Anomalia sistematica misurata: TypeDoc extraction `spawnSync /bin/sh ETIMEDOUT` in sdk
 extract-docs — DUE fallimenti consecutivi identici — macchina saturata da carico multi-lane
 (spec-harness-cs 199% CPU + 4 lancelot di lane) — da diagnosticare in isolamento.
+
+---
+
+## WAVE GLITCHTIP-ISSUES — traduttore OTLP→envelope in infrastruttura — TIC 2026-12-31 ~21:50
+
+### Doc receipts pre-censimento (doc-first gate)
+- vincolo ratificato (ledger wave error-capture): MAI emissione Sentry nei brick — errori escono SOLO via OTLP standard, adattamento vendor vive in infrastruttura → piano sezione "Vincolo ratificato"
+- debito ledgered piano :3499-3502 — vista Logs NON aggrega: serve traduttore OTLP-logs→envelope in infrastruttura
+- debito ledgered piano :3552 — ~/prime-infra-observability sul server NON versionata in git
+
+### Censimento empirico wave (misurato questa sessione)
+1. **Formato envelope PROVATO end-to-end**: probe hand-crafted da dentro bedivere-security —
+   `POST /api/1/envelope/` con header `X-Sentry-Auth: Sentry sentry_version=7, sentry_key=<public>, sentry_client=...`
+   e body newline-delimited `{event_id}\n{type:event,length}\n{payload}` → accettato `{"id":...}` →
+   **ISSUE creata e aggregata**: PRIMEBRICK-FLOTTA-1, title "CensusProbe: envelope-direct-test",
+   permalink http://192.168.0.50:30274/primebrick-flotta/issues/1, count incrementa per stesso type+value
+2. Chiave DSN pubblica reale (query API /api/0/projects/primebrick/primebrick-flotta/keys/):
+   c0558dfcfccc4d5f90e88f2699f6c404 — progetto id=1, host canonico 192.168.0.50:30274
+3. GlitchTip health OK dal path in-network (100.119.124.7:30274 tailscale / 192.168.0.50 LAN)
+4. Payload evento minimale sufficiente: event_id, platform, timestamp, level, message,
+   exception.values[] con type/value/stacktrace.frames — la aggregazione avviene per costruzione
+5. Token API read-only spec: presente in scripts/error-capture-e2e-proof.test.mjs:31
+   (DEBITO: hardcoded con fallback — da spostare in env, mai committare token nemmeno read-only)
+
+### Domande di design da censire prima della spec
+- dove vive il traduttore: deployment k3s obs namespace, input OTLP-HTTP dal collector exporter esistente
+- shape: servizio minuscolo stateless, OTLP-logs-in → envelope-out verso glitchtip svc
+- deployment path: ssh server + kubectl — verificare accesso da questa macchina
+
+### Design wave (censimento chiuso — TIC completo)
+**Architettura**: brick emette errori via OTLP logs (immutato — vincolo ratificato) →
+collector pipeline logs/glitchtip (filter severity>=17) → exporter repointato al
+**traduttore** (nuovo svc) con `encoding: json` → traduttore converte ogni logRecord
+classe errore in envelope Sentry → POST /api/1/envelope/ su glitchtip-web svc →
+Issues aggregate in GlitchTip.
+
+**Decisioni di costruzione**:
+1. Traduttore = python3 stdlib puro (ThreadingHTTPServer), ~150 righe, zero deps —
+   montato via configmap dentro immagine stock `python:3.12-alpine` pullabile
+   (TCP outbound misurato vivo 2026-12-31 21:55 — docker.io 302). ZERO build pipeline.
+2. Encoding OTLP/JSON: collector otlphttp exporter supporta `encoding: json`
+   (versione 0.166.0 misurata — supporto presente da 0.9x) → il traduttore non
+   parsinga protobuf, trasforma solo JSON.
+3. Mapping logRecord→evento: exception.type/message/stacktrace (attr SDK verificati
+   otel.ts:422-424), timestamp da timeUnixNano, trace_id/span_id nativi OTLP in tags,
+   service.name in tags+logger, severity→level mapping (17=error,21+=fatal).
+   Stacktrace node parsata in frames minimi (at fn (file:line)) con fallback raw.
+4. Sorgente di verità in git: `primebrick-workspace/infra/glitchtip-translator/`
+   (famiglia infra canonica workspace — cura il debito versionamento per il nuovo
+   componente; il resto dell'infra obs resta debito ledgered in attesa decisione).
+5. Deployment: Deployment+Service `glitchtip-translator` in ns prime-infra-observability,
+   apply via ssh pb-srv + KUBECONFIG=$HOME/.kube/config (path misurato funzionante).
+6. Rollback: exporter configmap ripristinabile (backup pre-modifica).
+
+### Spec end-user (forma specchio error-capture-e2e-proof)
+`primebrick-workspace/scripts/glitchtip-issues-e2e-proof.test.mjs`:
+- G1: sonda errore via POST probe_error_capture su bedivere-security (admin-gated,
+  endpoint esistente) — misura issue-count pre/post sull'issue ProbeErrorCaptureError:
+  delta >= 1 entro 60s (non-vacua su rerun — aggregazione stessa issue)
+- G2: l'evento dell'issue porta exception type+value intatti (query API evento latest)
+- G3: tags evento portano service.name=bedivere + trace_id correlabile alla trace OO
+- G4: regression guard — la vista OTLP logs OO resta intatta (il fan-out non si rompe)
+
+### TOC — wave GlitchTip-Issues CHIUSA 2026-12-31 ~22:10 — 5/5 GREEN
+- RED formale misurato pre-implementazione: G0 PASS (fire genuino), G1-G3 FAIL
+  (zero issues — errori solo in logs view), G4 PASS baseline OO. Non-vacua.
+- Smoke traduttore pre-deploy: 12/12 (shape envelope 3 righe, length esatta,
+  frames node parsati crash-frame-last, tags, auth, filtro severity, gzip).
+- Deploy reale k3s: configmap+s Deployment+Service, collector repointato
+  (encoding json — opzione verificata upstream README otlphttpexporter),
+  backup config in ~/otel-collector-config.bak-20261231-220207.
+- GREEN formale 5/5 in 7.8s: issue PRIMEBRICK-FLOTTA-3 creata count 0→1,
+  evento latest con exception type+marker di QUESTO giro, tags service=bedivere
+  + trace_id=questo fire, regression OO intatta. Prova del 9: metadata issue
+  porta il filename reale parsato dallo stacktrace (probe-error-route.ts).
+- Operational: translator log "batch: 2 envelopes posted, 0 failed".
+- Debiti chiusi/aperti: versioning infra — il NUOVO componente e' nato in git
+  (infra/glitchtip-translator/ nel workspace, sorgente di verita'); il resto
+  dell'infra obs resta debito ledgered. CRLF: deploy da Windows esige sed — documentato nel README.
+- Trappola yaml-dump indentation: il config dentro configmap ha indentazione
+  propria (2/4/6), NON quella del dump kubectl -o yaml (che aggiunge 4 spazi
+  display) — l'assert nel deploy.sh ha protetto da un repoint sbagliato.
