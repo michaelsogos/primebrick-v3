@@ -6926,3 +6926,21 @@ green, chain 6/6.
 leaf crates in the lock (try-lock, want — hyper client pooling internals,
 zero further transitive). The reqwest alternative measured ~40 transitive
 crates; hand-written measured a self-maintained HTTP parser. Chosen: hyper.
+
+---
+
+## RS-H6 + TRAIN 3.1.0 CLOSEOUT (2026-12-30 — the authoring-surface train is live)
+
+All seven authoring-surface gaps closed and published. Train ceremony in
+dependency order, every publish verified live on crates.io before the next:
+decimal -> core -> dal-macros+dal-pg -> sdk, ALL AT 3.1.0. The release spec
+`rs-train-release.spec.mjs` GREEN 5/5 including THE PROOF: a fresh cargo
+project on `primebrick-sdk =3.1.0` alone builds against the registry with
+zero lane paths. Boilerplate consumer pins flipped to =3.1.0, lock resolved
+from the registry, compile green; testee path-dep lock absorbed the two
+hyper client leaves (try-lock, want). Seven repos closed in develop clean.
+
+Semver note: 3.1.0 minor — backward-compatible authoring surface additions
+(events opt-out/except, clonable, depends_on, foreign_key, cached/cache_key,
+relation, internal_fetch + avalon file client). Nothing an existing 3.0.x
+brick wrote changes meaning.
