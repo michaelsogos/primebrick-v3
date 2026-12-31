@@ -2719,3 +2719,13 @@ Nota di misura: il container-inline-size e' il content-box (padding escluso) —
 **Lezione permanente — rate-limit contro run consecutive**: il seeding 33-file + bulk ops consuma il budget 500/5min; due run back-to-back muoiono di 429 (misurato: abort onesto 0/8 della prima run verde w3b). Disciplina lane: UNA run per finestra, oppure attendere il confine della finestra fissa — mai interpretare un 429 da seeding come fallimento di prodotto: la spec abortisce onestamente per costruzione.
 
 **Commits wave**: ui `00c3cea`, workspace `32f56a7` (harness determinismo) + destroy era-gate + questo ledger. Tutto pushato.
+
+### LEDGER INTEGRATE-DEVELOP + FINISH (2026-12-31 sera) — merge su tutti i repo, finish governato
+
+**Integrate develop eseguito sui 6 repo lane** (comando governato `gitflow.ts integrate`): dal/fe/ui/core/workspace puliti; us-v3 conflitto unico `lancelot/db-meta/MANIFEST.json` risolto come UNIONE delle patch (lane nav_roots_avalon_translation + develop mfa_mirror_death_nullable_totp_secret), ri-firmato con la chiave corretta `dev-micha` (mai dev-micha-3 — trust store lo rigetta, boot in degrado `manifest_bad_signature` misurato e guarito), 144 patch, merge commit `25e61fe`. Tutto pushato.
+
+**Debito di merge affiorato post-integrate**: il lockfile auto-mergiato di dal-v3 non matchava il package.json mergiato (specifiers mancanti: @opentelemetry/api 1.9.1, @primebrick/core workspace, bun-types) — classe nota dei merge yaml lockfile. La rigenerazione avviene nel refresh dipendenze della boot chain governata.
+
+**Violazione ledgered**: container buildbox effimero hand-rolled SENZA --name ne' gruppo per il refresh dipendenze — orfano fuori gruppo, ucciso appena misurato. MACHINERY §6 il gap brick-deps resta aperto per iscritto: la forma canonica e' install nella boot chain del container (fe-compose la porta); per i brick lane la via governata non esiste ancora — STOP + escalation era la regola. Verdetto operativo: la verifica end-to-end dello stato unificato avviene sulla UAT production-shape post-finish (dev-stack start --uat), mai improvvisando container.
+
+**Finish governato** (topologia DECISIONS 2026-12-30): machine checkout tutti develop puliti (i 14 artifact rigenerabili fe gia' restaurati), behind 0 ovunque; lane tree puliti; sequenza chain core → ui → dal → us → fe → workspace con `gitflow.ts finish` dai machine checkout. Esito sotto.
