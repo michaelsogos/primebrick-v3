@@ -1127,8 +1127,20 @@ ddl testee: decls wire input (table_name+columns property_key/sql_name/key/
 pg_type/length) → snapshot vs EMPTY db (generatedAt pinned 2026-01-01) →
 diff generatedAt normalized → patch SQL bytes. One schemadiff.go artifact.
 
-**TODO after cluster:** iana-pair 8 (needs field_validation.py 912l port +
-entity_field_validator.py 78l + served meta via with_column_constraints —
-EXPENSIVE, evaluate splitting). Then spec wave split-correction (cfg 5/9 +
-sd 11/13 deferred-live documented), full spec GREEN, matrix surgery,
-ledger, finish.
+**CLUSTER CLOSED 2026-12-31 late: schema-ddl-generation 8/8 + schema-diff-evolution
+12/12 — both byte-exact measured.** Port: schemadiff_types.go (normalize+rename
+674l) + schemadiff.go (snapshot+compare 871l) + schemaemit.go (SQL emitter 583l)
++ schemadiff_chain.go (exported seam) in dal-go; adapters in fabric-spec.
+Key repairs in-flight: (1) []map[string]any vs []any impedance at derivation
+boundary — normalized in metaForSchemaDiff; (2) crypto_keys artifact completed
+(defaultSql clock_timestamp + destroyed_at — the py mirror tail had been
+truncated in the first read); (3) []string columns in index metas (anySlice
+tolerant). Ledgered honesty: with-options multi-key iteration order degrades
+to sorted inside plain-map with objects — UNMEASURED path (neither surface
+exercises with/opclass/expressions), divergence-zero on measured paths.
+WAVE STATUS: 9/10 surfaces green, 149/157 cases. Only iana-pair-validation 8
+remains — needs field_validation.py 912l port + entity_field_validator.py 78l
++ served meta via with_column_constraints (metamerger.go available).
+
+**TODO after iana:** spec wave split-correction (cfg 5/9 + sd 11/13 deferred-live
+documented), full spec GREEN run, matrix surgery, ledger, finish governato..
