@@ -5527,3 +5527,98 @@ regressione: la forma `string? tz = null` e' il mirror C# corretto di
 esatta post-M1; test verde standalone. Blast radius esteso: core-cs
 Sequence.cs ±2 righe (i due default opzionali DateParts/TokenCtx) —
 commit core-cs necessario nella cascata.
+
+### CS-W68 wave-2o TIC — wave ampia: restauro tipizzato tree-read dal tipo dichiarato della proprietà
+
+DOC RECEIPTS (file:linea):
+- convert-expr.ts:1837 — il canale tree-read emette `GetOrNull(prop)` NUDO,
+  senza restauro tipizzato: il valore resta object? qualunque sia il tipo
+  dichiarato della proprietà nel reference.
+- convert-expr.ts:1876-1892 — il canale type-param receiver FA già il
+  restauro dal tipo dichiarato del membro (tpMember.getTypeAtLocation,
+  mapType, cast `(T?)`) — il meccanismo esiste, manca nel canale tree.
+- repository.ts:4669 — reference: `const base: Record<string, unknown> = {}`
+  — la proprietà `base` dello split object ha tipo dichiarato risolvibile
+  Record → mirror ExtJsonObject.
+- repository.ts:4676 — `splits.map((x) => x.base) as never` — il sito di
+  lettura: x e' lo split-object strutturale, x.base dichiara Record.
+- Repository.cs:2696 — mirror attuale: `Select(splits, x => ((ExtJsonObject)x)
+  .GetOrNull("base"))` — il GetOrNull nudo rende object?, il Select produce
+  IEnumerable<object?>, ToList -> List<object?> NON convertibile a
+  List<ExtJsonObject> parametro di AddMany (CS1503/CS0029) e l'inferenza
+  generica Select<TSource,TResult> collassa a cascata (CS0411, i falsi
+  errori 'TSource' CS0030 a 2703-2729/3284-3293).
+- Probe census fresco: TSource/TResult-involved x60 (in gran parte cascata),
+  List<object?>-involved x20, CS0411 x28, CS1503 x56 — il cluster misurato
+  piu' grande della frontiera.
+- Censimento completo: si'.
+
+DESIGN:
+- M1 — restauro tipizzato nel canale tree-read per ricevitori strutturali/
+  tree-proven: quando il ricevitore e' albero (wave-2k proofs o shape
+  strutturale che collassa a ExtJsonObject) e la proprieta' acceduta ha un
+  tipo checker-risolubile (getProperty(prop).getTypeAtLocation), il GetOrNull
+  porta il cast `(T?)` dove T = mapType(tipo dichiarato) — stessa tabella
+  del canale type-param, mai una seconda lettura. Bounded: tipo non
+  risolvibile/primitivo ignoto => nessun cast, GetOrNull nudo come oggi
+  (mai approssimazione). Strip `| undefined` dal tipo dichiarato — la
+  nullabilita' la porta il `?` del cast, la assenza-chiave e' gia'
+  comportamento GetOrNull.
+- Misura attesa: il cluster splits (AddMany/UpdateMany FLE) come prova del 9
+  — la morte a cascata dei falsi CS0030 TSource e' la misura onesta del
+  meccanismo (unhiding documentato a parte).
+- FUORI SCOPE (ledgered, wave futura): la questione TResult-as-phantom
+  (findById & co. — il type param e' teatro compile-time nel reference, il
+  mirror non puo' mentire: design grande a parte); il canale `as never`.
+
+## CS-W68 wave-2o — tree-read declared-type restoration: TIC + closeout onesto (2026-12-30)
+
+TIC ricevute: la famiglia preda dichiarata (TSource→ExtJsonObject CS0030 ×19,
+CS0411 ×28) misurata come cluster a cascata di UNA posizione radice — la lettura
+`x.base` (repository.ts splits, Record<string, unknown> member) emessa bare
+GetOrNull senza restauro tipizzato: il risultato Select collassa a object?, il
+secondo Select non inferisce (CS0411), tutto il downstream eredita il tipo rotto.
+
+M1 IMPLEMENTATO: estensione bounded del canale tree-read (convert-expr.ts) —
+il membro dichiarato Record<string, unknown|any> restaura ExtJsonObject? esatto
+(inversione della dottrina record-fold lato scrittura). Bounded strict: i record
+a valori tipati restano bare per la regressione misurata wave-2d (composizioni
+?? eterogenee). SPEC RED onesto via stash, SPEC GREEN, verify 31/31 byte-identici,
+blast radius 1 riga in 1 file generato.
+
+MISURA ONESTA DEL CLOSEOUT — probe 464 → 464, ZERO movimento. Il restauro e'
+corretto ma il cluster non muore: la radice vera e' PIU' A MONT — la Select
+mostro (repository.cs:2694) non inferisce per errori indipendenti interni alla
+lambda (impedenza Dictionary→ExtJsonObject su partitionSecuredKeys, argomenti
+meta.columns tipati). Censimento strutturale della frontiera completato in-wave:
+la famiglia dominante rimasta e' la SCISSIONE DI RAPPRESENTAZIONE DEI RECORD —
+il reference usa Record<string,T> come contenitore universale, il mirror ha DUE
+rappresentazioni (tree-collapse per valori unknown, Dictionary tipato per valori
+tipati) e NON si interconvertono ai boundary. CS1503 ×56 misurati come impedenza
+bidirezionale: Dictionary<string,object?>→ExtJsonObject ×12+, ExtJsonObject→altro
+×12, Dictionary<string,EntityPersistenceColumnMeta>→ExtJsonObject ×6, pin
+WriteOptions<dynamic> ×6. Inoltre il mirror stesso emette raw Dictionary per
+object literal in posizioni che i consumatori si aspettano tree (repository.cs:3283
+Select updates).
+
+M2 LANDED IN-WAVE (dopo il primo close parziale): lo spread-only `{ ...x }` su
+operando tree-shaped (Record<string, unknown|any>) copiava in raw Dictionary —
+incoerenza interna del converter (la dottrina record-fold non applicata alla
+copia). Meccanismo: Spread.TreeCopy nei support template + emissione type-directed
+al single-operand spread-copy. Misura: 4 posizioni colpite (entrambe le cascate
+splits insert+update, entrambe le copie version-extraction). Probe finale onesto
+464 → 458 (−6 netti): le copie sono ora esatte ma le cascate RESTANO — la radice
+e' a monte: l'impedenza Dictionary→ExtJsonObject sui parametri delle generiche
+strutturali (partitionSecuredKeys columns: Record<string, TColumnMeta>) uccide
+l'inferenza della Select mostro e tutto il downstream eredita il tipo rotto.
+Censimento call-site completato: partitionSecuredKeys istanziata ESATTAMENTE con
+un tipo concreto in tutto il programma chiuso (meta.columns, 3 siti, stesso tipo).
+PREDA DESIGNATA wave-2p — decisione di design, tre opzioni costate:
+A. interfacce estratte dai vincoli strutturali (mirror vero, costo design grande,
+   zero costo runtime); B. materializzazione tree ai boundary (uniforme, costo
+   runtime per copia, perde tipizzazione); C. monomorfizzazione misurata — il
+   mirror compila un programma CHIUSO: dove la generica e' istanziata con un
+   unico tipo concreto in tutto il programma, il parametro si specializza —
+   semantica esatta per il programma reale, costo zero, meccanica bounded.
+decisione di design (non meccanica): interfacce estratte per i vincoli strutturali,
+oppure materializzazione boundary, oppure coerenza tree ovunque nei object literal.
