@@ -16,8 +16,9 @@
  * enforcement-hardening.spec.mjs. RED at writing: nothing exists yet.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, mkdirSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -28,21 +29,28 @@ function check(name, cond, evidence) {
   if (cond) { pass++; console.log(`  PASS ${name}`); }
   else { fail++; failures.push(name); console.log(`  FAIL ${name} — ${evidence}`); }
 }
-function runHook(script, payload) {
+// The override-ledgering test must NEVER write the real escalations ledger:
+// DEVIN_PROJECT_DIR is the hook's designed root parameter — sandboxing it to
+// a temp dir keeps the audit surface clean (measured pollution 2026-12-31:
+// three spec-session entries nagged every session until governed resolution).
+const SANDBOX = join(tmpdir(), "machinery-map-spec-sandbox");
+mkdirSync(SANDBOX, { recursive: true });
+
+function runHook(script, payload, envExtra = {}) {
   const r = spawnSync("node", [join(HERE, script)], {
     input: JSON.stringify(payload),
     encoding: "utf8",
     timeout: 10000,
-    env: { ...process.env },
+    env: { ...process.env, ...envExtra },
   });
   return { code: r.status, out: (r.stdout ?? "").trim(), err: (r.stderr ?? "").trim() };
 }
-function dockerGuard(command) {
+function dockerGuard(command, envExtra = {}) {
   return runHook("docker-guard.mjs", {
     session_id: "spec-session",
     tool_name: "exec",
     tool_input: { command },
-  });
+  }, envExtra);
 }
 
 console.log("=== machinery-map spec — enforcement wave B+C ===\n");
@@ -138,10 +146,14 @@ check("C4.2 docker run inside quotes never flags", !quoted.out.includes('"decisi
 
 // ── C5: explicit override passes LOUD and ledgered ───────────────────────────
 console.log("— C5: override");
-const escFile = join("D:/git/primebrick/temp", "hookstate", "escalations.jsonl");
+const escFile = join(SANDBOX, "temp", "hookstate", "escalations.jsonl");
+try { rmSync(join(SANDBOX, "temp"), { recursive: true, force: true }); } catch {}
 let before = 0;
 try { before = readFileSync(escFile, "utf8").split("\n").filter(Boolean).length; } catch {}
-const ovr = dockerGuard("PRIMEBRICK_DOCKER_GUARD_ALLOW=1 docker run -d --name justified-measurement alpine sleep 300");
+const ovr = dockerGuard(
+  "PRIMEBRICK_DOCKER_GUARD_ALLOW=1 docker run -d --name justified-measurement alpine sleep 300",
+  { DEVIN_PROJECT_DIR: SANDBOX },
+);
 check("C5.1 override passes (never silent block, never silent pass)",
   !ovr.out.includes('"decision":"block"'), `out: ${ovr.out.slice(0, 100)}`);
 let after = 0, lastLine = "";
