@@ -321,3 +321,20 @@ Fix: (1) db-migration-step.ts scrivere lastError nel path degradato (specchio ri
 
 ### Verifica empirica fix 2026-12-31 — ri-estrazione boot post-fix (governed: spec-suite-cs terminato, dev-stack status verde, spec-nats-lifecycle attivo)
 Golden ri-estratto (9 casi): happy/migration-remediation-unlatches-onready ora trace=[dal:init, migration:run#1, config:findAll, auth:load, migration:retry-failed, migration:run#2, onready#1], onready_count=1, ping_after_recovery=200. boot-degraded-migration heartbeat error string tornata "fixture-critical-failure" (errore reale patch) — mai piu' il fallback generico. Fix reference PROVATO runtime, non solo typecheck.
+
+## 2026-12-31 — wave py-full-gate-coverage CHIUSA in develop (finish governati completati)
+
+### Landing receipts
+- fabric-spec develop tip: merge 5579ed8 (feature/py-full-gate-coverage) — gate 47 superfici + assorbimento 4 superfici + riparazioni ambientali
+- sdk develop tip: merge a04c8a6 (feature/boot-heartbeat-remediation-fix) — fix corsa heartbeat/deferredOnReady + lastError onesto, visibile per la security/OTel lane come da vincolo utente
+- workspace develop: merge 82a149a — 3 entry DECISIONS canoniche (wave + nota OTel + nota rs-lane)
+
+### Verdetto finale misure (la verita' era migliore del previsto)
+- boot-orchestration: golden post-fix BYTE-IDENTICO al committato — il fix ha ripristinato il contratto, zero evoluzione. py 9/9 GREEN: il port implementava reboot-without-shutdown correttamente da sempre — il golden drifted lo condannava falsamente. Expectation flippata green con evidenza, mai designed-red. rs-lane: evidenza 26/12 VALIDA preservata (blanking iniziale revocato nel merge — correzione della stima prudenziale iniziale)
+- config-resolution py 7/9 designed-red onesto (tri-state null mancante nel port)
+- service-routes-composition py 4/6 designed-red onesto (cta merge)
+- entity-export-engine py 1/35 designed-red onesto (sync stream morto — catch-up wave = rimozione/adattamento endpoint)
+- rs blanked + de-registrato sulle 3 superfici byte-evolute (doppia registrazione compliance-matrix.spec + m3-exit-gate documentata nella nota)
+
+### Incidente di sessione chiuso: spec extraction-diff morta mid-test
+Il test negative-proof missing-extractor ha lasciato tools/extract-crypto.ts rinominato (.moved) dopo il SIGTERM transiente del terzo run consecutivo in-processo (pressione risorse Windows — tre gate full-fleet back-to-back). Il gate solo ha correttamente RIFIUTATO il verde per estrattore mancante — comportamento contrattuale verificato in produzione, non difetto. Ripristino manuale + fixed-point provato (doppio run consecutivo exit 0). Residuo zero.
