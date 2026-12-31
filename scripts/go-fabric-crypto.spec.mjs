@@ -167,12 +167,15 @@ if (ready) {
   const tc = inBox(CONV_IN_BOX, 'bun run typecheck 2>&1');
   check('A1 converter typecheck green in-container', tc.code === 0, tc.out.split('\n').slice(-3).join(' | ').slice(0, 300));
 
-  const bt = inBox(CONV_IN_BOX, 'bun test test/lang-filter.test.ts test/go-emit.test.ts test/rs-emit.test.ts test/skeleton.test.ts 2>&1 | tail -8');
+  // tail -60 never truncates the failing test NAME (44 inline lines + summary fit);
+  // exit ${PIPESTATUS[0]} propagates bun's real exit code through the pipe — a bare
+  // pipeline would report tail's 0 even when tests fail, making the evidence lie.
+  const bt = inBox(CONV_IN_BOX, 'bun test test/lang-filter.test.ts test/go-emit.test.ts test/rs-emit.test.ts test/skeleton.test.ts 2>&1 | tail -60; exit ${PIPESTATUS[0]}');
   const btPass = bt.out.match(/(\d+) pass/);
   const btFail = bt.out.match(/(\d+) fail/);
   check('A2 lane-scoped converter unit tests green in-container (lang-filter/go-emit/rs-emit/skeleton)',
     bt.code === 0 && btPass && Number(btPass[1]) > 0 && btFail && Number(btFail[1]) === 0,
-    `exit=${bt.code} tail: ${bt.out.split('\n').slice(-3).join(' | ').slice(0, 200)}`);
+    `exit=${bt.code} tail: ${bt.out.split('\n').slice(-12).join(' | ').slice(0, 500)}`);
 
   const gen = inBox(CONV_IN_BOX, 'bun run generate --lang go 2>&1');
   check('A3 generate --lang go writes BOTH crypto artifacts (envelope + key provider)',
@@ -248,8 +251,11 @@ if (existsSync(GEN_ENVELOPE)) {
 console.log('\n— C: end-user behavioral proof through the central harness');
 {
   const adapterExists = existsSync(`${SPEC_REPO}/harness/testees/go/fabric-crypto.go`);
+  // -o /tmp is load-bearing: a bare `go build` in a main package writes the
+  // executable into the testee directory THROUGH the rw bind mount — the spec
+  // itself was polluting the host source tree with a stray binary every run.
   const build = docker(['run', '--rm', '-v', 'D:/git/primebrick:/ws', ...goVol, '-w', '/ws/_lanes/go/primebrick-v3-fabric-spec/harness/testees/go', GOIMG,
-    'bash', '-c', 'go build ./... 2>&1'], { timeout: 300000 });
+    'bash', '-c', 'go build -o /tmp/composite-probe . 2>&1'], { timeout: 300000 });
   check('C1 fabric-crypto adapter exists and the composite testee compiles against generated-backed core-go',
     adapterExists && build.code === 0,
     `adapter file ${adapterExists ? 'present' : 'MISSING'} — build: ${(build.out + build.err).split('\n').slice(-3).join(' | ').slice(0, 250)}`);
