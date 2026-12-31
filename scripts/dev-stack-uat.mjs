@@ -1395,7 +1395,7 @@ export async function cmdHosting(action, slug) {
     // every present and future lane subdomain; explicit LOW priority so the
     // lane API routers (priority 100) always win their prefixes.
     '--label', 'traefik.enable=true',
-    '--label', 'traefik.http.routers.hosting-dev.rule=HostRegexp(`{subdomain:[a-z0-9-]+}.localhost`)',
+    '--label', 'traefik.http.routers.hosting-dev.rule=HostRegexp(`^[a-z0-9-]+\\.localhost$`)',
     '--label', 'traefik.http.routers.hosting-dev.priority=10',
     '--label', 'traefik.http.routers.hosting-dev.service=hosting-dev',
     '--label', 'traefik.http.services.hosting-dev.loadbalancer.server.port=5173',
