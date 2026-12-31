@@ -826,3 +826,89 @@ GREEN → prova end-user → ledger → commit path-scoped → push.
   attivazione) — backlog, owner da definire.
 
 Dipendenze: A→C, B→C. D indipendente. Ordine proposto: A, B, C, D.
+
+## W3.5-A TIC CLOSURE (2027-01-02, turno TIC esecutivo — doc receipts + misure definitive)
+
+### Doc receipts (doc-first, file:linea — letti questo turno)
+
+- `primebrick-us-v3/docs/ai/workflow.md:102-137` — TIC empirico obbligatorio:
+  ogni domanda aperta va risposta DENTRO il TIC con evidenza nel piano;
+  "verify in TOC" e' violazione. Le misure sotto chiudono OGNI questione.
+- `primebrick-us-v3/docs/ai/workflow.md:14-20` — re-read obligation ad ogni turno.
+- `lancelot/docs/dev-guide/authentication.mdx:234-241` — contratto documentato:
+  "Step-up is separate from login: sensitive actions mint their own single-use
+  challenge (step-up/initiate + step-up/verify)"; enrollment TOTP "produces
+  a secret, a QR code, and one-time recovery codes" — promessa doc sui codici.
+- `lancelot/docs/dev-guide/authentication.mdx:75-86` — tabella rotte auth:
+  step-up/initiate + step-up/verify AUTHENTICATED_USER, wire documentato.
+- `primebrick-us-v3/docs/ai/commit-verification.md:8-20` — cadence: commit ad
+  ogni turno di modifica, type check + verifica runtime, mai verde solo-tipo;
+  non-vacuita': la prova deve poter fallire.
+- `primebrick-us-v3/docs/ai/controller-boundary.md:1-20` — controllers solo
+  trasporto, logica nei services.
+- `primebrick-workspace/scripts/dev-stack-uat.mjs:836-853` — dottrina gruppo
+  specs: fixture di misura = container spec-*, gruppo prime-bricks-specs, zero
+  bind mount, estensibile per dati in SPEC_ENV_FIXTURES. Le sonde W3.5 corrono
+  dentro lancelot-iam (bun + sorgente montato) — zero container nuovi, conforme.
+- `primebrick-us-v3/docs/ai/dev-server.md:1-20` — dev-stack lifecycle agent-owned.
+
+### Misure TIC definitive (sonde bun in-container, flotta lane viva)
+
+**T1 — freschezza elevazione aal2 RISOLTA (misura aal2-precision/aal2-final)**:
+- elevazione prima volta su sessione aal1: submit 200 aal=aal2 (controllo positivo)
+- STESSA sessione ormai aal2 SENZA refresh: flow creation 400
+  `session_already_available` — kratos rifiuta la ri-elevazione
+- CON `refresh=true` nel flow creation: la ri-elevazione RE-PROMPTA e riesce
+  con codice corretto (200 aal2), rifiuta codice errato (400 "authentication
+  code is invalid") — UNIFORME su sessioni aal1 e aal2 (M4)
+- whoami post-elevation: sessione SOPRAVVIVE (200, stessa identity, aal2) —
+  lo stash resta valido per step-up ripetuti nella stessa sessione utente
+- gruppi nodo del flow aal2 post-enrollment: [default, totp] — +lookup_secret
+  quando i codici persistono (S5)
+
+**T2 — ANOMALIA PRODUZIONE recovery codes (STOP-report utente)**:
+la coreografia enrollment W3 (mfa.service.ts:671-676) rigenera i lookup secret
+ma NON esegue mai il submit di conferma `lookup_secret_confirm: true`.
+Misurato: senza confirm, kratos risponde 200 + mostra 12 codici nel flow MA la
+credenziale lookup_secret NON PERSISTE (admin API: credentials senza chiave
+lookup_secret); elevazione con recovery code → 400 "You have no backup recovery
+codes set up". CON il confirm submit: credenziale persiste (S4), il flow aal2
+offre il gruppo lookup_secret (S5), elevazione con recovery code → 200 aal2
+(S6), replay stesso codice → 400 "already been used" — single-use NATIVO kratos
+(S7). VERDETTO: i codici mostrati oggi agli utenti in produzione NON FUNZIONANO —
+la spec W3 leg recovery provava solo la loro emissione, non la persistenza
+(vacuita' di copertura, non difetto della spec che misurava il contratto wire).
+
+**T3 — architettura re-point step-up misurata end-to-end**:
+- wire/FE STABILI e deployati: MfaStepUpDialog.svelte:61,91 — raccoglie SOLO
+  il codice OTP a 6 cifre, mai password. Cambiare il wire = riaprire contratto
+  ratificato (R5) + riscrivere dialog+e2e.
+- consumatori step-up censiti: config-entries.router.ts:277,284 (delete,
+  bulk_delete), organizations.router.ts:99 (delete), role-mappings.router.ts:171
+  (purge) — tutte operazioni distruttive admin + futuro reset MFA (W3.5-C).
+- il re-point kratos-native esige una sessione kratos al momento verify:
+  kratos verifica TOTP solo dentro flow session-bound (misurato — nessuna API
+  di verifica standalone esiste). La sessione va STASHATA server-side al login
+  (cache port, paradigma ory-pending gia' accettato auth-session.service.ts:133)
+  perche' il wire code-only non porta password. Sovrascrittura multi-sessione
+  innocua: ogni sessione kratos dell'utente prova gli STESSI fattori.
+- sequence verifyStepUp re-pointed: load stash → elevazione aal2+refresh=true
+  con il codice presentato (totp O lookup_secret — stepUpSessionToAal2 gestisce
+  gia' entrambe kratos-flows.ts:258-262) → 200 → mint action authorization
+  token (pattern single-use JWT invariato) → consume via middleware invariato.
+- morte specchio segreti PG: enrollment cessa scrittura totp_secret_encrypted;
+  verifyStepUp cessa lettura. Colonna fisica muore in W5.
+
+**T4 — perimeter sicurezza stash (disclosure onesta)**: il kratos session token
+nel cache server e' bearer credential valida per settings-flow del utente —
+superficie nuova di retention. Mitigazioni: mai esposto al browser, stesso
+paradigma del token stash era-casdoor, TTL allineato alla sessione kratos,
+accesso richiede compromissione infrastruttura interna (redis/rete privata).
+L'alternativa stateless (password+codice nel wire, re-mint per verify) esiste —
+pattern ratifica-A rimozione fattore — ma riapre wire/FE ratificati.
+
+### Domande aperte per l'utente (receipt-bearing, questo turno)
+1. ANOMALIA T2: fix persistenza recovery codes (confirm submit al enrollFinish)
+   IN W3.5-A — il non-vacuo della spec stessa lo esige. Confermi?
+2. FORK T4: stash sessione (wire invariato) vs password+codice (stateless,
+   wire riaperto). Default dottrinale = stash (R5, wire ratificato). Confermi?
