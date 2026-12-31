@@ -4730,3 +4730,50 @@ finish dal machine checkout. Ulteriore nota: machine checkout us-v3 era dietro
 origin con rumore rigenerabile nimue — restore artifact + ff-pull prima del
 finish; il pre-commit hook rifiuta commit in detached HEAD ('illegal branch'),
 committare PRIMA di detachare.
+
+## W3.5-A closeout — integrazione develop + UAT (2026-12-31 sera)
+
+### Mergiato in develop e pushato
+- us-v3: finish governato `76ab622` (integrazione develop→lane `b0fe3e6`,
+  conflitti ory-login.orchestrator + oauth-public risolti mantenendo
+  shape-dispatch IAM e wire canonico extJsonStringify)
+- fe-v3: finish governato, merge `d429f0ff`
+- spec custodia 8/8 GREEN post-integrazione, passkey 7/7, batteria login 8/8
+
+### Riparazioni piattaforma emerse dalla pipeline UAT (tutte in develop)
+1. lockfile drift `@opentelemetry/api` — `24310a7` (workspace)
+2. 87 violazioni ext-json nei file ory/webauthn della lane — cura `7fc1492`
+3. snapshot db-meta non rigenerato dopo la nullability patch — cura chirurgica
+4. CRLF `.npmrc` — causa radice binding linux mancanti — `.gitattributes`
+   eol=lf + conversione — `be28d53` (workspace)
+5. gap i18n W3.5-A: 21 chiavi cerimonia mai seed-ate nel motore — patch
+   `20261231203000_w35a_mfa_ceremony_translations.sql` 147 righe — merge
+   `7f097e9`; standards cure e2e + fallback refresh `73d286d4`; cura untrack
+   explorer-page (bloccante production build) `83dba690`.
+
+### Prova del 9 browser sulla flotta UAT — SUPERATA
+
+Composizione: flotta UAT production-shape (pipeline verde end-to-end, 10 brick
+bare-name healthy, immagini uat-df334fdbcc1c) + fe-preview production-identical
+(test-stack, porta 4173, proxy /api e /svc sull'edge UAT localhost:3001).
+Utente acme:uatprobe provisionato via scripts/provision-user.ts.
+
+Leg provate nel browser reale:
+1. cerimonia enrollment end-to-end: password step (copy tradotta dal motore),
+   QR in-perimetro data-uri, codice manuale, 12 codici backup con Copia/Scarica,
+   passo unico verifica TOTP+eco. Fattore attivo (mirror + kratos).
+2. re-enrollment rifiutato 409 mfa-already-enrolled.
+3. login con codice authenticator — sfida renderizzata, auto-submit, dentro.
+4. login con recovery code — toggle shape-dispatch tradotto, dentro.
+5. rimozione con doppia prova (password + recovery): totp+lookup_secret morti
+   in kratos (0 residue), mirror pulito — codici muoiono col fattore.
+6. login post-rimozione torna ad aal1 puro.
+
+Note emerse (non bloccanti, da valutare):
+- la lista fattori non si auto-ricarica dopo enrollment via dialog enforcer
+  (serve refresh) — il percorso management invece aggiorna.
+- il 409 mostra detail server in inglese non localizzato — copy-tone minor.
+- lo username login va digitato nudo — la forma composta org:username fallisce
+  (l'org la compone lancelot) — da dire agli operatori.
+- dottrina pipeline: il dev-loop di lane non enforcea la prebuild chain — tre
+  debiti emersi solo al gate UAT. Candidato enforcement pre-finish.
