@@ -1,3 +1,7 @@
 # Shell scripts must keep LF endings — containers execute them verbatim
 # and a CRLF checkout on Windows breaks the interpreter line.
 *.sh text eol=lf
+# .npmrc must keep LF endings — pnpm parses supported-architectures
+# arrays line-wise and CRLF poisons every value silently (measured 2026-12-31:
+# linux binding never materialized, container builds died on native modules).
+.npmrc text eol=lf
