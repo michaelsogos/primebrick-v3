@@ -12,94 +12,6 @@ importers:
         specifier: 3.936.0
         version: 3.936.0
 
-  ../primebrick-be-v3:
-    dependencies:
-      '@modelcontextprotocol/express':
-        specifier: 2.0.2
-        version: 2.0.2(@modelcontextprotocol/server@2.3.1)(express@4.22.3)
-      '@modelcontextprotocol/node':
-        specifier: 2.1.1
-        version: 2.1.1(@modelcontextprotocol/server@2.3.1)
-      '@modelcontextprotocol/server':
-        specifier: 2.3.1
-        version: 2.3.1
-      '@nats-io/jetstream':
-        specifier: 3.4.0
-        version: 3.4.0
-      '@nats-io/transport-node':
-        specifier: 3.4.0
-        version: 3.4.0
-      '@primebrick/dal-pg':
-        specifier: workspace:*
-        version: link:../primebrick-dal-v3
-      '@primebrick/sdk':
-        specifier: workspace:*
-        version: link:../primebrick-v3-sdk
-      casdoor-nodejs-sdk:
-        specifier: 1.36.2
-        version: 1.36.2
-      cookie-parser:
-        specifier: 1.4.7
-        version: 1.4.7
-      cors:
-        specifier: 2.8.6
-        version: 2.8.6
-      dotenv:
-        specifier: 18.0.8
-        version: 18.0.8
-      express:
-        specifier: 4.22.3
-        version: 4.22.3
-      hono:
-        specifier: 4.13.13
-        version: 4.13.13
-      jose:
-        specifier: 6.2.12
-        version: 6.2.12
-      openid-client:
-        specifier: 6.8.8
-        version: 6.8.8
-      pg:
-        specifier: 8.23.1
-        version: 8.23.1
-      redis:
-        specifier: 6.3.0
-        version: 6.3.0(@opentelemetry/api@1.9.1)
-      reflect-metadata:
-        specifier: 0.2.2
-        version: 0.2.2
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
-    devDependencies:
-      '@types/cookie-parser':
-        specifier: 1.4.10
-        version: 1.4.10(@types/express@5.0.6)
-      '@types/cors':
-        specifier: 2.8.19
-        version: 2.8.19
-      '@types/express':
-        specifier: 5.0.6
-        version: 5.0.6
-      '@types/node':
-        specifier: 24.13.3
-        version: 24.13.3
-      '@types/pg':
-        specifier: 8.23.1
-        version: 8.23.1
-      tsx:
-        specifier: 4.23.15
-        version: 4.23.15
-      typescript:
-        specifier: 6.0.3
-        version: 6.0.3
-      vite:
-        specifier: 8.1.5
-        version: 8.1.5(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0)
-      vitest:
-        specifier: 4.1.10
-        version: 4.1.10(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(@vitest/coverage-v8@4.1.10)(@vitest/ui@4.1.10)(jsdom@25.0.1)(vite@8.1.5(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
-
   ../primebrick-dal-v3:
     dependencies:
       '@opentelemetry/api':
@@ -2792,7 +2704,6 @@ packages:
   '@myriaddreamin/typst-ts-node-compiler-linux-x64-musl@0.7.0':
     resolution: {integrity: sha512-TTU41wdtp/AnKWAcTPx5tZlMCX0iwyT++pcmxRUkOBr3zaFK0tyD2YG/LbpWEoJIGpX/3Y6DyH+dtDTAp8RKYQ==}
     engines: {node: '>= 10'}
-    cpu: [x64]
     os: [linux]
 
   '@myriaddreamin/typst-ts-node-compiler-win32-arm64-msvc@0.7.0':
