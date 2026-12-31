@@ -1302,7 +1302,7 @@ async function main() {
     " Setup question · Confirm ",
     pc.bold("Infrastructure setup complete. What next?") + "\nYour choices are already saved. Nothing is installed yet.\nZero changes until your final confirm, in the final step.",
     [
-      { value: "bricks", label: "Yes, continue with Phase 2: configure the bricks (default)" },
+      { value: "bricks", label: "Continue with Phase 2: configure the bricks (default)" },
       { value: "exit", label: "Exit for now, I will continue later" },
     ],
     (frame) => renderChecks(frame, [nsDone, storageDone, modulesSection()]),
