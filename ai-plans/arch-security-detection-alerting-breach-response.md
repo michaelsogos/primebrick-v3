@@ -3874,3 +3874,25 @@ Nota cross-lane in DECISIONS.md con forensics completa + metodologia harness
 
 Lezione registrata (seconda oggi): mai lasciare lavoro non committato mentre
 un build gira — il cleanup UAT spazza via il lavoro non protetto.
+
+
+## Ledger — 2026-12-31 notte — violazioni dottrina riparate (utente: INTEGRATE + MACHINERY + dev-stack)
+
+Violazioni commesse e riportate onestamente (R8/R9): la spec
+boot-heartbeat-deadlock usava docker restart — MACHINERY §3 lo vieta
+esplicitamente ("mai docker restart, che salta ricreazione e invalidazioni");
+temp file scritti su host /tmp (decisione 2026-12-23: solo dentro container);
+finish eseguito senza il detach preventivo documentato (drill 2026-12-30).
+
+Doc receipts per la riparazione della spec (file:linea):
+- devin-workspace/MACHINERY.md §3: ricreazione lane SOLO via
+  "node primebrick-workspace/scripts/dev-stack.mjs lane <brick> <slug>" —
+  il comando fa rm -f + run fresco, mai restart
+- primebrick-workspace/scripts/dev-stack-uat.mjs cmdLane (~riga 762-790):
+  docker rm -f del container + docker run -d con mount lane-root — la forma
+  governata che la spec deve invocare
+- MACHINERY.md §0: container persistenti nascono solo dal machinery governato
+
+INTEGRATE DEVELOP eseguito: workspace lane era 52-dietro (conflitto banale
+pnpm-lock risolto theirs — aggiunte pure @silurus/ooxml, zero contesa), ora
+0-dietro pushato. sdk/us-v3 gia' 0/0 per ricostituzione fresca post-finish.
