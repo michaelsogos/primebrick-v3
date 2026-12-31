@@ -694,3 +694,43 @@ da progettare; P3 row action + confirm dialog da progettare (con il flag dentro)
   (EntityOpConfirmHost.svelte:17) — UX step-up gia' costruita, backend rotto
   era-casdoor da re-pointare su aal2 kratos.
 - auth-session.service.ts:893-901 — dismiss rifiutato 403 se passkey_required.
+
+## W3.5 DESIGN v2 — correzioni utente 2026-12-31 integrate (ricevute inline)
+
+**P2 CORRETTO — semantica policy (verbatim utente)**:
+- NON totp_policy ma **mfa_policy**: MFA e' la prova di possesso da un SECONDO
+  DEVICE a prescindere dalla forma (totp oggi, altre forme di codice future).
+- passkey_policy copre passkey/webauthn. Tre livelli ciascuna: off/optional/required.
+- SEMANTICA CHIAVE verbatim: "l'obbligatorieta' identifica che l'utente deve
+  AVERLE, non che deve usarle! nella login puo' scegliere" — required = metodo
+  registrato, login a scelta libera. **Step-up interni sono SEMPRE MFA, mai
+  webauthn** — il passkey non e' mai un fattore di step-up.
+
+**P3 CORRETTO — NO degradazione step-up admin (verbatim)**: "ADMIN FARA
+OBBLIGATORIAMENTE LA CONFIG MFA PER TUTTE LE AZIONI STEPUP — se fa azioni sara'
+obbligato la prima volta a fare config mfa". Nessun fallback password-only:
+admin senza MFA che tocca azione step-up → ENROLL_REQUIRED → enrollment forzato
+(enforcer machinery applicato all'admin) → poi retry. Reset = operazione
+distruttiva con reason in OTel → observer/wazuh.
+
+**Catena OTel GIA' COSTRUITA (ricevute)**: bedivere anomaly-report.ts:7,158 —
+emitAnomalyFinding in modules/security/ocsf-finding.ts:2-8 — OCSF Detection
+Finding v1.3.0 su OTLP logs pipeline, standard-first (ratifica R-D9 2026-12-23).
+Il tipo MFA_RESET_BY_ADMIN va solo REGISTRATO nella mappa tassonomia→OCSF:
+l'evento fluisce a observer/wazuh per costruzione, zero nuovo trasporto.
+
+**P1 — R9 CORREZIONE DEL MIO FRAME PRECEDENTE**: avevo detto "server non puo'
+cifrare per l'utente, fisicamente" — ERRATO. Misura vault-spine.ts:48-50,99-101:
+rsa_pubkey e' conservato IN CHIARO server-side (materiale pubblico per design),
+rsa_privkey_envelope e password_envelope sono buste opache. La crittografia
+asimmetrica e' one-way: il server PUO' cifrare PER l'utente senza poter MAI
+decifrare — deposito server-side POSSIBILE senza violare zero-knowledge.
+Condizioni: (a) vault attivato (cerimonia browser — progetto vault personali
+ESISTENTE NON ANCORA FATTO, tenere traccia: backlog); (b) formato cek_envelope
+con discriminante wrap-method (es. sk1: space-key simmetrica / rsa1: RSA-OAEP
+pubkey) — LO DEFINIAMO ORA perche' il client browser non esiste ancora.
+Il deposito server-side e' PICCOLO (webcrypto RSA-OAEP+AES-GCM in lancelot,
+insert entity) e la spec puo' provare il roundtrip completo: keypair fabricata
+nel test, activation row scritta, enrollment, entry atterrata, decifratura con
+privkey in spec = prova end-user. Deposito fires solo se vault attivato;
+altrimenti codici solo mostrati in browser (UX attuale invariata).
