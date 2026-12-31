@@ -322,3 +322,35 @@ primebrick-observability, primebrick-hosting. Niente -dev, niente -specs.
 - Confirm screen only sets `confirmed: true`; answers already saved.
 - Verified live Debian: interrupt after module 2, resume lands on
   module 3.
+
+### Code organization analysis + refactor proposal — 2026-12-31 (proposal only)
+
+Empirical census of installer/src/index.ts: 1351 lines, one file.
+main() alone ~830 lines (519-end) containing namespaces, storage,
+all six modules, identity paths, confirm. 24 selectInWindow calls,
+10 textInWindow, 60 renderChecks mentions, 54 __back branches,
+40 any/as any, longest line 1346 chars (modulesSection Checks
+suffix mega-ternary), 20 piece.id === special cases, 48 byo[...]
+accesses. Dialog primitives exist (select/text/multiselect/
+working/connected) but every call site hand-builds title, body,
+options, header and headerDone closures: that is the copy-paste
+Michael sensed. Checks rendering is systemic (good); question
+construction is not. State is loose variables + byo string maps,
+which is also why resume keys on question text.
+
+Proposal, before Phase 2 bricks (which would double main()):
+1. Split files: tui.ts (dialog primitives + Checks renderer),
+   setup.ts (setup file, answers, resume/reset), checks.ts
+   (connection checks), modules/*.ts (one file per module with
+   declarative definition: options, subordinate questions, check,
+   error map, Checks line), steps.ts (namespaces/storage/confirm),
+   index.ts (orchestration only, target <200 lines).
+2. Declarative module definition + one generic runner: adding a
+   brick in Phase 2 becomes data, not another 150-line block.
+3. Typed answers per module instead of byo string maps; resume
+   keyed by stable step id, not question wording.
+4. Expected: same behavior, main() 830 -> ~150 lines, module block
+   ~120 -> ~40 declarative lines each. Risk: regression in Back/
+   resume paths; mitigate by re-running live matrices per module
+   after refactor, before Phase 2.
+Decision pending Michael. No refactor done.
