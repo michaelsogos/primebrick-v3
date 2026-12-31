@@ -3492,3 +3492,33 @@ pipeline non partiva affatto. Evidenze misurate stanotte 2026-12-31:
   onnx cosi' health/heartbeat sopravvivono al carico. La pipeline e'
   `nimue/src/services/embedding-pipeline.ts:235` (upsert) e
   `docs-pack-reindex.service.ts:84` (hash gate).
+
+### appendice cross-lane ai-lane: il flusso documenti embedding NON tocca NTFS — verifica empirica 2026-12-31
+
+Domanda utente: generazione/ricezione dei doc da embeddare passano per il
+disco NTFS Windows (collo di bottiglia ulteriore)? Misura per superficie:
+
+- nimue UAT: `docker inspect` mounts = [] — filesystem interamente overlay
+  nativo Linux, zero bind host. Idem bedivere UAT a campione.
+- trasporto doc: `fetchDocsPack` = HTTP in-memory via internalFetch
+  (sdk src/docs-pack/docs-pack-client.ts:19) — il pack e' parsato in
+  memoria, mai scritto su disco ne' dal ricevente ne' dal mittente.
+- serving lato brick: i doc sono baked nell'immagine a build-time
+  (`dist/docs-pack/`, buildDocsPack sdk src/docs-pack/build-docs-pack.ts)
+  — la lettura runtime e' overlay nativo del container.
+- postgres (dove persistono chunk e hash): volume nativo
+  primebrick_pg18_data. NATS (annunci hash): volume nativo
+  primebrick_nats_data.
+- cache modelli onnx in nimue: /root/.cache dentro l'overlay del container
+  (nata al primo download runtime 2026-12-30 23:39) — nativa, ma EFFIMERA:
+  ad ogni recreate del container il modello si riscarica. Nota di efficienza,
+  non collo di bottiglia.
+- build-time: il contesto docker build e' letto dal daemon dai path host
+  Windows = accesso NTFS nativo lato Windows, mai virtiofs; lo store pnpm
+  e' gia' in volume nativo dalla wave NTFS.
+
+Verdetto: il collo di bottiglia dell'oscillazione NON e' I/O — e' la CPU
+dell'inferenza onnx che satura l'event loop fino a far morire le connessioni
+pg (i timeout misurati). Chi cura non insegua il disco: la superficie e'
+esclusivamente compute/event-loop (worker-thread inference resta la cura
+strutturale candidata).
