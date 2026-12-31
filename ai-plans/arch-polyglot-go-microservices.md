@@ -951,3 +951,49 @@ Censimento completo: sì. Fonti lette integralmente con ricevute:
 **Finding cross-lane ledgered (mai corretto silentemente)**: il decoder base64 del reference (`random-web.ts base64ToBytes`) è più TOLLERANTE di quanto il frammento rs documenti — caratteri invalidi in posizioni 2/3 del quad silently dropped invece di errore. rs (e go) decodono strict: divergenza osservabilmente convergente perché byte sbagliati non passano MAI la GCM authentication — stessa classe di rejection, success-path bit-identico. Documentato nel frammento go; la lane rs valuterà se ledgerare la precisione.
 
 **Feature branches**: converter+core-go+fabric-spec `feature/go-w04-fabric-crypto` — finish governato a seguire, nota cross-lane in DECISIONS.md (la colonna fabric-crypto go appare nella matrice pubblica + il finding base64 + la validation camelCase nel converter condiviso).
+
+---
+
+## GO-W05 — entity authoring + meta derivation: TIC census-closure (2026-12-31)
+
+**censimento completo: sì** — ricevute (file:linea, tutte lette in sessione):
+
+### Contratto end-user (golden — la misura che decide)
+
+- `primebrick-v3-fabric-spec/golden/entity-meta-derivation/vectors.json` — **66 casi: 41 refusal `{thrown}` TUTTI classe TypeError byte-exact + 25 positivi meta serializzato**; invarianti: input decl wire-shaped lingua-neutrale, bigint tagged `{k:bigint,v:decimal-digits}`, echo-proof. Famiglie misurate: reason-of x9, iana-of x7, default x6, unique-index x5, partition-child-of x5, foreign-key x4, sequence x4, partition x3, retention x3, index x3, events-config x2, calculated x2, write-mode x2 + singole (field-secured, iana-pair, write-once, audit-autoderive, clone, deletable, ownership-edge, audit-trail, unique).
+- `golden/entity-authoring-parity/vectors.json` — **3 casi** (customer-full Auditable+Deletable / apikey-audit-only / telemetry-plain): proiezione per-colonne byte-exact con pin semantici (capability-iniettate PRIMA delle proprie, ordine parent-first; version int4; created_at timestamptz; default clock_timestamp()/'system'/uuidv7(); ref user_profile sulle _by; varchar(100) da length). Input: `{"entity": "<nome censimento>"}` — le entità sono DICHIARATE nella forma authoring nativa del linguaggio: per go = struct tag D-GO11. **Questa superficie È la prova del 9 dell'authoring.**
+- Op harness: `entity-meta-derivation-run` (i 66), `authoring-project` (i 3). Refusal = outcome contrattuale `{thrown: testo byte-exact col prefix TypeError:}`, mai errore testee.
+
+### Reference TS (la sorgente semantica — lettura famiglia-per-famiglia in implementazione)
+
+- `primebrick-v3-fabric-spec/tools/entity-meta-derivation-fixture.ts:1-238` — **la seam contrattuale letta INTEGRALE**: materializeEntityClass applica i decoratori in ORDINE contrattuale — per colonna: Calculated PRIMA (skip resto salvo also_physical che triggera il conflitto), Key PRIMA di Column (W6.5: Key accetta solo generated/defaultSql — pgType/sqlName silently dropped nel reference, la forma reale è due decoratori), Column(opts), Unique/unique_group, FieldSecured, IanaOf, SequenceField (step/start BigInt da stringhe wire), Ref, AuditableField, CloneField, DeletableField, OwnershipEdge, Partition, Retention, Index, ReasonOf, ForeignKey (target materializzato cached per table|partitioned|nokey). Classe-level: UniqueIndex specs, Index specs, PartitionChildOf (parent uuid-key+code+ts-partitioned), AuditTrail, **Entity SEMPRE ULTIMO** (events option o schema stringa). serializeMeta: chiavi SORTED, undefined-dropping, function-dropping, bigint tagged.
+- `primebrick-dal-v3/src/meta/entity-decorators.ts` (2352 righe) — la cascata getEntityPersistenceMeta + semantica registrazione; imports: reflect-metadata (irrilevante go), parseSequencePattern da core, inferPgTypeFromEntityColumn, schema-domain. Lettura per famiglia durante il port.
+- `primebrick-v3-core/src/sequence.ts` (992) — serve solo il parser grammatica (rs portò 233 righe in core-rs).
+- `primebrick-dal-v3/src/meta/entity-ts-to-pg.ts` (406) — inferenza pg type; `src/meta/schema-domain.ts` (119) — risoluzione schema.
+- `primebrick-v3-fabric-spec/tools/authoring-parity-fixture.ts:1-60` — le tre entità censimento verbatim (Customer/ApiKey/Telemetry con colonne esatte).
+
+### Precedenti lane verdi (valutati contro dottrina, mai copiati — R3)
+
+- **rs**: `primebrick-v3-dal-rs/crates/primebrick-dal-pg/src/meta_derivation.rs` (2565 righe) — **port ex-novo hand-written**, NON converter-generated (verificato: nessun src/generated nel repo); traslitterato dal mirror python con lettura comparativa integrale post-stesura; DeriveError due varianti Type/Js perché la distinzione di classe TS è contratto. Ledger rs RS-W36: "il port è ex-novo come fu per python". Prima misura 66/66 al primo colpo dopo la verifica comparativa.
+- **py**: `primebrick-v3-dal-py/src/primebrick_dal/meta_derivation.py` (1160 righe) — il mirror verde originale.
+- **cs**: converte meccanicamente entity-decorators.ts (unico targetRepo=dal-cs nel manifest) + authoring-proof via attributi nativi — la lane deep-transpile, forma non disponibile a go.
+- **verdetto R3**: la macchina runtime di derivazione **non ha controparte omonima nel reference** — materialize_decl è logica di fixture che in TS non esiste come artefatto convertibile (la fixture applica decoratori veri); convertire entity-decorators.ts trascinerebbe il machinery decorator-application che go non userà mai (struct tag, non decoratori). Il port ex-novo con verifica comparativa è la forma provata verde da due lane — compliant col precedente rs valutato: sì.
+
+### Fatti fisici misurati in sessione
+
+- zoneinfo `/usr/share/zoneinfo` PRESENTE nell'immagine dev golang bookworm — `time.LoadLocation` valida IANA nativamente, zero deps (l'equivalente del tzif rs).
+- `primebrick-v3-dal-go` esiste su GitHub (batch Q6) mai clonato in lane — scaffolding nella wave (boilerplate GO-W01a: chain/CI/gitflow/Dockerfile).
+- converter manifest: entity-decorators target SOLO per cs — rs/py/go non lo convertono.
+
+### Decisione GO-W05-D1 — produzione: port ex-novo mirror rs/py, MAI converter fragments
+
+La macchina di derivazione runtime + parser sequence + inferenza tipi + struct-tag authoring si scrivono ex-novo in go dal reference census, con verifica comparativa integrale contro i mirror py/rs verdi PRIMA di misurare (metodo rs, che misurò 66/66 al primo colpo). Motivazioni: (1) nessuna controparte omonima convertibile per materialize/derivazione; (2) fragment-first importerebbe machinery decorator-application inutile; (3) due lane verdi provano la forma; (4) il contratto end-user è la misura harness, identica in ogni caso. Deviazione dalla lettera class-separation ledgerata apertamente — stessa deviazione rs/py.
+
+### Architettura di wave
+
+1. **scaffold dal-go** — clone in lane + boilerplate (chain 10 anelli, CI, gitflow, Dockerfile dev) per precedente GO-W01a; go.mod `github.com/michaelsogos/primebrick-v3-dal-go/v3`, dipendenza core-go+decimal-go.
+2. **core-go: sequence parser** — parseSequencePattern grammatica chiusa byte-exact (mirror sequence.rs home canonica).
+3. **dal-go: meta model + derivation machine** — error typing Type/Js, infer cascade, materialize insertion-ordered, derive con tutte le famiglie di validazione (byte-exact TypeError texts), serialize key-sorted null-dropping bigint-tagged.
+4. **dal-go: struct-tag authoring** — pb:"..." tag vocabulary + reflection boot-time + registry esplicito + EntityBase/Auditable/Deletable embedding con ordine parent-first (D-GO11/§8).
+5. **fabric-spec: adapter entity-meta-derivation.go + authoring-parity.go** — thin, {thrown} capture, dispatch + GO_TESTEES.
+6. **matrix surgery** — DUE superfici (entity-meta-derivation 66 + entity-authoring-parity 3) per precedente trapianto token-scoped.
