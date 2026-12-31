@@ -1605,3 +1605,144 @@ registrazioni) — updated_at e' rumoroso in piattaforma viva, lezione misurata.
 (sempre path assoluti); la firma dev e' accettata al boot container solo via PRIMEBRICK_MIGRATION_TRUST=dev
 (NODE_ENV=production nei container dev per costruzione); la window pre-migration con codice nuovo e
 colonne assenti produce errorMissingColumn transitori attesi — la migration boot-time li chiude.
+
+## 12. WAVE-4 CLOSEOUT — estrazione contratto + port python + brick pilota certificato (2026-12-31, direttiva utente "wave piu' ampie")
+
+### 12.0 Census closure — ricevute (file:linea, lette questa sessione, mai memoria)
+| fonte | fatto misurato |
+|---|---|
+| `primebrick-dal-v3/src/migrations/manifest.ts:54-62` | canonicalJson: chiavi ordinate ricorsivo via `Object.keys().sort()` (ordine UTF-16 code unit JS!), bigint→cifre decimali, stringhe via JSON.stringify (escaping ECMA), integer-type-agnostic per costruzione — la coerenza pre/post ext-json boundary e' il carico portante di OGNI firma wave-3/4. NON ancora estratta come superficie contrattuale |
+| `primebrick-v3-sdk/src/brick/enrollment.ts` (lettura integrale 370 righe) | il riferimento completo: keypair+spki wrap, artifactHashOfManifest, verifyManifestSignature, signEnrollmentPop/verify (CSR), signCertificate/verifyCertificateOffline, signServicePayload/verifyServicePayloadProof, seam plaintext `service.enroll` costante governata |
+| `primebrick-v3-sdk/src/brick/runtime-identity.ts` (integrale 140 righe) | holder in-processo: keypair nato una volta per boot, loop retry 15s mai bloccante, rigetto tipizzato = stop (verdict non transient), re-enroll esplicito su rotazione mesh, cert mai persistito |
+| `primebrick-v3-sdk/src/service/service-registrar.ts:224-236` | attachProof: firma payload VERBATIM prima di aggiungere certificate+payload_signature; assenza identita' = unsigned observe-mode; la decisione di gate vive nel verificatore mai nel signer |
+| `primebrick-v3-sdk-py/src/primebrick_sdk/service_registrar.py:147-280` | il registrar python e' gia' maturo e specchia il riferimento: `_register_payload`/`_base_payload` sono i punti di seam esatti; manca tutto il piano certificazione |
+| `primebrick-v3-core-py/src/primebrick_core/ed25519.py:63-90` | primitive wave-1 gia' portate e misurate verdi: derive_public/sign/verify/fingerprint_hex — il port NON le ripete |
+| `primebrick-v3-core-py` grep canonical | NESSUN canonical_json in python — la keystones di tutta la certificazione manca: senza byte-exactness nessuna firma python verifica in TS |
+| `primebrick-v3-sdk-py/src/primebrick_sdk/create_microservice.py:154` | boot python: `nc = await nats.connect(nats_url)` raw nats-py, subscription vault/mesh rotation hint gia' wired — il gancio re-enroll ha la porta esistente |
+| `fabric-spec/tools/build-compliance.ts:30-60` | registrazione superficie = entry HARNESS_SURFACES + testee ts + golden; expectations.json v2 multi-linguaggio per py/cs/rs; spec matrix ratchet con liste hardcoded 39 superfici |
+| `fabric-spec/harness/testees/py/signature-ed25519-testee.py` (integrale) | precedente testee python: thin stdin/stdout adapter, importa il sorgente sibling mai copia, conformance in dev container per dottrina |
+| `us-v3/scripts/wave3-registry-seed.mjs:30-55` | write-path installazione firmata: mesh root da Redis rendezvous → deriveRegistrySignSeed in memoria → makeTrustRegistry galahad reale — la cerimonia proto-wave-7 esiste gia' come macchina di spec |
+| `docker inspect py_boilerplate-py` | il brick python pilota E' VIVO in lane: dev_watch hot-reload su sdk-py/dal-py/core-py src, cwd=/mnt/host/.../py-boilerplate — brick-manifest.json li' e' trovato al boot; restart per ricreazione dev-stack mai docker restart |
+| piano §11.4 RESTA | ordine ratificato: firma pilota → spec end-user completa → estrazione+port python. La direttiva "wave piu' ampie" le fonde in UNA wave closeout |
+**Dichiarazione censimento: completo per il design closeout.**
+
+### 12.1 Design — anatomia della wave ampia (tre deliverable, una misura)
+
+**A. Estrazione fabric-spec — DUE superfici nuove:**
+1. `canonical-json` — la primitiva di byte-exactness condivisa da certificazione E migrazioni.
+   Vettori ser: nested object key-ordering, arrays ordinati, stringhe unicode/escapes/control,
+   int piccoli/grandi (bigint→cifre), float edge (1e21, 1e-7 — JS number formatting NON pythonico:
+   `1e-7` JS vs `1e-07` python json!), bool/null, contenitori vuoti, chiavi unicode astrali
+   (JS sort = UTF-16 code units, python sorted = code points — divergono sugli astrali, i vettori
+   pinnano il comportamento JS e il port python DEVE replicare l'ordine UTF-16).
+   Capitolo spec/canonical-json.md. Riferimento: import diretto dal-pg.
+2. `brick-certification` — l'algebra enrollment+proof: keypair-spki wrap (seed fisso→spki b64),
+   artifact-hash, manifest-verify (valid/tampered/non-sigv1), pop-sign byte-exact (ed25519
+   deterministico = vettore golden), pop-verify verdicts, cert-sign byte-exact, cert-verify-offline
+   verdicts, payload-proof sign byte-exact su payload con bigint/unicode/volatile, proof-verify
+   verdicts. ESCLUSI per perimetro: mesh derivation (piattaforma-interna), row-sign registry
+   (galahad-interno). Capitolo spec/brick-certification.md.
+Registrazione per entrambe: extractor + golden + capitolo + manifest.json + test-cases.json +
+HARNESS_SURFACES + testee ts/py + expectations.json + ratchet spec matrix 39→41 + compliance:update.
+
+**B. Port python (sdk-py/core-py):**
+- core-py `canonical_json.py` — byte-exact UTF-16 ordering + JS number/string formatting.
+- sdk-py `brick_enrollment.py` — port integrale enrollment.ts (keypair, pop, payload proof,
+  cert math, plaintext seam service.enroll via nats-py raw request, ext_json wire).
+- sdk-py `runtime_identity.py` — holder asyncio self-heal (retry 15s, verdict-stop, re-enroll
+  hook, mai bloccante).
+- service_registrar: seam `_attach_proof` specchio del riferimento — identity_provider opzionale
+  in ctor; firma verbatim pre-aggiunta campi.
+- create_microservice: readBrickManifest da cwd → start loop se presente → identity_provider nel
+  registrar → re-enroll su hint rotazione mesh (subscription esistente 7c).
+- testee py per entrambe le superfici nuove.
+
+**C. Pilota reale — py_boilerplate certificato:**
+- keygen autore lane dev + firma IN PLACE del tree py-boilerplate (deviazione ledgered dalla
+  dottrina assembled-package: in lane dev l'artifact E' il tree montato, non esiste assembly
+  separato — la forma produzione zip e' territorio wave bundling; la verifica tree-vs-manifest
+  install-time e' wave-7, mai wave-4). brick-manifest.json gitignored (output di build).
+- installazione reale via write-path firmato (macchina wave3 generalizzata): trusted author +
+  installed_bricks row per module py_boilerplate. STATO PERMANENTE by design — l'installazione
+  di un brick e' un atto reale, non scaffolding di test: il teardown NON la rimuove.
+- hot-restart (dev_watch su sdk-py src cambiato dal port) o recreate dev-stack — boot legge
+  manifest, enrollment loop certifica, register/heartbeat firmati.
+- misura: service_registry row py_boilerplate certified=true + detail popolato.
+
+**D. Spec end-user definitiva** `scripts/wave4-python-brick-certification.spec.mjs`:
+famiglia conformance (testee py in container sulle due superfici) + scena live brick reale
+certificato + scena impostore (prova corrotta a nome py_boilerplate → rigetto) + residuo probe
+zero. RED onesta attesa: superfici inesistenti, port assente, brick uncertified.
+
+### 12.2 Boundary espliciti
+FUORI: verifica tree-vs-manifest al boot (wave-7), gate duro per moduli con manifest (attende
+flotta firmata), port rs/cs/go (surface-alerts machinery li allineera'), volumi privati (wave-6),
+chiave bus fuori dal database (wave-5 — IL CUORE, wave successiva).
+
+
+## §12.10 — WAVE-4 CLOSEOUT GREEN — misura definitiva 8/8 (2026-12-31, lane py)
+
+**Verdetto: GREEN INTEGRALE — 8/8 PASS sulla spec end-user
+`wave4-python-brick-certification.spec.mjs` sullo stack vivo (exit code 0
+onesto).** La wave-4 si chiude: il contratto boot/enrollment è estratto in
+fabric-spec, il port python è byte-exact, e il primo brick python reale
+firmato è cittadino certificato del fabric.
+
+### Evidenze misurate (mai narrative)
+
+- `CONF-A canonical-json python conformance zero failures` — PASS (38/38
+  in container, report harness/out/compliance/canonical-json.py.json)
+- `CONF-B brick-certification python conformance zero failures` — PASS
+  (18/18 in container, primo colpo — la canonical-json keystone byte-exact
+  trascina tutta l'algebra di firma)
+- `SETUP-1` — PASS: artifact firmato dal tool reale + installato via
+  write-path; hash drift rilevato e reinstallato (macchina anti-drift vera)
+- `LIVE-1` — PASS: `service_registry.certified=true` per py_boilerplate,
+  detail popolato (key_fingerprint 709633ae…, mesh_generation 10)
+- `LIVE-2` — PASS: enrollment audit galahad outcome `issued`
+- `LIVE-3` — PASS: impostore cert-theft → `CERTIFICATION_PROOF_INVALID`
+  tipizzato, riga reale intoccata
+- `ZERO residue` — PASS
+
+### Fatti architetturali acquisiti
+
+1. **canonical-json (core-py)**: la porta byte-exact richiede UTF-16BE
+   byte-comparison per le chiavi (le astrali divergono da codepoint order
+   — vettore pinned) e formattazione numerica ECMAScript (non python
+   repr): la matematica dello shortest-round-trip è condivisa, la
+   formattazione no. Bug intercettato e curato in-session sulla
+   normalizzazione esponenti (lo shift trailing-zero si compensa).
+2. **brick_enrollment.py + runtime_identity.py (sdk-py)**: port specchio
+   del riferimento TS — keypair in-process, seam plaintext service.enroll
+   (mai codec: nulla di segreto transita, il brick non ha ancora chiavi
+   bus), pop CSR-semantics, retry loop 15s che non blocca mai il boot,
+   rejection tipizzata = verdetto che ferma il loop, re-enroll su
+   rotazione mesh (stesso boot key, nuova generazione).
+3. **service_registrar seam**: `_attach_proof` unico punto dove la
+   certificazione entra nel wire — firma il payload verbatim PRIMA di
+   aggiungere i campi proof; identità assente = payload unsigned
+   (observe-mode per costruzione, mai una scelta del brick).
+4. **Riparazione ambientale ledgerata**: py-boilerplate db-meta MANIFEST
+   era firmato da chiave non trusted (drift preesistente di lane, mai
+   mio) — il brick crash-loopava al boot da prima della wave; riparato
+   ri-firmando con la chiave governata dev-python-bricks recuperata dal
+   machine checkout (.signing-key dev-local, mai committata).
+
+### Cerimonia fabric-spec
+
+Superfici registrate end-to-end: spec chapters, manifest, invariants
+(exempt con ragione — pure algebra), extraction-coverage, test-cases
+registry machine-regenerated, expectations py green, HARNESS_SURFACES,
+ratchet spec 41. Matrix: trapianto token-scoped da esecuzioni harness
+reali (timestamp/totals/cases machine-shape) — controllo riproduzione-
+inversa: zero drift menzionante le mie superfici. L'oracolo emit-only
+resta rosso per costruzione in lane parziale (DECISIONS 2026-12-31) —
+rigenerazione autorevole al machine checkout in merge.
+
+### Commit della wave
+
+- core-py `feature/brick-challenge-response` — canonical_json.py (67/67 unit OK)
+- sdk-py `feature/brick-challenge-response` — enrollment+identity+registrar+boot
+  (171/171 unit OK in container, GOVERNANCE GREEN)
+- fabric-spec `feature/brick-challenge-response` — contratto estratto + harness + matrix
+- us-v3 `feature/brick-challenge-response` (a996a98) — spec end-user + driver + manifest repair
