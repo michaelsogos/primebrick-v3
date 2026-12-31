@@ -6873,3 +6873,13 @@ VEICOLO: treno 3.1.0 a wave completata (semver minor — surface additiva).
 - chain GREEN 6/6 nel dev container pinned, regression unit 5/5 intatta.
 
 **Residuo batch A verso chiusura wave**: commit in dal-rs sul branch; gli altri item in batch B/C; finish governato solo a wave completa.
+
+
+## RS-H6 ledger — batch B CLOSED (2026-02-01, in-session)
+
+**Batch B (items 2+3) — GREEN, 2 commit su `feature/rs-h6-authoring-surface` in dal-rs + sdk-rs.**
+
+- item 2 foreign_key: `#[foreign_key(target = "<table>", column/on_delete/on_update/name?)]` — target table-centric per il contratto golden decl; vocabolario azioni validato compile-time; ForeignKeyMeta in ColumnMeta con opzioni NON risolte (i default si applicano alla derivazione, mai all'authoring — come il TS). `foreign_keys_meta(EntityMeta)` deriva la persistence shape coi default TS esatti (refColumn=uuid piattaforma, restrict/no_action, pattern nome). `entity_decl_document(EntityMeta)` = il ponte macro→pipeline migrazioni (il brick non scriverà più il decl a mano). Wire decl esteso ADDITIVAMENTE colle chiavi opzioni fk (assenti in ogni golden — superficie misurata immutata). Test DDL end-to-end: byte CONSTRAINT esatto attraverso emit_patch_from_decls.
+- item 3 cached/cache_key: `cached = <ms>` + bare `cached` (forma @Cached() no-expiry — distinzione tri-state in EntityMeta.cache: Option<CacheMeta>); ttl zero compile error; cache_key singolo enforced compile-time. sdk-rs: `CacheEntityFacts::from_entity_meta` + `collect_cache_facts` keyed-by-table — la composition cabla il plane in una call. Prova comportamentale end-to-end: la chiave cache risolta dai facts derivati (explicit property vince, fallback uuid — ordine riferimento verbatim).
+- spec: authoring_surface 14/14 + cache_facts_derivation 5/5. Chains GREEN 6/6 entrambi i crate.
+- raffinamento in corsa: EntityMeta.cache_ttl_ms flat → EntityMeta.cache: Option<CacheMeta> perché il bare @Cached() senza ttl è forma legale del riferimento e il flat Option non la distingueva (tri-state obbligatoria).
