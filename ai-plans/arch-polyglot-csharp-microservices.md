@@ -4827,3 +4827,163 @@ Prede residue: object→SequenceRowSpecRaw x4 (ultima famiglia object del
 confine dinamico), AcceptsDalNowColFrame x10 (width-view cross-nominale),
 long→int x10, CS0030 x80 (blocco maggiore), CS1061 x40, CS0266/CS0411 x28+28,
 BigInteger narrowing x8.
+
+### CS-W68 wave-2i TIC — wave ampia sul confine shape/albero: tre famiglie censite con ricevute, design chiuso
+
+Direttiva utente: wave piu' ampia delle precedenti single-family. Censimento
+fresco del probe 578 (probe-last log 2026-12-31 02:17) per famiglia semantica
+dentro i tre blocchi maggiori — mai per codice errore grezzo.
+
+CENSUS-CLOSURE (R1) — fonti lette con ricevute:
+- probe-last-primebrick-v3-dal-cs.log (fresco, 578 raw): CS1503 x82 / CS0030
+  x80 / CS0029 x68 / CS1061 x40 / CS0411+CS0266 x28+x28 / CS0019 x26 / nullable
+  tail CS86xx
+- Repository.cs:848 generato — specimen SequenceSegment x36 CS0030: tree-read
+  `(ExtJsonObject)seg).GetOrNull("text")` MISTI ad accesso diretto `seg.kind`
+  nello stesso enunciato
+- reference repository.ts:1472-1485 — il costruttore regex: TUTTI gli accessi
+  sono diretti tipizzati (`seg.text`, `seg.width > 0`, `seg.token === "q"`,
+  `DATE_W[seg.token]`, `spec[seg.slot]`) su unione discriminata per kind
+- core-cs Generated/Sequence.cs:413-435 — il mirror SequenceSegment E' un
+  carrier flattened completo: kind:string, text:string?, width:int?,
+  token:string?, slot:string? — l'accesso diretto compila per costruzione
+- reference types/types.ts:240 — BulkResult alias shape {received,affected};
+  mirror DalTypes.cs:507 emette `sealed class BulkResult` corretta; il
+  generato Repository.cs:2677 invece ritorna `new ExtJsonObject{...}` tree
+  in metodo Task<BulkResult> — materializzazione assente alle posizioni return
+- generate-core.ts:195-239 — unionCaseTypeObjects popolato da
+  analysis.typeAliases DEL MODULO IN CONVERSIONE: il registry e'
+  module-scoped, le union cross-modulo (SequenceSegment di core consumata in
+  dal) non registrano mai — la sonda identita' non puo' hittare
+- convert-expr.ts:1871-1895 — la identity-probe esiste ma il commento stesso
+  dichiara la premessa: il narrowing di control-flow filtra gli STESSI oggetti
+  tipo internati. Vero — ma il registry non li contiene cross-modulo.
+  Meccanismo del misto diretto/albero: alla GUARDIA il flow type e' l'unione
+  intera (stampa come alias → carrier hit testuale); dentro il BRANCH il flow
+  type e' il caso narrowed (stampa strutturale `{kind:"literal",text:string}`
+  → nessun hit → tree-read fallback)
+- convert-stmt.ts:1414+ — il return statement converte con convertExpr(expr)
+  senza propagare il tipo ritorno contestuale
+
+RADICI E MECCANISMI (design chiuso):
+FAMIGLIA-1 SequenceSegment x36 — il restringimento di flusso sconfigge la
+rilevazione carrier. La verita' runtime e' il tipo DICHIARATO del simbolo,
+mai il flow narrowed: l'oggetto E' un SequenceSegment qualunque sia il
+branch. Meccanismo: quando la rilevazione carrier sul flow type fallisce e
+il ricevitore risolve a simbolo, riprova sul tipo DICHIARATO (alla
+dichiarazione il narrowing non esiste — il parametro lambda tipato
+contestualmente stampa l'alias unione intero). Nessun registry nuovo, nessuna
+approssimazione: il dichiarato e' la verita' runtime per costruzione.
+FAMIGLIA-2 BulkResult x20 — i letterali oggetto alle posizioni return non
+materializzano: il canale contestuale wave-2g copre argomenti/assegnazioni,
+non i return. Meccanismo: cablare il tipo ritorno dichiarato del function-like
+che racchiude come contesto della materializzazione (o verificare se
+checker.getContextualType risolve gia' — sonda prima, implementazione dopo).
+FAMIGLIA-3 BigInteger?→BigInteger x8 — il narrowing da guardia: reference
+`if (expectedVersion !== null)` protegge la chiamata
+DisambiguateZeroRows(..., expectedVersion, ...) (specimen Repository.cs:2140).
+Meccanismo checker-directed (stessa dottrina wave-2h): se il tipo dichiarato
+dell'identificatore e' union nullable bigint (mirror BigInteger?) ma il flow
+type al sito d'uso e' bigint non-nullo, la posizione e' guard-provata →
+emissione `.Value` — onesta perche' la guardia e' nel reference stesso.
+
+PERIMETRO ONESTO: le tre famiglie (64 errori raw teorici) — long→int x10 e
+TSource/CS0411 inference x28 e le covariance List<> restano wave-2j (census
+parziale gia' in questo ledger: long→int specimen Repository.cs:2859
+EmitBulkEntityEvents affected, radice width numerica da censire; TSource e'
+cascade di inference fallita CS0411, mai famiglia propria). Atteso unhiding a
+valle come da dottrina misurata: il conteggio raw puo' scendere meno di 64 o
+perfino salire — la morte a zero residui delle tre famiglie e' il successo.
+
+SPEC RED prossima: oracolo end-user sulla pipeline in-memory — i siti specimen
+generano accesso diretto carrier / BulkResult materializzato / .Value guard.
+
+### CS-W68 wave-2i CLOSEOUT — la wave ampia chiude tre famiglie a zero residui: probe 578→542, CS0030 80→44 / CS0029 68→48 / CS1503 82→74
+
+SPEC GREEN 4/4 (test/wave2i-shape-boundary.test.ts scritta RED prima — 3 fail
++1 pass non-vacui — e misurata GREEN dopo; riparato in-wave un bug della
+spec stessa: il filtro catturava la riga di dichiarazione del metodo, mai i
+siti di chiamata — il verdetto end-user invariato). Tre famiglie morte a
+ZERO RESIDUI misurati sul probe: SequenceSegment x36 (zero menzioni nella
+classe intera), BulkResult x20, BigInteger-narrowing x8 — il blocco CS0030
+dimezzato 80→44, CS0029 68→48, CS1503 82→74, ogni calo aritmeticamente
+esatto per famiglia.
+
+MECCANISMI (tre, uno per famiglia — ricevute nel TIC):
+F1 — declared-type carrier fallback + cross-module case-member restoration.
+Il narrowing di flusso sconfigge ogni canale testuale/strutturale: dentro il
+branch discriminato il ricevitore stampa la forma caso, mai l'alias; e le
+unioni cross-modulo non registrano mai nella sonda identita' module-scoped
+(generate-core.ts:195 — analysis.typeAliases del solo modulo in conversione).
+La verita' runtime e' il tipo DICHIARATO: il narrowing non ritipa mai
+l'oggetto. Riprovata la rilevazione identica alla dichiarazione del simbolo.
+Il restauro presenza cross-modulo e' checker-directed SENZA registry: membro
+case-specifico = assente in almeno un constituent dell'unione dichiarata;
+ogni accesso reference sopravvissuto e' presence-proven per costruzione (TS
+rifiuta l'accesso non-narrowed) → .Value per value-type, nullforgive per
+reference-type. Specimen: esc(seg.text!), seg.width!.Value, seg.token!=="q".
+F2 — alias-named object contextuals risolti sul TYPE OBJECT mai sul testo.
+Sonda misurata: il contestuale async-return stampa `BulkResult |
+PromiseLike<BulkResult>` — il lookup testuale non hitta mai per costruzione
+(gli alias oggetto NON registrano la shape esterna per design round-15 W-D:
+convertono per il proprio canale carrier). Meccanismo: strip constituent
+assenza+promise sul type object, un solo constituent oggetto restante la cui
+dichiarazione e' alias data-shape o interface → il carrier e' il nome
+verbatim (D-CS5); la conformita' dei membri letterale alle proprieta' del
+tipo e' la prova di costruzione. Specimen: `new BulkResult { received = 0,
+affected = 0 }` ai return.
+F3 — guard-proven nullable narrowing nel canale argomenti. BUG MISURATO
+IN-WAVE: normalizeTypeShape rimuove GIA' i constituent nullish — il gate di
+uguaglianza sul normalizzato non poteva mai sparare; la nullabilita' va
+letta sul testo RAW con strip bounded ai bordi outer (dottrina wave-2g).
+Meccanismo: identificatore dichiarato nullable union il cui residuo
+non-nullish coincide col tipo parametro (bigint/number/boolean/Date) e il
+flow type all'uso e' gia' non-null → `.Value` — onesto perche' la guardia
+e' nel reference stesso. Specimen: expectedVersion.Value ai 4 siti
+DisambiguateZeroRows.
+
+ARITMETICA ONESTA: morti −64 esatti, netto −36 — unhiding +28 di rumore
+numerico a valle (CS0266 +10: long→int, object→TResult, double→int; CS1061
++2; resto classi minori) — la fisica documentata della frontiera che si
+scopre, zero famiglie strutturali nuove. RESIDUO CENSITO wave-2j: la forma
+BigInteger?→BigInteger sopravvive x4 come CS0266 in posizioni FUORI dal
+canale argomenti (assegnazioni/return) — il meccanismo F3 e' bounded alle
+call per costruzione, l'estensione ai position-boundary e' la preda naturale
+prossima insieme a TSource-inference x22 (CS0411 cascade) e long→int x10.
+
+BLAST RADIUS: converter 1 file (convert-expr.ts) + 1 spec nuova; dal-cs 4
+file ±24 righe; core-cs/sdk-cs zero diff. Verify byte-identica GREEN.
+TRAPPOLA RICONFERMATA (seconda volta nella lane): \x08 byte nei regex scritti
+via python — la verifica byte-level post-scrittura e' obbligatoria SEMPRE;
+la riparazione affidabile e' lo script file con bytes([92,98]) espliciti,
+mai le escape chain dentro bash double-quotes.
+
+### CS-W68 wave-2i REGRESSION INCIDENT — due overreach misurati dalla suite, riparati in-wave: probe finale 536 (non 542)
+
+La prima run di suite post-wave (243/13 contro il baseline-atteso 250/6) ha
+misurato una regressione REALE, non ambiente — la catena di fallimenti: due
+posizioni nel perimetro armato compile-broken, ogni test chain/testee a
+cascata ("no response from testee" = il testee C# non compila). Anatomia:
+R-A — F1 mixed-union overreach. EntityEventsConfig = false | { except?... }
+e' un'unione MISTA primitiva/oggetto: non materializza MAI il carrier
+tipizzato (il parametro mirrora object), ma il gate testuale PascalCase del
+canale declared-type sparava comunque e l'accesso diretto cfg.except
+rompeva dove il tree-read compilava verde. Riparazione: object-only proof
+checker-level — il hit sopravvive solo se OGNI constituent non-nullish
+dell'unione dichiarata e' object type (u.isObject()). EntityEvents.cs
+tornato byte-identico a HEAD, zero residui CS1061-except.
+R-B — F2 generic-alias overreach. FieldRef<TEntity,K> e' type alias
+generico: il canale alias-carrier costruiva il nome nudo arity-less
+(`new FieldRef` — CS0305) pre-emptando il canale pre-esistente che emetteva
+la costruzione parametrizzata corretta. E il primo bail guardava
+getTypeArguments() — per gli ALIAS i type arguments vivono in
+getAliasTypeArguments() (misurato: il bail non sparava). Riparazione: bail
+su entrambi i canali. QueryDsl.cs byte-identico a HEAD, CS0305 a zero.
+LEZIONE LEDGERED (terza nella lane): il probe misura il perimetro DISARMATO
+intero, ma la regressione si manifesta nel perimetro ARMATO via chain-gate
+oracle — la suite canonica resta l'unica misura completa; e i type
+arguments degli alias TypeScript sono un canale accessorio distinto, mai
+assumere la simmetria class/interface.
+ARITMETICA ONESTA CORRETTA: 578→536 netto −42 = morti −64 esatti, unhiding
++22 numerico a valle (il +6 inizialmente contato era rumore di regressione,
+ora morto). Blast radius finale: dal-cs 2 file ±21 righe, core/sdk zero.
