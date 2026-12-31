@@ -33,7 +33,7 @@ export function listenKeys(mode: "select" | "text", onKey: (k: KeyEvent) => void
     if (s === "\x1b[A" || (mode === "select" && s === "k")) onKey("up");
     else if (s === "\x1b[B" || (mode === "select" && s === "j")) onKey("down");
     else if (s === "\r" || s === "\n") onKey("enter");
-    else if (s === "\x1br" || s === "\x1bR") onKey("reset");
+    else if (s === "\x1br" || s === "\x1bR" || s === "\x1b\x12") onKey("reset");
     else if (s === "\x1b" || s === "\x1b[D") onKey("back");
     else if (s === "\x03") onKey("quit");
     else if (s === "\x7f" || s === "\b") onKey("erase");
