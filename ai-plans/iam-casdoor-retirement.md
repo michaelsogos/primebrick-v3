@@ -665,3 +665,32 @@ lancelot security-detection-job.ts:221 publishFinding pattern esistente.
 **Step-up hole (ledgered W3)**: verifyAtLogin/verifyStepUp verificano contro
 segreto PG che era-Ory non scrive piu' — broken-by-design post-W3, consumatori
 vivi (middleware sensitive-ops, NATS internal, auth-session).
+
+## W3.5 DESIGN — ratifiche utente 2026-12-31 (P1 tieni+vault, P2/P3 progettare bene)
+
+**Ratifiche**: P1 recovery codes TENUTI + deposito vault utente; P2 policy matrix
+da progettare; P3 row action + confirm dialog da progettare (con il flag dentro).
+
+**Censimento deposito vault (completamento, ricevute):**
+- avalon vault-actions-route.ts:110 — activation one-time: argon2 salt+params,
+  password envelope, RSA keypair envelope PRODOTTI NEL BROWSER; 409 write-once.
+  vault_entries_create action :209 ESISTE. vault_entries_list/get :175/:191.
+- user_vault_entry_entity.ts — ciphertext/cek_envelope server-opaque (zero-knowledge).
+- FE: pagina vault_entries esiste (routes/(app)/avalon/vault_entries) ma NESSUNA
+  crypto browser: zero argon2/activation/seal nel perimetro fe-v3/src (grep
+  argon2|vault_activation|deriveBits negativo). Il vault utente e' backend-ready,
+  FE-crypto-assente — il deposito client-side esige la costruzione della meta'
+  browser (argon2id + RSA envelope + AEAD + unlock lifecycle).
+- FATTO DESIGN CHIAVE: l'enrollment TOTP/passkey esige GIA' la password corrente
+  (re-verifica W3) — il materiale di derivazione della vault key e' in mano nel
+  momento esatto del deposito: zero prompt aggiuntivi per costruzione.
+
+**Censimento row-action + step-up FE (ricevute):**
+- user-profiles.meta.ts:71-92 — row_custom_actions ESISTENTI: change_password
+  (key-round) + suspend (pause, visible_on suspended=false), required_permission
+  AUTHENTICATED_ADMIN — il precedente macchina e' esatto per reset_mfa.
+- EntityOpConfirmHost montato nel layout app (+layout.svelte:202) — la macchina
+  confirm centralizzata esiste; `entityOpMfa` e' il driver step-up FE esistente
+  (EntityOpConfirmHost.svelte:17) — UX step-up gia' costruita, backend rotto
+  era-casdoor da re-pointare su aal2 kratos.
+- auth-session.service.ts:893-901 — dismiss rifiutato 403 se passkey_required.
