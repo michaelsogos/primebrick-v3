@@ -413,3 +413,20 @@ stopped/disabled after.
 Swap (2026-12-31, Michael's word): src-next engine is now
 installer/src/ (engine/journey/probes/render/setup/index).
 Original monolith removed from tree, preserved in git history.
+
+Phase 2 decisions (Michael, 2026-12-31):
+- All bricks core except CRM; CRM is NOT in the installer.
+  No non-core brick is in the installer. Core: no ON/OFF,
+  no uninstall; already installed => REINSTALL only
+  (drop and recreate containers).
+- Vertical questions defined brick by brick together.
+- No min/max instances. Installer asks: can it go to
+  zero instances, and awake time before sleeping.
+- Order by intra-dependencies, empirical, no assumptions:
+  Lancelot first, Chancellor central, Galahad/KMS may be
+  required to start at all - verify.
+- Common infra deps (NATS, PG, Redis, KMS) serve ALL bricks:
+  do not repeat per brick; explain once in Checks if needed.
+  Per brick declare only non-mandatory deps (e.g. S3 only
+  Avalon, Ory stack only Lancelot and maybe Kay).
+- Plan updated every turn as transcript (doctrine).
