@@ -1049,3 +1049,28 @@ Direttiva utente 2026-12-31 verbatim: "procedi a wave più ampie, le domande a m
 | 10 | iana-pair-validation | 8 | tz pair validation — tzdata via `time/tzdata` embed zero-dep | `golden/iana-pair-validation/vectors.json` op validate |
 
 Censimento completo: sì. Reference TS da leggere per-superficie in dal-v3/us-v3 (sql generation repository.ts, schema-ddl, schema-diff, meta-merge, nav, config, iana) — port ex-novo comparativo py/rs mai dal solo precedente.
+
+## Ledger — container doctrine violation repaired (2026-12-31, user escalation)
+
+Violation measured by the user: hand-rolled containers outside any governed
+group (`primebrick-go-measure` persistent testbox, unlabeled ephemeral measure
+runs). Root cause: the RS-W71 container doctrine (user directive: "mai
+container orfani — il gruppo specs del dev-stack") was never transposed to
+the go lane — the go measurement machinery predates it.
+
+**The ratified doctrine (spec-container-doctrine.spec.mjs + cs/rs practice):**
+- EVERY docker spawn of measurement machinery carries a `spec-*` name AND
+  the label `com.docker.compose.project=prime-bricks-specs` — ephemeral
+  `--rm` ones included (see rs chain-container.sh / cs spec-suite-cs).
+- The harness runner is already governed (`specTesteeDockerArgs`,
+  run.ts:31-34) — the violations were the MANUAL/provisioning spawns.
+- Manual measurement runs: `docker run --rm --name spec-go-measure-<scope>
+  --label com.docker.compose.project=prime-bricks-specs ...` — always.
+
+Repairs committed and pushed:
+- 5 go specs patched: BOXNAME `primebrick-go-testbox-spec` → `spec-go-suite`
+  + group label on provisioning; go-valuemodel 3 ephemeral spawns labeled.
+- chain-container.sh of core-go/dal-go/decimal-go: `spec-go-chain-*` names
+  + group label (+ `spec-go-decimal-oracle` for the pg oracle).
+- Branches: workspace feature/go-lane 34b00c46; core-go+dal-go land inside
+  feature/go-w06-offline-plane; decimal-go feature/go-container-doctrine.
