@@ -3653,3 +3653,55 @@ event payload, J5 redaction strutturale, J6 cap — tutte verdi in strict mode.
   la query con parametri e' la prossima estensione naturale del journal.
 - Ispana lancelot client: attr_service_name flattening inconsistente in OO
   — estetica OO, non perdità dati.
+
+
+---
+
+## TIC 2026-12-31 pomeriggio — wave JOURNAL-INTO-DEVELOP: finire la telemetria in develop, rumore heartbeat, catene era rotte
+
+### Genesis — la critica utente (verbatim, screenshot OO alla mano)
+
+1. Catalogo servizi incompleto: chancellor/blaise/kay/galahad assenti o muti.
+2. Tracce orfane che non si relazionano — la piu' complessa e' la HEARTBEAT
+   (rumore), le utili non raccontano niente.
+3. Zero HTTP endpoint CRUD/RPC tracciati — solo NATS e openapi/healthcheck.
+4. GITFLOW: il lavoro resta nella lane, la flotta era compila develop —
+   "uno fa in feature, poi finish e poi l'altro integrate develop".
+5. SQL: l'utente chiede le query vere — VERIFICA: db.statement ESISTE GIA'
+   (lane dal query-tracing.ts:72, parameterized con $1) — il mio report
+   precedente era ERRATO, correzione onesta dovuta in chat.
+
+### Censimento con ricevute (file:misura)
+
+- Era fleet risolve SDK dal checkout MACCHINA su develop (readlink misurato:
+  file+..+primebrick-v3-sdk in lancelot/crm/chancellor era) — develop e' a
+  7d5bca2, NON contiene le tre wave telemetria.
+- Catalogo OO misurato: primebrick-api 3677 span (era identity pre-rename,
+  senza instance.id) + lancelot-security 10206 — DUE identita' = prova
+  flotta mista era/lane. chancellor/kay/galahad zero span in 60min.
+- Distanza lane da develop MISURATA PICCOLA: sdk 3 commit (0d83856 cascata
+  E2E+fix ALS, 0d98b5f error capture, 4aaf23d journal), us-v3 3 commit
+  (1956e8a rename, ceaf665 probe, c922676 config mapping), dal 1 commit
+  (2c9a470 DB query spans). Il merge security-lane principale e' GIA' in
+  develop (523bd02 del 29/12) — restano fuori solo le wave telemetria.
+- develop ha extractNatsContext (3 occorrenze) e SpanKind.SERVER (1) MA NON
+  il fix ALS bun (lane 0d83856): le catene era si spezzano nel body parser
+  express — la root cause delle tracce orfane misurate dall'utente.
+- Rumore heartbeat: service.heartbeat publish+consume genera una traccia
+  per battito per servizio — la piu' visibile in assenza di traffico reale.
+
+### census-closure
+
+Fonti: oo-services.mjs misura live, readlink docker era fleet, git rev-list
+lane vs develop, grep extractNatsContext/SpanKind develop vs lane,
+query-tracing.ts:72. Censimento completo per lo scope della wave: SI.
+
+### Design wave (ratifica implicita nella critica — esecuzione diretta)
+
+A. Heartbeat noise exclusion: mai span per subject service.heartbeat —
+   liveness vive nelle righe registry, non nelle tracce. Spec RED prima.
+B. Finish governato sdk+dal+us-v3 in develop (gitflow.ts finish dalla
+   machine checkout per la nota cross-lane iam MERGE-CLOSE).
+C. Machine checkout: pull develop, rebuild dist, restart era fleet.
+D. Prova del 9: traffico reale ERA unpinned — catena journal completa con
+   payload + db.statement + zero rumore heartbeat + identita' unica.

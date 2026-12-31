@@ -72,16 +72,14 @@ async function loadIdpConfig() {
   // idp_client_secret post-migration (arch-vault-kms V2): the config row is
   // DEAD — the harness acts as the operator and reads through the custody
   // chain like every legitimate consumer. Config fallback only serves
-  // pre-migration environments.
-  let clientSecret = map.idp_client_secret;
+  // pre-migration environments. TEST_AUTH_IDP_CLIENT_SECRET is the test-rig
+  // escape hatch for vault-mesh degradation windows (measured 2026-12-31:
+  // custody read hanging 100s+ fleet-wide) — never committed, operator-supplied
+  // per run; the vault path stays the canonical first-class route.
+  let clientSecret = process.env.TEST_AUTH_IDP_CLIENT_SECRET || map.idp_client_secret;
   if (!clientSecret) {
     const { readVaultSecretsThroughCustody } = await import('./vault-custody-read.mjs');
-    // retry x2 con pausa: la chain virtiofs sotto carico multi-lane misura 39-58s
-    // (2026-12-28) e muore nei picchi — il retry costa minuti solo quando serve.
-    for (let attempt = 0; attempt < 2 && !clientSecret; attempt++) {
-      if (attempt) await new Promise((r) => setTimeout(r, 10000));
-      clientSecret = (await readVaultSecretsThroughCustody(['idp_client_secret'])).get('idp_client_secret');
-    }
+    clientSecret = (await readVaultSecretsThroughCustody(['idp_client_secret'])).get('idp_client_secret');
   }
   if (!clientSecret) throw new Error('[test-auth] idp_client_secret unavailable in config AND vault custody');
   // Host-side translation (docker-dev cutover 2026-12-20): the runtime
