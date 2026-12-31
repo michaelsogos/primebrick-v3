@@ -4921,3 +4921,24 @@ user_profiles e2e* residue accumulate. Ricevute: test-users.ts:273-350
   ory parallela in test-auth-actor.mjs risolta per la forma canonica develop).
 - machine workspace install ripristinata (staleness dipendenze drivex curata).
 
+
+### Pulizia eseguita (ratifica utente "pulisci ciò che è safe pulire — procedi", 2026-12-31 notte)
+
+Verdetto byte-level applicato — distrutto SOLO il ridondante provato:
+- fe-v3 machine stash: 4 drop (regen-noise @{0}, FOREIGN-WIP export @{1} —
+  zero chiavi uniche/zero valori divergenti verificato, fallback rigenerabile
+  @{2}, generated-noise @{4}). PRESERVATO drive-explorer debris: contenuto
+  sorgente divergente reale, territorio drivex-lane — giudizio al owner.
+- workspace machine stash: 2 drop — decisions-rs residuo (remote strict
+  descendant) + security-lane staged ledger (163/165 sezioni nel remote;
+  le 2 mancanti: header status superseded + sezione BANCO GlitchTip GIA'
+  recuperata cross-lane in compliance-lane
+  `cross-lane-recovered/security-lane-glitchtip-wazuh-20261229.patch` —
+  stringa unica "NetworkPolicies zero-trust" presente byte-level).
+- temp/preserved-foreign-wip eliminato: avscan-selfheal byte-IDENTICO al
+  committato security-lane (7ebb691297ab); tracing-e2e superseded dal
+  discendente maturato (spec permanente wave TRACING-E2E committata).
+- scratch analisi /tmp della sessione rimossi; screenshot prova del 9
+  preservati in D:/tmp/prova9 (evidenza referenziata sopra).
+- nessuna distruzione di contenuto non provato ridondante: il criterio
+  applicato ovunque e' stato byte-identity o strict-descendant, mai data.
