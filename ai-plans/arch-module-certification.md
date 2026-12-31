@@ -1746,3 +1746,48 @@ rigenerazione autorevole al machine checkout in merge.
   (171/171 unit OK in container, GOVERNANCE GREEN)
 - fabric-spec `feature/brick-challenge-response` — contratto estratto + harness + matrix
 - us-v3 `feature/brick-challenge-response` (a996a98) — spec end-user + driver + manifest repair
+
+## §12.11 — WAVE-4 MERGED IN DEVELOP — finish governato 5 repo (2026-12-31, lane py)
+
+**Verdetto: wave-4 chiusa in develop su tutta la catena — finish gitflow
+governato eseguito in topologia machine-checkout per 5 repo.**
+
+### Finish eseguiti (tutti: merged --no-ff in develop, pushed, branch cancellati local+remote)
+
+- primebrick-v3-core-py — develop `ddecf90` (canonical_json)
+- primebrick-v3-sdk-py — develop `add0991` (enrollment/identity/registrar/boot python)
+- primebrick-v3-fabric-spec — develop `42ca8a4` (contratto estratto + harness + matrix)
+- primebrick-us-v3 — develop `e5fb37b` (spec end-user + subscriber gates + migrazione)
+- primebrick-v3-sdk (TS) — **scoperto e chiuso nella stessa sessione**: il branch
+  wave-4 del riferimento TS (pop CSR + boot wiring challenge-response, commit
+  2300b96+9122a0f) non era MAI stato mergiato — il merge fabric-spec senza di esso
+  lasciava l'estrazione machine-checkout rotta (signEnrollmentPop assente).
+  Integrato develop, typecheck pulito, suite 1123 pass (i 3 fail lane =
+  ambientali per costruzione: sibling v3-ui inesistente in lane + timeout
+  gitflow sotto carico, verdi 13/13 su machine develop), finish eseguito.
+
+### Conflitti risolti nella feature mai nella base (dottrina)
+
+- fabric-spec: compliance/matrix.{json,md} — unione machine-shape (theirs +
+  reinserzione mia dopo signature-ed25519), zero divergenze.
+- us-v3: lancelot/db-meta/MANIFEST.json — unione patch (143 condivise +
+  cert + drivex nav_roots = 145) + ri-firma governata primebrick-db sign
+  dev-micha (scansione directory, mai editing manuale).
+
+### Prova del 9 post-merge sulla verità develop
+
+- Estrazione canonical-json + brick-certification nel machine checkout su
+  develop: byte-identical — zero diff sui golden. Il contratto è genuinamente
+  riproducibile dalla base mergiata, non solo dalla lane.
+- Brick pilota live: py_boilerplate certified=true mesh_generation 10,
+  container healthy — la catena certificata regge sul contenuto mergiato.
+- Test post-integrazione: core-py 67/67, sdk-py 171/171 in container.
+
+### Debiti/segnalazioni per il report utente (non miei da chiudere)
+
+- ORPHAN branches misurati dagli audit: feature/platfix-service-actor-spec
+  (fabric-spec), feature/compliance-lane + feature/security-lane (sdk/us-v3)
+  — fully merged mai chiusi; proprietari avvisati per iscritto qui.
+- Matrix compliance: rigenerazione autorevole = compliance:update in machine
+  checkout (report signature-ed25519 mancante lì — operazione dedicata pesante);
+  il trapianto lane è verificato zero-drift sulle superfici della wave.
