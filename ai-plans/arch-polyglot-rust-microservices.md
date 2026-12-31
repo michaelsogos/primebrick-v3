@@ -6432,3 +6432,74 @@ Durante la compile release del composite testee (invalidata dal cambio sdk-rs in
 
 ### In attesa di decisione utente — il treno di rilascio
 Il tombstone 405 e la tri-state sono in develop ma i brick di produzione consumano crates registry pinnati (=3.0.1): il port raggiunge gli utenti finali solo con la prossima cerimonia di treno sdk-rs (bump→merge→tag→publish, procedura RS-W68). Non eseguita unilateralmente: la pubblicazione è un evento che tocca tutti i consumatori.
+
+### RS-W70 TIC — treno 3.0.2 + riapertura programma authoring-surface RS-H6 (2026-12-31)
+
+Contenuto giustificante: ordine utente verbatim 2026-12-31 — "PUBBLICA" +
+"RUST — DA SISTEMARE" (7 item) + "non sono nuove feature, è il gap che tu
+non vedi" + "rileggi il piano da inizio tempo e chiediti quale è l'obiettivo".
+
+#### l'obiettivo riletto — la risposta alla domanda dell'utente
+
+Il titolo del piano è la missione: **rust terzo consumer della fabric** —
+un autore rust deve poter scrivere QUALUNQUE mattone che scriverebbe in TS.
+La matrice conformance misura il piano wire/runtime, NON la superficie
+dichiarativa compile-time: 47/47 verde non copre i gap di authoring. Il
+censimento dei 7 item ESISTE GIA' in questo piano (:2449-2470, scritto
+2026-12-30 su segnalazione relayed) con wave candidata RS-H6 nominata —
+l'ho dichiarato "zero debiti aperti" dimenticandolo: la cecità misurata
+dell'owner è non avere il proprio piano come stato del mondo. Registrato
+come fallimento R1/R8 con la stessa prominenza dei successi.
+
+#### doc receipts (file:linea)
+- piano :26-108 — procedura TRAIN RELEASE canonica (RS-W68): census pre-bump,
+  bump tre-siti+lock, consumer-lock sync due consumer, chain×4, finish in
+  ordine dipendenza, tag decimal→core→dal→sdk, re-tag safety, spec duratura
+- piano :2449-2470 — censimento authoring-gap verificato con ricevute:
+  item 1/2/3/5 GAP CONFERMATI, item 4 gap authoring (passthrough esiste),
+  item 6 scope-forward (TS sdk non ha client S3 — ricevuta negativa
+  perimetro find sdk/src -iname '*s3*' = zero) — utente ora ORDINA tutti
+  e 7: item 6 entra in scope per decisione, non per parity
+- piano :2465-2468 — sequencing ratificabile: "publishing + feature in 3.1
+  semver-legittimo" — l'utente ha scelto: treno 3.0.2 ORA, RS-H6 dopo
+- crates.io API probe oggi (user-agent esplicito): tutte e 5 le crate a
+  max 3.0.1, version count 2 — nessuna 3.0.2 esiste (census pre-bump punto 2)
+- GitHub Actions API probe oggi: CI success sul tip esatto di develop di
+  tutti e 4 i repo lib — decimal d33962b, core 3ad7fac, dal 59053d4,
+  sdk f30e645 (misurata post-merge RS-W69) — la ci.yml esegue
+  `bash scripts/chain.sh` integrale: census pre-bump punto 1 soddisfatto
+  per evidenza CI, mai per assunzione
+- git log 3.0.1..develop: decimal 0 commit, core/dal 2 commit (solo CI
+  constellation RS-W66, zero behavior), sdk 2 commit (RS-W69 port —
+  la sostanza del treno)
+- testees rs manifest: path deps — lock sync risolvibile pre-publish
+- rs-boilerplate manifest: registry deps =3.0.1 — il lock sync è
+  FISICAMENTE IMPOSSIBILE pre-publish (il registry non ha 3.0.2): la
+  procedura :61-66 fu scritta quando il boilerplate era path-deps
+  (pre-RS-H4). Verita' eseguibile: sync boilerplate POST-publish.
+  Emendamento della procedura nella stessa wave (lei stessa prescrive
+  "verità copiata dall'eseguito")
+
+censimento completo: **si**.
+
+#### design esecutivo
+1. RED: spec duratura `primebrick-us-v3/scripts/rs-train-release.spec.mjs`
+   TRAIN_VERSION=3.0.2 COUNT=3 nello specbox — atteso FAIL 4/5 non-vacuo
+   (check 3 verde: descrive le pagine crate, gia' esistenti).
+2. Bump 3.0.1→3.0.2 nei 4 repo lib: campo version + inter-dep "=3.0.2" +
+   cargo update -w nei 4 lock. Branch feature/rs-w70-train-302 per repo.
+3. Testee lock sync (path deps, pre-publish).
+4. Chain×4 nei dev container governati (decimal con oracolo PG 18).
+5. Finish in ordine dipendenza crescente: decimal→core→dal→sdk.
+6. Tag 3.0.2 in ordine, attesa pipeline success + verifica live API prima
+   del successivo (re-tag safety rule :90-96).
+7. Post-publish: boilerplate manifest bump + lock sync (us-v3 branch) —
+   l'emendamento fisico di cui sopra.
+8. GREEN spec + prova del 9 (check 5 della spec È la prova end-user:
+   progetto dal nulla compila sul solo registro).
+9. Ledger + finish governati + emendamento procedura :61-66.
+
+#### RS-H6 — il programma di chiusura authoring-surface (dopo il treno)
+7 item ordinati dall'utente, censimento byte-level gia' in piano :2449-2470.
+Ogni item: spec RED end-user (test che prova la capability dichiarativa),
+implementazione macro/meta/SDK, verde in chain, poi treno 3.1.0.
