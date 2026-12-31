@@ -3361,3 +3361,91 @@ censimento completo: sì
 
 **Igiene repo durante la diagnosi**: rimozione meccanica delle sonde ha danneggiato 3 file (mangiato codice reale insieme alle sonde) — ripristino riga per riga da git diff, verifica finale: auth.middleware/proxy-service/http-server diff zero vs HEAD. Lezione ledgered: sonde temporanee vanno inserite in modo chirurgico e rimosse con git diff alla mano, mai con regex. Inoltre scoperto e riparato un byte NUL introdotto in otel.ts da heredoc python (il separatore cache-key   scritto come byte letterale invece che escape sorgente).
 
+## 2026-12-31 — WAVE GLITCHTIP error-tracking: censimento (TIC)
+
+**Coverage census tracing (domanda utente "non stiamo misurando tutto, corretto?" — risposta: corretto)**:
+- STRUMENTATO (automatico, gratis per ogni brick): HTTP server inbound (createHttpServer), HTTP outbound via internalFetch con span CLIENT, NATS publish/consume producer/consumer, DB query via Repository dal-pg — misurato GREEN 8/8 tracing-e2e-proof
+- NON strumentato, censimento con ricevute:
+  - fetch nude fuori internalFetch: `avalon/src/services/seaweed-client.ts:49,68,82` (S3), `avalon/src/services/bucket-provisioning.ts:45`, `herald/src/providers/brevo.ts:35` (API mail) — invisibili in traccia
+  - redis: zero emissione (`grep redis primebrick-v3-sdk/src/telemetry/` vuoto) — rate-limit, cache, mesh invisibili
+  - FE browser: zero (`grep -rln otel primebrick-fe-v3/src` vuoto) — la traccia NASCE al gateway, mai nel browser; piano dedicato esiste: `observability-fe-logs-rum-apm.md`
+- risposta "basta OTel?": OTel e' il trasporto standard ed e' gia' tutto cablato — la copertura dipende dai chokepoint strumentati, non dalla pipeline; dove il codice passa per i chokepoint SDK la misura e' automatica, dove esce (fetch nuda) e' invisibile per costruzione
+
+**GlitchTip rete+stato (misurato)**:
+- raggiungibile dai brick: `docker exec bedivere-security wget http://100.119.124.7:30274/_health` → "ok" — path di rete provato
+- zero progetti, zero org — installazione vergine; registrazione aperta
+- endpoint OTLP flotta: `otel_exporter_otlp_endpoint=http://192.168.0.50:30418` (IP LAN del server K3s) — config_entries system, lettura dal vero
+- GlitchTip NON e' otel: parla il protocollo Sentry (envelope JSON POST `/api/<project_id>/envelope/`, auth via public key nel DSN) — serve emettitore dedicato dentro l'SDK, mai lock-in: GlitchTip e' un consumatore del formato Sentry, sostituibile con Sentry-hosted o qualunque compatibile cambiando solo il DSN
+
+**Pipeline config telemetria (ricevute)**:
+- `lancelot/src/observability/telemetry.ts:28-36` — TELEMETRY_KEYS closed list (telemetry_enabled, otel_exporter_otlp_endpoint, otel_exporter_otlp_headers, otel_traces_sampler, otel_traces_sampler_arg, log_format, log_level) letta da system.config_entries via dalInfra/ConfigEntryEntity
+- `sdk/src/config/shared-config.ts:109-117` — TelemetrySharedConfig shape (enabled/otlp_endpoint/otlp_headers/sampler/sampler_arg/log_format/log_level) — estendibile per design ("Extensible — future fields can be added without breaking consumers")
+- trasporto: NATS config.get request/reply + config.changed broadcast — i brick ricaricano a caldo (hot-swap facade riparata in questa lane)
+- config_entries esistenti misurate live: otel_exporter_otlp_endpoint + otel_traces_sampler=always_on (uuid v7 dopo la riparazione ieri)
+
+**Chokepoint errore SDK (ricevute)**:
+- `sdk/src/http/http-server.ts:123` — solo res.statusCode >= 500 → span ERROR, MAI recordException, MAI emissione verso error tracker
+- catch-all route handler: logga e risponde RFC7807 — l'eccezione MUORE nel log, nessun arricchimento/contesto inviato altrove
+- `sdk/src/lifecycle/graceful-shutdown.ts:62-63` — uncaughtException/unhandledRejection loggati e basta
+- MAU cattura esplicita: nessun captureException pubblico esiste nell'SDK
+
+**Precedente compliance check (R3)**: l'estensione TelemetrySharedConfig e' il pattern dichiarato dal doc comment stesso ("future fields can be added") — compliant: si'. Il DSN come config entry segue la dottrina BE-owned shared config — compliant: si'. NOTA: il DSN contiene una public key — non un secret (l'ingestion endpoint e' scrivibile-by-design con la sola chiave pubblica, non da' lettura) — va comunque trattato come valore config governato mai hardcoded.
+
+censimento completo: si
+
+
+
+---
+
+## WAVE error-capture E2E — GlitchTip OTel-native anti-lock-in — avviata 2026-12-31 ~01:20
+
+### Vincolo ratificato (da ledger precedente)
+Mai emissione Sentry-envelope nei brick (= LOCK-IN). Gli errori escono SOLO
+via OTel/OTLP standard (span error + semconv exception attrs sui log); ogni
+adattamento vendor vive nell'infrastruttura, mai nel codice applicativo.
+
+### Ricevute (empiriche, misurate in sessione)
+- GlitchTip 7.0.0: `/v1/logs` OTLP esiste e ingestisce (probe HTTP 200),
+  `/v1/traces` NON esiste (404 misurato). Auth: `X-Sentry-Auth` header
+  sentry_version=7+sentry_key oppure `?glitchtip_key=` — Basic auth 401.
+- Evidenza decisiva: log OTLP con exception.* attrs → visibile nella vista
+  Logs dell'istanza (probe `probe otlp exception` ritrovata via API) MA NON
+  crea Issue — GlitchTip tratta l'ingestione OTLP come log, non come error
+  events. Receipt: query API org logs post-probe.
+- Progetto creato via UI: org `primebrick`, team `flotta`, progetto
+  `primebrick-flotta` id=1 platform node; DSN key c0558dfc…; token API
+  read-only per le spec (scopes org:read/project:read/event:read).
+- Il pod otel-collector (k3s prime-infra-observability) ospita ANCHE il
+  wazuh-agent come secondo container — ricevuta rilevante per la wave
+  Wazuh opzione D.
+- Catch-all error path dell'SDK: l'errore moriva con 500 al client senza
+  recordException sullo span attivo → riparato: `span.recordException` +
+  error status nel boundary http-server.ts.
+- Logger OTLP sink: gli `Error` passati nel meta di logger.error non erano
+  serializzati come semconv exception attrs → riparato in otel.ts
+  (exception.type/message/stacktrace espansi dal Error object).
+- severityNumber mancava del tutto nel sink (solo severityText) → i filtri
+  collector su severity_number avrebbero scartato TUTTO. Riparato con la
+  tabella spec OTel (DEBUG=5 INFO=9 WARN=13 ERROR=17).
+- Collector server-side: aggiunti exporter `otlphttp/glitchtip` (endpoint
+  svc interno cluster + X-Sentry-Auth), filter processor
+  `filter/glitchtip-errors-only` (drop severity_number<17), pipeline
+  `logs/glitchtip`. Configmap aggiornata + rollout — "Everything is ready"
+  nei log, nessun errore exporter. BAK config in config.yaml.bak-20261231.
+
+### Sonda controllata (infrastruttura di verifica permanente)
+`POST /api/v1/actions/probe_error_capture` su bedivere — admin-gated
+(Permission.AUTHENTICATED_ADMIN), lancia ProbeErrorCaptureError shaped con
+marker. Esiste perché l'osservabilità che non può essere verificata a
+comando non è osservabilità.
+
+### Spec RED
+`scripts/error-capture-e2e-proof.test.mjs` — E1 probe 500-class, E2 span
+errore in traccia OO, E3 log OO con exception.type, E4 errore in GlitchTip
+logs. Eseguita: [ESITO IN CORSO]
+
+### Debito noto ledgered — Issues GlitchTip
+La vista Logs NON è la vista Issues: gli error-events aggregati (la vera
+crown jewel dell'error tracking) richiedono il formato envelope Sentry.
+Design previsto: traduttore OTLP-logs→envelope come componente di
+infrastruttura (mai nei brick), wave successiva con censimento dedicato.
