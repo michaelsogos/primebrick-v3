@@ -263,10 +263,20 @@ try {
   await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 30000 }).catch(() => {});
 
   await page.goto(`${FE_BASE}/avalon/files/personal`, { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(3500);
+  // deterministic navigation, never fixed sleeps (the spec's own doctrine,
+  // line ~197: fixed timeouts are a lie against cold-compile latency — yet
+  // the boot sequence used them, and the C1/C4/C7 flake was the measured
+  // price, redrun-w3b 2026-12-31). Sequence: rows render -> tree expands ->
+  // the seeded folder node exists -> click it -> cf rows visible. From here
+  // every measurement runs INSIDE canonical-slicef where the cf files live.
+  await until(async () => (await page.locator('tbody tr').count()) > 0, 60000);
   const personalRoot = page.locator('[data-testid="tree-root-personal"]').first();
   if (await personalRoot.count()) await personalRoot.click().catch(() => {});
-  await page.waitForTimeout(2000);
+  await until(async () => (await page.locator('text=canonical-slicef').count()) > 0, 15000);
+  const earlyFolder = page.locator('text=canonical-slicef').first();
+  if (await earlyFolder.count()) await earlyFolder.click().catch(() => {});
+  const inFolder = await until(async () => (await page.locator('tbody tr:has-text("cf-")').count()) > 0, 15000);
+  console.log('  nav-deterministic: inFolder=' + inFolder);
 
   // C7 — server-side search: type a needle, capture the wire
   // (dom-capture truth 2026-12-30: the machine search input carries the
@@ -274,6 +284,7 @@ try {
   // the shell header carries a global-search input with the same localized
   // placeholder on every page. The canonical field lives in the table toolbar testid)
   const searchBox = page.locator('[data-testid="entity-search"] input').first();
+  await until(async () => (await searchBox.count()) > 0, 15000);
   if (await searchBox.count()) {
     await searchBox.fill('sor');
     await until(hasSearchWire, 12000);
@@ -289,6 +300,7 @@ try {
   const sizeHeader = page.locator('th:has-text("imensione"), th:has-text("Size"), [data-column-key="size_bytes"], th[data-field="size_bytes"]').first();
   let sortWire = false;
   let c1WireDir = null;
+  await until(async () => (await sizeHeader.count()) > 0, 15000);
   if (await sizeHeader.count()) {
     await sizeHeader.click().catch(() => {});
     sortWire = await until(hasSortWire, 12000);
