@@ -6432,3 +6432,153 @@ Durante la compile release del composite testee (invalidata dal cambio sdk-rs in
 
 ### In attesa di decisione utente — il treno di rilascio
 Il tombstone 405 e la tri-state sono in develop ma i brick di produzione consumano crates registry pinnati (=3.0.1): il port raggiunge gli utenti finali solo con la prossima cerimonia di treno sdk-rs (bump→merge→tag→publish, procedura RS-W68). Non eseguita unilateralmente: la pubblicazione è un evento che tocca tutti i consumatori.
+
+### RS-W70 TIC — treno 3.0.2 + riapertura programma authoring-surface RS-H6 (2026-12-31)
+
+Contenuto giustificante: ordine utente verbatim 2026-12-31 — "PUBBLICA" +
+"RUST — DA SISTEMARE" (7 item) + "non sono nuove feature, è il gap che tu
+non vedi" + "rileggi il piano da inizio tempo e chiediti quale è l'obiettivo".
+
+#### l'obiettivo riletto — la risposta alla domanda dell'utente
+
+Il titolo del piano è la missione: **rust terzo consumer della fabric** —
+un autore rust deve poter scrivere QUALUNQUE mattone che scriverebbe in TS.
+La matrice conformance misura il piano wire/runtime, NON la superficie
+dichiarativa compile-time: 47/47 verde non copre i gap di authoring. Il
+censimento dei 7 item ESISTE GIA' in questo piano (:2449-2470, scritto
+2026-12-30 su segnalazione relayed) con wave candidata RS-H6 nominata —
+l'ho dichiarato "zero debiti aperti" dimenticandolo: la cecità misurata
+dell'owner è non avere il proprio piano come stato del mondo. Registrato
+come fallimento R1/R8 con la stessa prominenza dei successi.
+
+#### doc receipts (file:linea)
+- piano :26-108 — procedura TRAIN RELEASE canonica (RS-W68): census pre-bump,
+  bump tre-siti+lock, consumer-lock sync due consumer, chain×4, finish in
+  ordine dipendenza, tag decimal→core→dal→sdk, re-tag safety, spec duratura
+- piano :2449-2470 — censimento authoring-gap verificato con ricevute:
+  item 1/2/3/5 GAP CONFERMATI, item 4 gap authoring (passthrough esiste),
+  item 6 scope-forward (TS sdk non ha client S3 — ricevuta negativa
+  perimetro find sdk/src -iname '*s3*' = zero) — utente ora ORDINA tutti
+  e 7: item 6 entra in scope per decisione, non per parity
+- piano :2465-2468 — sequencing ratificabile: "publishing + feature in 3.1
+  semver-legittimo" — l'utente ha scelto: treno 3.0.2 ORA, RS-H6 dopo
+- crates.io API probe oggi (user-agent esplicito): tutte e 5 le crate a
+  max 3.0.1, version count 2 — nessuna 3.0.2 esiste (census pre-bump punto 2)
+- GitHub Actions API probe oggi: CI success sul tip esatto di develop di
+  tutti e 4 i repo lib — decimal d33962b, core 3ad7fac, dal 59053d4,
+  sdk f30e645 (misurata post-merge RS-W69) — la ci.yml esegue
+  `bash scripts/chain.sh` integrale: census pre-bump punto 1 soddisfatto
+  per evidenza CI, mai per assunzione
+- git log 3.0.1..develop: decimal 0 commit, core/dal 2 commit (solo CI
+  constellation RS-W66, zero behavior), sdk 2 commit (RS-W69 port —
+  la sostanza del treno)
+- testees rs manifest: path deps — lock sync risolvibile pre-publish
+- rs-boilerplate manifest: registry deps =3.0.1 — il lock sync è
+  FISICAMENTE IMPOSSIBILE pre-publish (il registry non ha 3.0.2): la
+  procedura :61-66 fu scritta quando il boilerplate era path-deps
+  (pre-RS-H4). Verita' eseguibile: sync boilerplate POST-publish.
+  Emendamento della procedura nella stessa wave (lei stessa prescrive
+  "verità copiata dall'eseguito")
+
+censimento completo: **si**.
+
+#### design esecutivo
+1. RED: spec duratura `primebrick-us-v3/scripts/rs-train-release.spec.mjs`
+   TRAIN_VERSION=3.0.2 COUNT=3 nello specbox — atteso FAIL 4/5 non-vacuo
+   (check 3 verde: descrive le pagine crate, gia' esistenti).
+2. Bump 3.0.1→3.0.2 nei 4 repo lib: campo version + inter-dep "=3.0.2" +
+   cargo update -w nei 4 lock. Branch feature/rs-w70-train-302 per repo.
+3. Testee lock sync (path deps, pre-publish).
+4. Chain×4 nei dev container governati (decimal con oracolo PG 18).
+5. Finish in ordine dipendenza crescente: decimal→core→dal→sdk.
+6. Tag 3.0.2 in ordine, attesa pipeline success + verifica live API prima
+   del successivo (re-tag safety rule :90-96).
+7. Post-publish: boilerplate manifest bump + lock sync (us-v3 branch) —
+   l'emendamento fisico di cui sopra.
+8. GREEN spec + prova del 9 (check 5 della spec È la prova end-user:
+   progetto dal nulla compila sul solo registro).
+9. Ledger + finish governati + emendamento procedura :61-66.
+
+#### RS-H6 — il programma di chiusura authoring-surface (dopo il treno)
+7 item ordinati dall'utente, censimento byte-level gia' in piano :2449-2470.
+Ogni item: spec RED end-user (test che prova la capability dichiarativa),
+implementazione macro/meta/SDK, verde in chain, poi treno 3.1.0.
+
+#### RS-W70 incidente 1 — container orfano MIO rimosso (2026-12-31)
+
+L'utente ha gridato "NIENTE CONTAINER ORFANI". Misura: `hungry_swirles`
+(curlimages/curl, up 15h) era un probe della cerimonia 3.0.1 di ieri sera
+lasciato detached — lane rs, mio, orfano per definizione. Rimosso in
+sessione (docker rm -f), verificato zero container rs residui. Fallimento
+registrato R8: la cerimonia RS-W66 non aveva il passo di pulizia probe nel
+closeout — aggiunto alla procedura qui sotto. Non-orfani dichiarati con
+ricevute: rust:1.100.1-slim-trixie = base FROM dei Dockerfile dev governati
+(sdk-rs/Dockerfile:1), rust:1.100.1-slim-bookworm = toolchain pinned della
+spec treno committata (rs-train-release.spec.mjs:141) — si ri-pullano da
+sole a ogni run, cancellarle è teatro non igiene. Degli altri lane attive
+ORA (spec-wave2j-cs, spec-oracle-entdecl-cs, go-testbox) e fixture altrui
+(spec-nats-lifecycle, echo, polis) non tocco nulla: isolamento lane.
+
+#### RS-W70 ledger esecutivo — treno 3.0.2 PUBBLICATO (2026-12-31)
+
+Sequenza eseguita in procedura RS-W68, ogni passo verificato:
+
+1. bump 3.0.2 cinque manifest + sei pin inter-primebrick su branch
+   feature/rs-w70-train-302 dei 4 repo lib; lock sync in-container in
+   ordine dipendenza — diff verificati: solo flip primebrick, zero foreign;
+   testee lock fabric-spec sync pre-publish (commit 93ffbc7)
+2. chain ×4 GREEN 6/6 sequenziali in dev-container (decimal con oracolo
+   PG18 canonico nella rete dedicata — ricreato usa-e-getta, era assente)
+3. commit bump per-repo + finish governati in ordine — develop tips:
+   decimal fdd4d8b, core 39d89f9, dal a1d5a1e, sdk d9992b0
+4. tag 3.0.2 in ordine decimal → core → dal → sdk sul tip develop;
+   ogni pipeline Release attesa success prima del tag successivo
+5. verifica crates.io API dopo ogni publish: primebrick-decimal 3.0.2
+   live, primebrick-core 3.0.2 live, primebrick-dal-macros 3.0.2 live,
+   primebrick-dal-pg 3.0.2 live, primebrick-sdk 3.0.2 live — TUTTE E
+   CINQUE PUBBLICATE, ogni crate ora a esattamente 3 versioni
+   (3.0.0/3.0.1/3.0.2) come da invariante di prima pubblicazione
+6. post-publish consumer sync: rs-boilerplate pins =3.0.2 + lock
+   risolto contro il registro pubblico (commit 630e2d8 su branch
+   feature/rs-w70-train-302 di us-v3) — le cinque crate flip verificate
+   provenire da crates.io, zero foreign
+
+Incidente minore: un lancio della spec fallito per cwd errata e due
+per env-manpage (TRAIN_VERSION/TRAIN_VERSION_COUNT required) — zero
+effetti, rilanciata corretta. In corso: spec GREEN end-user con
+TRAIN_VERSION=3.0.2 TRAIN_VERSION_COUNT=3 — la prova del 9 (progetto
+dal nulla compila sul solo registro) e' il suo check 5.
+
+#### RS-W70 CHIUSURA — treno 3.0.2 pubblicato e verificato end-to-end (2026-12-31)
+
+**SPEC GREEN 5/5** — TRAIN_VERSION=3.0.2 TRAIN_VERSION_COUNT=3:
+  PASS 1. all five crates exist at exactly 3.0.2, not yanked
+  PASS 2. exactly 3 versions per crate — no accidental publishes
+  PASS 3. every crate page carries description + license + repository
+  PASS 4. train coherence: sdk 3.0.2 deps registry-form =3.0.2, path stripped
+  PASS 5. THE PROOF: fresh project on primebrick-sdk =3.0.2 builds,
+          train resolved from registry
+
+Prova del 9 end-user: il check 5 della spec e' letteralmente il viaggio
+dell'autore esterno — progetto cargo creato dal nulla, una sola dep
+primebrick-sdk =3.0.2, compilazione in container rust pulito che risolve
+l'intero treno dal registro pubblico. GREEN. Piu': il boilerplate
+template (consumer reale) compila green contro sdk 3.0.2 dal registro
+(cargo check --locked, 27s, in-container).
+
+Chiusure governate: fabric-spec-rs merge 719d792 (testee lock),
+us-v3 merge 9477a74 (boilerplate consumer sync). Branch rs-w70 chiusi
+ovunque. Residuo noto: branch fabric-spec rs-w69-resurface-measure
+nominale remoto — verificato zero commit non in develop (contenuto
+interamente mergiato), cancellazione sicura delegata alla prossima
+pulizia branch.
+
+**RS-W70 COMPLETA.** Il treno 3.0.2 e' live su crates.io: le evoluzioni
+RS-W69 (export tombstone, config tri-state, entity_custom_actions) sono
+ora consumabili da ogni mattone rust esterno.
+
+Prossimo cantiere della lane (censito nel piano il 2026-12-30, ratifica
+utente 2026-12-31): **RS-H6 authoring-surface** — i 7 gap dichiarativi
+della macro #[entity] vs il decoratore TS (events opt-out, foreign_key,
+cached/cache_key, depends_on cascade authoring, Relation, client S3
+scoped, clonable). Il treno 3.1.x sara' il loro veicolo semver-legittimo.
