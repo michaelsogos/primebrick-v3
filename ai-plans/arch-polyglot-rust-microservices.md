@@ -7363,3 +7363,72 @@ receiver con nome/attrs/kind corretti e traceparent propagato.
 **Deviazione di processo onesta**: per T1-d l'implementazione precedette la spec nel turno (il batch nasceva come chiusura debito gia' ledgered) — la sequenza RED/GREEN e' stata comunque misurata revertendo la riga decisiva, mai assumendo. Lezione: il framing "chiusura debito" non esime dallo spec-first; recuperato con revert-misura, costo accettato.
 
 **RS-W74 T1 COMPLETA**: propagazione + 4 emissioni (CLIENT/SERVER/PRODUCER/CONSUMER) + export + wiring config-plane + identita' resource + noise suppression end-to-end. Restano nel perimetro wave: T2 export logs (LoggerProvider — il riferimento li esporta sullo stesso resource), T3 payload capture (territorio security-lane, escluso per ledger). Commit sdk-rs feature/rs-w74: T1-c1 0a1b4cf, T1-c2 9cee004, T1-d dcc9bde.
+
+
+---
+
+## RS-W75 — T2 logs export: piano log operativi su OTLP /v1/logs
+
+### TIC — census-closure + design (2026-12-31 sera, stessa sessione del finish T1)
+
+DOC RECEIPTS (file:linea):
+- primebrick-v3-sdk/src/telemetry/otel.ts:238-251 — la pipeline logs del riferimento: `new LoggerProvider({resource, processors:[BatchLogRecordProcessor(OTLPLogExporter({url: base+/v1/logs, headers}))]})` — stessa resource del tracer, stesso base endpoint, path segnale composto /v1/logs.
+- primebrick-v3-sdk/src/telemetry/otel.ts:254-263 — findingLogs: provider DEDICATO con SimpleLogRecordProcessor, un record per export request, perche' il relay SIEM decodifica una riga per richiesta. ESCLUSO dallo scope: territorio security-lane, stesso criterio di payload capture in T1.
+- primebrick-v3-sdk/src/telemetry/otel.ts:391-407 — severity map del riferimento: debug=5/DEBUG, info=9/INFO, done=9/INFO, warn=13/WARN, error=17/ERROR.
+- primebrick-v3-sdk/src/telemetry/otel.ts:432-441 — otelLogSink: body=msg, attributes=meta con esplosione Error in exception.type/message/stacktrace, `context: context.active()` — la correlazione log↔span.
+- primebrick-v3-sdk/src/lifecycle/logger.ts:311-317 — emit: il gate di livello scatta PRIMA del sink: un log filtrato non viene MAI esportato.
+- primebrick-v3-sdk/src/lifecycle/logger.ts:151-167 — flushLogsSync e' il drain del buffer STDOUT su process exit, NON l'export OTLP: macchina console, fuori scope export. Il rust scrive stdout sincrono (logger.rs host_log: write+flush per riga) — mai perdita per costruzione, il buffering del riferimento e' ottimizzazione throughput. Divergenza osservabilmente convergente-o-migliore, ledgered.
+- primebrick-v3-sdk-rs/src/logger.rs:225-257 — host_log rust: gate di livello, convenienze msg-only, meta gia' in firma (Option<&Value>).
+- primebrick-v3-sdk-rs/src/telemetry.rs:56 — il piano e' process-global (OnceLock<RwLock<Option<Arc<Pipeline>>>>) come il riferimento: l'estensione logs vive nello stesso piano.
+- crate API misurate sui byte nel volume registry (probe spec-rs-chain-census-logs*): `BatchLogRecordProcessor::builder(exporter, runtime::Tokio)` — opentelemetry_sdk-0.33.1/src/logs/log_processor_with_async_runtime.rs:217; emit AUTO-CORRELA trace_context da Context::current quando una span e' attiva (opentelemetry_sdk-0.33.1/src/logs/logger.rs, il blocco `record.trace_context.is_none()` → `Context::map_current`); feature esatte `logs` + `experimental_logs_batch_log_processor_with_async_runtime` (opentelemetry_sdk Cargo.toml); tipo decode spec `ExportLogsServiceRequest` in opentelemetry-proto proto/tonic collector logs v1 riga 7.
+- costo marginale MISURATO in-container sull'albero lane reale: features logs aggiunte, `cargo update --workspace` → lock 315 crate prima, 315 dopo, diff vuoto — ZERO crate marginali (tutto il peso — futures, proto, hyper — e' entrato con T1). Ripristino git esatto dopo la misura.
+- INCIDENTE di misura ledgered onestamente: la prima probe ha sed-editato il MACHINE checkout (/ws/primebrick-v3-sdk-rs non e' la lane — il lane tree vive in /ws/_lanes/rs/): ripristinato con git checkout immediato, zero residuo. Lezione permanente: nel mount /ws il path del repo NON e' mai la radice — la chain-container.sh risolve il path relativo, le probe manuali devono replicarlo.
+
+SCOPE IN (questo batch):
+1. pipeline logs operativa nel piano hot-swap: BatchLogRecordProcessor variante async-runtime + OTLP LogExporter hyper — stessa resource (service name/version/instance/host), stessa composizione endpoint del tracer (base + /v1/logs, la correzione verbatim-endpoint di T1 applicata anche qui).
+2. emissione in `logger::host_log` DOPO il gate: ogni riga che passa il floor viene anche esportata — mirror esatto di emit reference (logger.ts:311-317).
+3. severity mapping esatto della tabella riferimento.
+4. attributi da meta Value: scalari diretti (Str/Num/Bool), oggetti/array serializzati ext-json — decisione ledgered: OTel AnyValue ammette solo scalari e array di scalari; il riferimento TS passa gli oggetti cosi' come sono e il suo SDK li stringifica/degrada internamente; il rust stringifica ext-json esplicitamente — mai perdita silenziosa, SIEM-leggibile. L'esplosione Error→exception.* e' fisica TS (oggetti Error in meta): in rust gli errori arrivano come stringhe nel messaggio o chiavi meta gia' piatte — niente da esplodere, convergente.
+5. flush/shutdown estesi al logger provider nel teardown hot-swap esistente.
+6. spec tests/telemetry_logs.rs contro recorder OTLP in-processo (stessa forma harness T1).
+
+SCOPE OUT (ledgered, mai per silenzio):
+- findingLogs/emitSecurityFinding — security-lane (pipeline dedicata simple-processor).
+- console bridge installConsoleBridge — in rust non esiste fisica console.* intercettabile; i println! di terze parti non sono instradabili senza facade esterne (log/tracing crate) — non ammesse, non richieste.
+- buffered async stdout writer — vedi sopra, convergente.
+- restructure dei caller a meta-bearing — i caller oggi interpolano nel messaggio; la firma host_log(meta) esiste e il sink la consuma quando presente; nessuna migrazione forzata.
+
+SPEC (tests/telemetry_logs.rs) — misure end-user sui byte OTLP:
+1. shape: dopo configure con endpoint, host_log info con meta → record al collector: body esatto, severityNumber 9 + severityText INFO, attributi meta presenti, resource porta service.name/version.
+2. correlazione: dentro lo scope di una span attiva il record porta trace_id+span_id della span — la riga di log si aggancia al grafo.
+3. gate: floor warn → host_log info NON esporta (zero record dopo poll), host_log warn arriva — il controllo rumore config-driven vale per l'export esattamente come per stdout.
+4. severity map: debug=5, done=9, warn=13, error=17 — byte esatti.
+5. disabled: telemetry disabilitata → zero POST /v1/logs.
+
+censimento completo: si
+
+
+### RS-W75 ledger — T2 logs export COMPLETO (2026-12-31 notte, branch feature/rs-w75)
+
+Sequenza onesta: spec RED certificato runtime (zero POST /v1/logs — left 0 right 1, esattamente la predizione della spec), poi implementazione, poi GREEN 6/6 misure in un journey unico, poi chain.
+
+MISURE VERDI (tests/telemetry_logs.rs, collector OTLP in-processo, byte protobuf reali decodificati coi tipi contratto):
+1. shape — una riga host_log arriva come un record: body verbatim, severityNumber 9/INFO, attributi meta (stringa diretta, bool BoolValue, int IntValue, oggetto ext-json stringificato byte-esatto contro ext_json_stringify canonico), resource service.name/version;
+2. correlazione trace — dentro una span attiva il record porta trace_id+span_id della span misurati sugli id reali: la riga si aggancia al grafo;
+3. gate — floor warn: la riga info NON arriva mai al collector (zero dopo poll), la warn si' — il controllo rumore config-driven governa l'export esattamente come stdout (logger.ts:311-317);
+4. ladder byte-esatta: debug=5, done=9, warn=13, error=17 (otel.ts:402-406);
+5. disabled — zero byte su /v1/logs;
+6. drain — shutdown_telemetry senza flush consegna i record in coda: le righe finali di un brick raggiungono il collector (otel.ts:378-387).
+
+IMPLEMENTAZIONE:
+- telemetry.rs: la Pipeline guadagna logger_provider+logger (scope "primebrick" come il riferimento otel.ts:435); build_pipeline costruisce il secondo exporter sulla STESSA resource e composizione endpoint ({base}/v1/logs — la correzione verbatim di T1 applicata); emit_log_record mirror di otelLogSink con conversione meta Value→AnyValue (scalari typed, strutturali ext-json — decisione ledgered nel TIC); shutdown/flush estesi a entrambi i provider.
+- logger.rs host_log: la chiamata al sink DOPO il gate — mirror esatto della posizione reference.
+- create_microservice.rs: il drain registrato nella catena cleanup nella posizione esatta del riferimento (dopo unregister/nats/dal — le loro span restano registrate — prima della chiusura server).
+- Cargo.toml: features logs su sdk/otlp — costo marginale ZERO crate misurato in-container (315→315, diff vuoto). Il nome reale del processore e' BatchLogProcessor (non BatchLogRecordProcessor) — il compilatore-oracolo ha corretto il nome letto nella doc.
+- dev-dep opentelemetry-proto + logs per il decode spec.
+
+DEBITO T1 CHIUSO IN CORSO D'OPERA: il drain telemetry allo shutdown mancava del tutto (T1 non lo aveva cablato — i record in coda batch sarebbero morti col processo). Trovato censendo la catena cleanup del riferimento; misura 6 aggiunta spec-first prima dell'implementazione (compile-class RED onesto: la funzione non esisteva).
+
+LEZIONI:
+- la scala severity falliva perche' il floor default INFO filtrava la riga debug PER DESIGN — bug di authoring della spec (la misura 3 dimostrava lo stesso gate funzionante): il floor va abbassato prima della ladder. La misura che fallisce per il motivo GIUSTO e' informazione, non rumore.
+- probe marginal-cost: attenzione al mount /ws — il path del repo non e' MAI la radice; la chain-container risolve il relativo, le probe manuali devono replicarlo. Prima misura eseguita per errore sul machine checkout (ripristinato immediatamente con git checkout, zero residuo — ledgered nel TIC).
