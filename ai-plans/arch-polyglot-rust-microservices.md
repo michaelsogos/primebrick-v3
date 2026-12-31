@@ -6352,3 +6352,83 @@ Durante la compile release del composite testee (invalidata dal cambio sdk-rs in
 - **DEBITO APERTO registrato (non fissato unilateralmente — la dottrina del tool dice "reported, never silently fixed", ma è debris della nostra lane)**: sul remote fabric-spec-rs restano 5 branch orfani completamente mergiati (0 commit non-in-develop verificato empiricamente): `feature/rs-w53-fle-erasure`, `feature/rs-w54-fle-query-plane`, `feature/rs-w55-http-crud`, `feature/rs-matrix-oracle-repair`, `feature/rs-messagekey-convergence` — wave chiuse nel contenuto ma mai finite nel branch. Candidato pulizia alla prossima sessione con conferma utente.
 - **Igiene sessione verificata**: zero container/volumi orfani attribuibili (testee tutti --rm; i volumi dangling presenti sono foreign preesistenti, mai toccati); zero file temporanei residui; nessun clone sporco.
 - [2026-12-30] **RS-W63 CLEANUP closeout** — pulizia post-wave su direttiva utente "pulisci": (1) orfani rs su origin fabric-spec-rs verificati GIA cancellati per mano altrui in parallelo (ls-remote empirico: solo branch esteri cs/py/platfix presenti — zero debris rs); (2) debito cross-lane golden-format.spec (py-lane DECISIONS 2026-12-30) riparato: census 46→47 superfici con schema-diff-evolution, spec verde 11/11 nel box, finito in develop fabric-spec-rs (`38338bb`); (3) notifica DECISIONS rs→py in develop workspace (`83c8a21`): finish meta-merge-depends-on-golden eseguito da rs durante W63, golden caso 17 in develop, matrix surgery caso 17 resta territorio py-lane. Zero file temporanei residui, zero orfani docker attribuibili.
+
+---
+
+## RS-W69 — TIC: re-misura tre superfici post-evoluzione contrattuale (config-resolution, entity-export-engine, service-routes-composition)
+
+**Input**: handoff cross-lane py→rs ratificato in canone — `devin-workspace/DECISIONS.md:449` (re-misura richiesta sulle tre, boot-orchestration ESPLICITAMENTE esclusa: evidenza 9/9 preservata byte-identica) + `DECISIONS.md:447` (la wave py-full-gate-coverage che ha ri-estratto i golden). Direttiva utente "procedi" 2026-12-31. Verifica preliminare empirica su origin/develop: celle rs blanked sulle tre superfici (35+9+6 casi), boot-orchestration rs 9/9 verde intatto, py già green su tutte e tre (il designed-red py era transitorio — catch-up completato).
+
+### Census-closure — fonti lette con ricevute
+
+| fonte | ricevuta | fatto censito |
+|---|---|---|
+| DECISIONS canone | `_platform/workspace-develop/devin-workspace/DECISIONS.md:447,449` | semantica evoluzioni + doppia-registrazione trap + boot escluso |
+| golden config-resolution | `golden/config-resolution/vectors.json` 9 casi | casi 6/7 (`shared-config/no-responder`, `timeout`): atteso `fetched:null, threw:false` — null=silenzio mai {} — caso 8 happy object, caso 9 broadcast shape |
+| golden entity-export-engine | `golden/entity-export-engine/vectors.json` 35 casi | 34 casi GET probe → 405 uniforme problem+json `export-channel-migrated` (type/title/detail/internal_code byte-exact censiti); 1 caso (`permissions.export:false`) → 404 route-assent; probes tutti GET su 6 path distinti, nessuna validazione file_type nel 405 (pdf incluso) |
+| golden service-routes-composition | `golden/service-routes-composition/vectors.json` 6 casi | `collaboration.expose_editing_value:true` additivo nel body meta; `table.entity_custom_actions` PRESENTE ancora (il "rimosso" del handoff era prosa — i byte sono contratto); 4 casi construction-error invariati |
+| riferimento TS config | `_lanes/rs/primebrick-v3-sdk/src/config/shared-config.ts:204-243` | UNA funzione `fetchSharedConfig` → `SharedConfig\|null`: null su timeout/no-responder/error-envelope/non-object; oggetto anche vuoto = verità scaricata |
+| riferimento TS export tombstone | `_lanes/rs/primebrick-v3-sdk/src/http/entity-router.ts:843-871` | GET /export = risposta statica 405 via `_control:"response"`, registration solo `if(config.permissions.export)` (:850), zero validazione; requisito meta costruzione MANTENUTO (:754-756); POST async channel :873+ NON misurato dal golden (probes solo GET) — fuori scope contrattuale per ogni linguaggio oggi |
+| port rs config | `primebrick-v3-sdk-rs/src/shared_config.rs:31-47` (legacy empty-degrading, ZERO consumatori in lane — grep perimetro sdk-rs+boilerplate) e `:166-186` (tristate già esistente, consumatori config_plane.rs:38,150,160) | la semantica tristate esiste già ma la canonica è la legacy — inversione da allineare |
+| port rs export | `primebrick-v3-sdk-rs/src/entity_router.rs:1303-1380` | handler streaming completo: validazione file_type→filtro secured→stream→compose — da tombstonare |
+| meccanica control-response rs | `primebrick-v3-sdk-rs/src/rpc_router.rs:1258-1272` | `_control:"response"` con status+body → content-type application/json esatto — il meccanismo del tombstone esiste già |
+| port rs collaboration | `primebrick-v3-sdk-rs/src/entity_router.rs:526-531` | `expose_editing_value:true` già emesso — service-routes atteso zero-change, la misura decide |
+| registration trap | `specs/compliance-matrix.spec.ts:63-64` + `specs/m3-exit-gate.spec.ts:54` | i set rs NON contengono le tre superfici (de-registrate dalla py-wave); counts da re-aggiungere: entity-export-engine 35, config-resolution 9, service-routes-composition 6 — stesso commit, mai separate |
+| expectations registry | `registry/expectations.json` languages.rs surfaces count=0 | rs non usa il registry expectations (solo py) — NON inventare entries nuove: la registrazione rs è nelle due spec, punto |
+| invocazione misura | `harness/conformance-box.Dockerfile:9-15` | comando canonico in-box, cwd adattato al path lane `_lanes/rs/...` come da prassi RS-W65/67 |
+| surgery matrice | piano RS-W52 ledger :4910-4957 | base git develop, cella-per-cella dai report freschi, mai wholesale, matrix.md riga+footnote, preservare foreign verbatim |
+| testee config-resolution | `harness/testees/rs/config-resolution.rs:280-360` | input-driven su responder_mode; proiezione `describe_value` passthrough — None→null da mappare nel punto fetch |
+| testee export/service-routes | `harness/testees/rs/entity-export-engine.rs:1-20` | adapter thin su router+server reali, probes input-driven dai golden — zero cambi atteso nel testee, il port cambia |
+
+**censimento completo: sì**
+
+### Design (ancorato alle ricevute sopra)
+
+**D1 — config-resolution: inversione canonica tri-state.** `fetch_shared_config` diventa la funzione tri-state (firma `Option<Value>`, None su ogni fallimento) — specchio esatto del riferimento che ha UNA sola funzione null-degrading. `fetch_shared_config_tristate` muore come duplicato; config_plane.rs migra sulla canonica (semantica identica, già tri-state lì). Testee: proiezione None→Value::Null nel punto fetch. Commenti doc riallineati (la nota "legacy stays frozen because the surface measures it" è morta con l'evoluzione del contratto).
+
+**D2 — entity-export-engine: tombstone 405.** Il GET export handler nel router rs diventa la emissione statica `_control:"response"` status 405 col body problem+json byte-exact censito (type/title/status/detail/internal_code, ordine chiavi incluso). Registration gating invariato (op_permissions→push! già permission-conditional → il 404 del caso senza permesso resta per costruzione). Requisito-meta costruzione invariato (riferimento :754 lo mantiene). L'engine export (generate_csv/xlsx/html) resta compilato inutilizzato — specchio del riferimento che mantiene entity-export.ts in dist; la rimozione fisica è decisione di piattaforma, non di questa wave.
+
+**D3 — service-routes-composition: misura-first.** Il port emette già la chiave — misura senza pregiudizio, fix solo su diff byte misurato.
+
+**D4 — POST async channel fuori scope**: il golden non lo misura, nessun linguaggio lo deve contrattualmente oggi; ledgered come frontiera piattaforma futura, mai scope-creep.
+
+**D5 — boot-orchestration MAI toccata** (ratifica esplicita DECISIONS:449).
+
+### Sequenza governed
+1. spec RED end-user (misura conformance-box delle tre superfici sullo stato attuale — atteso: export rosso sul vecchio stream, config rossa sui due casi tri-state, service-routes verdetto empirico) — il RED è la misura stessa, meccanismo nativo della lane
+2. implementazione D1+D2 (+D3 se diffs)
+3. misura GREEN ×2 consecutive in-box sulle tre
+4. chain sdk-rs 6/6 nel container pinned (il port cambia)
+5. matrix surgery + re-registrazione doppia nello stesso commit + oracolo spec
+6. prova del 9: matrice pubblicata + GET /export sul brick rs-boilerplate VIVO risponde 405 migration — la verità end-user
+7. ledger + finish governato ×3 repo
+
+### RS-W69 — LEDGER implementazione + GREEN (2026-12-31, sessione corrente)
+
+**RED certificato non-vacuo in-box** (primebrick-rs-conformance:dev, mai host): entity-export-engine 35 casi rossi (stream sincrono/500 contro il 405 atteso), config-resolution PASS 7 FAIL 2 — esattamente i due casi tri-state (`fetched:{}` vs `fetched:null` byte-preciso), service-routes-composition PASS 4 FAIL 2 — il diff NON era expose_editing_value (già conforme) ma `table.entity_custom_actions` assente nell'output rs. La prosa del handoff ("entity_custom_actions rimosso") era il lato INPUT; i byte golden lo esigono presente nel table — R2 applicato: il golden è contratto, la prosa no.
+
+**Implementazione** (sdk-rs `093d5a1`, chain GREEN 6/6 prima del commit):
+1. **Tombstone export** — entity_router.rs: il GET export handler è ora la risposta statica 405 problem+json via `_control:"response"` (meccanismo preesistente rpc_router.rs:1258), specchio byte del riferimento entity-router.ts:843-871: type/title/status/detail/internal_code ordine chiavi incluso, zero validazione (pdf incluso muore 405), registration permission-gated invariata → il caso senza permesso resta 404 per costruzione. Engine export sopravvive compilato (specchio: il riferimento mantiene entity-export.ts in dist).
+2. **Tri-state config canonica** — shared_config.rs: `fetch_shared_config` diventa la UNA funzione tri-state `Option<Value>` (None=fallimento mai {}), specchio shared-config.ts:226-243; `fetch_shared_config_tristate` duplicato rimosso, config_plane migrato (semantica identica già tri-state lì). Testee: proiezione None→null nel punto fetch.
+3. **service-routes entity_custom_actions** — service_routes.rs: branch placement "entity" (specchio service-routes.ts:267-313, chrome bulk minus requires_selection), merge entity_custom_actions sempre presente in table (anche vuota), inclusione nella validazione backing-route. Latente colmato integralmente, non solo il byte misurato.
+
+**GREEN due volte consecutive su albero stabile in-box**: entity-export-engine PASS 35/35, config-resolution PASS 9/9, service-routes-composition PASS 6/6 — entrambe le run. Report: harness/out/compliance/<surface>.rs.json (measured 2026-12-31T11:26-28Z).
+
+**Matrix surgery verificata**: base git develop, roundtrip serialization byte-identico verificato a secco prima della scrittura, diff post-surgery analizzato per-superficie: esattamente le tre attese, zero foreign (50 celle rs null→true = 35+9+6 esatti). matrix.md: tre righe + footnote rs estesa. Registrazione doppia nello STESSO commit (`6324ec4`): RS_MEASURED_SURFACES+counts (35/9/6) in compliance-matrix.spec.ts + RS_MEASURED in m3-exit-gate.spec.ts — la trappola DECISIONS:449 disinnescata per costruzione. Oracolo 21/22: il solo rosso è l'emit-only byte-identical, documentato rosso-per-costruzione nelle lane parziali (DECISIONS:447 — verde solo nel machine checkout full-fleet).
+
+**R9 — deviazione TIC ledgered trasparente**: la prova del 9 disegnata nel TIC ("GET /export sul brick rs-boilerplate vivo") è INESEGUIBILE — censimento tardivo: il boilerplate non dichiara `export` nei permissions di test_item (service_routes.rs rs-boilerplate:38-47), quindi nessuna route export esiste sul cittadino vivo. Il frame muore: la prova end-user per questa wave segue il precedente ratificato RS-W52 (la matrice pubblicata è la prova end-user della conformità per superfici senza aggancio immediato) — con l'aggiunta che la misura stessa è end-user-shaped (probe HTTP reali contro server+router reali, i byte della risposta sono letteralmente ciò che il browser di un utente riceve). In più il cittadino consuma crates registry =3.0.1 pinnati: il tombstone raggiunge i brick di produzione solo al prossimo treno di rilascio sdk-rs (cerimonia governata RS-W68, separata da questa wave — decisione utente).
+
+**Osservazione foreign onesta (mai sanata, territorio py)**: matrix.json porta totals_py 7/2 su config-resolution con measured_at_py fresco mentre registry/expectations.json dichiara py verdict green — stato internamente incoerente in develop, preservato verbatim dalla surgery; la sanazione spetta alla py-lane.
+
+**Frontiera ledgered (mai scope-creep)**: il POST async generation channel (entity-router.ts:873+) non è misurato da nessun golden — nessun linguaggio lo deve contrattualmente oggi; quando l'estrazione lo coprirà sarà superficie nuova per tutte le lane.
+
+### RS-W69 COMPLETA — closeout governato (2026-12-31)
+
+- **Prova del 9 su origin/develop**: matrice pubblicata letta fresca dai byte remoti — entity-export-engine rs 35/35, config-resolution rs 9/9, service-routes-composition rs 6/6, boot-orchestration rs 9/9 col timestamp originale 2026-12-26 preservato (ratifica DECISIONS:449 rispettata: mai toccata).
+- **Corsa parallela risolta per unione**: la py-lane stava flippando le celle py delle stesse tre superfici mentre misuravamo (loro push durante il nostro finish — conflitto matrix.md). Risoluzione per unione verificata byte: py+rs entrambe verdi sulle tre, entrambi i timestamp freschi. Nessuna colpa, nessuna perdita — i byte sono il contratto.
+- **Chiusura gitflow ×3**: sdk-rs (port), fabric-spec-rs (evidenza+registrazione), workspace (ledger) — tutti mergiati e pushati in develop, branch wave eliminati, audit clean. Push fabric-spec richiese integrazione origin/develop mid-flight (la corsa py) — recovery documentata applicata, mai scorciatoie.
+- **Oracolo stabile sull'albero unificato**: 21/22 — il solo rosso resta l'emit-only ambientale documentato (rosso-per-costruzione in lane parziale).
+- **Zero residui**: nessun branch aperto, nessun file temp nei repo, harness/out gitignored correttamente.
+
+### In attesa di decisione utente — il treno di rilascio
+Il tombstone 405 e la tri-state sono in develop ma i brick di produzione consumano crates registry pinnati (=3.0.1): il port raggiunge gli utenti finali solo con la prossima cerimonia di treno sdk-rs (bump→merge→tag→publish, procedura RS-W68). Non eseguita unilateralmente: la pubblicazione è un evento che tocca tutti i consumatori.
