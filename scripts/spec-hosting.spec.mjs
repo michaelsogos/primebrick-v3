@@ -105,6 +105,40 @@ const gatewayVoice = /primebrick.io\/errors|internal_code/.test(svc.body);
 check('H4', svc.status !== 0 && gatewayVoice,
   `GET /svc/crm/api/v1/openapi.json → ${svc.status} voce=${gatewayVoice ? 'gateway (RFC7807)' : 'sconosciuta: ' + svc.body.slice(0, 100)}`);
 
+// ── H7: il nome della lane RISOLVE sulla macchina — la verita' end-user ──
+// Misurato 2026-12-31 sera: edge verde + browser cieco perche' Windows non
+// risolve <lane>.localhost senza registrazione hosts. La spec misura cio'
+// che il browser dell'utente fa davvero: getaddrinfo, mai il trasporto con
+// trucco. Fallimento = eseguire `dev-stack hosting hosts` (elevazione una tantum).
+import { lookup } from 'node:dns/promises';
+let resolves = false;
+let resolveDetail = '';
+try {
+  const addr = await lookup(`${slug}.localhost`);
+  resolves = addr.address === '127.0.0.1' || addr.address === '::1';
+  resolveDetail = `${slug}.localhost → ${addr.address}`;
+} catch (e) {
+  resolveDetail = `getaddrinfo fallita: ${e.code ?? e}`;
+}
+check('H7', resolves, resolveDetail + (resolves ? '' : ' — cura: dev-stack hosting hosts'));
+
+// ── H8: il comando hosts del machinery esiste ed e' idempotente-verde ──
+// La registrazione hosts e' parte del lifecycle hosting, mai rito manuale:
+// il comando deve esistere ed uscire 0 quando le entry sono gia' a posto
+// (in quel caso NON chiede elevazione — la misura non disturba l'operatore).
+let hostsRc = -1;
+let hostsOut = '';
+try {
+  hostsOut = execFileSync('node', ['scripts/dev-stack.mjs', 'hosting', 'hosts'], {
+    encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], timeout: 30000, windowsHide: true,
+  });
+  hostsRc = 0;
+} catch (e) {
+  hostsRc = e.status ?? -1;
+  hostsOut = String(e.stdout ?? '') + String(e.stderr ?? '');
+}
+check('H8', hostsRc === 0, `dev-stack hosting hosts → rc=${hostsRc} ${hostsOut.trim().split('\n')[0] ?? ''}`.slice(0, 140));
+
 // ── H5: idempotenza del comando ──
 // (misura strutturale, non un secondo run completo: il container e' uno solo
 // per costruzione — il nome e' fisso e docker rm -f precede ogni creazione.
