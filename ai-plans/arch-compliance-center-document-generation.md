@@ -3680,3 +3680,25 @@ SOLO in quello stash. Estratto byte-exact in
 (branch feature/compliance-lane del workspace): applicabile con git apply sul
 vostro piano, l'autoriale resta vostra. Lo stash NON viene droppato finche'
 non confermate il recupero — doppia copia intenzionale.
+
+### P14-EXEC wave — verifica reale spec fieldsecurity + infrastruttura FE lane (2026-12-31)
+
+**census-closure parziale — ricevute doc lette in sessione (R1: censimento in corso, NON chiuso):**
+- `primebrick-fe-v3/docs/ai/dev-server.md:1-80` — agente possiede lifecycle dev-server; detached via dev-stack; mai duplicare; riavvio dopo branch churn; `pnpm run dev` porta 5173
+- `primebrick-fe-v3/docs/ai/dev-server.md` sezione preview/test-stack — lane2 preview 4173 per massive; `test-stack.mjs` governa
+- `primebrick-fe-v3/docs/ai/e2e-environments.md:1-60` — lane1 dev-HMR 5173 per il loop TOC singola spec workers=1; lane2 preview per massive; spec mai scritte durante verifica massiva
+- `dev-stack.mjs` entry `website` — forma canonica docker-dev: image+container+mounts shadow volumes (node_modules linux-native volume mai NTFS)+env WORKSPACE_ROOT_IN_CONTAINER — ratifica 2026-12-21 in DECISIONS
+- DECISIONS [2026-12-21] docker-dev: install solo in-container, node_modules dev = shadow linux-native volume, host mai consumato → dev-stack.mjs:291-299
+- DECISIONS [2026-12-25] INTEGRATE DEVELOP: `git fetch origin && git merge origin/develop` nella propria feature, operazione ordinaria mai proibita — la proibizione raw-ops riguarda la CHIUSURA
+- DECISIONS [2026-12-30] cross-lane virtiofs RS-W62: la parete mordono gli artifact di build non i sorgenti; vite/frontend = nativo obbligatorio (misura drivex); anti-overreaction: mai spostare i sorgenti in docker
+- DECISIONS [2026-12-30] cs-lane testbox: tmpfs exec per input read-only caldi; MSYS_NO_PATHCONV=1 obbligatorio
+
+**Fallimenti della sessione (R8 — stessa prominenza dei successi):**
+1. F1 — ho avviato il FE con `docker run` hand-rolled invece del machinery dev-stack governato — violazione dev-stack ownership; container/volumi ad-hoc non registrati da nessuna parte = caos operativo. Ordine utente: butta giù, rifare con dev-stack.
+2. F2 — integrate develop trascurato di nuovo: workspace lane tornata 5+ dietro mentre develop avanza (py-lane wave massicce); la verifica su base stantia e' verifica falsa.
+3. F3 — il rewrite del ciclo precedente (ledger P15) aveva gia' richiesto verifica migliore: il pattern si ripete — agire prima di leggere/integrare.
+4. F4 — install in-container della lane ha trasformato node_modules lane in linux-shape rendendo impossibile il path host canonico `dev-stack start fe` nella geometria lane — contraddizione che devo risolvere per iscritto, mai con workaround silenziosi.
+
+**Stato esecuzione wave:**
+- caos hand-rolled abbattuto: fe-compliance, pw-run-p14, fe-compliance-install, pw-run-probe rimossi (ordinato utente)
+- INTEGRATE DEVELOP in corso su tutti i repo lane — poi dev-stack canonico
