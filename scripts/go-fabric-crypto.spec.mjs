@@ -193,7 +193,7 @@ if (ready) {
   // the totals are contract, not aspiration:
   //   ext-json:         2 fragment + 10 excluded = 12 (unchanged from GO-W03)
   //   message-envelope: 11 fragment (8 symbols + 3 error types) + 2 excluded = 13
-  //   key-provider:     1 fragment + 6 excluded = 7
+  //   key-provider:     1 fragment + 7 excluded = 8 (activeMessageKeyProvider discovered by the machine)
   const cov = inBox(CONV_IN_BOX, 'bun run coverage --lang go >/dev/null 2>&1; echo rc=$?');
   const covReport = `${CONVERTER}/coverage-report-go.json`;
   let covStats = { unresolved: -1, fragment: -1, excluded: -1, total: -1, targets: 0 };
@@ -208,8 +208,8 @@ if (ready) {
       targets: (r.targets ?? []).length,
     };
   }
-  check('A6 coverage-report-go.json: zero unresolved across 3 targets, 14 fragment + 18 excluded = 32 symbols accounted',
-    cov.code === 0 && covStats.unresolved === 0 && covStats.fragment === 14 && covStats.excluded === 18 && covStats.total === 32 && covStats.targets === 3,
+  check('A6 coverage-report-go.json: zero unresolved across 3 targets, 14 fragment + 19 excluded = 33 symbols accounted',
+    cov.code === 0 && covStats.unresolved === 0 && covStats.fragment === 14 && covStats.excluded === 19 && covStats.total === 33 && covStats.targets === 3,
     `stats: ${JSON.stringify(covStats)} report ${existsSync(covReport) ? 'present' : 'missing'}`);
 
   // sibling-lane non-regression — same deterministic-pipeline argument as GO-W03
