@@ -354,3 +354,9 @@ Proposal, before Phase 2 bricks (which would double main()):
    resume paths; mitigate by re-running live matrices per module
    after refactor, before Phase 2.
 Decision pending Michael. No refactor done.
+
+### Refactor decision — 2026-12-31 (Michael)
+Build the installer engine in totally new files. The current
+installer/src/index.ts is gold: do not touch a comma of it.
+Copy/paste/reorganize into new files only; prove the new entry
+live before any swap. Swap only on Michael's word.
