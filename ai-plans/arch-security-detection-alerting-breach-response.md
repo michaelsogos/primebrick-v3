@@ -4001,3 +4001,56 @@ Issues aggregate in GlitchTip.
 - Trappola yaml-dump indentation: il config dentro configmap ha indentazione
   propria (2/4/6), NON quella del dump kubectl -o yaml (che aggiunge 4 spazi
   display) — l'assert nel deploy.sh ha protetto da un repoint sbagliato.
+
+---
+
+## WAVE JOURNAL-FE — origine browser della cascata trace — TIC 2026-12-31 ~23:30
+
+### Doc receipts (doc-first gate — mai dalla memoria)
+- requisito utente verbatim (questo piano, sezione TRACE-JOURNAL): "Tutta la catena dal
+  frontend verso l'ultimo brick la riesco a vedere [...] da dove e' passato" — la wave
+  journal :3561+ dichiara "FE origin instrumentation resta la wave successiva — il
+  requisito utente la copre esplicitamente"
+- `ai-plans/observability-fe-logs-rum-apm.md:44-46` — session.ts: rotating client
+  trace_id/span_id W3C format, no OTel-web dep, 16/8-byte hex; new trace root per
+  route change; child span per apiFetch/SSE connect
+- `ai-plans/observability-fe-logs-rum-apm.md:48-49` — api.ts hook: inject
+  `traceparent: 00-<trace_id>-<span_id>-01` in apiFetch + createSseConnection headers
+  → end-to-end trace FE→BE→NATS
+- `ai-plans/observability-fe-logs-rum-apm.md` Phasing table — Phase 0: session/trace
+  ids + traceparent on apiFetch = "end-to-end correlation NOW, zero infra" — lo slice
+  di QUESTA wave (la parte logger/ingest/dashboard e' la campagna observability-fe,
+  wave successiva separata)
+- `primebrick-fe-v3/src/lib/api.ts:200` — apiFetch funnel UNICO: ogni chiamata API
+  del browser passa qui; :234 il punto fetch — iniezione header prima di esso
+- `primebrick-v3-sdk/src/http/http-server.ts` (verifica : da censire) — il BE estrae
+  traceparent via extractTraceContext — la propagation gateway→brick e' gia' in
+  develop e verificata 8/8 (ledger wave propagation)
+- open decision piano :164 (punto 5): trace rotation granularity — proposta piano:
+  new trace root per route change — ADOTTATA (default documentato, non user-facing)
+- open decision piano :166 (punto 8): traceparent su SSE — da verificare empiricamente
+  che createHttpServer accetti il parent — verifica nella spec
+
+### Scoping wave (J-FE-1 — slice journal-critico)
+SOLO propagazione: rotating trace ids + iniezione traceparent in apiFetch + SSE.
+NON in scope: span-record browser (serve ingest BE — wave observability-fe), logger
+FE, dashboard, replay. Il risultato end-user: ogni richiesta browser nasce con un
+trace_id proprio → la catena BE/NATS/DB intera si aggrega sotto quel trace_id in
+OpenObserve — la catena parte finalmente dal browser, mai piu' dal gateway.
+
+### Chiusura wave J-FE-1 (2027-01-01 notte) — GREEN completo
+- spec end-user `scripts/fe-trace-origin-e2e-proof.test.mjs`: RED 0/3 misurato (modulo assente),
+  GREEN 3/3 — F1 identita' W3C corretta dal modulo produzione, F2 richiesta genuina
+  (fire harness tracing-e2e riusato, mai reimplementato) con 9 span OO sotto il trace_id
+  browser, F3 cascata lancelot+bedivere sotto il trace browser.
+- implementazione fe-v3 commit ffa9647d su feature/security-lane (pushato): trace-session.ts
+  (root per route change, child span per richiesta, env-neutral), iniezione apiFetch + SSE
+  GET/POST, rotazione in +layout.svelte via afterNavigate.
+- verifica tripla: vitest lane 5/5 (host — vitest canonicamente vivo su host, morto in
+  container per binding nativi), svelte-check 0/0, spec e2e 3/3.
+- trappola misurata: `bun -e` shifta argv di uno (slice(1), non slice(2)) — la replica
+  inline del fire mentiva; la cura e' riusare il fire harness verificato, mai replicarlo.
+- riparazione infrastrutturale lane: remote fe-v3 lane puntava a repo inesistente
+  (primebrick/primebrick-fe-v3 — artefatto creazione lane); corretto a
+  michaelsogos/primebrick-v3-frontend. La deriva lockfile che crash-loopava
+  prime-hosting-dev era la lane non integrata — INTEGRATE DEVELOP l'ha curata alla radice.
