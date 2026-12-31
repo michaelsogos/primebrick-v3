@@ -5622,3 +5622,54 @@ A. interfacce estratte dai vincoli strutturali (mirror vero, costo design grande
    semantica esatta per il programma reale, costo zero, meccanica bounded.
 decisione di design (non meccanica): interfacce estratte per i vincoli strutturali,
 oppure materializzazione boundary, oppure coerenza tree ovunque nei object literal.
+
+### CS-W68 wave-2p TIC — monomorfizzazione misurata dei Record<string, TParam> (ratifica utente opzione 1)
+
+DOC RECEIPTS (file:linea):
+- primebrick-dal-v3/src/crypto/field-write-path.ts:52 — partitionSecuredKeys<TColumnMeta extends { sqlName: string; fieldSecured?: boolean }>(columns: Record<string, TColumnMeta>, ...) — l'unica funzione del reference con parametro Record-valued su type param strutturale (censimento integrale `extends {` su src/: 2 hit — l'altra withColumnConstraints e' pass-through T, fisica diversa, esclusa).
+- primebrick-dal-v3/src/repository/repository.ts:2223/4668/5694 — i 3 call-site passano TUTTI meta.columns; sonda checker ts-morph: il tipo dell'argomento e' Record<string, {propertyKey; sqlName; isKey; isUnique; ...}> identico ai tre siti — istanziazione UNICA nel programma chiuso, misurata.
+- primebrick-v3-dal-cs Generated/EntityDecorators.cs:231 — EntityPersistenceColumnMeta esiste nel mirror come classe concreta (la shape anonima materializzata, "indexed-access resolved shape, probe-exact"); :746 — EntityPersistenceMeta.columns e' gia' tipato Dictionary<string, EntityPersistenceColumnMeta>: i call-site passano gia' il tipo giusto, la firma e' l'unico punto rotto.
+- primebrick-v3-polyglot-converter/src/convert-expr.ts:2579-2595 — la dottrina evaporazione (round-15 wave-G inc-6c): type-param-valued records collassano a tree perche' la firma evapora; il canale body typed-dictionary esiste gia' e segue il tipo del receiver automaticamente — la monomorfizzazione della firma riallinea tutto per costruzione.
+- primebrick-v3-polyglot-converter/src/transpile.ts:774-795 — il branch Record<K,V> di mapType: rawVal non-unknown risolve rv via mapType ricorsivo; il punto di intervento e' qui — la tabella curata di monomorfizzazione keyed sul testo esatto, stesso pattern dei frame curati :287/336/343.
+- probe misura: mapType("Record<string, TColumnMeta>") oggi = Dictionary<string, TColumnMeta> verbatim (tipo inesistente in C#) — l'evaporazione a ExtJsonObject avviene a valle in un canale non tracciato staticamente; la correzione dentro mapType copre TUTTI i canali per costruzione (single funnel).
+
+VERDETTO: monomorfizzazione misurata — Record<string, TColumnMeta> -> Dictionary<string, EntityPersistenceColumnMeta> via tabella curata in mapType, con la misura di unicita' ledgered. Fail-closed per costruzione: se un futuro call-site istanzia con tipo diverso, il compile error forza il riesame — mai approssimazione silenziosa.
+censimento completo: si
+
+### CS-W68 wave-2p closeout — monomorfizzazione misurata: probe 458→450, cascate insert/update morte alle posizioni storiche
+
+MECCANISMO (ratifica utente opzione 1 — monomorfizzazione): la dottrina evaporazione
+(round-15 wave-G inc-6c) evolve — il fill del type param nella firma exported
+(generate-core.ts evaporateTypeParams) consulta il verdetto di monomorfizzazione
+misurato: istanziazione UNICA nel programma chiuso = il parametro si specializza
+al tipo concreto, mai unknown. Tabella curata in transpile.ts keyed sul nome del
+type param (unicita' del nome stesso misurata program-wide). Tre punti coerenti:
+(1) fill firma exported -> EntityPersistenceColumnMeta; (2) mapType Record branch
+per i canali non-evaporanti (internalSignature, class methods); (3) i due oracle
+body in convert-expr + il member-access ShapeRead bypass — il typed-dictionary
+channel e il member access compile-enforced seguono il receiver automaticamente.
+
+MISURE ONESTE: probe RAW 458->450 (-8 netti). Famiglie: CS1503 50->44, CS0030
+44->34, CS0029 54->54, CS0411 28->30 (+2 unhiding), CS8602 34->36 (+2 unhiding).
+Le posizioni cascata storiche insert/update (Repository.cs 2694-2705, 3283-3300)
+misurano ZERO errori — la radice impedance e' morta; il net modesto e' unhiding
+nullable-flow sotto la cascata, la preda successiva gia' censita. SPEC RED onesto
+(stash-free: pre-implementazione misurato, assertion failure esatto), SPEC GREEN
+con oracoli F-A firma/F-B accesso typed/F-C call-site verbatim (F-C corretto
+in-wave: era over-broad, il cast ExtJsonObject appartiene al parametro rec tree
+legittimo, non a meta.columns). Verify byte-identica 32/32. Emissione finale:
+firma Dictionary<string, EntityPersistenceColumnMeta>, body
+columns.MapGetOrNull(sqlName)!?.fieldSecured is true — compile-enforced,
+semantica === true esatta (missing key/null/false tutti nel ramo else).
+
+FAIL-CLOSED PER COSTRUZIONE: un futuro call-site con tipo diverso rompe il compile
+a vista — mai approssimazione silenziosa. withColumnConstraints (pass-through T)
+escluso dal perimetro: fisica diversa, censita e ledgered nel TIC.
+SUITE FINALE wave-2p: 266 pass / 1 skip / 6 fail (265 baseline wave-2o + spec
+wave-2p verde) — i 6 verificati per famiglia: compile-closure round-15 x2,
+write-path completion x1, sql-generation endgame x3 — tutti oracoli endgame
+intenzionali. INCIDENTE IN-WAVE ledgered: primo mint del testbox senza il bind
+docker.sock (errore mio di ricostruzione geometrica) — 16 failure di sola
+infrastruttura classificati per famiglia (compile-inclusion/chain-dependent),
+rimintato con il bind e rieseguito: numeri onesti sopra. Testbox rimosso,
+gruppo specs pulito.
