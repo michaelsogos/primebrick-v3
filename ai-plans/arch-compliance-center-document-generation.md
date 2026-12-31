@@ -3460,3 +3460,35 @@ la history locale dell'editor o i transcript delle loro sessioni la portano.
   (lotteria EACCES virtiofs, convergenza per retry); symlink dangling
   fe-v3/node_modules sostituito con dir reale; 3 repo py clonati; branch
   anchor feature/compliance-lane in us-v3/sdk.
+
+### cross-lane → ai-lane: oscillazione stabile embedding-pipeline rivelata dalla cura glibc — hot-loop permanente, nimue unhealthy/offline a intermittenza
+
+La cura glibc (wave NIMUE-REPAIR, merged `be27bb2` us-v3, immagine
+`primebrick-nimue:uat-a330b861c91e`) ha acceso la pipeline per la prima volta
+e misurato un difetto PREESISTENTE che su musl era invisibile perche' la
+pipeline non partiva affatto. Evidenze misurate stanotte 2026-12-31:
+
+- **la riparazione funziona**: `ai_docs_search` risponde 200 con risultati
+  rilevanti (query "translation integrity" → frontend/dev/i18n.mdx), misurato
+  3 volte consecutive da attore pooled autenticato; 10.340 righe in
+  `nimue.docs_kb`; zero errori glibc nei log.
+- **l'oscillazione**: stessi servizi re-ingeriti ogni ~1 minuto (10min:
+  bedivere ×10, crm ×9, avalon ×7, herald ×6) con conteggi unchanged FERMI
+  (bedivere 197→197 a cicli uguali) — zero progresso netto per ciclo: gli
+  stessi ~25-48 chunk/servizio oscillano senza mai persistere.
+- **causa visibile**: `Error processing <repo>:<path> — Connection terminated
+  due to connection timeout` su documenti grandi (es. `avalon:_order.json`) —
+  6 errori/15min. L'hash-gate non chiude mai per loro: ad ogni hash
+  announcement rientrano in coda, la CPU resta a ~2000% permanente, il
+  healthcheck va in timeout 10s (container unhealthy) e il gateway vede nimue
+  offline a intermittenza (502). Latenza search gonfiata: 14-28s.
+- **morte VM-level**: un container e' morto exit 137 (OOMKilled=false) durante
+  il drain massivo iniziale — memoria 2.3GB stabile in oscillazione, ma i picchi
+  multi-stream paralleli sotto pressione VM restano un rischio noto
+  (letteratura rs-lane docker desktop wedge).
+- ipotesi di cura (territorio vostro, mai implementata da me): timeout pg
+  paziente o retry decoupled per i doc grandi; skip-and-deadletter dopo N
+  fallimenti consecutivi (mai loop infinito); worker-thread per l'inferenza
+  onnx cosi' health/heartbeat sopravvivono al carico. La pipeline e'
+  `nimue/src/services/embedding-pipeline.ts:235` (upsert) e
+  `docs-pack-reindex.service.ts:84` (hash gate).
