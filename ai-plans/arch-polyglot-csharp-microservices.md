@@ -876,6 +876,7 @@ Format obbligatorio della domanda quando la slice arriva: scopo exact, perché B
 - SQL deterministico byte-contract; recording seam sotto tutti i query path;
 - actor obbligatorio propagato con `AsyncLocal`/scoped accessor; mai `ThreadStatic` attraverso await;
 - transactions tx-scoped; consumer mai `NpgsqlConnection` raw;
+- **risoluzione attori `system:<code>` (W-PLATFIX.1, ratificato 2026-12-22 — contratto cross-linguaggio)**: MAI un join verso `service_registry` per risolvere gli attori di servizio — la molteplicità di righe per `code` è legale per design piattaforma (la re-registrazione a indirizzo nuovo lascia la riga vecchia come storia offline; l'unicità reale è parziale su `(code, base_url)`) e un join su chiave non unica **moltiplica le righe base** (mina misurata ×4 nel dev, crash browser su uuid duplicati — scoperta dalla prova del 9 python). La risoluzione è **subquery scalare correlata** dentro le proiezioni: `(SELECT sr."name" FROM "public"."service_registry" sr WHERE <col> LIKE 'system:%' AND sr."code" = split_part(<col>, ':', 2) ORDER BY (sr."status" = 'online') DESC, sr."updated_at" DESC LIMIT 1)` — al più un valore per riga per costruzione, fanout impossibile; vincitore deterministico online-first poi più-recente, la storia offline continua a risolvere. I verdict `<col>_ref_entity`/`_ref_key` usano `EXISTS` con la stessa guardia `LIKE 'system:%'`; NULL quando niente risolve. Identica forma per la variante audit-trail (`changed_by`). Costo confinato alle righe di pagina (postgres valuta la targetlist post-limit) e nullo per attori umani (COALESCE/CASE lazy) — misurato: 0.319ms vs 0.404ms del join nel caso peggiore. Implementazioni di riferimento: TS `primebrick-dal-v3/src/audit/auditable-joins.ts`, python `primebrick-v3-dal-py/src/primebrick_dal/entity_service.py` (`_svc_resolution_sql` — unico punto di costruzione condiviso da proiezioni e search). Misura di tribunale: golden `entity-list-composition` casi `service-actor/*` — C# e Rust devono riprodurre gli stessi outcome byte-per-byte.
 - migration engine formato byte-compatible, registry/advisory lock/degraded mode semanticamente compatibile.
 
 ### L4 — module surface/FE/docs/compliance
@@ -5128,3 +5129,117 @@ PROSSIME PREDE CENSITE FRESCHE (post-wave-2j, in ordine di economicita'):
    l'aveva gia' abbozzata: stessa fisica, stesso gate object-only wave-2i).
 4. bigint objinit tree-boundary x2 (Repository.cs:721) + CS860x nullable
    classes — la frontiera nullable-flow che l'unhiding ha scoperto.
+
+### CS-W68 wave-2k TIC — member-access tree-read family (wide wave): accesso membro plain su receiver collassati — l'estensione naturale di M1 oltre il keyof
+
+DOC RECEIPTS (letti in sessione):
+- dev-stack-uat.mjs:836-853 (DOTTRINA GRUPPO CONTAINER — la risposta alla
+  domanda utente: nome spec-<cosa>, gruppo com.docker.compose.project=
+  prime-bricks-specs, zero bind mount per le fixture pure; il testbox cs
+  porta i bind per necessita' di misura ma stesso gruppo e stessa vita:
+  muore per comando/azione lane, mai residuo — wave-2j eseguito cosi');
+  dev-stack-uat.mjs:924-929 (FLEET_GROUPS canonici: prime-bricks UAT,
+  prime-bricks-dev lane, prime-bricks-specs misura, prime-infra edge);
+  DECISIONS cross-lane 2026-12-30 rs (fixture/volumi non registrati —
+  questione aperta tra lane: la cs-lane intanto si attiene alla dottrina
+  gruppo+ nome+cleanup, testbox minted labeled prime-bricks-specs).
+- probe-last-primebrick-v3-dal-cs.log (post-wave-2j, fresco): CS1061 x22
+  censimento per membro — at x4 (Repository.cs:1129,813/906 — s.at su
+  receiver union-collassato, stessa fisica keyof wave-2j), first/last x4
+  (:699 — row.first/row.last, reference repository.ts:1096 row tipata da
+  q.query<{first:bigint;last:bigint}> il cui generico evapora nel mirror),
+  exists x2 (:568 — (r.rows?.[0] as Record|undefined)?.exists, reference
+  :847), _total_records x2 (:655 — rows[0]?._total_records), uuid x2
+  (:766 — Select(switched.rows, r => r.uuid)). UNA fisica: accesso membro
+  statico su receiver il cui mirror e' object ma il cui tipo reference
+  porta il membro — la discriminante M1 wave-2j si applica identica, senza
+  switch: la chiave e' compile-time nota.
+- NON in scope (classificati, fisica diversa): Values/Remove x4
+  (:2629 clonedRecord — record-boundary dictionary interface, famiglia
+  record-spread); AcceptsDalNowColFrame x10 (width-subsumption su tipo
+  nominato — il machinery round-16 esiste per frame-shapes ma il target
+  qui e' interface nominata EntityPersistenceColumnMeta: design dedicato
+  richiesto, wave futura); CS1061 residue minori fuori pattern.
+- wave-2i F1 object-only proof (convert-expr.ts — il canale member-access
+  gia' discrimina carrier-union per il caso diretto); wave-2j M1 oracle
+  (mapType one-oracle + param-annotation — la stessa discriminante riusata).
+
+CENSIMENTO COMPLETO: si' — 11 posizioni CS1061 uniche lette specimen-per-
+specimen, ~14 errori nella famiglia (x2 passate probe). Famiglia target:
+member-access tree-read. Morte attesa ~14, probe 520 -> ~506+unhiding.
+
+DESIGN:
+K1 member-access tree-read — nel canale PropertyAccessExpression: se il
+receiver NON e' carrier-proven (l'oracolo composito wave-2j: interfaceNames/
+frameTypeNames/mapType-curated/param-annotation) E il tipo reference del
+receiver porta il membro richiesto (checker proof: recvType.getProperty(name)
+esiste — altrimenti il membro non e' wire-truth e il caso e' altro) E il
+receiver materializza object nel mirror (union con constituent non-object
+[collasso] OPPURE rows-element/anonymous-shape non mappata) -> emissione
+tree-read ((ExtJsonObject)recv).GetOrNull("member") con il cast di
+presenza come gli altri tree-read della lane. Bounded strict: mai su
+receiver carrier (object-only proof wave-2i intatta), mai su this/classi,
+mai su membri PascalCase BCL (Count/Length/Values — quei membri sono
+mirror-surface non wire: il gate minuscolo wire-name li esclude per
+costruzione — D-CS5 snake_case wire, nessun membro wire e' PascalCase).
+MISURA EMPIRICA PRE-IMPLEMENTAZIONE obbligatoria: sonda env-gated sui tipi
+receiver alle posizioni censite (la wave-2j insegna: mai design a memoria).
+
+### CS-W68 wave-2k CLOSEOUT — member-access tree discrimination: famiglie CS1061 censite a zero residui, suite 252/6
+
+MECCANISMO LANDED (uno, con tre cicli di riparazione regressione in-wave):
+member-access tree-read discrimination — il canale PropertyAccess ora prova
+l'object-mirror del receiver con tre prove positive bounded, mai blanket:
+(a) rowsTreeOrigin — il boundary query del mirror e' non-generico: le righe
+    materializzano SEMPRE alberi dal wire, qualunque tipo statico il reference
+    dichiari (il falso-carrier misurato: la shape anonima {first,last} matcha
+    il frame registrato SeqAllocationFrame ma il valore e' albero — il frame
+    shape-match NON e' mai prova carrier per valori nati da righe). Prove
+    strutturali: element-access su catena .rows, var-copy non annotata di
+    rows[i], parametro lambda non annotato di callback su catena rows —
+    con ESCLUSIONE misurata: l'as-cast autoriale `as Array<Shape>` e' la
+    materializzazione dichiarata dal reference stesso (ram-index warm scan:
+    il cast a List<ExtScanRowFrame> nel mirror e' onesto — li' gli elementi
+    SONO carrier tipizzati, accesso diretto corretto).
+(b) mixedUnionTree — unioni genuinamente miste (almeno un costituente object
+    E almeno uno non-object, intersezioni contate object-ish) collassano a
+    object nel mirror — la famiglia s.at. Oracolo sul tipo DICHIARATO
+    (dottrina wave-2i: il narrowing di flusso non ritipa mai — dentro la
+    typeof-guard il flow type stampa il costituente superstite ma il mirror
+    del receiver e' fissato alla sua introduzione).
+(c) intersectionTree — SOLO intersezioni con costituente type-parameter
+    (TResult & {...} — il type param cancella a object sempre). Le
+    intersezioni di tipi nominati NON sono prova (l'over-fire misurato:
+    WriteOptions<any> stampa intersection-shaped ma E' una classe carrier
+    convertita — accesso diretto compilava verde).
+L'emissione preserva il question-dot: x?.m diventa ((ExtJsonObject)x)?.GetOrNull
+— la lettura reference e' undefined dove il mirror e' null, mai un throw.
+Il restauro tipizzato eredita il canale esistente (bigint -> BigInteger?,
+string -> string?, presence narrowing).
+
+RIPARAZIONI IN-WAVE (tre regressioni misurate e corrette, tutte ledgered):
+R1 — il proof lambda-rows ignorava l'as-cast autoriale: RamIndex/SecuredUniqueness
+     tornati byte-identici a HEAD dopo l'esclusione.
+R2 — intersectionTree senza bound rompeva WriteOptions ovunque (55 hunk):
+     ristretto ai type-param; poi R3 — mixedUnionTree contava le intersezioni
+     non-object: l'unione di overload WriteOptions|AuditableWriteOptions e'
+     all-objects semanticamente — corretto il test objectish.
+Lezione strutturale: le prove object-mirror richiedono la verita' della
+MATERIALIZZAZIONE (come il valore e' nato), mai la sola forma statica — e
+il tipo dichiarato batte il flow type a ogni posizione ristretta.
+
+MISURE: probe 520 -> 524 RAW (+4 anomalia documentata e analizzata): morti
+esatti 14 raw CS1061 censiti (at x4, uuid x2, first x2, last x2, exists x2,
+_total_records x2 — zero residui nel censimento membri; CS1061 residui solo
+Values/Remove/TSource-family) + 18 raw unhiding nel cluster 1122-1134 (metodo
+loadOrMaterializeBound gia' rotto a monte — CS0029 Spread.Merge channel,
+CS0175 base-keyword, nullable-flow CS860x che il compilatore ora raggiunge).
+CS0030 80 -> 44 raw. Spec wave2k-member-tree verde non-vacua (RED misurato
+pre-implementazione). SUITE CANONICA 252 pass / 6 fail — i 6 esattamente gli
+oracoli endgame intenzionali, 258 totali = baseline 257 + spec nuova.
+Blast radius 1 file converter + 1 spec + 1 file generato ±7 righe; verify
+byte-identica; RamIndex/SecuredUniqueness/EntityEvents/QueryDsl byte-identici
+a HEAD. Testbox mintato nel gruppo prime-bricks-specs e rimosso a fine misura.
+K2 (AcceptsDalNowColFrame x10 width-view nominale) NON in scope — fisica
+diversa censita: TS strutturale accetta il superset dove il mirror nominale
+no — preda wave futura insieme a TSource-generics e bigint objinit boundary.
