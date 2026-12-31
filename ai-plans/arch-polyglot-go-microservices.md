@@ -348,6 +348,19 @@ Censimento completo: sì. Fonti lette integralmente con ricevute:
 7. **`IsValueKind` muore** — il tipo chiuso la rende assurda per costruzione. `TypeError` resta per errori di programmatore (ObjectOf malformed).
 8. **Adapter testee + main.go**: transport parse produce Value; materialize/describe navigano con accessor tipati — zero type-assertion su any in tutto il composite.
 
+### EXECUTION GO-W02R — typed value model refactor (2026-12-31)
+
+**Spec**: `scripts/go-valuemodel.spec.mjs` — RED misurato 1/9 con la firma esatta di una refactor-spec (A1-A6+C1-C2 rossi per API inesistente, B1 verde — regression guard per design; B2 in RED falliva per un bug della spec stessa: invocazione runner inventata `--report=` invece della CLI posizionale reale `run.ts <vectors> <testee> <out>` — corretta rileggendo run.ts:3, mai dalla memoria).
+
+**Implementazione** (core-go branch `feature/typed-value-model`, fabric-spec branch `feature/typed-value-model-testee`):
+
+1. **value.go riscritto integrale**: `Kind` enum int (ordine pinned Null=0/Bool=1/Number=2/BigInt=3/String=4/Array=5/Object=6/Decimal=7 — il consumatore C1 della spec lo misura), `Value` struct chiusa con campi unexported e zero mutatori, costruttori package-level con copia difensiva bigint in entrata E in uscita (big.Int Go è mutabile — l'immutabilità si paga in copie, ledgered), accessor AsArray copia lo slice (append-aliasing chiuso per costruzione), AsObject condivide per design reference-semantics. **ObjectOf e TypeError MORTI** — il tipo chiuso li rende assurdi: unsupported types sono compile-error, non panic runtime. È il dividendo della tipizzazione, misurato empiricamente in C2.
+2. **extjson.go refactor**: parser invariato in macchina a stati/posizioni/testi — solo la costruzione dell'output è tipata (attach(Value), numberValue → Value, rfc7807Adjust via accessor comma-ok). Serializer: `SerializeExtJSON(v Value)` + **gap space chiuso** — `SerializeExtJSONIndent(v, space)` con semantica ECMA esatta (clamp a 10, non-positivo = compact, empty containers compatti). NOTA CROSS-LANE ledgered: il mirror rs (`ext_json.rs` newline_indent) emette newline+zero-spazi per space=0 — divergente da ECMA dove space=0 è compact; edge fuori corpus golden, zero impatto matrice, segnalato per iscritto qui — la lane rs valuterà.
+3. **testee composite**: transport/envelope/materialize/describe/response tutto Value-tipato. Aggiunta describe-case KindDecimal: degrada via ToWire PRIMA della descrizione (il runner confronta wire truth) — specchio del percorso rs.
+4. **Battle matrix riscritta tipata**: costruzioni via costruttori, describe via Kind-switch; aggiunti due anchor oltre-corpus: decimal-degradation-ricorsiva e indent-mirror-JS (incl. space=0 → compact).
+
+**Misure**: go vet+test verdi al primo compile dopo il fix sintattico (nested-deep ristrutturato in fixture leggibile — la scala di parentesi era il segnale); chain GREEN 10/10 nel container pinnato; **misura 45/45 attraverso l'harness centrale reale** sul refactor tipato — byte-exactness preservata; zero `any` verificato in value.go/extjson.go. Deviazioni dal design TIC: NESSUNA — implementazione conforme alle 8 decisioni receipted.
+
 ### EXECUTION GO-W02 — ext-json codec + prima colonna go nella matrice pubblica (2026-12-31)
 
 **Misura end-user: PASS 45/45 attraverso l'harness centrale reale nel container pinnato** — ser byte-exact, des deep order-sensitive, neg error positions byte-exact dal marker `ext-json:`. Controllo positivo nella spec: una expectation manomessa in una copia torna rossa — la pipeline sa fallire.
