@@ -98,7 +98,7 @@ check('A3 SerializeExtJSONIndent(v Value, space int) — the indent gap closed (
 console.log('— B: byte-exactness preservation (regression guards — green in RED by design)');
 mkdirSync(OUT_DIR, { recursive: true });
 {
-  const chain = run('docker', ['run', '--rm',
+  const chain = run('docker', ['run', '--rm', '--name', 'spec-go-valuemodel-' + Math.random().toString(36).slice(2, 8), '--label', 'com.docker.compose.project=prime-bricks-specs',
     '-v', 'D:/git/primebrick:/ws',
     '-v', 'primebrick-go-modcache:/go/pkg/mod',
     '-v', 'primebrick-go-buildcache:/root/.cache/go-build',
@@ -176,7 +176,7 @@ replace github.com/michaelsogos/primebrick-decimal-go/v3 => /decimal-go
     + 'cat > main.go <<\'GO_EOF\'\n' + consumer + 'GO_EOF\n'
     + 'cat > go.mod <<\'MOD_EOF\'\n' + goMod + 'MOD_EOF\n'
     + 'GOFLAGS=-mod=mod go run . 2>&1\n';
-  const c = run('docker', ['run', '--rm',
+  const c = run('docker', ['run', '--rm', '--name', 'spec-go-valuemodel-' + Math.random().toString(36).slice(2, 8), '--label', 'com.docker.compose.project=prime-bricks-specs',
     '-v', 'D:/git/primebrick/_lanes/go/primebrick-v3-core-go:/core-go:ro',
     '-v', 'D:/git/primebrick/_lanes/go/primebrick-decimal-go:/decimal-go:ro',
     '-v', 'primebrick-go-modcache:/go/pkg/mod',
@@ -216,7 +216,7 @@ func main() {
     + 'cat > go.mod <<\'MOD_EOF\'\n'
     + 'module badconsumer\n\ngo 1.25\n\nrequire github.com/michaelsogos/primebrick-v3-core-go/v3 v3.0.0\n\nreplace github.com/michaelsogos/primebrick-v3-core-go/v3 => /core-go\nMOD_EOF\n'
     + 'GOFLAGS=-mod=mod go build . 2>&1 || true\n';
-  const bad = run('docker', ['run', '--rm',
+  const bad = run('docker', ['run', '--rm', '--name', 'spec-go-valuemodel-' + Math.random().toString(36).slice(2, 8), '--label', 'com.docker.compose.project=prime-bricks-specs',
     '-v', 'D:/git/primebrick/_lanes/go/primebrick-v3-core-go:/core-go:ro',
     '-v', 'D:/git/primebrick/_lanes/go/primebrick-decimal-go:/decimal-go:ro',
     '-v', 'primebrick-go-modcache:/go/pkg/mod',

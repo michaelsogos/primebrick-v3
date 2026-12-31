@@ -64,7 +64,7 @@ console.log('=== GO-W06 offline derivation plane spec — end-user contract (meg
 
 // ── provisioning: identical shadow-volume testbox shape as GO-W03/W04/W05 ──
 const BOX = 'primebrick-go-testbox:dev';
-const BOXNAME = 'primebrick-go-testbox-spec';
+const BOXNAME = 'spec-go-suite';
 const ISLAND_VOL = 'primebrick-go-island-nm';
 const CONV_VOL = 'primebrick-go-converter-nm';
 const PNPM_STORE_VOL = 'primebrick-pnpm-store';
@@ -86,6 +86,7 @@ if (docker(['image', 'inspect', BOX]).code !== 0) {
 for (const v of [ISLAND_VOL, CONV_VOL, PNPM_STORE_VOL]) docker(['volume', 'create', v]);
 docker(['rm', '-f', BOXNAME]);
 const started = docker(['run', '-d', '--name', BOXNAME,
+  '--label', 'com.docker.compose.project=prime-bricks-specs',
   '-v', 'D:/git/primebrick:/ws',
   '-v', `${ISLAND_VOL}:/ws/_lanes/go/node_modules`,
   '-v', `${CONV_VOL}:/ws/_lanes/go/primebrick-v3-polyglot-converter/node_modules`,
