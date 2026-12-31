@@ -2600,3 +2600,40 @@ DESIGN (chiuso):
 2. EntityListToolbar.svelte — label delle custom action entity-level e della create-CTA in `hidden @4xl:inline` (stessa soglia delle utility: un solo comportamento coerente — sotto gli 896px di toolbar tutte le label collassano insieme); aria-label/title aggiunti a entrambe perche' icon-only senza nome accessibile e' regressione a11y (il pattern esiste gia' sui bottoni columns/filters :126-127/:139-140).
 3. Search min-width: NON toccato in questa wave — la misura post-implementazione decide se il caso edge sidebar-manualmente-espansa a viewport stretto residua overlap; la direttiva copre il default experience completamente.
 SPEC: drive-explorer-canonical esteso con blocco C8 responsive (sidebar state + label visibility per viewport) — RED prima, GREEN dopo; C3 click resta la rete end-user principale.
+
+
+### LEDGER RESPONSIVE-W2 RED (2026-12-31) — spec estesa C8, RED misurato sul runtime pre-wave
+
+**Spec RED eseguita pre-implementazione** (runtime volume = codice pre-wave, host ancora non sincronizzato — misura onesta per costruzione): **4/8 GREEN**.
+
+- C8 FAIL con la firma esatta attesa: `{"at1280":{"mainLeft":256,"ctaWidth":87},"at1920":{"mainLeft":256,"ctaWidth":87},"backAt1280":{"mainLeft":256,"ctaWidth":87}}` — sidebar espansa a 1280 (256px), mai collassata al resize (soglia >=1280 la teneva espansa nel caso peggiore), CTA width 87px costante (label mai collassata). sidebar-1920-expanded e cta-labelled-1920 gia' true (comportamento corretto atteso anche post-wave).
+- C3 FAIL riproducibile: `intercept BUTTON.entity-search-scope OTHER` — overlap fisico su codice pre-wave, click utente impossibile.
+- C1/C4 FAIL per artefatto harness diagnosticato in-wave: sizedOrderedRows cerca sort-small/medium/large seedati nella ROOT personale (prefix='') mentre la misura avviene dentro canonical-slicef/ (wire filter folder_path misurato) — vacuous-never per costruzione, indipendente dalla viewport. NON un difetto prodotto: il wire C1 portava sort_key=size_bytes&sort_dir=asc e il payload era ordinato cf-01..cf-08 coerente.
+- Riparazione harness (mai prodotto): cfOrderDir direction-aware — i cf hanno dimensioni strettamente crescenti col nome (seed 40+i bytes), l'ordine numerico E' l'ordine size; l'asserzione confronta la direzione dichiarata dal wire, mai orderness sola (anti-vacuita' vs default updated_at/desc che e' cf-descending per inversione inserimento).
+- Escaping trap vittime 4/5: `new RegExp("\d")` -> /d+ letterale (page log sempre '?'), `new RegExp("\s+","g")` -> /s+/g mangia-lettere-s nel log ("Test" -> "Te t"). Entrambe COSMETICHE di log — la misura vera non le attraversava. Forma immune String.fromCharCode(92). La famiglia e' ora ledgered 5 volte: mai backslash nudi in stringhe annidate python-heredoc -> JS.
+
+**Implementazione committata**: fe-v3 5d362952 (AppShell soglia 1440 + EntityListToolbar label responsive custom-action/create-CTA con aria-label/title), workspace 2ac43d3 (spec C8 + harness). Typecheck fe verde 0 errori pre-commit; svelte-autofixer MCP zero issue. Volume runtime sincronizzato via git nativo in-container (fetch+reset ff, zero-loss per costruzione — clone pulito).
+
+
+### LEDGER RESPONSIVE-W2 CLOSEOUT (2026-12-31) — 8/8 GREEN + prova del 9 browser reale
+
+**SPEC GREEN 8/8 eseguita in sessione** sullo stato implementato attraverso la mesh di lane (vite volume sync via git nativo, era-Ory hydra):
+
+| check | esito | evidenza chiave |
+|---|---|---|
+| C1 sorting | PASS | wire sort_key=size_bytes/asc + rows cf-ascending direction-matched |
+| C2 paginazione | PASS | page=2 wire, righe distinte |
+| C3 deletion | PASS | **intercept BUTTON.entity-deletion-filter-deleted SELF** — il click utente raggiunge il controllo; wire deleted_records=ONLY, stato flippato, righe visibili. L'overlap 1280 e' morto |
+| C4 persistenza | PASS | order-after-reload=true direction-matched, 13 machine-keys |
+| C5 folder scope | PASS | 25 righe cf, zero foreign |
+| C6 gesti | PASS | upload/download/share/security |
+| C7 search wire | PASS | search= sul wire |
+| C8 responsive | PASS | **at1280: mainLeft=48 (rail collassata) ctaWidth=38 (icona-pura); at1920: mainLeft=256 (espansa) ctaWidth=87 (label); backAt1280 ricollassa** — il contratto ratificato verbatim |
+
+**Prova del 9 browser reale** (attore efemero p9resp, mint+login+destroy in-run): screenshot `prova9-w2-1280-full.png` / `prova9-w2-1280-toolbar.png` / `prova9-w2-1920-full.png` / `prova9-w2-1920-toolbar.png` in D:/git/primebrick. Misure in-run identiche alla spec: hit test deletion-filter SELF a entrambe le larghezze. Visivo 1280: sidebar rail-icone, toolbar completa — deletion filter visibile, Nuova cartella outline icona-pura, Carica blu icona-pura (colore e forma intatti, label assente). Visivo 1920: sidebar espansa, tutte le label presenti (Nuova cartella, Carica, Colonne, Filtri, Aggiorna).
+
+**Cosa e' cambiato per il prodotto** (portata della wave): la riparazione label e' nella toolbar canonica condivisa — TUTTE le pagine entita' ereditano il collasso delle CTA primarie sotto gli 896px di toolbar, non solo l'explorer; la soglia sidebar 1440 e' shell-wide — ogni pagina sotto i 1440px di finestra nasce con sidebar collassata di default (preferenza manuale utente sempre sovrana via cookie).
+
+**Pulizia**: attore shotprobe residuo della sessione precedente distrutto col teardown canonico (kratos identity + riga user_profiles) — verificato count=0. Gli attori delle run si auto-distruggono nel finally.
+
+**Residui aperti dichiarati**: (1) il caso edge sidebar-manualmente-espansa a viewport molto stretto (<1280) puo' ancora comprimere la toolbar oltre il punto di fit — il search min-width 260px resta il pavimento duro; non misurato in questa wave perche' fuori dalla direttiva, segnalato come coda naturale se l'utente lo giudica rilevante; (2) la fascia 1440-1500 con sidebar espansa mostra le CTA icon-only perche' la toolbar explorer resta sotto gli 896px anche a 1440 — comportamento coerente col meccanismo ratificato, visibile negli screenshot 1920-vs-1280.
