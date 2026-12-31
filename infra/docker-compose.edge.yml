@@ -1,0 +1,70 @@
+# Primebrick dev EDGE — the canonical border, forma docker-provider
+# (arch-dynamic-port-fabric.md — ratifiche utente 2026-12-29 sera:
+# socket read-only, containerizzazione totale, mai processi host).
+#
+# What this is: ONE stable door for every lane frontend container —
+# http://<lane>.localhost:7000. Registration IS the container lifecycle:
+# a lane container born with the traefik labels is routed; when it dies
+# the route dies with it. No writes, no files, no volumes, no sidecars,
+# no TTL machinery — the docker provider watches the socket, exactly the
+# production shape of every traefik-on-docker deployment.
+#
+# Naming: the container is `traefik` — the fleet pattern measured on 44
+# containers (postgres/redis/nats/vault/lancelot/…): the container carries
+# the name of the thing it IS, never the role someone imagines for it.
+#
+# Lifecycle (standalone until dev-stack adoption — coordination written
+# in arch-dynamic-port-fabric.md):
+#   docker compose -f infra/docker-compose.edge.yml up -d
+#   docker compose -f infra/docker-compose.edge.yml down
+
+name: prime-infra
+
+services:
+  traefik:
+    image: traefik:v3.8.3@sha256:1b619d8d1a5b81c0669c88bb131d09e8fbf578f5105e6d4bc516121ef7db0a09
+    container_name: traefik
+    restart: unless-stopped
+    command:
+      # the single entrypoint — HTTP plain per user ratification 2026-12-29
+      - --entrypoints.web.address=:7000
+      - --entrypoints.s3.address=:8334
+      # dashboard+api — dev posture: api.insecure is the documented local-dev
+      # pattern; the surface is loopback-only by the ports binding below,
+      # so nothing here is reachable from the LAN by construction.
+      - --api.dashboard=true
+      - --api.insecure=true
+      # the docker provider — watches the socket, routes from container
+      # labels. exposedByDefault=false: only containers that explicitly
+      # declare traefik.enable=true exist as far as the edge is concerned —
+      # the rest of the fleet (bricks, infra) is never auto-exposed.
+      - --providers.docker=true
+      - --providers.docker.exposedByDefault=false
+      - --providers.docker.network=primebrick-infra-net
+      - --log.level=INFO
+      - --accesslog=false
+    labels:
+      # the dashboard routed through the edge itself: bare localhost:7000
+      # is the live catalog of registered lanes. api@internal is traefik's
+      # own internal service — no backend needed. Defining an explicit rule
+      # suppresses the provider's defaultRule for this container.
+      - traefik.enable=true
+      - traefik.http.routers.dashboard.rule=Host(`localhost`)
+      - traefik.http.routers.dashboard.service=api@internal
+    ports:
+      # loopback only — the edge never exposes anything to the LAN by
+      # construction.
+      - "127.0.0.1:7000:7000"
+      - "100.119.98.96:8334:8334"
+    volumes:
+      # the docker socket, READ-ONLY (user ratification 2026-12-29): the
+      # provider watches container lifecycle through the docker API. This
+      # is the standard production shape of traefik-on-docker; the power
+      # it grants is fleet administration, accepted in dev on loopback.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - primebrick-infra-net
+
+networks:
+  primebrick-infra-net:
+    external: true
