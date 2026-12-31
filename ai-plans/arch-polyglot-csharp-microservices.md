@@ -4733,3 +4733,49 @@ temporanea e' sempre inferiore al costo del design a memoria.
 PREDE wave-2g invariate: AcceptsDalNowColFrame x10, long=>int x10,
 CS0030 x80, CS0266/CS0411 x28+28, CS1061 x40 — e ora anche la famiglia
 ownership cross-assembly come PREREQUISITO del confine frame.
+
+### CS-W68 wave-2g — ownership cross-assembly dei frame carrier CHIUSA: probe 596→590, famiglia RenderSequenceValueOptsFrame morta a zero residui
+
+Il prerequisito censito in wave-2f e' landed. Meccanica (tre file converter):
+(1) FrameShapeEntry guadagna ownerNamespace — stampato al mint con il
+targetNamespace del modulo che emette il carrier (transpile.ts + generate-core.ts
+ai due punti di registrazione emissione; le entry unified-alias restano senza —
+mai emesse, comportamento legacy invariato); (2) setCurrentTargetNamespace per-
+target + frameCarrierReference — la reference si qualifica global::Owner.Name
+solo quando owner diverso dal modulo corrente, bare altrimenti (diff minimale);
+(3) il canale contextual-type di convertObjectLiteral ri-applica lo strip union
+di wave-2f CORRETTO: lo strip tocca SOLO i constituent outermost (leading/
+trailing, ancorati ai bordi, applicato due volte per la forma null-then-undefined)
+— mai l'interno della shape.
+
+ANATOMIA REGRESSIONE IN-WAVE (misurata e riparata dentro la stessa wave, R8):
+la prima versione dello strip era avida — rimuoveva `| null` ovunque nella
+stringa, incluso DENTRO i tipi membro (`version: bigint | null` nella shape evt
+di EmitEntityEvent). La chiave mangiata non hittava piu' il registry: posizioni
+che convertivano correttamente a frame regredivano ad albero (probe 604,
+EmitEntityEventEvtFrame x14 albero-mismatch). Riparato con strip ai soli bordi:
+probe 590, le 8 posizioni EmitEntityEvent tornate frame, la famiglia target a
+zero residui. Seconda trappola in-wave: il `\b` regex scritto via python-heredoc
+diventava il byte backspace \x08 (python interpreta \b come escape) — regex mai
+matchante, generazione byte-identica ingannevole. Lezione: mai regex dentro
+stringhe python non-raw; la verifica byte-level post-scrittura e' obbligatoria.
+
+Numeri: probe 596→590 raw / 295 unici — i −6 sono esattamente la famiglia
+ExtJsonObject→RenderSequenceValueOptsFrame (zero residui misurati, le
+costruzioni ora `new global::PrimeBrick.Core.RenderSequenceValueOptsFrame` a
+Repository.cs:887/1151). Zero famiglie nuove. Blast radius: converter 3 file,
+dal-cs 1 file 2 righe, core-cs/sdk-cs zero diff.
+
+INCIDENTE DI MISURA (ledgered, classe R7): la prima run di suite e' stata
+eseguita sull'HOST invece che nel testbox pinnato — i test endgame con path
+/ws/ hardcoded ENOENTavano producendo 223/29 falsi-rossi. La geometria canonica
+(tmpfs-shadow, entrypoint copy, docker exec) misura 246/6 baseline esatta in
+197s. Il tally invariato E' la prova che la wave non regredisce nulla — e che
+i test endgame sono verdi-per-stato-raggiunto, non rossi-per-design, nella
+loro parte gia' landed.
+
+Prede residue invariate: object→SequenceRowSpecRaw x4, AcceptsDalNowColFrame
+x10, long→int x10, CS0030 x80, CS1061 x40, CS0266/CS0411 x28+28, BigInteger
+narrowing x8, piu' la famiglia SequenceSezToken/SequenceDateToken CS0246 x12
+emersa a 848 (token classes cross-assembly — stessa fisica ownership ora
+disponibile).
