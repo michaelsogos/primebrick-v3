@@ -1074,3 +1074,43 @@ Repairs committed and pushed:
   + group label (+ `spec-go-decimal-oracle` for the pg oracle).
 - Branches: workspace feature/go-lane 34b00c46; core-go+dal-go land inside
   feature/go-w06-offline-plane; decimal-go feature/go-container-doctrine.
+
+## Ledger — GO-W06 mega-batch progress (2026-12-31 late, in flight)
+
+Spec: `scripts/go-offline-plane.spec.mjs` — RED measured 9 PASS/14 FAIL
+(commit fc17c702). 10 surfaces, 157 cases total.
+
+**DONE:**
+- type-mapping 37/37 GREEN — typemap.go (dal-go) + adapter committed.
+  Three real bugs fixed: (1) oid extraction — ext-json types plain integers
+  as bigint, AsNumber alone silently failed → all driver cases verbatim;
+  (2) materializeValue number descriptor same class (silent 0);
+  (3) DecimalError wire emits reference String(err) shape (ClassName: message),
+  never the machine code. Tolerant asInt helper accepts bigint in int range.
+
+**CLOSED SURFACES (measured green, committed):**
+- type-mapping 37/37 — typemap.go + adapter. Three real bugs fixed (oid
+  bigint extraction, materialize number bigint, DecimalError wire shape).
+- sql-generation 8/8 FIRST SHOT — sqlgen.go 693 lines byte-faithful port
+  (add/update/delete/find/bulk with temp tables; hex16 tmp names masked
+  runner-side). entitydecl.go EntityDecl/Column/TestItem fixture.
+- dal-error-mapping 26/26 FIRST SHOT — errormap.go in dal-go PROVISIONAL
+  HOME (sdk territory — migrates mechanically when sdk-go is born, ledgered).
+  ext-json bigint asymmetry via explicit fromString provenance.
+- config-resolution 5/5 loader family — configloader.go injected-port
+  (provisional home, same migration). THE 4 shared-config/config-changed
+  CASES ARE TRANSPORT-LIVE (real broker no-responder semantics, envelope
+  crypto, timing) — honestly reclassified OUT of the offline plane, they
+  belong to the nats wave (GO-W11) where nats.go is admitted. The mega-batch
+  spec must carry this split when the wave closes.
+
+**IN FLIGHT — iana-pair-validation (8 cases):** scenario-driven validate pairs
+(datetime+tz), outcome has core.issues + http.result planes with <ts-1>
+masked placeholders. Mirror in dal-py authoring.py/entity.py.
+
+**TODO after iana:** schema-ddl-generation 8 (schema_diff/emit.py 383l),
+schema-diff-evolution 12 (compare 281 + rename 246 + type_normalize 187 +
+entity_snapshot 241), entity-meta-merge 17 (meta_merge.py 553l),
+schema-domain 13 (schema_domain.py 138l), nav-derivation 19 (locate mirror).
+Then spec wave split-correction, D1/D2 positive controls, full spec GREEN,
+matrix surgery, ledger, finish.
