@@ -1,0 +1,118 @@
+# Primebrick lane FRONTEND — il container vite della lane
+# (arch-dynamic-port-fabric.md — ratifiche utente 2026-12-29 sera: vite mai
+# piu' sulla macchina, containerizzato come i brick, dev e UAT entrambe).
+#
+# What this is: the vite dev server of ONE lane as a container — the same
+# shape the bricks already live in (cmdLane measured: bind of the lane tree
+# at the virtiofs host-identical path, mesh-only, never a published port).
+# Registration IS the labels below: born with them, the container is routed
+# as http://<lane>.localhost:7000 by the edge; dead, the route dies — zero
+# writes, zero plugins, zero files.
+#
+# Template for every lane: copy and set LANE_SLUG (or export it) — the same
+# file serves any lane by interpolation.
+#
+# Lifecycle:
+#   docker compose -f infra/docker-compose.fe-lane.yml up -d
+#   docker compose -f infra/docker-compose.fe-lane.yml down
+#   docker compose -f infra/docker-compose.fe-lane.yml logs -f
+#
+# Prerequisites: the image (docker build --target dev -t primebrick-fe:dev
+# primebrick-fe-v3) and the lane backend constellation — API_ORIGIN points
+# at the lane's own gateway (dev-stack lane lancelot <slug>).
+
+name: prime-lane-fe
+
+services:
+  fe:
+    image: primebrick-fe:dev
+    container_name: fe-${LANE_SLUG:-drivex}
+    restart: unless-stopped
+    environment:
+      # the env contract of the dev shape (Dockerfile): the lane root inside
+      # the container. NATIVE SHAPE (2026-12-30 — arch-dynamic-port-fabric
+      # W-NATIVE): the lane tree lives in the linux-native lane-src volume,
+      # cloned once by the bootstrap, edited in-container by the agent —
+      # the Windows bind is dead because nothing human consumes it.
+      WORKSPACE_ROOT_IN_CONTAINER: /lane
+      # lane identity — the pin plugin injects x-pb-instance-pin on API
+      # calls, unchanged: the pin is born inside vite, the edge never sees it.
+      PB_LANE: ${LANE_SLUG:-drivex}
+      # the lane's own gateway, mesh-direct — never a published host port.
+      API_ORIGIN: http://lancelot-${LANE_SLUG:-drivex}:3001
+      # same target for the predev i18n fallback fetch (its own env contract
+      # in scripts/i18n-fallback.mjs — degrades gracefully when absent, but
+      # inside the mesh there is no reason to degrade).
+      PB_BE_URL: http://lancelot-${LANE_SLUG:-drivex}:3001
+      # the fabric dev contract, same DSN every brick lane gets (measured in
+      # cmdLane): the pin plugin resolves lane instances mesh-native — inside
+      # the container there is no docker CLI, and there is none needed:
+      # postgres answers by service name on the shared network.
+      DATABASE_URL: postgres://primebrick:primebrick_dev@postgres:5432/primebrick
+      # native-fs shape: the lane tree is linux-native — inotify events are
+      # real, polling would be pure waste (vite.config.ts reads this).
+      PB_NATIVE_FS: "1"
+    volumes:
+      # the lane tree — ONE linux-native volume, never a Windows bind.
+      # Measured 2026-12-30 (W-NATIVE): vite+sveltekit over the 9p bind never
+      # served a page (millions of micro-ops at ~17ms each, processes wedged
+      # in p9_client_rpc unkillable even by kill -9); on native fs the same
+      # tree serves warm in 344ms with same-second inotify HMR. The closure
+      # clones live at sibling paths so the pnpm relative symlinks resolve
+      # inside the replicated topology by construction.
+      - lane-src:/lane:rw
+      # node_modules SHADOWS — Linux-native named volumes, one per member of
+      # the install closure — mounted at the SAME sibling positions they
+      # occupy in the lane topology: the relative symlinks inside them
+      # (../../primebrick-workspace/node_modules/.pnpm/…) resolve natively
+      # without any escape hack. Populated once by the install chain, reused.
+      - fe-nm:/lane/primebrick-fe-v3/node_modules:rw
+      - ws-nm:/lane/primebrick-workspace/node_modules:rw
+      - ui-nm:/lane/primebrick-v3-ui/node_modules:rw
+      - core-nm:/lane/primebrick-v3-core/node_modules:rw
+      - decimal-nm:/lane/primebrick-decimal/node_modules:rw
+      # the shared pnpm store — same volume the website lane uses.
+      - primebrick-pnpm-store:/root/.local/share/pnpm/store:rw
+    labels:
+      # registration IS these labels — the docker provider reads them and
+      # the route lives exactly as long as the container does.
+      - traefik.enable=true
+      - traefik.http.routers.fe-${LANE_SLUG:-drivex}.rule=Host(`${LANE_SLUG:-drivex}.localhost`)
+      - traefik.http.routers.fe-${LANE_SLUG:-drivex}.service=fe-${LANE_SLUG:-drivex}
+      - traefik.http.services.fe-${LANE_SLUG:-drivex}.loadbalancer.server.port=5173
+      # liveness door — vite's own client module, answered by vite core
+      # before any app middleware: always 200 when the server process is
+      # alive, independent of what the app renders or redirects. Dead vite
+      # = failed check = eviction. (The identity problem of the host era —
+      # foreign process squatting a recycled port — cannot exist here:
+      # traefik reaches the container itself, never a host port.)
+      - traefik.http.services.fe-${LANE_SLUG:-drivex}.loadbalancer.healthcheck.path=/@vite/client
+      - traefik.http.services.fe-${LANE_SLUG:-drivex}.loadbalancer.healthcheck.interval=10s
+      - traefik.http.services.fe-${LANE_SLUG:-drivex}.loadbalancer.healthcheck.timeout=3s
+    networks:
+      - primebrick-infra-net
+    # NEVER a ports: block — mesh-only by construction, exactly like the
+    # brick lanes. Port collisions do not exist: the container namespace is
+    # private, and the only door is the edge.
+
+volumes:
+  # static keys, lane-interpolated real names — the same file serves any
+  # lane by LANE_SLUG alone (compose never interpolates yaml keys).
+  lane-src:
+    name: primebrick-lane-src-${LANE_SLUG:-drivex}
+  fe-nm:
+    name: primebrick-fe-nm-${LANE_SLUG:-drivex}
+  ws-nm:
+    name: primebrick-ws-nm-${LANE_SLUG:-drivex}
+  ui-nm:
+    name: primebrick-ui-nm-${LANE_SLUG:-drivex}
+  core-nm:
+    name: primebrick-core-nm-${LANE_SLUG:-drivex}
+  decimal-nm:
+    name: primebrick-decimal-nm-${LANE_SLUG:-drivex}
+  primebrick-pnpm-store:
+    external: true
+
+networks:
+  primebrick-infra-net:
+    external: true
