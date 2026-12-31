@@ -28,7 +28,7 @@ Every turn, in this order, NO EXCEPTIONS:
 |---|---|---|---|---|
 | 2026-12-13 | seed creato per direttiva utente in lane arch-object-storage P2 | ⚪ seed | direttiva verbatim: "i file documento (PDF, DOC, PPT, XLX; etc.) mi piacerebbe poterli aprire in preview, altro piano" — ledgered anche in `arch-object-storage.md` sezione P2 binding | aprire la lane quando l'explorer esiste (dipendenza arch-object-storage S4.x) |
 
-## Status: ⚪ TODO — SEED future work — Plan date: 2026-12-13
+## Status: 🟡 TIC CHIUSA — in attesa decisioni utente Q1/Q2/Q3 — Plan date: 2026-12-13, TIC 2026-12-31
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
