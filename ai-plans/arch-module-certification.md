@@ -1591,6 +1591,16 @@ sottoscrizioni lifecycle, ledgerata come completamento piattaforma nel lane scop
    nota esplicita nel patch header, pratica dei patch recenti), firmato dev-micha-3, applicato al boot:
    misura live `applied 20261231190713` + mesh sync resolved + subscriber mounted.
 
+**VERDETTO GREEN MISURATO (2026-12-31 19:31, merged state post-merge origin/develop):**
+spec end-user 9/9 sullo stack vivo — S1-S3 macchinario reale, SCENA1 certified=true+detail,
+SCENA2/3 rigetto tipizzato CERTIFICATION_PROOF_INVALID + row untouched (witness certification_detail,
+mai updated_at: piattaforma viva scrive status transitions legittime), SCENA4 observe-mode uncertified,
+SCENA5 heartbeat corrotto frozen + genuino avanza (pin shadow funzionante), SCENA6 zero residuo.
+typecheck 0 errori totale, unit test subscriber 39/39, migration applied live al boot.
+Commit 4369b43 + merge 29c17b3 pushati su feature/brick-challenge-response.
+Nota di processo: il witness corretto per "row untouched" e' certification_detail (scritto SOLO dalle
+registrazioni) — updated_at e' rumoroso in piattaforma viva, lezione misurata.
+
 **Trappole misurate in sessione**: primebrick-db sign con path relativo crea db-meta vuoti altrove
 (sempre path assoluti); la firma dev e' accettata al boot container solo via PRIMEBRICK_MIGRATION_TRUST=dev
 (NODE_ENV=production nei container dev per costruzione); la window pre-migration con codice nuovo e
