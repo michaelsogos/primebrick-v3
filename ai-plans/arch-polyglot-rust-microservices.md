@@ -1881,6 +1881,138 @@ py-lane ("re-misura verosimilmente banale"):
   serializer porta org/team byte-esatti al contratto — i mattoni rust in
   produzione ricevono l'identita' completa.
 
+### RS-H4 closure ledger — docs end-user + template cargo (2026-12-31 notte, COMPLETA)
+
+Ultima wave della fase hardening. Il boilerplate rust e' ora il template
+dell'autore esterno E il cittadino vivo — la fusion doctrine onorata nel
+mondo post-pubblicazione.
+
+#### implementato
+- TRASFORMAZIONE consumo registry: manifest con pin esatti `=3.0.1` sulle
+  tre lib, zero path deps; `[patch.crates-io]` commentato e documentato per
+  l'integrazione pre-release lane-interna; lock rigenerato registry-resolved
+  (tutti e cinque i crate primebrick 3.0.1 da crates.io, verificato byte)
+- Dockerfile self-contained: builder compila dal solo contesto brick +
+  registro; runtime riparato — db-meta ORA viaggia nell'immagine (difetto
+  latente: le migrazioni leggono cwd/db-meta al boot, l'immagine non lo
+  portava — un clone prodotto avrebbe servito tabelle vuote)
+- src/bin/db-meta-resign.rs — il firmatario che mancava: composizione pura
+  delle primitive pubblicate (sha256 EOL-normalized, canonical_json, ed25519
+  sign_manifest di dal-pg), zero crittografia reimplementata. `time =0.3.55`
+  ammesso per il bin — stesso pin esatto della fetta dal-pg (precedente
+  probe-deps, mai una nuova classe)
+- README.md + README.brick.md del template — la procedura operativa di clone
+  completa (due famiglie di token: `boilerplate` service code language-
+  neutral + `rs-boilerplate` artifact names)
+- docs/dev-guide/rust-brick-authoring.mdx + registrazione _order.json —
+  specchio strutturale del precedente python, vocabolario reale entities.rs
+- scripts/rs-authoring-docs.spec.mjs — spec permanente 7 check: presence/
+  frontmatter/_order EOL-blind, README, manifest senza path deps, Dockerfile
+  senza COPY costellazione, link resolution, EXEC build in isolamento contro
+  il solo registro, EXEC-RESIGN comportamentale su db-meta scratch
+
+#### misura
+- RED certificato 0/6 non-vacuo — ogni check falliva per la ragione esatta
+- GREEN 7/7 due volte consecutive su albero stabile
+- PROVA DEL 9 sullo stack vivo: citizen riavviato via `dev-stack lane`,
+  registrazione acked, citizenship 6/6 — inclusa la catena firma completa:
+  patch correttiva applicata nel db vivo firmata dalla chiave generata in
+  sessione (`applied | dev-rust-bricks` nella patch registry)
+
+#### scoperte e riparazioni impreviste nella wave (R9 — mai dalla memoria)
+1. **citizenship.spec.sh marcio silenziosamente**: interrogava il container
+   postgres col nome dell'era machine-dev (primebrick-postgres-18 vs
+   `postgres`), il service code pre-correzione (`rs_boilerplate` vs
+   `boilerplate` — RS-W45 user correction: stesso mattone logico cross-
+   language, multi-istanza), la topologia host-publish morta (localhost:3021
+   vs fabric — lane mai published, dottrina R2). Riparato alla verita'
+   corrente: instance_id discrimination, probe container usa-e-getta sul
+   network infra, schema `boilerplate`. E' la stessa classe del debito
+   fail-closed proposto cross-lane in RS-H5: la misura degradava senza
+   rumore invece di fallire.
+2. **seed drift**: i seed patch dichiaravano http_port 3021 (era machine-dev)
+   mentre il db vivo era corretto a mano a 3020 — un clone fresco avrebbe
+   bindato la porta sbagliata. Riparato IN DOTTRINA: patch correttiva nuova
+   20261231000000 (mai edit dell'applicata), ri-firma, applicazione misurata.
+3. **chiave dev persa nella storia**: la chiave privata che firmo' il
+   manifest originale non esiste in nessun repo. Generata coppia fresca
+   (node ed25519 pkcs8/spki DER base64 — stesso encoding del verificatore),
+   keys.json aggiornato, `.signing-key` ora protetta da gitignore nel
+   template (gap: il pattern copriva solo py-*).
+
+#### note
+- spec rs-authoring-docs: il check frontmatter e' EOL-blind per dottrina —
+  il repo conserva LF, i checkout Windows materializzano CRLF, la verita'
+  documentale non dipende dallo spelling (stessa dottrina degli hash patch)
+
+### RS-H4 TIC — docs end-user + template cargo per l'autore esterno (2026-12-31 notte)
+
+Contenuto giustificante: wave table riga RS-H4 (:1438) + catena procedi utente.
+Ultima wave della fase hardening.
+
+#### doc receipts (file:linea)
+- us-v3/docs/dev-guide/python-brick-authoring.mdx:1-111 — il precedente
+  integrale: journey zero→citizen in 5 passi, "the template is a live
+  citizen, not a dead skeleton: what you copy is what runs" (:11-12)
+- us-v3/scripts/py-authoring-docs.spec.mjs:1-147 — la spec documentale
+  python: spine presence+frontmatter+_order.json, EXEC dei blocchi codice,
+  COHERENCE doc-vs-implementazione, LINKS resolution, PORTAL ingestion
+- rs-boilerplate/Cargo.toml:1-10 — **la fusion doctrine e' RATIFICATA nel
+  manifest stesso**: "clone-source AND permanent dev-stack citizen (fusion
+  doctrine: what you clone IS what runs — python precedent user-ratified
+  2026-12-18)". La domanda "template separato vs trasformazione" si scioglie
+  leggendo (R6): un autore esterno non ha i sibling checkout — il consumo
+  path-deps gli e' fisicamente impossibile — quindi la fusion doctrine
+  IMPONE la trasformazione a consumo registry. Il meccanismo cargo per il
+  testing pre-release interno esiste gia': [patch.crates-io] commentato
+- py-boilerplate/Dockerfile — il mondo python e' evoluto a runtime image
+  pubblicata `primebrick/python-brick-runtime:3.0.1`; per rust compilato il
+  parallelismo fedele e' il Dockerfile multi-stage self-contained che
+  risolve dal registro (l'output e' un binary statico — una runtime image
+  primebrick non aggiungerebbe nulla sopra debian:trixie-slim)
+- docs.rs verificato live: primebrick-sdk e primebrick-core 200 — il
+  riferimento API rustdoc esiste nel mondo, il doc lo punta
+- rs-boilerplate: NESSUN README (verificato ls — gap da chiudere, il
+  precedente python dichiara la procedura operativa nel README del template)
+- entities.rs:1-60 — la galleria executable: macro #[entity] con auditable/
+  deletable/audit_trail, meta fragment ext-json authored, convergenza
+  single-declaration commentata nel codice
+- dev-stack-uat.mjs:123 — rs-boilerplate citizen laneOnly, image
+  primebrick-rs-boilerplate:dev; :374-411 — build via tar-streaming context
+  (byte-stream su docker API, mai virtiofs)
+- devstack-uat.spec.mjs:386-392 — la spec governata che boota il citizen
+  via `dev-stack lane rs-boilerplate rs` — il canale di prova del 9
+- citizenship.spec.sh:1-30 — la misura live dei 6 risultati end-user del
+  citizen (SQL registry truth + HTTP, mai log)
+- piano TRAIN RELEASE sezione canonica: consumer-lock sync copre gia'
+  rs-boilerplate/Cargo.lock — la trasformazione registry si innesta nella
+  procedura senza frattura (il lock diventa registry-resolved)
+- docker ps: rs-boilerplate-rs RUNNING ora — il citizen e' vivo, la
+  trasformazione va verificata end-to-end con la spec governata
+
+censimento completo: si
+
+#### design
+1. TRASFORMAZIONE rs-boilerplate a consumo registry: manifest con pins
+   esatti `=3.0.1` sulle tre lib + [patch.crates-io] commentato documentato;
+   lock rigenerato registry-resolved; Dockerfile self-contained multi-stage
+   (builder rust pinnato + cargo fetch dal registro, zero COPY costellazione);
+   il commento doctrine nel manifest evolve citando la pubblicazione.
+2. README.md del boilerplate — la procedura operativa di clone (rename
+   enforcement, seed patches, firma manifest, boot, verifica).
+3. rust-brick-authoring.mdx in us-v3 docs/dev-guide + registrazione
+   _order.json — mirror strutturale del python (journey 5 passi, what-done-
+   means browser-truth, reference map). Riferimenti: docs.rs per l'API,
+   galleria entities.rs, README per la procedura.
+4. spec scripts/rs-authoring-docs.spec.mjs mirror della python: presence/
+   frontmatter/_order, NESSUN path dep nel manifest, NESSUN COPY
+   costellazione nel Dockerfile, LINKS resolution, EXEC la prova suprema:
+   copia fresca del boilerplate compilata in isolamento contro il solo
+   registro — la documentazione e' vera per esecuzione.
+5. prova del 9: citizen riavviato via dev-stack lane sulla forma
+   trasformata + citizenship.spec.sh verde sullo stack vivo.
+6. ledger + commit + finish governati (us-v3 + workspace).
+
 ### RS-H5 closure ledger — sweep chiuso: 1 verificato gia' chiuso, 1 SUPERSEDED con evidenza, 2 proposte scritte (2026-12-31 notte)
 
 Esito dei 4 candidati, per onesta' integrale:
