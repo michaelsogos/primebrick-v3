@@ -912,3 +912,66 @@ pattern ratifica-A rimozione fattore — ma riapre wire/FE ratificati.
    IN W3.5-A — il non-vacuo della spec stessa lo esige. Confermi?
 2. FORK T4: stash sessione (wire invariato) vs password+codice (stateless,
    wire riaperto). Default dottrinale = stash (R5, wire ratificato). Confermi?
+
+## W3.5-A DESIGN — la cerimonia di custodia dei codici di recupero (direttiva utente 2027-01-02)
+
+### Direttiva verbatim utente
+"FACCIAMO LA STESSA COSA PER LO STESSO MOTIVO — si chiama SICUREZZA DELLA
+CERIMONIA, non lo abbiamo inventato noi" — il modello e' la cerimonia di
+rotazione delle chiavi KMS, gia' costruita e ratificata. Non una questione
+aperta: una direttiva di disegno.
+
+### Il modello KMS misurato (ricevute)
+- `galahad/src/services/ceremony-machine.ts:1-26` — il materiale di custodia
+  non e' MAI attivo finche' la custodia non e' provata; commit solo quando
+  ENTRAMBE le condizioni (K conferme VL2 + ack VL1), mai alla soglia da sola;
+  invariante di ordinamento: anchor-before-distribution — la copia di
+  disaster-recovery esiste PRIMA che il materiale circoli; abort-harmless:
+  pre-commit tutto volatile, perdere = rifare, zero danno; post-commit il
+  sistema DIMENTICA la passphrase; tentativi falliti non bruciano i codici
+  (CeremonyCodeMismatchError distinto dagli errori di stato).
+- `galahad/src/services/ceremony-machine.ts:8` — la prova di custodia e' un
+  ECHO: il destinatario restituisce un codice breve; in PG vive solo il
+  fingerprint, mai il materiale.
+- `kms.mdx:59-88` — la copia della passphrase e' l'ULTIMO gesto per disciplina
+  di clipboard; resumption totale per costruzione.
+
+### Il disegno — cerimonia enrollment MFA con custodia provata
+1. FE unico form finale raccoglie ENTRAMBE le prove: codice TOTP 6 cifre
+   (possesso device) + echo di UNO dei codici recupero (custodia — primitiva
+   kratos nativa lookup_secret_confirm, misurata funzionante sonda S3-S7).
+2. ORDINAMENTO COMMIT server-side (il cuore): PRIMA echo-confirm
+   (lookup_secret_confirm) — se errato: nulla e' attivo, retry gratis,
+   abort-harmless per costruzione; POI attivazione TOTP (method=totp submit)
+   come ULTIMO gesto. INVARIANTE: TOTP attivo => codici recupero persistenti,
+   per costruzione — la traduzione esatta di anchor-before-distribution:
+   il paracadute esiste prima che il fattore si attivi.
+3. Finestre di fallimento misurate a design: echo errato → zero stato attivo;
+   TOTP errato/scaduto dopo confirm → codici orfani confermati, innocui,
+   rigenerati al prossimo enrollment (lookup_secret_regenerate sovrascrive).
+4. Echo OBBLIGATORIO non opzionale — come la soglia K-of-N in KMS: la
+   cerimonia non puo' verificare il salvataggio reale, ma la prova-forzante
+   trasforma la custodia da speranza a fatto provato.
+5. Stato cerimonia volatile nel enrollment-token parking esistente (TTL),
+   resumption/abort innocui per costruzione.
+
+### Misure aperte per la fase spec (RED empirica)
+- lookup_secret_confirm PRIMA dell'attivazione TOTP accettato da kratos?
+- re-confirm idempotente? echo consuma il codice usato o resta valido?
+- tentativi errati di confirm mai bruciano (verifica comportamento kratos)?
+
+### Anomalia secondaria misurata nel percorso (folded in wave)
+`primebrick-fe-v3/src/lib/components/auth/MfaEnrollmentSection.svelte:173`
+(develop tip cd069570): il QR enrollment e' renderizzato passando il payload
+a api.qrserver.com — servizio ESTERNO — mentre il wire kratos-native porta
+gia' l'IMMAGINE server-rendered come data-uri (kratos-flows.ts:300-304,
+img node data:image/png;base64). Risultato: rendering rotto per costruzione
+(data-uri non e' testo codificabile) + transito esterno inutile. Fix nella
+cerimonia: render diretto src={qr} essendo gia' immagine — zero rete, zero
+terze parti. Il campo wire qr_code_url va rinominato (porta un'immagine).
+
+### Step-up wire — chiuso senza questione
+Il wire resta code-only esattamente come la cerimonia KMS lo usa oggi
+(KmsCeremonyDialog.svelte:42-43,195-207 — stesso MfaStepUpDialog deployato).
+La meccanica server (stash sessione kratos in cache, disclosure T4 ledgered)
+e' dettaglio implementativo eseguito per disegno, non questione utente.
