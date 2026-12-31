@@ -368,3 +368,13 @@ options, subordinates, probes, error maps, Checks lines. From
 that object alone the engine rebuilds every screen step by step.
 No copy-paste per question. Content / engine state machine /
 rendering / input are separate layers.
+
+Engine organization decided together (Michael, 2026-12-31): five
+heavy files under 200 lines + thin entry. The journey is an object
+encoded in code, compiled into the binary, never an external JSON
+file someone could edit: steps, questions, encoded answers,
+subordinates, probes, error maps, Checks lines. Engine = state
+machine over that object; render = pure window/Checks drawing;
+input = keys to events; probes = real connection checks.
+Original installer/src/index.ts untouched until parity is judged
+and Michael gives the swap word.
