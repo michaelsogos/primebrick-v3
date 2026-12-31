@@ -3630,3 +3630,38 @@ Osservazioni di igiene riportate (tool gitflow: "STOP and report", non tocchiamo
 - checkout macchina fe-v3: en-GB-fallback.json sporco da 2 giorni — verificato
   artefatto rigenerato gia' presente in history (929336ae, drivex-lane),
   ripristinato senza perdita; dottrina: mai hand-edit, si rigenera.
+
+### P15 RETTIFICA — l'analisi era sbagliata nel framing, l'utente ha corretto (2026-12-31)
+
+Verifica ordinata dall'utente con ricevute — la piattaforma e' molto piu'
+sana di quanto ledgered:
+
+1. **il write path cancellazione invalida correttamente** — `softDelete` in
+   translations.service.ts:608-613 esegue `svc.delete` + `cache.invalidate()`:
+   una cancellazione via servizio agisce su redis E sul downstream ETag del FE
+   (translations.service.ts:581,590-592 per create/update;
+   entity-write.ts:151 per la superficie entita'). L'utente aveva ragione:
+   la cancellazione E' un write path coperto.
+2. **il caso patch-driven ha un meccanismo designed**: boot-invalidation —
+   service-lifecycle-subscriber.ts:147-174: al register, se instance_id
+   turnover (= brick ricreato), invalidateModuleCache(payload.code) spara
+   proprio perche' "a booting brick applies its db-meta seed patches BEFORE
+   registering". La flotta canonica ricrea i container: il meccanismo copre
+   le patch.
+3. **il gap residuo vero e' stretto, due anelli**:
+   a. `docker restart` (stesso container) NON gira instance_id — hostname
+      stabile per costruzione docker — bootDetected=false, nessuna
+      invalidazione: e' esattamente come ho applicato io la patch crm
+      (restart invece di recreate) — l'artefatto operativo, non un difetto
+      di design, ha prodotto la staleness;
+   b. backstop probe read-side cieco alle cancellazioni (max(updated_at)
+      via svcFor active-only) — rilevante solo quando (a) morde.
+4. **cura corretta riformulata**: primaria operativa — le migrazioni si
+   applicano con RECREATE mai restart (dottrina da scrivere); il probe fix
+   (greatest(updated_at, deleted_at) + deletedRecords:INCLUDED) resta
+   backstop di correttezza ma la priorita' cade — nessuna ricottura gateway
+   urgente. P15 declassato da wave a nota dottrinale + fix opportunistico.
+
+Lezione R8/R2: avevo ledgerato un difetto "per sempre per ogni modulo"
+senza aver censito il write path del servizio — affermazione causale senza
+ricevuta, la peggiore violazione. Il censimento completo precede il verdetto.
