@@ -100,3 +100,45 @@ problema interno al gateway: preferenza lane nelle istanze.
   da misurare. NON bloccante per la wave.
 - **D2 — fd non attraversa le dir con colon**: la misura del junk richiede
   find, fd interpreta `D:` come drive Windows. Trappola di censimento.
+
+
+## Ledger 2026-12-31 sera — crisi UAT/DEV + dottrina libs-once
+
+### Violazioni misurate e riparate (rabbia utente, tre round)
+1. **Gruppo compose sbagliato**: i container dev (mirror + prime-hosting-dev)
+   portavano label com.docker.compose.project=prime-hosting — il nome UAT.
+   In Docker Desktop il lavoro DEV appariva sotto il gruppo UAT = confusione
+   visiva dei due mondi. Riparato: HOSTING_GROUP=prime-hosting-dev,
+   HOSTING_GROUP_UAT riservato (dev-stack-uat.mjs:1204-1205).
+2. **Effimeri senza nome** (violazione MACHINERY §7): i mirror run nascevano
+   con nomi random docker (tender_lalande e fratelli). Riparato: --name
+   hosting-mirror-<slug> + label gruppo, rm -f preventivo per retry dopo crash.
+3. **Reinvenzione della forma gia' risolta**: il template ratificato
+   infra/docker-compose.fe-lane.yml aveva GIA' la topologia — shadow volumes
+   node_modules per membro closure + store pnpm condiviso primebrick-pnpm-store.
+   Allineato integralmente + env cure store-dir + env contract lane-aware
+   (API_ORIGIN/PB_BE_URL/DATABASE_URL — il predev i18n degrada senza).
+
+### Misure della forma corretta (live, boot prime-hosting-dev)
+- install pnpm nel boot: **20,7 secondi** — reuse integrale dai volumi
+  shadow+store persistenti (vs 25 MINUTI cold-install era fe-compliance).
+  La dottrina "libs tirate giu' una sola volta" e' fisica misurata.
+- mirror sync incrementale no-op (copied=0 removed=0 unchanged=5720): 59s —
+  il costo residuo e' la scan virtiofs seriale; parallelizzazione walk =
+  debito minore registrato.
+- mirror parallelo primo full-sync: 70s per 792 file copiati + 11929 rimossi
+  (pool 24 worker — la latenza virtiofs si sovrappone).
+- i18n-fallback: 1270 chiavi — fetch al gateway lane riuscito (PB_BE_URL).
+- traefik v3.8.3: HostRegexp v3 syntax accettata, hosting-dev@docker enabled;
+  lane-api-compliance@docker enabled priority 100. /api via edge: 200.
+- /svc via edge: voce RFC7807 gateway (401 AUTH_TOKEN_INVALID), mai plain-text.
+
+### Debiti aperti da questa wave
+- [ ] spec-hosting GREEN end-to-end (H1-H6) — vite in boot chain predev
+- [ ] parallelizzare il walk del mirror (59s no-op scan seriale)
+- [ ] fe-compliance/fe-drivex legacy entrambi Exited: la forma per-lane muore
+      quando prime-hosting-dev e' verde — la lane drivex migra al comando
+      hosting, mai compose a mano (cross-lane da comunicare)
+- [ ] UAT half: prime-hosting production-form non implementato
+- [ ] node_modules residui dentro lane-src volume (masked dagli shadow mount,
+      peso morto — pulizia una tantum)

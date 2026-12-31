@@ -1196,7 +1196,13 @@ ${conformi} conformi, ${nonConformi} non conformi, ${fuoriPerimetro} fuori perim
 // recreate. HMR inside the session is native-fs fast by construction.
 
 const HOSTING_DEV = 'prime-hosting-dev';
-const HOSTING_GROUP = 'prime-hosting';
+// Group names carry the user's own split verbatim (2026-12-31): DEV
+// artifacts group as prime-hosting-dev, the UAT production-shape will group
+// as prime-hosting — confusingly labeling dev work with the UAT name was
+// measured in the user's rage: the group IS the visible truth in Docker
+// Desktop, and a dev mirror wearing the UAT badge is a lie in the parade.
+const HOSTING_GROUP = 'prime-hosting-dev';
+const HOSTING_GROUP_UAT = 'prime-hosting';
 
 // The node_modules shadow set of the vite closure — byte-identical to the
 // fe-lane compose contract (the image boot chain populates them on first
@@ -1214,7 +1220,7 @@ const HOSTING_NM_SHADOWS = [
 // delete what vanished, sources only. Single node -e payload because the
 // image carries node and nothing else scriptable.
 const HOSTING_MIRROR_JS = String.raw`
-const { readdirSync, statSync, mkdirSync, copyFileSync, rmSync } = require('node:fs');
+const { readdirSync, statSync, mkdirSync, copyFileSync, rmSync, utimesSync } = require('node:fs');
 const { join } = require('node:path');
 const SKIP = new Set(['node_modules', '.git', '_machinery-wt', '.svelte-kit', 'dist']);
 function walk(dir, base, out) {
@@ -1226,24 +1232,51 @@ function walk(dir, base, out) {
     else if (e.isFile()) out.set(rel, statSync(abs));
   }
 }
-const src = new Map(); walk('/win', '', src);
-const dst = new Map(); try { walk('/lane', '', dst); } catch {}
-let copied = 0, removed = 0, unchanged = 0;
-for (const [rel, st] of src) {
-  const cur = dst.get(rel);
-  if (cur && cur.size === st.size && Math.abs(cur.mtimeMs - st.mtimeMs) < 2000) { unchanged++; continue; }
-  mkdirSync(join('/lane', rel, '..'), { recursive: true });
-  copyFileSync(join('/win', rel), join('/lane', rel));
-  // copyFileSync does NOT carry mtime — without realigning it, every sync
-  // would re-copy the world (the incremental key is size+mtime). Measured
-  // defect of the first run, fixed before it ever shipped.
-  try { require('node:fs').utimesSync(join('/lane', rel), st.atime, st.mtime); } catch {}
-  copied++;
+// Parallel worker pool, measured necessity 2026-12-31: every virtiofs op is
+// a ~10-17ms round trip and a serial mirror pays it file-by-file — the first
+// full sync of a lane measured in tens of minutes. Latency overlaps almost
+// perfectly: 24 concurrent copies compress the same wall to minutes. The
+// pool is a dumb index pump — correctness lives in the sequential walk.
+async function pump(items, width, worker) {
+  let i = 0;
+  const lanes = Array.from({ length: Math.min(width, items.length) }, async () => {
+    while (i < items.length) {
+      const cur = items[i++];
+      await worker(cur);
+    }
+  });
+  await Promise.all(lanes);
 }
-for (const rel of dst.keys()) {
-  if (!src.has(rel)) { try { rmSync(join('/lane', rel)); removed++; } catch {} }
-}
-console.log('mirror: copied=' + copied + ' removed=' + removed + ' unchanged=' + unchanged);
+const fsp = require('node:fs/promises');
+(async () => {
+  const src = new Map(); walk('/win', '', src);
+  const dst = new Map(); try { walk('/lane', '', dst); } catch {}
+  const todo = [];
+  let unchanged = 0;
+  for (const [rel, st] of src) {
+    const cur = dst.get(rel);
+    if (cur && cur.size === st.size && Math.abs(cur.mtimeMs - st.mtimeMs) < 2000) { unchanged++; continue; }
+    todo.push([rel, st]);
+  }
+  let copied = 0, copyErr = 0;
+  await pump(todo, 24, async ([rel, st]) => {
+    try {
+      const to = join('/lane', rel);
+      mkdirSync(join(to, '..'), { recursive: true });
+      await fsp.copyFile(join('/win', rel), to);
+      // copyFile does NOT carry mtime — without realigning it every sync
+      // would re-copy the world (the incremental key is size+mtime).
+      try { utimesSync(to, st.atime, st.mtime); } catch {}
+      copied++;
+    } catch { copyErr++; }
+  });
+  let removed = 0;
+  for (const rel of dst.keys()) {
+    if (!src.has(rel)) { try { rmSync(join('/lane', rel)); removed++; } catch {} }
+  }
+  console.log('mirror: copied=' + copied + ' removed=' + removed + ' unchanged=' + unchanged + (copyErr ? ' ERRORS=' + copyErr : ''));
+  if (copyErr) process.exit(1);
+})().catch((e) => { console.error('mirror crash: ' + e.message); process.exit(1); });
 `;
 
 export async function cmdHosting(action, slug) {
@@ -1296,10 +1329,19 @@ export async function cmdHosting(action, slug) {
   // docker() allowFail swallows stderr into a silent null and the first
   // failure class (junk-cache file storms) was invisible — the error text
   // IS the diagnosis, never drop it.
+  // MACHINERY.md §7 discipline, violated once and measured in the user's
+  // rage 2026-12-31: even ephemeral operations are born NAMED
+  // (<lane>-<scopo> attribution) and GROUPED — a random-named container in
+  // Docker Desktop is an orphan nobody can attribute, and an unattributed
+  // leftover is how machines die. rm -f first: a crashed predecessor must
+  // never block the retry.
+  docker(['rm', '-f', `hosting-mirror-${slug}`], { allowFail: true });
   let syncOut = null;
   try {
     syncOut = execFileSync('docker', [
       'run', '--rm',
+      '--name', `hosting-mirror-${slug}`,
+      '--label', `com.docker.compose.project=${HOSTING_GROUP}`,
       '--network', 'none',
       '-v', `${laneRoot}:/win:ro`,
       '-v', `${srcVolume}:/lane:rw`,
@@ -1341,8 +1383,13 @@ export async function cmdHosting(action, slug) {
     // NO PB_LANE — vite is lane-NEUTRAL in this shape: the pin plugin
     // degrades to a no-op by its own construction, and /api+/svc never
     // reach vite at all because the edge routes them to the lane gateway.
-    // NO API_ORIGIN — vite proxies nothing: the browser talks to traefik,
-    // traefik is the only router.
+    // API_ORIGIN/PB_BE_URL/DATABASE_URL stay lane-aware per the ratified
+    // fe-lane compose contract (infra/docker-compose.fe-lane.yml): the
+    // container is recreated per active lane, the predev i18n fallback
+    // fetch MUST reach the lane gateway or translations degrade silently.
+    '-e', 'API_ORIGIN=http://lancelot-' + slug + ':3001',
+    '-e', 'PB_BE_URL=http://lancelot-' + slug + ':3001',
+    '-e', 'DATABASE_URL=postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
     // Registration IS these labels — the docker provider reads them and the
     // route lives exactly as long as the container does. HostRegexp catches
     // every present and future lane subdomain; explicit LOW priority so the
