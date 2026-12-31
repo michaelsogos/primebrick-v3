@@ -6654,3 +6654,46 @@ D5. Prova del 9: dev-stack status mostra spec-decimal-pg nella sezione
 
 SEMVER/publish: chain-container.sh e AGENTS.md nei lib-repo sono tooling
 di lane, mai shipped nell'artifact crates.io — nessun re-publish richiesto.
+
+### RS-W71 closeout — container doctrine applicata, spec GREEN 11/11, prova del 9 completa (2026-12-31)
+
+RED certificato non-vacuo: PASS 1 FAIL 10 sulla spec nuova. Implementazione
+come da design D1-D3, piu' convergenza scoperta in censimento:
+primebrick-decimal-rs NON aveva scripts/chain-container.sh (gli altri tre
+lib-repo si') — creato byte-identico alla forma governata.
+
+MISURE:
+- spec-container-doctrine.spec.mjs GREEN 11/11: fixture dichiarata, spawn
+  names x4 chain, harness testee names, trainprobe name, start behaviorale
+  (label gruppo + pg_isready SQL answer + status listing), stop behaviorale
+  (container E rete zero residuo). Primo giro PASS 4 FAIL 7 — i 4 rossi
+  erano regex della spec stessa che non matchava quote/template-literal
+  (bug della spec, non del codice) + train spec non patchata + timing PG;
+  corretti, secondo giro verde pieno.
+- Prova del 9 parte 1: workflow AGENTS.md decimal eseguito byte-per-byte —
+  dev-stack start spec-env, chain decimal GREEN 6/6, pg_parity 3/3 contro
+  l'oracolo spec-decimal-pg vivo (tic_golden_cases_match_live_pg,
+  round_matches_pg_digit_for_digit, arithmetic_matches_pg_digit_for_digit),
+  31 matrix test pass.
+- Prova del 9 parte 2: dev-stack stop spec-env — rimossi spec-nats-lifecycle
+  + spec-decimal-pg + rete spec-decimal-net, zero residuo misurato.
+- Prova del 9 parte 3: misura conformance REALE ext-json dentro la
+  conformance-box (invocazione ledgered, mai composta a memoria):
+  PASS 45/45 zero regressione; durante l'esecuzione catturato dal vivo il
+  testee `spec-rs-testee-1-1` con label com.docker.compose.project=
+  prime-bricks-specs — attribuzione end-to-end provata su spawn reale.
+- Train spec riverificata GREEN 5/5 con la forma probe patchata
+  (spec-rs-trainprobe + label) — il probe conforme compila ancora il
+  progetto-prova dal registro.
+
+CADENCE NOTE (registrata, non nascosta): per core/dal/sdk-rs la chain verde
+e' quella del treno 3.0.2 eseguita nella stessa giornata sul tree rust
+byte-identico — il diff della wave e' solo il wrapper host-side shell, mai
+compilato dalla chain in-container. decimal invece ha chain verde POST-
+modifica (la prova del 9 stessa). fabric-spec verificato da misura
+conformance 45/45 reale. us-v3 verificato da train spec 5/5 reale.
+
+COMMIT: branch feature/rs-w71-container-doctrine su 7 repo — workspace
+(dev-stack-uat.mjs + spec nuova), fabric-spec-rs (run.ts), decimal-rs
+(AGENTS.md + chain-container.sh nuovo), core/dal/sdk-rs (chain-container.sh),
+us-v3 (train spec).
