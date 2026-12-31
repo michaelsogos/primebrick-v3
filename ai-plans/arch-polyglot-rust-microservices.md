@@ -7106,3 +7106,105 @@ La matrice pubblicata continua a mostrare le tre superfici auth rs verdi
 **Nota machinery ledgered**: la conformance-box e alpine/bun — nessun
 bash, la forma multi-superficie passa per sh -c (bun singolo per invocazione
 come da header canonico). Dettaglio operativo, zero impatto dottrinale.
+
+
+### RS-W73 TIC — audit actor resolution parity (machine: branch + deleted filter divergence) (2026-12-31)
+
+**Perimetro**: binding duty DECISIONS 2026-12-31 R3.6a — ogni lane censuisca
+le proprie ri-implementazioni dell audit port contro la dottrina riparata.
+Census rs CHIUSO byte-level, tre ricevute misurate:
+
+1. **schema resolution**: rust executor.rs write_audit_row scrive gia in
+   meta.schema risolto per-entity — conforme alla dottrina R3.6a, nessun
+   intervento.
+2. **DIVERGENZA 1 — machine branch assente**: TS entity-service.ts:419-457
+   risolve machine:<uuid> via public.machine_profiles (colonna name) PRIMA
+   del test uuid; rust executor.rs:851 non ha il ramo — machine:<uuid> non
+   e uuid-shaped (44+ chars) quindi cade nel self-describing e scrive il
+   raw actor come name. Audit rows machine-authored mostrerebbero la
+   stringa machine:<uuid> invece del nome macchina — divergenza dal
+   contratto ratificato DECISIONS 2026-12-29 machine identity.
+3. **DIVERGENZA 2 — filtro deleted_at spurio**: rust filtra
+   AND deleted_at IS NULL sulla lookup user; TS NON filtra (misurato:
+   UserProfileRefEntity non dichiara Deletable, repo.findAll non applica
+   auto-filter). Semantica ratificata: attribution e frozen history — un
+   utente cancellato DOPO l'azione conserva il nome nelle audit rows.
+   Rust restituirebbe NULL — divergenza user-visible nella read path
+   audit. Verificato contro dev database vivo: public.user_profiles HA
+   deleted_at (la query rust non fallisce — filtra silente), e
+   public.machine_profiles esiste con shape uuid/name confermata.
+
+**Cache/miss semantics**: gia conformi (per-process cache, error degrades
+to null, self-describing non-uuid) — nessun intervento.
+
+**Design**: un punto solo — resolve_actor_name in executor.rs. Ramo
+machine PRIMA del test uuid: strip prefix, parse uuid, lookup
+SELECT name FROM public.machine_profiles WHERE uuid = $1 (nessun filtro
+is_active — byte parity col riferimento). Rimozione filtro deleted_at
+dalla lookup user. Doc-comment aggiornato citando il contratto.
+
+**Spec RED prima**: crates/primebrick-dal-pg/tests/audit_actor_resolution.rs
+— integration test contro oracolo PG vivo (forma authoring_surface.rs,
+spec-env fixture), end-user byte vero: write_audit_row + read-back del
+changed_by_name. Casi: machine risolta / machine sconosciuta / user
+risolto / user soft-deleted RISOLTO COMUNQUE (il RED centrale) / user
+sconosciuto / system self-describing / migration-* self-describing.
+
+**base64 fragment evaluation (DECISIONS 2026-12-31 GO-W04)**: verdetto in
+chiusura di wave — la divergenza strict-vs-tolerant e osservabilmente
+convergente anche per rs (stessa classe di rejection IntegrityViolation,
+success path bit-identico, encoder canonico mai malformed): nessuna
+azione di codice, il reasoning viene ledgered qui — l'emendamento del
+frammento converter resta proposto al prossimo tocco converter perche la
+lane non mantiene un checkout converter permanente.
+
+**Publish**: nessun treno — la wave atterra in develop come da precedente
+pre-3.1.0; il prossimo treno la trasporta (testee conformance consuma
+path-dep, nessun brick rust in produzione dipende dal registry).
+
+
+### RS-W73 closure ledger — audit actor resolution parity (2026-12-31)
+
+Wave nata dal binding duty DECISIONS R3.6a (census audit-port reimplementations
+in ogni lane). Census byte-level, spec-first, nessuna deviazione.
+
+**RED certificato** — tests/audit_actor_resolution.rs contro oracolo PG vivo
+(spec-env fixture): 3 failed/4 passed, i fallimenti esattamente sulle
+divergenze censite, i passanti a provare la spec non vacua:
+- machine_actor_resolves_to_machine_name: raw machine:<uuid> invece del nome;
+- unknown_machine_actor_resolves_to_null: self-describing invece di null;
+- soft_deleted_user_still_resolves: null invece del display_name.
+
+**Riparazione** — un punto solo (resolve_actor_name in executor.rs):
+ramo machine PRIMA del test uuid (strip prefix, parse tipizzato, lookup
+public.machine_profiles.name — nessun filtro is_active, byte parity col
+riferimento), rimozione del filtro deleted_at dalla lookup user. Il
+doc-comment originale che giustificava il filtro era fattualmente errato:
+il default deletedRecords:EXCLUDED del Repository scatta solo se il meta
+dichiara deleted_at (query-builder.ts:386 hasDeletedAtColumn) e
+UserProfileRefEntity non lo dichiara — verificato sui byte prima della
+rimozione, la correzione e registrata nel nuovo commento.
+
+**GREEN 7/7** — tutti i casi conformi: machine hit/miss, user hit/miss,
+soft-deleted user risolto comunque (frozen-history attribution), system e
+migration-* self-describing. Chain 6/6 verde con wiring oracolo.
+
+**Verdetto base64 (GO-W04 finding, DECISIONS 2026-12-31)**: la lane rs ha
+valutato — la divergenza strict-vs-tolerant del decoder e osservabilmente
+convergente anche in rust: input malformed produce byte sbagliati che non
+passano MAI la GCM authentication (stessa classe di rejection
+IntegrityViolation in entrambe le implementazioni), il success path e
+bit-identico, e l'encoder canonico non produce mai malformed. NESSUNA
+azione di codice. L'emendamento di precisione al frammento converter e
+proposto come micro-task al prossimo tocco converter: la lane non mantiene
+un checkout converter permanente e il verify gate byte-identical proibisce
+l'edit diretto del generato — la precisione vive in questo ledger e in
+DECISIONS, che e dove i lane-leggerli cercano.
+
+**Schema resolution (primo dei tre punti del duty)**: conforme senza
+intervento — write_audit_row scrive in meta.schema risolto per-entity,
+la dottrina R3.6a era gia rispettata.
+
+**Publish**: nessun treno — atterraggio in develop come da TIC; il prossimo
+treno trasporta. Testee conformance consuma path-dep, nessun brick rust in
+produzione dipende dal registry.
