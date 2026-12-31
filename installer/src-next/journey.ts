@@ -111,3 +111,7 @@ export const Q = { resume: (n: number, file: string) => ({ title: " Setup questi
       { value: "exit", label: "Exit for now, I will continue later" } ] }, scim: { title: " Setup question · Identity SCIM ",
     body: pc.bold("Enable SCIM user provisioning from your identity provider?"), options: [ { value: "no", label: "No, users are created on first login (best practice default)" },
       { value: "yes", label: "Yes, enable SCIM provisioning" } ] }, };
+// The whole journey as one encoded object, compiled into the binary.
+// Never an external file: nobody edits the stepper by hand.
+export const JOURNEY = { pieces: PIECES, questions: Q, identityFields: IDENTITY_FIELDS,
+  identityFieldNames: IDENTITY_FIELD_NAMES, byoErrors: BYO_ERRORS };

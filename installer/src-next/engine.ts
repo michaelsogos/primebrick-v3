@@ -4,7 +4,8 @@
 import pc from "picocolors"; import { existsSync, readFileSync, readdirSync, accessSync, constants, writeFileSync } from "node:fs"; import { Setup, SETUP_FILE, SAVE_FILE, listenKeys, resetNow } from "./setup";
 import { drawScreen, enterScreen, leaveScreen, checksBox, selectBox, textBox, shownValue, workingBox, connectedBox, fatalBox, infoBox, SPINNER, greenVal, blue, violet,
   type CheckSection, type Option } from "./render"; import { detect, s3Check, redisCheck, natsCheck, postgresCheck, pgDatabases, oidcCheck, mountOptions, sh, type Detection } from "./probes";
-import { PIECES, Q, IDENTITY_FIELDS, IDENTITY_FIELD_NAMES, BYO_ERRORS, backTarget, checksSuffix, type Piece } from "./journey"; type Sections = (frame: string) => CheckSection[]; export class Engine { setup = new Setup(); det!: Detection; checkLines: string[] = [];
+import { JOURNEY, backTarget, checksSuffix, type Piece } from "./journey";
+const { pieces: PIECES, questions: Q, identityFields: IDENTITY_FIELDS, identityFieldNames: IDENTITY_FIELD_NAMES, byoErrors: BYO_ERRORS } = JOURNEY; type Sections = (frame: string) => CheckSection[]; export class Engine { setup = new Setup(); det!: Detection; checkLines: string[] = [];
   nsInfra = "primebrick-infra"; nsServices = "primebrick-services"; nsMode = "create"; nsDone!: CheckSection; storageDone!: CheckSection; storagePolicy = "default"; chosenFast?: string; chosenStandard?: string; on = new Set<string>(); decided: { piece: Piece; mode: string }[] = [];
   byo: Record<string, Record<string, string>> = {}; storageOverride: Record<string, string> = {}; checks = (frame: string, sections: CheckSection[]) => checksBox(this.checkLines, frame, sections); // Generic select: replay, preselect saved, spinner header, record.
   ask(title: string, body: string, options: Option[], sections: Sections, doneSections?: (value: string) => CheckSection[], allowBack = true): Promise<string> {
