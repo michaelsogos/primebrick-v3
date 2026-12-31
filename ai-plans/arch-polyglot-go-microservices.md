@@ -1142,5 +1142,45 @@ WAVE STATUS: 9/10 surfaces green, 149/157 cases. Only iana-pair-validation 8
 remains — needs field_validation.py 912l port + entity_field_validator.py 78l
 + served meta via with_column_constraints (metamerger.go available).
 
+**IANA-PAIR CENSUS (2026-12-31 late — resume facts, never re-read the mirror):**
+testee py iana-pair-testee.py: fixture IanaAppointmentEntity (table
+iana_appointments, Auditable) — uuid key pg uuid; title length 255 nullable
+false; starts_at timestamptz nullable; starts_at_tz text nullable iana_of=starts_at.
+AUTHORED_META hardcoded in testee (columns title text order10, starts_at datetime
+order20, starts_at_tz text order30; table default_sort updated_at desc).
+served_meta = with_column_constraints(deepcopy(AUTHORED_META), IANA_DECL) —
+metamerger.go GO ALREADY PORTED (17/17 green). Op: iana-pair-run; outcome k
+iana-pair-outcome; v = {"core":{"issues":[...]}, "http":{kind returned/thrown,
+result|error+error_code+issues}}. partial = op.phase == "update"; wire_entity =
+op.entity. http thrown error format: `{name}: {message}`, error_code from
+internal_code, issues from extra.issues.
+TWO artifacts to port:
+1. core-go fieldvalidation.go from core-py field_validation.py (912l):
+   helpers field_issue/_kmsg (key|`ext_json_dumps(params)`)/_js_strlen
+   (utf-16-le units!); validators email/url/nats-subject/colorhex/isodate/
+   clocktime/datetime (_parse_instant iso)/phone/schedule(cron+@every+@at,
+   MIN_SCHEDULE_INTERVAL_MS 60000)/identifier/snake_key/dotted_key/dotted_glob/
+   slug/no_space/lang; parse_sequence_directive (uses core sequence module —
+   GO ALREADY PORTED GO-W05); json_schema_check (type/enum/const/minLength/
+   format/pattern/minimum/multipleOf/items/required/properties — early return
+   on type mismatch); numeric_kind_of dependency (core-py numeric_kind.py —
+   CHECK existence); _decimal_of (stdlib decimal python — GO USES decimal-go
+   leaf already admitted); check_field_value (type coherence + formats);
+   check_entity_fields (~90l: required/managed/immutable/write_once + iana
+   pair atomicity — col.datetime_iana_toggle.record_iana_field binding, the
+   pair must be both-present-or-both-null coherent). ext_json_dumps exists in
+   core-go already (extjson). BYTE NOTES ledgered in py header: js strlen =
+   utf16 units; bool excluded from int FIRST; datetime lenient month-name forms
+   deliberately diverged (never contract in vectors).
+2. entity_field_validator (sdk-py 78l — provisional home dal-go like errormap,
+   ledgered): strict envelope {entity,translations?}, unrecognized-key error,
+   entity must be object, runs check_entity_fields, ValidationError("Entity
+   validation failed: "+summarize(first3 "; " path: message, "(+N more)"),
+   "VALIDATION_ERROR", extra.issues[{path,code,message}]). Returns {"entity"}.
+   Needs ValidationError class shape (name/internal_code/extra).
+8 cases: create|update x complete-pair-accepted/instant-alone-refused-on-zone/
+zone-alone-refused-on-instant/neither/both-null/instant-with-null-zone. update
+variants: instant-alone-still-refused + complete-pair-accepted. Outcome masks
+<ts-N> runner-side positional.
 **TODO after iana:** spec wave split-correction (cfg 5/9 + sd 11/13 deferred-live
 documented), full spec GREEN run, matrix surgery, ledger, finish governato..
