@@ -1007,3 +1007,45 @@ La macchina di derivazione runtime + parser sequence + inferenza tipi + struct-t
 - [x] fabric-spec adapters — committati; run.ts esteso con mount dal-go (machinery condivisa). RESTA: GO_TESTEES matrix registration
 - [x] **GO-W05 CHIUSA** — spec GREEN 15/15 eseguita in sessione sui byte finali; matrix surgery DUE superfici (trapianto token-scoped, reverse-reproduction GREEN, oracle 13/14 classe ambientale documentata); finish governato 3 repo in develop (core-go 38b872d, dal-go 24a4ece, fabric-spec merge) — zero conflitti, integrate fabric-spec 5-indietro pulito (solo Cargo.lock rs inbound)
 - sequenza commit: dal-go scaffold+macchina su feature/go-w05-entity-meta (creare develop da main prima)
+
+---
+
+## REGISTRO AMMISSIONI DIPENDENZE — ratifiche utente 2026-12-31 (round unico, domande receipt-bearing)
+
+Dottrina per-consumo-reale: l'ammissione è registrata qui, la dipendenza ENTRA solo quando il batch la consuma. Pin esatti, mai range. Licenze verificate.
+
+| dipendenza | ruolo | batch consumatore | licenza | ratifica |
+|---|---|---|---|---|
+| `github.com/jackc/pgx/v5` | driver PG nativo (protocollo binario, OID types, prepared stmt, LISTEN/NOTIFY) | LIVE: write-path/read-path/migrations/sequence-runtime/ref-display-joins | MIT | utente 2026-12-31 "Sì, pgx v5 ammesso" — specchio di Npgsql(cs)/tokio-postgres(rs)/psycopg(py), lib/pq deprecato dall'autore |
+| `github.com/nyarla/phonenumbers` | port Go libphonenumber (reference usa libphonenumber-js — i rifiuti phone sono metadati-driven, hand-rolled mai byte-exact) | validation: field-value-validation (2/119 casi phone) | MIT | utente 2026-12-31 "Sì, ammesso" — stessa famiglia phonenumbers(py) |
+| `github.com/xuri/excelize/v2` | scrittura xlsx zip+XML per export byte-contract | export: entity-export-engine (35 casi) | BSD-3 | utente 2026-12-31 "Sì, ammesso" — specchio OpenXML(cs)/xlsxwriter(rs) |
+| `github.com/nats-io/nats.go` | client NATS ufficiale — wire plaintext TCP per design (cifratura applicativa A7 già in core-go) | sdk messaging: events/service-lifecycle | Apache-2 | utente 2026-12-31 "Sì, entrambi ammessi" — specchio NATS.Net(cs)/async-nats(rs) |
+| `github.com/redis/go-redis/v9` | client Redis standard de-facto | sdk cache: cache-runtime | BSD-2 | utente 2026-12-31 "Sì, entrambi ammessi" — specchio redis-rs(rs) |
+
+## TIC GO-W06 — mega-batch "offline derivation plane" (10 superfici, ~157 casi, zero admission)
+
+Direttiva utente 2026-12-31 verbatim: "procedi a wave più ampie, le domande a me" — batching multi-superficie per wave.
+
+### Struttura batch ratificata dalla fisica dei golden (censimento misurato 2026-12-31)
+
+- **BATCH A = offline derivation plane** (questa wave): 10 superfici, zero admission, zero PG live. Fatti di censimento: sql-generation è RECORDING TRANSCRIPT non live-PG (ricevuta: recon cs-lane `arch-polyglot-csharp-microservices.md` ledger CS-W03 "sql-generation 8 casi RECORDING TRANSCRIPT (captureTranscript su recording fake client, mai PG live)"); type-mapping driver esercita type-parser su testo mai connessioni (stessa ricevuta CS-W02 "la sezione driver esercita type-parser su testo, mai connessioni"); type-mapping vectors struttura driver/hydrate/param/neg/wire (21+5+5+2+wire entries — verificato `golden/type-mapping/vectors.json` keys)
+- BATCH B = validation+export (field-value-validation 119 + entity-export-engine 35) — admission phonenumbers+excelize ratificate, in attesa di consumo
+- BATCH C = live-PG plane (write-modes-runtime 13, read-path 17, migrations 11, sequence-runtime 9, ref-display-joins 7) — admission pgx ratificata; richiede harness PG live (forma cs/rs: container PG nella rete di misura)
+- BATCH D = sdk plane (events, service-lifecycle, http-*, cache-runtime) — admission nats.go+go-redis ratificate
+
+### Superfici BATCH A (ordine di implementazione per fondazionalità)
+
+| # | superficie | casi | natura | ricevuta struttura |
+|---|---|---|---|---|
+| 1 | type-mapping | 33+wire entries | driver text→type parsing offline, hydrate/param/neg/wire | `golden/type-mapping/vectors.json` keys driver/hydrate/neg/param/wire |
+| 2 | sql-generation | 8 | recording transcript (fake client, mai PG) | `golden/sql/vectors.json` op add/update ecc. |
+| 3 | schema-ddl-generation | 8 | DDL da meta | `golden/schema-ddl-generation/vectors.json` |
+| 4 | schema-diff-evolution | 12 | diff DDL | `golden/schema-diff-evolution/vectors.json` |
+| 5 | entity-meta-merge | 17 | merge meta authored+platform | `golden/entity-meta-merge/vectors.json` input entity+authored |
+| 6 | schema-domain | 13 | resolve/configure schema resolution | `golden/schema-domain/vectors.json` kind resolve |
+| 7 | nav-derivation | 19 | nav da decls | `golden/nav-derivation/vectors.json` input decls+permissions |
+| 8 | dal-error-mapping | 26 | PG error structure→mapped error offline | `golden/dal-error-mapping/vectors.json` input code/message/detail |
+| 9 | config-resolution | 9 | rows→loader config | `golden/config-resolution/vectors.json` op_kind loader_get |
+| 10 | iana-pair-validation | 8 | tz pair validation — tzdata via `time/tzdata` embed zero-dep | `golden/iana-pair-validation/vectors.json` op validate |
+
+Censimento completo: sì. Reference TS da leggere per-superficie in dal-v3/us-v3 (sql generation repository.ts, schema-ddl, schema-diff, meta-merge, nav, config, iana) — port ex-novo comparativo py/rs mai dal solo precedente.
