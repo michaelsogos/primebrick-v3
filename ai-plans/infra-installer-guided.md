@@ -360,3 +360,11 @@ Build the installer engine in totally new files. The current
 installer/src/index.ts is gold: do not touch a comma of it.
 Copy/paste/reorganize into new files only; prove the new entry
 live before any swap. Swap only on Michael's word.
+
+Engine shape (Michael, 2026-12-31): reusable, easy to develop.
+At most five heavy files, none over ~200 lines. The whole
+installer journey is declared as one JSON/object: steps, questions,
+options, subordinates, probes, error maps, Checks lines. From
+that object alone the engine rebuilds every screen step by step.
+No copy-paste per question. Content / engine state machine /
+rendering / input are separate layers.
