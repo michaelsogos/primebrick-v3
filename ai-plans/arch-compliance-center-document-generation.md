@@ -3522,3 +3522,78 @@ dell'inferenza onnx che satura l'event loop fino a far morire le connessioni
 pg (i timeout misurati). Chi cura non insegua il disco: la superficie e'
 esclusivamente compute/event-loop (worker-thread inference resta la cura
 strutturale candidata).
+
+## P13 — crm registration morta per REDUNDANT_NAV_SEED (detritus wave-7, 2026-12-31 notte)
+
+### census-closure — ricevute lette (censimento completo: sì)
+
+- gate: `lancelot/src/controllers/nats-sub/service-lifecycle-subscriber.ts:312-392` —
+  comps da routes nav payload (kind list/dict + entity + label_key); composed =
+  plural (dict) o `{app.nav.list_prefix} {plural}` (list); collisione in QUALUNQUE
+  lingua = rifiuto registrazione; valore diverso = override editoriale legittimo.
+- payload registrato crm: `public.service_registry.endpoints` (istanza crm) —
+  18 routes list/dict censite, mai indovinate.
+- seed ridondanti nati in `crm/db-meta/patches/20261202123000_seed_reason_companion_translations.sql:23-30`
+  (6 lingue; pt-PT aggiunto da wave successive).
+- input composizione wave-7: `crm/db-meta/patches/20270110170000_i18n_plural_composition_inputs.sql`
+  — plural calcati verbatim dai nav seed (fonte dell'uguaglianza byte-exact).
+- misura replicante-gate sul DB vivo (script in sessione, perimetro: 18 routes ×
+  7 lingue × translations vive): **2 entità in collisione su 7/7 lingue**
+  (customer_deleted_at_reason_graph, customer_deleted_at_reasons — chiavi
+  `crm.customers_deleted_at_reason_graphs.nav` / `crm.customers_deleted_at_reasons.nav`),
+  2 override editoriali legittimi da NON toccare (`crm.customers.nav`,
+  `crm.settings.nav.sequences`), 14 routes già composition-owned senza seed.
+- `app.nav.list_prefix` vive in `public.translations` (en List, it Elenco, …).
+- prova a contrario: avalon/bedivere/herald/blaise/galahad online — zero
+  collisioni altrove; solo crm porta seed byte-identici ai plural.
+
+### verdetto di cura
+
+Le 14 righe (2 chiavi × 7 lingue) sono ridondanza pura per costruzione:
+la composizione produce byte-identico in ogni lingua, pt-PT incluso.
+Cura = nuova patch soft-delete (MAI edit di patch shipped — dottrina);
+la registrazione si sblocca sul DB vivo senza rebuild immagine (il gate
+legge le translations, non il payload). Override editoriali intatti.
+
+### P13 chiusura — GREEN 3/3 + merged develop (2026-12-31 notte, ~02:10)
+
+Implementazione: due patch convergenti (mai riscrittura della storia) —
+`20261231020000_redundant_nav_seed_dedup.sql` (soft-delete 14 righe,
+precedente canonico vh-actions-dedup) e `20261231021000_..._freshness.sql`
+(bump updated_at: la cancellazione E' una modifica, il probe read-side
+osserva solo quella colonna). MANIFEST ri-firmato dev-micha a ogni passo.
+
+**Scoperta strutturale nuova — P15 ledgered (cross-lane, gateway)**:
+la freschezza read-side della cache traduzioni lancelot
+(`translations.service.ts readI18nDict`) misura `max(updated_at)` tramite
+svcFor — ma il DAL auto-esclude i soft-deleted dalle letture
+(entity-service.ts:614 "active-only by construction"), quindi il probe e'
+CIECO ALLE CANCELLAZIONI PER SEMPRE: nessuna patch dati puo' muoverlo,
+le righe mutate sono esattamente quelle filtrate. Conseguenza: ogni patch
+dedup soft-delete resta invisibile al serving fino a TTL 6h — il precedente
+vh-actions-dedup ha gia' subito il difetto in silenzio. Cura strutturale
+piccola e nota: probe su `max(greatest(updated_at, deleted_at))` con
+`deletedRecords:"INCLUDED"` (il DAL espone gia' l'escape, entity-service.ts:289).
+Costo: ricottura del gateway lancelot — interruzione breve di TUTTA la fabric,
+decisione utente richiesta, wave a se' (P15). Stanotte sblocco operativo
+veritiero: flush redis della chiave `translations:i18n:crm:it-IT` (cache =
+artefatto derivato rigenerabile) — nessuna falsificazione, il piano dati era
+gia' corretto.
+
+Verifiche:
+- spec `scripts/p13-crm-navseed-registration.spec.mjs` 3/3 GREEN
+  (T1 payload senza chiavi ridondanti + plural byte-esatti, T2 meta customer
+  200 via gateway, T3 heartbeat istanza crm <120s — registrazione sostenuta);
+- prova del 9: meta 200 entrambe le entita affette, label composte
+  byte-identiche ("Motivi di eliminazione" / "Regole dei motivi di eliminazione"),
+  POST export customer 202 + generation_uuid — il canale export crm, morto
+  dal 29/12, e' vivo;
+- merged develop `0468a4a` via gitflow finish governato (eseguito nel checkout
+  macchina — i worktree lane non possono checkouttare develop, nota operativa);
+- dev-fleet lane riavviato; drift warning customers_pii/local_addresses_pii
+  preesistente (era nel boot gia' prima della wave) — ledgered, non in scope.
+
+Nota di processo onesta: il RED iniziale di T1/T2 misurava 401 per un bug
+della mia spec (cookie invece di Bearer — il contratto non-browser canonico);
+il RED reale era comunque certificato dalle sonde dirette (502 + chiavi
+presenti). Spec corretta — la forma committata misura il contratto vero.
