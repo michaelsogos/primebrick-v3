@@ -2060,3 +2060,15 @@ Debiti onesti ledgerati:
    possibile ma non urgente, entrambe le superfici contratto-coperte.
 3. escalation anti-loop aperta [2026-12-31T16:36:56Z] classe spec-run
    (different-lyric) — riportata nel report finale come da debito informazioni.
+
+### 13.9 FINISH wave-5 — merged in develop, misura definitiva post-merge (2026-12-31)
+
+Finish governato completato nei 3 repo: sdk `cc23fad`, sdk-py `531561d`, us-v3
+`c6f0e68` — branch feature/vault-wrapped-custody chiusi local+remote, lane
+riassettate su develop. Integrazione develop nella feature PRIMA del finish
+(dottrina STALE BASE): in sdk la cura extJsonParse runtime-identity di un'altra
+lane ha reso superflua la mia allowlist — rimossa nel merge, allowlist residua
+solo la raw-query boot-infra di create-microservice. Misura definitiva sulla
+verità di develop: **17/17 GREEN**, brick python certificato vivo (certified=t),
+mesh sync fabric-key risolto al boot in entrambi gli stack. Suite sdk 1120/1120.
+Zero residui nei tree, zero container orfani.
