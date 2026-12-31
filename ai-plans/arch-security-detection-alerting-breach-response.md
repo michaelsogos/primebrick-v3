@@ -3284,3 +3284,80 @@ Bug di spec corretti durante la misura (onestà: erano misura sbagliata, mai pro
 - W2 `service.instance.id` — wiring HOSTNAME env → resource attrs SDK (design tension censita: initTelemetry precede registry instance uuid, ma HOSTNAME è disponibile dal primo istante — è la identity semconv corretta per container)
 - W3 GlitchTip wiring — Sentry-envelope emission SDK/bricks + error visibility OO
 - W4 Wazuh expansion — proposta utente con ricevute (agent host-level: Windows dev machine? k3s node? container-per-brick è anti-pattern architetturale — da insegnare)
+
+## WAVE TRACING-E2E (2026-12-31) — direttiva utente verbatim
+
+**Direttiva**: "vedo solo primebrick-api, che tra l'altro deve presentarsi come lancelot e non primebrick-api !!! e nessun altro brick o chiamate http — l'obiettivo è vedere un E2E passare dal FE fino alla punta massima dello stack passando per http, db e nats — se non raggiungiamo questo abbiamo fallito, e tutto rimanendo standard ARC e non locked in con observer". Istanza: "attenzione a nomi dns, nomi container, id container, porte plurali, e quello che può servire". Wazuh: scelta D (docker integration) ma "capiamo" prima.
+
+### CENSUS CLOSURE — ricevute file:linea controllate
+
+**Pipeline & hot-swap anatomy**:
+- `primebrick-v3-sdk/src/telemetry/otel.ts:100-103` — resource = SOLO service.name+service.version, instance.id assente per costruzione
+- `otel.ts:181-201` initTelemetry — se `!cfg.enabled` return PRIMA di setDelegate: il delegate resta assente (noop proxy) fino al primo restart enabled
+- `otel.ts:213-251` restartTelemetry — ricostruisce pipeline, `proxyTracerProvider.setDelegate(pipeline.tracer)`, poi **`oldTracer?.shutdown()`** — il vecchio provider viene SPENTO ad ogni restart
+- `otel.ts:413-427` fetchTraced — helper CON injection traceparent esiste nell'SDK ma non è usato dal proxy lancelot
+- **byte verificati nel container crm** (`@opentelemetry+api@1.9.1/build/esm/trace/ProxyTracer.js`): `_getTracer()` caccia `_delegate` PER SEMPRE alla prima risoluzione — mai ri-risolto
+- **byte verificati ProxyTracerProvider.js**: `getTracer` ritorna il tracer del delegate DIRETTAMENTE quando un delegate è settato (bypassa il proxy); `setDelegate` NON propaga ai tracer già risolti
+- `nats/nats-client.ts:106` — `const natsTracer = trace.getTracer(...)` module-level: catturato a import-time (pre-init → ProxyTracer genuino, ma che si lega per sempre al primo delegate risolto)
+- `http/http-server.ts:99` — `const tracer = trace.getTracer(...)` catturato UNA VOLTA alla creazione del server
+- `microservice/create-microservice.ts:641-651` — applyTelemetry → restartTelemetry ad ogni refresh; il reconcile adattivo dei brick gira ogni ~5 minuti (misurato nei log: restart 23:08/23:13/23:18/23:23/23:28/23:33) — **ogni brick ricostruisce+shutdown il provider ogni 5 minuti**
+- lancelot NON passa per createMicroservice: boot custom `lancelot/src/index.ts:186` con createHttpServer diretto serviceName "primebrick-lancelot"; telemetry propria `lancelot/src/observability/telemetry.ts:41` serviceName "primebrick-api" — restart SOLO su config-write, mai ciclico
+
+**Misure empiriche decisive (2026-12-31 notte)**:
+- 2h di finestre: SOLO primebrick-api in OO (2315 span/1922 traces) — zero brick malgrado 37 restart pipeline ciascuno
+- crm risponde health ma NESSUN span esporta — rottura strutturale, non traffico assente
+- **restart freddo crm 23:38:32 → span fluiscono immediatamente** (`GET /health` a cadenza 30s — healthcheck piattaforma — e `GET /api/v1/system/docs/pack` traffico reale boot)
+- lancelot boot 15:49 UTC pre-flip, primo span in OO 22:43:10 (subito post-flip) — il flip live ha funzionato SU LANCELOT (restart raro, mai ciclico — anatomia diversa dai brick)
+- brick→collector raggiungibilità verificata: wget /v1/traces da dentro crm → 405 del collector (connettività sana); anche lancelot è container — ipotesi rete morta
+- brick OTLP logs fluiscono (crm/bedivere/herald/avalon/blaise misurati in OO) — la pipeline LOG funziona negli stessi processi dove la pipeline TRACE è morta
+
+**Verdetto root cause (misurato, non teorico)**: il design hot-swap commentato in otel.ts:1-20 è fisicamente inattuabile con otel-api 1.9.1: (1) ProxyTracer caccia il delegate per sempre; (2) getTracer ritorna tracer concreti quando il delegate esiste; (3) lo shutdown del vecchio provider orfana i tracer catturati; (4) il restart ciclico 5-min dei brick garantisce l'orfania in minuti. Gli span del brick muoiono al primo restart post-boot — il boot-time sempre_on (post-flip DB) li rende visibili solo nella finestra boot→primo-restart.
+
+**Propagazione chain**:
+- `lancelot/src/modules/proxy/proxy-service.ts:371` — il proxy gateway→brick usa `internalFetch` 
+- `http/internal-client.ts:51-57` — internalFetch inietta identity+signing, **nessuna injection traceparent** — gli span inbound dei brick sono root orfani: LA CATENA E2E SI SPEZZA AL PROXY HOP
+- `nats/nats-client.ts:349-350,558-559` — publish inietta traceparent+identity (propagazione NATS esiste); `:393-399,773-779` consume span con parentCtx estratto — catena NATS continua
+- DB: `grep -rn "trace|span|otel" primebrick-dal-v3/src/` = ZERO — il DAL non è mai stato instrumentato: profondità DB assente per costruzione
+- NATS publish NON crea span producer (solo inject) — il salto asincrono non è visibile come span
+
+**Instance identity**:
+- `service/instance-identity.ts:62-67` — getInstanceId() ESISTE GIÀ: containerized → HOSTNAME sanitizzato, bare host → host+random suffix; cached, sync, disponibile dal primo istante (NESSUN problema timing registry) — dottrina bytes: "docker/k8s inject HOSTNAME with the container id BY CONSTRUCTION"
+- dev fleet misurato: HOSTNAME=bedivere-security (compose-assegnato, human-meaningful)
+- instance-pin ratificato permanente (DECISIONS 2026-12-28) usa la stessa identità — coerenza di piattaforma
+
+**Naming census**:
+- lancelot: telemetry "primebrick-api" (telemetry.ts:41) vs createHttpServer "primebrick-lancelot" (index.ts:186) — utente vuole **lancelot**
+- brick bare: bedivere `index.ts:30` serviceName "bedivere"; lane-suffix machinery `create-microservice.ts:450` serviceName_lane + `:678-680` serviceCode_lane quando PRIMEBRICK_LANE settato
+- OO logs misurati: service_name crm/bedivere/herald/avalon/blaise bare — flotta dev senza lane suffix effettivo
+
+censimento completo: sì
+
+### DESIGN WAVE (da ratifica implicita direttiva — l'utente ha già deciso il risultato)
+
+- **W-FIX hot-swap**: tracer facade SDK-owned che implementa l'interfaccia OTel Tracer e ri-risolve il delegate ad OGNI startSpan — registrato come global tracer provider una volta; i consumatori catturano pure una volta ma la facade punta sempre al provider corrente. Standard OTel puro (implementazione dell'interfaccia Tracer), zero lock-in, zero cambiamenti ai consumatori
+- **W-INST**: resource attrs += `service.instance.id`=getInstanceId(), `host.name`=HOSTNAME raw — semconv standard
+- **W-NAME**: lancelot telemetry serviceName "primebrick-api"→"lancelot"
+- **W-PROP**: internalFetch += propagation.inject traceparent/tracestate (dopo signing — header non sensibile in chiaro) — la catena gateway→brick si ricuce
+- **W-DB**: spans nel DAL al punto di esecuzione query — db.system=postgresql, db.operation.name, db.statement parametrizzata ($1 mai valori), db.response.row_count; dipendenza @opentelemetry/api sola (API-only, noop senza provider — pattern canonico librerie)
+- **W-NATS-PRODUCER**: SpanKind.PRODUCER sul publish — il salto asincrono visibile
+- **FE-origin**: browser instrumentation è wave separata — riportato onestamente, la radice della traccia per ora è l'inbound gateway
+
+## 2026-12-31 — ROOT CAUSE 2: perdita contesto ALS in bun agli eventi stream (misurata)
+
+**Sintomo**: dopo il fix hot-swap + injection traceparent, la cascata gateway→brick restava spezzata: span CLIENT di lancelot e span SERVER del brick finivano in **tracce separate** — lo span CLIENT ereditava un contesto nuovo, non quello della richiesta inbound.
+
+**Bisezione empirica** (sonde temporanee ctx-probe, tutte rimosse a diagnosi chiusa):
+- contesto VIVO all'ingresso del routeHandler di createHttpServer (trace id corretto, quello iniettato dalla sonda)
+- contesto PERSO a internalFetch — 86ms dopo, dentro la stessa richiesta
+- context-manager self-test: MANAGER-VIVO — l'ALS è registrato e funzionante nel processo
+
+**Riproduzione minimale in isolamento** (bun, dentro container dev): middleware stile body-parser che invoca `next()` dentro il listener dell'evento `end` dello stream request → contesto a valle **PERSO**. Stessa catena senza consumo stream → VIVO. Il meccanismo: in bun gli eventi `data`/`end` di IncomingMessage sono emessi da machinery socket nativa che AsyncLocalStorage non traccia — ogni continuazione che riparte da quei listener corre fuori dal contesto.
+
+**Fix validato in isolamento** (`FIX-FUNZIONA`): cattura del contesto attivo all'ingresso del middleware (ancora sincrono dentro la catena, quindi vivo) e re-entry esplicito a ogni invocazione di next(): `otelContext.with(entryContext, () => next(err))`.
+
+**Implementazione**: `primebrick-v3-sdk/src/json/ext-json.ts` — extJsonBodyParser wrappa next in nextInContext. Architettonicamente pulito: l'SDK è il proprietario della telemetria, il fix vive nel punto esatto del boundary nativo.
+
+**Debito noto residuo**: il path streaming non-JSON di proxyRequest (`for await (const chunk of req)` su stream vivi — upload file proxati) può attraversare la stessa boundary nativa a stream ancora vivo. Non misurato: da verificare quando si strumenta il path upload.
+
+**Igiene repo durante la diagnosi**: rimozione meccanica delle sonde ha danneggiato 3 file (mangiato codice reale insieme alle sonde) — ripristino riga per riga da git diff, verifica finale: auth.middleware/proxy-service/http-server diff zero vs HEAD. Lezione ledgered: sonde temporanee vanno inserite in modo chirurgico e rimosse con git diff alla mano, mai con regex. Inoltre scoperto e riparato un byte NUL introdotto in otel.ts da heredoc python (il separatore cache-key   scritto come byte letterale invece che escape sorgente).
+
