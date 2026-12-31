@@ -734,3 +734,95 @@ insert entity) e la spec puo' provare il roundtrip completo: keypair fabricata
 nel test, activation row scritta, enrollment, entry atterrata, decifratura con
 privkey in spec = prova end-user. Deposito fires solo se vault attivato;
 altrimenti codici solo mostrati in browser (UX attuale invariata).
+
+## W3.5 RI-ANALISI empirica (2027-01-02, turno TIC — misure baseline eseguite)
+
+**M1 — STEP-UP INTERNO NON ROTTO, MA ARCHITETTURALMENTE SBAGLIATO (misura sonda
+in-container, utente fixture TOTP-enrolled)**: POST step-up/initiate 200 +
+step-up/verify con codice TOTP valido **200 — funziona oggi**. MA la verifica
+(mfa.service.ts:~1246) decifra `factor.totp_secret_encrypted` — COPIA DEL
+SEGRETO TOTP SPECCHIATA IN PG, cifrata con la signing key dei challenge — e
+genera il TOTP localmente. Problemi misurati: (a) materiale segreto duplicato
+in due sistemi — esattamente cio' che il retirement casdoor doveva finire;
+(b) verifica bypassa kratos → zero rate-limit/bruteforce-protection del motore;
+(c) recovery codes MAI utilizzabili come prova step-up (kratos li conserva
+hashati, lo specchio non li ha); (d) nessuna semantica aal2. CONTRASTO: il
+login MFA verify e' GIA' kratos-nativo (auth-session.service.ts:121 —
+parcheggio ory-pending per jti, completamento catena). Solo lo step-up interno
+e' rimasto era-casdoor.
+
+**M2 — stepUpSessionToAal2 ESISTE E PROVATA** (kratos-flows.ts:252, costruita
+per ratifica A in W3): login api flow aal=aal2 + submit totp O lookup_secret,
+ritorna true a sessione elevata. Accetta NATIVAMENTE entrambe le forme di
+codice — il re-point dello step-up e' piccolo perche' la coreografia e' gia'
+provata in produzione-spec (rimozione fattore W3).
+
+**M3 — core del reset admin misurato live**: kratos admin DELETE
+/admin/identities/{id}/credentials/totp → 204; login password successivo →
+mfa_required assente → password-only ripristinato. La primitiva del reset
+FUNZIONA oggi. Session-kill wired e provata in W2: revokeHydraConsentSessions
+(user.service.ts:743,796,1013 — suspend/delete la usano, spec admin-plane
+prova morte sessione 401).
+
+**M4 — crypto deposito vault misurata**: RSA-OAEP sha256 4096 wrap +
+AES-256-GCM seal roundtrip OK in node. CEK wrappata 512 bytes → b64 684 chars.
+Formato cek_envelope da definire con discriminante (rsa1:/sk1:).
+
+**M5 — tassonomia OCSF**: ANOMALY_TYPES zod enum in bedivere anomaly-report.ts:31
++ switch in ocsf-finding.ts:61 — aggiunta MFA_RESET_BY_ADMIN meccanica.
+Topologia: iam-lane NON ha bedivere proprio — lancelot-iam pubblica su NATS
+condiviso, bedivere condiviso (no-suffix) consuma. Verifica spec empirica con
+marcatore run-unique nella riga security_anomaly.
+
+**M6 — row action machinery**: precedenti change_password/suspend in
+user-profiles.meta.ts — stessa macchina per il reset.
+
+## W3.5 WAVE ORGANIZATION (proposta all'utente 2027-01-02 — ATTESA RATIFICA)
+
+Ogni wave = un turno workflow governato: ricevute doc → spec RED → impl →
+GREEN → prova end-user → ledger → commit path-scoped → push.
+
+**W3.5-A — step-up re-point kratos-native** (fondazione, standalone)
+- verifyStepUp: verifica via stepUpSessionToAal2 (kratos-native) invece di
+  decifra PG + TOTP locale. Wire INVARIATO: action-authorization token
+  single-use JWT consumato da X-MFA-Action-Authorization resta (pattern buono).
+- enrollment mirror: STOP scrittura totp_secret_encrypted (nuovi enrollment).
+  Colonna esistente diventa inerte — morte fisica in W5 con retirement.
+- CAPACITA' NUOVA: recovery codes validi come prova step-up (impossibile oggi —
+  prova non-vacua del re-point nella spec: step-up con lookup_secret 200).
+- Spec RED: totp valido → token; codice errato → rifiutato; recovery code →
+  accettato (nuovo); replay token → rifiutato single-use.
+
+**W3.5-B — matrice policy + enforcement bloccante**
+- config entries mfa_policy/passkey_policy tre livelli off/optional/required
+  + migrazione legacy passkey_required (true→required, false→optional).
+- Semantica ratificata: required = deve AVERE il metodo, login a scelta.
+- Enforcer FE: optional → skippabile (oggi); required → dismiss rifiutato
+  server-side (esiste) + dialog NON chiudibile per-sessione (nuovo) +
+  /me porta stato enforcement policy-aware + flag reenroll.
+- Spec RED: transizioni config → forma /me; required blocca dismiss;
+  off nasconde metodo.
+
+**W3.5-C — row action reset admin + evento SIEM + SPEC DEL GIRO COMPLETO**
+- Row action user_profiles + confirm dialog (conseguenze, flag passkey
+  pre-spuntato, motivo obbligatorio) + step-up admin (dipende da A).
+- Admin senza MFA → ENROLL_REQUIRED → enrollment forzato (dipende da B).
+- Catena esecuzione: kratos admin delete credentials (totp sempre, webauthn
+  se flag) + revokeHydraConsentSessions + flag mfa_reenroll_required + audit
+  row + evento MFA_RESET_BY_ADMIN → bedivere → OCSF → observer/wazuh.
+- SPEC DEL GIRO COMPLETO (richiesta utente verbatim): enrollment → telefono
+  perso → admin tenta senza MFA → bloccato a enrollment → admin con MFA reset
+  con step-up+motivo+flag → sessioni utente morte → evento visibile in
+  security_anomaly → login plain → enforcement secondo policy → re-enrollment
+  telefono nuovo → vecchio telefono morto ovunque.
+
+**W3.5-D — deposito server-side codici recupero nel vault**
+- Formato cek_envelope con discriminante rsa1:/sk1: definito ORA.
+- Enrollment finish: se vault attivato → cifra codici con rsa_pubkey → insert
+  vault row. Altrimenti UX invariata (codici mostrati una volta).
+- Spec: keypair fabricata, activation row, enrollment, entry atterrata,
+  DECIFRATURA con privkey nella spec = prova end-user.
+- Dipendenza tracciata: progetto browser vault personali (cerimonia
+  attivazione) — backlog, owner da definire.
+
+Dipendenze: A→C, B→C. D indipendente. Ordine proposto: A, B, C, D.
