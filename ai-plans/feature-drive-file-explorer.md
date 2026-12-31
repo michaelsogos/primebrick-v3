@@ -2575,3 +2575,28 @@ Dual-mode dentro mintEphemeralAdminActor: lettura auth_engine da system.config_e
 **Lezione infrastrutturale registrata**: la trappola escaping multilivello (python heredoc → JS regex) ha colpito TRE volte in due sessioni — la forma immune e' costruzione concatenata `new RegExp("\\d")` o `String.fromCharCode`, mai backslash nudi in stringhe annidate.
 
 **Residuo aperto — decisione prodotto pendente**: a viewport 1280x720 con sidebar espansa (toolbar ~739px) il bottone search-scope ("Tutti i campi") copre fisicamente il deletion-filter — il click utente e' impossibile (riproducibile, mai transitorio). Anatomia: search min-w-[260px] (EntityListToolbar.svelte snippet left) + gruppo controlli destro non comprimibile oltre il collasso label gia' implementato. Le opzioni sono del piano prodotto, non dell'harness.
+
+
+### TIC RESPONSIVE-W2 (2026-12-31) — direttiva utente: sidebar collassa nel range 1280-1439 + CTA primarie ELT perdono label responsive
+
+Verbatim utente: "perfetto allora oltre a collassare la sidebar a sx anche le CTA PRIMARIE A DESTRA NELLA ELT tengono colore e forma ma perdono label per ridursi ! prova" + "responsive intendo" + "nella primary toolbar a dx". Le due mozioni:
+1. la sidebar a 1280 e in quel range e sotto deve essere collassata (l'utente aveva chiesto "dovrebbe essere collapsed o sbaglio?" — la risposta censita e' che il meccanismo esiste ma il confine `>=1280` la lascia espansa esattamente nel caso peggiore);
+2. le CTA primarie a destra nella toolbar ELT (custom actions entity-level + create-CTA — nell'explorer "Nuova cartella" e "Carica") tengono colore e forma ma perdono la label in larghezza stretta, responsive, stesso meccanismo container-query gia' ratificato per Colonne/Filtri/Aggiorna.
+
+CENSUS-CLOSURE (R1) — fonti lette con ricevute file:linea:
+- fe-v3 src/lib/components/AppShell.svelte:24 — SIDEBAR_EXPANDED_MIN_WIDTH = 1280; :40/:47 — expanded se innerWidth >= soglia; :42/:125 — una preferenza esplicita utente (cookie) disattiva per sempre il default responsive
+- fe-v3 src/lib/components/entity-list-table/toolbar/EntityListToolbar.svelte:82 — search wrapper `sm:min-w-[260px] sm:max-w-[520px]` (il pavimento duro radice dell'overlap); :130/:143 — label Colonne/Filtri gia' in `hidden @4xl:inline` (meccanismo ratificato wave precedente); :155-168 — custom actions entity-level label incondizionata; :170-185 — create-CTA label incondizionata, zero aria-label/title
+- fe-v3 src/lib/components/explorer-page/ExplorerCanonicalTable.svelte:160-167 — wiring explorer: entityLevelCustomActions da meta.table.entity_custom_actions, onCreateAction=onUpload, create_cta derivato
+- fe-v3 src/lib/components/explorer-page/ExplorerFileTable.svelte:113-128 — createCta letto dalla decl create.single (files_upload_init = "Carica"); files_create_folder e' entity placement (="Nuova cartella" custom action) — ENTRAMBI i bottoni del caso explorer sono coperti dalla riparazione nella toolbar canonica condivisa, eredita' da ogni pagina entita'
+- ui src/lib/components/toolbar/toolbar.svelte:94-100 — la root Toolbar e' `@container` (il meccanismo container-query e' gia' il riferimento); il contratto di composizione ordine left/children/groups/refresh/primary documentato in testa al file
+- misura DOM viva 1280-expanded (sonda di sessione): toolbar 698px, gruppo destro 611px incomprimibile (bottoni flex-shrink:0), search overflow dentro il territorio destro perche' il suo min-width 260px non cede — meccanismo overlap: il deletion-filter x761-861 finisce sotto il search-scope x746-840
+- misura DOM viva 1280-collapsed (ctrl+b): toolbar 843px, overlap false, elementFromPoint = il deletion-filter stesso (click raggiungibile)
+- commit 3f654a85 — origine della soglia sidebar ("baseline collapsed sidebar overlays")
+- DECISIONS: container-query responsive gia' ratificato utente per le tre CTA utility nella sessione precedente (stesso meccanismo, esteso ora alle primarie per direttiva esplicita)
+censimento completo: si'
+
+DESIGN (chiuso):
+1. AppShell.svelte — SIDEBAR_EXPANDED_MIN_WIDTH 1280 -> 1440: sotto 1440 la sidebar nasce collassata di default (la fascia rotta misurata 1280-~1400 e' coperta interamente); la preferenza manuale utente resta sovrana come da contratto esistente (cookie), nessuna modifica a quella logica.
+2. EntityListToolbar.svelte — label delle custom action entity-level e della create-CTA in `hidden @4xl:inline` (stessa soglia delle utility: un solo comportamento coerente — sotto gli 896px di toolbar tutte le label collassano insieme); aria-label/title aggiunti a entrambe perche' icon-only senza nome accessibile e' regressione a11y (il pattern esiste gia' sui bottoni columns/filters :126-127/:139-140).
+3. Search min-width: NON toccato in questa wave — la misura post-implementazione decide se il caso edge sidebar-manualmente-espansa a viewport stretto residua overlap; la direttiva copre il default experience completamente.
+SPEC: drive-explorer-canonical esteso con blocco C8 responsive (sidebar state + label visibility per viewport) — RED prima, GREEN dopo; C3 click resta la rete end-user principale.

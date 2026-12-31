@@ -160,7 +160,7 @@ try {
   if (seeded < 30 || failures > 0) {
     console.log(`SEEDING INCOMPLETE: folder ${seeded}/30, failures ${failures} — la spec non misura niente senza dati`);
     console.log(`first failure whys: ${seedWhys.slice(0, 3).join(' | ')}`);
-    for (const id of ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7']) check(id, false, 'seeding incompleto — spec abortita onestamente');
+    for (const id of ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8']) check(id, false, 'seeding incompleto — spec abortita onestamente');
     throw new Error('seed abort');
   }
   console.log(`seeding: ${seeded}/30 folder files + 3 sized files`);
@@ -187,7 +187,7 @@ try {
       const d = decodeURIComponent(req.url());
       const fv = d.match(/value]=([^&]*)/);
       const sk = d.match(/sort_key=([^&]+)&sort_dir=([^&]+)/);
-      const pg = d.match(new RegExp("[?&]page=(" + "\d" + "+)"));
+      const pg = d.match(new RegExp("[?&]page=(" + String.fromCharCode(92) + "d+)"));
       const sr = d.match(/[?&]search=([^&]*)/);
       const dl = d.match(/deleted_records=([^&]+)/);
       console.log('  [wire@' + Math.round((Date.now() - t0) / 1000) + 's]', 'folder=' + (fv ? fv[1].slice(0, 18) : 'none'), 'sort=' + (sk ? sk[1] + '/' + sk[2] : 'none'), 'page=' + (pg ? pg[1] : '?'), 'search=' + (sr ? sr[1] : '-'), 'del=' + (dl ? dl[1] : '-'));
@@ -221,6 +221,25 @@ try {
     const asc = nums.every((n, i) => i === 0 || nums[i - 1] <= n);
     const desc = nums.every((n, i) => i === 0 || nums[i - 1] >= n);
     return asc || desc;
+  };
+  // direction-aware variant — the cf files carry strictly increasing sizes
+  // (seeded 41..70 bytes, name-monotonic), so their numeric order IS the
+  // size order. Returns 'asc' | 'desc' | null. Non-vacuous against the
+  // default updated_at/desc insertion order because the assertion compares
+  // the direction the WIRE declared, never orderness alone.
+  const cfOrderDir = (rows) => {
+    const nums = rows.map((t) => { const m = t.match(/cf-(\d+)\.txt/); return m ? Number(m[1]) : null; }).filter((n) => n !== null);
+    if (nums.length < 3) return null;
+    if (nums.every((n, i) => i === 0 || nums[i - 1] <= n)) return 'asc';
+    if (nums.every((n, i) => i === 0 || nums[i - 1] >= n)) return 'desc';
+    return null;
+  };
+  const wireSortDir = () => {
+    for (const u of listRequests) {
+      const m = decodeURIComponent(u).match(/sort_key=size_bytes&sort_dir=(asc|desc)/);
+      if (m) return m[1];
+    }
+    return null;
   };
   const sizedOrdered = (text) => {
     const iS = text.indexOf('sort-small'), iM = text.indexOf('sort-medium'), iL = text.indexOf('sort-large');
@@ -269,12 +288,16 @@ try {
   listRequests.length = 0;
   const sizeHeader = page.locator('th:has-text("imensione"), th:has-text("Size"), [data-column-key="size_bytes"], th[data-field="size_bytes"]').first();
   let sortWire = false;
+  let c1WireDir = null;
   if (await sizeHeader.count()) {
     await sizeHeader.click().catch(() => {});
     sortWire = await until(hasSortWire, 12000);
+    c1WireDir = wireSortDir();
     // row-order truth resolves when the response lands — wait for the tbody
-    // to actually carry the sized files in a size-consistent order
-    await until(async () => sizedOrderedRows(await rowNames()), 8000);
+    // to carry the cf files in the direction the wire declared (the sort-*
+    // files live at root, never in this folder scope — measuring them here
+    // was a vacuous-never harness artifact, redrun-ory 2026-12-31)
+    if (c1WireDir) await until(async () => cfOrderDir(await rowNames()) === c1WireDir, 8000);
   }
   for (const u of listRequests) { const d = decodeURIComponent(u); const i = d.indexOf("/list?"); if (i >= 0) console.log("  C1-wire:", d.slice(i + 6, i + 150)); }
   for (const pl of listPayloads.slice(-2)) console.log('  C1-payload status=' + pl.status + ' order=' + pl.names.join(','));
@@ -283,8 +306,8 @@ try {
   const iMedium = bodyText.indexOf('sort-medium');
   const iLarge = bodyText.indexOf('sort-large');
   const rowsNow = await rowNames();
-  const rowsOrdered = sizedOrderedRows(rowsNow);
-  console.log('  C1-rows: ' + rowsNow.map((t) => t.replace(new RegExp("\s+", "g"), ' ').slice(0, 22)).join(' | ').slice(0, 150));
+  const rowsOrdered = c1WireDir !== null && cfOrderDir(rowsNow) === c1WireDir;
+  console.log('  C1-rows: ' + rowsNow.map((t) => t.replace(new RegExp(String.fromCharCode(92) + "s+", "g"), ' ').slice(0, 22)).join(' | ').slice(0, 150));
   const orderedAsc = rowsOrdered;
   const orderedDesc = false;
   check('C1', (await sizeHeader.count()) > 0 && sortWire && (orderedAsc || orderedDesc),
@@ -292,9 +315,9 @@ try {
 
   // C4 — persistence: reload, the sort is still active (machine storage keys)
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await until(async () => sizedOrderedRows(await rowNames()), 15000);
+  if (c1WireDir) await until(async () => cfOrderDir(await rowNames()) === c1WireDir, 15000);
   const persistedRows = await rowNames();
-  const persistedOrder = sizedOrderedRows(persistedRows);
+  const persistedOrder = c1WireDir !== null && cfOrderDir(persistedRows) === c1WireDir;
   // non-vacuity repair (redrun6 false-green): the fork's nav persistence key
   // `primebrick.explorer.nav` used to satisfy the loose assertion — the machine
   // truth is the canonical list-state keys `pb:explorer:files:*` written by
@@ -422,8 +445,41 @@ try {
   for (const u of listRequests) { const d = decodeURIComponent(u); const i = d.indexOf("/list?"); if (i >= 0) console.log("  C3-wire:", d.slice(i + 6, i + 150)); }
   check('C3', bulkDeleted && deletedRowsVisible > 0 && deletedWire && dfAfterNormal === 'deleted',
     `deletion: bulk-fired=${bulkDeleted} deleted-control=${await deletedOnly.count()} wire-ONLY=${deletedWire} deleted-rows-visible=${deletedRowsVisible} user-click-reached=${dfAfterNormal === 'deleted'}`);
+
+  // C8 — responsive degradation, end-user truth (ratified 2026-12-31):
+  // at the spec viewport (1280) the sidebar auto-collapses (no explicit
+  // cookie preference exists for a fresh actor) AND the primary CTAs keep
+  // color/shape but lose their labels — never an overlap. At 1920 the
+  // sidebar is expanded and labels are back. The measurements are DOM
+  // truth: the left edge of <main> (rail 48px vs expanded 256px) and the
+  // create-CTA button width (icon-only ~40px vs labelled 100+).
+  async function measureResponsive() {
+    return await page.evaluate(() => {
+      const main = document.querySelector('main');
+      const cta = document.querySelector('[data-testid="entity-create-cta"]');
+      return {
+        mainLeft: main ? Math.round(main.getBoundingClientRect().left) : -1,
+        ctaWidth: cta ? Math.round(cta.getBoundingClientRect().width) : -1,
+      };
+    });
+  }
+  const at1280 = await measureResponsive();
+  await page.setViewportSize({ width: 1920, height: 900 });
+  await page.waitForTimeout(700);
+  const at1920 = await measureResponsive();
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.waitForTimeout(700);
+  const backAt1280 = await measureResponsive();
+  console.log('  C8-measure:', JSON.stringify({ at1280, at1920, backAt1280 }));
+  const collapsed1280 = at1280.mainLeft >= 0 && at1280.mainLeft < 100;
+  const expanded1920 = at1920.mainLeft > 150;
+  const labelHidden1280 = at1280.ctaWidth > 0 && at1280.ctaWidth < 70;
+  const labelVisible1920 = at1920.ctaWidth > 70;
+  const refollows = backAt1280.mainLeft >= 0 && backAt1280.mainLeft < 100;
+  check('C8', collapsed1280 && expanded1920 && labelHidden1280 && labelVisible1920 && refollows,
+    `responsive: sidebar-1280-collapsed=${collapsed1280}(main-left=${at1280.mainLeft}) cta-icononly-1280=${labelHidden1280}(w=${at1280.ctaWidth}) sidebar-1920-expanded=${expanded1920}(main-left=${at1920.mainLeft}) cta-labelled-1920=${labelVisible1920}(w=${at1920.ctaWidth}) resize-refollows=${refollows}`);
 } catch (err) {
-  for (const id of ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7']) {
+  for (const id of ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8']) {
     if (!results.find((r) => r.id === id)) check(id, false, `spec error: ${String(err).slice(0, 140)}`);
   }
 } finally {
