@@ -265,6 +265,108 @@ export async function revokeFieldsecurityGrants() {
   spawnSync('docker', ['exec', resolveContainer('REDIS_CONTAINER', 'redis'), 'redis-cli', 'del', 'be:role_mappings:all'], { encoding: 'utf8', timeout: 10000 });
 }
 
+// ── Ory-era fixture machinery (census-ratified interim shape) ─────────────
+// Ratified interim: fixture creation rides the kratos admin API directly
+// because the product onboarding path still writes to casdoor — E4 migrates
+// fixture creation to product APIs (login-ory-chain.spec.ts:34-36, census
+// ratified in develop). Dual-mode by auth_engine config: the casdoor path
+// below stays byte-intact for pre-migration environments.
+const KRATOS_ADMIN = process.env.KRATOS_ADMIN ?? process.env.SPEC_KRATOS_ADMIN ?? 'http://127.0.0.1:4434';
+
+function readAuthEngine() {
+  const res = psql(`SELECT value FROM system.config_entries WHERE key = 'auth_engine' LIMIT 1`);
+  if (res.code !== 0) return null;
+  const v = res.stdout.split(String.fromCharCode(10))[0]?.trim();
+  return v || null;
+}
+
+async function kratosAdmin(path, init = {}) {
+  const res = await fetch(`${KRATOS_ADMIN}${path}`, {
+    ...init,
+    headers: { 'content-type': 'application/json', ...(init.headers ?? {}) },
+    signal: AbortSignal.timeout(10000),
+  });
+  const text = await res.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch { /* non-json */ }
+  return { status: res.status, json, text };
+}
+
+function compositeLoginId(org, username) {
+  return `${org}:${username}`;
+}
+
+/** Resolve the fixture org from the platform admin row — never hardcoded. */
+function resolveFixtureOrg() {
+  const res = psql(`SELECT idp_org FROM public.user_profiles WHERE idp_username = 'admin' AND deleted_at IS NULL LIMIT 1`);
+  const org = res.stdout.split(String.fromCharCode(10))[0]?.trim();
+  if (!org) throw new Error('[test-auth] fixture org unresolvable — admin row carries no idp_org');
+  return org;
+}
+
+/**
+ * Drop a leftover Ory-era actor: the user_profiles row carries idp_code =
+ * kratos identity uuid — the linkage home — so the kratos delete is exact,
+ * never a search. Tolerant by construction: missing pieces are fine.
+ */
+async function deleteOryActor(actorName) {
+  const rowRes = psql(`SELECT idp_code FROM public.user_profiles WHERE idp_username = '${actorName}'`);
+  const idpCode = rowRes.stdout.split(String.fromCharCode(10))[0]?.trim();
+  if (idpCode && idpCode.length > 10) {
+    await kratosAdmin(`/identities/${idpCode}`, { method: 'DELETE' }).catch(() => {});
+  }
+  psql(`DELETE FROM public.user_mfa_factors WHERE user_profile_uuid IN (SELECT uuid FROM public.user_profiles WHERE idp_username = '${actorName}')`);
+  psql(`DELETE FROM public.user_profiles WHERE idp_username = '${actorName}'`);
+}
+
+/**
+ * Mint the actor in kratos + mirror the user_profiles row — the canonical
+ * fixture shape of login-ory-chain.spec.ts:94-135 extended with the admin
+ * role shape censited in the iam-lane provisioning spec (object-shape roles
+ * jsonb + idp_is_admin family).
+ */
+async function mintOryActor({ actorName, email, password, isAdmin, display }) {
+  const org = resolveFixtureOrg();
+  const loginId = compositeLoginId(org, actorName);
+  const create = await kratosAdmin('/identities', {
+    method: 'POST',
+    body: JSON.stringify({
+      schema_id: 'default',
+      traits: {
+        login_id: loginId,
+        email,
+        org_code: org,
+        name: { first: 'E2E', last: actorName },
+      },
+      credentials: { password: { config: { password } } },
+    }),
+  });
+  if (create.status !== 201) {
+    throw new Error(`[test-auth] kratos identity creation failed: ${create.status} ${create.text.slice(0, 200)}`);
+  }
+  const identityId = create.json?.id;
+  if (!identityId) throw new Error('[test-auth] kratos creation answered 201 but carries no id — contract drift');
+
+  const rolesJson = isAdmin
+    ? JSON.stringify([{ name: ADMIN_ROLE, display_name: 'Administrators', owner: org }])
+    : '[]';
+  const insert = psql(`INSERT INTO public.user_profiles
+    (uuid, idp_code, email, display_name, idp_org, idp_username, avatar_color, avatar_initials,
+     idp_is_admin, idp_is_verified, idp_email_verified, roles, last_synced_at,
+     created_at, created_by, updated_at, updated_by, version,
+     auth_method_enforcer_dismissed, onboarding_completed)
+    VALUES (${sqlString(uuidV7())}, ${sqlString(identityId)}, ${sqlString(email)}, ${sqlString(display ?? ACTOR_DISPLAY)},
+     ${sqlString(org)}, ${sqlString(actorName)}, '#4f46e5', 'TA',
+     ${isAdmin ? 'true' : 'false'}, true, true, ${sqlString(rolesJson)}::jsonb, NOW(),
+     NOW(), 'e2e-setup', NOW(), 'e2e-setup', 1,
+     true, true)`);
+  if (insert.code !== 0) {
+    await kratosAdmin(`/identities/${identityId}`, { method: 'DELETE' }).catch(() => {});
+    throw new Error(`[test-auth] user_profiles insert failed (ory path): ${insert.stderr}`);
+  }
+  return { org, identityId };
+}
+
 /**
  * Mint a throwaway admin actor (Casdoor `administrators` role + user_profiles
  * idp_is_admin). Fixed name with drop-leftover-first semantics, mirroring the
@@ -273,8 +375,19 @@ export async function revokeFieldsecurityGrants() {
  */
 export async function mintEphemeralAdminActor(actorName = ACTOR_NAME, opts = {}) {
   const email = opts.email ?? `${actorName}@e2e.local`;
-  const cfg = await loadIdpConfig();
   const password = `E2E-${randomBytes(12).toString('hex')}!`;
+
+  // Dual-mode (integrate-develop 2026-12-31): auth_engine=ory live in the
+  // shared data plane → the actor must exist in kratos or the login chain
+  // never sees it (401 AUTH_FAILED measured). Casdoor path below byte-intact
+  // for pre-migration environments.
+  if (readAuthEngine() === 'ory') {
+    await deleteOryActor(actorName);
+    await mintOryActor({ actorName, email, password, isAdmin: true });
+    return { username: actorName, password };
+  }
+
+  const cfg = await loadIdpConfig();
 
   // 1. Drop leftovers from a previous crashed run (Casdoor + profile + MFA).
   await deleteCasdoorUser(cfg, actorName);
@@ -341,7 +454,6 @@ export async function mintEphemeralAdminActor(actorName = ACTOR_NAME, opts = {})
  * holds zero storage permissions. Same drop-leftover-first semantics.
  */
 export async function mintEphemeralUserActor(actorName, opts = {}) {
-  const cfg = await loadIdpConfig();
   // the username is parameterizable because the be login rate limiter keys on
   // it (user_points per window) — a lockout spec that reuses a fixed name is
   // non-rerunnable inside the block window. Random suffixes keep every run a
@@ -356,6 +468,14 @@ export async function mintEphemeralUserActor(actorName, opts = {}) {
   const email = opts.email ?? `${name}@e2e.local`;
   const password = `E2E-${randomBytes(12).toString('hex')}!`;
 
+  // Dual-mode ory/casdoor — same fork as the admin mint above.
+  if (readAuthEngine() === 'ory') {
+    await deleteOryActor(name);
+    await mintOryActor({ actorName: name, email, password, isAdmin: false, display });
+    return { username: name, password };
+  }
+
+  const cfg = await loadIdpConfig();
   await deleteCasdoorUser(cfg, name);
   psql(`DELETE FROM public.user_mfa_factors WHERE user_profile_uuid IN (SELECT uuid FROM public.user_profiles WHERE idp_username = '${name}')`);
   psql(`DELETE FROM public.user_profiles WHERE idp_username = '${name}'`);
@@ -444,12 +564,17 @@ export async function loginActor({ username, password }) {
   // The login response emits TWO access_token cookies: first a clearing one
   // (empty value, Expires 1970) then the real JWT — later wins. Take the last
   // non-empty value, never the first match.
+  // Dual-era extraction (integrate-develop 2026-12-31): the ory chain mints
+  // pb_at/pb_rt (D1 ratified — legacy names are gone), the casdoor chain
+  // mints access_token/refresh_token. Both are JWT strings; the returned
+  // token is era-neutral for consumers that send it as Bearer (read first
+  // by the ory middleware, auth.middleware.ts:105-108).
   const accessValues = cookies
-    .filter((c) => c.startsWith('access_token='))
-    .map((c) => c.slice('access_token='.length).split(';')[0])
+    .filter((c) => c.startsWith('access_token=') || c.startsWith('pb_at='))
+    .map((c) => c.slice(c.indexOf('=') + 1).split(';')[0])
     .filter((v) => v.length > 0);
   if (accessValues.length === 0) {
-    throw new Error('[test-auth] login succeeded but no non-empty access_token cookie — MFA challenge or contract drift');
+    throw new Error('[test-auth] login succeeded but no non-empty access_token/pb_at cookie — MFA challenge or contract drift');
   }
   return accessValues[accessValues.length - 1];
 }
@@ -461,6 +586,15 @@ export async function loginActor({ username, password }) {
  */
 export async function destroyEphemeralActor(username) {
   const errors = [];
+  // Ory-era teardown first when the engine is ory: the kratos identity must
+  // die too — its linkage (idp_code) is read before the profile row drops.
+  if (readAuthEngine() === 'ory') {
+    try {
+      await deleteOryActor(username);
+    } catch (err) {
+      errors.push(`ory cleanup: ${err.message}`);
+    }
+  }
   try {
     const cfg = await loadIdpConfig();
     await unlinkUserFromRole(cfg, ADMIN_ROLE, `${cfg.org}/${username}`).catch(() => {});

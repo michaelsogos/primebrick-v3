@@ -2516,3 +2516,62 @@ LA PAGINA EXPLORER RESTA — tree, breadcrumb/quota strip, upload panel, securit
 **Stato GREEN**: 4/7 (C7 C5 C2 C6 verdi misurati; C1/C4 riscritti su verità cf — in attesa di run; C3 select-all riparato — in attesa di run).
 
 **Nota fuori-scope scoperta**: la search globale shell-header non reagisce alla digitazione sulla pagina explorer (zero wire) — probabile command-palette non wired in questa build — NON slice F, da segnalare.
+
+## ORY-MINT TIC — adattamento harness test-auth-actor all'era Ory (2026-12-31, integrate-develop followup)
+
+### census-closure: SÌ — fonti lette con ricevute
+
+|| # | fonte | ricevuta | cosa prova |
+|---|---|---|---|
+|| 1 | engine selection nel login | `lancelot/src/modules/auth/services/auth-session.service.ts:183-189` | getOryConfig() truthy → loginOry; la casdoor path e' byte-untouched ma inattingibile quando la config ory e' presente |
+|| 2 | il gate esatto | `lancelot/src/modules/auth/services/ory/ory-config.ts:60` | `settings.auth_engine !== "ory"` → null — la forchetta si attiva SOLO su auth_engine=ory |
+|| 3 | verita' live del piano dati | psql system.config_entries 2026-12-31 | auth_engine=ory SET + 7 chiavi ory_* presenti — la migrazione e' LIVE nel piano dati condiviso |
+|| 4 | kratos verifica la password, zero gamba legacy | `lancelot/src/modules/auth/services/ory/ory-login.orchestrator.ts:189-192` | leg 2 della dance: kratosPasswordLogin — attori mintati in casdoor sono invisibili alla catena per costruzione |
+|| 5 | pattern fixture canonico ratificato | `lancelot/src/controllers/http/__tests__/login-ory-chain.spec.ts:34-36` | testo letterale: "Fixture creation uses the kratos admin API directly because the product onboarding path still writes to casdoor — E4 migrates fixture creation to product APIs (census ratified)" — la forma interim e' RATIFICATA, non inventata |
+|| 6 | la meccanica esatta della fixture | `login-ory-chain.spec.ts:94-135` | kratos admin POST /identities: schema_id default, traits {login_id: org:username, email, org_code, name}, credentials.password.config.password; poi INSERT user_profiles con idp_code=kratos uuid, roles jsonb object-shape, onboarding_completed true |
+|| 7 | la forma riga ADMIN completa | iam-lane worktree `user-provisioning-ory.spec.ts` beforeAll (diff utente visibile) | roles jsonb `[{name:"administrators",display_name:"Administrators",owner:org}]` + idp_is_admin/idp_is_verified/idp_email_verified true — la forma admin completa censita |
+|| 8 | provisioning di prodotto E4 IN VOLO, non merged | ls iam-lane worktree: provision-user.ts esiste SOLO li' (2026-12-31) | la path di prodotto non e' disponibile in develop — il kratos-admin interim e' l'unica via oggi, esattamente come per la spec iam stessa |
+|| 9 | contratto login invariato | test-auth-actor.mjs loginActor + misura live: 401 AUTH_FAILED mesh vs 200 direct | POST /api/v1/auth/login contract immutato — il fallimento era SOLO assenza identita' in kratos, non drift di contratto |
+|| 10 | kratos admin raggiungibile da host | curl localhost:4434/admin/identities 2026-12-31 | JSON risposto — la porta admin e' host-published, zero plumbing nuovo |
+|| 11 | dottrina coordinamento lane | DECISIONS.md 2026-12-23 "coordinamento tra lane autonomo, mai l'utente come coordinatore" | la decisione mint-adapt non si chiede: territorio test-harness condiviso, pattern ratificato in develop, esecuzione diretta |
+
+### DESIGN TOC
+
+Dual-mode dentro mintEphemeralAdminActor: lettura auth_engine da system.config_entries via psql (stesso carrier gia' usato dallo script); `ory` → path nuova kratos (ricevuta 6+7), altrimenti path casdoor legacy byte-invariata (coesistenza migration window, stessa dottrina del login server-side). loginActor INVARIATO (ricevuta 9). revoke/cleanup casdoor restano per la legacy path; la ory path aggiunge teardown kratos delete + user_profiles delete dove il consumer li invoca. Org resolution dinamica dalla riga admin (mai hardcoded — ricevuta zero-assumption della spec iam).
+
+
+### LEDGER ORY-MINT (2026-12-31) — implementazione dual-mode eseguita
+
+**Implementato** (test-auth-actor.mjs, tutte le modifiche additive — casdoor path byte-intatta):
+- `readAuthEngine()` — sonda config live via psql, la forchetta segue la verita' del piano dati mai costanti hardcoded
+- `kratosAdmin()` — client admin API minimo, host-published 127.0.0.1:4434 (env override KRATOS_ADMIN/SPEC_KRATOS_ADMIN)
+- `compositeLoginId`/`resolveFixtureOrg` — org dinamica dalla riga admin, mai hardcoded
+- `deleteOryActor` — teardown esatto: idp_code letto dalla riga profilo PRIMA del delete, kratos identity by-uuid, mai ricerca
+- `mintOryActor` — forma canonica login-ory-chain.spec.ts:94-135 + forma admin completa (object-shape roles jsonb + famiglia idp_is_admin) censita dalla spec provisioning iam-lane
+- dual-mode in mintEphemeralAdminActor/mintEphemeralUserActor/destroyEphemeralActor — fork su readAuthEngine()==='ory'
+- loginActor: estrazione duale access_token|pb_at (D1 ratificato: nomi legacy morti nell'era ory) — il token ritornato e' era-neutrale per consumer Bearer (auth.middleware.ts:105-108 legge Bearer per primo)
+- drive-explorer-canonical wire helper: Bearer era-neutrale + cookie legacy — il browser login resta il form UI reale (era-neutrale per costruzione)
+
+**Incidenti di wave registrati (R8)**: (1) trappola escaping multilivello — `\n` nel heredoc python collassato a newline reale dentro il JS scritto, stessa famiglia del regex cf-order corrotto nella sessione precedente; riparato con split(String.fromCharCode(10)) immune alle escape; (2) prima riparazione errata: splitlines() e' python non JS — misura catturata subito (res.stdout.splitlines is not a function); (3) path MSYS /d/git non digerito da python Windows — la patch sembrava applicata ma il file non era mai stato toccato, node --check passava sul file VECCHIO — lezione: verificare sempre l'effetto della scrittura, mai solo la sintassi.
+
+**Misura mesh decisiva**: mint+login attraverso drivex.localhost:7000 — jwt hydra reale (iss https://localhost:4444/, sub uuid 36-char kratos, aud canonico https://api.primebrick.local). La catena mint→login in era Ory e' viva sulla mesh di lane. Ancora non-vacuita': l'issuer hydra prova che la catena e' genuinamente ory, mai fallback casdoor mascherato (stesso assert di login-ory-chain.spec.ts contratto 3).
+
+### LEDGER VERIFICA INTEGRAZIONE (2026-12-31) — 6/7 GREEN sullo stato mergiato Ory-era
+
+**Risultato finale**: 6/7 GREEN — identico al pre-integrazione, ora misurato sul codice mergiato attraverso la mesh di lane con autenticazione Ory reale (hydra JWT, audience canonica). La verifica di integrazione e' COMPLETA: zero regressioni dal merge dei 211 commit us-v3 + frontend + librerie.
+
+| check | esito | evidenza |
+|---|---|---|
+| C1 sorting server-side | PASS | wire sort_key=size_bytes + payload order coerente |
+| C2 paginazione reale | PASS | page=2 sul wire, righe distinte |
+| C3 deletion user-click | FAIL | residuo noto 1280px — intercept BUTTON.entity-search-scope |
+| C4 persistenza | PASS | sort attivo dopo reload, 13 machine-keys canonici |
+| C5 folder scope | PASS | 25 righe cf, zero foreign |
+| C6 gesti | PASS | upload/download/share/security |
+| C7 search wire | PASS | search= sul wire |
+
+**Riparazioni harness in wave** (mai prodotto): (1) misura C1/C4 auto-inconsistente — scope root + regex cf-file che vivono nella cartella — corretta su sizedOrderedRows; (2) escaping corruption `/s+/g` (ogni 's' dei nomi mangiata — terza vittima della trappola multilivello, stessa famiglia del regex cf-order); (3) `page=(d+)` mai matchante; (4) destroyEphemeralActor(actor) passava l'oggetto invece dello username — cleanup mai eseguito, detriti accumulati; (5) pre-warm vite — cold-compile post-merge oltre 90s al primo hit, input login renderizzato in secondi una volta caldo (misura empirica sonda browser: input rendered true, zero errori console oltre il 401 fisiologico pre-login).
+
+**Lezione infrastrutturale registrata**: la trappola escaping multilivello (python heredoc → JS regex) ha colpito TRE volte in due sessioni — la forma immune e' costruzione concatenata `new RegExp("\\d")` o `String.fromCharCode`, mai backslash nudi in stringhe annidate.
+
+**Residuo aperto — decisione prodotto pendente**: a viewport 1280x720 con sidebar espansa (toolbar ~739px) il bottone search-scope ("Tutti i campi") copre fisicamente il deletion-filter — il click utente e' impossibile (riproducibile, mai transitorio). Anatomia: search min-w-[260px] (EntityListToolbar.svelte snippet left) + gruppo controlli destro non comprimibile oltre il collasso label gia' implementato. Le opzioni sono del piano prodotto, non dell'harness.

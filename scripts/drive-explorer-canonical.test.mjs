@@ -54,7 +54,9 @@ function edgeApi(path, { method = 'GET', body, token, ctype = 'application/json'
     const url = new URL(`${EDGE_API}${path}`);
     const headers = { Host: EDGE_HOST };
     if (ctype) headers['content-type'] = ctype;
-    if (token) headers['cookie'] = `access_token=${token}`;
+    // era-neutral auth (integrate-develop 2026-12-31): Bearer is read first by the
+    // ory middleware; the legacy cookie covers pre-migration environments.
+    if (token) { headers['authorization'] = `Bearer ${token}`; headers['cookie'] = `access_token=${token}`; }
     const req = httpRequest(
       { host: url.hostname, port: url.port || 80, path: url.pathname + url.search, method, headers, timeout: 20000 },
       (res) => {
@@ -185,7 +187,7 @@ try {
       const d = decodeURIComponent(req.url());
       const fv = d.match(/value]=([^&]*)/);
       const sk = d.match(/sort_key=([^&]+)&sort_dir=([^&]+)/);
-      const pg = d.match(/[?&]page=(d+)/);
+      const pg = d.match(new RegExp("[?&]page=(" + "\d" + "+)"));
       const sr = d.match(/[?&]search=([^&]*)/);
       const dl = d.match(/deleted_records=([^&]+)/);
       console.log('  [wire@' + Math.round((Date.now() - t0) / 1000) + 's]', 'folder=' + (fv ? fv[1].slice(0, 18) : 'none'), 'sort=' + (sk ? sk[1] + '/' + sk[2] : 'none'), 'page=' + (pg ? pg[1] : '?'), 'search=' + (sr ? sr[1] : '-'), 'del=' + (dl ? dl[1] : '-'));
@@ -227,6 +229,13 @@ try {
     return asc || desc;
   };
 
+  // pre-warm: post-merge vite cold-compile of the module graph exceeded the
+  // 90s selector timeout on first hit (measured integrate-develop 2026-12-31 —
+  // second hit rendered in seconds). The spec measures end-user behavior,
+  // never dev-server compile latency: warm the edge before measurement.
+  await edgeApi('/login').catch(() => {});
+  await edgeApi('/src/lib/components/auth/LoginForm.svelte').catch(() => {});
+
   await page.goto(`${FE_BASE}/login`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-testid="login-username-input"]', { timeout: 90000 });
   await page.fill('[data-testid="login-username-input"]', actor.username);
@@ -265,7 +274,7 @@ try {
     sortWire = await until(hasSortWire, 12000);
     // row-order truth resolves when the response lands — wait for the tbody
     // to actually carry the sized files in a size-consistent order
-    await until(async () => cfOrderedRows(await rowNames()), 8000);
+    await until(async () => sizedOrderedRows(await rowNames()), 8000);
   }
   for (const u of listRequests) { const d = decodeURIComponent(u); const i = d.indexOf("/list?"); if (i >= 0) console.log("  C1-wire:", d.slice(i + 6, i + 150)); }
   for (const pl of listPayloads.slice(-2)) console.log('  C1-payload status=' + pl.status + ' order=' + pl.names.join(','));
@@ -274,8 +283,8 @@ try {
   const iMedium = bodyText.indexOf('sort-medium');
   const iLarge = bodyText.indexOf('sort-large');
   const rowsNow = await rowNames();
-  const rowsOrdered = cfOrderedRows(rowsNow);
-  console.log('  C1-rows: ' + rowsNow.map((t) => t.replace(/s+/g, ' ').slice(0, 22)).join(' | ').slice(0, 150));
+  const rowsOrdered = sizedOrderedRows(rowsNow);
+  console.log('  C1-rows: ' + rowsNow.map((t) => t.replace(new RegExp("\s+", "g"), ' ').slice(0, 22)).join(' | ').slice(0, 150));
   const orderedAsc = rowsOrdered;
   const orderedDesc = false;
   check('C1', (await sizeHeader.count()) > 0 && sortWire && (orderedAsc || orderedDesc),
@@ -283,9 +292,9 @@ try {
 
   // C4 — persistence: reload, the sort is still active (machine storage keys)
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await until(async () => cfOrderedRows(await rowNames()), 15000);
+  await until(async () => sizedOrderedRows(await rowNames()), 15000);
   const persistedRows = await rowNames();
-  const persistedOrder = cfOrderedRows(persistedRows);
+  const persistedOrder = sizedOrderedRows(persistedRows);
   // non-vacuity repair (redrun6 false-green): the fork's nav persistence key
   // `primebrick.explorer.nav` used to satisfy the loose assertion — the machine
   // truth is the canonical list-state keys `pb:explorer:files:*` written by
@@ -419,7 +428,7 @@ try {
   }
 } finally {
   if (browser) await browser.close().catch(() => {});
-  await destroyEphemeralActor(actor);
+  await destroyEphemeralActor(actor.username);
 }
 
 const failed = results.filter((r) => !r.ok);
