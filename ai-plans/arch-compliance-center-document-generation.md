@@ -3740,3 +3740,13 @@ auth_engine=ory → mint kratos admin + user_profiles mirror + role_mappings
 SQL nativa + cache bust; il login UI resta engine-agnostic (form login).
 Spec di wave: la spec P14 stessa e il contratto end-user — probe intermedio
 mint+login+mutate prima del run completo.
+
+### ledger hosting-close 2026-12-31 sera — prime-hosting-edge IN DEVELOP + spec 6/6 green + integrate eseguito
+
+- spec-hosting.spec.mjs GREEN verbatim 6/6 lane compliance: H1 un solo container FE dev (fe-compliance gia' rimosso dalla pulizia utente), H2 shell 200 via edge, H3 openapi 200 dal gateway di lane via edge, H4 /svc voce gateway RFC7807, H5 mutex per costruzione, H6 zero porte pubblicate.
+- finish eseguito: feature/lane-install-machinery mergiata --no-ff in develop del workspace repo (8a2ad34), push, branch feature/finish cancellati, worktree detached per dottrina. Contenuto in develop: cmdHosting + dispatch dev-stack + label edge cmdLane + spec-hosting + spec-lane-install.
+- INTEGRATE DEVELOP eseguito nel branch prima del finish (52 commit assorbiti, zero conflitti).
+- MACHINERY.md §4 in develop descrive la forma nuova (compose fe-lane deprecato); copia di servizio _platform/workspace-develop ff-pullata — la mappa iniettata ai prossimi turni e' la forma hosting. Machine checkout primebrick-workspace ff-pullato NON-distruttivo (dirty cs-lane intatto misurato); `node scripts/dev-stack.mjs hosting status` risponde dal canone.
+- Violazioni riparate in wave (ledger onesto): gruppo dev/uat confuso (dev era etichettato prime-hosting), effimeri mirror/probe senza nome ne' gruppo — uccisi brave_blackwell/goofy_torvalds in sessione, i mirror ora nascono hosting-mirror-<slug> nel gruppo; regexp HostRegexp v3 forma pura (sonda 4-varianti); install 20.7s misurato su volumi persistenti condivisi.
+- Rumore aperto basso: il mirror riporta removed=~11.9k anche a convergenza misurata zero-orphans — artefatto di conteggio cosmetico, stato convergente corretto; rigenerazione/stat-gating non ancora isolato, non blocca nulla.
+- Anomalia irrisolta riportata all'utente: cancellazione force di prime-hosting-dev alle 21:12:57 via docker CLI windows — non sessione agente, mirata per nome, attore umano non identificabile oltre (firma GUI==CLI); rinato e verde dopo.
