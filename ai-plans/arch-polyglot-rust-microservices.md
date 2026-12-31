@@ -6269,7 +6269,8 @@ Spec `events-audit-shutdown-rs.test.mjs` nella specbox governata: **PASS 12 FAIL
 4. shutdown chain logging — il brick ora logga la chain come il riferimento (`shutting down` + progress), l'evidenza end-user esiste perché il codice la produce.
 5. spec extraction — la shape reference audit è {data,pagination}, la spec leggeva rows/items — corretto.
 
-**Trappola CRLF ledgered (R-CLASS nuova)**: edit python su Windows in text-mode convertono LF→CRLF in scrittura — 7 file corrotti in questa wave prima dell'accorgimento, scoperto dal boot-loop del brick (bash `$''`). Regola operativa d'ora in poi: `io.open(..., newline="")` in lettura E scrittura sempre, o sed/bash per edit testuali. Verifica post-edit: `python -c "open(f,'rb').read().count(bytes([13]))"` = 0.
+**Trappola CRLF ledgered (R-CLASS nuova)**: edit python su Windows in text-mode convertono LF→CRLF in scrittura — 7 file corrotti in questa wave prima dell'accorgimento, scoperto dal boot-loop del brick (bash `$'
+'`). Regola operativa d'ora in poi: `io.open(..., newline="")` in lettura E scrittura sempre, o sed/bash per edit testuali. Verifica post-edit: `python -c "open(f,'rb').read().count(bytes([13]))"` = 0.
 
 ### RS-P4 scoperta contrattuale in implementazione — emission gate divergence (2026-12-30 sera)
 
@@ -6856,3 +6857,19 @@ l'oracolo PG spec-env vivo (dottrina RS-W71). Le spec vivono nei test dei
 crates (tests/) — la chain e' il gate.
 
 VEICOLO: treno 3.1.0 a wave completata (semver minor — surface additiva).
+
+
+---
+
+## RS-H6 ledger — batch A CLOSED (2026-02-01, in-session)
+
+**Batch A (items 1+7+4-authoring) — GREEN, committato su `feature/rs-h6-authoring-surface` in dal-rs.**
+
+- item 1 events: vocabolario macro `events = false` / `events_except = "csv"` (mutualmente esclusivi, `events = true` compile error — emitting è il default by design). `EventsMeta` in EntityMeta, gate applicato in ENTRAMBI i write path (entity_events standalone + entity_service integrated — il commento-confessione del gate mancante rimosso perché il gate ora esiste).
+- item 7 clonable: triple cloned_from/cloned_at/cloned_by iniettate (struct fields + META columns, parent-first cascade dopo auditable/deletable), clone_facet wired, fatto `clonable` entity-level derivabile senza wiring.
+- item 4 depends_on authoring: `#[column(depends_on = "<pivot>")]` → derivazione served byte-shape golden case 17 (`{field, filter_field}`) in meta_merge. Il consumer FE è il FE TS unico di piattaforma — il byte giusto È la conformità, nessun consumer rust da scrivere.
+- spec: `crates/primebrick-dal-pg/tests/authoring_surface.rs` — primo integration test del crate, 8/8 GREEN contro l'oracolo spec-env vivo (prova zero-emissioni misurata sul write path governato reale). Prerequisito piattaforma `pg_raise` installato dalla spec stessa byte-verbatim da `pg_get_functiondef` del db piattaforma. Advisory lock contro la race del primo install parallelo.
+- RED iniziale certificato non-vacuo (compile errors contract-shaped), poi 5 fix di fixture-spec durante il primo run GREEN (display_field mancante, pg_raise assente, colonne audit nel DDL, version optimistic locking, race installazione) — nessuno di conformità.
+- chain GREEN 6/6 nel dev container pinned, regression unit 5/5 intatta.
+
+**Residuo batch A verso chiusura wave**: commit in dal-rs sul branch; gli altri item in batch B/C; finish governato solo a wave completa.
