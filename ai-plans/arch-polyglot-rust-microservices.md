@@ -6421,3 +6421,14 @@ Durante la compile release del composite testee (invalidata dal cambio sdk-rs in
 **Osservazione foreign onesta (mai sanata, territorio py)**: matrix.json porta totals_py 7/2 su config-resolution con measured_at_py fresco mentre registry/expectations.json dichiara py verdict green — stato internamente incoerente in develop, preservato verbatim dalla surgery; la sanazione spetta alla py-lane.
 
 **Frontiera ledgered (mai scope-creep)**: il POST async generation channel (entity-router.ts:873+) non è misurato da nessun golden — nessun linguaggio lo deve contrattualmente oggi; quando l'estrazione lo coprirà sarà superficie nuova per tutte le lane.
+
+### RS-W69 COMPLETA — closeout governato (2026-12-31)
+
+- **Prova del 9 su origin/develop**: matrice pubblicata letta fresca dai byte remoti — entity-export-engine rs 35/35, config-resolution rs 9/9, service-routes-composition rs 6/6, boot-orchestration rs 9/9 col timestamp originale 2026-12-26 preservato (ratifica DECISIONS:449 rispettata: mai toccata).
+- **Corsa parallela risolta per unione**: la py-lane stava flippando le celle py delle stesse tre superfici mentre misuravamo (loro push durante il nostro finish — conflitto matrix.md). Risoluzione per unione verificata byte: py+rs entrambe verdi sulle tre, entrambi i timestamp freschi. Nessuna colpa, nessuna perdita — i byte sono il contratto.
+- **Chiusura gitflow ×3**: sdk-rs (port), fabric-spec-rs (evidenza+registrazione), workspace (ledger) — tutti mergiati e pushati in develop, branch wave eliminati, audit clean. Push fabric-spec richiese integrazione origin/develop mid-flight (la corsa py) — recovery documentata applicata, mai scorciatoie.
+- **Oracolo stabile sull'albero unificato**: 21/22 — il solo rosso resta l'emit-only ambientale documentato (rosso-per-costruzione in lane parziale).
+- **Zero residui**: nessun branch aperto, nessun file temp nei repo, harness/out gitignored correttamente.
+
+### In attesa di decisione utente — il treno di rilascio
+Il tombstone 405 e la tri-state sono in develop ma i brick di produzione consumano crates registry pinnati (=3.0.1): il port raggiunge gli utenti finali solo con la prossima cerimonia di treno sdk-rs (bump→merge→tag→publish, procedura RS-W68). Non eseguita unilateralmente: la pubblicazione è un evento che tocca tutti i consumatori.
