@@ -363,3 +363,28 @@ Scope wave-1: tri-state return in fetch_shared_config + docstring/dottrina. Cons
 - blast radius consumer chiuso: unico consumer boot isinstance-safe, zero consumer in py-boilerplate (grep perimetro src/)
 - matrix surgery: py cells verdi 9/9 freschi; expectations flip green; matrix.md riga +/+
 - spec contrattuali: config-resolution-contract 9/9, m3 8/8, compliance-matrix 13/13-1 (l'unico rosso e' l'oracolo emit-only strutturale lane-parziale documentato)
+
+### TIC wave-2 service-routes cta merge — census-closure: SI'
+
+ANOMALIA R9 chiusa in apertura: il frame "py indietro su entrambe le chiavi" era SBAGLIATO — il golden porta expose_editing_value:true E entity_custom_actions:[] — py ha GIA' expose_editing_value, gli manca solo entity_custom_actions. La direzione del drift andava letta nel golden, mai nella summary.
+
+Doc receipts (file:linea controllate questa sessione):
+- `primebrick-v3-sdk/src/http/service-routes.ts:267-277` — branch placement=="entity": shape item ESATTA = action_name, translation_key, icon, color, variant, required_permission, require_step_up, confirm_key — MAI row_key/visible_on/requires_selection/disabled_when_deleted (quelli sono row/bulk)
+- `primebrick-v3-sdk/src/http/service-routes.ts:310` — merge finale a TRE array: `entity_custom_actions: mergeCtas(entityLevel, meta.table?.entity_custom_actions)`
+- `primebrick-v3-sdk/src/http/service-routes.ts:206-209` — validazione backing chrome legge TUTTE E TRE le array incluse entity_custom_actions authored
+- `primebrick-v3-sdk/src/http/rpc-router.ts:266` — semantica entity-level: azioni sull'entita' intera (es. file explorer), synthesize in meta.table.entity_custom_actions
+- `primebrick-v3-sdk-py/src/primebrick_sdk/service_routes.py:267-310` — py _with_synthesized_ctas: solo accumulatori row/bulk, NESSUN branch entity — placement entity cadrebbe nel catch-all bulk (sbagliato); merge finale senza entity_custom_actions
+- `primebrick-v3-sdk-py/src/primebrick_sdk/service_routes.py:366` — validazione backing py legge solo row+bulk authored
+- golden service-routes-composition: entity_custom_actions presente ma VUOTA in entrambi i casi cta — la chiave merged e' il contratto misurato; il port completo e' la conformita' semantica (specchio integrale, mai patch minima: le patch minime sono come nasce il drift)
+- misura RED sessione: service-routes-composition.py.json 4/6 — i 2 fail sono drift di presenza chiave entity_custom_actions su happy/composed-service-end-user-surface e happy/cta-authored-override-merge
+
+### WAVE-2 service-routes-composition catch-up — TRIBUNALE VERDE 6/6 (2026-12-31)
+
+- implementazione sdk-py: specchio integrale reference — accumulatore entity_level, branch placement=="entity" (shape esatta: mai row_key/visible_on/requires_selection/disabled_when_deleted), merge a tre array, validazione backing estesa a entity_custom_actions authored — `service_routes.py` 4 edit chirurgici
+- spec DX: 3 nuovi pin (sintesi entity shape esatta, chiave sempre presente anche vuota, merge authored per action_name con prova translation_key) — RED non-vacuo confermato (1 failure + 1 error prima dell'implementazione; il pin authored rafforzato perche' il primo verde era pass-through accidentale, non prova di merge)
+- fixture correction: vocabolari chrome enforcement — color in neutral|primary|info|success|warning|destructive|violet, variant in default|outline — la validazione py funzionava gia' correttamente
+- suite container 168/168 verde
+- tribunale harness: PASS 6 FAIL 0 — evidence harness/out/compliance/service-routes-composition.py.json ts 2026-12-31T11:09:21Z
+- surgery fabric-spec: totals_py 6/0, 2 case flip, expectations verdict green (nota rimossa), matrix.md riga +
+- verifiche: service-routes-contract 7/7, m3 8/8, compliance-matrix 13/1 (oracolo strutturale documentato)
+- resta wave-3: entity-export-engine (1/34) — la grande: morte sync export, rewrite async
