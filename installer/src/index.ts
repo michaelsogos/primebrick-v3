@@ -1298,6 +1298,7 @@ async function main() {
       storage[piece.id] = moduleStorage(piece) ?? "";
     }
   }
+  suppressRecord = true;
   const go = await selectInWindow(
     " Setup question · Confirm ",
     pc.bold("Infrastructure setup complete. What next?") + "\nYour choices are already saved. Nothing is installed yet.\nZero changes until your final confirm, in the final step.",
@@ -1310,6 +1311,7 @@ async function main() {
     true,
     false,
   );
+  suppressRecord = false;
   setupConfirmed = true; saveSetup();
 
   const survey = {
