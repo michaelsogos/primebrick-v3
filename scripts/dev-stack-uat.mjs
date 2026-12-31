@@ -312,6 +312,24 @@ function chainCurrent(root, repo) {
   return readFileSync(stamp, 'utf8').trim() === sha;
 }
 
+// Worker del build: ogni effimero porta nome e label di gruppo (MACHINERY §7 —
+// "ogni effimero merita --name <lane>-<scopo> per attribuzione"). Senza nome la
+// pipeline che muore a meta' lascia container anonimi orfani sulla board.
+let workerSeq = 0;
+function workerName(scope) {
+  return `uat-build-${scope}-${process.pid}-${++workerSeq}`.replace(/[^a-zA-Z0-9_.-]/g, '-');
+}
+const WORKER_LABELS = ['--label', 'com.docker.compose.project=prime-bricks-build'];
+
+function reapOrphanedBuildWorkers(log) {
+  const ids = spawnSync('docker', ['ps', '-aq', '--filter', 'name=uat-build-'], { encoding: 'utf8', windowsHide: true });
+  if (ids.status !== 0 || !ids.stdout) return;
+  const list = ids.stdout.split('\n').map((s) => s.trim()).filter(Boolean);
+  if (!list.length) return;
+  log(`  reaping ${list.length} worker orfani di corse precedenti (uat-build-*)`);
+  spawnSync('docker', ['rm', '-f', ...list], { stdio: 'inherit', windowsHide: true });
+}
+
 function ensureLibraryChain(root, log) {
   const vroot = virtiofsRoot(root);
   for (const repo of LIB_CHAIN) {
@@ -322,6 +340,8 @@ function ensureLibraryChain(root, log) {
     log(`  chain ${repo.padEnd(22)} build libreria…`);
     const r = spawnSync('docker', [
       'run', '--rm',
+      '--name', workerName(`chain-${repo}`),
+      ...WORKER_LABELS,
       '--network', 'primebrick-infra-net',
       '-v', `${root}:${vroot}:rw`,
       '-v', 'primebrick-pnpm-store:/pnpm-store',
@@ -380,6 +400,8 @@ async function buildBrick(root, brick, key, log) {
   // il flusso tar; tar stesso scrive solo il contenuto, errori su stderr.
   const dep = spawn('docker', [
     'run', '--rm',
+    '--name', workerName(`deploy-${brick}`),
+    ...WORKER_LABELS,
     '--network', 'primebrick-infra-net',
     '-v', `${root}:${vroot}:rw`,
     '-v', 'primebrick-pnpm-store:/pnpm-store',
@@ -447,6 +469,8 @@ async function buildPythonBrick(root, brick, dir, key, log) {
   spawnSync('node', ['-e', `require('node:fs').rmSync(${JSON.stringify(hostOut)}, { recursive: true, force: true })`], { windowsHide: true });
   const dep = spawn('docker', [
     'run', '--rm',
+    '--name', workerName(`deploypy-${service}`),
+    ...WORKER_LABELS,
     '--network', 'primebrick-infra-net',
     '-v', `${root}:${vroot}:rw`,
     '--tmpfs', `${vroot}/temp/deploy-out:rw,exec,size=2g`,
@@ -587,6 +611,10 @@ export async function cmdUatStart(brickNames) {
 
   const key = constellationKey(root);
   console.log(`== fase 3/4: build immagini production-shape (chiave costellazione ${key}) ==`);
+  // I worker di corse morte a meta' resterebbero orfani sulla board — il --rm
+  // raccoglie solo chi esce vivo, la corsa nuova raccoglie i cadaveri prima di
+  // spawnare i propri (MACHINERY §7 — attribuzione + pulizia).
+  reapOrphanedBuildWorkers(log);
   try {
     const missing = targets.filter((name) => brickNeedsBuild(name, key));
     // La catena TS serve solo ai brick TS: un target tutto-python non compila

@@ -3896,3 +3896,26 @@ Doc receipts per la riparazione della spec (file:linea):
 INTEGRATE DEVELOP eseguito: workspace lane era 52-dietro (conflitto banale
 pnpm-lock risolto theirs — aggiunte pure @silurus/ooxml, zero contesa), ora
 0-dietro pushato. sdk/us-v3 gia' 0/0 per ricostituzione fresca post-finish.
+
+### 2026-12-31 — UAT worker orfani: cura sistemica nel machinery (ordine utente verbatim "PRETENDO NON CI SIANO ORFANI")
+
+Doc receipts (doc-first gate):
+- MACHINERY.md §7:137 — "ogni effimero merita `--name <lane>-<scopo>` per attribuzione" (ratificato)
+- dev-stack-uat.mjs:324 — spawn chain lib build `docker run --rm` SENZA --name (violazione misurata)
+- dev-stack-uat.mjs:382 — spawn brick deploy `docker run --rm` SENZA --name (violazione misurata)
+- dev-stack-uat.mjs:449 — spawn python brick deploy `docker run --rm` SENZA --name (violazione misurata)
+- dev-stack-uat.mjs:601 — cmdUatStart entry (sito reaping preflight)
+
+Censimento orfani (eseguito questa sessione): prime-hosting-dev + hosting-mirror-compliance
+rimossi per ordine esplicito utente (erano lavoro attivo compliance-lane — l'utente ha
+deciso la rimozione, NON MI FREGA CAZZI verbatim); fe-compliance/fe-drivex cadaveri rimossi;
+gifted_morse/great_tu/blissful_poitras/fervent_keldysh = worker di build MORTI che il --rm
+non raccoglie perche' la pipeline muore prima dei figli. drivex-depswarm = lavoro ATTIVO
+drivex-lane correttamente nominato — non orfano, non toccato.
+
+INTEGRATE DEVELOP eseguito su tutta la costellazione lane: ui ff 14-commit, us-v3 merge
+7-commit (pulito), workspace 52→0. sdk/dal/core gia' 0/0.
+
+Anomalia sistematica misurata: TypeDoc extraction `spawnSync /bin/sh ETIMEDOUT` in sdk
+extract-docs — DUE fallimenti consecutivi identici — macchina saturata da carico multi-lane
+(spec-harness-cs 199% CPU + 4 lancelot di lane) — da diagnosticare in isolamento.
