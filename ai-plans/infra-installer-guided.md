@@ -409,3 +409,7 @@ priority winner preselected, recorded/resumed in setup;
 engine-aware (Docker groups). Live Debian: k3s+Docker choice,
 Docker path, resume replay, k3s path all verified; Docker
 stopped/disabled after.
+
+Swap (2026-12-31, Michael's word): src-next engine is now
+installer/src/ (engine/journey/probes/render/setup/index).
+Original monolith removed from tree, preserved in git history.
