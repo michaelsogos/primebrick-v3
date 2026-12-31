@@ -256,3 +256,43 @@ con git checkout, rifatto line-targeted — lezione: mai replace-all su file spe
   vs ~182s sequenziale (47/47 estrattori clean, zero collisioni)
 - INCIDENTE di percorso: spec lanciata con shell-backgrounding senza redirect — output
   perso, attesa morte processi prima del rilancio (mai due gate concorrenti: schema pg)
+
+### ledger D3-spirit — cascata dottrinale misure (2026-12-31 tarda sera)
+- spec extraction-diff 7/7 verde in sessione: coverage RED→GREEN, clean state 79s,
+  negative proof+alarm end-to-end 79s, zero residue, fixed point 85s, extractor-failure 89s
+- misure harness fresche sulle 4 superfici ri-estrate (catena seriale, mai concorrente — collisioni NATS/pg):
+  ts 9/9 + 9/9 + 6/6 + 35/35 oracle verde sui byte evoluti
+  py VERITA' ONESTA: boot 7/9 (migration retry rimosso dal reference, py ritenta ancora),
+  config 7/9 (tri-state fetched:null, py emette {}), service-routes 4/6 (entity_custom_actions
+  mancante), export 1/35 (morte sync-export P8 — py genera ancora)
+- DECISIONE pubblicazione: py designed-red su 4 superfici (expectations v2 verdict flip + nota
+  con provenance — meccanica W-ALARM.3 mai esercitata prima, il primo uso reale; la wave di port
+  py conformance catch-up e' PROPOSTA, pendente ratifica utente). NO blanking py: il rosso misurato
+  e' informazione piu' vera del blank.
+- rs blanked + de-registrato sulle 4 (evidenza pre-evoluzione invalida — stessa dottrina auth waves);
+  report rs stanti cancellati dal disco lane. cs non misura queste superfici (0 testee) — non in matrice.
+- matrix surgery mirata (mai emission wholesale — la corrosione 2026-12-29 insegna: emit-only e'
+  oracolo read-only perche' i report stranieri in lane parziale sono stanti; nel mio clone i report
+  rs auth post-W67 non esistono nemmeno). Diff verificato chirurgico: solo le 4 superfici.
+- ALERTS: nessuna entry nata — coerente con la pratica governata delle auth waves (evoluzione
+  deliberata + misure atomiche nello stesso commit; il canale alarm e' per drift non-owned
+  scoperto in operazione di routine, non per wave governate). Registry resta vuoto.
+- spec compliance-matrix: 12/13 verde — unico rosso l'oracolo emit-only, AMBIENTALE documentato
+  (lane parziale, report stranieri stanti/mancanti per costruzione); le 4 superfici emission-coerenti
+  per derivazione identica.
+
+### ledger — INCIDENTE DOTTRINALE e riallineamento (2026-12-31 notte)
+- FALLIMENTO (R8 — registrato con la stessa prominenza dei successi): l'intera wave
+  misure/estrazione/gate e' stata eseguita senza mai passare per dev-stack — mai un
+  status prima di misurare, mai verificato il ciclo di vita spec-env. Ha funzionato
+  per fortuna ambientale (spec-nats-lifecycle attivo per avvio altrui 16h prima,
+  flotta pg/nats su per conto suo). conformance-environment.md:31-58 lo vieta
+  esplicitamente: fixture dev-stack governed, mai manuali, morti per comando.
+- censimento orfani: zero container attribuibili alla sessione (py testee ephemeral
+  --rm self-cleaning by design; estrattori mai docker-spawning — grep verificato).
+  unico non-compose presente: hungry_swirles (curl, label podman) NON della sessione
+  — segnalato all'utente, mai toccato (lavoro altrui).
+- RIALLINEAMENTO vincolante da qui in poi: ogni esecuzione misura/estrazione/spec
+  parte solo dopo `dev-stack status` — verifica spec-env attivo e flotta sana;
+  mai spec runs che disturbino fixture mentre altre lane misurano (la spec
+  devstack-spec-env.spec.mjs esegue start/stop reali — vietata durante misure altrui).
