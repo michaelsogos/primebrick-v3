@@ -1115,3 +1115,35 @@ insieme al provisioning fe-iam (container FE lane inesistente: la prova browser
 della cerimonia aspetta quella geometria).
 
 Commit della wave: us-v3 ea79453+a4cd394 · fe-v3 ffb8652a · ledger workspace.
+
+## W3.5-A CLOSEOUT — merge in develop + UAT (2026-12-31 sera)
+
+**Finish governato eseguito**: us-v3 `76ab622 Merge branch 'feature/iam-lane'`
+(integrate b0fe3e6: conflitti ory-login.orchestrator shape-dispatch×ext-json e
+oauth-public cosmetic risolti NELLA feature come da dottrina) e fe-v3 chiuso
+entrambi `--no-ff` in develop, pushati, branch cancellati local+remote.
+Post-integrazione: spec custodia **8/8 GREEN** sul codebase mergiato
+(l'unico rosso transitorio era il mio env name errato — la spec legge
+`SPEC_KRATOS_ADMIN`/`DATABASE_URL` ereditato, non `KRATOS_ADMIN_URL`).
+
+**sdk/dal lane worktree**: zero lavoro lane residuo (ahead=0) — riallineati a
+origin/develop detached; dist sdk/dal ribuildati in-container (il typecheck
+lancelot falliva su `capture_payloads` per dist stantio del 29/12, non per
+drift di sorgente — ricevuta: dist/config/shared-config.d.ts datato Dec 29).
+
+**ANOMALIA PIATTAFORMA trovata dalla pipeline UAT (stop-gate onesto)**:
+develop tip NON si installa — `@opentelemetry/api: 1.9.1` dichiarato in
+dal-v3 package.json (cascata telemetrica mergiata ieri) ma ASSENTE dagli
+specifiers del pnpm-lock.yaml di workspace: `pnpm install --frozen-lockfile`
+fallisce loud. La riparazione lockfile va in develop come branch dedicato
+`feature/lockfile-otel-drift-repair` — debito della cascata telemetrica,
+ripagato dalla iam-lane per sblocco UAT (coordinamento cross-lane per iscritto).
+
+**Residui machine-checkout preservati (mai distrutti)**: workspace machine era
+occupato da feature/decisions-rs-p4-emission-gate (committer: utente stesso,
+24h stantio, contenuto piano GIA' committato su origin/feature/security-lane —
+ridondante). Stash labeled + i due script untracked UNICI (avscan-selfheal-proof,
+tracing-e2e-proof) spostati byte-exact in `primebrick-workspace/temp/preserved-foreign-wip/`.
+In fe-v3 machine: stash "FOREIGN-WIP p14 export-delivery i18n keys" — chiavi
+mail-delivery NON presenti né in develop né in feature/iam-lane: lavoro p14
+mai committato, visibile in `git stash list` del machine checkout fe-v3.
