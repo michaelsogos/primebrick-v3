@@ -3702,3 +3702,22 @@ non confermate il recupero — doppia copia intenzionale.
 **Stato esecuzione wave:**
 - caos hand-rolled abbattuto: fe-compliance, pw-run-p14, fe-compliance-install, pw-run-probe rimossi (ordinato utente)
 - INTEGRATE DEVELOP in corso su tutti i repo lane — poi dev-stack canonico
+
+### P14-EXEC.2 — machinery lane-install + boot costellazione (2027-01-01)
+
+**census-closure (R1) — ricevute lette in sessione, censimento completo: si per il perimetro install/boot:**
+- dev-stack-uat.mjs:761-830 — cmdLane: brick lane monta laneRoot Windows al path virtiofs host-identico, boot da LANGUAGE_PROFILES
+- dev-stack-uat.mjs:693-710 — profilo ts boot: bun dev-watch, NESSUN passo install nella chain = il gap misurato
+- lane pnpm topology: UN workspace solo radicato in primebrick-workspace (pnpm-workspace.yaml packages: ../primebrick-*); lancelot referenzia lib workspace:*; licensing script usa --lockfile ../../primebrick-workspace/pnpm-lock.yaml
+- docker inspect lane-install-compliance (defunto, exit 0): geometria PROVATA — image primebrick-fe:dev, workdir <vroot>/primebrick-workspace, bind laneRoot al path virtiofs identico a cmdLane, volume primebrick-pnpm-store -> /root/.local/share/pnpm/store, cmd pnpm install --frozen-lockfile
+- arch-dynamic-port-fabric.md W-NATIVE.2/3/4 (branch drivex, lettura cross-lane): scope nativo = SOLO workload vite/fe, mai generalizzazione; boot chain fe installa al boot nel volume nativo; git-truth = remoto, editing in-container
+- debito misurato: @opentelemetry/api 1.9.1 dichiarato in dal-v3 package.json (commit 2c9a470 telemetry wave) ma ASSENTE in lane workspace node_modules — lancelot-compliance crash-loop Cannot find module
+- primebrick-pnpm-store volume gia esistente in flotta (condiviso)
+- scripts/spec-container-doctrine.spec.mjs (rs-lane RS-W71, in develop): pattern spec machinery operator-facing, spec-env ora porta spec-decimal-pg
+
+**design lane-install (evidence-based, additivo zero-regressione):**
+docker run --rm effimero (docker-guard compliant per costruzione) + stessa
+geometria laneRoot/vroot di cmdLane + store volume condiviso + frozen-lockfile
+(lockfile=git-truth, drift fallisce LOUD) + fingerprint sha256 lockfile come
+evidenza idempotenza. Comando nuovo in dev-stack-uat.mjs su develop, spec
+scripts/spec-lane-install.spec.mjs operator-facing pattern RS-W71.
