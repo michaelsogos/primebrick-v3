@@ -1104,13 +1104,31 @@ Spec: `scripts/go-offline-plane.spec.mjs` — RED measured 9 PASS/14 FAIL
   belong to the nats wave (GO-W11) where nats.go is admitted. The mega-batch
   spec must carry this split when the wave closes.
 
-**IN FLIGHT — iana-pair-validation (8 cases):** scenario-driven validate pairs
-(datetime+tz), outcome has core.issues + http.result planes with <ts-1>
-masked placeholders. Mirror in dal-py authoring.py/entity.py.
+**CLOSED THIS SESSION (all committed+pushed on feature/go-w06-offline-plane):**
+- entity-meta-merge 17/17 FIRST COMPILE — metamerger.go (790l) byte-faithful:
+  validation spine + insertion-ordered emission + undefined-vs-absent keys.
+  entitydecl.go Column extended (ref/sequence/iana/secured/write-mode/identity/
+  default-sql) + computed helpers (IsAuditActor/EffectiveDefaultSql).
+- schema-domain 11/11 offline — schemadomain.go. THE 2 connection/* CASES ARE
+  LIVE-PG by contract (server canonicalizes SET: 30000ms renders "30s" via
+  SHOW) — deferred to the pgx wave, same class as the 4 NATS config cases.
+- nav-derivation 19/19 FIRST COMPILE — navtree.go in core-go (upsertNavLeaf
+  immutable algebra) + navderivation.go in dal-go (sdk territory, provisional).
+  Facet presence semantics: present-but-null = absence (python is-not-None).
 
-**TODO after iana:** schema-ddl-generation 8 (schema_diff/emit.py 383l),
-schema-diff-evolution 12 (compare 281 + rename 246 + type_normalize 187 +
-entity_snapshot 241), entity-meta-merge 17 (meta_merge.py 553l),
-schema-domain 13 (schema_domain.py 138l), nav-derivation 19 (locate mirror).
-Then spec wave split-correction, D1/D2 positive controls, full spec GREEN,
-matrix surgery, ledger, finish.
+**WAVE TOTAL: 123/157 green** (tm 37, sql 8, err 26, cfg 5, mm 17, sd 11, nav 19).
+
+**IN FLIGHT — schema_diff cluster (ddl-generation 8 + diff-evolution 12):**
+chain = materialize_decl+derive_persistence_meta (ALREADY PORTED GO-W05) →
+build_entity_snapshot (entity_snapshot.py 241l) → compare_snapshots
+(compare.py 281l) → build_sql_patch_from_meta_diff (emit.py 383l);
+diff-evolution adds type_normalize.py 187l + rename_heuristics.py 246l.
+ddl testee: decls wire input (table_name+columns property_key/sql_name/key/
+pg_type/length) → snapshot vs EMPTY db (generatedAt pinned 2026-01-01) →
+diff generatedAt normalized → patch SQL bytes. One schemadiff.go artifact.
+
+**TODO after cluster:** iana-pair 8 (needs field_validation.py 912l port +
+entity_field_validator.py 78l + served meta via with_column_constraints —
+EXPENSIVE, evaluate splitting). Then spec wave split-correction (cfg 5/9 +
+sd 11/13 deferred-live documented), full spec GREEN, matrix surgery,
+ledger, finish.
