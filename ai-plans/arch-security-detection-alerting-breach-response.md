@@ -3705,3 +3705,35 @@ B. Finish governato sdk+dal+us-v3 in develop (gitflow.ts finish dalla
 C. Machine checkout: pull develop, rebuild dist, restart era fleet.
 D. Prova del 9: traffico reale ERA unpinned — catena journal completa con
    payload + db.statement + zero rumore heartbeat + identita' unica.
+
+
+### 2026-12-31 (turno 3) — UAT-REBUILD ledger: il muro develop-red e la ripartizione dei debiti
+
+DOC RECEIPTS (letti in sessione):
+- dev-stack-uat.mjs:334 (ensureLibraryChain — la chain librerie compila col
+  prebuild completo: check:standards e' nel gate, develop rosso muore qui);
+  deploy-service.mjs:10 (brick TS: pnpm run build = prebuild completo —
+  typecheck+standards+db:check+docs+licenses, mai bypassabile);
+  check-standards.ts:118-121 (forma exemption: rule-id esplicito, mai
+  blanket — la exemption fossilizzata e' debito essa stessa).
+- translations.service.ts:415 (il pattern canonico Project.expr per
+  aggregati code-authored — riferimento per la riparazione config-version).
+
+MISURA DEL MURO (2026-12-31 ore 13):
+- develop tip lancelot: 140 violazioni [ext-json] (114 controllers/http/mcp,
+  19 modules/auth, 7 modules/mcp) + 3 errori tsc oauth-public.routes.ts —
+  introdotti dal merge iam-mcp M2-M7 del 2026-12-30 (commit 6ab3073/d8baedb).
+  La flotta era del 29/12 e' pre-merge: develop non ha MAI potuto costruire
+  lancelot post-merge. NOTA SEMANTICA CRITICA: hydra parla JSON standard
+  OAuth, non ext-json — parte delle violazioni potrebbe meritare exemption
+  motivata, non riscrittura: giudizio di dominio, territorio iam.
+- Debito security-lane proprio ripagato in wave: sdk payload-capture
+  ext-json (commit lane 2397bcc), lancelot config-version via DSL governato
+  + exemption fossile rimossa, bedivere ocsf extJsonStringify + probe typing
+  (commit lane fca3322). Verifiche: standards clean, tsc bedivere verde.
+- Coordinamento cross-lane scritto in DECISIONS.md develop (canale canonico
+  iniettato): richiesta urgente a iam-lane, attiva in queste ore sugli stessi
+  file (wave webauthn/passkey).
+
+CENSIMENTO COMPLETO: si' — distribuzione violazioni misurata per modulo e
+per regola, origine datata ai commit di merge, alternative valutate.
