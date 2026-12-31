@@ -1,0 +1,62 @@
+# ops-release-py-3.0.2 — patch release python libs: consegna fix contrattuali ai consumatori pip
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, not "still running".
+6. TIC verifies everything verifiable BEFORE execution.
+7. Before closing: write verdict + ledger + next step into the plan.
+8. Prova del 9: every state claim carries `file:line`.
+9. Non-vacuity: every prova del 9 carries evidence the problem existed BEFORE the fix.
+10. Stop-gate mechanical: implementation edit without pre-existing RED spec / spec never
+    executed GREEN in-session / missing commit / plan not updated — each BLOCKS closure.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| governed-release-automation.md DESIGN (ratificato) | invariante tag X.Y.Z: sentinel version == tag, enforcement fisico nei githooks pre-push di ogni repo; la chain e' orchestration convenience — l'enforcement NON vive nella chain | il percorso manuale chain-driven resta governato per costruzione: nessuna sequenza puo' pushare un tag drifted |
+| primebrick-v3-sdk/tools/release-chain.ts:57-63 | i repo python stanno nella chain DOPO le lib TS, ordine interno core-py → dal-py → sdk-py; la chain legge il layout fisico machine (`WORKSPACE = resolve(TOOL_DIR,"..","..")`) | esecuzione nei checkout macchina D:/git/primebrick/primebrick-v3-*-py — puliti, su develop, mai territorio di lane terze |
+| release-chain.ts:244-252 | drift guard: si attiva SOLO se nella run ci sono lib TS reference (core/dal/sdk/ui); "Python/rs/cs releases are NEVER blocked — the train must never obstruct the alignment itself" | run py-scoped legittima e prevista dal design ratificato W-ALARM.3 — il meccanismo --repos e' la forma di scoping |
+| release-chain.ts:368-430 | loop per-repo: checkout develop → ff-pull → release/X.Y.Z → version-sync → VERIFY versione disco → commit bump → build (py: governance spec + compileall) → finish governato → verifica tag su origin + main aligned + back-merge | la sequenza esatta che la wave esegue, mai inventata |
+| release-chain.ts:162-175 | buildRepo python: `python specs/check_governance.py` + `python -m compileall -q src` su host — la verifica release python e' il contratto documentato del repo (AGENTS.md), mai CI | precondizione: python host presente e governance stdlib-only — verificato in TIC |
+| py-release-loop.spec.mjs (us-v3/scripts, W-REL.1) | executable definition del loop release python: version-sync per repo, gitflow sentinel pyproject auto-detection, workflow tag-trigger OIDC publish ×3, release-chain ordine dipendenze, metadata PyPI production-grade | la spec machinery esiste gia' e copre il loop — la wave la esegue come regression pre-flight |
+| DECISIONS cross-lane rs (2026-12-30, RS-W64) | "dopo il fix del port serve re-misura + ripubblicazione cella + patch release secondo il vostro governo" — handoff esplicito: la patch release py e' attesa | la wave e' la risposta documentata al handoff — direzione ratificata, non inventata |
+| DECISIONS release python (2026-12-28) | pip pubblico obbligatorio, postura produzione sempre, 3.0.x allineato al train | il perimetro blast = i tre repo py; mai la chain piena TS (us-v3 ha 334 commit unreleased di lane terze — la release trasversale e' cerimonia user-directed, non questa wave) |
+| censimento unreleased (TIC sessione) | core-py: ed25519 signature primitive + docs; dal-py: solo docs; sdk-py: machine: grammar + org/team serialization (BUG PRODUZIONE TEAM_*) + config tri-state + entity cta merge + export tombstone P8 | contenuto della 3.0.2 — ogni fix gia' misurato verde al tribunale in develop |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-31 | git log 3.0.1..develop ×3 repo | CENSUS | core-py 4 commit (ed25519+3 docs), dal-py 3 commit (docs), sdk-py 6+ commit (4 fix contrattuali+docs) | release scope confermato |
+| 2026-12-31 | stato checkout macchina py | CENSUS | core-py develop pulito behind 2, dal-py pulito behind 0, sdk-py pulito behind 8 — zero dirty, zero branch aperti | ff-pull + chain |
+| 2026-12-31 | blast radius chain piena | CENSUS STOP | TS: sdk 81, us 334, fe 32, dal 18, core 8, ui 5 commit unreleased — la chain piena e' release trasversale = cerimonia utente, MAI questa wave | scoping --repos ai tre py |
+
+## Status: 🟠 WIP — Plan date: 2026-12-31
+
+## Scope della wave (dichiarato, mai creep)
+1. spec RED end-user: pip-probe 3.0.2 in container pulito (fallisce ora — 3.0.2 non esiste su PyPI)
+2. esecuzione release chain-driven scoped ai tre repo py (core-py → dal-py → sdk-py → 3.0.2)
+3. verifica publish CI PyPI (tag-trigger OIDC, il canale gia' provato da 3.0.1)
+4. spec GREEN end-user in sessione: pip install primebrick-{core,dal,sdk}==3.0.2 da PyPI pubblico
+   in container pulito + assert comportamenti fixati (ed25519 sign/verify, tri-state None,
+   tombstone 5-chiavi, machine: grammar, org/team serialization)
+5. ledger + commit + report utente
+
+FUORI SCOPO (dichiarato): bump pin produzione boilerplate/base-image 3.0.1→3.0.2 (wave separata
+con verifica pipeline UAT — il pin vive in us-v3/py-boilerplate e machinery deploy); chain
+trasversale TS; wave-4 certification challenge-response.
+
+## TOC — esecuzione (trascrizione, zero analisi)
+
+| # | step | stato |
+|---|---|---|
+| 1 | spec RED end-user pip-probe — RED misurato non-vacuo: `ERROR: No matching distribution found for primebrick-core==3.0.2` (la release non esiste su PyPI pubblico) | ✅ RED corretto |
+| 2 | preflight chain: host python 3.14.11 + governance GREEN host; orfano dal-py `feature/platfix-audit-actor-subquery` verificato indipendentemente fully-merged (tip 5b6e648 contenuto in develop — detrito puro) e chiuso governato; dry-run pulito: piano esatto core-py/dal-py/sdk-py 3.0.1→3.0.2 | ✅ preflight |
+| 3 | esecuzione chain --yes scoped — in corso | 🟠 |
+| 4 | verifica CI publish PyPI ×3 | ⬜ |
+| 5 | spec GREEN end-user in sessione (pip probe container pulito) | ⬜ |
+| 6 | commit spec machinery in us-v3 lane + finish governato + ledger finale | ⬜ |
