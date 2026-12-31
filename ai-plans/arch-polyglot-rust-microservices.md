@@ -1881,6 +1881,86 @@ py-lane ("re-misura verosimilmente banale"):
   serializer porta org/team byte-esatti al contratto — i mattoni rust in
   produzione ricevono l'identita' completa.
 
+### RS-H5 closure ledger — sweep chiuso: 1 verificato gia' chiuso, 1 SUPERSEDED con evidenza, 2 proposte scritte (2026-12-31 notte)
+
+Esito dei 4 candidati, per onesta' integrale:
+
+1. **gitignore harness target** (:498) — VERIFICATO gia' riparato in develop:
+   .gitignore:20 porta la riga con commento, git check-ignore matcha.
+   Zero lavoro, nessun commit necessario.
+2. **fingerprint rm** (:734) — **SUPERSEDED dall'architettura, con evidenza
+   misurata in sessione**. Strumento di misura costruito ad hoc: spec con
+   avvelenamento reale del binario nel volume nativo (garbage bytes, mtime
+   fresco, fingerprint intatti) + misura reale auth-gateway-identity.
+   Risultato: il binario avvelenato NON e' sopravvissuto — cargo nella
+   toolchain corrente rileva la manomissione dell'output e rilinka da solo,
+   misura verde 12/12 attraverso il veleno SENZA nessun fix. La premessa
+   del candidato era della vecchia architettura (target su bind Windows +
+   drvfs); da RS-W62 il target e' volume nativo e la fisica e' cambiata.
+   Analisi residua onesta: (a) la classe input-mtime-incoherence, se esiste
+   ancora, NON sarebbe curata dal rm-output — cargo terrebbe i unit freschi
+   e il relink riprodurrebbe il medesimo binario stale; (b) in un harness
+   byte-exact la staleness si auto-rivela come RED (byte diversi dal
+   golden) — lo scenario silent-green richiederebbe byte stale identici al
+   golden, impossibile a comportamento cambiato; (c) il costo del rm sarebbe
+   un relink del composite ad OGNI misura, tassa ricorrente contro una
+   minaccia non dimostrata. Applicare il fix sarebbe cargo-cult: il
+   candidato si chiude superseded, la spec-strumento e' cancellata perche'
+   asseriva un contratto falsificato.
+3. **finish ordering** (:164) — PROPOSTA scritta in DECISIONS.md
+   (2026-12-31): cleanOrDie prima del checkout base, o ripristino del
+   branch d'origine in ogni percorso di abort. Territorio proprietario
+   gitflow.ts, mai fix unilaterale.
+4. **fail-closed reports** (:350) — PROPOSTA scritta in DECISIONS.md
+   (2026-12-31): la machinery matrix deve fallire chiuso su report mancanti/
+   malformati/stale — la disciplina ha gia' fallito due volte (:350 + la
+   gemella RS-W04). Territorio proprietario machinery fabric-spec.
+
+Nota di metodo: questa wave e' la dimostrazione che il protocollo RED
+funziona anche quando il verdetto e' "non serve niente" — la spec ha
+falsificato la premessa PRIMA che scrivessimo una riga di hardening
+inutile. Il branch fabric-spec e' morto vuoto senza cerimonia.
+
+### RS-H5 TIC — sweep dei 4 candidati hardening ledgered (2026-12-31 notte)
+
+Contenuto giustificante: wave table del piano (riga RS-H5, :1439) + catena
+procedi utente. Due fix rs-locali, due proposte cross-lane scritte.
+
+#### doc receipts (file:linea)
+- piano :498 — debito gitignore harness/testees/rs/target/ ledgered RS-W04-era
+- piano :734 — lezione fingerprint RS-W16: cargo puo' considerare fresh un
+  binario stale per mtime incoerenti attraverso il mount; cura proposta:
+  la harness rm il binario prima di cargo build
+- piano :164 — finish footgun: gitflow.ts:235-236 fa checkout base PRIMA di
+  cleanOrDie — un finish abortito per dirt lascia il checkout su develop in
+  silenzio. Tooling condiviso: PROPOSTA scritta, mai fix unilaterale
+- piano :350 — fail-closed su report compliance mancanti: gli artefatti sweep
+  possono portare misure rotte in posizione contrattuale. Tooling condiviso:
+  PROPOSTA scritta
+- fabric-spec-rs .gitignore:20 — VERIFICATO empirico in develop: la riga
+  harness/testees/rs/target/ ESISTE gia' (git check-ignore matcha) — il
+  debito gitignore e' GIA' CHIUSO, probabilmente nella sweep RS-W63; zero
+  lavoro, si ledgera come verificato
+- harness/run.ts:153 — script build attuale: CARGO_TARGET_DIR su volume
+  nativo primebrick-rs-testee-target (riparazione RS-W62), NESSUN rm del
+  binario prima di cargo build — debito fingerprint CONFERMATO APERTO.
+  Nota fisica: le sorgenti restano bind-mount virtiofs (/ws:ro), quindi la
+  trappola mtime resta possibile anche col target nativo
+
+censimento completo: si
+
+#### design
+1. fix rs-locale UNICO rimasto: rm -f del binario testee prima di cargo
+   build nella script harness (run.ts:153) — costo: solo il relink finale,
+   le dipendenze restano in cache; il throttled image bound gia' il picco.
+2. spec RED end-user: (a) byte-presence del rm nel build path; (b) prova
+   comportamentale NON-vacua: binary avvelenato (garbage con mtime fresco)
+   non sopravvive alla misura — il harness lo ricostruisce e la misura e'
+   verde; senza il fix il binary avvelenato verrebbe eseguito o fallirebbe.
+3. due proposte cross-lane scritte in DECISIONS.md (finish ordering +
+   fail-closed reports) — forma canonica, territorio dei proprietari.
+4. ledger + commit + finish governati sui due repo.
+
 ### RS-W68 closure ledger — dottrina release scritta nei due luoghi canonici (2026-12-31 notte)
 
 - spec RED pulita certificata 0/5 NON-vacua: la prima versione passava
