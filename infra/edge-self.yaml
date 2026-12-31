@@ -1,0 +1,11 @@
+# edge-self.yaml — the edge's own door, seeded ONCE into the machine-shared
+# routes dir (<PRIMEBRICK_ROOT>/_platform/edge-routes/) per docker-compose.edge.yml.
+# Bare http://localhost:7000 (no lane name) serves the traefik dashboard:
+# the live catalog of registered lanes, their backends and health — the
+# console of the border, zero custom index components.
+http:
+  routers:
+    edge-self:
+      rule: "Host(`localhost`)"
+      service: api@internal
+      priority: 100
