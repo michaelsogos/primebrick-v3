@@ -6582,3 +6582,75 @@ utente 2026-12-31): **RS-H6 authoring-surface** — i 7 gap dichiarativi
 della macro #[entity] vs il decoratore TS (events opt-out, foreign_key,
 cached/cache_key, depends_on cascade authoring, Relation, client S3
 scoped, clonable). Il treno 3.1.x sara' il loro veicolo semver-legittimo.
+
+### RS-W71 TIC — container-doctrine: il machinery di misura rs entra nel gruppo prime-bricks-specs (2026-12-31)
+
+Direttiva utente verbatim: "integrate develop, dottrina e workflow
+mandatori, e dev stack ! se ti vedo fare container orfani invece di usare
+il gruppo specs ti amazzo !!! PROCEDI!". La domanda aperta ledgered il
+30/12 (fixture/volumi del macchinario di misura non registrati in nessun
+gruppo dev-stack) ha la risposta ratificata: il gruppo specs del dev-stack.
+
+DOC RECEIPTS (letti in sessione):
+- dev-stack-uat.mjs:829-838 — dottrina ARC spec-env verbatim: "nome
+  spec-<cosa>, gruppo prime-bricks-specs, zero bind mount, persistente
+  finche' non si esegue stop spec-env — visibile in status". Estensibile
+  per dati: un nuovo membro della lista, mai nuovo codice.
+- dev-stack-uat.mjs:840-852 — SPEC_ENV_FIXTURES lista dati; primo membro
+  spec-nats-lifecycle (il container acceso 28h NON era un orfano: e' la
+  fixture governata del contratto service-lifecycle — la mia ipotesi di
+  residuo era errata, mai toccata per fortuna).
+- dev-stack-uat.mjs:857-917 — cmdSpecEnvStart/Stop/specEnvStatus: create
+  con label com.docker.compose.project=prime-bricks-specs, restart
+  unless-stopped, rm -f allo stop.
+- dev-stack-uat.mjs:935-941 — FLEET_GROUPS canonici: prime-bricks UAT,
+  prime-bricks-dev lane, prime-bricks-specs misura, prime-infra edge.
+- dev-stack-uat.mjs:945-960 — fleetContainers: il gruppo si legge da
+  com.primebrick.group o com.docker.compose.project (doppia label ok).
+- dev-stack.mjs:898-901 — dispatch start/stop spec-env; :732-736 status
+  mostra la sezione spec-env.
+- harness/run.ts:139-163 — spawn testee rs: `docker run --rm -i
+  --network host` effimero anonimo (zero nome, zero label) — violazione
+  della forma ratificata; stessa forma nei target go/cs/py del file
+  condiviso.
+- us-v3/scripts/rs-train-release.spec.mjs:138-143 — probe treno
+  `docker run --rm rust:1.100.1-slim-bookworm` anonimo senza label.
+- primebrick-decimal-rs/AGENTS.md sezione oracle — la ricetta canonica
+  pre-dottrina: `docker run -d --name primebrick-decimal-pg --network
+  primebrick-decimal-test` manuale, mai registrata, mai morta per comando.
+- DECISIONS cross-lane 2026-12-31 py — lezione ratificata: sonde negative
+  con bound temporale hard; "ogni container effimero merita --name
+  <lane>-<scopo> per attribuzione immediata nel censimento".
+
+CENSIMENTO COMPLETO: si'.
+
+DESIGN:
+D1. L'oracolo PG18 decimal diventa fixture spec-env GOVERNATA: nuovo
+    membro `spec-decimal-pg` in SPEC_ENV_FIXTURES (estensione per dati,
+    come da design). Necessita estensione micro-codice: campo `network`
+    opzionale — la chain decimal risolve l'oracolo per nome su rete
+    dedicata (i container nel bridge default non fanno DNS reciproco);
+    cmdSpecEnvStart crea la rete labelata gruppo se assente,
+    cmdSpecEnvStop rimuove container+rete. L'immagine postgres:18 e'
+    la stessa della ricetta canonica storica.
+D2. La chain decimal si attacca a spec-decimal-net/spec-decimal-pg;
+    AGENTS.md decimal riscritto: la ricetta canonica diventa
+    `dev-stack start spec-env` + chain — mai piu' docker run manuale.
+D3. Effimeri di misura — attribuzione+gruppo su TUTTI gli spawn rs:
+    harness run.ts target docker (rs+go+cs+py — dottrina piattaforma,
+    file unico condiviso, cambio puramente additivo): `--name
+    spec-<lane>-testee-<pid>-<seq>` + label gruppo; probe treno
+    `--name spec-rs-trainprobe` + label; chain-container.sh dei 4 repo
+    `--name spec-rs-chain-<repo>-$$` + label. --rm resta: la morte normale
+    e' per costruzione, il nome+label serve ad attribuzione e sweep.
+D4. Spec permanente workspace scripts/spec-container-doctrine.spec.mjs —
+    RED atteso perche' oggi la fixture decimal non esiste nella lista e
+    gli spawn sono anonimi. Misura end-user: dev-stack start spec-env
+    porta su spec-decimal-pg nel gruppo con rete labelata, chain decimal
+    GREEN contro quell'oracolo, stop spec-env lascia zero residui
+    (container+rete), piu' verifiche statiche sugli spawn-point.
+D5. Prova del 9: dev-stack status mostra spec-decimal-pg nella sezione
+    spec fixtures; stop spec-env uccide per comando; status dopo: assente.
+
+SEMVER/publish: chain-container.sh e AGENTS.md nei lib-repo sono tooling
+di lane, mai shipped nell'artifact crates.io — nessun re-publish richiesto.
