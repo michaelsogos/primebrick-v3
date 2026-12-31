@@ -391,3 +391,12 @@ auth/tls verdicts not exercised live; SAML metadata URL, SCIM
 Yes, CA verify-full, Docker engine, fatal screens, Review
 INFRA not driven. Original index.ts untouched (md5 verified).
 Swap to src-next only on Michael's word.
+
+Drift closed live (2026-12-31): NATS/Redis/S3 BYO happy+fail,
+Identity B metadata URL + SCIM Yes, fatal, Review INFRA all
+PASS in primebrick-services-specs, cleaned. Windows real
+Docker Desktop: kubectl client without context shadowed
+Docker (same bug in original); src-next detect now requires
+a current kubectl context, Docker 29.10.2 detected live on
+GSW-PREDATOR, screenshot taken. Wording drift: namespaces
+question still says k3s under Docker.

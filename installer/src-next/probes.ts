@@ -9,7 +9,7 @@ export interface Detection { engine: "k3s" | "kubernetes" | "docker" | null; eng
 export function detect(): Detection { const k3s = sh("k3s --version"), kubectl = sh("kubectl version --client -o json"), docker = sh("docker --version");
   let engine: Detection["engine"] = null, engineLabel = "none";
   if (k3s) { engine = "k3s"; engineLabel = `k3s ${k3s.split("\n")[0].replace("k3s version ", "")}`; }
-  else if (kubectl) { engine = "kubernetes"; engineLabel = "kubernetes"; }
+  else if (kubectl && sh("kubectl config current-context")) { engine = "kubernetes"; engineLabel = "kubernetes"; }
   else if (docker) { engine = "docker"; engineLabel = docker; }
   const storageClasses: Detection["storageClasses"] = [], namespaces: string[] = [];
   if (engine === "k3s" || engine === "kubernetes") { const sc = sh("kubectl get storageclass -o json");
