@@ -7262,3 +7262,54 @@ payload capture journal (slice T3, territorio security-lane in evoluzione
 attiva — i fix payload-capture sono mergiati ieri da loro).
 
 censimento completo: si — la domanda dipendenze va all utente con ricevute.
+
+
+### RS-W74 TIC — telemetry plane slice T1, opzione A ratificata (2026-12-31)
+
+**Ratifica utente**: opzione A — crate ufficiali OTel. Amissioni §8.3
+(pin esatti, tutte pubblicate 2026-10-09 — oltre la regola dei 7 giorni):
+- opentelemetry =0.33.1 (span/context/propagation model)
+- opentelemetry_sdk =0.33.1 (provider, sampler, batch processor)
+- opentelemetry-otlp =0.33.1 no-default-features features=[http-proto,
+  hyper-client] — stesso trasporto HTTP+protobuf del riferimento TS
+  (exporter-trace-otlp-http), hyper riusa il client gia ammesso
+Peso marginale misurato in probe: 17 crate contro lock sdk-rs reale.
+
+**Scope slice T1** (kernel coerente, il resto e wave future):
+propagazione W3C traceparent+baggage + tracer provider hot-swap + export
+OTLP span + tre emission points (server http, client interno, nats
+publish/consume) + NoiseSuppressingSampler heartbeat byte-exact.
+ESCLUSI: OTLP logs export (T2), payload capture journal (T3 security-lane),
+author-facing custom span API (la pipeline chiusa emette tutto lei — se
+emerge il bisogno autore si disegna a parte).
+
+**Verita architetturali censite nel riferimento** (otel.ts:80-190):
+- facade hot-swap OBBLIGATORIA: il proxy tracer nativo cache il delegate
+  per sempre — misura fleet TS: brick emettevano solo nella finestra
+  boot->primo-restart; la facade re-risolve la pipeline corrente ad ogni
+  startSpan e i consumer la cachano per sempre
+- in rust la semplificazione e strutturale: tutti gli emission points sono
+  platform-owned dentro sdk-rs — la facade puo essere una API interna
+  start_platform_span() che risolve la pipeline corrente, zero trait
+  pubblico esposto agli autori
+- noise suppression: prefix nats.publish service.heartbeat / nats.consume
+  service.heartbeat -> NOT_RECORD; il sampled-flag W3C propaga la decisione
+  downstream — la catena heartbeat muore a costo zero di export
+- propagation: composite W3CTraceContext + W3CBaggage sempre registrata,
+  anche con telemetry disabled (correlazione log e traceparent restano)
+- context rust: opentelemetry::Context thread-local + FutureExt.with_context
+  — la pipeline chiusa possiede handler dispatch e consumer loop, il
+  wrapping e invisibile agli autori (parita DX)
+
+**Spec RED end-user**: il byte vero e il POST OTLP protobuf che arriva al
+collector. Receiver registrante in-processo (axum, nel test — nessuna
+fixture spec-env nuova); decode via opentelemetry-proto in dev-deps.
+Misura: internal_fetch contro fake service -> span CLIENT arriva al
+receiver con nome/attrs/kind corretti e traceparent propagato.
+
+**Batching**:
+- T1-a: admission + telemetry.rs (config/init/facade/exporter) + spec infra
+  + primo emission end-to-end (internal client) — thin vertical slice
+- T1-b: http server span + extraction inbound + noise sampler
+- T1-c: nats publish/consume spans con extraction/injection headers
+- T1-d: hot-swap config.changed wiring + chain + prova del 9 boot-path
