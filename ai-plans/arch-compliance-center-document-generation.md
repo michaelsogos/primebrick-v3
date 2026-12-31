@@ -3440,3 +3440,23 @@ giornata del 30 (tip a6b6346, detection MASS_EXPORT verde) riorganizzando il
 proprio ledger — la sparizione e' avvenuta nelle loro mani, molto
 probabilmente integrata riscritta o scartata consapevolmente. Se la cercano:
 la history locale dell'editor o i transcript delle loro sessioni la portano.
+
+### NIMUE-REPAIR — stato avanzamento (notte 2026-12-30/31)
+
+- Build UAT lane-geometry COMPLETATA: immagine `primebrick-nimue:uat-a330b861c91e`
+  base glibc debian-pin, container ricreato dalla pipeline governata.
+- N2 VERDE: zero errori "linked against glibc" nei log dal boot corrente —
+  l'addon onnxruntime si carica. Log vivo: `[embedding-pipeline] Embedding N
+  chunks` in batch crescenti (339→584→1165): il backlog di settimane di
+  documenti mai embeddati (pipeline morta su musl) e' in smaltimento attivo,
+  CPU misurata 2119% — onnxruntime multi-thread satura il box.
+- Debito architetturale osservato (mai scope di questa wave): la saturazione
+  onnx affama l'event loop — healthcheck timeout 10s (container unhealthy) e
+  heartbeat gateway perso (502 service-offline) DURANTE il drain. Atteso
+  risolversi a backlog scaricato; se la flap persiste in steady-state la cura
+  e' worker-thread per l'inferenza, territorio ai-lane.
+- Infrastruttura lane riparata in-wave (preesistente, mai causata da questa
+  sessione): store pnpm lane win32-only reinstallato in-container glibc
+  (lotteria EACCES virtiofs, convergenza per retry); symlink dangling
+  fe-v3/node_modules sostituito con dir reale; 3 repo py clonati; branch
+  anchor feature/compliance-lane in us-v3/sdk.
