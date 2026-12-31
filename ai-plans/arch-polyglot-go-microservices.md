@@ -379,7 +379,8 @@ Censimento completo: sì. Fonti lette integralmente con ricevute:
 
 **Lezioni**:
 1. lane fabric-spec era 539 commit indietro — i diff "foreign" della RED erano staleness del clone, non drift reale. Integrazione ff-only a develop tip PRIMA di qualsiasi machinery è obbligatoria in apertura wave che tocca repo condivisi;
-2. CRLF negli script shell scritti da Windows — `.gitattributes` era già corretta ma i byte sul disco vanno convertiti (`sed -i 's/$//'`); la fisica write-tool non passa per git;
+2. CRLF negli script shell scritti da Windows — `.gitattributes` era già corretta ma i byte sul disco vanno convertiti (`sed -i 's/
+$//'`); la fisica write-tool non passa per git;
 3. il compose go.mod con replace-path non richiede go.sum — zero fetch di rete nella misura container (modulo interamente locale);
 4. l'ordine della nota honest-notes in matrix.md segue la storia di registrazione, non l'ordine superfici — verità foreign preesistente da preservare, la normalizzazione appartiene alla prossima rigenerazione full a costellazione quieta.
 
@@ -716,6 +717,59 @@ L'analisi completa è in §D-GO7. Sintesi per la decisione:
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
 > archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+
+## DOC RECEIPTS — turno GO-W03 apertura (2026-12-31, censimento TIC converter)
+
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| questo piano §11 wave GO-W03 | converter target `go` — value model emission, coverage baseline; deliverable coverage-report go; dipende da GO-W02 | è l'intero scope della wave |
+| questo piano §10.2/10.4 | ordine conversione per dipendenza; verify gate byte-identical su `internal/generated/` — la locazione generated è GIÀ ratificata | la topologia segue la prescrizione del piano, mai inventata |
+| questo piano §D-GO12 | invarianti intoccati: generated sacro, mai inventare struttura, fail-closed, coverage misurato; il value model chiuso è la decisione da cui dipende ogni emissione | il value model tipato esiste (W02R) — il cancello è aperto |
+| converter src/rs-emit.ts:1-45 (header) | il tier meccanico NON esiste per rust: fragment-first, tutto T3, la machinery garantita da day-one è ledger hash+verify gate+coverage onesta; granularità = item completo a file scope, il frammento può portare helper file-scope bundled (motivazione documentata); il tier meccanico crescerà dentro la stessa lane come pre-fragment attempt, mai pipeline parallela | la strategia di emissione go è la stessa per la stessa ragione strutturale: il tier meccanico cs è costato 68 wave e continua — non è il prezzo di ingresso onesto |
+| converter src/manifest.ts:8-20 | lang "cs" default backward-compat oppure "rs"; `--lang` seleziona una lane per run | estensione additiva: "go" terzo valore |
+| converter src/shared.ts:11-50 | Lang type + parseLangArg condivisi generate/verify/coverage anti-drift; coverageReportFile già generico `coverage-report-${lang}.json` | la plumbatura è il punto di estensione unico |
+| converter src/generate-core.ts:1937-1944 | dispatch lane: `target.lang === "rs" ? generateTargetRs : generateTarget` — input channel e coverage shapes condivisi, mai la conversion machinery | generateTargetGo si innesta qui come terzo branch |
+| converter src/rs-support-emit.ts:1-22 | la support section è template emitter-owned: value model + OrderedObject + error type vivono NEL CONVERTER come testo template, woven nell'artefatto quando il target è supportOwner — esattamente uno, mai ri-emesso dai consumer | "value model emission" del piano = questo meccanismo: il value model go diventa template emitter-owned |
+| conversion-manifest.json (rs ext-json target) | 2 symbols + 10 exclusions: validateStrict woven dentro il frammento (restrutturazione architetturale direct-parse), bigintWalk dropped (esiste solo per ri-tipare il parse del motore JS), const regex rewritten, host-engine bindings esclusi | il port go è direct-scanner come rs — le esclusioni go specchiano rs con motivazioni adattate |
+| core-rs/src/lib.rs:1-30 | shell hand-written: `pub mod generated` + re-export pub degli item generati — la separation D-RS6: generated sacro, shell thin, mai logica | il mirror go: `internal/generated` + shell root package con type alias + var re-export |
+| DECISIONS.md 2026-12-24 (cs-lane containerized execution) | il converter esegue DENTRO il container per qualsiasi lane (decisione utente D1=b); tre muri misurati: virtiofs re-read 460KB/s, sibling spawning, trappole MSYS/tmpfs-noexec — il testbox pattern le risolve tutte | direttiva utente di turno (container isolato + compilazioni linux) è la ratifica già scritta: testbox lane-go adattato dal pattern cs |
+| converter scripts/testbox/testbox-entrypoint.sh:1-60 | copia tmpfs fresh ad ogni start dei read-only hot trees (coerente per costruzione); dist completeness guard fail-loud; readiness marker /tmp/.testbox-ready | meccanica riusata per go — parametrizzazione lane necessaria (LANE hardcoded /ws/_lanes/cs) |
+| spec-post-release-realignment.sh:30-75 | forma canonica spec: orchestrazione docker da host, testbox long-lived per run, trap cleanup, tmpfs legacy form per exec | la spec GO-W03 segue questa forma |
+| test/lang-filter.test.ts:1-30 | il gate `--lang` è test-covered: lane seleziona solo i propri target, lane senza target fail-closed, flag malformati rigettati | i test unitari si estendono con il caso go nella implementazione |
+| primebrick-v3-core/src/ext-json.ts:44-273 | inventario simboli del modulo: 12 weavables — 7 const (BSLASH/QUOTE/INT_TOKEN/NUM_LITERAL/jsonBigInstance/rawJSON/hasRawJSON), 1 interface (Scope), 2 internal fn (validateStrict/bigintWalk), 2 exported fn (extJsonParse/extJsonStringify) | il weave go copre l'inventario integrale: 2 fragment + 10 exclusions specchio rs |
+
+**census-closure: censimento completo: sì** — strategie emissione, meccanica frammenti, plumbing lang, testbox, spec conventions, inventario simboli TS, stato core-go, consumo core-rs tutti letti con ricevute.
+
+## DESIGN GO-W03 — converter target `go` (2026-12-31, post-censimento)
+
+### D-W03-1 — strategia emissione: fragment-first mirror rs, NESSUN tier meccanico in questa wave
+
+La ragione strutturale è la stessa di rs-emit.ts header: la sacralità dottrinale (ledger keyed-hash + verify byte-identical + coverage onesta) è indipendente dal tier di conversione. Go condivide con Rust la topologia rilevante per la granularità: item free-standing a file scope, niente classi come container obbligatori — il frammento è l'item completo (doc+signature+body) woven a file scope, con helper file-scope bundled documentati in motivazione. L'aspettativa T1/T2-intermedia del piano (§D-GO12) resta aspirazione di lungo periodo: il tier meccanico go — se mai si ripagherà — crescerà dentro go-emit.ts come pre-fragment attempt, mai pipeline parallela. **Deviazione onesta da §10.2**: l'ordine di conversione ivi scritto parte da decimal — ma il precedente operativo di ENTRAMBE le lane (rs/cs) è decimal hand-mirror MAI convertito, e decimal-go esiste già pubblicato e misurato: il primo target è ext-json, la questione decimal-conversione resta aperta e non urgente.
+
+### D-W03-2 — topologia generata: `internal/generated/` come da piano §10.4 + shell re-export thin
+
+La locazione `internal/generated/` è già ratificata nel piano — e in Go porta un vantaggio che cs/rs non hanno: il compilatore esclude l'import da consumatori esterni al modulo, enforcement gratis. Il root package porta lo shell hand-written thin: type alias esatti (`type Value = generated.Value` — identità di tipo esatta, zero wrapper) + var re-export funzioni + doc redirect. Consumer API invariata: `core.ParseExtJSON`, `core.SerializeExtJSON`, `core.Value` byte-identici per il testee — zero modifiche al composite harness.
+
+### D-W03-3 — scope primo target: ext-json soltanto, mirror del primo target rs
+
+Target manifest: `core src/ext-json.ts → core-go internal/generated/extjson.go`, lang go, supportOwner. Symbols: `extJsonParse→ParseExtJSON`, `extJsonStringify→SerializeExtJSON`. Support section emitter-owned: Kind/Value tipato + costruttori/accessori + OrderedObject + SyntaxError + ToWire — i byte attuali di value.go traslocati nel template. Frammenti: parser completo (parser/scope/methods/rfc7807Adjust/numberValue bundled helpers) e serializer completo (printFloat+helper bundled). Esclusioni specchio-rs adattate: validateStrict woven (direct-scanner), bigintWalk dropped (retyping motore JS — Go mai lo ha avuto), Scope internal shape, const inlined/rewritten, host-engine bindings esclusi.
+
+### D-W03-4 — ristrutturazione core-go in-wave
+
+value.go/extjson.go/floatprint.go hand-written MUOIONO: il contenuto diventa template+frammenti nel converter, l'artefatto rigenerato li sostituisce. extjson_test.go resta hand-written nel root package — i test interni di printFloat unexported si convertono a test comportamentali via serializer pubblico se necessario (la conformance 45/45 è comunque il giudice byte-exact). Non-regressione: chain 10/10 verde, conformance 45/45 misurata attraverso l'harness centrale nel container pinnato, verify gate byte-identical.
+
+### D-W03-5 — esecuzione in testbox lane-go (direttiva utente: container isolato + disco linux)
+
+Adattamento del pattern cs testbox: immagine lane-local `primebrick-go-testbox:dev` con parametrizzazione lane ADDITIVA (`TESTBOX_LANE` env, default cs backward-compat; alberi parametrizzati `TESTBOX_TREES` con default cs) — miglioramento condiviso mai indebolente. Hot trees go wave-1: primebrick-v3-core + node_modules island lane + converter node_modules — copia tmpfs fresh per container start. Writes su bind host-coherent. Compilazione Go degli artefatti nella chain dev image con cache linux-native (fisica di lane esistente). La spec orchestra dal host: mai docker-in-docker in questa wave.
+
+### D-W03-6 — estensione plumbing additiva, zero mutazione cs/rs
+
+`Lang` + `"go"` in shared.ts parseLangArg/manifest validation (placement go: PascalCase exported item a file scope — regex `^[A-Z][A-Za-z0-9]*$`), GO_PIPELINE_VERSION separata (`0.1.0-go-w03`), generateTargetGo in go-emit.ts (mirror strutturale rs-emit con adattamenti Go: package clause, import block preamble manifest-owned, banner `//` style), GO_SUPPORT_SECTION in go-support-emit.ts (JSON-encoded template), fragment-ledger-go.json namespace separato, TARGET_REPOS_GO mapping (`core-go` → `primebrick-v3-core-go`; reference repos condivisi invariati). Manifest validation: preamble consentito anche a go. test/lang-filter esteso con i casi go.
+
+### Question misurata — gofmt stabilità
+
+L'artefatto generato deve essere gofmt-stable (la chain go esegue gofmt check): frammenti authored gofmt-clean + assemblaggio preservante — la spec lo misura esplicitamente (`gofmt -l` sull'artefatto = vuoto).
 
 
 ## GO-W01b — TIC receipts (2026-12-30, censimento implementazione decimal + CI publish)
