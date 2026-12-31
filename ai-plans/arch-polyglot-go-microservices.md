@@ -997,3 +997,13 @@ La macchina di derivazione runtime + parser sequence + inferenza tipi + struct-t
 4. **dal-go: struct-tag authoring** — pb:"..." tag vocabulary + reflection boot-time + registry esplicito + EntityBase/Auditable/Deletable embedding con ordine parent-first (D-GO11/§8).
 5. **fabric-spec: adapter entity-meta-derivation.go + authoring-parity.go** — thin, {thrown} capture, dispatch + GO_TESTEES.
 6. **matrix surgery** — DUE superfici (entity-meta-derivation 66 + entity-authoring-parity 3) per precedente trapianto token-scoped.
+
+### GO-W05 implementazione — checklist di stato (memoria anti-compattazione)
+
+- [x] dal-go clonato in lane + scaffold copiato da core-go e adattato (chain ammette grafo a 3 moduli, release.yml smoke DeriveOutcome, go.mod con replace sibling rs-shaped, AGENTS/README) — NON ancora committato in git (branch topology da creare: develop da main, feature/go-w05-entity-meta)
+- [x] core-go sequence.go ParseSequencePattern + test — committato su feature/go-w05-entity-meta, chain-verde fmt/vet/build, jsNumber fedeltà hex/whitespace/Infinity
+- [ ] **IN CORSO: dal-go meta_derivation.go** — port ex-novo dal mirror python `meta_derivation.py` (1160 righe, sezioni: error typing Type/Js, sequence_bound_uuid sha256, canonical_pg_type aliases, apply_type_modifiers, infer_pg_type cascade, materialize_decl insertion-ordered, derive_persistence_meta famiglie validazione, serialize_meta key-sorted) — golden texts byte-exact; error vocabulary: TypeError vs JsError distinzione contratto
+- [ ] dal-go entity authoring: struct tags pb:"..." + reflection registry + EntityBase/Auditable/Deletable embedding
+- [ ] fabric-spec adapters entity-meta-derivation.go + entity-authoring-parity.go + fixture entities + dispatch registration in main.go + GO_TESTEES nella machinery matrix
+- [ ] spec GREEN + matrix surgery DUE superfici + finish governato 3 repo
+- sequenza commit: dal-go scaffold+macchina su feature/go-w05-entity-meta (creare develop da main prima)
