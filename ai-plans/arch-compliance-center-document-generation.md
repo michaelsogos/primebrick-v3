@@ -3721,3 +3721,22 @@ geometria laneRoot/vroot di cmdLane + store volume condiviso + frozen-lockfile
 (lockfile=git-truth, drift fallisce LOUD) + fingerprint sha256 lockfile come
 evidenza idempotenza. Comando nuovo in dev-stack-uat.mjs su develop, spec
 scripts/spec-lane-install.spec.mjs operator-facing pattern RS-W71.
+
+### P14-EXEC.3 — scoperta bloccante: harness e2e era-casdoor, migrazione ory necessaria (2027-01-01)
+
+**census-closure (R1) — ricevute, censimento completo: si per il perimetro auth-fixture:**
+- config live: auth_engine=ory (system.config_entries, misurato); idp_client_id 57c25800f4f4c72b7f4f
+- fleet: kratos+hydra+casdoor container tutti vivi, ma il login engine e ory — identita in kratos (98), user_profiles (128), casdoor users (304) — NESSUN ponte casdoor→kratos: attori mintati in casdoor non esistono per il login
+- src/e2e/helpers/test-users.ts:139-236 — harness fe-v3 100% era-casdoor: casdoorFetch /get-user /add-user /update-role; 27 riferimenti casdoor, zero ory/kratos nel perimetro src/e2e/helpers
+- src/e2e/helpers/test-users.ts:683-692 — FLE_AUDIT_BASE_PERMISSIONS: grant string piattaforma (access.crm.*, customer.export, customer.read.audit...)
+- RBAC era-ory misurato live: user_profiles.roles = jsonb array oggetti [{name,owner,display_name}] (riga admin); role_mappings(idp_role, permissions jsonb array, is_admin, idp_org, uuid...) — riga e2e_fle_granter gia esistente come precedente
+- redis cache busting gia nel harness: be:role_mappings:all (test-users.ts:237-248) — stessa chiave che il harness drivex busta
+- riferimento PROVATO in produzione: _lanes/drivex/primebrick-workspace/scripts/test-auth-actor.mjs:269-330 — dual-mode per auth_engine, mintOryActor via kratos admin API (127.0.0.1:4434) + mirror user_profiles + deleteOryActor esatto via idp_code; commento: E4 migrera le fixture alle API di prodotto (login-ory-chain.spec.ts:34-36, census ratificato in develop)
+- giudizio di territorio: i grant fieldsecurity che la spec muta sono dominio compliance — la migrazione del machinery permessi per gli scoped actor e lane-compliance naturale; la forma dual-mode additive e zero-regressione per ambienti pre-migrazione
+
+**design migrazione (dual-mode, additive):**
+estendere test-users.ts con il path ory accanto a quello casdoor byte-intatto:
+auth_engine=ory → mint kratos admin + user_profiles mirror + role_mappings
+SQL nativa + cache bust; il login UI resta engine-agnostic (form login).
+Spec di wave: la spec P14 stessa e il contratto end-user — probe intermedio
+mint+login+mutate prima del run completo.
