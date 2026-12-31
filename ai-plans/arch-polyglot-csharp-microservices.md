@@ -5411,3 +5411,119 @@ MISURE:
 - incidente spec-harness: path reference errati (src/query/) e regex oracle
   non inseguiva l'emissione typeof — riparati; RED sostanziale onesto perche'
   i CS0103 del censimento ERANO il fallimento end-user.
+
+### CS-W68 wave-2n TIC — wave ampia due radici: parametri opzionali modulo x14 + behavioral object-literal const x16
+
+DOC RECEIPTS (file:linea):
+- convert-module.ts:327 — internalSignature emette `${paramTypeCs} ${name}`
+  SENZA il marcatore optional: il reference `identityWhere(conditions,
+  paramStart, alias?: string)` (repository.ts:261) perde la opzionalita'.
+  Probe: CS7036 x14 TUTTI su parametro 'alias' di RepositoryOps.IdentityWhere
+  — una radice.
+- convert-module.ts:271-273 — paramTypeCs porta gia' la nullabilita'
+  question-token (`string?`); manca solo il default `= null`. Il canale
+  class (convert-class.ts:553) porta il pattern corretto: `= null` quando
+  optional — il modulo e' rimasto indietro, mai una decisione.
+- DalTypes.cs:247 — LoggerPort mirror ESISTE: `void error(string message,
+  params object?[] args)`. Il reference noopLogger (repository.ts:163-167)
+  e' object literal annotato LoggerPort con tre method-shorthand vuoti.
+- generate-core.ts:983-996 — il canale dataObjectConsts copre object literal
+  di DATI puri (string assignments); noopLogger e' COMPORTAMENTALE (method
+  shorthand) — mai censito prima perche' unico nel reference.
+- Probe: CS0117 x16 TUTTI NoopLogger — la costante non e' mai emessa, i 16
+  siti `(options.logger ?? RepositoryOps.NoopLogger)` restano orfani.
+- Censimento completo: si'.
+
+DESIGN:
+- M1 — internalSignature: parametro con question-token => ` = null` appended
+  (parametri opzionali seguono i required nel reference esattamente come in
+  C# — TS lo impone, mai un vincolo nuovo).
+- M2 — behavioral object-literal const: const annotata con tipo interfaccia
+  + object literal i cui membri sono TUTTI method-shorthand => classe nested
+  privata nel ops-class che implementa l'interfaccia (firme dai membri
+  interfaccia mirror — il shorthand puo' omettere parametri, C# mai) +
+  istanza static readonly col nome PascalCase della const. Corpi convertiti
+  nel canale standard (vuoti qui — fail-closed loud se un corpo non converte,
+  mai scaffold). Gate stretto: solo method-shorthand puri — property
+  assignments miste restano nel canale data o loud.
+
+### CS-W68 wave-2n CLOSEOUT — probe 492→464 raw (-28 netti), due famiglie morte a zero residui; INCIDENTE ambiente input risalito a corruzione reparse-point e riparato
+
+**Numeri misurati (sessione corrente):**
+- probe raw 492 → **464** = -28 netti (misura canonica raw grep count; il
+  tail dotnet "232 Error(s)" e' il conteggio deduplicato — il raw e'
+  esattamente il doppio per stampa ripetuta, non un mistero aritmetico).
+- CS0117 NoopLogger x16 → **x0** — famiglia morta a zero residui.
+- CS7036 alias/optional x14 → **x0** — famiglia morta a zero residui.
+- SPEC GREEN test/wave2n-optional-behavioral.test.ts; verify byte-identica
+  31/31 artefatti; typecheck TSC:0.
+- Blast radius: convert-module.ts (M1), support-emit.ts + skeleton-emit.ts +
+  generate-core.ts (M2), conversion-manifest.json (-1 esclusione),
+  test/wave2n nuova spec; generati: Repository.cs +9/-1 righe nette,
+  QueryBuilder.cs 10 righe (default `= null` su 5 firme).
+
+**Meccanismi landed:**
+- M1 — internalSignature: parametro question-token => ` = null` appended.
+  Effetto collaterale positivo misurato: le stesse firme opzionali in
+  QueryBuilder (QTable/QQualifiedField) portano ora il default — il
+  meccanismo e' generale, non mirato al census.
+- M2 — behavioral object-literal const: detection predicate condivisa UNA
+  TABELLA tra emissione (skeleton-emit) e verdict coverage (generate-core);
+  emissione = classe nested private sealed : interfaccia + singleton
+  internal static readonly. LoggerPort members con `params object?[] args`
+  dalla tabella portMethodSignature unica.
+
+**Scoperte in-wave (failure-driven):**
+1. noopLogger era nel manifest EXCLUSIONS (conversion-manifest.json) —
+   deferral ledgered in era pre-meccanismo ("belongs to the logging shell
+   seam when the events surface converts"). L'esclusione esisteva PRIMA
+   che il meccanismo M2 esistesse; rimossa chirurgicamente (1 riga diff),
+   la conversione generata e' il mirror esatto — nessuna shell manuale
+   serve per un noop puramente dichiarativo.
+2. Il verdict coverage M2 era irraggiungibile: la guardia linea ~1636
+   `if ObjectLiteralExpression continue` (namespace-pass ownership) uccide
+   OGNI object literal prima della catena — il verdict e' stato spostato
+   PRIMA dello skip. NOTA LANE: la guardia rende irraggiungibile ANCHE il
+   verdict integer-record round-11 nella stessa posizione — preda censita
+   per wave futura, non toccata qui.
+3. Spec F-C corretta in-wave: il threshold >=10 derivava dal conteggio
+   errori CS0117 (16 diagnostiche != siti); verita' misurata: reference 9
+   siti `?? noopLogger`, mirror 8 — il gap e' un sito dentro machinery
+   bulk-write fuori frontiera. Floor >=8 + shape assertion `.error(`.
+
+**INCIDENTE INFRASTRUTTURA — regressione input type-resolution (risalita completa):**
+- Sintomo: 8 metodi Repository caduti a stub NotImplementedException +
+  frame carrier spariti dopo rigenerazione. Esperimento controllato
+  (stash/ripristino modifiche wave): la regressione esisteva ANCHE col
+  converter invariato — input degradation, non wave-2n.
+- Catena probatoria misurata: (1) fs.existsSync bun-types false nonostante
+  il pacchetto esista; (2) stat/readlink attraverso i symlink pnpm della
+  lane davano EACCES/EINVAL in node E in bun — reparse point corrotti o in
+  formato non valutabile dal kernel NTFS; (3) symlink freschi creati in
+  test sulla stessa macchina funzionavano — non policy macchina; (4)
+  ricostruzione dei 62 link come symlink NATIVI Windows (stessi target
+  relativi, forma backslash) => stat OK, existsSync true, ambientTypes
+  tornato `node,pg,bun-types`; (5) sonda end-to-end: unresolved count 1→0,
+  gli 8 metodi tornano convertiti, frame carrier tornano. CAUSA CHIUSA.
+- Ipotesi origine corruzione: scrittura in-container attraverso il bind /ws
+  (i symlink linux-format con target forward-slash sono illeggibili dal
+  kernel Windows). Non provata oltre — l'evidenza certa e' lo stato corrotto.
+- Fisica dual-consumer misurata: symlink NATIVI Windows con target backslash
+  attraversano virtiofs e arrivano in-container tradotti in forma
+  forward-slash (readlink in-container mostra la forma linux) — FUNZIONANO
+  SU ENTRAMBI I LATI. Dottrina lane candidata: gli install dei repo
+  reference della lane DEVONO essere pnpm host-side; mai install in-container
+  contro path host — producono link linux-format che avvelenano il kernel
+  Windows. Il testbox resta immune perche' copia dentro tmpfs nativo.
+- Riparazione applicata: 62/62 symlink ricostruiti in 4 repo reference
+  (dal-v3, core, decimal, sdk). Nessun contenuto git toccato (node_modules
+  e' gitignored) — stato filesystem-only.
+
+**Oracle-update in-wave (round-7 nullability plumbing):** la suite ha
+beccato un settimo fallimento — il test round-7 asseriva la forma firma
+pre-M1 (`string? tz)` senza default). Classificato oracle-staleness, NON
+regressione: la forma `string? tz = null` e' il mirror C# corretto di
+`tz?:` estrictamente piu' forte. Regex aggiornate a pinnare la forma
+esatta post-M1; test verde standalone. Blast radius esteso: core-cs
+Sequence.cs ±2 righe (i due default opzionali DateParts/TokenCtx) —
+commit core-cs necessario nella cascata.
