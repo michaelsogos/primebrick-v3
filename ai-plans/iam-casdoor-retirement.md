@@ -477,3 +477,142 @@ user_invitations_audit** scritte durante il run. L'evidenza audit degli inviti e
 
 Trappola host-side ledgered: `bun run` del CLI su Windows fallisce EACCES sui symlink
 pnpm creati dal container — la firma va eseguita IN-CONTAINER (precedente confermato).
+
+---
+
+## Coordinamento cross-lane — nota py-lane setup-casdoor/installer (2027-01-02)
+
+Nota py-lane ricevuta e ACCETTATA per iscritto (mai utente coordinatore). Punti:
+1. setup-casdoor.ts: 2 stadi su 7 sopravvivono trasformati (riga organizations locale +
+   wiring client OAuth→hydra); provision-user.ts (W0) e' gia' il successore dello stadio utenti.
+2. Trasformazione installer NON swap 1:1 — il pezzo identita' era-Ory e' un trio
+   hydra+kratos+oathkeeper con migrazioni/tls/secrets: il pezzo piu' complesso della flotta.
+3. DEBITO ORFANO risolto per assegnazione: la promozione probe→canonico della flotta ory
+   (da scripts/ory-iam-probe/docker-compose.yml a workspace/infra canonico) e' infrastruttura
+   di identita' → **owner iam-lane**, censita qui come wave esplicita **W-INFRA** ordinata
+   prima di W5 (prerequisito sia della morte fisica casdoor sia della trasformazione installer).
+4. Domanda di design aperta (primo utente umano come passo guidato installer?) — parcheggiata
+   nel censimento W5/installer con ricevute py-lane gia' nel canone; non blocca W3/W4.
+
+---
+
+## W3 TIC — census-closure MFA+passkey (2027-01-02)
+
+censimento completo: **sì**. Fonti lette/misurate con ricevute:
+
+**Superfici esistenti (morte-casdoor):**
+- auth-webauthn.router.ts:163-189 — signup/begin+finish, GET credentials, sync-passkeys, DELETE credentials/:id (protected)
+- auth-credentialed.routes.ts:282-302 — signin/begin+finish PUBBLICI, nonce+credential contract
+- auth-mfa.router.ts:137-169 — mfa/enroll/begin+finish, factors list/delete, step-up/initiate+verify
+- dto.ts:132-158 — WebauthnSigninBegin{username?}, SigninFinish{nonce,credential}, SignupFinish{nonce,credential,platform_version?}; dto.ts:162+ MfaEnrollFinish{enrollment_token,passcode}
+- webauthn.service.ts:400-460 — era-casdoor: ceremony state in casdoor session cookie stashed by nonce, RP da Host header, R18 fake ceremony anti-oracle
+- mfa.service.ts:561-600 — era-casdoor enrollBegin: casdoor.mfaSetupInitiate(owner,name,"app") → secret+recovery_codes stashed in-memory 5min
+- user_passkey_entity.ts:33 — specchio locale metadati: label/os/device_model/last_used_at/authenticator_attachment
+- FE PasskeyButton.svelte:59-64 — username SEMPRE inoltrato quando digitato ("discoverable lookup broken on Postgres" casdoor) → identifier-first e' la continuita' contrattuale reale
+
+**Misure empiriche sul kratos vivo (probe in-container, 2027-01-02):**
+1. login/api flow: SOLO password+identifier — webauthn/totp ASSENTI nei flussi API (misurato).
+2. settings/browser flow con header `X-Session-Token` o `Authorization: Bearer` (la session_token
+   del password login API) → 200 con nodi webauthn+totp+lookup_secret+profile COMPLETI.
+   Cookie ory_kratos_session trasporto NEGATO (401 session_inactive) — il token API non e' cookie.
+3. webauthn_register_trigger value = publicKey creation options COMPLETI (rp/user/challenge/
+   pubKeyCredParams) — tutto il necessario per navigator.credentials.create().
+4. TOTP: QR come data-uri png nel nodo img; secret base32 in chiaro nel nodo text
+   attributes.text.context.secret — entrambi servono al FE.
+5. ENROLLMENT PASSKEY END-TO-END SERVER-SIDE MISURATO VERDE: software authenticator (CBOR/ES256
+   hand-rolled dal probe measure-webauthn-passthrough.mjs) → submit 200 state:success.
+6. Post-enrollment: nodo webauthn_remove porta il credential id hex — la lista credenziali
+   vive nel settings flow, MA senza displayname/metadati.
+7. Admin GET identity: credentials per-tipo con identifiers+timestamps, ZERO dettaglio
+   per-credenziale (no displayname/last-used). DELETE credentials/{type} esiste ma e'
+   type-level (tutte insieme) — la cancellazione granulare e' settings-flow webauthn_remove.
+8. Passwordless signin coreografia probe-proven (measure-webauthn-passthrough.mjs):
+   login/browser → POST method=webauthn+identifier → 422 by-design → RE-FETCH
+   /self-service/login/flows?id= → webauthn_login_trigger CON challenge → submit assertion
+   → sessione kratos.
+9. ANOMALIA CONFIG: user.name nel challenge = "PrimeBrick Probe" (rp display name) — la
+   identity schema del probe non mappa l'identificatore webauthn; da fissare nella config
+   canonica (territorio W-INFRA: rp.id/origins per-deployment + schema mapping).
+
+**Architettura derivata dalle misure (nessuna forchetta genuina — ratifica kratos-native eseguibile):**
+- Relay server-side dei browser-flow kratos: cookie-jar+csrf pattern IDENTICO a quello gia'
+  in produzione in ory-login.orchestrator.ts:88-105 (probe-proven).
+- Enrollment (totp+passkey): esige una kratos session fresca → RE-VERIFICA PASSWORD al begin
+  (meccanicamente forzato: lancelot non detiene kratos session tokens; security-positive:
+  gestione fattori e' operazione sensibile — standard GitHub/Google). CAMBIO CONTRATTO
+  UX-VISIBILE: enroll/begin richiedera' la password corrente.
+- Passkey signin: stessa orchestrazione hydra-dance del password login — challenge hydra
+  parcheggiata, cerimonia webauthn verifica l'identita', hydra told-authenticated → token.
+- UserPasskeyEntity SOPRAVVIVE come piano metadati piattaforma (label/os/device/last_used —
+  kratos non li traccia); la verita' crittografica vive in kratos.
+- TOTP enrollment: secret+QR dai nodi settings flow; recovery codes = lookup_secret
+  (nodo lookup_secret_regenerate presente — misura implementativa pendente).
+- Passkey step-up come secondo fattore: territorio E5 ledgered, NON scope W3.
+
+**Decisioni forzate (veto utente possibile):**
+1. enroll/begin totp+passkey richiede la password corrente (cambio contratto visibile, forzato+security-positive)
+2. UserPasskeyEntity sopravvive come mirror metadati — credenziali vere mai duplicate localmente
+3. sync-passkeys MUORE (era la macchina di sincronizzazione casdoor — non esiste controparte)
+4. la config rp.id/origins webauthn per-deployment e' territorio W-INFRA, non W3
+5. passkey login v1 = identifier-first (la via discoverable/usernameless era rotta in casdoor
+   e il FE non la usa — kratos la supporta ma non e' contratto reale)
+
+### W3 RED certificato (2027-01-02)
+
+`mfa-passkey-ory.spec.ts` 7 gambe — matrice non-vacua (13.4s, 4s test reali): 5 failed / 2 passed.
+- leg 1 verde: scaffolding password login (atteso).
+- leg 7 verde onesto: anti-oracle R18 gia' esistente era-casdoor sopravvive (fake ceremony uniforme).
+- gambe 2-6 rosse GENUINE: enroll totp senza secret/shape, signup begin shape casdoor-era
+  (no options.publicKey), cascade su signin/delete — le cerimonie non parlano il contratto ory.
+Nota harness: primo run vacuo (7 skipped/9ms) per reboot watch-mode — trappola nota, rilanciato dopo health stabile.
+Misure implementative complete ledgerate in census-closure (settings flow X-Session-Token,
+trigger webauthn completi, totp secret+QR data-uri, lookup_secret_codes 12 codici,
+webauthn_remove hex-id, wrong-code 400 uniforme).
+
+## W3 GREEN — cerimonie MFA+passkey era-Ory complete (2026-12-31)
+
+**Spec GREEN 7/7 non-vacuo (18.7s test reali)** — `mfa-passkey-ory.spec.ts`:
+1. fixture user + baseline password login ✓
+2. TOTP enrollment full circle: re-verify, enroll, login mandates the factor, verify completes ✓
+3. passkey enrollment: re-verify, ceremony, credential listed ✓
+4. passkey signin: username + ceremony mints a working session ✓
+5. passkey deletion: the deleted credential can no longer sign in ✓
+6. TOTP factor removal restores password-only login ✓ (ratifica A: password+passcode)
+7. anti-oracle: signin/begin unknown user indistinguishable ✓
+
+**Implementazione**: `ory/kratos-flows.ts` nuovo modulo relay server-side browser-flow
+(cookie-jar Redis 10min + csrf rotation-aware + X-Session-Token transport — l'unico
+accettato, cookie negato misurato). mfa.service re-point: enroll begin/finish TOTP via
+settings flow + recovery codes estratte (lookup_secret_codes node) + factors mirror.
+webauthn.service riscritto: signup begin/finish via settings flow + signin identifier-first
+(login-flow dance probe-proven) + orchestrazione hydra riusando gambe condivise estratte
+dall'orchestratore (buildOryLoginSuccess pubblico in auth-session). credentials delete:
+webauthn_remove/totp_unlink via settings flow con re-verifica password.
+
+**Ratifica A registrata**: rimozione fattore TOTP esige password+codice secondo fattore
+(politica kratos misurata: 403 aal insuffisso post-enrollment). `stepUpSessionToAal2` in
+kratos-flows — euristica 6-cifre=totp altrimenti lookup_secret. Wire: delete factors body
+{current_password, passcode}.
+
+**Riparazioni strada facendo**: enrollment token consumato al PRIMO tentativo (wrong-code
+brickava retry — semantica corretta: pop solo al successo + csrf refresh ad ogni risposta);
+origin webauthn spec allineato all'origin FE reale :5173 era (misura: kratos accetta solo
+origin configurati); spec artifacts corretti (campo code non passcode, factor uuid da
+available_factors, body delete).
+
+**Regressioni**: login-ory-chain + edge-frontier + machine-identity + login-ory-mfa-stepup
+33 verdi. mfa-service.test.ts unit: 12 rossi CLASSIFICATI debito preesistente NON regressione
+(HEAD importava gia' getVaultSecrets con mock mancante — mai girati nelle regressioni W2).
+
+**SCOPERTA CRITICA ledgered — la macchina step-up era-casdoor e' VIVA ma rotta per
+costruzione post-W3**: verifyAtLogin/mintLoginChallenge/verifyStepUp/consumeActionAuthorization
+verificano TOTP contro il segreto cifrato in PG (mfa.service.ts:1062) — ma enrollment era-Ory
+scrive il segreto in KRATOS, non in PG. Consumatori vivi misurati: auth-credentialed.routes.ts:340,
+auth-mfa.router.ts step-up initiate/verify, mfa-step-up.middleware.ts:68 (sensitive ops),
+internal-request-routes.ts:121, auth-session.service.ts:303. Re-point su aal2 kratos necessario
+— territorio wave recovery-MFA (il reset admin esige step-up forte dell'admin stesso).
+
+**Prossima wave — recovery MFA + admin reset (design in attesa ratifica utente)**:
+censimento vault avalon completato (entries AEAD-sealed zero-knowledge, scope org progettato
+non costruito), enforcer FE esistente (AuthMethodsPromptDialog dismissible), kratos admin
+DELETE credentials/{totp,webauthn} misurato esistente. Domande utente in attesa.
