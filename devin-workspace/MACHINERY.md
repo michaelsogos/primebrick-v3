@@ -55,25 +55,49 @@ si applica al boot: **mai `docker restart`**, che salta ricreazione e
 invalidazioni). Richiede la costellazione lane completa e l'immagine dev:
 `docker build --target dev -t primebrick-<brick>:dev <brickDir>`.
 
-## 4. Frontend di lane — vite in container, MAI sulla macchina
+## 4. Frontend — UN hosting dev, UN hosting UAT, tutto attraverso l'edge
 
-Ratifica 2026-12-29/30 (W-NATIVE): vite vive in un container su volume
-linux-nativo — il bind Windows/virtiofs wedge vite in p9_client_rpc, misurato.
+Ratifica utente 2026-12-31 sera (ordine verbatim): **prime-hosting per FE UAT
+solo 1, prime-hosting-dev per FE DEV solo 1 — tutto deve passare per traefik,
+nel machinery**. Il vite per-lane (`fe-<slug>`) e' morto: misurato in carico
+permanente di CPU/RAM per ogni lane anche inattiva, e la sua ragione
+tecnica (proxy /api + iniezione pin) e' migrata nelle sedi oneste — l'edge
+instrada, il gateway preferisce le istanze della propria lane.
 
 ```
-cd primebrick-workspace
-LANE_SLUG=<slug> docker compose -f infra/docker-compose.fe-lane.yml up -d     # nascita
-docker compose -p prime-lane-fe -f infra/docker-compose.fe-lane.yml logs -f   # log
-docker compose -p prime-lane-fe -f infra/docker-compose.fe-lane.yml down      # morte
+dev-stack hosting dev <slug>   # crea/ricrea prime-hosting-dev sulla lane attiva
+dev-stack hosting sync <slug>  # rinfresca il volume dal checkout Windows (edit mid-session)
+dev-stack hosting status       # stato
+dev-stack hosting stop         # morte
 ```
 
-- Il template serve ogni lane via interpolazione `LANE_SLUG` — mai copie
-  divergenti. Il compose È la forma governata: label di progetto incluse.
-- Prerequisito: volume nativo lane-src clonato una tantum (procedura
-  bootstrap in `arch-dynamic-port-fabric.md` W-NATIVE.3) e l'immagine
-  `primebrick-fe:dev` buildata dal checkout fe-v3.
-- Il container installa da solo al boot (chain nella compose):
-  l'install vive nel lifecycle, mai in container separati.
+La forma, in breve (design completo: ai-plans/prime-hosting-edge.md):
+
+- **UN solo container** `prime-hosting-dev`, ricreato sui volumi della lane
+  attiva — il mutex e' per costruzione, mai disciplina.
+- **Il browser parla solo con traefik** (`<slug>.localhost:7000`): la shell
+  arriva da vite (HostRegexp catch-all, priorita' 10), `/api` e `/svc`
+  arrivano dal gateway della lane (label nate con `lancelot-<slug>` in
+  cmdLane, priorita' 100). Nessuna porta host pubblicata, mai.
+- **Vite lane-neutro**: niente PB_LANE, niente API_ORIGIN — il plugin pin
+  degrada a no-op per costruzione e muore la sua ragione d'esistere.
+- **La verita' git e' il checkout Windows della lane**: il volume nativo
+  lane-src e' un artefatto di runtime rinfrescato dal mirror governato a
+  ogni `hosting dev`/`sync` (sources only — node_modules resta negli shadow
+  volumi linux, .git non serve a vite). Edit Windows mid-session -> sync.
+- **La coerenza lane nella mesh** e' del gateway: `preferLaneInstances` in
+  us-v3 `lancelot/src/modules/proxy/proxy-service.ts` — un lancelot nato di
+  lane (hostname parlante `<brick>-<slug>`, instance-pin fabric) preferisce
+  le istanze online della propria lane per le chiamate `/svc` non pinnate,
+  con fallback flotta per costellazioni parziali. I gateway di flotta
+  restano round-robin — la forma produzione non cambia.
+- **prime-hosting (UAT)**: milestone separato dello stesso piano — la forma
+  production-build dietro traefik per la flotta UAT.
+
+Il compose `infra/docker-compose.fe-lane.yml` e' DEPRECATO — resta come
+fossile di census fino alla sua rimozione; la nascita passa solo dal
+machinery. I container `fe-<slug>` residui vanno rimossi
+(`docker rm -f fe-<slug>`) dopo la migrazione della propria lane.
 
 ## 5. Esecuzione test e spec — la dottrina dei due lane
 
