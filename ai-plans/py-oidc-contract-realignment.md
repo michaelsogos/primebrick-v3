@@ -338,3 +338,28 @@ Golden ri-estratto (9 casi): happy/migration-remediation-unlatches-onready ora t
 
 ### Incidente di sessione chiuso: spec extraction-diff morta mid-test
 Il test negative-proof missing-extractor ha lasciato tools/extract-crypto.ts rinominato (.moved) dopo il SIGTERM transiente del terzo run consecutivo in-processo (pressione risorse Windows — tre gate full-fleet back-to-back). Il gate solo ha correttamente RIFIUTATO il verde per estrattore mancante — comportamento contrattuale verificato in produzione, non difetto. Ripristino manuale + fixed-point provato (doppio run consecutivo exit 0). Residuo zero.
+
+## 2026-12-31 — WAVE CATCH-UP py designed-red: ratifica utente "procedi" (tre superfici: config-resolution, service-routes, entity-export-engine)
+
+### TIC wave-1 config-resolution tri-state — census-closure: SI'
+
+Doc receipts (file:linea controllate questa sessione, mai memoria):
+- `primebrick-v3-sdk/src/config/shared-config.ts:204-242` — TRI-STATE contract canonico: oggetto risolto (anche vuoto) = DOWNLOADED TRUTH; null = FAILURE (timeout, no responder, transport error, error envelope, payload assente); il caller NON DEVE trattarlo come configurazione — keep last known-good e' la reazione corretta
+- `primebrick-v3-sdk/src/config/shared-config.ts:236` — `if (response === null || response === undefined || typeof response !== "object") return null;` — payload assente/non-oggetto = failure
+- `primebrick-v3-sdk/src/config/shared-config.ts:239` — `catch { return null; }` — qualunque errore trasporto = failure null
+- `primebrick-v3-sdk-py/src/primebrick_sdk/shared_config.py:26-45` — py port pre-evoluzione: ritorna {} su non-dict response e {} su exception — la forma morta
+- `primebrick-v3-sdk-py/src/primebrick_sdk/create_microservice.py:219-238` — UNICO consumer boot: gia' difensivo `isinstance(shared, dict)` — None passa sicuro per costruzione
+- `primebrick-v3-sdk-py/src/primebrick_sdk/shared_config.py:47` — subscribe_config_changed esiste ma ZERO consumer in sdk-py: il wipe-debt scenario non esiste nel boot py — scope wave = solo tri-state return
+- `harness/testees/py/config-resolution-testee.py:217` — il testee proietta fetched verbatim: None diventa null sul wire automaticamente
+- misura harness della sessione (evidenza RED pre-esistente, non-vacua): config-resolution.py.json — 7/9, i 2 fail sono esattamente fetched:{} vs atteso null su no-responder-degrades-to-empty e timeout-degrades-to-empty
+
+Scope wave-1: tri-state return in fetch_shared_config + docstring/dottrina. Consumer config.changed nel boot py non esiste — mai scope creep.
+
+### WAVE-1 config-resolution tri-state — CHIUSA GREEN (2026-12-31)
+- spec RED non-vacuo in-sessione: test_config_resolution_dx 7 test, esattamente 1 fail (tri-state) — docker dev image, geometria harness /ws readonly replicata
+- implementazione: sdk-py shared_config.py — fetch_shared_config tri-state (None su failure/non-dict, dict = downloaded truth) + docstring dottrina portata al contratto reference
+- spec GREEN in sessione: 7/7 OK in-container
+- prova del 9 end-user: harness contro fixture broker REALE (spec-nats-lifecycle dev-stack attivo) — PASS 9 FAIL 0, le due degradazioni ora fetched:null = silenzio tri-state, happy path invariato
+- blast radius consumer chiuso: unico consumer boot isinstance-safe, zero consumer in py-boilerplate (grep perimetro src/)
+- matrix surgery: py cells verdi 9/9 freschi; expectations flip green; matrix.md riga +/+
+- spec contrattuali: config-resolution-contract 9/9, m3 8/8, compliance-matrix 13/13-1 (l'unico rosso e' l'oracolo emit-only strutturale lane-parziale documentato)
