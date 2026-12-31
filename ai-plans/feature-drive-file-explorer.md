@@ -2698,3 +2698,24 @@ Nota di misura: il container-inline-size e' il content-box (padding escluso) —
 **census-closure: censimento completo: si** — la correzione e' chirurgica sul rendering wave-3 appena scritto; nessuna fonte nuova necessaria oltre la rilettura verbatim delle direttive.
 
 **Riparazione W3b**: (1) search-input: icona in span `@4xl:hidden` — wide: solo label (come era pre-wave-3), narrow: solo icona; (2) spec C8: asserzioni mutua esclusivita' (iconVisible/labelVisible separati, mai entrambi true, mai entrambi false) + rimozione probe 900.
+
+
+### LEDGER RESPONSIVE-W3b CLOSEOUT (2026-12-31) — 8/8 GREEN deterministico + prova del 9
+
+**Correzione utente verbatim**: "icona e label 'tutti i campi' insieme io non te l'ho mai CHIESTO" + "che cazzo centra 900px, non sei la lane responsive design !!! sei la lane file explorer e vault a cui i test spec falliscono nella prova del 9. STAI SUL PEZZO".
+
+**La mia estrapolazione mai ratificata**: l'anatomia icona-sempre+label copiata da columns/filters — la direttiva era SOSTITUZIONE responsive (icona al posto della label in stretto, label sola a larghezza piena come l'originale). Il probe 900px era scope creep fuori lane.
+
+**RED catturato**: `FAILED: a1920_scope_label_only` con evidenza `icon=true label=true` a 1920 — la coesistenza misurata. **GREEN finale deterministico 8/8**: C8-measure verbatim `at1280 scopeIcon=true scopeLabel=false | at1920 scopeIcon=false scopeLabel=true` — mutua esclusivita' provata in entrambe le direzioni, mai entrambe true mai entrambe false; cta 87px label a 1280; hit test SELF ovunque.
+
+**Riparazione**: ui `00c3cea` — icona in span `@4xl:hidden`, label in `hidden @4xl:inline` — mutuamente esclusive per costruzione CSS, zero logica JS. Rimosso probe 900 da spec C8.
+
+**DEBITO HARNESS ESTINTO ALLA RADICE (il pezzo della lane)**: la flakiness C1/C4/C7 era nondeterminismo di misura, mai di prodotto — diagnosi: (1) cfOrderDir cerca file cf-* che vivono dentro canonical-slicef ma la navigazione nella cartella avveniva al blocco C5 DOPO le misure — scope aleatorio dipendente dal timing del click sull'albero (misurato: wire@14s in-folder nel run fortunato vs wire@47s nel run sfortunato, stesso identico codice); (2) sleep fissi 3500/2000ms contro cold-compile vite — la spec stessa dichiara in commento che i timeout fissi mentono e poi li usava nella navigazione iniziale; box=0 in C7 era il prezzo. Riparazione: navigazione in-folder condizionale PRIMA di ogni misura (`nav-deterministic: inFolder=true` ora stampato in evidenza), attese condizionali su search-box e size-header. Commit `32f56a7`. Run finale post-fix: 8/8 con misure identiche al run pre-fix — il contratto non e' cambiato, e' cambiata solo la determinismo della misura.
+
+**Igiene harness aggiuntiva**: destroy era-gate — in era-Ory la gamba casdoor del teardown mai tentata (l'attore non e' mai esistito li'): estinto il rumore "partial cleanup" che avvelenava ogni run verde per il fallimento della sonda vault-custody su container blaise-compliance spento. Residui verificati zero (kratos 0 identita', user_profiles 0 righe per slicef/p9w3bf).
+
+**Prova del 9 browser reale** (attore efemero p9w3bf admin, mint+destroy): `prova9-w3b-1280-toolbar.png` — scope icona "T" SOLA, filtro eliminati visibile, Nuova cartella icona, Carica LABEL; `prova9-w3b-1920-toolbar.png` — scope "Tutti i campi" testo SOLO senza icona, tutte le label visibili. Incidente probe ledgered: prima invocazione fallita per firma posizionale del mint (`{prefix}` oggetto mai accettato — email `[object Object]@e2e.loc` rigettata da kratos con 400, evidenza onesta); seconda corretta. Nota operativa: il probe eval stdin deve risolvere playwright via `createRequire` sul package.json di fe-v3 e cavalcare l'edge `drivex.localhost:7000`, mai localhost:5173.
+
+**Lezione permanente — rate-limit contro run consecutive**: il seeding 33-file + bulk ops consuma il budget 500/5min; due run back-to-back muoiono di 429 (misurato: abort onesto 0/8 della prima run verde w3b). Disciplina lane: UNA run per finestra, oppure attendere il confine della finestra fissa — mai interpretare un 429 da seeding come fallimento di prodotto: la spec abortisce onestamente per costruzione.
+
+**Commits wave**: ui `00c3cea`, workspace `32f56a7` (harness determinismo) + destroy era-gate + questo ledger. Tutto pushato.
