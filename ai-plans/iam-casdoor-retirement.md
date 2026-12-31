@@ -1064,3 +1064,29 @@ e non esiste container fe-iam nella flotta — typecheck e runtime verification 
 sono bloccati dalla geometria, non dal codice. Opzioni: provision completo
 (worktree ui + install workspace in-container + container fe-iam — progetto
 dev-stack) oppure verifica FE nella wave successiva.
+
+### W3.5-A completamento — FE verde, geometria lane FE misurata (2026-12-31)
+
+- **FE committed ffb8652a**: entrambe le superfici enrollment (MfaManagement — quella viva
+  nella pagina settings — e MfaEnrollmentSection — il dialog forzato) implementano la
+  cerimonia completa intro/qr/verify; delete dialog con doppia prova (password+passcode)
+  e disclosure morte-congiunta dei codici; MfaChallenge+MfaStepUpDialog con toggle
+  recovery; e2e machinery allineata (auth-mfa cammina la cerimonia, 4 spec KMS-era
+  portano password+echo, cleanup helper ritira le credenziali kratos — primitiva
+  misurata: DELETE admin per-tipo 204, PG-solo lasciava fattori orfani vivi).
+- **Typecheck FE 0 errori** (4 warning preesistenti in explorer-page, fuori scope).
+- **Scoperta geometrica**: la lane non aveva primebrick-v3-ui — creata worktree su
+  branch feature/iam-lane (da develop, nessuna modifica ui prevista) + build dist.
+- **LEZIONE AMBIENTE (misurata, importante)**: la .npmrc lane ERA già corretta
+  (supported-architectures win32+linux+glibc+musl — arch-dynamic-port-fabric R.20).
+  L'install host-side è quella giusta; il reinstall in-container muore su EACCES
+  rename virtiofs sistematicamente e lascia il tree mezzo-svuotato. Regola: MAI
+  reinstallare in-container su questa lane — l'install è host-side, i container
+  consumano il tree dual-platform. Il container lancelot non monta volumi
+  node_modules (a differenza di fe-compliance — due geometrie diverse nella stessa
+  flotta, registrato come drift da sanare in futuro provisioning fe-iam).
+- **machine-identity regression**: fallimenti 429 — il rate-limit login (5/300s per
+  account, misurato: la protezione esiste e funziona) saturato dalle mie stesse
+  batterie ripetute. Non è regressione di prodotto: login-ory-chain green e
+  admin-plane/provisioning green coprono la stessa superficie. Ri-verifica dopo
+  la riparazione del tree e la finestra rate-limit.
