@@ -7313,3 +7313,22 @@ receiver con nome/attrs/kind corretti e traceparent propagato.
 - T1-b: http server span + extraction inbound + noise sampler
 - T1-c: nats publish/consume spans con extraction/injection headers
 - T1-d: hot-swap config.changed wiring + chain + prova del 9 boot-path
+
+
+## RS-W74 T1-a ledger — telemetry plane: CLIENT span live su internal_fetch (2026-12-31, in develop-pending feature/rs-w74)
+
+**Batch T1-a CHIUSO** — il primo slice del piano telemetria: la pipeline e il primo punto di emissione (CLIENT span sugli hop interni). Spec `tests/telemetry_plane.rs` in sdk-rs — receiver OTLP registrante in-processo su TCP reale, byte protobuf veri decodificati con i tipi contrattuali. Misura end-user: dopo UN hop `internal_fetch` arriva UNA POST al collector con la span della forma reference (`GET /hello`, kind CLIENT byte 3, i quattro attributi semconv), il traceparent propagato porta ESATTAMENTE trace-id/span-id della span esportata (la catena parent-child e' reale, non decorazione), disabled = zero byte escono, 502 trasporta status ERROR byte 2 + attributo response code int, transport-failure ERROR senza attributo risposta.
+
+**Sequenza onesta**: RED compile-class certificato (6 siti unresolved import — il piano non esisteva, come predetto dall'header authored della spec) → implementazione → RUNTIME RED misurato in corsa che ha smascherato il bug vero: l'exporter rust posta sull'endpoint VERBATIM (misura sonda catch-all: `POST /`), il riferimento TS compone il path segnale sul base URL. Riparazione: la composizione `/v1/traces` vive nel piano, il config resta base URL come il riferimento. GREEN spec 4/4 misure, chain 6/6.
+
+**Tre correzioni architetturali misurate in corsa, mai indovinate**:
+1. **batch processor async-runtime obbligatorio** (feature sperimentale sdk) — i doc ufficiali 0.33 dicono esplicitamente che il processor default guida l'export su thread OS nudo dove il client hyper non puo' girare. Senza questa lettura il piano sarebbe morto al primo export reale.
+2. **sampler composition**: NoiseSuppressing(ParentBased(root)) — il parent-based interno e' il meccanismo della cascata heartbeat (la decisione viaggia nel traceparent sampled-flag), mai un dettaglio di config.
+3. **flush/teardown non-bloccanti**: force_flush/shutdown del sdk sono blocking-wait sul worker — su runtime current-thread sarebbe deadlock per costruzione. flush su spawn_blocking, teardown pipeline ritirata su thread detached.
+
+**Peso marginale reale**: 21 crate nel lock (stima census 17 — il delta sono i requisiti runtime: famiglia rand per id generation, machinery del batch processor async, h2 trasporto hyper). Registro Cargo.toml aggiornato al conteggio onesto.
+
+**Deviazioni e lezioni (R8)**: (a) una misura compile dichiarata verde era FALSA — grep `^error` non cattura output cargo colorato ANSI; cura: CARGO_TERM_COLOR=never sempre nelle sonde, evidenza positiva mai assenza-di-output. (b) exit code dei pipeline mascherati da tail — misurare il codice del comando, mai della pipe. (c) lock sync eseguito con la forma esatta del wrapper governato (stessa procedura RS-W72) — iterazioni clippy/test in-container nella stessa forma con nome+label spec-rs-chain-*. (d) fmt iterato a mano perche' la chain e' check-only: 4 cicli, costo accettato.
+
+**Restano nel perimetro RS-W74** (prossimi batch da TIC): T1-b SERVER span in http_server.rs (estrazione traceparent inbound + attributi reference http-server.ts:109-121), T1-c NATS producer/consumer spans (nats-client.ts:350-353/429-435 — il noise sampler e' gia' in piedi per loro), T2 export logs, T3 payload capture (territorio security-lane, escluso). L'integrazione config-plane (chiavi telemetry.* nel SharedConfig rust) va verificata al momento del wiring SERVER — il census dice che le chiavi sono gia' parse'd ma il boot wiring va confermato in quel batch.
+
