@@ -3359,7 +3359,7 @@ censimento completo: sì
 
 **Debito noto residuo**: il path streaming non-JSON di proxyRequest (`for await (const chunk of req)` su stream vivi — upload file proxati) può attraversare la stessa boundary nativa a stream ancora vivo. Non misurato: da verificare quando si strumenta il path upload.
 
-**Igiene repo durante la diagnosi**: rimozione meccanica delle sonde ha danneggiato 3 file (mangiato codice reale insieme alle sonde) — ripristino riga per riga da git diff, verifica finale: auth.middleware/proxy-service/http-server diff zero vs HEAD. Lezione ledgered: sonde temporanee vanno inserite in modo chirurgico e rimosse con git diff alla mano, mai con regex. Inoltre scoperto e riparato un byte NUL introdotto in otel.ts da heredoc python (il separatore cache-key   scritto come byte letterale invece che escape sorgente).
+**Igiene repo durante la diagnosi**: rimozione meccanica delle sonde ha danneggiato 3 file (mangiato codice reale insieme alle sonde) — ripristino riga per riga da git diff, verifica finale: auth.middleware/proxy-service/http-server diff zero vs HEAD. Lezione ledgered: sonde temporanee vanno inserite in modo chirurgico e rimosse con git diff alla mano, mai con regex. Inoltre scoperto e riparato un byte NUL introdotto in otel.ts da heredoc python (il separatore cache-key  scritto come byte letterale invece che escape sorgente).
 
 ## 2026-12-31 — WAVE GLITCHTIP error-tracking: censimento (TIC)
 
@@ -3503,3 +3503,153 @@ Agente wazuh Linux CONTAINERIZZATO dentro la flotta docker dev:
 - GlitchTip Issues: la vista logs non aggrega in issues — serve il
   traduttore OTLP-logs→envelope sentry in infrastruttura (wave successiva,
   design nel ledger precedente).
+
+
+---
+
+## WAVE TRACE-JOURNAL — la catena completa FE→punta con payload — TIC 2026-12-31 ~11:00
+
+### Il requisito utente (verbatim, requisito mai domanda)
+"Tutta la catena dal frontend verso l'ultimo brick la riesco a vedere. Voglio
+vedere che query ha fatto, quanto tempo ci ha messo, quali eventi ha emesso,
+cosa e' tornato indietro, da dove e' passato, le request payload entrate e
+uscite, i millisecondi, il TTF di tutta la catena stack. Avevamo gia' previsto
+request-id/session-id in tutte le nats e fetch e chiamate HTTP perche' il
+tracing fosse facilissimo. Le span/traces sono bellissime ma insufficienti:
+ti dicono due o tre cose della catena, non va bene."
+
+### census-closure — fonti lette con ricevute (censimento completo: SI)
+- `primebrick-v3-sdk/docs/dev-guide/telemetry-logging.mdx:54-69` — il substrate
+  di correlazione PREVISTO esiste ed e' il traceparent W3C: createHttpServer
+  estrae inbound, NatsClient publish/request inietta traceparent/tracestate,
+  consume/serve esegue nel contesto genitore. Il "request id" della memoria
+  utente E' il trace_id — la previsione e' realizzata nel substrate.
+- `telemetry-logging.mdx:10,30,37` — i log stdout/json portano gia'
+  trace_id/span_id quando una traccia e' attiva — correlazione log↔traccia
+  gratuita e verificata in produzione dev.
+- `primebrick-fe-v3/src/lib/api.ts:200` — apiFetch e' il chokepoint UNICO di
+  emissione FE: ogni richiesta browser→backend ci passa; gestisce SSR
+  rewrite, credentials include, etag, errori RFC7807. Misura perimetro: grep
+  apiFetch in fe-v3/src/lib = i tre file canonici api/api-ext/api-types.
+- `primebrick-v3-ui/src/lib/bridges.ts:12-13,38` — i remote module bundles
+  NON hanno fetch proprie: consumano apiFetch iniettata dall'host via
+  bindServiceApi — il chokepoint unico copre ANCHE i moduli remoti per
+  costruzione. Una sola iniezione = copertura totale FE.
+- `lancelot/src/index.ts:183` — cors({origin:true}): il pacchetto cors in
+  default riflette gli Access-Control-Request-Headers — traceparent passa
+  il preflight senza config nuova (verifica empirica in spec).
+- `vite.config.ts:22` — dev FE proxa /api verso l'api origin: same-origin
+  dal punto di vista del browser in dev.
+- `primebrick-v3-sdk/src/http/http-server.ts:107` — il server estrae il
+  contesto da req.headers via extractTraceContext: un traceparent iniettato
+  dal browser diventa GENITORE della cascata server (gia' provato nella
+  wave tracing con traceparent sintetico — la cascata lo segue).
+- `primebrick-v3-sdk/src/http/http-server.ts:122` — oggi lo span server
+  cattura SOLO http.response.status_code: zero payload, zero body.
+- `primebrick-v3-sdk/src/nats/nats-client.ts:351,415,577,812` — span nats
+  con attributi messaging.* minimi: zero payload.
+- `primebrick-dal-v3/src/telemetry/query-tracing.ts:53,69` — gli span DB
+  portano gia' db.statement: LE QUERY SONO GIA' VISIBILI nelle tracce
+  (verificato in OO nella wave tracing — il requisito "che query" e' parzial
+  mente coperto, manca la superficie/UX non il dato).
+- Gap FE: il browser non genera/inietta nulla — la catena oggi NASCE al
+  gateway, mai al click. Misura: grep traceparent in fe-v3/src = zero.
+- Gap payload: nessun capture di body in/out in nessun chokepoint — misura:
+  grep negli http-server/nats-client/internal-client = zero capture.
+
+### Le tre lacune da chiudere (il gap tra il substrate e il requisito)
+1. ORIGINE FE — la traccia deve nascere nel browser al momento del fetch:
+   span CLIENT browser-side + traceparent iniettato. Senza, il TTF vero
+   (rete browser→gateway inclusa) e' invisibile e la catena e' monca.
+2. PAYLOAD — request/response bodies negli chokepoint HTTP+internal+nats,
+   con redaction dei campi segreti e cap di dimensione. Senza, la traccia
+   mostra operazioni ma non il journal (cosa e' entrato, cosa e' uscito).
+3. TRASPORTO browser→collector — il browser non puo' sparare al collector
+   direttamente (deployments produzione: irraggiungibile). Forma candidata:
+   endpoint relay same-origin su lancelot che proxyfica OTLP al collector.
+
+### Design (pre-spec)
+A. FE: in apiFetch — generazione traceparent (crypto.getRandomValues, zero
+   deps), span CLIENT costruito a mano (no sdk otel browser — troppo pesante,
+   il formato OTLP JSON e' 40 righe), export via relay endpoint lancelot
+   /api/v1/telemetry/traces (autenticato da sessione, shape-validated,
+   proxyficato al collector). Il browser span e' il GENITORE: la cascata
+   server gia' lo segue per costruzione.
+B. Payload capture negli chokepoint con: cap bytes (default 4KB), redaction
+   chiavi (password/secret/token/authorization/cookie — matching case-insens
+   itive su chiavi JSON), attributo span http.request.body / http.response.
+   body / messaging.payload. Gate config telemetry_capture_payloads.
+C. La UX journal: la waterfall OO + click su span mostra gli attributi —
+   la prova del 9 decide se serve altro o basta l'arricchimento.
+
+
+---
+
+## TOC 2026-12-31 — journal payload capture wave: GREEN 6/6, pushed
+
+### Esito misurato (spec `scripts/journal-e2e-proof.test.mjs`, strict, 6/6)
+
+Una creazione reale di security_anomaly attraverso il gateway produce UNA
+traccia journal completa (14 span misurati nella prova del 9):
+
+```
+[SERVER] lancelot POST /svc/bedivere/... — 137ms  (req+res payload)
+  SELECT ×6 (catena auth, ciascuna coi ms)
+  [CLIENT] lancelot POST /api/v1/entities/... — 49ms  (req+res payload)
+    [SERVER] bedivere POST ... — 46ms  (req+res payload)
+      INSERT — 20ms · SELECT — 5ms
+      [PRODUCER] nats.publish — 9ms  (payload evento in plaintext)
+      INSERT — 6ms
+```
+
+J1 server req payload, J2 server res payload, J3 client payload, J4 nats
+event payload, J5 redaction strutturale, J6 cap — tutte verdi in strict mode.
+
+### Bug trovati e riparati dentro la wave (ciascuno misurato)
+
+1. LEAK strutturale (critico): il collector troncava a 2×cap PRIMA della
+   redaction → il JSON troncato non parsava → fallback pass-through emetteva
+   il payload raw col segreto in chiaro (HUNTER2 misurato in OO). Riparato
+   con riordinamento: ceiling di raccolta generoso (256KB — la stessa classe
+   di memoria che il body parser gia' detiene), parse→redact→stringify→cap
+   output 4KB; JSON-shaped non parsabile o oltre ceiling → FAIL-CLOSED con
+   nota, mai raw. Verificato in isolamento 8/8 casi.
+2. Il payload NATS sul wire e' la envelope CIFRATA (enc:1, iv, data) — il
+   capture wire-level era journal-inutile. Riparato: capture sul plaintext
+   pre-cifratura, redatto in-process prima dell'export — cifratura at-rest
+   e redaction capture non si indeboliscono a vicenda.
+3. Per-value truncation: un filler 8KB in un campo mangiava l'intero budget
+   del cap e la struttura del documento spariva (il marker non sopravviveva
+   nella response echo — evidence precede subject nell'ordine campi).
+   Riparato: ogni valore stringa oltre 512 char e' abbreviato singolarmente,
+   la struttura sopravvive sempre, il cap complessivo morde raramente.
+4. Spec artifact: il flattening di attr_service_name in OO e' inconsistente
+   tra span dello stesso processo (misurato) — matching spostato su
+   span_kind (2/3/4 = SERVER/CLIENT/PRODUCER), discriminante strutturale.
+
+### Superficie implementata
+
+- `primebrick-v3-sdk/src/telemetry/payload-capture.ts` — utility condivisa:
+  redaction vocabolario segreti ricorsiva, cap per-valore e complessivo,
+  ceiling raccolta, fail-closed, collector bounded, fetch response capture.
+- `http-server.ts` — server capture req (stream tap broadcast, zero
+  conflitto col parser) + res (monkeypatch write/end) sugli span SERVER.
+- `internal-client.ts` — client capture req (init.body) + res (clone tee
+  bounded) sullo span CLIENT; attesa dentro lo span = TTF onesto.
+- `nats-client.ts` — messaging.payload plaintext su entrambi i publish
+  (ephemeral + durable jetstream).
+- Config plumbing completo: telemetry_capture_payloads (default ON) e
+  telemetry_capture_payload_cap_bytes in TelemetrySharedConfig +
+  TelemetryConfig + mapping lancelot observability/telemetry.ts (chiavi
+  config_entries, hot-swap via config.changed) + brick-side applyTelemetry.
+
+### Non-fatto / debito onesto
+
+- Consume-side capture non wiredata (il publish copre "cosa e' stato
+  emesso" — il consume mostrerebbe lo stesso payload duplicato).
+- FE origin instrumentation (span browser + traceparent in apiFetch) resta
+  la wave successiva — il requisito utente la copre esplicitamente.
+- DB query capture: gli span DB mostrano operazione+ms, non lo statement —
+  la query con parametri e' la prossima estensione naturale del journal.
+- Ispana lancelot client: attr_service_name flattening inconsistente in OO
+  — estetica OO, non perdità dati.
