@@ -83,3 +83,10 @@ trasversale TS; wave-4 certification challenge-response.
 3. **geometria estrazione release**: la procedura chain-mirror corretta esige full-sibling PYTHONPATH (`/ws/core/src:/ws/dal/src:/ws/sdk/src`) per QUALUNQUE estrazione — documentato nel messaggio di errore stesso del fail-closed.
 
 Nota host-3.14 (già ledgered, rilevante qui): l'estrazione su host python 3.14 produce ForwardRef-drift falso — la verifica governance DEVE correre in container 3.13 (dottrina os-dependent confermata da seconda misura indipendente).
+
+### R2 — treno 3.0.3 eseguito con machinery riparata
+
+- tooling fix (inter-pin + fail-closed extraction + spec 6/6) merged in develop ×3 con finish governati.
+- treno 3.0.3: version-sync ha auto-allineato i pin family (`primebrick-core==3.0.3` in dal, `core+dal==3.0.3` in sdk — prova visibile della riparazione); estrazioni byte-stabili nella geometria full-sibling corretta (core 55/11, dal 207/34, sdk 223/48); governance+compileall verdi in container 3.13 per tutti e tre; finish governati; tag 3.0.3 su origin ×3; CI Release 3.0.3 success ×3.
+- nota verifica: 4 errori unittest dal (fle_read/write_path, schema_ddl_dx) sono connessioni live-db `127.0.0.1:5432` inesistente nella geometria effimera — ambientali per costruzione (setUpClass connection-refused, mai raggiunto codice sotto test; zero src/tests toccati nella wave — prova byte `git diff --stat`). Debito lane: i test live-db di dal-py non hanno geometria d'invocazione documentata — da censire come igiene lane futura, non blocco release.
+- PyPI: pubblicazione propagata in modo disuniforme sugli edge CDN — core visibile subito, dal in ritardo. Spec end-user in attesa di propagazione completa.
