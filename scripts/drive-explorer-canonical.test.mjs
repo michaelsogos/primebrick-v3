@@ -474,12 +474,29 @@ try {
         const el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
         hit = el ? (el.getAttribute('data-testid') ?? el.tagName) : 'null';
       }
+      let scopeIcon = false, scopeLabel = false;
+      if (scope) {
+        // mutual-exclusion truth: the type icon and the text label must
+        // NEVER be visible together — wide shows label-only (the original
+        // anatomy), narrow shows icon-only (the responsive replacement).
+        // Visibility measured by rendered box, never class assumptions.
+        const visible = (el) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 2 && r.height > 2;
+        };
+        const svg = scope.querySelector('svg');
+        scopeIcon = svg ? visible(svg) : false;
+        const labelSpan = Array.from(scope.querySelectorAll('span')).find((s) => (s.textContent ?? '').trim().length > 0);
+        scopeLabel = labelSpan ? visible(labelSpan) : false;
+      }
       return {
         mainLeft: main ? Math.round(main.getBoundingClientRect().left) : -1,
         tbWidth: tb ? Math.round(tb.getBoundingClientRect().width) : -1,
         ctaWidth: cta ? Math.round(cta.getBoundingClientRect().width) : -1,
         scopeWidth: scope ? Math.round(scope.getBoundingClientRect().width) : -1,
         customWidth: custom ? Math.round(custom.getBoundingClientRect().width) : -1,
+        scopeIcon,
+        scopeLabel,
         hit,
       };
     });
@@ -492,34 +509,32 @@ try {
   const at1280 = await measureResponsive();
   const at1920 = await probeAt(1920, 900);
   const backAt1280 = await probeAt(1280, 720);
-  const at900 = await probeAt(900, 700);
-  await probeAt(1280, 720);
-  console.log('  C8-measure:', JSON.stringify({ at900, at1280, at1920, backAt1280 }));
+  console.log('  C8-measure:', JSON.stringify({ at1280, at1920, backAt1280 }));
   const small = (w) => w > 0 && w < 70;
   const large = (w) => w >= 70;
   const collapsed = (m) => m.mainLeft >= 0 && m.mainLeft < 100;
   const hitSelf = (m) => m.hit === 'entity-deletion-filter-deleted';
   const conds = {
-    // 1280 anchor: sidebar collapsed, scope+custom icon-only, PRIMARY LABELLED
+    // 1280 anchor: sidebar collapsed, scope icon-only REPLACING the label
+    // (never both — the ratified substitution), custom icon-only,
+    // PRIMARY LABELLED
     a1280_sidebar: collapsed(at1280),
-    a1280_scope_icon: small(at1280.scopeWidth),
+    a1280_scope_icon_only: at1280.scopeIcon === true && at1280.scopeLabel === false,
     a1280_custom_icon: small(at1280.customWidth),
     a1280_cta_label: large(at1280.ctaWidth),
     a1280_hit: hitSelf(at1280),
-    // 1920 wide: sidebar expanded, every label visible
+    // 1920 wide: sidebar expanded, scope LABEL-ONLY (never the icon — the
+    // original anatomy the user never asked to change), every label visible
     a1920_sidebar: at1920.mainLeft > 150,
-    a1920_scope_label: large(at1920.scopeWidth),
+    a1920_scope_label_only: at1920.scopeLabel === true && at1920.scopeIcon === false,
     a1920_custom_label: large(at1920.customWidth),
     a1920_cta_label: large(at1920.ctaWidth),
     a1920_hit: hitSelf(at1920),
-    // 900 narrow: even the primary collapses — the lower threshold exists
-    a900_cta_icon: small(at900.ctaWidth),
-    a900_hit: hitSelf(at900),
     refollows: collapsed(backAt1280),
   };
   const failed = Object.entries(conds).filter(([, v]) => !v).map(([k]) => k);
   check('C8', failed.length === 0,
-    `responsive-w3: ${failed.length === 0 ? 'all-bands-true' : 'FAILED: ' + failed.join(',')} | 1280(tb=${at1280.tbWidth} scope=${at1280.scopeWidth} custom=${at1280.customWidth} cta=${at1280.ctaWidth} hit=${at1280.hit}) 1920(scope=${at1920.scopeWidth} custom=${at1920.customWidth} cta=${at1920.ctaWidth}) 900(tb=${at900.tbWidth} cta=${at900.ctaWidth} hit=${at900.hit})`);
+    `responsive-w3b: ${failed.length === 0 ? 'all-bands-true' : 'FAILED: ' + failed.join(',')} | 1280(scope icon=${at1280.scopeIcon} label=${at1280.scopeLabel} custom=${at1280.customWidth} cta=${at1280.ctaWidth} hit=${at1280.hit}) 1920(scope icon=${at1920.scopeIcon} label=${at1920.scopeLabel} custom=${at1920.customWidth} cta=${at1920.ctaWidth})`);
 } catch (err) {
   for (const id of ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8']) {
     if (!results.find((r) => r.id === id)) check(id, false, `spec error: ${String(err).slice(0, 140)}`);

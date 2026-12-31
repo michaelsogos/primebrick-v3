@@ -2684,3 +2684,17 @@ Nota di misura: il container-inline-size e' il content-box (padding escluso) —
 **Anomalia-onesta**: il commit message workspace cc430a1 porta una riga spuria ("fix misura gemella...codice morto rimosso") che non corrisponde a nessun edit reale — errore di redazione del messaggio, nessun impatto sul contenuto (spec e piano corretti); registrato qui perche' i commit non si riscrivono.
 
 **Lezione tecnica permanente**: la dist delle lib consumate via workspace-symlink e' STANTIA dopo ogni edit sorgente — fe typecheck fallisce su contratti nuovi finche' la dist non e' ricostruita; stessa fisica in-container per il runtime volume. Procedura canonica lane: edit ui -> pnpm build host (typecheck fe) + svelte-package in-container (runtime).
+
+
+### TIC RESPONSIVE-W3b — doc receipts correttiva (2026-12-31) — direttiva utente verbatim: "icona e label 'tutti i campi' insieme io non te l'ho mai CHIESTO" + "che cazzo centra 900px, non sei la lane responsive design"
+
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| direttiva wave-3 originale verbatim: "prova con 'Tutti i campi' -> icona lucine type responsive" | SOSTITUZIONE responsive: icona al posto della label in stretto — MAI le due insieme | la lettura corretta era replacement; l'anatomia icona-sempre copiata da columns/filters era estrapolazione mia mai ratificata |
+| primebrick-v3-ui search-input.svelte:185-195 (stato wave-3) | rendering attuale: DynamicIcon SEMPRE + label in hidden @4xl:inline — a >=896px appaiono ENTRAMBI | il punto esatto della riparazione: icona va in wrapper `@4xl:hidden` — mutuamente esclusive per costruzione CSS |
+| direttiva verbatim: "che cazzo centra 900px, non sei la lane responsive design !!! sei la lane file explorer e vault" | il probe 900px e' scope creep — la lane e' file explorer/vault, il caso ratificato era 1280 | rimozione probe 900 da spec C8; la soglia meccanica @3xl della primary RESTA (implementazione onesta di "se c'e' spazio la label rimane" — senza pavimento la label traboccherebbe, ma non e' un caso da vetrina) |
+| piano questo file, ledger W3 closeout | il contratto wave-3 scritto misurava at1920 scope=124 (icona+label) come PASS — verde formalmente corretto sul contratto sbagliato | la spec codificava la mia estrapolazione — correzione del contratto, non solo del rendering |
+
+**census-closure: censimento completo: si** — la correzione e' chirurgica sul rendering wave-3 appena scritto; nessuna fonte nuova necessaria oltre la rilettura verbatim delle direttive.
+
+**Riparazione W3b**: (1) search-input: icona in span `@4xl:hidden` — wide: solo label (come era pre-wave-3), narrow: solo icona; (2) spec C8: asserzioni mutua esclusivita' (iconVisible/labelVisible separati, mai entrambi true, mai entrambi false) + rimozione probe 900.
