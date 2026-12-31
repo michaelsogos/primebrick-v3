@@ -7208,3 +7208,57 @@ la dottrina R3.6a era gia rispettata.
 **Publish**: nessun treno — atterraggio in develop come da TIC; il prossimo
 treno trasporta. Testee conformance consuma path-dep, nessun brick rust in
 produzione dipende dal registry.
+
+
+### RS-W74 census-closure — telemetry plane, questione dipendenze all utente (2026-12-31)
+
+Perimetro: il debito ledgered in internal_client.rs:18-20 — il client TS
+emette span OTel CLIENT per hop, il rust non ha piano telemetria; la seam
+e marcata. Censimento CHIUSO con ricevute:
+
+**Emission contract riferimento (tre punti, tutti censiti)**:
+- internal-client.ts:114-121 — span CLIENT `METHOD /path`, attrs
+  http.request.method/url.full/server.address/url.path; traceparent iniettato
+  via propagation.inject negli header (trace context e metadata trasporto,
+  mai payload firmato); noop quando telemetry off
+- http-server.ts:109-121 — span SERVER `METHOD /path`, attrs
+  http.request.method/url.path/url.query/service.name; parentCtx estratto
+  dagli header inbound (extractTraceContext)
+- nats-client.ts:350-353 publish PRODUCER `nats.publish <subject>` attrs
+  messaging.system/destination.name; 429-435 consume CONSUMER con parentCtx
+  estratto dagli header del messaggio (link non collapse)
+
+**Config contract**: TelemetryConfig otel.ts:60-77 — enabled master switch,
+otlp_endpoint/headers, sampler always_on|always_off|traceidratio+sampler_arg,
+capture_payloads+cap (questi ultimi territorio security-lane, ESCLUSI dal
+perimetro). Le chiavi telemetry nested sono GIA parse dal config plane rust
+(golden config-resolution happy-path misura enabled/otlp_endpoint/sampler/
+sampler_arg/log_format/log_level) — la seam hot-swap shared_config esiste.
+
+**Infra truth**: nessun collector nella flotta dev (infra/ ha solo
+postgres/vault/ai-llm compose); telemetry_enabled=false default in dev —
+la prova del 9 passa per un receiver OTLP registrante in spec-env.
+
+**Dependency weight MISURATO in-container (probe usa-e-getta, lock reali)**:
+- opentelemetry+opentelemetry_sdk+opentelemetry-otlp (no-default-features,
+  http-proto+hyper-client, risoluzione 0.33.1): 77 crate nel lock probe,
+  17 MARGINALI contro il lock sdk-rs attuale — famiglie: opentelemetry*5,
+  prost+prost-derive, futures-executor/macro, zerocopy+derive, leaf
+  (anyhow/either/itertools/h2/rand_chacha/ppv-lite86)
+- alternativa prost-solo hand-written OTLP: ~4-5 marginali ma ~1000 righe
+  authored di tipi proto annotati a mano + span model + batch processor +
+  sampler, duplicando cio che opentelemetry_sdk mantiene upstream
+
+**Context propagation**: opentelemetry crate porta Context::current()
+ambient (thread-local + token) con FutureExt per il re-entry ad ogni poll —
+la pipeline chiusa sdk-rs possiede handler dispatch e nats consumer loop,
+quindi il wrapping e platform-owned invisibile agli autori (parita DX
+preservata). Hand-rolled questa macchina non esiste gratis.
+
+**Scope slice proposto T1 (kernel coerente)**: trace context model +
+propagazione W3C + tracer provider hot-swap (facade come TS) + export OTLP
+span + i tre emission points. ESCLUSI: OTLP logs export (slice T2 futura),
+payload capture journal (slice T3, territorio security-lane in evoluzione
+attiva — i fix payload-capture sono mergiati ieri da loro).
+
+censimento completo: si — la domanda dipendenze va all utente con ricevute.
