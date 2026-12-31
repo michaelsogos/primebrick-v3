@@ -105,6 +105,12 @@ importers:
       '@primebrick/ui':
         specifier: workspace:*
         version: link:../primebrick-v3-ui
+      '@silurus/ooxml':
+        specifier: 0.91.2
+        version: 0.91.2
+      '@silurus/ooxml-opendocument':
+        specifier: 0.91.2
+        version: 0.91.2(@silurus/ooxml@0.91.2)
       class-variance-authority:
         specifier: 0.7.1
         version: 0.7.1
@@ -119,7 +125,7 @@ importers:
         version: 7.6.0
       formsnap:
         specifier: 2.0.1
-        version: 2.0.1(svelte@5.57.2(@typescript-eslint/types@8.72.0))(sveltekit-superforms@2.30.2(@types/json-schema@7.0.15)(svelte@5.57.2(@typescript-eslint/types@8.72.0))(typescript@6.0.3))
+        version: 2.0.1(svelte@5.57.2(@typescript-eslint/types@8.72.0))(sveltekit-superforms@2.30.2(@sveltejs/kit@2.69.2(@opentelemetry/api@1.9.1)(@sveltejs/vite-plugin-svelte@7.3.1(svelte@5.57.2(@typescript-eslint/types@8.72.0))(vite@8.3.4(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0)))(svelte@5.57.2(@typescript-eslint/types@8.72.0))(typescript@6.0.3)(vite@8.3.4(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0)))(@types/json-schema@7.0.15)(svelte@5.57.2(@typescript-eslint/types@8.72.0))(typescript@6.0.3))
       html2pdf.js:
         specifier: 0.14.0
         version: 0.14.0
@@ -138,6 +144,9 @@ importers:
       mermaid:
         specifier: 12.1.0
         version: 12.1.0
+      papaparse:
+        specifier: 5.7.2
+        version: 5.7.2
       shiki:
         specifier: 4.5.0
         version: 4.5.0
@@ -220,6 +229,9 @@ importers:
       '@types/node':
         specifier: 24.13.3
         version: 24.13.3
+      '@types/papaparse':
+        specifier: 5.5.3
+        version: 5.5.3
       '@types/pg':
         specifier: 8.23.1
         version: 8.23.1
@@ -5221,6 +5233,14 @@ packages:
   '@sideway/pinpoint@2.0.0':
     resolution: {integrity: sha512-RNiOoTPkptFtSVzQevY/yWtZwf/RxyVnPy/OcA9HBM3MlGDnBEYL5B41H0MTn0Uec8Hi+2qUtTfG2WWZBmMejQ==}
 
+  '@silurus/ooxml-opendocument@0.91.2':
+    resolution: {integrity: sha512-9uTSDNyJZlZjxhAQiGbFBscGlFzJTgvIc2WKKYvSh234Qp7eCSduKOAkRi3BB6Y3g5TK3qcSD1Wgc2ntOXT5/g==}
+    peerDependencies:
+      '@silurus/ooxml': 0.91.2
+
+  '@silurus/ooxml@0.91.2':
+    resolution: {integrity: sha512-S8CUhBWrWrEcfOOBbmL2SqUbfZkwqiZ8sH4fjgd+TLKp6lAOCFrr0R88lT6RTGf8duwOs7CkdPuTF+8TosrGig==}
+
   '@sindresorhus/is@7.2.0':
     resolution: {integrity: sha512-P1Cz1dWaFfR4IR+U13mqqiGsLFf1KbayybWwdd2vfctdV6hDpUkgCY0nKOLLTMSoRd/jJNjtbqzf13K8DCCXQw==}
     engines: {node: '>=18'}
@@ -5899,6 +5919,9 @@ packages:
 
   '@types/pako@2.0.4':
     resolution: {integrity: sha512-VWDCbrLeVXJM9fihYodcLiIv0ku+AlOa/TQ1SvYOaBuyrSKgEcro95LJyIsJ4vSo6BXIxOKxiJAat04CmST9Fw==}
+
+  '@types/papaparse@5.5.3':
+    resolution: {integrity: sha512-sIPjMQNgLRk4ZaZHRDv89N9h3017DEVqSLqwjbkvh5Jdv+hgotdaT2U/wRSDbNCqWKOFm8pPWYPBJe3UaxV2mQ==}
 
   '@types/pg-pool@2.0.6':
     resolution: {integrity: sha512-TaAUE5rq2VQYxab5Ts7WZhKNmuN78Q6PiFonTDdpbx8a1H0M1vhy3rhiMjl+e2iHmogyMw7jZF4FrE6eJUy5HQ==}
@@ -9701,6 +9724,9 @@ packages:
     resolution: {integrity: sha512-KzmIXQH1wCfwZ4RsMohD/IUtEjVhteR+c+ulb/CHYJHX8SuDXoJmChtsc/Xs5Wl8NHS4L5Q7cxL8MG40gSU1bA==}
     peerDependencies:
       svelte: ^5.29.0
+
+  papaparse@5.7.2:
+    resolution: {integrity: sha512-yRPSoKeuvndaxIyK7YYBQ0ZA9OvF7DkDIH4PYB5Ro7lUi3nB8hQhqELHlJ1DwyrTa25jORyhyiG0OsN1RbBdhA==}
 
   parent-module@1.0.1:
     resolution: {integrity: sha512-GQ2EWRpQV8/o+Aw8YqtfZZPfNRWZYkbidE9k5rpl/hC3vtHHBfGm2Ifi6qWV+coDGkrUKZAxE3Lot5kcsRlh+g==}
@@ -16131,6 +16157,12 @@ snapshots:
   '@sideway/pinpoint@2.0.0':
     optional: true
 
+  '@silurus/ooxml-opendocument@0.91.2(@silurus/ooxml@0.91.2)':
+    dependencies:
+      '@silurus/ooxml': 0.91.2
+
+  '@silurus/ooxml@0.91.2': {}
+
   '@sindresorhus/is@7.2.0': {}
 
   '@smithy/config-resolver@4.7.2':
@@ -16647,7 +16679,7 @@ snapshots:
 
   '@types/connect@3.4.38':
     dependencies:
-      '@types/node': 24.19.4
+      '@types/node': 24.13.3
 
   '@types/cookie-parser@1.4.10(@types/express@5.0.6)':
     dependencies:
@@ -16843,7 +16875,7 @@ snapshots:
 
   '@types/mysql@2.15.26':
     dependencies:
-      '@types/node': 24.19.4
+      '@types/node': 24.13.3
 
   '@types/node@14.18.63': {}
 
@@ -16860,6 +16892,10 @@ snapshots:
       undici-types: 7.24.6
 
   '@types/pako@2.0.4': {}
+
+  '@types/papaparse@5.5.3':
+    dependencies:
+      '@types/node': 24.13.3
 
   '@types/pg-pool@2.0.6':
     dependencies:
@@ -16883,7 +16919,7 @@ snapshots:
 
   '@types/pg@8.6.1':
     dependencies:
-      '@types/node': 24.19.4
+      '@types/node': 24.13.3
       pg-protocol: 1.16.1
       pg-types: 2.2.0
 
@@ -16938,7 +16974,7 @@ snapshots:
 
   '@types/tedious@4.0.14':
     dependencies:
-      '@types/node': 24.19.4
+      '@types/node': 24.13.3
 
   '@types/trusted-types@2.0.7':
     optional: true
@@ -16952,7 +16988,7 @@ snapshots:
 
   '@types/yauzl@2.10.3':
     dependencies:
-      '@types/node': 24.19.4
+      '@types/node': 24.13.3
     optional: true
 
   '@typeschema/class-validator@0.3.0(@types/json-schema@7.0.15)(class-validator@0.14.4)':
@@ -19227,6 +19263,12 @@ snapshots:
   formdata-polyfill@4.0.10:
     dependencies:
       fetch-blob: 3.2.0
+
+  formsnap@2.0.1(svelte@5.57.2(@typescript-eslint/types@8.72.0))(sveltekit-superforms@2.30.2(@sveltejs/kit@2.69.2(@opentelemetry/api@1.9.1)(@sveltejs/vite-plugin-svelte@7.3.1(svelte@5.57.2(@typescript-eslint/types@8.72.0))(vite@8.3.4(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0)))(svelte@5.57.2(@typescript-eslint/types@8.72.0))(typescript@6.0.3)(vite@8.3.4(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0)))(@types/json-schema@7.0.15)(svelte@5.57.2(@typescript-eslint/types@8.72.0))(typescript@6.0.3)):
+    dependencies:
+      svelte: 5.57.2(@typescript-eslint/types@8.72.0)
+      svelte-toolbelt: 0.5.0(svelte@5.57.2(@typescript-eslint/types@8.72.0))
+      sveltekit-superforms: 2.30.2(@sveltejs/kit@2.69.2(@opentelemetry/api@1.9.1)(@sveltejs/vite-plugin-svelte@7.3.1(svelte@5.57.2(@typescript-eslint/types@8.72.0))(vite@8.3.4(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0)))(svelte@5.57.2(@typescript-eslint/types@8.72.0))(typescript@6.0.3)(vite@8.3.4(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0)))(@types/json-schema@7.0.15)(svelte@5.57.2(@typescript-eslint/types@8.72.0))(typescript@6.0.3)
 
   formsnap@2.0.1(svelte@5.57.2(@typescript-eslint/types@8.72.0))(sveltekit-superforms@2.30.2(@types/json-schema@7.0.15)(svelte@5.57.2(@typescript-eslint/types@8.72.0))(typescript@6.0.3)):
     dependencies:
@@ -21890,6 +21932,8 @@ snapshots:
       runed: 0.23.4(svelte@5.57.2(@typescript-eslint/types@8.72.0))
       svelte: 5.57.2(@typescript-eslint/types@8.72.0)
       svelte-toolbelt: 0.9.3(svelte@5.57.2(@typescript-eslint/types@8.72.0))
+
+  papaparse@5.7.2: {}
 
   parent-module@1.0.1:
     dependencies:
