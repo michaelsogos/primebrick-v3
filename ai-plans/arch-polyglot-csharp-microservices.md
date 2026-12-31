@@ -5337,3 +5337,77 @@ la guardia rumorosa assert.fail resta intatta — li' l'assenza e' un difetto
 di provisioning reale. Verificato in testbox: 7 pass / 1 skip / 0 fail sul
 file. La riparazione vive nel branch cs del converter, arriva in develop col
 prossimo merge — la go-lane non deve fare nulla, la sua guardia e' intatta.
+
+### CS-W68 wave-2m TIC — wave ampia quattro famiglie: entity-class materialization x20 + tre famiglie membro/funzione x6
+
+DOC RECEIPTS (file:linea):
+- piano :215 (batch-13 apertura) — "MANCANTI: ... entities/sequence-*.ts" — le
+  entita' sequence erano censite come dependency web mancante, mai convertite.
+- piano :184 (MG2 design ratificato) — "la dichiarazione entita resta nativa
+  per linguaggio"; D-CS6 classe C: declaration shells native attribute-based.
+- Meta/EntityAttributes.cs:1-20 — il canale class-C nativo ESISTE: attribute
+  carriers mirror dei decoratori reference, registration via EntityMetaLoader
+  reflection (Meta/EntityDecoratorsRegistration.cs:380 RegisterEntity).
+- entity-decorators.ts:1363 — getQualifiedTableName(ctor) legge META registry
+  keyed-by-constructor; mirror EntityDecorators.cs:1190 prende System.Type.
+- convert-expr.ts:846-851 — PRECEDENTE constructor-as-value: Boolean in value
+  position -> JsTruthy.Of method group. Il canale identificatore e' il punto.
+- convert-expr.ts:1388-1392 — precedente bare-Object -> typeof(object) fold.
+- RamIndex.cs:271 — `.map(String)` reference emette bare `String` method group
+  inesistente; la conversione diretta String(x)->Convert.ToString esiste gia'.
+- SecuredUniqueness.cs:111 — candidates.Remove su OrderedSet che non porta
+  delete/remove (ExtJson.cs OrderedSet: solo Add/Contains/Count).
+- Repository.cs:2629/4439 — clonedRecord Record<string,unknown> mirrora
+  ExtJsonObject; Object.values emission .Values mancante su ExtJsonObject.
+
+CENSIMENTO CHIUSO — famiglie e numeri freschi (probe 514):
+A. CS0103 SequenceEntity x14 + SequenceCounterEntity x6 = x20 — il reference
+   passa la CLASSE entita' come valore a getQualifiedTableName; il mirror non
+   ha ne' il tipo ne' l'emissione typeof. DUE meccanismi: (A1) shell nativi
+   dichiarazione entita' con attributi verbatim reference (class-C dottrinale);
+   (A2) identificatore che risolve a classe in posizione-valore -> typeof(X),
+   canale checker-directed nel canale identificatore esistente.
+B. CS0103 String x2 — String function-reference in posizione lambda (.map(String)):
+   il reference usa il costruttore come funzione di conversione elemento-wise.
+   Emissione lambda x => Convert.ToString(x, invariant) — la STESSA semantica
+   ratificata della conversione direct-call, mai una seconda.
+C. CS1061 OrderedSet.Remove x2 — Set.delete reference; il support template
+   OrderedSet non porta la rimozione. Semantica JS delete: rimuovi + return bool.
+D. CS1061 ExtJsonObject.Values x2 — Object.values(record) su receiver
+   object-mirror: ExtJsonObject non espone Values. Canale: il mirror del
+   record-dictionary espone i valori backing-ordered.
+Censimento completo: si'.
+
+### CS-W68 wave-2m CLOSEOUT — quattro famiglie morte a zero residui: probe 514 -> 492
+
+MECCANISMI LANDED:
+- M-A1 shells nativi class-C: Entities/SequenceEntity.cs + SequenceCounterEntity.cs
+  in dal-cs — dichiarazioni verbatim reference (colonne proprie + mixin
+  Auditable/Deletable appiattite — la prototype-chain merge reference produce
+  esattamente quel column set); coverage failure-driven: IndexAttribute esteso
+  a class-target + proprieta' Columns (la forma class-level del reference era
+  mai esercitata prima — CS0592 misurato al primo probe, riparato in-wave).
+- M-A2 typeof emission (convert-expr canale identificatore): identificatore il
+  cui simbolo alias-risolto dichiara una classe in posizione-valore genuina ->
+  typeof(Nome); esclusi static-access left side, new-expression ctor,
+  dichiarazioni, nomi type-table-mapped. Dottrina gia' scritta nel canale
+  instanceof: "in the mirror world constructor values ARE System.Type".
+- M-B String function-reference -> lambda Convert.ToString invariant — la
+  STESSA semantica del canale direct-call, mai una seconda.
+- M-C OrderedSet.Remove — JS Set.delete semantics (rimozione + bool) nel
+  support template; M-D ExtJsonObject.Values — proiezione valori in insertion
+  order nel support template.
+
+MISURE:
+- probe 514 -> 492 = -22 netto. Morti a zero residui: CS0103 x22 intera
+  (SequenceEntity x14 + SequenceCounterEntity x6 + String x2), OrderedSet
+  Remove x2, ExtJsonObject Values x2. CS1061 residuo x4 = famiglie
+  Contains/Add su TSource — MAI in scope wave-2m, censite per wave futura.
+- +4 unhiding netto (CS0117 NoopLogger x16 e CS7036 IdentityWhere x14 visibili
+  ora — fisica documentata della frontiera che si scopre).
+- verify byte-identica GREEN su tutti i 31 artefatti.
+- blast radius: converter convert-expr + support-emit, dal-cs 2 shell nativi +
+  EntityAttributes estensione + 4 file generati, core-cs ExtJson +17.
+- incidente spec-harness: path reference errati (src/query/) e regex oracle
+  non inseguiva l'emissione typeof — riparati; RED sostanziale onesto perche'
+  i CS0103 del censimento ERANO il fallimento end-user.
