@@ -6697,3 +6697,162 @@ COMMIT: branch feature/rs-w71-container-doctrine su 7 repo — workspace
 (dev-stack-uat.mjs + spec nuova), fabric-spec-rs (run.ts), decimal-rs
 (AGENTS.md + chain-container.sh nuovo), core/dal/sdk-rs (chain-container.sh),
 us-v3 (train spec).
+
+### RS-H6 TIC — authoring-surface: i 7 gap dichiarativi della macro vs il decoratore TS (2026-12-31)
+
+Direttiva utente verbatim (lista ordinata): "1. events = false ed except
+per operazione alla macro #[entity], campo events in EntityMeta e gate in
+emit_write_event, con test che prova zero eventi emessi. 2. #[foreign_key]
+con on-delete, campo FK in ColumnMeta e derivazione meta foreignKeys da
+EntityMeta, con test DDL. 3. #[cached(ttl)] sulla macro entity e
+#[cache_key] sul campo, derivazione automatica di CacheEntityFacts da
+EntityMeta senza wiring manuale, con test. 4. authoring cascade depends_on
+tra campi ref, con meta emessa e consumatore FE/runtime come TS.
+5. authoring Relation (parent_field, child_field, type_field) con
+derivazione pair-unique e ends immutabili come TS, collegata al
+relation_facet SDK. 6. client S3 nell'SDK Rust: put/get/list/presign con
+auth PrimeBrick/Avalon, esportato e testato. 7. clonable dichiarativo
+nella macro entity, come Clonable in TS." + correzione: "non sono nuove
+feature, e' il gap che tu non vedi!" — la matrice misura comportamenti
+wire a runtime, MAI la superficie dichiarativa compile-time: il gap era
+invisibile alla lane per costruzione dello strumento.
+
+DOC RECEIPTS (letti in sessione su reference lane freschi — dal-v3 tip
+639b8f2, sdk tip 3d7ed59, us-v3 tip 714385d = origin/develop):
+
+ITEM 1 events:
+- TS authoring: primebrick-dal-v3/src/meta/entity-decorators.ts:575-600 —
+  Entity secondo argomento stringa-schema OPPURE EntityOptions{schema?,
+  events?}; m.events scritto in meta; entity-decorators.ts:372-375 docblock:
+  "false silences entirely; {except:[...]} silences the listed write
+  actions. Absent = emitting (the default by design)".
+- TS type: dal-v3/src/entity/events.ts:123 — EntityEventsConfig = false |
+  { except?: readonly EntityWriteAction[] }; vocabolario actions
+  events.ts:31-43 (create/update/delete/restore/purge/duplicate/bulk_*).
+- TS gate: events.ts:186-193 entityEventsEnabled(cfg, action) — false→false,
+  absent→true, except→!includes; consumatore dal/deferred-transaction.ts:
+  949-950 — skip se isAuditTrailEntity (anti-ricorsione) poi
+  entityEventsEnabled(op.meta.events, action).
+- Rust oggi: dal-rs crates/primebrick-dal-pg/src/entity_events.rs — il
+  metodo emit (riga ~360) emette SEMPRE se event_port bound; EntityMeta
+  (meta.rs) NON porta il campo events; vocabolario macro dal-macros
+  lib.rs:68-69 ENTITY_ARGS = "table, schema, auditable, deletable,
+  audit_trail, audit_retention, public_entity" — events assente.
+
+ITEM 2 foreign_key:
+- TS type: entity-decorators.ts:129-141 — ForeignKeyAction = restrict |
+  cascade | set_null | set_default | no_action; ForeignKeyOptions {column?
+  default target @Key, onDelete? default restrict, onUpdate? default
+  no_action, name? default <table>_<column>_fkey}.
+- TS decorator: entity-decorators.ts:1226-1233 — @ForeignKey(target thunk,
+  opts) su colonna; lazy thunk per dipendenze circolari. Risoluzione
+  persistence meta entity-decorators.ts:1593-1601 — foreignKeys?: {column,
+  refSchema, refTable, refColumn, onDelete, onUpdate, name}[] risolti.
+- Nota design rust: il thunk TS risolve schema/tabella/colonna del target
+  perche' legge META della classe target. In rust la macro espande prima
+  delle const — il target si dichiara per entity-ref name e la risoluzione
+  avviene nel write/DDL path (stessa fisica del ref_entity esistente,
+  lib.rs:587 ref_entity Option<String>).
+- Rust oggi: la LETTURA diff FK esiste (golden schema-diff-evolution
+  fk-mismatch verde) — manca authoring+derivazione+DDL emission.
+
+ITEM 3 cached/cache_key:
+- TS authoring: primebrick-v3-sdk/src/cache/cache-decorators.ts:53-60 —
+  @Cached(ttl?) class decorator, ttl<=0 throw, nessun default implicito;
+  cache-decorators.ts:62-68 @CacheKey() property decorator opzionale —
+  fallback row.uuid poi @Key column.
+- Rust oggi: sdk-rs/src/cache/port.rs:90-103 — CacheEntityFacts{entity_name,
+  ttl_ms, cache_key_property} ESISTE ma e' "construction-injected... the
+  composition wires them" (doc-comment port.rs:85-89 — wiring MANUALE).
+  Il gap: la macro non dichiara, EntityMeta non porta, la derivazione non
+  esiste — ogni brick ricabla a mano. Cache plane rust esiste e' verde
+  (cache/ 8/8 mirror python).
+- NOTA PERIMETRO R4: "CacheEntityFacts" cercato nei reference TS+py = zero
+  hit — il nome e' rust-nativo (port.rs:92), la lista utente citava il nome
+  rust di destinazione. La semantica di riferimento resta TS decorator-
+  driven.
+
+ITEM 4 depends_on:
+- TS semantica: column-constraints.ts:519-540 — depends_on nel FRAGMENT
+  authored (mai decoratore colonna): ONE edge a physical sibling column,
+  filter_field/control_prop/disabled_when facets; pivot hidden legale per
+  record-reading facets.
+- Rust oggi: passthrough byte-conforme GIA' verde (golden entity-meta-merge
+  caso 17 merge/ref-depends-on-preserved, misurato 17/17 in RS-W63); il
+  boilerplate dichiara il fragment via with_column_constraints(&fragment,...)
+  (rs-boilerplate/src/entities.rs:19,70). Il gap authoring: nella macro non
+  esiste modo dichiarativo compile-time di legare depends_on al campo ref —
+  l'autore scrive il fragment a mano come Value grezzo. Forma da disegnare
+  nel batch: attributo campo dedicato che ALIMENTA il fragment derivato.
+
+ITEM 5 Relation:
+- TS facet: primebrick-v3-core/src/entity-meta.ts:1398-1403 —
+  RelationFacet{parent_field, child_field, type_field?, hierarchical?};
+  docblock 1384-1397: directed parent→child edge table, no display_field,
+  ends immutable after create (repointing = delete+create).
+- TS decorator: entity-decorators.ts:1299-1305 @Relation(opts) class
+  decorator scrive m.relation; getRelationFacet 1312-1322 chain walk.
+- Derivazioni contrattuali entity-decorators.ts:1288-1297: (a)
+  withColumnConstraints inietta immutable:true sulle due end columns;
+  (b) getEntityPersistenceMeta deriva UNIQUE(LEAST(p,c), GREATEST(p,c),
+  type?) — rejection atomica duplicati exact+direction-reversed, no
+  check-insert race perche' il vincolo vive nell'indice; (c) type_field →
+  directional dict (forward/inverse label pair); (d) hierarchical opt-in
+  deep-cycle detection 3+ hops.
+- Rust oggi: vocabolario assente; relation_facet consumer SDK da censire
+  nel batch (assemble_meta entity_router.rs faccette condizionali).
+
+ITEM 6 client S3:
+- SCOPERTA CHIAVE censimento: avalon espone una superficie S3-compatibile
+  gateway — primebrick-us-v3/avalon/src/services/s3surface.ts:1-30 — il
+  client parla SigV4 standard verso /svc/avalon/s3/..., la credenziale
+  (access_key_id+secret) E' l'attore (M2M puro ratificato), fail-closed.
+  Oppermission mapping s3surface.ts:36-47 (PutObject→avalon.upload,
+  GetObject/HeadObject/ListObjectsV2→avalon.download,
+  DeleteObject→avalon.delete, multipart→avalon.upload).
+- Quindi il client rust NON parla a seaweedfs: parla il protocollo S3
+  SigV4 standard verso avalon — la stessa interoperabilita' che @aws-sdk
+  offre ai brick TS. Operazioni ordinate: put/get/list/presign.
+- DIPENDENZA: serve HMAC-SHA256 (core-rs la possiede gia' per http-signing)
+  + HTTP client. QUESTIONE DIPENDENZA per il registro §8.3 — candidati:
+  aws-sdk-s3 ufficiale (albero transitive enorme, overkill per 4 operazioni)
+  vs implementazione minimale SigV4 hand-written su un HTTP client gia'
+  ammesso o nuovo (reqwest albero medio). PROPOSTA lane: implementazione
+  minimale hand-written — SigV4 e' una costruzione HMAC deterministica
+  documentata AWS, 4 operazioni, presign e' pura crypto senza trasporto;
+  il solo costo vero e' l'HTTP client per put/get/list. Da ratificare
+  prima dell'implementazione del batch C.
+
+ITEM 7 clonable:
+- TS verita': NON esiste decoratore @Clonable — la capability deriva dal
+  mixin Clonable che porta @CloneField columns (cloned_from uuid self-ref,
+  cloned_at timestamptz, cloned_by) — entity-decorators.ts:46-50
+  CloneFieldType enum; isClonableEntity entity-decorators.ts:1344-1350 =
+  derivazione "esiste una colonna isClone"; entita' senza clone columns
+  NON devono esporre
+ /duplicate (entity-decorators.ts:1344-1346 docblock).
+- Rust oggi: la macro ha clone_facet a livello colonna (lib.rs:592
+  ColumnInputs.clone_facet) ma NON l'iniezione capability a livello entity
+  — l'autore dovrebbe dichiarare le tre colonne a mano una per una. Il
+  gap: #[entity(clonable)] deve iniettare cloned_from/cloned_at/cloned_by
+  come capability columns (stessa meccanica auditable/deletable,
+  lib.rs:614-724) + il fatto derivato per il router duplicate.
+
+CENSIMENTO COMPLETO (livello design): si'.
+
+BATCHING (motivazione: rischio/dipendenza/territorio — scope totale
+invariato, i 7 item si chiudono tutti in questa wave):
+- BATCH A — macro vocabulary puro (dal-macros/dal-pg, zero nuove deps):
+  item 1 events + item 7 clonable + item 4 depends_on authoring.
+- BATCH B — DDL/meta derivation: item 2 foreign_key + item 3 cached.
+- BATCH C — grossi/trasversali: item 5 Relation + item 6 S3 (quest'ultimo
+  gated sulla decisione dipendenza HTTP).
+
+SPEC RED per batch (end-user): cargo test nel crate — il livello end-user
+della superficie compile-time e' esattamente il test crate: l'autore
+scrive la dichiarazione, il META risultante e' la verita' servita; per
+events si aggiunge la prova comportamentale runtime zero-eventi contro
+l'oracolo PG spec-env vivo (dottrina RS-W71). Le spec vivono nei test dei
+crates (tests/) — la chain e' il gate.
+
+VEICOLO: treno 3.1.0 a wave completata (semver minor — surface additiva).
