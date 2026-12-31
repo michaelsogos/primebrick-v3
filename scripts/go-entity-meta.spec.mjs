@@ -285,7 +285,7 @@ if (ready && existsSync(DERIVATION_FILE)) {
     const backup = `${fixtureFile}.specbackup`;
     copyFileSync(fixtureFile, backup);
     const original = readFileSync(fixtureFile, 'utf8');
-    writeFileSync(fixtureFile, original.replace(/type=text/, 'type=int4'));
+    writeFileSync(fixtureFile, original.replace(/type=jsonb/, 'type=text'));
     const probeRel = 'harness/out/go-w05-positive-authoring.go.json';
     const probePath = `${SPEC_REPO}/${probeRel}`;
     rmSync(probePath, { force: true });
