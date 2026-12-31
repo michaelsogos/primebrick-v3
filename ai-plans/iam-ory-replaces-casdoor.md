@@ -4777,3 +4777,128 @@ Note emerse (non bloccanti, da valutare):
   (l'org la compone lancelot) — da dire agli operatori.
 - dottrina pipeline: il dev-loop di lane non enforcea la prebuild chain — tre
   debiti emersi solo al gate UAT. Candidato enforcement pre-finish.
+
+## WAVE PERFETTO — censimento debiti/drift + cura integrale (2026-12-31 notte)
+
+Ordine utente verbatim: "curiamo tutto e capiamo i drift e le strenesse, non si
+va avanti se nn siamo PERFETTI — debiti lasciati in giro mai più".
+
+### Doc receipts (doc-first gate)
+- MACHINERY.md §5 — dottrina due lane e2e, preview production-identical
+- protocol-inject.mjs:139-170 — semantica escalation: aperta se <48h e nessuna
+  resolution stessa classe+sessione con ts posteriore; risoluzione = evento
+  append-only, mai cancellazione
+- escalations.jsonl (D:/git/primebrick/temp/hookstate) — entry aperta:
+  spec-run sessione different-lyric 2026-12-31T16:36:56 — le altre
+  (docker-guard spec-session, hook-integrity vivacious-fish) già risolte
+  con evidenza alle 16:38
+- AuthMethodsPromptDialog.svelte:75-78 — handleEnrollmentComplete fa SOLO
+  hideEnforcer+reset: nessuna invalidazione verso la pagina sottostante
+- MfaManagement.svelte:262-276 — loadFactors solo onMount + $effect una-tantum
+- PasskeyEnrollment.svelte:200-208 — loadCredentials solo onMount: STESSA
+  classe di staleness delle passkey (censimento chiuso: la cura copre la
+  classe, mai il caso singolo)
+- mfa.service.ts:643-646 — internal_code stabile `mfa-already-enrolled`,
+  detail inglese authored server-side
+- MfaEnrollmentSection.svelte:68 — pattern err.detail raw in UI (inglese in
+  UI italiana): la cura mappa il code stabile su chiave i18n, fallback invariato
+- docker inspect kratos — la flotta dev monta la config dalla LANE worktree
+  (scripts/ory-iam-probe/kratos → /etc/config/kratos): il drift +5173 e'
+  infrastruttura viva, mai rumore; il debito probe-grade→canonico e' GIA'
+  ledgered in DECISIONS (entry py-lane censimento installer E4-W5) — fuori
+  scope qui, ma il drift va committato per riproducibilita'
+- console-2026-12-31T19-40-34-348Z.log — errori classificati: 409 enroll/begin
+  (rifiuto corretto re-enrollment), 401 refresh x2 + 401 challenge/refresh
+  (auth state machine: probing durante transizioni — da verificare se benigni)
+- branch census: feature/mfa-i18n-seed-cure, e2e-standards-cure,
+  i18n-fallback-refresh, explorer-state-capture-cure — tutti ahead-by 0 su
+  origin/develop: morti, cancellabili dopo riallineamento worktree
+- lane workspace pnpm-lock.yaml +3 righe opentelemetry — da riconciliare con
+  la verita' develop (24310a7 ha gia' la riparazione)
+- stash census: fe-v3 stash@{0..4}, workspace stash@{0..1} — verificare
+  ridondanza byte-level prima di qualunque giudizio; mai distruggere altrui
+
+### Task table
+| # | task | stato |
+|---|------|-------|
+| P1 | spec RED e2e: enrollment via enforcer → lista fattori aggiornata senza reload manuale | TODO |
+| P2 | cura FE invalidazione condivisa (mfa+passkey) — spec GREEN | TODO |
+| P3 | copy localizzata mfa-already-enrolled via seed BE + fallback regen | TODO |
+| P4 | classifica definitiva 401 refresh (benigno/bug) | TODO |
+| P5 | geometria: delete branch morti + allineamento worktree lane | TODO |
+| P6 | kratos.yml +5173 commit lane con ledger onesto | TODO |
+| P7 | lockfile lane workspace riconciliato | TODO |
+| P8 | stash census byte-level + report (mai distruzione altrui) | TODO |
+| P9 | risoluzione escalation spec-run con evidenza | TODO |
+| P10 | prova del 9 browser sullo stack reale | TODO |
+
+### Anatomia debito scoperto durante PERFETTO — harness e2e nel piano morto
+
+Il debito piu' grosso emerso: l'harness di provisioning attori e2e in develop
+e' casdoor-era integrale (test-users.ts 77 occorrenze, db.ts 15). Misura:
+casdoor container ancora vivo (up 35h) + config_entries idp_type=casdoor —
+l'add-user casdoor RIUSCISCE ancora, ma il login passa per la catena ory
+(kratos) dove l'identita' non esiste: 401 sistematico. Zero spec e2e possono
+girare in develop dal merge ory — debito della iam-lane stessa (il merge non
+ha migrato l'harness). La wave PERFETTO lo migra: creazione/cancellazione via
+kratos admin API (canonico scripts/provision-user.ts:50-147), ruoli come dato
+composite object sulla riga user_profiles (mai piu' cerimonia casdoor role),
+scoped actors con role_mappings row invariata. Debris misurato: 58 righe
+user_profiles e2e* residue accumulate. Ricevute: test-users.ts:273-350
+(casdoor add-user), db.ts:40-67 (casdoor pool), provision-user.ts (canonico).
+
+| # | task | stato |
+|---|------|-------|
+| P0 | migrazione harness e2e al piano ory (test-users + db + rinomina cleanup) | IN-CORSO |
+| P0b | janitorial sweep 58 righe fixture residue + identita' kratos orfane | TODO |
+
+### Esiti wave PERFETTO (chiusura 2026-12-31 notte)
+
+**Cure prodotto — merged develop:**
+- live invalidation auth-methods: store version condiviso
+  (`auth-methods-invalidation-store.svelte.ts`); bump su ogni enrollment/
+  rimozione (MfaManagement, PasskeyEnrollmentSection, PasskeyEnrollment);
+  listener in entrambe le superfici management. L'enforcer che completa sopra
+  la pagina credenziali ora aggiorna la lista sottostante senza reload.
+- copy localizzato rifiuto re-enrollment: `authErrorKeyFor` mappa
+  MFA_ALREADY_ENROLLED su `app.auth.mfa.already_enrolled` — seed 7 lingue
+  (us-v3 ec9c020 → merge b28cb85, patch 20261231250000, manifest ri-firmato
+  146 patch). Il detail inglese del wire non trapela più.
+- migrazione harness e2e al piano ory: attori efimeri provisionati via kratos
+  admin (composite login_id org:name) + mirror user_profiles era-ory (idp_code
+  = kratos uuid, roles oggetti compositi); pool casdoor e casdoorFetch rimossi;
+  cookie pb_at. cleanupCasdoorUser → cleanupKratosUser in suite A/B.
+- fe-v3 merge df1e4abc (branch feature/mfa-enforcer-invalidation-cure,
+  chiuso dopo verifica ancestor).
+
+**Meccanica spec curata (entrambe le suite):**
+- bits-ui PinInput processa solo keystroke reali: `.fill()` inietta value
+  senza che il widget veda le cifre — pressSequentially ovunque.
+- i recovery code sono `<code>` separati: textContent del container li
+  concatena senza separatori — estrazione dal primo elemento `code`,
+  altrimenti VALIDATION_ERROR su recovery_echo (misurato sul wire).
+- spec nuova auth-mfa-enforcer-refresh.spec.ts 4/4 GREEN; spec canonica
+  auth-mfa.spec.ts 6/6 GREEN (era rossa silenziosamente dalla wave W3.5-A —
+  mai eseguita post-redesign: debito di verifica della wave originale).
+
+**Drift/strenesse capiti e chiusi:**
+- kratos.yml +5173: committato (570970d) — infrastruttura viva della flotta
+  dev (bind-mount nel container), drift mai committato da nessuno.
+- stash fe-v3: @{1} FOREIGN-WIP export keys = zero chiavi uniche, zero valori
+  divergenti vs develop (superseduto, ridondante); @{0}/@{2}/@{4} solo
+  fallback json rigenerabili; @{3} drive-explorer = contenuto divergente
+  reale, territorio altrui — resta preservato, giudizio al owner della lane.
+- stash workspace: @{0} decisions-rs = remote strict descendant (ridondante);
+  @{1} security-lane ledger — territorio security-lane, preservato.
+- branch morti us-v3 eliminati (extjson-cure-iam, dbmeta-snapshot-mfa-null
+  già cancellati dal finish; mfa-i18n-seed-cure cancellato post-verifica).
+- escalation ereditate (docker-guard spec-session, hook-integrity
+  vivacious-fish): già risolte con evidenza alle 16:38 — superficie pulita.
+  Unica aperta: spec-run different-lyric = sessione go-lane ATTIVA in
+  parallelo — territorio altrui, non risolvibile da questa lane.
+- 401 auth/refresh nella console prova: benigni — la macchina di stato auth
+  sonda la validità sessione alle transizioni; il browser logga ogni non-2xx;
+  comportamento corretto misurato, nessuna azione.
+
+**Verifica post-merge:** preview production rebuild da develop merge +
+entrambe le spec contro il production-shape — esito in coda a questa sezione.
