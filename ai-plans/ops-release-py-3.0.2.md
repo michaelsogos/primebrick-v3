@@ -75,3 +75,11 @@ trasversale TS; wave-4 certification challenge-response.
 | R2 | treno 3.0.3 con machinery riparata | ⬜ |
 | R3 | spec end-user GREEN 3.0.3 in container pulito | ⬜ |
 | R4 | ledger finale + cross-lane note (orfano rs hungry_swirles spento, gap chain segnalato al proprietario) | ⬜ |
+
+### R1 dettaglio esecutivo — tre difetti riparati nella stessa wave
+
+1. **version-sync inter-pin** (causa radice del treno rotto): `applyTrainVersion` pura esportata + spec comportamentale `scripts/version-sync.spec.mjs` 6/6 GREEN in tutti e tre i repo — pin family `primebrick-(core|dal|sdk)==X` riscritti alla versione treno, mai pin terze parti, idempotente. Riparato anche il bug early-exit: la vecchia logica usciva "nothing to do" se la versione propria era già corretta anche con pin stale.
+2. **estrazione silent-partial** (difetto latente scoperto in wave): `extract_api_docs.py` in tutti e tre i repo portava `except Exception: continue` — i moduli non importabili SPARIVANO in silenzio dall'artefatto. Misurato: estrazione dal senza sibling core = 103 simboli/24 moduli vs 207/34 con geometria completa — l'artefatto committato nel 3.0.2 era parziale. Ora fail-closed: la prova negativa nomina i 10 moduli esatti che prima sparivano (authoring/entity_events/executor/repository/…). Prova positiva verde.
+3. **geometria estrazione release**: la procedura chain-mirror corretta esige full-sibling PYTHONPATH (`/ws/core/src:/ws/dal/src:/ws/sdk/src`) per QUALUNQUE estrazione — documentato nel messaggio di errore stesso del fail-closed.
+
+Nota host-3.14 (già ledgered, rilevante qui): l'estrazione su host python 3.14 produce ForwardRef-drift falso — la verifica governance DEVE correre in container 3.13 (dottrina os-dependent confermata da seconda misura indipendente).
