@@ -2660,3 +2660,27 @@ SPEC: drive-explorer-canonical esteso con blocco C8 responsive (sidebar state + 
 1. scope-button: icona `type` SEMPRE visibile + label in `hidden @4xl:inline` — stessa anatomia columns/filters; aria/title portano la label dinamica (scope selezionato) anche in icon-only. Implementazione: `icon?: string` additivo nel contratto SearchTrailingButton + rendering DynamicIcon + span responsive. ATTENZIONE container-dependency: fuori da un @container la classe @4xl non matcha MAI — ma l'unico consumatore vive dentro la toolbar @container, verificato.
 2. create-CTA label: `@4xl:inline` -> `@3xl:inline` — banda 768-896 label presente. A 1280-collapsed toolbar misurata 843px: label "Carica" VISIBILE. Sotto 768 collassa anche lei. Custom actions RESTANO @4xl: gerarchia di collasso utility+custom prima, primary per ultima — lettera della direttiva.
 3. Nessuna modifica a min-width search (260px) — fuori direttiva.
+
+
+### LEDGER RESPONSIVE-W3 CLOSEOUT (2026-12-31) — 8/8 GREEN + prova del 9
+
+**Direttive utente verbatim**: (1) "prova con 'Tutti i campi' -> icona lucine type responsive"; (2) "se c'e' spazio almeno la label della primary cta gradient potrebbe rimanere".
+
+**SPEC GREEN 8/8 eseguita in sessione** (stack reale mesh lane, era-Ory). Misura C8 finale verbatim:
+`{"at900":{"tbWidth":621,"ctaWidth":38,"scopeWidth":39,"customWidth":38,"hit":"entity-deletion-filter-deleted"},"at1280":{"tbWidth":906,"ctaWidth":87,"scopeWidth":39,"customWidth":38,"hit":"entity-deletion-filter-deleted"},"at1920":{"tbWidth":1231,"ctaWidth":87,"scopeWidth":124,"customWidth":141},"backAt1280":{"ctaWidth":87,"scopeWidth":39}}` — all-bands-true.
+
+| banda toolbar | scope | custom action | primary gradient | hit |
+|---|---|---|---|---|
+| 1280 (906px, banda @3xl) | 39 icona type | 38 icona | **87 LABEL** | SELF |
+| 1920 (1231px, oltre @4xl) | 124 icona+label | 141 label | 87 label | SELF |
+| 900 (621px, sotto @3xl) | 39 icona | 38 icona | 38 — anche la primary cede | SELF |
+
+Nota di misura: il container-inline-size e' il content-box (padding escluso) — a 906px border-box il @4xl non matcha ma @3xl si; le bande assolute derivano dalla scala tailwind verificata theme.css:341-342, le asserzioni misurano i bottoni mai il container, quindi restano verita' end-user qualunque sia il padding.
+
+**Prova del 9 browser reale** (attore efemero p9w3c, mint+login+destroy in-run): `prova9-w3-1280-toolbar.png` (T serif icona scope + filtro eliminati visibile + Nuova cartella icona + Carica LABEL), `prova9-w3-1920-toolbar.png` (tutto labelled: T Tutti i campi, Colonne, Filtri, Aggiorna, Nuova cartella, Carica), `prova9-w3-900-toolbar.png` (tutto icon-only inclusa Carica — il pavimento esiste). Incidente di cattura ledgered: primo probe blank 4KB per cold-compile vite post-restart (nessuna attesa condizionale) e secondo probe clipato sulla strip page-header perche' [data-slot="toolbar"] e' annidato — riparato con wait-for-testid + ancora al row contenente entity-search; terzo probe corretto. Attori p9w3/p9w3b/p9w3c tutti distrutti in-run.
+
+**Implementazione** (3 repo, tutto pushato): ui `dfadbb6` (SearchTrailingButton.icon additivo + rendering DynamicIcon/span @4xl + title — backward-compat byte-identico senza icon; dist ricostruita host E in-container per il runtime volume), fe `06ee3f12` (SearchBar passa icon:'type'; create-CTA @4xl→@3xl), workspace `cc430a1` (spec C8 riscritta a bande + TIC receipts). Typecheck ui 0/0, fe 0 errori; autofixer pulito. Sync volume git nativo entrambi i repo + rebuild dist in-container (svelte-package diretto, src/lib -> dist).
+
+**Anomalia-onesta**: il commit message workspace cc430a1 porta una riga spuria ("fix misura gemella...codice morto rimosso") che non corrisponde a nessun edit reale — errore di redazione del messaggio, nessun impatto sul contenuto (spec e piano corretti); registrato qui perche' i commit non si riscrivono.
+
+**Lezione tecnica permanente**: la dist delle lib consumate via workspace-symlink e' STANTIA dopo ogni edit sorgente — fe typecheck fallisce su contratti nuovi finche' la dist non e' ricostruita; stessa fisica in-container per il runtime volume. Procedura canonica lane: edit ui -> pnpm build host (typecheck fe) + svelte-package in-container (runtime).
