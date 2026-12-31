@@ -2832,7 +2832,39 @@ Deployato nel namespace `prime-infra-observability`: (1) openobserve-standalone 
 
 Warning minore aperto: exporter alias `otlphttp` deprecato in 0.166 — rinominare `otlp_http` al prossimo tocco del config (cosmetico).
 
-## Ledger banco osservabilità — dedup postgres DMZ + anomalia rete server (2026-12-29 sera)
+## Ledger
+
+### 2026-12-31 — journal-into-develop COMPLETATO + cura iam riconciliata + stream-fix
+
+Wave gitflow eseguita (ordine utente 2026-12-31): sdk finito in develop
+(payload-capture ext-json + **stream-capture fix** — vedi sotto), us-v3 finito
+in develop (config-version DSL rewrite + fossil cleanup + integrate). Branch
+lane ricreati fresh off develop. Verificato su origin: sdk tip 05e2881.
+
+**Anomalia grave trovata e riparata nella wave journal — stream tap**:
+il tap `req.on("data")` metteva lo stream in flowing mode all'ingresso; le
+rotte ip_only/post-auth con await prima della lettura perdevano il body
+deterministicamente (register 500 misurato, login user_key sopravvissuto
+grazie al rearm). Riparazione architetturale: capture nei funnel di lettura
+(rpc-router readTextBody, extJsonBodyParser) via capture-slot symbol module
+foglia — zero interferenza stream. Verifiche: register 500->201, regressioni
+iam 28/28, capture OO non-regredita (http_request_body popolato + redatto).
+
+**Cura iam cross-lane**: mentre eseguivo la riparazione d'emergenza ratificata
+(opzione B), la lane iam ha ripagato il proprio debito in develop (8ab7422,
+conversione ext-json integrale — design-consistente coi loro bigint-coercion
+al confine). Conflitti di integrazione risolti a favore della cura canonica
+iam — la riparazione security si e' sciolta dopo aver servito misura/sblocco.
+Cleanup merge: dedupe import, ritiro esenzioni allowPaths rese inutili.
+
+**Lezione registrata**: riparazioni non committate nel working tree lane sono
+state spazzate via dal cleanup noise del primo build UAT (il cleanup non
+distingue noise da lavoro in volo). Regola: MAI lasciare riparazioni non
+committate con build in corso — commit immediato, sempre.
+
+UAT rebuild rilanciato post-finish — constellation key nuova (sdk cambiato)
+= rebuild completo flotta col fix stream + telemetria integrale.
+ banco osservabilità — dedup postgres DMZ + anomalia rete server (2026-12-29 sera)
 
 **Direttiva utente ratificata in chat (verbatim): "postgres lo abbiamo già non duplicarlo in glitchtip!!!" + correzione infrastrutturale: "abbiamo traefik avevamo la DMZ proxy se ancora attiva. È fatto apposta."**
 
@@ -3737,3 +3769,24 @@ MISURA DEL MURO (2026-12-31 ore 13):
 
 CENSIMENTO COMPLETO: si' — distribuzione violazioni misurata per modulo e
 per regola, origine datata ai commit di merge, alternative valutate.
+
+
+## LEDGER UAT-REBUILD turno 31/12 pomeriggio — RIPARAZIONE EMERGENZA iam-mcp debt (opzione B ratificata utente)
+
+RATIFICA UTENTE verbatim: 'B in tua feature subito in develop dopo cosi possiamo andare avanti con evidenza per l'altra lane' + 'dubbio ti fermi'.
+
+### DOC RECEIPTS / MISURE PRE-IMPLEMENTAZIONE
+
+| misura | risultato | conseguenza |
+|---|---|---|
+| extJsonParse su json hydra-like | TUTTI gli interi diventano bigint, anche piccoli (expires_in:3600 -> bigint); aritmetica bigint+number THROWS TypeError misurato | sostituzione meccanica cieca su letture risposte hydra/kratos = rottura semantica certa — la dottrina ratificata (DECISIONS 2026-12-24: int esterni = number mai bigint, coercizione al confine) impone Number semantics sul wire IdP |
+| distribuzione 140 violazioni | 109 in __tests__/*.spec.ts (8 file), 31 produzione: ory-login.orchestrator 15, hydra-mcp-client ~4, mcp-hydra-dance 4, edge-config 1, machine-profile 2, auth.middleware 1, oauth-public.routes ~4 | due categorie semantiche distinte |
+| shape produzione | outbound JSON.stringify verso hydra/kratos: extJsonStringify produce byte IDENTICI per dati plain (bigint emesso come bare int = json valido) -> conversione strettamente sicura; inbound .json() letture risposte IdP esterne: la coercizione al confine e' la dottrina — exemption per-linea con motivazione ratificata | strategia: converti outbound, esenti inbound esterni |
+| shape test | fetch verso KRATOS_ADMIN/HYDRA_ADMIN/HYDRA_PUBLIC (esterni) + SPEC_BASE_URL lancelot (nostro wire ext-json); asserzioni numeriche censite: solo res.status (fetch nativo, mai dal body), rows.length, righe PG — NESSUNA aritmetica su campi numerici di body parsati | conversione test a extJsonParse non rompe asserzioni censite; verifica finale = esecuzione spec in-container |
+
+### STRATEGIA ESECUTIVA
+
+1. produzione: outbound stringify -> extJsonStringify (meccanico sicuro); inbound .json() su servizi esterni -> // standards-exempt con motivazione dottrina int-externals; auth.middleware cache-key -> extJsonStringify
+2. test: .json() -> extJsonParse helper dove la lettura e' il nostro wire; letture hydra/kratos -> exempt dottrina; verifica empirica per-esecuzione in-container
+3. 3 errori tsc oauth-public.routes.ts: narrowing corretto del tipo client hydra
+4. gate: pnpm check + check:standards verdi in lancelot, poi finish governato in develop
