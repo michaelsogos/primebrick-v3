@@ -6269,7 +6269,8 @@ Spec `events-audit-shutdown-rs.test.mjs` nella specbox governata: **PASS 12 FAIL
 4. shutdown chain logging — il brick ora logga la chain come il riferimento (`shutting down` + progress), l'evidenza end-user esiste perché il codice la produce.
 5. spec extraction — la shape reference audit è {data,pagination}, la spec leggeva rows/items — corretto.
 
-**Trappola CRLF ledgered (R-CLASS nuova)**: edit python su Windows in text-mode convertono LF→CRLF in scrittura — 7 file corrotti in questa wave prima dell'accorgimento, scoperto dal boot-loop del brick (bash `$''`). Regola operativa d'ora in poi: `io.open(..., newline="")` in lettura E scrittura sempre, o sed/bash per edit testuali. Verifica post-edit: `python -c "open(f,'rb').read().count(bytes([13]))"` = 0.
+**Trappola CRLF ledgered (R-CLASS nuova)**: edit python su Windows in text-mode convertono LF→CRLF in scrittura — 7 file corrotti in questa wave prima dell'accorgimento, scoperto dal boot-loop del brick (bash `$'
+'`). Regola operativa d'ora in poi: `io.open(..., newline="")` in lettura E scrittura sempre, o sed/bash per edit testuali. Verifica post-edit: `python -c "open(f,'rb').read().count(bytes([13]))"` = 0.
 
 ### RS-P4 scoperta contrattuale in implementazione — emission gate divergence (2026-12-30 sera)
 
@@ -6697,3 +6698,513 @@ COMMIT: branch feature/rs-w71-container-doctrine su 7 repo — workspace
 (dev-stack-uat.mjs + spec nuova), fabric-spec-rs (run.ts), decimal-rs
 (AGENTS.md + chain-container.sh nuovo), core/dal/sdk-rs (chain-container.sh),
 us-v3 (train spec).
+
+### RS-H6 TIC — authoring-surface: i 7 gap dichiarativi della macro vs il decoratore TS (2026-12-31)
+
+Direttiva utente verbatim (lista ordinata): "1. events = false ed except
+per operazione alla macro #[entity], campo events in EntityMeta e gate in
+emit_write_event, con test che prova zero eventi emessi. 2. #[foreign_key]
+con on-delete, campo FK in ColumnMeta e derivazione meta foreignKeys da
+EntityMeta, con test DDL. 3. #[cached(ttl)] sulla macro entity e
+#[cache_key] sul campo, derivazione automatica di CacheEntityFacts da
+EntityMeta senza wiring manuale, con test. 4. authoring cascade depends_on
+tra campi ref, con meta emessa e consumatore FE/runtime come TS.
+5. authoring Relation (parent_field, child_field, type_field) con
+derivazione pair-unique e ends immutabili come TS, collegata al
+relation_facet SDK. 6. client S3 nell'SDK Rust: put/get/list/presign con
+auth PrimeBrick/Avalon, esportato e testato. 7. clonable dichiarativo
+nella macro entity, come Clonable in TS." + correzione: "non sono nuove
+feature, e' il gap che tu non vedi!" — la matrice misura comportamenti
+wire a runtime, MAI la superficie dichiarativa compile-time: il gap era
+invisibile alla lane per costruzione dello strumento.
+
+DOC RECEIPTS (letti in sessione su reference lane freschi — dal-v3 tip
+639b8f2, sdk tip 3d7ed59, us-v3 tip 714385d = origin/develop):
+
+ITEM 1 events:
+- TS authoring: primebrick-dal-v3/src/meta/entity-decorators.ts:575-600 —
+  Entity secondo argomento stringa-schema OPPURE EntityOptions{schema?,
+  events?}; m.events scritto in meta; entity-decorators.ts:372-375 docblock:
+  "false silences entirely; {except:[...]} silences the listed write
+  actions. Absent = emitting (the default by design)".
+- TS type: dal-v3/src/entity/events.ts:123 — EntityEventsConfig = false |
+  { except?: readonly EntityWriteAction[] }; vocabolario actions
+  events.ts:31-43 (create/update/delete/restore/purge/duplicate/bulk_*).
+- TS gate: events.ts:186-193 entityEventsEnabled(cfg, action) — false→false,
+  absent→true, except→!includes; consumatore dal/deferred-transaction.ts:
+  949-950 — skip se isAuditTrailEntity (anti-ricorsione) poi
+  entityEventsEnabled(op.meta.events, action).
+- Rust oggi: dal-rs crates/primebrick-dal-pg/src/entity_events.rs — il
+  metodo emit (riga ~360) emette SEMPRE se event_port bound; EntityMeta
+  (meta.rs) NON porta il campo events; vocabolario macro dal-macros
+  lib.rs:68-69 ENTITY_ARGS = "table, schema, auditable, deletable,
+  audit_trail, audit_retention, public_entity" — events assente.
+
+ITEM 2 foreign_key:
+- TS type: entity-decorators.ts:129-141 — ForeignKeyAction = restrict |
+  cascade | set_null | set_default | no_action; ForeignKeyOptions {column?
+  default target @Key, onDelete? default restrict, onUpdate? default
+  no_action, name? default <table>_<column>_fkey}.
+- TS decorator: entity-decorators.ts:1226-1233 — @ForeignKey(target thunk,
+  opts) su colonna; lazy thunk per dipendenze circolari. Risoluzione
+  persistence meta entity-decorators.ts:1593-1601 — foreignKeys?: {column,
+  refSchema, refTable, refColumn, onDelete, onUpdate, name}[] risolti.
+- Nota design rust: il thunk TS risolve schema/tabella/colonna del target
+  perche' legge META della classe target. In rust la macro espande prima
+  delle const — il target si dichiara per entity-ref name e la risoluzione
+  avviene nel write/DDL path (stessa fisica del ref_entity esistente,
+  lib.rs:587 ref_entity Option<String>).
+- Rust oggi: la LETTURA diff FK esiste (golden schema-diff-evolution
+  fk-mismatch verde) — manca authoring+derivazione+DDL emission.
+
+ITEM 3 cached/cache_key:
+- TS authoring: primebrick-v3-sdk/src/cache/cache-decorators.ts:53-60 —
+  @Cached(ttl?) class decorator, ttl<=0 throw, nessun default implicito;
+  cache-decorators.ts:62-68 @CacheKey() property decorator opzionale —
+  fallback row.uuid poi @Key column.
+- Rust oggi: sdk-rs/src/cache/port.rs:90-103 — CacheEntityFacts{entity_name,
+  ttl_ms, cache_key_property} ESISTE ma e' "construction-injected... the
+  composition wires them" (doc-comment port.rs:85-89 — wiring MANUALE).
+  Il gap: la macro non dichiara, EntityMeta non porta, la derivazione non
+  esiste — ogni brick ricabla a mano. Cache plane rust esiste e' verde
+  (cache/ 8/8 mirror python).
+- NOTA PERIMETRO R4: "CacheEntityFacts" cercato nei reference TS+py = zero
+  hit — il nome e' rust-nativo (port.rs:92), la lista utente citava il nome
+  rust di destinazione. La semantica di riferimento resta TS decorator-
+  driven.
+
+ITEM 4 depends_on:
+- TS semantica: column-constraints.ts:519-540 — depends_on nel FRAGMENT
+  authored (mai decoratore colonna): ONE edge a physical sibling column,
+  filter_field/control_prop/disabled_when facets; pivot hidden legale per
+  record-reading facets.
+- Rust oggi: passthrough byte-conforme GIA' verde (golden entity-meta-merge
+  caso 17 merge/ref-depends-on-preserved, misurato 17/17 in RS-W63); il
+  boilerplate dichiara il fragment via with_column_constraints(&fragment,...)
+  (rs-boilerplate/src/entities.rs:19,70). Il gap authoring: nella macro non
+  esiste modo dichiarativo compile-time di legare depends_on al campo ref —
+  l'autore scrive il fragment a mano come Value grezzo. Forma da disegnare
+  nel batch: attributo campo dedicato che ALIMENTA il fragment derivato.
+
+ITEM 5 Relation:
+- TS facet: primebrick-v3-core/src/entity-meta.ts:1398-1403 —
+  RelationFacet{parent_field, child_field, type_field?, hierarchical?};
+  docblock 1384-1397: directed parent→child edge table, no display_field,
+  ends immutable after create (repointing = delete+create).
+- TS decorator: entity-decorators.ts:1299-1305 @Relation(opts) class
+  decorator scrive m.relation; getRelationFacet 1312-1322 chain walk.
+- Derivazioni contrattuali entity-decorators.ts:1288-1297: (a)
+  withColumnConstraints inietta immutable:true sulle due end columns;
+  (b) getEntityPersistenceMeta deriva UNIQUE(LEAST(p,c), GREATEST(p,c),
+  type?) — rejection atomica duplicati exact+direction-reversed, no
+  check-insert race perche' il vincolo vive nell'indice; (c) type_field →
+  directional dict (forward/inverse label pair); (d) hierarchical opt-in
+  deep-cycle detection 3+ hops.
+- Rust oggi: vocabolario assente; relation_facet consumer SDK da censire
+  nel batch (assemble_meta entity_router.rs faccette condizionali).
+
+ITEM 6 client S3:
+- SCOPERTA CHIAVE censimento: avalon espone una superficie S3-compatibile
+  gateway — primebrick-us-v3/avalon/src/services/s3surface.ts:1-30 — il
+  client parla SigV4 standard verso /svc/avalon/s3/..., la credenziale
+  (access_key_id+secret) E' l'attore (M2M puro ratificato), fail-closed.
+  Oppermission mapping s3surface.ts:36-47 (PutObject→avalon.upload,
+  GetObject/HeadObject/ListObjectsV2→avalon.download,
+  DeleteObject→avalon.delete, multipart→avalon.upload).
+- Quindi il client rust NON parla a seaweedfs: parla il protocollo S3
+  SigV4 standard verso avalon — la stessa interoperabilita' che @aws-sdk
+  offre ai brick TS. Operazioni ordinate: put/get/list/presign.
+- DIPENDENZA: serve HMAC-SHA256 (core-rs la possiede gia' per http-signing)
+  + HTTP client. QUESTIONE DIPENDENZA per il registro §8.3 — candidati:
+  aws-sdk-s3 ufficiale (albero transitive enorme, overkill per 4 operazioni)
+  vs implementazione minimale SigV4 hand-written su un HTTP client gia'
+  ammesso o nuovo (reqwest albero medio). PROPOSTA lane: implementazione
+  minimale hand-written — SigV4 e' una costruzione HMAC deterministica
+  documentata AWS, 4 operazioni, presign e' pura crypto senza trasporto;
+  il solo costo vero e' l'HTTP client per put/get/list. Da ratificare
+  prima dell'implementazione del batch C.
+
+ITEM 7 clonable:
+- TS verita': NON esiste decoratore @Clonable — la capability deriva dal
+  mixin Clonable che porta @CloneField columns (cloned_from uuid self-ref,
+  cloned_at timestamptz, cloned_by) — entity-decorators.ts:46-50
+  CloneFieldType enum; isClonableEntity entity-decorators.ts:1344-1350 =
+  derivazione "esiste una colonna isClone"; entita' senza clone columns
+  NON devono esporre
+ /duplicate (entity-decorators.ts:1344-1346 docblock).
+- Rust oggi: la macro ha clone_facet a livello colonna (lib.rs:592
+  ColumnInputs.clone_facet) ma NON l'iniezione capability a livello entity
+  — l'autore dovrebbe dichiarare le tre colonne a mano una per una. Il
+  gap: #[entity(clonable)] deve iniettare cloned_from/cloned_at/cloned_by
+  come capability columns (stessa meccanica auditable/deletable,
+  lib.rs:614-724) + il fatto derivato per il router duplicate.
+
+CENSIMENTO COMPLETO (livello design): si'.
+
+BATCHING (motivazione: rischio/dipendenza/territorio — scope totale
+invariato, i 7 item si chiudono tutti in questa wave):
+- BATCH A — macro vocabulary puro (dal-macros/dal-pg, zero nuove deps):
+  item 1 events + item 7 clonable + item 4 depends_on authoring.
+- BATCH B — DDL/meta derivation: item 2 foreign_key + item 3 cached.
+- BATCH C — grossi/trasversali: item 5 Relation + item 6 S3 (quest'ultimo
+  gated sulla decisione dipendenza HTTP).
+
+SPEC RED per batch (end-user): cargo test nel crate — il livello end-user
+della superficie compile-time e' esattamente il test crate: l'autore
+scrive la dichiarazione, il META risultante e' la verita' servita; per
+events si aggiunge la prova comportamentale runtime zero-eventi contro
+l'oracolo PG spec-env vivo (dottrina RS-W71). Le spec vivono nei test dei
+crates (tests/) — la chain e' il gate.
+
+VEICOLO: treno 3.1.0 a wave completata (semver minor — surface additiva).
+
+
+---
+
+## RS-H6 ledger — batch A CLOSED (2026-02-01, in-session)
+
+**Batch A (items 1+7+4-authoring) — GREEN, committato su `feature/rs-h6-authoring-surface` in dal-rs.**
+
+- item 1 events: vocabolario macro `events = false` / `events_except = "csv"` (mutualmente esclusivi, `events = true` compile error — emitting è il default by design). `EventsMeta` in EntityMeta, gate applicato in ENTRAMBI i write path (entity_events standalone + entity_service integrated — il commento-confessione del gate mancante rimosso perché il gate ora esiste).
+- item 7 clonable: triple cloned_from/cloned_at/cloned_by iniettate (struct fields + META columns, parent-first cascade dopo auditable/deletable), clone_facet wired, fatto `clonable` entity-level derivabile senza wiring.
+- item 4 depends_on authoring: `#[column(depends_on = "<pivot>")]` → derivazione served byte-shape golden case 17 (`{field, filter_field}`) in meta_merge. Il consumer FE è il FE TS unico di piattaforma — il byte giusto È la conformità, nessun consumer rust da scrivere.
+- spec: `crates/primebrick-dal-pg/tests/authoring_surface.rs` — primo integration test del crate, 8/8 GREEN contro l'oracolo spec-env vivo (prova zero-emissioni misurata sul write path governato reale). Prerequisito piattaforma `pg_raise` installato dalla spec stessa byte-verbatim da `pg_get_functiondef` del db piattaforma. Advisory lock contro la race del primo install parallelo.
+- RED iniziale certificato non-vacuo (compile errors contract-shaped), poi 5 fix di fixture-spec durante il primo run GREEN (display_field mancante, pg_raise assente, colonne audit nel DDL, version optimistic locking, race installazione) — nessuno di conformità.
+- chain GREEN 6/6 nel dev container pinned, regression unit 5/5 intatta.
+
+**Residuo batch A verso chiusura wave**: commit in dal-rs sul branch; gli altri item in batch B/C; finish governato solo a wave completa.
+
+
+## RS-H6 ledger — batch B CLOSED (2026-02-01, in-session)
+
+**Batch B (items 2+3) — GREEN, 2 commit su `feature/rs-h6-authoring-surface` in dal-rs + sdk-rs.**
+
+- item 2 foreign_key: `#[foreign_key(target = "<table>", column/on_delete/on_update/name?)]` — target table-centric per il contratto golden decl; vocabolario azioni validato compile-time; ForeignKeyMeta in ColumnMeta con opzioni NON risolte (i default si applicano alla derivazione, mai all'authoring — come il TS). `foreign_keys_meta(EntityMeta)` deriva la persistence shape coi default TS esatti (refColumn=uuid piattaforma, restrict/no_action, pattern nome). `entity_decl_document(EntityMeta)` = il ponte macro→pipeline migrazioni (il brick non scriverà più il decl a mano). Wire decl esteso ADDITIVAMENTE colle chiavi opzioni fk (assenti in ogni golden — superficie misurata immutata). Test DDL end-to-end: byte CONSTRAINT esatto attraverso emit_patch_from_decls.
+- item 3 cached/cache_key: `cached = <ms>` + bare `cached` (forma @Cached() no-expiry — distinzione tri-state in EntityMeta.cache: Option<CacheMeta>); ttl zero compile error; cache_key singolo enforced compile-time. sdk-rs: `CacheEntityFacts::from_entity_meta` + `collect_cache_facts` keyed-by-table — la composition cabla il plane in una call. Prova comportamentale end-to-end: la chiave cache risolta dai facts derivati (explicit property vince, fallback uuid — ordine riferimento verbatim).
+- spec: authoring_surface 14/14 + cache_facts_derivation 5/5. Chains GREEN 6/6 entrambi i crate.
+- raffinamento in corsa: EntityMeta.cache_ttl_ms flat → EntityMeta.cache: Option<CacheMeta> perché il bare @Cached() senza ttl è forma legale del riferimento e il flat Option non la distingueva (tri-state obbligatoria).
+
+---
+
+## RS-H6 BATCH C closeout + item 6 redefinition ledger (2026-12-30 — authoring surface CLOSED 7/7)
+
+**Item 5 Relation (batch C1 — commit dal-rs cc90cb3):** the full authoring
+surface ported byte-exact — `@Relation(parent_field, child_field, type_field)`
+on the macro, `EntityMeta.relation`, the unordered-pair unique index
+`<table>_pair_uq` with LEAST/GREATEST expression keys derived through the
+governed persistence pipeline (never a parallel mechanism), `immutable:true`
+derived on the two ends in the served merge with authored-immutable rejected
+as drift, and the identity-contract reshape discovered in flight: relation
+entities NEVER declare display_field/display_name, the pinned-column
+requirement is EXEMPT, an authored pin throws, facet fields must resolve to
+served columns (column-constraints.ts:1198-1240 — the merge never had this
+branch because the relation surface never existed). `relation_facet_value()`
+feeds the SDK router's pre-existing wiring. 19/19 authoring-surface tests
+green incl. live-PG emission proofs, chain 6/6.
+`hierarchical` census outcome: forward-declared in the TS contract with ZERO
+runtime implementation anywhere in the TS estate (one docblock mention in
+entity-decorators.ts:1296, no consumer) — rust carries the flag byte-identical;
+the deep-cycle runtime is forward work for BOTH lanes, out of authoring-surface
+scope by evidence.
+
+**Item 6 redefined by architecture truth (user correction 2026-12-30):** the
+original census read "S3 client" literally. The user correction was correct:
+no brick EVER touches S3 — avalon owns the storage wire (T3 contract in
+bytepath.ts: "bytes flow ONLY through the service — clients never touch
+SeaweedFS"). The real gap: `internalFetch` (the machine-to-machine signed
+HTTP door) plus `AvalonFileClient` — the file the TS world copies verbatim
+into bedivere AND blaise (the duplication itself the symptom). Implemented
+in sdk-rs batch C2 (commit 521e2a9): internal_fetch fail-closed with HMAC
+proof-of-possession, AvalonFileClient byte-exact port, boot wiring in
+create_microservice. End-to-end proof: in-process fake avalon verifying
+provenance with the SAME verify_internal_request the real edge runs — 3/3
+green, chain 6/6.
+
+**Dependency admission register entry (user-ratified 2026-12-30):** hyper
+1.13.1 + hyper-util 0.1.22 (client features) + bytes 1.12.2 + http-body-util
+0.1.5 — promoted from axum passengers to direct. MEASURED truth: 2 new micro
+leaf crates in the lock (try-lock, want — hyper client pooling internals,
+zero further transitive). The reqwest alternative measured ~40 transitive
+crates; hand-written measured a self-maintained HTTP parser. Chosen: hyper.
+
+---
+
+## RS-H6 + TRAIN 3.1.0 CLOSEOUT (2026-12-30 — the authoring-surface train is live)
+
+All seven authoring-surface gaps closed and published. Train ceremony in
+dependency order, every publish verified live on crates.io before the next:
+decimal -> core -> dal-macros+dal-pg -> sdk, ALL AT 3.1.0. The release spec
+`rs-train-release.spec.mjs` GREEN 5/5 including THE PROOF: a fresh cargo
+project on `primebrick-sdk =3.1.0` alone builds against the registry with
+zero lane paths. Boilerplate consumer pins flipped to =3.1.0, lock resolved
+from the registry, compile green; testee path-dep lock absorbed the two
+hyper client leaves (try-lock, want). Seven repos closed in develop clean.
+
+Semver note: 3.1.0 minor — backward-compatible authoring surface additions
+(events opt-out/except, clonable, depends_on, foreign_key, cached/cache_key,
+relation, internal_fetch + avalon file client). Nothing an existing 3.0.x
+brick wrote changes meaning.
+
+
+## RS-W72 — TIC: re-misura tre superfici auth su golden post-D4 (2026-12-31)
+
+**Input**: handoff cross-lane py->rs in canone — devin-workspace/DECISIONS.md:219
+(invalidazione integrale evidenza RS-W65: golden evoluti ory-truthful in D4,
+idp_code uuid nudo mai piu stringa composta; stessa invalidazione su
+route-auth-rbac e route-mfa-stepup per propagazione org/team) + DECISIONS.md:218
+(prima invalidazione 9->12 casi, gia servita da RS-W65). Direttiva utente
+"procedi" 2026-12-31. I byte sono stabili: nessuna evoluzione auth pendente
+nota (DECISIONS.md:219 coda).
+
+### R9 — ANOMALIA misurata pre-TIC, ledgered a vista
+
+DECISIONS.md:219 dichiara "Stato in develop: rs blanked su tutte e tre,
+superfici de-registrate da RS_MEASURED_*". Misura sui byte origin/develop tip
+in questa sessione: **il blanking non e mai atterrato in develop** —
+compliance-matrix.spec.ts:63-64 contiene le tre superfici registrate
+(12/9/8 casi), m3-exit-gate.spec.ts:54 idem, matrix.json celle rs:true con
+measured_at_rs 2026-12-30T23:36-38Z (i timestamp RS-W65). Ipotesi di causa:
+corsa di merge union tra la re-registrazione RS-W65 e il blanking py-D4 nella
+stessa giornata — archeologia non necessaria perche l'azione e identica.
+Conseguenza peggiore del blanking: la matrice pubblica ha mostrato celle verdi
+su evidenza pre-D4 = conformita dichiarata su byte mai misurati, invisibile.
+La cura e la stessa: re-misura reale + celle fresche + timestamp fresco.
+
+### census-closure — fonti lette con ricevute
+
+- golden evoluto auth-gateway-identity (12 casi) —
+  golden/auth-gateway-identity/vectors.json @ origin/develop: idp_code
+  uuid nudo mascherato <uuid-N> (caso serialize/full-user-exact-headers:
+  input 9a1b2c3d-... outcome x-user-idp-code <uuid-2>); posizionalita
+  org/team: x-user-org-uuid dopo x-user-idp-org, x-user-team-uuids dopo
+  org-uuid, prima di x-user-idp-username; deserialize outcome org_uuid/
+  team_uuids SEMPRE presenti (null/[] quando assenti) dopo idp_org prima
+  di idp_username; masking posizionale first-appearance-order runner-side;
+- golden route-auth-rbac (9 casi) @ origin/develop — outcome user esteso:
+  org_uuid:null + team_uuids:[] presence-conditional dopo idp_org
+  (caso happy/granted-permission-user-populated, byte letti);
+- golden route-mfa-stepup (8 casi) @ origin/develop — stessa estensione
+  (caso happy/valid-token-action-authorized, byte letti);
+- testee rs harness/testees/rs/route-auth-rbac.rs:97-123 + route-mfa-stepup
+  .rs:107-133 — project_user GIA posizionale org/team presence-conditional
+  (estensione RS-W65 ereditata via sdk-rs auth_gateway.rs port);
+- sdk-rs/src/auth_gateway.rs:92,109,192 — team_uuids/org_uuid nel port
+  (ricevuta citata da DECISIONS.md:219, verificata in RS-W65);
+- machinery misura — harness/conformance-box.Dockerfile header L14-21:
+  docker run --rm -i -v docker.sock -v /mnt/host/d/git/primebrick:...
+  -w <lane clone VM path> primebrick-rs-conformance:dev bun harness/run.ts
+  golden/<surface>/vectors.json harness/testees/rs/<surface>.rs
+  harness/out/<surface>.rs.json — mai host (dottrina 2026-12-21);
+- precedente surgery — piano RS-W69 ledger: celle rs fresche dal report
+  reale harness/out, diff post-surgery per-superficie esatto, mai repair
+  manuale degli artefatti machine-generated;
+- immagine testee throttled — PRIMEBRICK_RS_DOCKER_IMAGE=
+  primebrick-rs-testee-throttled:dev inoltrato (precedente RS-W63, piano
+  :6322) per il wedge OOM da link parallelo (MACHINERY.md §7).
+
+censimento completo: si
+
+### piano esecutivo
+
+1. integrate lane clone fabric-spec-rs a origin/develop tip (4 indietro);
+2. spec RED end-user = la misura conformance-box delle tre superfici sullo
+   stato attuale — atteso verde o quasi (testee gia estesi), ma il verdetto
+   e dei byte, mai della previsione: qualsiasi diff e RED sostanziale;
+3. fix port/testee solo su diff byte misurato;
+4. GREEN due run consecutive in-box sulle tre;
+5. matrix surgery: celle rs fresche + measured_at_rs fresco dal report
+   reale; registrazione spec gia presente (anomalia R9) — verifica count
+   counts 12/9/8 invariata, zero edit spec atteso;
+6. chain sdk-rs SOLO se il port cambia (altrimenti nessun edit rs);
+7. prova del 9: matrice pubblicata riletta fresca dai byte origin/develop —
+   le tre superfici auth con timestamp post-misura;
+8. ledger + finish governato fabric-spec-rs (+ workspace).
+
+
+### RS-W72 — R9 FRAME CORRECTION (2026-12-31, sessione corrente)
+
+Il frame del TIC e morto su evidenza, il fatto resta — la scoperta e
+migliore del previsto e diversa:
+
+1. **il lavoro di re-misura era GIA CHIUSO**: RS-W67 (2026-12-31 notte,
+   piano :1852) ha re-misurato le tre superfici post-D4 — 12/12+9/9+8/8
+   verdi due volte consecutive, surgery + re-registrazione committate in
+   160b34a (2026-12-31 00:39:47+0100, in develop). I timestamp
+   2026-12-30T23:36-38Z letti nel censimento SONO la misura RS-W67
+   (UTC = notte locale), non evidenza pre-D4: la matrice pubblica e
+   corretta e fresca. DECISIONS.md:219 e servita per intero da RS-W67 —
+   la entry resta in canone come storia, il debito non esiste piu;
+2. **il difetto VERO scoperto dalla misura RED di questa wave**: il lock
+   del composite testee e STALEO in develop — primebrick pins 3.0.2 vs
+   manifest sibling 3.1.0 post-treno (misurato: sdk-rs Cargo.toml 3.1.0,
+   lock 3.0.2). Il build --locked della harness muore = TUTTE le misure
+   conformance rs sono rotte in develop, non solo le auth. Causa: il
+   treno 3.1.0 ha ripetuto il miss consumer-lock di RS-W67 nonostante la
+   checklist permanente al piano :61 ("MAI DIMENTICARE") — la checklist
+   esiste ma la wave di treno non l'ha eseguita. Lezione R8 raddoppiata:
+   la voce checklist non basta, il machinery dovrebbe fallire chiuso —
+   proposta cross-lane gia aperta (DECISIONS fail-closed report stantii)
+   trova qui il secondo caso concreto;
+3. il RED certificato di sessione e quindi infrastrutturale-vero:
+   12/12 FAIL "no response from testee" con causa cargo lock — evidenza
+   harness/out/auth-gateway-identity.rs.json di questa run.
+
+**Piano corretto**: (a) lock sync minimale in-container (cargo build
+senza --locked, mount rw solo fabric-spec, tutto il resto ro — la
+riproducibilità resta enforced per costruzione); (b) re-misura delle tre
+superfici come VERIFICA end-to-end del sync + evidenza fresca su golden
+stabili — se verdi x2 la matrice non richiede surgery alcuna (celle gia
+corrette e registrate), il deliverable e il lock + la prova; (c) se una
+superficie e rossa sui byte, allora e diff sostanziale post-RS-W67 e si
+tratta per iscritto; (d) ledger + finish.
+
+
+### RS-W72 closure ledger — consumer-lock sync post-treno, misure conformance rs riattivate (2026-12-31)
+
+Wave nata come re-misura delle tre superfici auth (debito DECISIONS.md:219)
+e chiusa come riparazione infrastrutturale: il debito era gia servito da
+RS-W67 nella stessa notte in cui la nota py-lane lo assegnava — scoperta
+in-corsa ledgered nel frame correction sopra.
+
+**RED certificato**: 12/12 FAIL "no response from testee" sulla prima
+misura — causa cargo: lock testee stale (primebrick pins 3.0.2 vs manifest
+sibling 3.1.0 post-treno), il build --locked muore per costruzione. TUTTE
+le misure conformance rs in develop erano rotte dal treno 3.1.0 — la wave
+di treno ha ripetuto il miss consumer-lock RS-W67 violando la checklist
+permanente del piano :61. Secondo caso concreto per la proposta cross-lane
+fail-closed su report/manifest stantii (DECISIONS 2026-12-31).
+
+**Implementazione**: lock sync minimale in-container (cargo build senza
+--locked, fabric-spec rw, tutti gli impl-repo ro, volumi cargo/target
+nativi — forma replicata da rsDockerTesteeCommand harness/run.ts:139-178).
+Diff misurato: esattamente 5 flip version 3.0.2->3.1.0 (sdk/dal-pg/
+dal-macros/core/decimal), zero foreign — la risoluzione e deterministica
+perche i pin sono esatti ovunque.
+
+**GREEN due volte consecutive in-box** (primebrick-rs-conformance:dev,
+throttled testee image, albero stabile): auth-gateway-identity 12/12,
+route-auth-rbac 9/9, route-mfa-stepup 8/8 — entrambe le run. I byte dei
+golden sono stabili (nessuna evoluzione auth pendente, DECISIONS.md:219
+coda): la misura di sessione conferma che l'evidenza RS-W67 in matrice
+era ed e valida — nessuna surgery richiesta, nessun edit di spec.
+
+**Matrix surgery: NESSUNA per costruzione** — celle rs gia verdi con
+timestamp RS-W67 (misura valida su golden identici), registrazione
+RS_MEASURED_* gia presente (l'anomalia blanking-mai-atterrato documentata
+nel TIC: a posteriori e irrilevante perche RS-W67 aveva re-registrato
+tutto prima che la nota py fosse scritta — corsa di giornata chiusa
+senza perdita).
+
+**Prova del 9 end-user**: la domanda end-user e "una lane puo misurare
+la conformita rust oggi?" — prima di questa wave NO (build rotto in
+develop per chiunque), dopo questa wave SI: le tre misure eseguite sono
+la prova stessa, eseguite nella forma canonica documentata
+(conformance-box.Dockerfile header) sul contenuto che va in develop.
+La matrice pubblicata continua a mostrare le tre superfici auth rs verdi
+12/9/8 accanto a ts/py — verita' confermata da misura fresca indipendente.
+
+**Nota machinery ledgered**: la conformance-box e alpine/bun — nessun
+bash, la forma multi-superficie passa per sh -c (bun singolo per invocazione
+come da header canonico). Dettaglio operativo, zero impatto dottrinale.
+
+
+### RS-W73 TIC — audit actor resolution parity (machine: branch + deleted filter divergence) (2026-12-31)
+
+**Perimetro**: binding duty DECISIONS 2026-12-31 R3.6a — ogni lane censuisca
+le proprie ri-implementazioni dell audit port contro la dottrina riparata.
+Census rs CHIUSO byte-level, tre ricevute misurate:
+
+1. **schema resolution**: rust executor.rs write_audit_row scrive gia in
+   meta.schema risolto per-entity — conforme alla dottrina R3.6a, nessun
+   intervento.
+2. **DIVERGENZA 1 — machine branch assente**: TS entity-service.ts:419-457
+   risolve machine:<uuid> via public.machine_profiles (colonna name) PRIMA
+   del test uuid; rust executor.rs:851 non ha il ramo — machine:<uuid> non
+   e uuid-shaped (44+ chars) quindi cade nel self-describing e scrive il
+   raw actor come name. Audit rows machine-authored mostrerebbero la
+   stringa machine:<uuid> invece del nome macchina — divergenza dal
+   contratto ratificato DECISIONS 2026-12-29 machine identity.
+3. **DIVERGENZA 2 — filtro deleted_at spurio**: rust filtra
+   AND deleted_at IS NULL sulla lookup user; TS NON filtra (misurato:
+   UserProfileRefEntity non dichiara Deletable, repo.findAll non applica
+   auto-filter). Semantica ratificata: attribution e frozen history — un
+   utente cancellato DOPO l'azione conserva il nome nelle audit rows.
+   Rust restituirebbe NULL — divergenza user-visible nella read path
+   audit. Verificato contro dev database vivo: public.user_profiles HA
+   deleted_at (la query rust non fallisce — filtra silente), e
+   public.machine_profiles esiste con shape uuid/name confermata.
+
+**Cache/miss semantics**: gia conformi (per-process cache, error degrades
+to null, self-describing non-uuid) — nessun intervento.
+
+**Design**: un punto solo — resolve_actor_name in executor.rs. Ramo
+machine PRIMA del test uuid: strip prefix, parse uuid, lookup
+SELECT name FROM public.machine_profiles WHERE uuid = $1 (nessun filtro
+is_active — byte parity col riferimento). Rimozione filtro deleted_at
+dalla lookup user. Doc-comment aggiornato citando il contratto.
+
+**Spec RED prima**: crates/primebrick-dal-pg/tests/audit_actor_resolution.rs
+— integration test contro oracolo PG vivo (forma authoring_surface.rs,
+spec-env fixture), end-user byte vero: write_audit_row + read-back del
+changed_by_name. Casi: machine risolta / machine sconosciuta / user
+risolto / user soft-deleted RISOLTO COMUNQUE (il RED centrale) / user
+sconosciuto / system self-describing / migration-* self-describing.
+
+**base64 fragment evaluation (DECISIONS 2026-12-31 GO-W04)**: verdetto in
+chiusura di wave — la divergenza strict-vs-tolerant e osservabilmente
+convergente anche per rs (stessa classe di rejection IntegrityViolation,
+success path bit-identico, encoder canonico mai malformed): nessuna
+azione di codice, il reasoning viene ledgered qui — l'emendamento del
+frammento converter resta proposto al prossimo tocco converter perche la
+lane non mantiene un checkout converter permanente.
+
+**Publish**: nessun treno — la wave atterra in develop come da precedente
+pre-3.1.0; il prossimo treno la trasporta (testee conformance consuma
+path-dep, nessun brick rust in produzione dipende dal registry).
+
+
+### RS-W73 closure ledger — audit actor resolution parity (2026-12-31)
+
+Wave nata dal binding duty DECISIONS R3.6a (census audit-port reimplementations
+in ogni lane). Census byte-level, spec-first, nessuna deviazione.
+
+**RED certificato** — tests/audit_actor_resolution.rs contro oracolo PG vivo
+(spec-env fixture): 3 failed/4 passed, i fallimenti esattamente sulle
+divergenze censite, i passanti a provare la spec non vacua:
+- machine_actor_resolves_to_machine_name: raw machine:<uuid> invece del nome;
+- unknown_machine_actor_resolves_to_null: self-describing invece di null;
+- soft_deleted_user_still_resolves: null invece del display_name.
+
+**Riparazione** — un punto solo (resolve_actor_name in executor.rs):
+ramo machine PRIMA del test uuid (strip prefix, parse tipizzato, lookup
+public.machine_profiles.name — nessun filtro is_active, byte parity col
+riferimento), rimozione del filtro deleted_at dalla lookup user. Il
+doc-comment originale che giustificava il filtro era fattualmente errato:
+il default deletedRecords:EXCLUDED del Repository scatta solo se il meta
+dichiara deleted_at (query-builder.ts:386 hasDeletedAtColumn) e
+UserProfileRefEntity non lo dichiara — verificato sui byte prima della
+rimozione, la correzione e registrata nel nuovo commento.
+
+**GREEN 7/7** — tutti i casi conformi: machine hit/miss, user hit/miss,
+soft-deleted user risolto comunque (frozen-history attribution), system e
+migration-* self-describing. Chain 6/6 verde con wiring oracolo.
+
+**Verdetto base64 (GO-W04 finding, DECISIONS 2026-12-31)**: la lane rs ha
+valutato — la divergenza strict-vs-tolerant del decoder e osservabilmente
+convergente anche in rust: input malformed produce byte sbagliati che non
+passano MAI la GCM authentication (stessa classe di rejection
+IntegrityViolation in entrambe le implementazioni), il success path e
+bit-identico, e l'encoder canonico non produce mai malformed. NESSUNA
+azione di codice. L'emendamento di precisione al frammento converter e
+proposto come micro-task al prossimo tocco converter: la lane non mantiene
+un checkout converter permanente e il verify gate byte-identical proibisce
+l'edit diretto del generato — la precisione vive in questo ledger e in
+DECISIONS, che e dove i lane-leggerli cercano.
+
+**Schema resolution (primo dei tre punti del duty)**: conforme senza
+intervento — write_audit_row scrive in meta.schema risolto per-entity,
+la dottrina R3.6a era gia rispettata.
+
+**Publish**: nessun treno — atterraggio in develop come da TIC; il prossimo
+treno trasporta. Testee conformance consuma path-dep, nessun brick rust in
+produzione dipende dal registry.
