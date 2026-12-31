@@ -848,6 +848,17 @@ const SPEC_ENV_FIXTURES = [
     cmdArgs: ['-js'],
     why: 'broker dedicato del contratto service-lifecycle (fabric-spec)',
   },
+  {
+    name: 'spec-decimal-pg',
+    image: 'postgres:18',
+    publish: [],
+    env: ['POSTGRES_PASSWORD=postgres'],
+    network: 'spec-decimal-net',
+    // the decimal PG-parity chain resolves the oracle by name — containers
+    // on the default bridge have no mutual DNS, a dedicated network is
+    // structural. The network carries the group label and dies on stop.
+    why: 'oracolo PG18 della parity-chain primebrick-decimal-rs (rs-lane)',
+  },
 ];
 
 const GROUP_SPECS = 'prime-bricks-specs';
@@ -875,11 +886,22 @@ export async function cmdSpecEnvStart() {
       continue;
     }
     const portArgs = f.publish.flatMap((p) => ['-p', `${p.host}:${p.container}`]);
+    if (f.network) {
+      const netExists = docker(['network', 'inspect', f.network], { allowFail: true });
+      if (!netExists) {
+        docker(['network', 'create', '--label', `com.docker.compose.project=${GROUP_SPECS}`, f.network]);
+        console.log(`${f.network}: rete creata nel gruppo ${GROUP_SPECS} — muore con stop spec-env`);
+      }
+    }
+    const envArgs = (f.env ?? []).flatMap((kv) => ['-e', kv]);
+    const netArgs = f.network ? ['--network', f.network] : [];
     docker([
       'run', '-d',
       '--name', f.name,
       '--label', `com.docker.compose.project=${GROUP_SPECS}`,
       '--restart', 'unless-stopped',
+      ...netArgs,
+      ...envArgs,
       ...portArgs,
       f.image,
       ...(f.cmdArgs ?? []),
@@ -903,6 +925,14 @@ export async function cmdSpecEnvStop() {
     docker(['rm', '-f', f.name]);
     console.log(`${f.name}: rimosso — zero residuo`);
     removed++;
+  }
+  const nets = [...new Set(SPEC_ENV_FIXTURES.map((f) => f.network).filter(Boolean))];
+  for (const net of nets) {
+    const exists = docker(['network', 'inspect', net], { allowFail: true });
+    if (exists) {
+      docker(['network', 'rm', net]);
+      console.log(`${net}: rete rimossa — zero residuo`);
+    }
   }
   if (removed === 0) console.log("spec-env era gia' spento — il mondo e' pulito.");
 }
