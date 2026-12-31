@@ -4054,3 +4054,18 @@ OpenObserve — la catena parte finalmente dal browser, mai piu' dal gateway.
   (primebrick/primebrick-fe-v3 — artefatto creazione lane); corretto a
   michaelsogos/primebrick-v3-frontend. La deriva lockfile che crash-loopava
   prime-hosting-dev era la lane non integrata — INTEGRATE DEVELOP l'ha curata alla radice.
+
+### Prova del 9 browser J-FE-1 (2027-01-01 notte) — la traccia NASCE nel browser
+- hosting prime-hosting-dev sulla lane security (retake dopo contesa mutex drivex),
+  edge security.localhost:7000 — login genuino via UI con admin effimero ory,
+  navigazione reale avalon files/vault.
+- cattura protocol-level playwright: OGNI richiesta API/SSE porta il traceparent
+  W3C — una trace per journey (4a49ecbc...), span_id figlio diverso per richiesta,
+  SSE inclusa. Copertura shell misurata: 159 call-site apiFetch vs 4 fetch diretti.
+- OpenObserve: 60 span sotto il trace_id browser — 3 span gateway FIGLI DIRETTI
+  dello span browser (match hex esatto — la propagazione W3C e' corretta: il
+  browser e' la radice dell'albero), 48 span cascata interna, 52/52 SELECT con
+  parent (query-tracing cascade sotto il trace browser).
+- root cause della misura zero iniziale: il container hosting serviva la lane
+  drivex (mutex conteso) — il machinery non mentiva, la lane concorrente aveva
+  ripreso il container. Verificare SEMPRE i mount dopo il retake.
