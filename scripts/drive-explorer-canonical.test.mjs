@@ -446,38 +446,80 @@ try {
   check('C3', bulkDeleted && deletedRowsVisible > 0 && deletedWire && dfAfterNormal === 'deleted',
     `deletion: bulk-fired=${bulkDeleted} deleted-control=${await deletedOnly.count()} wire-ONLY=${deletedWire} deleted-rows-visible=${deletedRowsVisible} user-click-reached=${dfAfterNormal === 'deleted'}`);
 
-  // C8 — responsive degradation, end-user truth (ratified 2026-12-31):
-  // at the spec viewport (1280) the sidebar auto-collapses (no explicit
-  // cookie preference exists for a fresh actor) AND the primary CTAs keep
-  // color/shape but lose their labels — never an overlap. At 1920 the
-  // sidebar is expanded and labels are back. The measurements are DOM
-  // truth: the left edge of <main> (rail 48px vs expanded 256px) and the
-  // create-CTA button width (icon-only ~40px vs labelled 100+).
+  // C8 — responsive degradation, end-user truth (ratified wave-2 2026-12-31,
+  // refined wave-3 same day): the toolbar degrades in container-width bands.
+  //   toolbar >= 896px (@4xl): every label visible
+  //   768..896px (@3xl band): utilities + custom actions icon-only, the
+  //     primary gradient CTA KEEPS its label ("se c'e' spazio almeno la
+  //     label della primary resta" — verbatim user)
+  //   < 768px: everything icon-only, primary included
+  //   the search-scope button ("Tutti i campi") degrades to the lucide
+  //   `type` icon below 896 like every other utility (wave-3 directive).
+  // The physical invariant at EVERY width: the deletion-filter control is
+  // hit-testable (SELF) — never an overlap. Probe widths: 900 (narrow band),
+  // 1280 (the ratified anchor band), 1920 (expanded). DOM truth measured:
+  // main left edge (rail 48 vs expanded 256), button widths
+  // (icon-only ~34-45 vs labelled 80+), hit test on the deletion filter.
   async function measureResponsive() {
     return await page.evaluate(() => {
       const main = document.querySelector('main');
       const cta = document.querySelector('[data-testid="entity-create-cta"]');
+      const scope = document.querySelector('[data-testid="entity-search-scope"]');
+      const custom = document.querySelector('[data-testid^="entity-custom-action-"]');
+      const df = document.querySelector('[data-testid="entity-deletion-filter-deleted"]');
+      const tb = document.querySelector('[data-slot="toolbar"]');
+      let hit = 'none';
+      if (df) {
+        const r = df.getBoundingClientRect();
+        const el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        hit = el ? (el.getAttribute('data-testid') ?? el.tagName) : 'null';
+      }
       return {
         mainLeft: main ? Math.round(main.getBoundingClientRect().left) : -1,
+        tbWidth: tb ? Math.round(tb.getBoundingClientRect().width) : -1,
         ctaWidth: cta ? Math.round(cta.getBoundingClientRect().width) : -1,
+        scopeWidth: scope ? Math.round(scope.getBoundingClientRect().width) : -1,
+        customWidth: custom ? Math.round(custom.getBoundingClientRect().width) : -1,
+        hit,
       };
     });
   }
+  async function probeAt(width, height) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(700);
+    return await measureResponsive();
+  }
   const at1280 = await measureResponsive();
-  await page.setViewportSize({ width: 1920, height: 900 });
-  await page.waitForTimeout(700);
-  const at1920 = await measureResponsive();
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await page.waitForTimeout(700);
-  const backAt1280 = await measureResponsive();
-  console.log('  C8-measure:', JSON.stringify({ at1280, at1920, backAt1280 }));
-  const collapsed1280 = at1280.mainLeft >= 0 && at1280.mainLeft < 100;
-  const expanded1920 = at1920.mainLeft > 150;
-  const labelHidden1280 = at1280.ctaWidth > 0 && at1280.ctaWidth < 70;
-  const labelVisible1920 = at1920.ctaWidth > 70;
-  const refollows = backAt1280.mainLeft >= 0 && backAt1280.mainLeft < 100;
-  check('C8', collapsed1280 && expanded1920 && labelHidden1280 && labelVisible1920 && refollows,
-    `responsive: sidebar-1280-collapsed=${collapsed1280}(main-left=${at1280.mainLeft}) cta-icononly-1280=${labelHidden1280}(w=${at1280.ctaWidth}) sidebar-1920-expanded=${expanded1920}(main-left=${at1920.mainLeft}) cta-labelled-1920=${labelVisible1920}(w=${at1920.ctaWidth}) resize-refollows=${refollows}`);
+  const at1920 = await probeAt(1920, 900);
+  const backAt1280 = await probeAt(1280, 720);
+  const at900 = await probeAt(900, 700);
+  await probeAt(1280, 720);
+  console.log('  C8-measure:', JSON.stringify({ at900, at1280, at1920, backAt1280 }));
+  const small = (w) => w > 0 && w < 70;
+  const large = (w) => w >= 70;
+  const collapsed = (m) => m.mainLeft >= 0 && m.mainLeft < 100;
+  const hitSelf = (m) => m.hit === 'entity-deletion-filter-deleted';
+  const conds = {
+    // 1280 anchor: sidebar collapsed, scope+custom icon-only, PRIMARY LABELLED
+    a1280_sidebar: collapsed(at1280),
+    a1280_scope_icon: small(at1280.scopeWidth),
+    a1280_custom_icon: small(at1280.customWidth),
+    a1280_cta_label: large(at1280.ctaWidth),
+    a1280_hit: hitSelf(at1280),
+    // 1920 wide: sidebar expanded, every label visible
+    a1920_sidebar: at1920.mainLeft > 150,
+    a1920_scope_label: large(at1920.scopeWidth),
+    a1920_custom_label: large(at1920.customWidth),
+    a1920_cta_label: large(at1920.ctaWidth),
+    a1920_hit: hitSelf(at1920),
+    // 900 narrow: even the primary collapses — the lower threshold exists
+    a900_cta_icon: small(at900.ctaWidth),
+    a900_hit: hitSelf(at900),
+    refollows: collapsed(backAt1280),
+  };
+  const failed = Object.entries(conds).filter(([, v]) => !v).map(([k]) => k);
+  check('C8', failed.length === 0,
+    `responsive-w3: ${failed.length === 0 ? 'all-bands-true' : 'FAILED: ' + failed.join(',')} | 1280(tb=${at1280.tbWidth} scope=${at1280.scopeWidth} custom=${at1280.customWidth} cta=${at1280.ctaWidth} hit=${at1280.hit}) 1920(scope=${at1920.scopeWidth} custom=${at1920.customWidth} cta=${at1920.ctaWidth}) 900(tb=${at900.tbWidth} cta=${at900.ctaWidth} hit=${at900.hit})`);
 } catch (err) {
   for (const id of ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8']) {
     if (!results.find((r) => r.id === id)) check(id, false, `spec error: ${String(err).slice(0, 140)}`);

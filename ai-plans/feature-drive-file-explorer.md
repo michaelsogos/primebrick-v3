@@ -2637,3 +2637,26 @@ SPEC: drive-explorer-canonical esteso con blocco C8 responsive (sidebar state + 
 **Pulizia**: attore shotprobe residuo della sessione precedente distrutto col teardown canonico (kratos identity + riga user_profiles) — verificato count=0. Gli attori delle run si auto-distruggono nel finally.
 
 **Residui aperti dichiarati**: (1) il caso edge sidebar-manualmente-espansa a viewport molto stretto (<1280) puo' ancora comprimere la toolbar oltre il punto di fit — il search min-width 260px resta il pavimento duro; non misurato in questa wave perche' fuori dalla direttiva, segnalato come coda naturale se l'utente lo giudica rilevante; (2) la fascia 1440-1500 con sidebar espansa mostra le CTA icon-only perche' la toolbar explorer resta sotto gli 896px anche a 1440 — comportamento coerente col meccanismo ratificato, visibile negli screenshot 1920-vs-1280.
+
+
+### TIC RESPONSIVE-W3 — doc receipts (2026-12-31) — direttiva utente verbatim: "prova con 'Tutti i campi' -> icona lucide 'type' responsive" + "se c'e' spazio almeno la label della primary cta gradient potrebbe rimanere"
+
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| primebrick-v3-ui/src/lib/components/search-input/search-input.svelte:172-183 | trailing button anatomy: InputGroupButton ghost size="xs", pure text `{trailing_button.label}`, NESSUN supporto icona nel contratto | il punto di estensione per la degradazione icona-type |
+| search-input.svelte:3-10 | contratto SearchTrailingButton: label/obbligatorio, onclick, aria_label (default label), data-testid | estensione additiva `icon?: string` — backward compat per costruzione |
+| primebrick-fe-v3 src/lib/components/entity-list-table/toolbar/SearchBar.svelte:43-53 | UNICO consumatore di trailing_button in fe-v3 (perimetro grep: src intero) — label dinamica: search_in_all / "<n> campi" / nome colonna; click apre sheet entity.searchIn | la degradazione non rompe nessun altro consumatore perche' non ne esistono |
+| primebrick-fe-v3 EntityListToolbar.svelte:129,142 | columns/filters: icona sempre + label in `hidden @4xl:inline` — meccanismo container-query gia' ratificato e misurato verde in wave-1/2 | la scope-button adotta la STESSA anatomia canonica (icona sempre + label collapsa) |
+| EntityListToolbar.svelte:168 | custom action entity-level label `hidden @4xl:inline` (wave-2) | RESTA a @4xl — le secondarie collassano prima |
+| EntityListToolbar.svelte:179-186 | create-CTA variant="default" (la "gradient" della direttiva — primary piena) label `hidden @4xl:inline` | soglia abbassata a @3xl: la primary e' l'ULTIMA a collassare — "se c'e' spazio la label rimane" |
+| node_modules/tailwindcss/theme.css:341-342 | scala container tailwind 4.3.3 default NON customizzata (app.css @theme non tocca --container-*): `--container-3xl: 48rem` (768px), `--container-4xl: 56rem` (896px) | la banda 768-896px di toolbar e' dove la primary tiene la label e il resto no |
+| lucide.dev/icons/type + @lucide/svelte dist/icons/type.svelte | icona `type` esiste (glifo T serif, categorie letters-digits/text), export PascalCase `Type`; vendor surface ui/src/lib/vendor/lucide.ts:1-5 re-export integrale | verifica empirica doppia come da .windsurfrules — nome corretto confermato |
+| fe-v3 package.json:102 | `"@primebrick/ui": "workspace:*"` — pnpm workspace link; il volume runtime ha il clone /lane/primebrick-v3-ui | la sync volume post-commit deve coprire ANCHE ui, non solo fe |
+| search-input.svelte:14-29 doc-comment | contratto canonico anatomia search: "one contract for every search surface" | l'estensione rispetta il contratto: icona opt-in, mai breaking |
+
+**census-closure: censimento completo: si** — anatomia scope-button, contratto SearchInput, consumatori trailing_button, stato toolbar post-wave-2, scala container tailwind, icona lucide, risoluzione workspace ui tutti letti con ricevute.
+
+**Design W3**:
+1. scope-button: icona `type` SEMPRE visibile + label in `hidden @4xl:inline` — stessa anatomia columns/filters; aria/title portano la label dinamica (scope selezionato) anche in icon-only. Implementazione: `icon?: string` additivo nel contratto SearchTrailingButton + rendering DynamicIcon + span responsive. ATTENZIONE container-dependency: fuori da un @container la classe @4xl non matcha MAI — ma l'unico consumatore vive dentro la toolbar @container, verificato.
+2. create-CTA label: `@4xl:inline` -> `@3xl:inline` — banda 768-896 label presente. A 1280-collapsed toolbar misurata 843px: label "Carica" VISIBILE. Sotto 768 collassa anche lei. Custom actions RESTANO @4xl: gerarchia di collasso utility+custom prima, primary per ultima — lettera della direttiva.
+3. Nessuna modifica a min-width search (260px) — fuori direttiva.
