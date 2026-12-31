@@ -4779,3 +4779,51 @@ x10, long→int x10, CS0030 x80, CS1061 x40, CS0266/CS0411 x28+28, BigInteger
 narrowing x8, piu' la famiglia SequenceSezToken/SequenceDateToken CS0246 x12
 emersa a 848 (token classes cross-assembly — stessa fisica ownership ora
 disponibile).
+
+### CS-W68 wave-2h — string-literal-union aliases CHIUSA: probe 590→578, CS0246 a zero nel perimetro, famiglia token morta
+
+La famiglia SequenceDateToken/SequenceSezToken CS0246 x12 (Repository.cs:848)
+e' morta a zero residui — e con lei l'INTERA classe CS0246 nel perimetro del
+probe. La radice censita in wave-2g come "stessa fisica ownership" si e'
+rivelata alla misura DIVERSA: i token NON sono classi carrier in nessun
+assembly — nel reference (primebrick-v3-core/src/sequence.ts:52/58) sono alias
+puri di unioni di letterali stringa ("yyyy"|"yy"|"MM"|"dd"|"q" e
+"sez"|"sez2"|"sez3"). Nessun tipo nominale C# esiste ne' deve esistere: il
+mirror onesto e' string?.
+
+Meccanica della radice: il canale narrowing scalare/nominale di wave-2d
+(convert-expr.ts) legge il testo del tipo membro dal checker; il passthrough
+uppercase-led trattava il nome alias come tipo nominale emettendolo verbatim
+nel cast — leak di un nome inesistente. La machinery esistente
+(registerStringUnionAliases/isStringUnionAlias in transpile.ts, mapping in
+convert-stmt.ts typeNodeToCs) copre il canale typeNode ma non quello
+checker-directed, ed e' module-scoped. Riparazione: il narrowing consulta ora
+il tipo checker al member access (memberSym.getTypeAtLocation) — se ogni
+constituent non-nullish dell'unione e' un letterale stringa, il valore runtime
+E' una stringa per costruzione e il target del narrowing diventa string?,
+position-independent (niente registry, niente scope).
+
+Numeri: probe 590→578 raw — i −12 esatti della famiglia. Specimen corretto:
+`(string?)((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("token")` /
+`("slot")`. Residui CS0246 nel probe intero: zero. Zero famiglie nuove. Blast
+radius: converter 1 file (convert-expr.ts), dal-cs 1 file 3 righe (+3/-3),
+core-cs/sdk-cs zero diff. Verify byte-identica GREEN. Typecheck pulito (node
+diretto — il shim bun resta spurio come ledgered in wave-2g).
+
+INCIDENTE DI MISURA (ledgered, classe R7 — secondo della lane): la prima run
+di suite nel testbox ha prodotto 228/24 con runtime 898s — NON una regressione:
+il container nimue saturava 18 dei 24 core host (1797% CPU, loadavg 66/24) con
+altri due container spec concorrenti, e i test generatePipeline (timeout 120s)
+cascavano in massa. Re-run a log completo: 246/6 baseline esatta, i 6 fail
+esattamente gli oracoli endgame intenzionali (compile-closure x2,
+patch-naming x1, sql-generation x3) — runtime 901s (lento per il carico ma
+stabile e corretto). Seconda trappola di misura in-wave: diagnosi iniziale
+"node_modules tmpfs vuoto" errata — ls plain nasconde .pnpm (dotfile); la
+copia era integra (480 shard, struttura identica alla sorgente). Lezione:
+mai concludere da ls senza -A su alberi pnpm; e mai fidarsi di una run di
+suite con loadavg 3x i core — il tally va riletto a carico noto.
+
+Prede residue: object→SequenceRowSpecRaw x4 (ultima famiglia object del
+confine dinamico), AcceptsDalNowColFrame x10 (width-view cross-nominale),
+long→int x10, CS0030 x80 (blocco maggiore), CS1061 x40, CS0266/CS0411 x28+28,
+BigInteger narrowing x8.
