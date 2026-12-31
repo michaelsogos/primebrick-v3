@@ -6883,3 +6883,46 @@ VEICOLO: treno 3.1.0 a wave completata (semver minor — surface additiva).
 - item 3 cached/cache_key: `cached = <ms>` + bare `cached` (forma @Cached() no-expiry — distinzione tri-state in EntityMeta.cache: Option<CacheMeta>); ttl zero compile error; cache_key singolo enforced compile-time. sdk-rs: `CacheEntityFacts::from_entity_meta` + `collect_cache_facts` keyed-by-table — la composition cabla il plane in una call. Prova comportamentale end-to-end: la chiave cache risolta dai facts derivati (explicit property vince, fallback uuid — ordine riferimento verbatim).
 - spec: authoring_surface 14/14 + cache_facts_derivation 5/5. Chains GREEN 6/6 entrambi i crate.
 - raffinamento in corsa: EntityMeta.cache_ttl_ms flat → EntityMeta.cache: Option<CacheMeta> perché il bare @Cached() senza ttl è forma legale del riferimento e il flat Option non la distingueva (tri-state obbligatoria).
+
+---
+
+## RS-H6 BATCH C closeout + item 6 redefinition ledger (2026-12-30 — authoring surface CLOSED 7/7)
+
+**Item 5 Relation (batch C1 — commit dal-rs cc90cb3):** the full authoring
+surface ported byte-exact — `@Relation(parent_field, child_field, type_field)`
+on the macro, `EntityMeta.relation`, the unordered-pair unique index
+`<table>_pair_uq` with LEAST/GREATEST expression keys derived through the
+governed persistence pipeline (never a parallel mechanism), `immutable:true`
+derived on the two ends in the served merge with authored-immutable rejected
+as drift, and the identity-contract reshape discovered in flight: relation
+entities NEVER declare display_field/display_name, the pinned-column
+requirement is EXEMPT, an authored pin throws, facet fields must resolve to
+served columns (column-constraints.ts:1198-1240 — the merge never had this
+branch because the relation surface never existed). `relation_facet_value()`
+feeds the SDK router's pre-existing wiring. 19/19 authoring-surface tests
+green incl. live-PG emission proofs, chain 6/6.
+`hierarchical` census outcome: forward-declared in the TS contract with ZERO
+runtime implementation anywhere in the TS estate (one docblock mention in
+entity-decorators.ts:1296, no consumer) — rust carries the flag byte-identical;
+the deep-cycle runtime is forward work for BOTH lanes, out of authoring-surface
+scope by evidence.
+
+**Item 6 redefined by architecture truth (user correction 2026-12-30):** the
+original census read "S3 client" literally. The user correction was correct:
+no brick EVER touches S3 — avalon owns the storage wire (T3 contract in
+bytepath.ts: "bytes flow ONLY through the service — clients never touch
+SeaweedFS"). The real gap: `internalFetch` (the machine-to-machine signed
+HTTP door) plus `AvalonFileClient` — the file the TS world copies verbatim
+into bedivere AND blaise (the duplication itself the symptom). Implemented
+in sdk-rs batch C2 (commit 521e2a9): internal_fetch fail-closed with HMAC
+proof-of-possession, AvalonFileClient byte-exact port, boot wiring in
+create_microservice. End-to-end proof: in-process fake avalon verifying
+provenance with the SAME verify_internal_request the real edge runs — 3/3
+green, chain 6/6.
+
+**Dependency admission register entry (user-ratified 2026-12-30):** hyper
+1.13.1 + hyper-util 0.1.22 (client features) + bytes 1.12.2 + http-body-util
+0.1.5 — promoted from axum passengers to direct. MEASURED truth: 2 new micro
+leaf crates in the lock (try-lock, want — hyper client pooling internals,
+zero further transitive). The reqwest alternative measured ~40 transitive
+crates; hand-written measured a self-maintained HTTP parser. Chosen: hyper.
