@@ -378,3 +378,16 @@ machine over that object; render = pure window/Checks drawing;
 input = keys to events; probes = real connection checks.
 Original installer/src/index.ts untouched until parity is judged
 and Michael gives the swap word.
+
+Engine parity pass (2026-12-31, autonomous on Michael's word):
+regressions fixed in src-next only (BYO field Back start, gate
+re-run clack parity, text done-header Checks, security Back,
+PG census error Back, Q1 stray Back). Driven live: supplied,
+all-in-one, reuse/rename, storage pick/create-path/change,
+Identity A/B/C happy+fail, BYO unreachable errors + Back for
+PG/NATS/Redis/S3, PG census pick/create, exit/resume/reset,
+gate re-run. Residual: BYO real success NATS/Redis/S3 and
+auth/tls verdicts not exercised live; SAML metadata URL, SCIM
+Yes, CA verify-full, Docker engine, fatal screens, Review
+INFRA not driven. Original index.ts untouched (md5 verified).
+Swap to src-next only on Michael's word.

@@ -3,7 +3,7 @@
 // by hand (render.ts) and never invents content (journey.ts).
 import pc from "picocolors"; import { existsSync, readFileSync, readdirSync, accessSync, constants, writeFileSync } from "node:fs"; import { Setup, SETUP_FILE, SAVE_FILE, listenKeys, resetNow } from "./setup";
 import { drawScreen, enterScreen, leaveScreen, checksBox, selectBox, textBox, shownValue, workingBox, connectedBox, fatalBox, infoBox, SPINNER, greenVal, blue, violet,
-  type CheckSection, type Option } from "./render"; import { detect, s3Check, redisCheck, natsCheck, postgresCheck, pgDatabases, oidcCheck, mountOptions, sh, type Detection } from "./probes";
+  type CheckSection, type Option, rerunGate } from "./render"; import { detect, s3Check, redisCheck, natsCheck, postgresCheck, pgDatabases, oidcCheck, mountOptions, sh, type Detection } from "./probes";
 import { JOURNEY, backTarget, checksSuffix, type Piece } from "./journey";
 const { pieces: PIECES, questions: Q, identityFields: IDENTITY_FIELDS, identityFieldNames: IDENTITY_FIELD_NAMES, byoErrors: BYO_ERRORS } = JOURNEY; type Sections = (frame: string) => CheckSection[]; export class Engine { setup = new Setup(); det!: Detection; checkLines: string[] = [];
   nsInfra = "primebrick-infra"; nsServices = "primebrick-services"; nsMode = "create"; nsDone!: CheckSection; storageDone!: CheckSection; storagePolicy = "default"; chosenFast?: string; chosenStandard?: string; on = new Set<string>(); decided: { piece: Piece; mode: string }[] = [];
@@ -20,9 +20,9 @@ const { pieces: PIECES, questions: Q, identityFields: IDENTITY_FIELDS, identityF
         else if (k === "enter") finish(opts[idx].value); }); const finish = (v: string) => { clearInterval(timer); render(true); stop(); this.setup.record(title, body, v); resolve(v); }; }); }
   // Generic text: replay, prefill saved/initial, secret masking, validate.
   askText(title: string, body: string, placeholder: string, sections: Sections, o: { secret?: boolean; hint?: string; initial?: string;
-      validate?: (v: string) => string | undefined } = {}): Promise<string> { const saved = this.setup.saved(title, body); if (this.setup.replaying && saved !== undefined) return Promise.resolve(saved);
+      validate?: (v: string) => string | undefined; doneSections?: (v: string) => CheckSection[] } = {}): Promise<string> { const saved = this.setup.saved(title, body); if (this.setup.replaying && saved !== undefined) return Promise.resolve(saved);
     if (this.setup.replaying) this.setup.replaying = false; let value = "", initial = o.initial ?? saved ?? "", frame = 0, error = ""; const hint = o.hint ?? "Lowercase letters, numbers and dashes · Enter confirms · Esc goes back";
-    const render = (done = false) => drawScreen( this.checks(done ? "◐" : SPINNER[frame % 4], sections(SPINNER[frame % 4]))
+    const render = (done = false) => drawScreen( this.checks(done ? "◐" : SPINNER[frame % 4], done && o.doneSections ? o.doneSections(value || "__back") : sections(SPINNER[frame % 4]))
       + "\n\n" + textBox(title, body, shownValue(value, initial, placeholder, !!o.secret), hint, error)); render(); return new Promise((resolve) => { const timer = setInterval(() => { frame++; render(); }, 250); const stop = listenKeys("text", (k) => { if (k === "reset") resetNow();
         else if (k === "quit") process.exit(1);
         else if (k === "back") finish("__back");
@@ -35,9 +35,9 @@ const { pieces: PIECES, questions: Q, identityFields: IDENTITY_FIELDS, identityF
   // Field list with Back walking the list; returns false if Back at first.
   async fields(title: (f: string, i: number) => string, names: string[], prompt: (f: string) => string, placeholder: (f: string) => string,
     store: Record<string, string>, sections: Sections, initial?: (f: string) => string | undefined, after?: (f: string, v: string) => Promise<boolean>,
-    o: { validate?: ((x: string) => string | undefined) | null; hint?: string; start?: number } = {}): Promise<boolean> {
+    o: { validate?: ((x: string) => string | undefined) | null; hint?: string; start?: number; doneSections?: (f: string, v: string) => CheckSection[] } = {}): Promise<boolean> {
     for (let i = o.start ?? 0; i < names.length; i++) { const f = names[i]; const v = await this.askText(title(f, i), pc.bold(prompt(f)), placeholder(f), sections, { secret: /password|secret/i.test(f), initial: store[f] ?? initial?.(f),
-          hint: o.hint ?? "Enter confirms · Esc goes back", validate: o.validate === null ? undefined : o.validate ?? ((x) => x.trim() ? undefined : "Required.") }); if (v === "__back") { if (i === 0) return false; i -= 2; continue; }
+          hint: o.hint ?? "Enter confirms · Esc goes back", validate: o.validate === null ? undefined : o.validate ?? ((x) => x.trim() ? undefined : "Required."), doneSections: o.doneSections ? (v) => o.doneSections!(f, v) : undefined }); if (v === "__back") { if (i === 0) return false; i -= 2; continue; }
       store[f] = v; if (after && !(await after(f, v))) { i--; continue; } }
     return true; }
   nsSection = (infra?: string, services?: string, currentInfra = false): CheckSection => infra && services
@@ -59,9 +59,7 @@ const { pieces: PIECES, questions: Q, identityFields: IDENTITY_FIELDS, identityF
       `${pc.red("✘")}  ${pc.bold("No StorageClass found and no cluster default.")}\n\n${pc.yellow("Required:")}  Volumes cannot be provisioned. Installer stops here.`); this.checkLines.push(this.det.existingInfra ? `${pc.green("✔")}  Existing PrimeBrick: found (primebrick-infra)`
       : `\x1b[38;5;75m●\x1b[0m  Existing PrimeBrick: \x1b[38;5;75mnot yet configured\x1b[0m`); this.setup.load(); if (this.setup.answers.length > 0) { const q = Q.resume(this.setup.answers.length, SETUP_FILE); this.setup.suppress = true;
       const resume = await this.ask(q.title, q.body, q.options, () => [], () => [], false); this.setup.suppress = false; if (resume === "reset") this.setup.clear(); else this.setup.replaying = true; } else this.setup.save();
-    if (this.det.existingInfra && existsSync(SAVE_FILE)) { // Re-run gate, same choices as the original (Review INFRA / Go to bricks).
-      const again = await this.ask(" Setup question ", pc.bold("INFRA already exists. What now?"), [{ value: "bricks", label: "Go to bricks" }, { value: "review", label: "Review INFRA" }],
-        () => [], () => [], false); if (again === "bricks") { leaveScreen(); console.log(pc.green("INFRA ready. Bricks phase is next: primebrick-installer run")); return; } }
+    if (this.det.existingInfra && existsSync(SAVE_FILE)) { if (await rerunGate(this.checks("◐", []))) return; }
     let section = 0; while (section < 3) { if (section === 0) { await this.namespaces(); section = 1; }
       else if (section === 1) { section = await this.storage() ? 2 : 0; }
       else section = await this.modules() ? 3 : 1; }
@@ -69,7 +67,7 @@ const { pieces: PIECES, questions: Q, identityFields: IDENTITY_FIELDS, identityF
   fatal(body: string): never { console.log(fatalBox(body)); process.exit(1); }
   async namespaces() { this.nsInfra = "primebrick-infra"; this.nsServices = "primebrick-services"; this.nsMode = "create"; if (this.det.namespaces.includes(this.nsInfra) && this.det.namespaces.includes(this.nsServices)) return; let first = true; q1: while (true) { const q = Q.namespaces;
       const answer = await this.ask(q.title, q.body, q.options, () => [this.nsSection()],
-        (v) => [v === "create" ? this.nsSection("primebrick-infra", "primebrick-services") : this.nsSection()], !first); first = false; this.nsMode = answer; if (answer === "create") break;
+        (v) => [v === "create" ? this.nsSection("primebrick-infra", "primebrick-services") : this.nsSection()], false); first = false; this.nsMode = answer; if (answer === "create") break;
       if (answer === "reuse") { const pick = (what: string, step: string, chosen?: string) => this.ask( ` Setup question · Namespaces ${step} of 2 `,
           pc.bold(`Pick the ${what} namespace from the ones already on your k3s:`), this.det.namespaces.map((n) => ({ value: n, label: n })),
           () => [this.nsSection(chosen, undefined, !chosen)], (v) => [v === "__back" ? this.nsSection(chosen) : chosen ? this.nsSection(chosen, v) : this.nsSection(v)]); while (true) { const infra = await pick("PrimeBrick infrastructure", "1");
@@ -77,7 +75,7 @@ const { pieces: PIECES, questions: Q, identityFields: IDENTITY_FIELDS, identityF
       if (answer === "rename") { const store: Record<string, string> = {}; const ok = await this.fields( (_f, i) => ` Setup question · Namespaces ${i + 1} of 2 `, ["infra", "services"],
           (f) => f === "infra" ? "Type the PrimeBrick infrastructure namespace name:" : "Type the PrimeBrick services namespace name:",
           (f) => f === "infra" ? "primebrick-infra" : "primebrick-services", store, () => [this.nsSection(store.infra, undefined, !store.infra)], undefined, undefined,
-          { validate: null, hint: "Lowercase letters, numbers and dashes · Enter confirms · Esc goes back" });
+          { validate: null, hint: "Lowercase letters, numbers and dashes · Enter confirms · Esc goes back", doneSections: (f, v) => [f === "infra" ? (v === "__back" ? this.nsSection() : this.nsSection(v)) : (v === "__back" ? this.nsSection(store.infra) : this.nsSection(store.infra, v))] });
         if (!ok) continue q1; this.nsInfra = store.infra; this.nsServices = store.services; break; } } }
   async storage(): Promise<boolean> { const det = this.det; const defaultSc = det.storageClasses.find((s) => s.isDefault)?.name ?? det.storageClasses[0]?.name;
     const fastSc = det.storageClasses.find((s) => /fast|ssd|nvme/i.test(s.name))?.name; this.nsDone = this.nsSection(this.nsInfra, this.nsServices); this.storagePolicy = "default"; this.chosenFast = fastSc; this.chosenStandard = defaultSc; while (true) { if (det.engine !== "docker") { const q = Q.storagePolicy(fastSc, defaultSc);
@@ -93,12 +91,14 @@ const { pieces: PIECES, questions: Q, identityFields: IDENTITY_FIELDS, identityF
           ? `${pc.bold(`We identified ${violet(identified)} as the ${tier} StorageClass.`)}\n${evidence} Is that right?`
           : pc.bold(`We could not identify a ${tier} StorageClass. What should we do?`), identified ? [{ value: "yes", label: `Yes, use ${identified} as ${tier} (default)` },
              { value: "pick", label: `No, let me pick the ${tier} StorageClass` }, { value: "create", label: `No, create a new ${tier} path` }]
-          : [{ value: "create", label: `Create primebrick-fast (fast path to define)` }, { value: "pick", label: `Let me pick the ${tier} StorageClass` }], todo); if (answer === "__back" || answer === "yes") return answer === "yes" ? identified! : "__back";
+          : [{ value: "create", label: `Create primebrick-fast (fast path to define)` }, { value: "pick", label: `Let me pick the ${tier} StorageClass` }], todo,
+          (v) => [this.nsDone, this.storageSection(chosenFast ?? (v === "yes" ? identified : undefined), chosenFast ? (v === "yes" ? identified : undefined) : undefined)]); if (answer === "__back" || answer === "yes") return answer === "yes" ? identified! : "__back";
       if (answer === "pick") { const picked = await this.ask(` Setup question · Storage ${step} of 2 `, pc.bold(`Pick the ${tier} StorageClass from the ones already on your k3s:`),
-          this.det.storageClasses.map((s) => ({ value: s.name, label: s.name + (s.isDefault ? " (default)" : "") })), todo); if (picked === "__back") continue; return picked; }
-      const created = await this.createPath(step, tier, todo); if (created) return created; } }
-  async createPath(step: string, tier: string, todo: Sections): Promise<string | null> { let paths = mountOptions(tier); if (!paths.length) paths = [{ value: tier === "fast" ? "/mnt/ssd" : "/var/lib/primebrick", label: tier === "fast" ? "/mnt/ssd" : "/var/lib/primebrick" }];
-    const path = await this.ask(` Setup question · Storage ${step} of 2 `, pc.bold(`Pick the ${tier} path on this node:`), paths, todo); if (path === "__back") return null; const folder = `${path.replace(/\/$/, "")}/primebrick-storage`;
+          this.det.storageClasses.map((s) => ({ value: s.name, label: s.name + (s.isDefault ? " (default)" : "") })), todo,
+          (v) => [this.nsDone, this.storageSection(chosenFast ?? (v === "__back" ? undefined : v), chosenFast ? (v === "__back" ? undefined : v) : undefined)]); if (picked === "__back") continue; return picked; }
+      const created = await this.createPath(step, tier, todo, chosenFast); if (created) return created; } }
+  async createPath(step: string, tier: string, todo: Sections, chosenFast?: string): Promise<string | null> { let paths = mountOptions(tier); if (!paths.length) paths = [{ value: tier === "fast" ? "/mnt/ssd" : "/var/lib/primebrick", label: tier === "fast" ? "/mnt/ssd" : "/var/lib/primebrick" }];
+    const path = await this.ask(` Setup question · Storage ${step} of 2 `, pc.bold(`Pick the ${tier} path on this node:`), paths, todo, (v) => [this.nsDone, this.storageSection(chosenFast ?? (v === "__back" ? undefined : `primebrick-${tier} (to create on ${v})`), chosenFast ? (v === "__back" ? undefined : `primebrick-${tier} (to create on ${v})`) : undefined)]); if (path === "__back") return null; const folder = `${path.replace(/\/$/, "")}/primebrick-storage`;
     const lines: string[] = []; let blocked = false; if (existsSync(folder)) { const items = readdirSync(folder); lines.push(items.length === 0 ? `${pc.green("✔")}  Folder ${folder} exists and is empty. We will reuse it.`
         : `${pc.yellow("⚠")}  Folder ${folder} exists with ${items.length} item(s). We will not delete anything.`);
     } else lines.push(`\x1b[38;5;75m●\x1b[0m  Folder ${folder} does not exist. We will create it.`); try { accessSync(existsSync(folder) ? folder : path, constants.W_OK); lines.push(`${pc.green("✔")}  Writable.`); }
@@ -109,7 +109,7 @@ const { pieces: PIECES, questions: Q, identityFields: IDENTITY_FIELDS, identityF
         lines.push(`${pc.green("✔")}  StorageClass ${scName} already exists and points here. We will adopt it.`);
       else { blocked = true; lines.push(`${pc.red("✘")}  StorageClass ${scName} already exists${configuredPath ? ` and points to ${configuredPath}` : ""}. We cannot reuse that name here.`); }
     } else lines.push(`\x1b[38;5;75m●\x1b[0m  StorageClass ${scName} does not exist. We will create it.`); const verdict = await this.ask(` Setup question · Storage ${step} of 2 `, `${pc.bold(`Checking ${path}:`)}\n\n${lines.join("\n")}`,
-      blocked ? [] : [{ value: "use", label: `Yes, use ${path} for ${tier} storage (default)` }], todo); return verdict === "__back" ? null : `primebrick-${tier} (to create on ${path})`; }
+      blocked ? [] : [{ value: "use", label: `Yes, use ${path} for ${tier} storage (default)` }], todo, (v) => [this.nsDone, this.storageSection(chosenFast ?? (v === "use" ? `primebrick-${tier} (to create on ${path})` : undefined), chosenFast ? (v === "use" ? `primebrick-${tier} (to create on ${path})` : undefined) : undefined)]); return verdict === "__back" ? null : `primebrick-${tier} (to create on ${path})`; }
   async modules(): Promise<boolean> { this.on = new Set(); this.decided = []; this.storageOverride = {}; const gateQ = Q.modulesGate; const gate = await this.ask(gateQ.title, gateQ.body, gateQ.options, () => [this.nsDone, this.storageDone, this.modulesSection()], (v) => [this.nsDone, this.storageDone, v === "all"
         ? { label: "Modules", state: "done", summary: greenVal("small server all-in-one") } : this.modulesSection()]); if (gate === "__back") return false; if (gate === "all") { for (const piece of PIECES) { this.on.add(piece.id); this.decided.push({ piece, mode: "install" }); }
       return true; }
@@ -142,8 +142,8 @@ const { pieces: PIECES, questions: Q, identityFields: IDENTITY_FIELDS, identityF
           (f) => `Type your ${piece.label} ${f === "Issuer URL" || f === "Client ID" ? f : f.toLowerCase()}:`, (f) => f === "Port" ? String(piece.byoPort) : f.toLowerCase(),
           store, this.modSections(piece), undefined, async (f, v) => { if (!(piece.id === "postgres" && f === "User" && v.trim().toLowerCase() === "postgres")) return true; const warn = await this.ask(" Setup question · PostgreSQL user ", pc.yellow("⚠ postgres is the superuser.") + "\n"
                 + "Best practice is a dedicated PrimeBrick user with minimum privileges, for example primebrick.",
-              [{ value: "continue", label: "Continue with the postgres superuser (not recommended)" }], this.modSections(piece)); return warn !== "__back"; }); if (!ok) return false; fieldStart = 0; step = 1; continue; }
-      if (step === 1) { if (piece.security) { const sec = await this.ask(piece.security.title, piece.security.body, piece.security.options, this.modSections(piece)); if (sec === "__back") { step = 0; continue; }
+              [{ value: "continue", label: "Continue with the postgres superuser (not recommended)" }], this.modSections(piece)); return warn !== "__back"; }, { start: fieldStart }); if (!ok) return false; fieldStart = 0; step = 1; continue; }
+      if (step === 1) { if (piece.security) { const sec = await this.ask(piece.security.title, piece.security.body, piece.security.options, this.modSections(piece)); if (sec === "__back") { step = 0; fieldStart = 0; continue; }
           store[piece.security.key] = sec; const auth = piece.authFields?.(sec) ?? []; if (auth.length) { const ok = await this.fields( (f) => ` Setup question · ${piece.label} ${f.toLowerCase()} `, auth, (f) => `Type your ${piece.label} ${f.toLowerCase()}:`,
               (f) => f.toLowerCase(), store, this.modSections(piece)); if (!ok) continue; } }
         step = 2; continue; }
@@ -153,7 +153,7 @@ const { pieces: PIECES, questions: Q, identityFields: IDENTITY_FIELDS, identityF
           [{ value: "retry", label: "Try the connection again" }], this.modSections(piece)); if (retry === "__back") { const target = backTarget(piece, verdict); if (target === "security") step = 1;
           else { step = 0; const idx = piece.byoFields.findIndex((f) => target.includes(f)); fieldStart = idx >= 0 ? idx : 0; } }
         continue; }
-      await this.connected(` Setup question · ${piece.label} connection `, `Connected to your ${piece.label} server at ${host}:${port}.`, this.modSections(piece)); if (piece.id === "postgres") { const next = await this.pgDatabase(piece, store, host, port); if (next !== "done") { step = next; continue; } }
+      await this.connected(` Setup question · ${piece.label} connection `, `Connected to your ${piece.label} server at ${host}:${port}.`, this.modSections(piece)); if (piece.id === "postgres") { const next = await this.pgDatabase(piece, store, host, port); if (next !== "done") { step = next === "user" ? 0 : next; if (next === "user") fieldStart = Math.max(0, piece.byoFields.indexOf("User")); continue; } }
       step = 3; }
     this.decided.push({ piece, mode: "byo" }); return true; }
   probe(piece: Piece, s: Record<string, string>, host: string, hostRaw: string, port: number) { const title = ` Setup question · ${piece.label} connection `; return this.working(title, `Connecting to your ${piece.label} server at ${host}:${port}…`, this.modSections(piece), async (): Promise<string> => { switch (piece.probe) {
@@ -161,14 +161,14 @@ const { pieces: PIECES, questions: Q, identityFields: IDENTITY_FIELDS, identityF
           case "redis": return redisCheck(host, port, s["Security"] === "tls-password" ? s["Password"] : undefined); case "nats": return natsCheck(host, port, s["Security"] ?? "none", s["User"], s["Password"]);
           case "oidc": return oidcCheck(s["Issuer URL"] ?? ""); case "postgres": return postgresCheck(host, port, s["User"], s["Password"], s["SslMode"] ?? "disable", s["CaCert"]); default: return "ok"; } }); }
   // PostgreSQL BYO: census databases, pick existing or create new.
-  async pgDatabase(piece: Piece, store: Record<string, string>, host: string, port: number): Promise<"done" | 0 | 1> { const sslMode = store["SslMode"] ?? "disable"; while (true) { let dbs: string[];
+  async pgDatabase(piece: Piece, store: Record<string, string>, host: string, port: number): Promise<"done" | "user" | 1> { const sslMode = store["SslMode"] ?? "disable"; while (true) { let dbs: string[];
       try { dbs = await pgDatabases(host, port, store["User"], store["Password"], sslMode, store["CaCert"]); } catch (e: any) { const msg = String(e?.message ?? e); if (sslMode === "verify-full" && !store["CaCert"] && /cert|self.signed|unable to verify|issuer/i.test(msg)) {
           const caPath = await this.askText(" Setup question · PostgreSQL CA certificate ", pc.bold("The server certificate is not trusted by the system store.") + "\n"
               + "We need the certificate authority (CA) certificate. Type the path to the CA PEM file on this node:", "/path/to/ca.pem", this.modSections(piece),
             { hint: "Enter confirms · Esc goes back", validate: (x) => { try { return readFileSync(x.trim(), "utf8").includes("BEGIN CERTIFICATE")
                     ? undefined : "That file does not contain a PEM certificate."; } catch { return "Cannot read that file."; } } }); if (caPath === "__back") return 1; store["CaCert"] = readFileSync(caPath.trim(), "utf8"); continue; }
         const retry = await this.ask(" Setup question · PostgreSQL database ", pc.bold(`Could not connect to your PostgreSQL server at ${host}:${port}.`)
-            + "\n" + pc.red(msg.slice(0, 120)), [{ value: "retry", label: "Try the connection again" }], this.modSections(piece)); if (retry === "__back") return 0; continue; }
+            + "\n" + pc.red(msg.slice(0, 120)), [{ value: "retry", label: "Try the connection again" }], this.modSections(piece)); if (retry === "__back") return "user"; continue; }
       const pick = await this.ask(" Setup question · PostgreSQL database ", pc.bold("Pick the database PrimeBrick will use on your PostgreSQL server:"),
         [{ value: "__create", label: "Create a new database" }, ...(dbs.includes("primebrick") ? [{ value: "primebrick", label: "primebrick (best practice default)" }]
            : [{ value: "__create_primebrick", label: "Create primebrick (best practice default)" }]), ...dbs.filter((d) => d !== "primebrick").map((d) => ({ value: d, label: d }))],

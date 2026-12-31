@@ -1,6 +1,6 @@
 // Rendering layer: pure draw functions. Receives ready data,
 // returns text. No state decisions, no input, no persistence.
-import pc from "picocolors"; import boxen from "boxen"; import chalk from "chalk"; import { VERSION } from "./setup"; export const BOX_WIDTH = 78;
+import pc from "picocolors"; import * as p from "@clack/prompts"; import boxen from "boxen"; import chalk from "chalk"; import { VERSION } from "./setup"; export const BOX_WIDTH = 78;
 export const SPINNER = ["◐", "◓", "◑", "◒"]; export const spin = (frame: string) => chalk.hex("#fb923c")(frame);
 export const greenVal = (v: string) => pc.green(pc.bold(v)); export const blue = (v: string) => `\x1b[38;5;81m${v}\x1b[0m`;
 export const violet = (v: string) => `\x1b[38;5;105m${v}\x1b[0m`; let banner = ""; let lastDrawn = "";
@@ -66,3 +66,12 @@ export const workingBox = (title: string, body: string, frame: string) => window
 export const connectedBox = (title: string, body: string) => windowBox(title, `${chalk.green("✔")} ${pc.bold(body)}`, "green");
 export const fatalBox = (body: string) => windowBox(" Checks ", body, "red");
 export const infoBox = (title: string, body: string) => windowBox(title, body);
+
+// Re-run gate exactly as the original: clack select, Review first,
+// Go to bricks preselected, cancel aborts. Returns true to stop.
+export async function rerunGate(checksText: string): Promise<boolean> { console.log(checksText);
+  const again = await p.select({ message: "INFRA already exists. What now?",
+    options: [{ value: "review", label: "Review INFRA" }, { value: "bricks", label: "Go to bricks" }], initialValue: "bricks" });
+  if (p.isCancel(again)) { p.cancel("Aborted."); process.exit(1); }
+  if (again === "bricks") { p.outro(pc.green("INFRA ready. Bricks phase is next: primebrick-installer run")); return true; }
+  return false; }
