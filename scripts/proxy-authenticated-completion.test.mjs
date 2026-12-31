@@ -28,7 +28,7 @@ import { mintEphemeralAdminActor, loginActor, destroyEphemeralActor } from './te
 const BE = 'http://localhost:3001';
 const HARD_BOUND_MS = 10000; // any single call exceeding 10s is a hang signature
 const psql = (sql) =>
-  execSync(`docker exec -i primebrick-postgres-18 psql -U primebrick -d primebrick -qAt -c "${sql.replace(/"/g, '\\"')}"`, { encoding: 'utf8' }).trim();
+  execSync(`docker exec -i postgres psql -U primebrick -d primebrick -qAt -c "${sql.replace(/"/g, '\\"')}"`, { encoding: 'utf8' }).trim();
 
 /** Timed proxied call — resolves with {status, ms, hung} and NEVER itself hangs. */
 async function timedCall(token, method, path, body) {

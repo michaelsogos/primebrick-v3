@@ -1,5 +1,11 @@
 # Hook enforcement hardening — strati B/C/D: perimetro polyglot, backstop filesystem, integrità hook, escalation visibility
 
+> **🟢 DONE WITH DRIFT — archived 2026-12-29** (archival census diretto dall'utente).
+> Wave completa: spec 14/14 GREEN, regressione 8/8, prova del 9 live. Drift re-homed:
+> strato A (CI server-side anti-elusion, decisione aperta) → `census-open-debts.md`
+> tabella decisioni-utente pendenti 🔴. Tutto il resto è chiuso o coperto:
+> l'anomalia territoriale (:128-135) è risolta da `enforcement-home-migration.md` EH-1/EH-2.
+
 > Lane: trasversale, esecuzione py-lane su direttiva utente esplicita 2026-12-24:
 > "procedi tranne A si può?" — gli strati B/C/D della proposta anti-elusione,
 > escluso lo strato A (CI server-side) che resta decisione aperta.

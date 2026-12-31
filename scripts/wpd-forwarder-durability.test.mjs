@@ -52,7 +52,7 @@ const NEGATIVE_VISIBILITY_BUDGET_MS = 90_000; // D2 — failed must surface fast
 const CRM_BOOT_BUDGET_MS = 150_000; // container start → durable consumer resumed
 
 function psql(sql) {
-  const result = spawnSync('docker', ['exec', '-i', 'primebrick-postgres-18', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-qAt'], {
+  const result = spawnSync('docker', ['exec', '-i', 'postgres', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-qAt'], {
     input: sql,
     encoding: 'utf8',
     timeout: 15000,

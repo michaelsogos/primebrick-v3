@@ -27,7 +27,7 @@ import { execSync } from 'node:child_process';
 const GATEWAY = 'http://localhost:3001';
 
 const psql = (sql) =>
-  execSync(`docker exec -i primebrick-postgres-18 psql -U primebrick -d primebrick -qAt -c "${sql.replace(/"/g, '\\"')}"`, { encoding: 'utf8' }).trim();
+  execSync(`docker exec -i postgres psql -U primebrick -d primebrick -qAt -c "${sql.replace(/"/g, '\\"')}"`, { encoding: 'utf8' }).trim();
 
 function dockerInspect(container) {
   try {

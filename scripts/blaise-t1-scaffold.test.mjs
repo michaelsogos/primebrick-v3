@@ -54,7 +54,7 @@ async function step(id, label, fn) {
 
 function psql(sql) {
   return execSync(
-    `docker exec -i primebrick-postgres-18 psql -U primebrick -d primebrick -qAt -c "${sql.replace(/"/g, '\\"')}"`,
+    `docker exec -i postgres psql -U primebrick -d primebrick -qAt -c "${sql.replace(/"/g, '\\"')}"`,
     { encoding: 'utf8' },
   ).trim();
 }
