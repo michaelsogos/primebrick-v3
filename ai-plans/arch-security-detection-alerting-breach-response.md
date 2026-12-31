@@ -3449,3 +3449,57 @@ La vista Logs NON è la vista Issues: gli error-events aggregati (la vera
 crown jewel dell'error tracking) richiedono il formato envelope Sentry.
 Design previsto: traduttore OTLP-logs→envelope come componente di
 infrastruttura (mai nei brick), wave successiva con censimento dedicato.
+
+
+---
+
+## Censimento Wazuh opzione D — docker-integration — ricevute 2026-12-31 ~02:10
+
+### Ricevute empiriche (misurate, mai da memoria)
+1. Socket docker montabile nei container SU Docker Desktop Windows:
+   `docker run -v /var/run/docker.sock:/var/run/docker.sock docker:27-cli docker ps`
+   ha elencato la flotta completa (waker, rs-boilerplate, galahad-py…) —
+   la premessa fisica dell'agente containerizzato e' PROVATA.
+   (trappola MSYS: serve MSYS_NO_PATHCONV=1 — gia' ledgered)
+2. Il modulo docker-listener NON esiste su Windows: documentazione ufficiale
+   verbatim "The module isn't available on Windows: a Windows agent ignores
+   the section with a warning" — un agente installato sull'host Windows non
+   puo' MAI fare docker-listening. Opzione host-agent esclusa a priori.
+3. Il wodle docker-listener e' un modulo python dell'agente: richiede
+   python3 + libreria docker pinned (docker==7.1.0 urllib3==1.26.20
+   requests==2.32.x) e legge il socket locale in loop (eventi: start/stop/
+   die/create/destroy/exec_create/pull/tag/volume/network).
+4. Stato cluster (kubectl prime-infra-observability): stack completo presente
+   — wazuh-manager-master-0, wazuh-manager-worker-0, indexer, dashboard —
+   e UN agente gia' operativo come sidecar nel pod otel-collector
+   (2/2 Running) — la catena di enrollment verso il manager e' nota e viva.
+5. RETE MANCANTE (il vero scoglio): i servizi manager sono ClusterIP-only —
+   wazuh-events 1514/TCP (10.43.213.24), wazuh-agents 1517/TCP, wazuh-api
+   55000 — nessun NodePort/ingress verso l'esterno del cluster, e il servizio
+   enrollment 1515 non esiste nemmeno come svc. Un agente fuori dal cluster
+   (la flotta docker su Windows) oggi non potrebbe raggiungere il manager.
+   Nota: l'host Debian stesso (nodo k3s) raggiunge i ClusterIP via iptables
+   kube-proxy — quindi un agente sul server funzionerebbe anche oggi.
+
+### Forma della proposta D (unica fisicamente possibile su questa macchina)
+Agente wazuh Linux CONTAINERIZZATO dentro la flotta docker dev:
+- immagine con wazuh-agent + python venv wodle (le dipendenze pinned della doc)
+- mount /var/run/docker.sock (ricevuta 1) + ossec.conf con wodle docker-listener
+- enrollment al manager — richiede PRIMA l'esposizione delle porte:
+  NodePort per 1514+1515 sul cluster (wave infrastrutturale piccola, yaml)
+- risultato in pratica: ogni evento di lifecycle della flotta (brick creati,
+  avviati, morti, exec dentro i container, immagini scaricate) diventa un
+  evento SIEM correlabile nel dashboard wazuh
+- NON e' per-container file-integrity: il brick resta un prodotto sigillato,
+  la sorveglianza e' del DAEMON — che e' esattamente la domanda originale
+- rumore: la flotta dev riavvia i brick in continuazione — volume eventi
+  alto ma e' il segnale richiesto; le regole wazuh possono alzare la soglia
+  di severita' sui pattern noti (waker/restart ciclici)
+
+### Debiti ledgered
+- ~/prime-infra-observability sul server NON e' versionata in git — la config
+  collector GlitchTip vive solo li' (+ .bak-20261231). Da decidere se
+  portare l'infra sotto controllo di versione.
+- GlitchTip Issues: la vista logs non aggrega in issues — serve il
+  traduttore OTLP-logs→envelope sentry in infrastruttura (wave successiva,
+  design nel ledger precedente).
