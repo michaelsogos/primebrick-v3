@@ -1159,6 +1159,34 @@ manual chain reproduction produces byte-perfect case-1 output. First measure run
 reported unknown-adapter on ALL cases — infrastructure anomaly (missing
 TESTBOX_SKIP_COPY/TESTBOX_LANE env in the manual spawn, the runner inside
 provisions differently); re-measure with the spec-exact env in flight.
+**GO-W08 write-path VERDE 10/10 (2027-01-01 sessione 3) — primo piano live della lane:**
+
+- `writeexec.go` in dal-go (~1100 righe): port fedele dell'executor write del reference
+  repository.ts per il perimetro misurato — add/update/delete/restore con audit stamping
+  inline clock_timestamp(), OCC version guard, sonda conflitti unique via CTE con
+  public.pg_raise (esiste nel dev db — verificato empirico: public.pg_raise(text,text,text)),
+  guard CTE ERR10, disambiguazione zero-row ERR01/ERR03 con sonda identità parziale,
+  audit trail sincrono fire-and-forget-equivalente, delta calculateDelta con semantica
+  undefined-exact (chiave assente in old → entry sempre presente SENZA chiave old;
+  presente-null → "old":null esplicito — evidenza golden jsonb).
+- pgx/v5 v5.9.2 ammesso atomicamente col primo import (fisica go modules — go mod tidy
+  rimuove dipendenze non importate: il commit vanity era impossibile per costruzione).
+- Adapter testee write-path.go in fabric-spec: fixture mirror (reset schema DDL byte-esatto,
+  arrange __SCHEMA__, settle poll deterministico, proiezione tabelle), meta WriteItemEntity
+  in ordine di dichiarazione, describeValue con int8→bigint tag/int4→plain/timestamptz→instant
+  ISO-millis, jsonb delta passthrough via delta::text + ParseExtJSON ordered (pgx decodifica
+  jsonb in map Go perdendo l'ordine — il cast ::text produce la serializzazione canonica PG
+  byte-identica a ciò che node-pg parsa reference-side).
+- Trappole risolte: (1) ext-json numberValue ritipizza interi in BigInt — round-trip stabile;
+  (2) timestamp Go nanosecondo vs JS millisecondo — formato .000Z truncation esatto, la coppia
+  created_at/updated_at nello stesso statement condivide il millisecondo (fisica reference);
+  (3) delta entries senza old per chiavi assenti — JSON.stringify(undefined) !== qualsiasi.
+- chain dal-go: gofmt riparato post-port; B1/B2 nella spec wave verificheranno il resto.
+- write-modes-runtime/read-path/connection/* NON ancora censuati — prossima sessione.
+- DATABASE_URL lane: creato _lanes/go/primebrick-dal-v3/.env (gitignored, copia del main —
+  il plumbedDatabaseUrl del runner legge ../primebrick-dal-v3/.env relativo al cwd spec).
+
+
 **GO-W08 executor census avanzato (2027-01-01 sessione 2) — perimetro e forme esatte:**
 
 PERIMETRO MISURATO (golden write-path/vectors.json, 10 casi):
