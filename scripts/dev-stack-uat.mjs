@@ -28,7 +28,8 @@
  */
 
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, readdirSync, rmSync, cpSync, mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
@@ -495,6 +496,10 @@ function shapeConforming(ins, brick, tag) {
   const ports = ins.HostConfig?.PortBindings ?? {};
   const published = Object.keys(ports).filter((k) => Array.isArray(ports[k]) && ports[k].length);
   if (brick.edge) {
+    // La registrazione uat-api e' forma conforme dal 2026-12-31: un lancelot
+    // nato prima ne e' privo — NON conforme, la riconciliazione lo ricrea.
+    // Migrazione per costruzione, mai chirurgia a mano sul vivo.
+    if (!ins.Config?.Labels?.['traefik.http.routers.uat-api.rule']) return false;
     return published.some((k) => ports[k].some((p) => p.HostPort === '3001'));
   }
   return published.length === 0;
@@ -543,6 +548,16 @@ function reconcileBrick(brick, tag, log) {
       );
     }
     args.push('-p', '3001:3001');
+    // Registrazione uat-api (design ratificato 2026-12-31): l'edge instrada
+    // /api+/svc di uat.localhost al gateway flotta — la shell production
+    // (container webapp, prime-hosting) resta catchall sullo stesso host a
+    // priorita' minore. Il browser parla path relativi same-origin: nessuna
+    // configurazione nel client, la topologia vive solo nell'edge.
+    args.push('--label', 'traefik.enable=true');
+    args.push('--label', 'traefik.http.routers.uat-api.rule=Host(`uat.localhost`) && (PathPrefix(`/api`) || PathPrefix(`/svc`))');
+    args.push('--label', 'traefik.http.routers.uat-api.priority=100');
+    args.push('--label', 'traefik.http.routers.uat-api.service=uat-api');
+    args.push('--label', 'traefik.http.services.uat-api.loadbalancer.server.port=3001');
   }
   args.push(tag);
   try {
@@ -1195,7 +1210,19 @@ ${conformi} conformi, ${nonConformi} non conformi, ${fuoriPerimetro} fuori perim
 // Mid-session Windows edits need `dev-stack hosting sync <slug>` — or a
 // recreate. HMR inside the session is native-fs fast by construction.
 
-const HOSTING_DEV = 'prime-hosting-dev';
+// dev naming v2 (user directive 2026-12-31 notte): the dev container carries
+// the lane slug exactly like the lane bricks (MACHINERY §3 <brick>-<slug>) —
+// `webapp-compliance` tells you WHOSE frontend is burning in Docker Desktop,
+// never an anonymous shared name. prime-hosting-dev stays as the GROUP only.
+// The fossil constant era prime-hosting-dev as a container name — the
+// migration kills it at every dev birth.
+const HOSTING_DEV_FOSSIL = 'prime-hosting-dev';
+function hostingDevName(slug) { return `webapp-${slug}`; }
+function hostingDevContainers() {
+  const out = docker(['ps', '-a', '--filter', 'label=com.docker.compose.project=prime-hosting-dev', '--format', '{{.Names}}'], { allowFail: true });
+  if (!out) return [];
+  return out.split('\n').map((s) => s.trim()).filter((n) => n === 'webapp' || n.startsWith('webapp-'));
+}
 // Group names carry the user's own split verbatim (2026-12-31): DEV
 // artifacts group as prime-hosting-dev, the UAT production-shape will group
 // as prime-hosting — confusingly labeling dev work with the UAT name was
@@ -1279,15 +1306,108 @@ const fsp = require('node:fs/promises');
 })().catch((e) => { console.error('mirror crash: ' + e.message); process.exit(1); });
 `;
 
-export async function cmdHosting(action, slug) {
-  if (!action || !['dev', 'sync', 'stop', 'status', 'hosts'].includes(action)) {
-    console.error('uso: dev-stack hosting <dev|sync|stop|status|hosts> [slug]');
-    console.error('  dev <slug>   — crea/ricrea prime-hosting-dev sulla lane <slug> (UN solo container, mutex per costruzione)');
-    console.error('  sync <slug>  — rinfresca il volume lane-src dal checkout Windows senza ricreare il container');
-    console.error('  stop         — ferma e rimuove prime-hosting-dev');
-    console.error('  status       — stato del container hosting');
-    console.error('  hosts        — registra <lane>.localhost nel file hosts di Windows (UAC solo se manca qualcosa)');
+// ── hosting uat — la forma produzione del frontend flotta ─────────────────
+// Design ratificato utente 2026-12-31 (verbatim in ai-plans/prime-hosting-edge.md):
+// UN solo container FE UAT sulla macchina, nome `webapp`, gruppo prime-hosting,
+// edge-routed come uat.localhost — mai una porta pubblicata, mai un nome
+// anonimo. L'immagine e' l'artefatto production-shape: adapter-node, sorgenti
+// COPIATI dentro (mai bind mount), gate chain completa nel build.
+//
+// Il context di build NASCE qui — assembly in temp dai checkout macchina:
+// la fotocopia develop e' la sorgente dottrinale dell'artefatto UAT, stessa
+// regola dei brick. Il workspace yaml viene trimmato alla closure frontend
+// (misura 2026-12-31: --frozen-lockfile tollera gli importer assenti, il
+// lockfile resta byte-onesto per i membri presenti).
+const UAT_CLOSURE = ['primebrick-fe-v3', 'primebrick-v3-ui', 'primebrick-v3-core', 'primebrick-decimal'];
+const UAT_COPY_EXCLUDES = new Set([
+  'node_modules', '.git', 'dist', '.svelte-kit', 'build', 'test-results',
+  'playwright-report', 'temp', '.vite', '.env',
+]);
+
+async function cmdHostingUat() {
+  const root = machineRoot();
+  for (const repo of ['primebrick-workspace', ...UAT_CLOSURE]) {
+    if (!existsSync(join(root, repo))) {
+      console.error(`RIFIUTO — il checkout macchina ${repo} non esiste in ${root}. La UAT si builda dalla fotocopia develop, mai dalla lane.`);
+      process.exit(2);
+    }
+  }
+  const feHead = git(join(root, 'primebrick-fe-v3'), ['rev-parse', '--short', 'HEAD']);
+  console.log(`hosting uat — build di primebrick-fe:uat dai checkout macchina (fe-v3 @ ${feHead})`);
+
+  // ── assembly del context ──
+  const ctx = join(tmpdir(), 'primebrick-uat-ctx');
+  rmSync(ctx, { recursive: true, force: true });
+  const wsDir = join(ctx, 'primebrick-workspace');
+  mkdirSync(wsDir, { recursive: true });
+  for (const f of ['pnpm-lock.yaml', 'package.json', '.npmrc']) {
+    const src = join(root, 'primebrick-workspace', f);
+    if (existsSync(src)) cpSync(src, join(wsDir, f));
+  }
+  writeFileSync(
+    join(wsDir, 'pnpm-workspace.yaml'),
+    '# generato da dev-stack hosting uat — closure frontend soltanto.\n' +
+    '# il lockfile pieno resta valido: pnpm tollera gli importer assenti con\n' +
+    '# --frozen-lockfile (misurato 2026-12-31, esperimento scratch host).\n' +
+    'packages:\n' + UAT_CLOSURE.map((r) => `  - "../${r}"`).join('\n') + '\n',
+  );
+  for (const repo of UAT_CLOSURE) {
+    cpSync(join(root, repo), join(ctx, repo), {
+      recursive: true,
+      filter: (src) => !UAT_COPY_EXCLUDES.has(src.replace(/\\/g, '/').split('/').pop()),
+    });
+  }
+
+  // ── build — stream live all'operatore, minuti la prima volta ──
+  console.log('docker build in corso (stream live) — la cache rende le corse successive veloci:');
+  const build = spawnSync('docker', [
+    'build', '--target', 'uat', '-t', 'primebrick-fe:uat',
+    '-f', join(ctx, 'primebrick-fe-v3', 'Dockerfile'), ctx,
+  ], { stdio: 'inherit', windowsHide: true });
+  if (build.status !== 0) {
+    console.error(`docker build fallito (exit ${build.status}) — il log sopra e' la diagnosi. Niente e' stato creato.`);
     process.exit(1);
+  }
+
+  // ── nascita del container webapp — UN solo container FE UAT, per costruzione ──
+  docker(['rm', '-f', 'webapp'], { allowFail: true });
+  docker([
+    'run', '-d', '--name', 'webapp',
+    '--hostname', 'webapp',
+    '--restart', 'unless-stopped',
+    '--label', 'com.docker.compose.project=prime-hosting',
+    '--network', NETWORK,
+    // Registrazione edge: uat.localhost serve la shell production. Priority 20 —
+    // sopra il catchall dev (10, HostRegexp sulle lane) perche' uat.localhost
+    // matcherebbe anche quello, sotto i router api (100) perche' /api+/svc sono
+    // del gateway flotta. Go-regexp non ha lookahead: la priorita' e' il meccanismo.
+    '--label', 'traefik.enable=true',
+    '--label', 'traefik.http.routers.hosting-uat.rule=Host(`uat.localhost`)',
+    '--label', 'traefik.http.routers.hosting-uat.priority=20',
+    '--label', 'traefik.http.routers.hosting-uat.service=hosting-uat',
+    '--label', 'traefik.http.services.hosting-uat.loadbalancer.server.port=3000',
+    'primebrick-fe:uat',
+  ]);
+  console.log(`webapp creato nel gruppo prime-hosting — UN solo container FE UAT sulla macchina.`);
+  console.log(`edge: http://uat.localhost:7000 — shell production da adapter-node, /api+/svc al gateway flotta (lancelot).`);
+  console.log(`verifica browser: uat.localhost deve risolvere — se manca: dev-stack hosting hosts`);
+}
+
+export async function cmdHosting(action, slug) {
+  if (!action || !['dev', 'sync', 'stop', 'status', 'hosts', 'uat'].includes(action)) {
+    console.error('uso: dev-stack hosting <dev|sync|stop|status|hosts|uat> [slug]');
+    console.error('  dev <slug>   — crea/ricrea webapp-<slug> sulla lane <slug> (UN solo container FE dev, mutex per costruzione)');
+    console.error('  sync <slug>  — rinfresca il volume lane-src dal checkout Windows senza ricreare il container');
+    console.error('  stop         — ferma e rimuove i webapp-* dev');
+    console.error('  status       — stato dei container hosting (dev + uat)');
+    console.error('  hosts        — registra <lane>.localhost e uat.localhost nel file hosts di Windows (UAC solo se manca qualcosa)');
+    console.error('  uat          — builda primebrick-fe:uat e crea/ricrea il container webapp (gruppo prime-hosting, edge uat.localhost)');
+    process.exit(1);
+  }
+
+  if (action === 'uat') {
+    await cmdHostingUat();
+    return;
   }
 
   if (action === 'hosts') {
@@ -1296,14 +1416,21 @@ export async function cmdHosting(action, slug) {
   }
 
   if (action === 'status') {
-    const raw = docker(['inspect', '-f', '{{.State.Status}} since {{.State.StartedAt}}', HOSTING_DEV], { allowFail: true });
-    console.log(raw ? `${HOSTING_DEV}: ${raw.trim()}` : `${HOSTING_DEV}: assente`);
+    const devs = hostingDevContainers();
+    for (const n of devs) {
+      const raw = docker(['inspect', '-f', '{{.State.Status}} since {{.State.StartedAt}}', n], { allowFail: true });
+      console.log(`${n}: ${raw ? raw.trim() : 'assente'}`);
+    }
+    if (devs.length === 0) console.log('nessun webapp-<slug> dev presente — dev-stack hosting dev <slug>');
+    const uatRaw = docker(['inspect', '-f', '{{.State.Status}} since {{.State.StartedAt}}', 'webapp'], { allowFail: true });
+    console.log(uatRaw ? `webapp (UAT): ${uatRaw.trim()}` : 'webapp (UAT): assente — dev-stack hosting uat');
     return;
   }
 
   if (action === 'stop') {
-    docker(['rm', '-f', HOSTING_DEV], { allowFail: true });
-    console.log(`${HOSTING_DEV} rimosso — la shell delle lane non e' servita finche' non rinasci con: dev-stack hosting dev <slug>`);
+    for (const n of hostingDevContainers()) docker(['rm', '-f', n], { allowFail: true });
+    docker(['rm', '-f', HOSTING_DEV_FOSSIL], { allowFail: true });
+    console.log(`webapp-* dev rimossi — la shell delle lane non e' servita finche' non rinasci con: dev-stack hosting dev <slug>`);
     return;
   }
 
@@ -1365,15 +1492,21 @@ export async function cmdHosting(action, slug) {
   if (action === 'sync') return;
 
   // ── dev: recreate the ONE dev hosting container on this lane's volumes ──
-  docker(['rm', '-f', HOSTING_DEV], { allowFail: true });
+  // Mutex enforcement v2: the names are per-lane for honest attribution, so
+  // the ONE-container truth is the machinery killing every sibling at birth
+  // — never the operator's discipline. The fossil prime-hosting-dev dies in
+  // the same sweep (migration of the v1 form).
+  const devName = hostingDevName(slug);
+  for (const n of hostingDevContainers()) docker(['rm', '-f', n], { allowFail: true });
+  docker(['rm', '-f', HOSTING_DEV_FOSSIL], { allowFail: true });
   const mounts = [
     '-v', `${srcVolume}:/lane:rw`,
     ...HOSTING_NM_SHADOWS.flatMap(([key, rel]) => ['-v', `primebrick-${key}-${slug}:/lane/${rel}:rw`]),
     '-v', 'primebrick-pnpm-store:/root/.local/share/pnpm/store:rw',
   ];
   docker([
-    'run', '-d', '--name', HOSTING_DEV,
-    '--hostname', HOSTING_DEV,
+    'run', '-d', '--name', devName,
+    '--hostname', devName,
     '--restart', 'unless-stopped',
     '--label', `com.docker.compose.project=${HOSTING_GROUP}`,
     '--network', NETWORK,
@@ -1410,9 +1543,9 @@ export async function cmdHosting(action, slug) {
     '--label', 'traefik.http.services.hosting-dev.loadbalancer.healthcheck.timeout=3s',
     'primebrick-fe:dev',
   ]);
-  console.log(`${HOSTING_DEV} creato nel gruppo ${HOSTING_GROUP} sulla lane '${slug}' — UN solo container FE dev sulla macchina, per costruzione.`);
+  console.log(`${devName} creato nel gruppo ${HOSTING_GROUP} sulla lane '${slug}' — UN solo container FE dev sulla macchina, mutex enforced.`);
   console.log(`edge: http://${slug}.localhost:7000 — shell da vite, /api+/svc al gateway della lane (lancelot-${slug}).`);
-  console.log(`primo boot: la chain installa nei volumi shadow (minuti la prima volta, secondi dopo) — log: dev-stack logs ${HOSTING_DEV} --follow`);
+  console.log(`primo boot: la chain installa nei volumi shadow (minuti la prima volta, secondi dopo) — log: dev-stack logs ${devName} --follow`);
 }
 
 // ── hosting hosts — la registrazione di risoluzione dei nomi lane ─────────
@@ -1429,6 +1562,9 @@ export async function cmdHosts() {
     .filter((e) => e.isDirectory() && !e.name.startsWith('_') && !e.name.startsWith('primebrick') && e.name.length <= 12)
     .map((e) => e.name)
     .sort();
+  // uat.localhost — the UAT world's own DNS name (design v2, user directive
+  // 2026-12-31 notte): not a lane, but a first-class door of the edge.
+  if (!lanes.includes('uat')) lanes.push('uat');
   if (lanes.length === 0) {
     console.error('hosting hosts: nessuna lane trovata in ' + lanesRoot);
     process.exitCode = 1;
