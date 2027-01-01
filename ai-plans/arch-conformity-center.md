@@ -643,3 +643,11 @@ I repo toccati: dal-v3 + sdk + us-v3 (bedivere) + herald (C3) — commit separat
   come schedula?)
 - quante scritture actor-less avvengono davvero (se zero, la copertura C1+C4 è completa;
   se esistono, sono disconformità da segnalare o caso legittimo da whitelistare — misura in C4)
+
+## WAVE C1 — spec RED misurato (2027-01-01)
+
+- spec: scripts/bedivere-conformity-center-slice-c1.test.mjs — provocazione reale (rename audit table), scrittura via API, misura il registro
+- RED verbatim: 4 pass / 6 fail — D1 verde (la scrittura entità sopravvive all'audit rotto, dottrina fire-and-forget confermata live), D2/D3/D4/N2 rosse (zero rilevazione — la malattia di dicembre riprodotta end-to-end)
+- hardening spec appreso sul campo: auto-heal a inizio run (residuo crash precedente) + timeout 60s esplicito (default bun 5s uccideva il finally lasciando la tabella rotta — ripristino manuale eseguito in sessione)
+- envelope: POST entity wrappa { entity: {...} }; severity uppercase LOW|MEDIUM|HIGH|CRITICAL validato closed-vocabulary
+
