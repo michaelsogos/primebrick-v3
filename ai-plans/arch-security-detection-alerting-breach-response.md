@@ -4069,3 +4069,39 @@ OpenObserve — la catena parte finalmente dal browser, mai piu' dal gateway.
 - root cause della misura zero iniziale: il container hosting serviva la lane
   drivex (mutex conteso) — il machinery non mentiva, la lane concorrente aveva
   ripreso il container. Verificare SEMPRE i mount dopo il retake.
+
+### LEDGER 2027-01-01 notte — INTEGRATE DEVELOP + verifica, scoperta develop rossa, cura pronta
+
+**INTEGRATE DEVELOP eseguito** su tutti i repo lane (sdk, fe-v3, us-v3, dal,
+core, decimal, workspace — comando governato `gitflow integrate`): tutti a
+zero divergenza e pushati. Tapis roulant misurato: develop avanzava di 64
+commit DURANTE l'integrazione (merge in blocco di altre lane) — re-integrato
+a punta fresca.
+
+**Verifica sullo stato integrato** — spec fe-trace-origin-e2e 3/3 GREEN
+(16 span cascata bedivere+lancelot), vitest 5/5. Bug di misura riparato:
+F3 mentiva rosso perche' il polling si fermava al primo batch flushato —
+gli span del gateway arrivano secondi prima di quelli del brick per design
+(batch export OTel eventualmente consistente). La spec ora attende la
+convergenza entro deadline — la verita' end-user e' convergenza entro
+secondi, mai flush immediato. Commit workspace e235e55.
+
+**SCOPERTA CRITICA — develop non compila**: wave-6-private-volumes (merge
+2aa60aa, stanotte 00:45) ha introdotto `JSON.stringify` crudo in
+`src/brick/runtime-identity.ts:197` (write path keypair — la read path era
+gia' ext-json dal fix 5096e44). La pipeline UAT muore al gate:
+`chain primebrick-v3-sdk: build libreria fallito (rc 1)` — NESSUNA lane
+puo' rebuildare la flotta. Misurato sulla fotocopia macchina E ri-misurato
+sul tip origin/develop dopo challenge utente: violazione ancora presente.
+
+**Cura pronta e verificata in lane**: extJsonStringify(data, 2) — commit
+sdk lane 2cbf5eb pushato; check-standards clean [profile=consumer], build
+sdk completa verde. Debris rigenerazione ambientale (licenses/NOTICE/api
+extraction sdk + mdx us-v3 da brick vivi) restaurati — zero dep cambiate.
+
+**DECISIONE PENDENTE UTENTE**: ramo-cura dedicato
+`feature/extjson-runtime-identity-write-cure` + finish governato in develop,
+per precedente identico `feature/lancelot-extjson-cure` (DECISIONS.md
+2026-12-31 — stessa fattispecie, stessa procedura, direttiva utente
+diretta). La domanda iniziale senza ricevute era violazione protocollo —
+il precedente era in DECISIONS.md, la domanda non andava posta.
