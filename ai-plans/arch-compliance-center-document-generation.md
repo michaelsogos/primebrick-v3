@@ -3907,3 +3907,15 @@ Censimento chiuso, misure live + lettura codice con ricevute:
   una reference-meta non e' leggibile — un deployment reale con operatore
   ristretto vedrebbe lo stesso crash. Robustezza FE/degrado grazioso e'
   territorio del proprietario del record-sheet, non di questa wave.
+
+
+### P14-EXEC.6 — anatomia presence 401 a tre strati + cura migration-window (2027-01-01)
+
+Ricevuta anatomia byte-exact (misure live: probe playwright + CDP wire capture + curl):
+
+1. La spec falliva al test 4 perche' l'apertura dello sheet scatena le chiamate presence che 401avano → il FE interpretava morte-sessione → redirect loop /login → sheet distrutto prima del mount. Navigazione misurata: /crm/customers → /login?redirect_path → ritorno — ciclo infinito con ricarico di 1000+ moduli a giro.
+2. Prova wire CDP: il cookie pb_at E' sul filo sia per /auth/me (200) sia per presence (401) — stesso browser, stessa sessione, stesso minuto. Il paradosso si spiega solo server-side.
+3. Strato 1 (CURATO in lane): sdk/src/auth/verify-http.ts bridgeSessionCookie cercava solo il cookie casdoor-era access_token; ory minta pb_at. Cura: accettazione duale migration-window in lane sdk copy. Post-cura l'errore avanza da AUTH_TOKEN_MISSING ad AUTH_TOKEN_INVALID — prova che l'estrazione funziona.
+4. Strato 2 (aperto, cross-lane): validazione JWT locale via OIDC discovery — system.config_entries oidc_issuer_url punta ancora a casdoor (http://primebrick-casdoor:8000) con auth_engine=ory; il jwks_uri pubblicizzato (https://localhost:4444/.well-known/jwks.json) e' irraggiungibile dai container (misura: connection refused — localhost e' il chiamante). Le chiavi esistono su http://hydra:4444/.well-known/jwks.json (misurato).
+5. Strato 3 (aperto, cross-lane): la chain SDK estrae ruoli dai claims token; hydra non ne porta — la forma ory corretta (legacy composeOryAuthUser) risolve ruoli da user_profile.roles locale con audience binding e fail-closed profile resolution.
+6. Cura tattica lane (migration-window): re-host delle 3 route collaboration sul legacy carrier Express intatto nell'albero — la conversione factory R.26 presume una chain ory mai completata. La chain legacy valida correttamente (prova: /auth/me 200). Cura end-state resta alla lane proprietaria migrazione — nota cross-lane in DECISIONS.md 2027-01-01.
