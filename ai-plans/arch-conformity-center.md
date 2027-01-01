@@ -383,3 +383,35 @@ per costruzione (meccanismo nav esistente). RBAC platform standard, zero machine
 - scan_finding deposit shape (pipeline VPAT in costruzione altra lane)
 - sub-routing module-page: nav leaves multiple per modulo vs routing interno pagina
 - retention enforcement existence (retention violata richiede enforcement o è solo dichiarativa?)
+
+---
+
+## TIC-2 CENSUS CLOSURE (2027-01-01) — censimento completo: SÌ per SLICE-A; perimetri slice C/D/E dichiarati
+
+| # | domanda | verdetto misurato | ricevuta |
+|---|---|---|---|
+| 1 | rotation state lettura | kms-status ACTION esiste: generation/anchor/ceremony/rotation state, gate authenticated. ROTAZIONE = cerimonia umana MAI cron (passphrase custody) — il countdown e' eta' generation vs intervallo raccomandato config, mai violazione | kms.mdx service-surface table + Rotation section |
+| 2 | MFA copertura fonte | user_mfa_factor_entity ESISTE in lancelot (totp_secret_encrypted, factor per utente) — copertura = distinct users con fattore verificato / utenti attivi — queryabile | lancelot/src/modules/auth/user_mfa_factor_entity.ts:61, mfa.service.ts:337 |
+| 3 | audit chain continuity | NESSUN hash-chain: AuditLogEntity colonne uuid/bigint/timestamptz/actor/action/version/delta — continuita' crittografica inesistente. CONTROLLO v1 = vivezza per schema (max created_at per audit table) — risolve la classe disastro dicembre; chain-gap crittografico POSTICIPATO (design a parte) | dal-v3/src/audit/audit-log-entity.ts:42-74 |
+| 4 | scan findings deposit | NON COSTRUITO — solo ocsf-finding module (formato export SIEM). VPAT pipeline in costruzione compliance-lane. Sezione ACCESSIBILITA' onesta-thin in slice E | bedivere/src grep scan/a11y — zero entity |
+| 5 | nav sub-routing | MECCANISMO NATIVO multi-route: endpoints.nav.routes[] array + nav[] leaves array + PAGES dispatch su ctx.nav.route — 10 leaves/routes si dichiarano, zero machinery nuova | bedivere/src/nav-declaration.ts, bedivere/fe/src/index.ts |
+| 6 | retention enforcement | REALE: retention-sweep-job.ts esiste in avalon — purge governata bytes-first poi row soft-delete. Controllo v1 = lag sweep/oggetti oltre finestra non purgati | avalon/src/services/retention-sweep-job.ts:11-12 |
+
+Censimenti slice C/D/E confermati per quando servono — SLICE-A non ne dipende.
+
+### SLICE-A vocabolario azioni/stati (chiuso in TIC-2)
+
+conformity_event stati: preso_in_carico / non_applicabile / risolto — assenza riga = nuovo.
+Transizioni: (nulla)→take_charge→preso_in_carico; (nulla)→mark_not_applicable→non_applicabile;
+preso_in_carico→mark_resolved→risolto; preso_in_carico→mark_not_applicable→non_applicabile;
+risolto|non_applicabile→reopen→preso_in_carico. Illegali 409 macchina esplicita, riga immutata
+(dottrina incident-wave). Write state solo via actions — entity read-only (precedente security_incident).
+
+Semantica triage nei conteggi: anomalia SENZA riga evento = non-triangolata (driver rosso);
+preso_in_carico = bucket in-lavorazione visibile separato; risolto/non_applicabile = fuori conteggio.
+
+Endpoint posture: action conformity_posture — senza parametri = master compatta (strip+cards);
+con section=slug = dettaglio sezione completo. Precedente kms-status (action autenticata di sola lettura).
+
+### SLICE-A spec END-USER (F1-F10, N1-N2) — file scripts/bedivere-conformity-center-slice-a.test.mjs
+
