@@ -163,6 +163,21 @@ pipeline il cui lock e' detenuto; verificare il lock prima di toccare i file in 
 Il monitoraggio prosegue state-side (immagini, lock, container) — che e' poi la misura
 che conta.
 
+## Scoperta architetturale — il gate del manifest sui brick TS (15:05)
+
+Censimento volumi post-riconciliazione: i volumi brickstate sono montati e SANI ma
+vuoti sui brick TS. Causa radice misurata nel sdk (create-microservice.ts step 6a-bis):
+il loop di enrollment — e con esso loadOrGenerateRuntimeKeypair — si attiva SOLO se
+l artefatto porta brick-manifest.json firmato. Nessun brick della flotta lo porta
+(misurato su avalon/bedivere/chancellor/herald vecchi e galahad nuovo — tutti assenti).
+I brick TS in UAT girano in observe-mode uncertified per costruzione — la firma del
+manifest nella catena di build e' materia delle wave successive del programma
+certificazione (wave-7+). I brick python persistono l identita' a prescindere dal
+manifest (wiring diretto nel boot — per questo la wave-6 misuro 19/19 su py).
+CONCLUSIONE LEDGERED: la convergenza UAT di oggi consegna l infrastruttura volumi
+pronta — l attivazione della persistenza TS si accendera' con la firma nei build,
+senza ri-toccare la flotta. NON e' un difetto wave-6: e' lo stato del programma.
+
 ## APERTO
 
 - convergenza flotta: fase 4 riconciliazione → verifica 10/10 brickstate mount + certified
