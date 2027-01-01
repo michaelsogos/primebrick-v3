@@ -2334,3 +2334,26 @@ STATO FLOTTA MISURATO (questa sessione):
 
 censimento completo: si
 
+### 15.2 PRESa IN CARICO wave-7 — la pagina admin NON e' lane py (verdetto utente 2027-01-01 sera)
+
+Round utente: "TU SEI LA LANE PYTHON CHE CAZZO STAI FACENDO" — la wave-7 come disegnata
+dal TIC e' TypeScript+Svelte in galahad, zero contenuto python. Verdetto utente: opzione C
+— resta qui solo la fetta genuinamente python, la pagina admin va al proprietario feature
+piattaforma TS/fe (assegnazione utente pendente — il TIC §15.1 e' lane-neutro e pronto per
+chi la raccoglie: censimento completo, write-path esistente, pattern federazione, domande
+di design formulate con ricevute).
+
+VERIFICA POST-VERDETTO della fetta python — IL LAVORO NON ESISTE, misurato:
+- canonicalJson era il prerequisito ledgered (:806, scritto 2026-12-30) — ma la superficie
+  e' NATA il giorno dopo nel closeout wave-4 (fabric-spec commit 382f1e6 "canonical-json +
+  brick-certification: the boot/enrollment contract joins the fabric spec"): golden
+  canonical-json/vectors.json, port primebrick-core-py/src/primebrick_core/canonical_json.py,
+  tribunale matrice 38/38 GREEN ts+py (measured_at 2026-12-31T20:47) — cs/rs/go blank onesti.
+- il client enrollment python esiste gia': sdk-py/src/primebrick_sdk/brick_enrollment.py.
+- ed25519 ts+py 24/24 chiuso in wave-1; runtime-identity python in wave-6 (19/19).
+CONCLUSIONE: ogni fetta python del programma certificazione e' misurata verde — non resta
+nessun lavoro certification-shaped per la lane py. L'errore di processo: la proposta C e'
+stata venduta senza la verifica di esistenza — la lettura di 5 minuti l'ha sciolta (R6).
+La lane py torna in postura conformance reattiva (surface-alerts) — nessun backlog aperto
+nel programma certificazione.
+
