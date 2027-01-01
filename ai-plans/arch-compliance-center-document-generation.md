@@ -3328,3 +3328,41 @@ fleet, lane dev containers compliance.
 4. spec RED/GREEN: la build di un brick non deve scrivere nulla sotto
    `D:/git/primebrick/.pnpm-store` (zero mtime nuovi) e lo store in-container
    deve risolvere nel volume nativo.
+
+## Sessione 2027-01-01 — P14 export deadlock: anatomia byte-exact e cura capture (compliance-lane)
+
+### La catena causale misurata — la campagna export non era un problema di export
+
+1. **integrate develop eseguito** nelle tre repo lane (sdk c689882, us-v3 a2ee18e, fe-v3 clean) —
+   brick lane ONLINE nel censimento, heartbeat riparati, zero errori key-generation.
+2. **Anatomia del deadlock export (sonde dentro internalFetch, mesh reale)**: il server crm
+   risponde 200 in 26ms alla stream door — ma `captureFetchResponseBody` (telemetry payload
+   capture, sdk) legge il clone branch della response fino a `done` PRIMA di restituirla.
+   Il consumer non puo' iniziare finche' internalFetch non ritorna; la lettura non completa
+   perche' lo stream non viene consumato: deadlock strutturale. Ogni generazione export
+   restava `taken` per sempre — fleet-wide, tutte le lane, da quando la cascata telemetria
+   e' mergiata. Trappola diagnostica ulteriore: il brick dev risolve l'sdk da `src` (condition
+   `development` in package.json), non da `dist` — le sonde su dist non caricavano mai.
+3. **Cura (commit sdk lane ab33c92)**: capture ristretta alla famiglia bounded ext-json
+   (content-type application/json / +json) — gli stream bulk (x-ndjson entity pull, artifact
+   bytes) passano intoccati: il loro contenuto non era comunque materiale da journal.
+   Verificata: generazione completa end-to-end in ~1s con upload avalon, capture viva su json.
+4. **Cure harness fe-v3 (stessa sessione)**:
+   - `avalon.download` aggiunto ai permessi base attore FLE-audit — la rotta
+     create_presigned_download_url gate-a su RBAC prima dell'ACL oggetto (il deposito export
+     e' owner=requester, misurato: l'ACL passava gia').
+   - re-login impossibile su pagina autenticata: la rotta /login rimbalza la sessione viva
+     dentro l'app — il form non renderizza mai. Cura in loginAs (admin-login.ts): clean-slate
+     condizionale (solo se il contesto porta cookie — zero costo sul first-login).
+   - navigazione resiliente: pagina bianca a budget scaduto = un modulo dev stallato in volo,
+     mai assenza del form — reload dentro poll (il pattern ratificato applicato alla navigazione).
+5. **Rumore misurato e isolato**: crisi memoria host (vmmemWSL 13.4GB + sessioni devin
+   parallele) rende la dev-edge erratica — vite serve il login chunk in 5ms a riposo,
+   pagina bianca sotto carico. Non e' la spec, e' l'ambiente.
+
+### Debito aperto — la cura capture deve raggiungere develop e la flotta
+
+La flotta canonica (immagini release da develop) resta NON CURATA finche' la cura non
+integra: ogni export di ogni lane si impunta se il worker fleet lo prende. Per la misura
+di lane il fleet blaise e' stato messo in pausa (docker pause — reversibile) durante i run:
+DA RIPRENDERE a fine sessione. Integrazione = merge cura in develop + rebuild immagini.
