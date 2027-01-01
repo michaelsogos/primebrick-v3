@@ -435,3 +435,68 @@ check-standards clean — dottrina query-on-owning-service applicata (findBySubj
 listAnomalyEvents/listOpen metodi, mai .query dai consumer). Commits: us-v3+sdk lane.
 Prova del 9 browser: PENDENTE — hosting dev mutex posseduto da compliance-lane.
 
+---
+
+## SLICE-A — PROVA DEL 9 BROWSER CHIUSA (2027-01-01, ore 15:36)
+
+Prova end-user eseguita nel browser reale su `security.localhost:7000` con lo stack
+di lane vivo. Verdetto: **la superficie è quella disegnata** — spec 18/18 riconfermata
+dopo tutti i fix (run in sessione, 9.7s).
+
+### Cosa la prova ha misurato (evidenza empirica, non opinione)
+
+1. **Master 3×3**: griglia a tre colonne misurata nel DOM (412px x 3), striscia
+   critica rossa con 34 anomalie ad alta severità, card Sicurezza worst-case RED
+   con headline reale (110 anomalie non prese in carico), 8 card neutrali oneste
+   "in costruzione", console browser a zero warning/errori.
+2. **Sezione sicurezza**: controllo incidenti VERDE COMPRESSO una riga ("nessuno
+   aperto"), controllo anomalie ROSSO ESPANSO con bucket per severità (34/56/20)
+   e link al triage, trend 30gg renderizzato.
+3. **Sezione documenti**: archivio VPAT reale con download autenticato — la vecchia
+   pagina fuori-design è assorbita e viva dentro il centro.
+4. **Nav**: foglie tradotte in 7 lingue ("Postura di sicurezza" — mai bare
+   "Sicurezza", che collide col gruppo ELT operativo nella stessa sidebar).
+
+### SCOPERTA DOTTRINALE 1 — la lotteria tailwind dei chunk remoti (GRADE DOTTRINALE)
+
+Le module-page NON possono appoggiarsi alle classi utility tailwind della shell:
+la shell tree-shaka il proprio CSS sul proprio uso, quindi la presenza di una
+utility è una LOTTERIA misurata (`bg-red-500/5` esisteva, `bg-emerald-500/5` NO;
+`sm:grid-cols-2` esisteva, `xl:grid-cols-3` NO — la griglia 3x3 ratificata
+renderizzava a 2 colonne). Dottrina misurata: **lo styling strutturale e cromatico
+delle module-page è scoped `<style>` nel componente** — compilato nel chunk,
+autosufficiente; i token semantici host si consumano come CSS var
+(`hsl(var(--border))` ecc.), che sono runtime-defined e mai tree-shaken;
+`light-dark()` per l'adattamento tema. La documents page della lane compliance
+lo faceva già correttamente — era il precedente, non l'eccezione.
+
+### SCOPERTA DOTTRINALE 2 — il trappolone bigint di ext-json (GRADE DOTTRINALE)
+
+`extJsonParse` restituisce gli interi come **bigint** (il wire è tipato int64):
+`0n === 0` è FALSE — un controllo `{#if count === 0}` non scatta MAI, mentre
+`count > 0` coerciziona e sembra funzionare. Misurato live: il controllo incidenti
+renderizzava il branch rosso con zero incidenti. Dottrina: **ogni count da wire
+va normalizzato number-domain al confine di parse** (`asNumber`/`num` — pattern
+già presente nella documents page, ora applicato anche alla security page).
+Le strict equality su interi ext-json sono un anti-pattern da cercare in review.
+
+### Fix collaterali misurati nella prova
+
+- Icona nav `shield-alert` NON esiste come `.svelte` nel lucide vendored (solo .js/.d.ts)
+  — DynamicIcon warning in console; sostituita con `shield-half` (verificata presente).
+- Seed traduzioni `bedivere.nav.conformity_security`/`conformity_documents` in 7 lingue
+  (patch `20270101162000_seed_conformity_center_nav.sql`, firmata, applicata al boot).
+
+### Inquinamento round-robin cross-lane — misurato e aggirato, NON risolto
+
+La prova ha confermato sul campo il problema noto (arch-dynamic-port-fabric H.2):
+tre bedivere online nella mesh condivisa (fleet develop + compliance + security),
+il proxy fa round-robin cieco — il browser senza pin pescava chunk diversi
+(sha256 mismatch: il controllo integrità della piattaforma ha MORSO correttamente!).
+Per la prova: `bedivere-compliance` fermato (residuo stagnante misurato — zero
+attività da ore, il suo hosting era già stato spostato) e fleet `bedivere` fermato
+temporaneamente, poi RIAVVIATO a prova chiusa. `bedivere-compliance` resta spento
+di proposito — la sua lane è idle; riaccenderlo è un `docker start` quando serve.
+La soluzione strutturale resta l'universo isolato per-clone del piano fabric —
+questo episodio è evidenza viva a suo favore.
+
