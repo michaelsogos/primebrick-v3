@@ -530,3 +530,116 @@ scritte non producono segnale (neutro onesto). Il chain-gap è misurabile in SQL
 windowed scan. Lo schema-drift runtime non ha oggi una superficie leggibile — la machinery
 esiste ma è dev-time: la sua inclusione nella slice è decisione utente con costi espliciti.
 
+
+
+---
+
+# SLICE-C DESIGN DEFINITIVO — integrità e audit come ARCHITETTURA DI PIATTAFORMA (2027-01-01, ratifica perimetro utente: "dobbiamo fare tutto", decomposizione delegata: "decidi tu")
+
+## Genesi del design — correzione di rotta ratificata in conversazione
+
+Il primo design (scansione cross-schema da bedivere) è stato RITIRATO perché viola il confine
+di dominio dei microservizi — rebuke utente fondato. Il design corretto: **rilevazione alla
+sorgente dentro DAL/SDK, trasporto machine-door NATS, consumo in bedivere** — la stessa forma
+del rivelatore mass-export, estesa per aggiunta mai redesign.
+
+## Fatti censiti con ricevute (round 2, chiuso)
+
+| fatto | ricevuta |
+|---|---|
+| 5 catch site identici fire-and-forget nel write path audit: insert/update/delete variants — `.catch` logger error "DAL Audit Error" | `primebrick-dal-v3/src/repository/repository.ts:2473,3910,4080,4250,4390` |
+| adapter audit-port condiviso in dal: `makeTableAuditPort` — il fallimento nasce dentro `repo.add` e propaga al catch | `primebrick-dal-v3/src/entity/entity-service.ts:650-690` |
+| machine-door intake esistente: `ANOMALY_REPORT_SUBJECT` = `bedivere.anomaly.report`, publish fire-and-forget `NatsClient` con catch "alarm lost, operation unaffected" | `primebrick-v3-sdk/src/http/mass-export-detection.ts:38,146` |
+| shape report: `anomaly_type/severity/evidence/actor/ip/subject/service_code/detected_at` — `currentServiceCode()` helper in sdk | `mass-export-detection.ts:118-136` |
+| consumo bedivere: zod-validated, dedup per actor/ip/subject dentro finestra `security_anomaly_dedup_minutes` (shared config) | `bedivere/src/controllers/nats-sub/anomaly-report.ts:12-80` |
+| `ANOMALY_TYPES` closed union in codice: MASS_EXPORT, CREDENTIAL_SPRAYING, BRUTEFORCE_DISTRIBUTED, SCRAPING_CADENCE, RATE_LIMIT_DEGRADED, DATA_BREACH — estensione = union member + redeploy | `bedivere/src/domain/entities/security_anomaly_entity.ts:10-26` |
+| notification plane: herald rules engine operativo canale email; entity events CRUD automatici per contratto; vocabolario rules oggi 13 eventi storage-scoped (vuoto) — estendibile per aggiunta | `arch-notification-system.md:252-268` + census empirici live |
+| entity meta runtime super-usata: `GET /api/v1/entities/:entity/meta` in ogni brick — FE config-builder la consuma | `primebrick-v3-sdk/src/http/entity-router.ts:14`, `fe-v3/src/lib/api.ts:607-612` |
+| schema-diff machinery dev-time esistente e super-usata | `primebrick-dal-v3/src/schema-diff/` |
+| condizione emissione audit: solo se `pk && actor !== undefined` — scritture senza attore NON auditano per costruzione | `repository.ts:2440` |
+
+## Il design — 4 onde, ognuna chiude verde end-to-end
+
+### WAVE C1 — rilevazione fallimenti audit alla sorgente (spina dorsale)
+
+**DAL** (`primebrick-dal-v3`):
+
+- nuovo hook process-wide: `setAuditFailureReporter(fn)` esportato dal dal; default = solo logger
+  (comportamento attuale preservato per chi non inietta).
+- i 5 catch site chiamano il reporter con payload strutturato: `table_schema`, `table_name`,
+  `entity_class`, `action`, `error_code`, `error_message_truncated`, `occurred_at` + conteggio soppressioni.
+- throttle in-memory per-processo keyed `schema.table`: prima occorrenza emette subito, ripetizioni
+  entro 15min conteggiate e incluse come `suppressed_count` nella prossima emissione — mai flood
+  sul bus anche con catena rotta su brick caldo.
+- error evidence sanitizzata: PG error code (es. 42P01) + messaggio troncato 200 chars —
+  mai valori di riga (dottrina evidence non-PII da mass-export).
+
+**SDK** (`primebrick-v3-sdk`):
+
+- nel boot composition del microservice: `setAuditFailureReporter` iniettato con implementazione
+  che pubblica su `ANOMALY_REPORT_SUBJECT` — shape identica al precedente mass-export:
+  `anomaly_type: AUDIT_WRITE_FAILURE`, severity HIGH, evidence `{schema, table, entity_class, action,
+  error_code, suppressed_count}`, subject = `schema.table`, `service_code = currentServiceCode()`.
+- ogni brick che boota via sdk eredita la rilevazione gratis — zero codice per brick.
+
+**BEDIVERE**:
+
+- `ANOMALY_TYPES` += `AUDIT_WRITE_FAILURE` (e riserva `AUDIT_CHAIN_GAP` per C4) — union member + redeploy.
+- mappa tipo→sezione: `AUDIT_WRITE_FAILURE` → integrità (registrata nello stesso commit).
+
+**Spec C1** (end-user truth): la spec provoca un fallimento reale di scrittura audit nel dev-stack
+(rename controllato di una audit table su entità di test, ripristino alla fine), scrive l'entità,
+e misura: anomalia `AUDIT_WRITE_FAILURE` in `bedivere.security_anomalies` entro N secondi con evidence
+corretta. RED ora: nessuna anomalia può arrivare perché il reporter non esiste.
+
+### WAVE C2 — sezione INTEGRITÀ FE + controllo postura
+
+- controllo postura `audit-write-failures`: verde quando zero anomalie AUDIT_WRITE_FAILURE aperte
+  non-triangolate; rosso espanso con evidenza (tabella, servizio, errore, quando) + gesto
+  (drill al registro). Semantica ridefinita rispetto al primo design: postura = consumo puro del
+  piano eventi, zero scansioni.
+- controllo `audit-coverage` onesto: dichiarazione del perimetro coperto (quali mattoni emettono —
+  misurabile dai `service_code` visti) — la risposta alla domanda "chi ci protegge davvero".
+- pagina FE sezione integrità + nav leaf + traduzioni seed patch (dottrina scoped-styles + bigint
+  normalization da SLICE-A, già ledgered).
+
+### WAVE C3 — allarme email E2E
+
+- estensione vocabolario notification_rules per gli eventi security (per aggiunta — la taxonomy lo
+  permette: `arch-notification-system.md:168` "estendibile per aggiunta mai redesign").
+- cablaggio: `security_anomalies` insert → entity event automatico (`events.bedivere.security_anomaly.<uuid>`
+  per contratto entity-events) → job_trigger dichiarato → callable herald → email al target
+  (admin/compliance officer — risoluzione recipients censita: user_profiles in public).
+- seed regola: anomalie severity HIGH/CRITICAL → email.
+- Spec C3: provocata l'anomalia (stessa meccanica C1), la mail arriva nel mailbox dev (fixture mail
+  da censire in esecuzione).
+
+### WAVE C4 — auto-verifiche per-brick: chain-gap + schema-drift
+
+- machinery condivisa SDK nel boot di ogni microservizio: job periodico che verifica SOLO lo schema
+  proprio (confine rispettato per costruzione):
+  - **chain-gap**: continuità versioni per `entity_uuid` nelle audit table del proprio schema,
+    windowed scan (trailing 7gg) — invariante provata su dati sani (0 gap su 3783 entità avalon).
+    Buco → anomaly `AUDIT_CHAIN_GAP` via machine-door.
+  - **schema-drift**: confronto dichiarato-vs-fisico per le proprie entità (la dichiarazione è in
+    processo per costruzione — meta entities registrate; il fisico è information_schema del proprio
+    schema). Drift → anomaly `SCHEMA_DRIFT` via machine-door. Post-boot verify + periodic re-verify
+    per modifiche out-of-band (psql manuale).
+- le entità condivise public sono verificate dal brick proprietario (lancelot per user_profiles ecc. —
+  ownership censita per schema primario).
+- Spec C4: gap provocato/drift provocato in dev → anomalie corrispondenti in bedivere.
+
+## Ordine e motivazione della decomposizione
+
+C1 prima perché è la spina dorsale: senza il flusso eventi niente altro esiste. C2 rende il valore
+visibile all'operatore. C3 chiude l'allarme attivo. C4 completa la copertura passiva. Ogni onda:
+spec RED → implementazione → GREEN in sessione → prova del 9 → ledger + commit path-scoped.
+I repo toccati: dal-v3 + sdk + us-v3 (bedivere) + herald (C3) — commit separati per repo, stessa wave.
+
+## Aperto da censire in esecuzione (non blocca il design)
+
+- fixture mail dev-stack per la prova C3 (mailpit? mailhog? — censire compose infra)
+- meccanica scheduling job periodici in-brick per C4 (precedente rate-limit measurement in bedivere —
+  come schedula?)
+- quante scritture actor-less avvengono davvero (se zero, la copertura C1+C4 è completa;
+  se esistono, sono disconformità da segnalare o caso legittimo da whitelistare — misura in C4)
