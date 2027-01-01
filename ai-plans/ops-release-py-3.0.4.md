@@ -55,7 +55,7 @@ di codice libreria (il contenuto e' gia' tutto in develop, misurato verde al tri
 |---|---|---|
 | 1 | spec RED end-user pip-probe 3.0.4 — RED misurato non-vacuo: `ERROR: No matching distribution found for primebrick-core==3.0.4` (from versions: 3.0.0-3.0.3); spec machinery committata feature/py-release-3.0.4 fd960e8 | ✅ RED corretto |
 | 2 | preflight chain — governance×3 GREEN container, estrazioni byte-stabili, dry-run corretto con --all, trappola treno-misto misurata e disinnescata | ✅ preflight |
-| 3 | esecuzione chain --yes scoped | ⬜ |
-| 4 | verifica CI publish PyPI ×3 | ⬜ |
+| 3 | esecuzione MANUALE chain-driven ×3 — core-py finish pulito (bump 4c7d681), dal-py (5b2c725), sdk-py (01bb98e); build-verify GREEN container 3.13 ×3, docs byte-stabili ×3, pin family auto-allineati (dal core==3.0.4, sdk core+dal==3.0.4); tag 3.0.4 su origin ×3, main allineato ×3, back-merge ×3 | ✅ eseguito |
+| 4 | verifica CI publish PyPI — core+dal Release success, sdk in_progress; propagazione CDN in attesa (fenomeno noto dal treno 3.0.3) | 🟠 |
 | 5 | spec GREEN end-user in sessione | ⬜ |
 | 6 | finish spec machinery in us-v3 develop + ledger finale + report | ⬜ |
