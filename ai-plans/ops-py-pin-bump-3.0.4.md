@@ -33,4 +33,30 @@
 
 ## Ledger
 
-- (in corso)
+- RED misurato non-vacuo pre-bump: spec 4 rosse esatte (brick 3.0.1 vs treno
+  PyPI 3.0.4, pin base 3.0.1, contenuto immagine 3.0.1, import certificazione
+  assenti) + 4 verdi infrastrutturali — la spec discrimina la verita'.
+- Implementazione: us-v3 py-boilerplate FROM 3.0.1->3.0.4 (commit 3723878 +
+  fix escape spec c8c3c9c), workspace python-brick-runtime pins x3 -> 3.0.4
+  (commit 156e07a3). Build base image 3.0.4 eseguito col comando documentato
+  nell'header del Dockerfile — pip risolve da PyPI pubblico, enforcement
+  import alla costruzione verde.
+- GREEN spec in geometria lane: 8/8 — triangolo coerente (PyPI == brick ==
+  base == contenuto immagine) e superfici certificazione importabili dentro
+  l'immagine produzione reale: canonical_json byte-exact, keypair enrollment
+  deterministico, runtime_identity presente.
+- Finish governato us-v3: merge 7f69e0a in develop (spec + boilerplate).
+  Anomalia gestita: machine checkout us-v3 sporco di artifact rigenerabili
+  blaise/herald (licenses/docs-generati delle 18:36, zero processi attivi,
+  zero sorgenti) — ripristino documentato preflight applicato, zero perdita
+  per costruzione.
+- Workspace: integrate develop in feature/py-lane, merge --no-ff in develop
+  eseguito nel machine checkout detached (750ed23f -> 510da32d, push
+  HEAD:develop), realineamento detached al tip. Precedente drivex-lane per
+  la forma del merge lane->develop.
+- Lezione di processo registrata: la spec e' nata con escape newline rotto
+  nel join (heredoc/quoting) — riparata byte-level e committata come fix
+  separato nella stessa wave; il RED resta valido perche' misurato sulle
+  asserzioni triangolo prima della rottura sintattica.
+- Prova del 9: pipeline UAT governata `dev-stack start --uat py_boilerplate`
+  dal machine checkout develop + misura superfici nel container produzione.
