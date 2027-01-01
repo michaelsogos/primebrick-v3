@@ -7,6 +7,72 @@
 > (identita' migrata e mergiata), iam-mcp-facade-migration.md (facade MCP
 > migrato e mergiato — merge us-v3 9bfa36d).
 
+## 2027-01-01 notte — il gate che la lane non vede mai: prebuild check-standards
+
+**Terza trappola strutturale della convergenza** (dopo host:3001 e la frattura sdk):
+il boot di sviluppo dei brick di lane esegue `predev` (check:types + check:standards su
+src) ma NON la catena `prebuild` completa della production shape — che include
+check-standards **sui db-meta/patches** (i18n-language-literal, i18n-sql-*), db:check,
+generate:docs, generate:licenses. Risultato: la migrazione W3.5-C passava verde in lane
+da giorni mentre il gate di build avrebbe rifiutato 77 falsi positivi di scansione
+posizionale. Lezione: la verifica di lane non copre il gate di build — la prima UAT
+dopo ogni wave che tocca db-meta è la vera misura. La cura (checker esteso alla forma
+SELECT-from-VALUES) è in sdk develop; le violazioni ext-json vere (7 siti spec/vault)
+convertite al codec canonico — verificato vault-deposit 6/6 verde post-conversione.
+
+**Resurrezione del cadavere misurata**: casdoor è tornato su durante la sessione
+(container stoppato, qualcuno/qualcosa nella flotta pre-merge lo riavvia — waker escluso
+dalle evidenze di log). Conferma strutturale: finché il container esiste, la morte non
+è morte. `docker rm` è l'unica morte — il waker non può ricreare da zero (monta solo
+docker.sock, niente compose).
+
+
+## 2027-01-01 sera — frattura di convergenza sdk: la lezione della costellazione
+
+**Finding critico**: la prima corsa UAT è fallita su TUTTI i brick con errore tipo
+`passkey_policy does not exist in AuthConfig`. Radice: il commit della policy matrix
+W3.5-B viveva nel repo primebrick-v3-sdk della lane (branch mai nemmeno pushato su
+origin) e non era mai stato convergente in develop — mentre us-v3 develop (fuso ieri)
+già usava quei campi. La verifica di lane NON poteva scoprirlo: la costellazione di
+lane linka il sdk di lane, quindi tutto compilava e girava verde in lane mentre develop
+era incoerente. Trappola strutturale da ricordare in TUTTE le lane: quando una wave
+tocca repo-libreria, la convergenza non è completa finché TUTTI i repo toccati sono
+fusi — il censimento dei repo della costellazione va fatto a ogni convergenza, non solo
+us-v3/fe-v3/workspace.
+
+**Riparazione**: integrate+merge sdk in develop (verificato build verde nel checkout
+machine, galahad tsc verde), pipeline rilanciata.
+
+
+## 2027-01-01 — W5 converge: escissione in develop, correzione di onestà sulla spec
+
+**Correzione obbligatoria**: la prima lettura "w5-casdoor-retirement 7/7" pre-merge era
+VACUA — la fixture moriva in beforeAll (org errata acme-test vs acme, traits fuori schema,
+uuid v4 contro l'invariante v7) e le gambe dipendenti bare-returnavano in falsi passi.
+Il "verde" iniziale non provava niente. La cura ha reso la spec onesta (skip visibili,
+fixture conforme) e il verde attuale è reale: 7/7 con timing veri (login 401ms,
+env-anchor 2.5s) sull'albero FUSO con develop.
+
+**Convergenza completata**:
+- integrate develop→feature in us-v3 (36 commit dietro — conflitto solo MANIFEST avalon,
+  risolto per unione e ri-firmato dev-micha, 81 patch) e fe-v3 (pulito)
+- batteria sul tree fuso: chain 3/3, stepup 2/2, passkey 7/7, matrix 5/5, W5 7/7 non-vacua
+- merge --no-ff in develop ×3 repo (us-v3 byte-identico al tree lane verificato),
+  pushati — workspace develop misurato: casdoor-conf assente, compose.ory presente,
+  zero riferimenti casdoor in docker-compose.postgres.yml
+- pipeline UAT lanciata per la convergenza flotta machine
+
+**Debito ledgered (non bloccante, territorio futuro)**:
+- test unit mfa-service/invitation/webauthn parzialmente rossi per debito preesistente
+  famiglia W3.5 (mock sdk incompleti per la policy matrix) — non causati da W5,
+  non parte della batteria governata; mock dal riparato dove la cura era meccanica
+- residui inerti era-casdoor nel tree: chiavi config idp_* (config-entries, config-vault),
+  colonna casdoor_mfa_type nell'entity user_mfa_factor, menzioni nei commenti —
+  territorio W4 (morte della configurazione), nessuna dipendenza runtime dal container
+- lockfile workspace rigenerato dalla machinery webapp (7500 righe di churn peer-deps)
+  — escluso dai commit W5 per scope, da valutare separatamente
+
+
 ## Ipotesi di perimetro (da verificare nel censimento)
 
 Il ritiro completo significa, candidato:
