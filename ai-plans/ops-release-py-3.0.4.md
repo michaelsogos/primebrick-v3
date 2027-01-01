@@ -30,13 +30,17 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2027-01-01 | branch orfani ×3 | CENSUS | core feature/ed25519-signature-contract, sdk auth-contract-realignment + export-tombstone-p8: tutti 0 unmerged — detrito merged, non bloccante | nessuna azione |
 | 2027-01-01 | artifact estrazione su develop | CENSUS | canonical_json gia' in core-py docs/dev-guide/_extracted/api.json + api-reference.mdx; brick_enrollment+runtime_identity gia' in sdk-py — i feature branch hanno rigenerato i docs nel merge | verifica byte-stabilita' in preflight, nessun gap atteso |
 | 2027-01-01 | superfici da asserire nel probe | CENSUS | core canonical_json.canonical_json(value)->str (:143); sdk runtime_identity.load_or_generate_runtime_keypair(state_dir) (:112); sdk brick_enrollment generate_runtime_keypair/runtime_keypair_from_seed (:53/:68) | probe assertions disegnate |
+| 2027-01-01 | governance+compileall container 3.13 full-geometry ×3 | GREEN | core/dal/sdk tutti verdi nel container effimero python:3.13-slim con deps esatte e PYTHONPATH family | preflight superato |
+| 2027-01-01 | estrazioni byte-stabili ×3 | GREEN | zero diff dopo ri-estrazione in geometria corretta in tutti e tre i lane checkout — gli artifact develop sono onesti | preflight superato |
+| 2027-01-01 | dry-run chain | TRAPPOLA MISURATA | senza --all: dal-py skip(clean) → sdk 3.0.4 avrebbe pinnato dal==3.0.4 MAI pubblicato — la malattia 3.0.2 riprodotta dal treno misto. --all forza il bump uniforme (release-chain.ts:21 design) | esecuzione con --all (treno uniforme ×3) |
+| 2027-01-01 | governance su host python 3.14 | RED STRUTTURALE | extraction-drift ForwardRef su host — la chain tool buildRepo esegue governance su host = dead-stop certo. RATIFICATO: estrazione MAI su host, container 3.13 sempre (DECISIONS 2026-12-31) | percorso MANUALE chain-driven come il treno 3.0.3 — sequenza release-chain.ts:368-430 trascritta, verifica build in container |
 
 ## Status: 🟠 WIP — Plan date: 2027-01-01
 
 ## Scope della wave (dichiarato, mai creep)
 1. spec end-user aggiornata a 3.0.4 + asserzioni certificazione (canonical_json byte-form, runtime identity persistence, enrollment keypair deterministico) — RED misurato (3.0.4 non esiste su PyPI)
 2. preflight: host python presente, governance GREEN container 3.13, estrazioni byte-stabili geometria full-sibling, dry-run chain
-3. esecuzione release chain-driven scoped ai tre repo py (3.0.3 → 3.0.4)
+3. esecuzione MANUALE chain-driven scoped ai tre repo py (3.0.3 → 3.0.4, --all uniforme) — la chain tool non puo' girare: buildRepo esegue governance su host 3.14 = drift ForwardRef strutturale (gap gia' ledgered al proprietario release-chain 2026-12-31: "build python su host impossibile qui — delegare al dev container 3.13"; qui si MISURA che il gap e' bloccante e permanente finche' aperto)
 4. verifica CI publish PyPI ×3
 5. spec GREEN end-user in sessione in container pulito
 6. spec machinery finita in us-v3 develop + ledger + cross-lane note + report
@@ -49,8 +53,8 @@ di codice libreria (il contenuto e' gia' tutto in develop, misurato verde al tri
 
 | # | step | stato |
 |---|---|---|
-| 1 | spec RED end-user pip-probe 3.0.4 — probe+runner aggiornati, RED misurato | 🟠 in corso |
-| 2 | preflight chain (host python, governance container, estrazioni, dry-run) | ⬜ |
+| 1 | spec RED end-user pip-probe 3.0.4 — RED misurato non-vacuo: `ERROR: No matching distribution found for primebrick-core==3.0.4` (from versions: 3.0.0-3.0.3); spec machinery committata feature/py-release-3.0.4 fd960e8 | ✅ RED corretto |
+| 2 | preflight chain — governance×3 GREEN container, estrazioni byte-stabili, dry-run corretto con --all, trappola treno-misto misurata e disinnescata | ✅ preflight |
 | 3 | esecuzione chain --yes scoped | ⬜ |
 | 4 | verifica CI publish PyPI ×3 | ⬜ |
 | 5 | spec GREEN end-user in sessione | ⬜ |
