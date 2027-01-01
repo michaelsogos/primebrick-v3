@@ -713,3 +713,21 @@ La strip master resta cross-dominio totale per design — invariata.
 2. `audit_coverage` — informativo onesto MAI verde/rosso: i service_code che hanno dimostrato
    di emettere (prova positiva di copertura) + copy che dichiara il perimetro misurabile.
    Zero emissioni = stato neutro "copertura non dimostrata", mai verde finto.
+
+
+## WAVE C2 — GREEN FORMALE 14/14 + scoperta-debito validante (2027-01-01 sera)
+
+**Implementazione:**
+- bedivere: nuovo modulo `anomaly-section-map.ts` — vocabolario chiuso tipo→sezione (design §5) + LIVING_SECTIONS + fallback mai-nascondere-rosso; posture service `integritySection()` (anti-join diretto NOT IN sul registro sparse, evidenza top-5 bounded via stream cursore — la porta governata senza LIMIT in FindOptions — coverage ever-seen per service_code); security filtrata per routing (NOT IN tipi usciti); master integrità viva + strip rank 25; route dispatch; nav leaf+route; seed traduzioni 7 lingue.
+- FE: ConformityIntegrityPage.svelte scoped-styles + num() normalization + drill ELT FILTRATO via filters[0][field] URL-format nativo; dispatch PAGES; master BUILT_SECTIONS += integrity.
+
+**Misura GREEN in sessione: 14/14** — spec `scripts/bedivere-conformity-center-slice-c2.test.mjs` — verde compresso a registro pulito, rosso espanso con evidenza riga-level, take_charge→amber/risolto→verde, routing senza doppio conteggio (123→123), coverage proof-positive, navdoc vivo 74k, chunk con la route.
+
+**SCOPERTA VALIDANTE (la misura dentro la misura):** durante la prima run GREEN il registro mostrava emissioni `service_code:"bedivere"` NON fixture — il rivelatore C1 ha pescato VIVO il debito changed_by_name ratificato 2026-12-30: conformity_events_audit + rate_limit_measurements/recommendations_audit senza la colonna (42703 a ogni insert). La catena disegnata per le provocazioni ha morso la marcescenza reale della piattaforma — validazione end-to-end spontanea. Riparazione eseguita come dovere ratificato della lane: patch `20270101193000_audit_tables_changed_by_name_debt.sql` (3 tabelle, text nullable canonico), firmata, applicata a boot — censimento post: colonna presente.
+**Finding cross-lane per il proprietario dal:** `db:meta:compare` NON modella l'evoluzione delle audit table — "no drift" misurato contro il gap esatto. Le audit table nate prima della feature changed_by_name restano derivate-fossili invisibili al diff. Territorio dal-v3.
+
+**Spec-bug fix in corsa (onesti):** F8 misurava la riga registry senza filtro istanza — il registry porta una riga per istanza e il fleet heartbeatta più fresco; corretto filtro instance_id=bedivere-security.
+
+**Boot-latency misurata (non difetto):** il brick di lane impiega minuti a compilare/bootare via virtiofs — due run spec premature hanno misurato 502/pin-unavailable di corsa. Lezione C1 confermata e rafforzata: gate heartbeat prima della spec. Il probe wget localhost in alpine mente per ::1-vs-0.0.0.0 (IPv6 localhost contro listen IPv4) — usare 127.0.0.1 esplicito nei probe in-container.
+
+**Prova del 9 browser: PENDENTE — legge dei 2 slot:** webapp-drivex + webapp-iam occupano entrambi gli slot hosting dev (hosting status misurato 18:30). La lane aspetta o l'utente libera — mai omicidio dei fratelli.

@@ -197,7 +197,9 @@ test("SLICE-C WAVE C2 — la sezione integrità consuma il piano eventi", { time
       `demonstrated=${covNow?.demonstrated} services=${JSON.stringify(covNow?.services ?? []).slice(0, 160)}`);
 
     // ── F8: nav viva — leaf + route nella registrazione consumata dalla shell ──
-    const regRow = psql(`SELECT endpoints::text FROM public.service_registry WHERE code = 'bedivere' ORDER BY updated_at DESC LIMIT 1`);
+    // il registry porta una riga per ISTANZA (fleet/lane/altre lane): la nav
+    // della lane va misurata sulla riga della propria istanza pinnata.
+    const regRow = psql(`SELECT endpoints::text FROM public.service_registry WHERE code = 'bedivere' AND instance_id = 'bedivere-security' ORDER BY updated_at DESC LIMIT 1`);
     const hasLeaf = regRow.includes("conformity_integrity") && regRow.includes("/system/bedivere/conformity/integrity");
     check("F8", "la nav viva del brick porta la leaf conformity_integrity e la route kind:page",
       hasLeaf, `navdoc len=${regRow.length} leaf=${regRow.includes("conformity_integrity")}`);
