@@ -28,8 +28,8 @@
  */
 
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync, readdirSync, rmSync, cpSync, mkdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync, writeFileSync, readdirSync, rmSync, cpSync, mkdirSync, unlinkSync, renameSync } from 'node:fs';
+import { tmpdir, hostname } from 'node:os';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
@@ -593,7 +593,96 @@ function reconcileBrick(brick, tag, log) {
 
 // ─── uat pipeline ───────────────────────────────────────────────────────────
 
+// ─── pipeline mutex — mai due corse UAT insieme ─────────────
+// Incidente misurato 2027-01-01: tre pipeline `start --uat` concorrenti (due
+// orfane detached di una lane spenta + una di un'altra sessione) hanno
+// macinato la macchina in saturazione triplicata per nove ore — la stessa
+// classe di carico che aveva crashato Docker Desktop la notte precedente.
+// La corsa concorrente e' possibile solo perche' nulla la impedisce:
+// enforcement-over-verification — il rifiuto vive qui, non nella disciplina.
+// Un lock file a path machine-wide (machineRoot, uguale da qualunque lane):
+// acquisizione atomica O_EXCL, il detentore e' identificato nel rifiuto per
+// nome (pid, copia workspace lanciatrice, orario, host). Lock stantio — il
+// pid non esiste piu' (sessione morta, taskkill): auto-rimosso con riga loud,
+// la convergenza non resta mai ostaggio di un morto.
+
+function uatLockPath() {
+  return join(machineRoot(), '.uat-pipeline.lock');
+}
+
+function pidAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return err.code === 'EPERM';
+  }
+}
+
+function acquireUatLock() {
+  const p = uatLockPath();
+  const payload = `${JSON.stringify({
+    pid: process.pid,
+    launcher: SCRIPT_ROOT,
+    started: new Date().toISOString(),
+    host: hostname(),
+  })}\n`;
+  for (;;) {
+    try {
+      writeFileSync(p, payload, { flag: 'wx' });
+      break;
+    } catch (err) {
+      if (err.code !== 'EEXIST') throw err;
+      let holder = null;
+      try {
+        holder = JSON.parse(readFileSync(p, 'utf8'));
+      } catch { /* lock corrotto — trattato come stantio */ }
+      if (holder?.pid && pidAlive(holder.pid)) {
+        console.error(
+          `RIFIUTO — una pipeline UAT e' gia' in corsa: pid ${holder.pid}, lanciata alle ${holder.started}\n` +
+          `  da ${holder.launcher} (host ${holder.host}).\n` +
+          `  Due corse concorrenti saturano la macchina e rincorrono la stessa flotta — la classe\n` +
+          `  che ha crashato il daemon. Attendi che finisca; se e' davvero impantanata uccidi il pid\n` +
+          `  e rilancia (il lock stantio si auto-rimuove).`,
+        );
+        process.exit(3);
+      }
+      console.log(
+        `  lock stantio rimosso — il pid ${holder?.pid ?? '?'} non esiste piu' ` +
+        `(era di ${holder?.launcher ?? '?'}, lanciata alle ${holder?.started ?? '?'})`,
+      );
+      // Rottura atomica: rename su nome unico — una sola corsa concorrente la
+      // vince (la seconda trova ENOENT e ricade nel giro, dove vede il lock
+      // fresco del vincitore). unlink diretto lascerebbe la finestra in cui
+      // due rotture simultanee cancellano il lock fresco l'una dell'altra.
+      try {
+        renameSync(p, `${p}.stale.${process.pid}`);
+      } catch {
+        continue;
+      }
+      try {
+        unlinkSync(`${p}.stale.${process.pid}`);
+      } catch { /* il nome unico e' spazzatura inerte — mai fatale */ }
+    }
+  }
+  // Rilascio con controllo di proprieta': il file si cancella solo se porta
+  // ancora il NOSTRO payload byte-per-byte — mai il lock di un altro detentore
+  // subentrato in una corsa di rottura stantio.
+  const release = () => {
+    try {
+      if (readFileSync(p, 'utf8') === payload) unlinkSync(p);
+    } catch { /* gia' rimosso o non nostro — mai fatale */ }
+  };
+  // process.exit() bypassa i finally: il rilascio vive nell'exit hook, che
+  // copre ogni via di uscita sincrona (preflight rifiutato, mattoni falliti,
+  // completamento). La morte violenta (taskkill) la copre il rilevamento
+  // stantio all'acquisizione.
+  process.on('exit', release);
+  return release;
+}
+
 export async function cmdUatStart(brickNames) {
+  acquireUatLock();
   const root = constellationRoot();
   const inLane = laneGeometry(root);
   const log = (s) => console.log(s);
