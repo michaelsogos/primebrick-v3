@@ -33,4 +33,7 @@ Verita' website (stato attuale dei proof):
 - Altra correzione al censimento chat: personal_data ESISTE (authoring.py:165) — data-protection era corretto.
 - RED evidence: 6/6 asserzioni rosse sui byte pre-edit (git HEAD), spec non-vacua. RED vitest in container: primo tentativo morto per workerd/miniflare nel globalSetup; la via documentata BASE_URL esterno (server-setup.mjs contratto 1) e' la geometria corretta per spec file-statiche.
 - Edit applicati lane checkout: zero-gen (EntitySpec/EntitySchemas/perms per-action canoniche), entity-fe (@cached+schema), ref (nota relation), mfa-stepup (nota entity-standard), cascade+events (py slot onesti nuovi). Verifica byte estrazione: 8/8 OK.
+- GREEN vitest in container: 12/12 passed. Bug caccia grossa della prova del 9: astro build trovo' doppio </div> in entity-fe (mio doppio-wrapping) — la spec content-based non lo vedeva, il build si'. Riparato, bilanciamento verificato su 6/6 file. Lezione: la spec di contenuto non basta — il build produzione e' parte della verita'.
+- Bug secondario spec: escaping template-literal mangiato (\s→s) — estrazione riscritta con slicing stringa; + __dirname assente in ESM vitest.
+- Commit a957ceb pushato su feature/py-devpage-python-truth.
 
