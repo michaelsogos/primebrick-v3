@@ -5673,3 +5673,57 @@ docker.sock (errore mio di ricostruzione geometrica) — 16 failure di sola
 infrastruttura classificati per famiglia (compile-inclusion/chain-dependent),
 rimintato con il bind e rieseguito: numeri onesti sopra. Testbox rimosso,
 gruppo specs pulito.
+
+### CS-W68 wave-2q TIC — width-subsumption su tipi concreti dei frame narrow-view
+
+DOC RECEIPTS (file:linea):
+- primebrick-dal-v3/src/repository/repository.ts:215 — entityUpdatedAt dichiara la vista stretta strutturale `meta: { columns: Record<string, { auditableType?: unknown; sqlName: string }> }`; i call-site :2456/:3887 passano il meta wide intero — TypeScript width-subsumes per costruzione.
+- probe-last-primebrick-v3-dal-cs.log — CS0029 x54 raw, famiglia dominante censita per coppie: Dictionary<string, EntityPersistenceColumnMeta> => Dictionary<string, EntityUpdatedAtMetaColumnsFrame> x8 raw (4 posizioni uniche: Repository.cs:1452/2191/2317/2442 — la costruzione narrow-frame `new EntityUpdatedAtMetaFrame { columns = meta.columns }`).
+- primebrick-v3-polyglot-converter/src/transpile.ts:287 — il precedente ratificato: width-subsumption ReturningClauseFrame ("the narrow view is statically curated, the dynamic registry never sees it; the flowing objects ARE the wide frame") — il meccanismo esiste, la wave lo applica alla famiglia meta-columns.
+- sonda ts-morph in-session: il testo shape esatto `{ auditableType?: unknown; sqlName: string }`; il carrier wide EntityPersistenceColumnMeta porta entrambi i membri (sqlName string, auditableType string? — EntityDecorators.cs:233/289) — la subsumption e' vera per costruzione.
+
+PERIMETRO ESCLUSO (censito, wave future): ExtJsonObject => TResult x12 (generics-mirror inference, design nuovo), FieldRef variance x4, List<int>=>List<double> x2, nullable-flow x114 (censimento dedicato prossima wave).
+censimento completo: si
+
+### CS-W68 wave-2q closeout parziale — width-subsumption concrete: famiglia morta a zero residui, unhiding CS4014
+
+MECCANISMO: una sola entry nella tabella statica frame (transpile.ts) — la vista
+stretta `{ auditableType?: unknown; sqlName: string }` di entityUpdatedAt
+(repository.ts:215) risolve al carrier wide EntityPersistenceColumnMeta —
+dottrina ReturningClauseFrame applicata ai tipi concreti. Il frame narrow
+EntityUpdatedAtMetaColumnsFrame non materializza piu'; il membro columns del
+meta-frame diventa Dictionary<string, EntityPersistenceColumnMeta> — il passaggio
+meta.columns type-matches end-to-end.
+
+MISURE ONESTE: probe RAW 450->450 NET ZERO con composizione misurata: CS0029
+54->46 (la famiglia width x8 morta a zero residui — zero mention del frame
+narrow nel probe) e CS9174 8->0 (morta in cascata nelle stesse posizioni)
+= -16; unhiding CS4014 0->+10 e coda — gli errori not-awaited erano mascherati
+dalle posizioni rotte, ora emergono come preda reale della prossima wave.
+SPEC RED onesto, SPEC GREEN (3 oracoli), verify byte-identica 32/32 GREEN.
+Blast radius: solo Repository.cs generato. Perimetro escluso ledgered nel TIC
+(TResult x12, FieldRef variance x4 — generics-mirror, design wave dedicata).
+
+### CS-W68 wave-2r — fire-and-forget discard: famiglia CS4014 morta a zero residui (probe 450->440)
+
+MECCANISMO: il canale `.catch()` fire-and-forget (convert-stmt.ts) emette ora il
+discard idiom C# `_ = x.ContinueWith(...)` — la non-osservazione intenzionale
+dichiarata nella sintassi. Semantica esatta per costruzione: il reference DESIGN
+e' fire-and-forget (le scritture audit non bloccano mai la write-path) — il
+mirror prima produceva la catena corretta ma lasciava il Task della
+continuazione inosservato (CS4014). Il discard non sopprime nulla: dichiara
+l'intenzione che il reference ha gia'.
+
+MISURA ONESTA: probe 450->440 = -10 esatto, CS4014 x10 morta a zero residui,
+ZERO unhiding (a differenza della width-subsumption: il discard non cambia
+tipi, solo dichiara la non-osservazione — nessuna posizione downstream si
+sblocca). SPEC GREEN 2 oracoli (discard presente + fault-channel preservato),
+verify byte-identica 32/32.
+
+INCIDENTE INFRASTRUTTURA ledgered: durante wave-2q il daemon Docker Desktop
+e' caduto sull'host (pipe dockerDesktopLinuxEngine sparita) — la suite in
+corso e' morta col daemon. Classificazione infrastruttura, non regressione:
+ri-mintato e rieseguito. Oracolo increment-9 aggiornato (staleness: asseriva
+il frame narrow che la width-subsumption ha correttamente soppresso — la
+nuova verita' e' semanticamente piu' forte, il frame narrow mentiva al
+boundary: i CS0029 x8 erano la prova misurata).
