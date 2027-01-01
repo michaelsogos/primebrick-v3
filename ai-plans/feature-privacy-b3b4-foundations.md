@@ -4,7 +4,7 @@
 > Direzione ratificata 2027-01-01: le normative si garantiscono TUTTE dalle fondamenta —
 > questo piano costruisce le due fondamenta mancanti di B5 (DSR machinery core).
 
-## Status: 🟢 TIC CHIUSO — spec RED misurato sullo stack reale — prossimo atto: implementazione M-B3.0+M-B3.1 — Plan date: 2027-01-01 sera
+## Status: 🟢 TIC CHIUSO — spec RED misurato; design sweep CORRETTO per dottrina FLE 2027-01-01 notte — prossimo atto: implementazione M-B3.1r — Plan date: 2027-01-01 sera
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
@@ -238,6 +238,65 @@ risolte nel percorso implementativo:
 | M-B3.3 | federazione catalogo | modulo data-inventory bedivere: registry->meta pull->proiezione | M-B3.1/2 |
 | M-B3.4 | superficie query | entity read-only + coverage + refresh action; A1-A4 verdi | M-B3.3 |
 | M-B4.1 | user-erasure consumer | oblio user_profile+auth_events lancelot sul pattern CRM | M-B3.1 |
+| M-B4.2 | coreografia eventi | evento erasure + subscriber herald + fixture mail-trace | M-B4.1 |
+| M-B4.3 | oblio cross-store provato | B5 verde: propagazione misurata, audit completo | M-B4.2 |
+
+---
+
+## Ledger — ERRATA DOTTRINALE 2027-01-01 notte (fallimento R5/R2, rebuke utente)
+
+### Il fallimento — registrato con la stessa prominenza dei successi
+
+Ho progettato il milestone **M-B3.0 "marker standalone personal_data senza FLE"**
+per ignoranza della doc canonica: sostenevo che marcare senza cifrare fosse
+necessario perche' "cifrare l'email rompe login e query". **Falso, inventato,
+mai censito** — il primo paragrafo della doc lo smentisce. Verdetto utente
+verbatim: "totalmente una tua invenzione, il dato cifrato e' super leggibile
+a db (HOT), ed e' l'autore del brick che deve dichiarare cosa e' dato sensibile,
+non e' un toggle on/off a runtime — leggi bene la doc, e' tutto ARC".
+
+### La dottrina corretta — ricevute integrali
+
+| fatto | ricevuta |
+|---|---|
+| `@FieldSecured()` E' la dichiarazione intera — due dimensioni indipendenti componibili: `hot` (query power) e `personal_data` (catena oblio) | `primebrick-dal-v3/docs/dev-guide/field-security.mdx:17-28` |
+| hot = mirror plaintext in RAM owner-process: filtri/search/sort funzionano — `=` byte-exact, LIKE/ILIKE parita' SQL, ordinamento per tipo, totali esatti | `field-security.mdx:20-23` + sezione RAM index :140-163 |
+| `@Unique()` compone con `@FieldSecured` — enforcement applicativo in advisory-lock, mai indice fisico | `field-security.mdx:37-42` + :165-180 |
+| il valore e' cifrato at-rest SEMPRE — hot non e' mai un tier di protezione, solo query power | `field-security.mdx:21-23` |
+| il planner estrae condizioni secured dal filter tree (anche in gruppi AND/OR), valuta in RAM, rientra in SQL come `uuid IN` sintetico — gruppi misti esatti per costruzione | `field-security.mdx:156-160` |
+| entity events tengono coerenti le istanze peer — indici multi-processo coerenti | `field-security.mdx:162` |
+| custody wiring servizio = MeshDekCustody nel dal init (precedente crm: compliant si) | `primebrick-us-v3/crm/src/db/dal.ts:35-47` |
+| **Primebrick NON e' in produzione — backfill/migrazione-dati-esistenti EVAPORANO come problema** (errata utente 2026-12-15, vale identica qui) | `ai-plans/COMPLETED/feature-field-security-fle.md:142` |
+| oggetti/array NON sono valori secured validi — jsonb non e' FLE-cifrabile per campo: anatomia herald sender_log e' design per-store dedicato, mai uniformata | `field-security.mdx` sezione envelope (ValidationError costruttivo) |
+
+### Correzione al design — M-B3.0 MUORE, la sweep e' FLE-extension per costruzione
+
+1. **M-B3.0 morto**: nessun marker standalone — il dato personale si dichiara
+   `@FieldSecured({hot, personal_data})` e basta: marcatura e protezione sono
+   lo STESSO atto dichiarativo dell'autore del brick, a tempo di codice, mai
+   configurazione runtime. Lo stato "dato personale in plaintext" non e' una
+   categoria legittima della piattaforma: e' una violazione, non un caso.
+2. **la sweep M-B3.1/3.2 riformulata**: applicare la dichiarazione FLE alle
+   colonne censite — user_profiles (email/display_name/nomi/telefono),
+   auth_events (ip_address/user_agent), herald sender_log (anatomia jsonb
+   dedicata da disegnare), avalon ownership. Per servizio: custody wiring
+   (precedente crm dal.ts:35-47) + artifacts schema-diff automatici + verifica
+   flussi (login lookup by username/email ora hot-indexed — query power
+   preservata per costruzione).
+3. **nessun problema migrazione dati**: non in produzione — dev data si risemina.
+4. **la spec RED resta valida immutata**: le asserzioni end-user (catalogo
+   non-vacuo, oblio propagato) non dipendono dal meccanismo di marcatura —
+   confermato: la spec misura risultati, mai meccanismi.
+
+### Milestone table corretta
+
+| # | Milestone | Contenuto | Dipende da |
+|---|-----------|-----------|------------|
+| M-B3.1r | sweep lancelot | user_profiles + auth_events `@FieldSecured` + custody wiring + login flow verificato | — |
+| M-B3.2r | sweep herald+avalon | anatomia sender_log jsonb disegnata per-store + object ownership | — |
+| M-B3.3 | federazione catalogo | modulo data-inventory bedivere: registry->meta pull->proiezione | M-B3.1r/2r |
+| M-B3.4 | superficie query | entity read-only + coverage + refresh action; A1-A4 verdi | M-B3.3 |
+| M-B4.1 | user-erasure consumer | oblio user_profile+auth_events lancelot sul pattern CRM | M-B3.1r |
 | M-B4.2 | coreografia eventi | evento erasure + subscriber herald + fixture mail-trace | M-B4.1 |
 | M-B4.3 | oblio cross-store provato | B5 verde: propagazione misurata, audit completo | M-B4.2 |
 
