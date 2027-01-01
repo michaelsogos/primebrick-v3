@@ -182,3 +182,75 @@ ASCII-puro con chr()/unicode-escape per ogni speciale.
 
 **Milestone restante del piano**: prime-hosting UAT (production-build dietro
 traefik per la flotta) — wave separata, mai iniziata.
+
+## Design v2 — naming webapp (direttiva utente verbatim 2026-12-31 notte)
+
+"la FE UAT deve essere una, decidi tu la porta, per me dovrebbe essere
+dinamica o dns based! il suo container deve essere \"webapp\" o \"fe\" e deve
+stare sotto prime-hosting! le FE DEV hanno un errore, devono avere un prefix
+\"fe\" o \"webapp\" e lo SLUG! come i cazzo di BRICK! e questi hanno poi il
+loro DNS hostname! la porta non dovrebbe contare ma nel caso è dinamica!!!
+LEGGI DIO CANE! LEGGI!"
+
+### Lettura governata (censimento chiuso — ricevute)
+
+- `arch-dynamic-port-fabric.md:148` — D1: il brick binda dinamico per default,
+  la porta e' un dettaglio interno mai un contratto.
+- `arch-dynamic-port-fabric.md:396` — nessun DNS server nella piattaforma:
+  la discovery interna e' registry; i nomi `.localhost` sono convenienza
+  dev-machine dell'edge, layer diverso, mai piattaforma.
+- `arch-dynamic-port-fabric.md:3611` — la UAT frontend NON ESISTE oggi:
+  greenfield, forma target da definire.
+- MACHINERY §3 — i brick di lane sono `<brick>-<slug>`: il naming che
+  l'utente invoca per la FE dev. L'errore che l'utente corregge: avevo
+  chiamato il CONTAINER `prime-hosting-dev` — quello e' il nome del GRUPPO
+  (compose project), mai del cittadino. Come i brick: lancelot-compliance
+  nel gruppo prime-bricks-dev → webapp-compliance nel gruppo prime-hosting-dev.
+- inspect lancelot flotta: PortBindings 0.0.0.0:3001 — la flotta esce ancora
+  con la forma pre-edge, zero label traefik (fatto misurato, da evolvere).
+- traefik routers live: dashboard Host(`localhost`) prio 17 naturale;
+  hosting-dev catch-all HostRegexp prio 10 esplicita; lane-api prio 100.
+
+### Design v2 ratificato dal verdetto
+
+1. **DEV** — container `webapp-<slug>` gruppo `prime-hosting-dev`. UNO solo:
+   i nomi per-lane rendono il mutex enforcement di machinery (la nascita
+   uccide i fratelli webapp-* del gruppo) mai disciplina. Attribuzione
+   onesta in Docker Desktop: si vede DI CHI e' il frontend acceso.
+2. **UAT** — container `webapp` gruppo `prime-hosting`. UNO. Production
+   build dalla fotocopia develop (machine checkout fe-v3 — la dottrina UAT:
+   i checkout macchina servono solo alla UAT). Immagine multi-stage: build
+   in-container (node24+pnpm workspace-root filtered install, vendor:build +
+   vite build) + serve dei byte dist. La forma di serving: vite preview nel
+   container — la forma ratificata produzione-identica gia' in dottrina
+   (e2e-environments 2025-12-03: "vite preview serving the same build that
+   ships to production"); nginx resta hardening futuro, mai contratto oggi.
+3. **DNS** — `<lane>.localhost` lane, `uat.localhost` mondo UAT (decisione
+   mia delegata dall'utente: zero distruzione della dashboard tecnica su
+   localhost nudo, mondi paralleli simmetrici). `uat` entra nel blocco hosts
+   managed — cmdHosts esteso: entries = lane + uat.
+4. **Edge** — webapp UAT: router shell Host(`uat.localhost`) priorita' 50
+   esplicita (batte il catch-all dev 10). API UAT: Host(`uat.localhost`) &&
+   (/api|/svc) priorita' 100 sul lancelot di flotta — label additive nella
+   nascita brick del machinery UAT.
+5. **Ombra accettata e documentata**: il catch-all dev matcha anche
+   uat.localhost; con webapp UAT presente vince la priorita' 50; assente,
+   uat.localhost servirebbe la shell dev (frankenstein). H10 smaschera
+   l'ombra per costruzione: i byte dev non passano mai la prova produzione.
+6. **Porte**: nessuna pubblicata mai, ne' dev ne' uat — la porta interna
+   e' irrilevante per costruzione, esattamente il "la porta non dovrebbe
+   contare" dell'utente.
+
+### Task table v2
+
+| # | task | stato |
+|---|------|-------|
+| 1 | spec riscritta RED (H1-H12) | done |
+| 2 | cmdHosting dev → webapp-<slug> + kill fratelli + migrazione | pending |
+| 3 | fe-v3 Dockerfile target uat (lane fe-v3: integrate + additive) | pending |
+| 4 | cmdHostingUat: build+run webapp gruppo prime-hosting + label | pending |
+| 5 | label uat-api su lancelot flotta (nascita brick machinery) | pending |
+| 6 | cmdHosts: entries + uat | pending |
+| 7 | spec GREEN 12/12 in sessione | pending |
+| 8 | prova del 9 utente su uat.localhost | pending |
+| 9 | ledger+commit+push+merge+MACHINERY §4 | pending |
