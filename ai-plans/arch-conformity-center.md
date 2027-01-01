@@ -790,3 +790,31 @@ istanze di quel codice. Cross-lane relevant — fluisce a develop.
   (`bun scripts/spec-hosting.spec.mjs security`) — cwd scripts/ rompe H8/H14/H15
 - residuo cross-lane noto: sonda idp era-casdoor nel health aggregate (503
   by-design su /api/v1/health) — documentata in DECISIONS, non blocca nulla
+
+
+---
+
+## WAVE C3 — census closure (2027-01-01, security lane)
+
+Goal: security_anomalies insert -> entity event -> job trigger -> herald -> email admin/compliance.
+
+Census receipts (file:line measured live):
+- herald notification_rules entity: event_subject OPEN vocabulary by design; recipients jsonb payload_map items — herald/src/domain/entities/notification_rule_entity.ts
+- arming cascade ruleToSystemJobDecl: compiles rule -> SystemJobDecl (payload_map const/path/list), arms via declareSystemJobs control plane — herald/src/modules/rules/arming.ts
+- wildcard triggers broker-native: events.avalon.quarantine_case.> LIVE in chancellor.job_triggers with filter eq on event.action + entity_diff.after.case_type — measured in production db
+- PRODUCT_DEFAULT_RULES precedent live: herald.default.rate_limit_recommendation binds events.bedivere.rate_limit_recommendation.> — 27 real emails sent through this exact chain, last 2026-12-30 — measured sender_log+job_runs counts
+- recipients config_ref sec_it_email already materializes to about@primebrick.dev in dev — measured herald.notification_rules rows
+- reconcileProductDefaultRules runs at herald boot, creation-only, tombstone never-resurrect — herald/src/modules/rules/product-defaults.ts:149+ / herald/src/index.ts:10,143
+- email templates seeded via SQL patches — precedent herald/db-meta/patches/20261211020000_seed_user_locked_template.sql; shape uuid/code/language/subject/body_html/body_text MJML
+- mail measurement in dev: fake-brevo-provider-guard.mjs (snapshot ciphertext/restore, anti-clobber contract) + herald.sender_log terminal rows carry interpolated_sent_message/recipients/status/template_uuid — 614 rows present
+- entity events auto-emit: dal entityEventsEnabled TRUE when meta.events undefined (default on); emission wired per-service via wireEntityEventEmission in createMicroservice boot
+- CRITICAL constraint: chancellor trigger validation requires event_subject resolvable to a DECLARED emit in census.events — bedivere BEDIVERE_EVENTS currently emits:[] — MUST declare events.bedivere.security_anomaly.> first — bedivere/src/events-declaration.ts
+- severity vocabulary UPPERCASE LOW/MEDIUM/HIGH/CRITICAL — bedivere/src/domain/entities/security_anomaly_entity.ts:36
+- filter grammar closed: eq/neq/exists/contains/gt/lt, bare dot paths against decrypted envelope (no dollar-dot prefix in filter fields; dollar-dot in payload_map paths); NO in op — two severities => two rules (quarantine precedent)
+- avalon emits declaration precedent shape: ModuleEventsDecl with subject + payload_schema — avalon/src/events-declaration.ts:11
+
+Implementation plan (governed):
+1. bedivere events-declaration: add emit events.bedivere.security_anomaly.> hmm — subject shape per dal emitter is events.<svc>.<entity>.<uuid>; the declared emit should be the prefix subject events.bedivere.security_anomaly.> hmm — VERIFY exact declaration convention vs validation (census.emits lookup)
+2. herald product-defaults: two rules security_anomaly_high / security_anomaly_critical, channel email, config_ref sec_it_email, language fixed en-US, template security_anomaly_raised, variables drilled from entity_diff.after.evidence
+3. herald seed patch: security_anomaly_raised template MJML all-languages? precedent per-language rows
+4. spec C3: provoke anomaly via C1 mechanics (audit table break) -> measure sender_log row with fake brevo guard
