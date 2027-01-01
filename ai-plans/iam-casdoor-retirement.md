@@ -2013,3 +2013,50 @@ Registrata qui per tutte le lane: mai misurare il proprio lavoro da host:3001.
 **Watcher dev cieco su virtiofs**: il dev-watch non reagisce agli edit host
 (inotify non si propaga attraverso il bind NTFS — restart manuali osservati
 solo in ricreazione). Via governata: `dev-stack lane lancelot iam` ricrea.
+
+### W5 finale — convergenza completata, run UAT decisiva in corso (2027-01-01 notte)
+
+**Fratture di convergenza trovate e curate (lezione strutturale):**
+1. SDK lane commit c3aa701 (policy matrix) mai converguto — la lane compila contro il
+   proprio sdk, la flotta machine contro il sdk develop: verde in lane NON implica
+   compilabile in develop per la costellazione. Curato convergendo sdk 2b21bf6.
+2. check-standards gira solo in prebuild production (mai nel boot dev di lane) —
+   77 violazioni i18n-language-literal sulla patch W3.5-C: 70 falsi positivi da
+   forma INSERT..SELECT-from-VALUES non capita dal checker (cura: esteso il checker
+   sdk con derivazione ordinale dalla mappa alias.colonna della SELECT), 7 vere
+   violazioni ext-json in spec/servizi (convertite a extJsonStringify/Parse).
+   Patch applicata NON editabile (hash registrato) — la cura del checker era l'unica via.
+3. pg-init/init.sql ingoiato dal gitignore *.sql (regola anti-dump) — il compose
+   ory canonico era rotto su develop: file esisteva solo nel working tree di lane.
+   Cura: negazione chirurgica in .gitignore + commit. Lezione: asset versionati
+   invisibili a git sono morte silenziosa — verificare sempre git ls-files per
+   i file infrastrutturali nuovi.
+4. Artefatto resurrezione: infra/casdoor-conf/app.conf riapparso nel checkout
+   machine — il container casdoor bind-mounta quel path; docker/casdoor lo
+   rigenera allo start. Non e' una regressione git: morira' col container.
+
+**Convergenze eseguite:** us-v3 a79ebfb+9693321, workspace 01d5de63+67fab4f8,
+fe-v3 8dc119e7, sdk 2f1743e+2b21bf6. Cross-lane merge compliance benigno (1 riga
+DECISIONS.md) incorporato via ff.
+
+**Resurrezione casdoor misurata:** container stoppato riavviato (non ricreato) —
+attore non identificato con certezza (waker ha socket docker ma i log visibili
+non lo provano). Fisica confermata: solo docker rm e' morte, lo stop e' reversibile.
+
+**Spazzolatura preventiva flotta al checker riparato: 10/10 brick puliti.**
+
+**Sequenza finale pronta (gate: run UAT decisiva verde):**
+A. Promozione ory canonica — de-risked: DSN parity verificata (stessi database
+   postgres kratos/hydra, sslmode=require identico), identity.schema identico
+   netto line-ending, init.sql idempotente ora in develop. Continuita' dati
+   automatica: identita'/sessioni/client vivono in postgres, i volumi anonimi
+   sqlite sono vestigiali. Sequenza: rm -f hydra kratos oathkeeper (probe-era)
+   → compose up ory.yml → migrazioni no-op → health ready.
+B. Morte fisica casdoor: rm -f casdoor → volume rm primebrick_casdoor_data →
+   DROP DATABASE casdoor → rmi casbin/casdoor:3.118.0. Backup 9MB in custody
+   lane ops-backups/. Zero connessioni attive misurate (ri-verificare pre-drop).
+C. Verifica finale in-rete: health idp Ory verde, batteria 4 spec, W5 7/7 non-vacua
+   (leg 0: niente risponde al nome casdoor).
+D. Cleanup secondario ledgerato: polis/echo (fossili probe, zero referenze vive
+   misurate), residui config era-casdoor (idp_client_secret, casdoor_mfa_type —
+   territorio W4), installer mentions.
