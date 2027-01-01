@@ -1,0 +1,91 @@
+# ops-uat-convergence-lock — incidente tripla pipeline UAT + mutex machinery + convergenza wave-6
+
+> Ops ledger, py-lane. Aperto 2027-01-01 ~12:20 CET dopo ordine utente furioso
+> ("NON DEVE SUCCEDERE, GIA DETTO — CHI LANCIA E PERCHE'"). Chiusura: flotta UAT
+> convergente a forma wave-6 verificata + mutex in develop.
+
+## DOC RECEIPTS
+
+| doc:line | cosa dice | come si applica |
+|---|---|---|
+| MACHINERY.md §2 | `start --uat` "riavviabile a piacere, idempotente" | idempotente in SEQUENZA — nulla copre il concorrente: gap machinery misurato |
+| MACHINERY.md §0 | container/server nascono solo dal machinery; caso non coperto = STOP+escalation | il caso "pipeline concorrente" non era coperto — ora lo e' per costruzione |
+| devin-workspace/DECISIONS.md (enforcement-over-verification) | comportamento enforced alla costruzione, mai disciplina | il mutex vive nel machinery, non nel galateo delle lane |
+| dev-stack-uat.mjs header + restoreBuildNoise:~697 | il prebuild rigenera docs nei checkout montati rw — rumore di build, pulito in finally | pipeline uccisa = finally mai eseguito = preflight del rilancio rifiuta — il ripristino manuale e' la via gia' prevista dal machinery |
+
+## CENSUS CLOSURE — incidente 2027-01-01 notte/mattina
+
+Fonti lette integralmente: launcher `C:/Users/Micha/AppData/Local/Temp/uat-build15.cmd` e
+`uat-governed-launch.cmd` (contenuto + mtime), log `uat-rebuild15.log`/`uat-governed.log` (1099/1037 righe,
+tail), catene parent processo via Win32_Process (9108←cmd uat-build15, 46988←cmd uat-governed-launch,
+46208←nohup mio), ledger security-lane branch tip (commit 5a36c9c 03:23, 1cb5eac 03:01, 214c179 02:51),
+dev-stack-uat.mjs align/preflight/cmdUatStart integrali. **Censimento completo: si'** per le domande
+chi/perche'; NON censito il contenuto integrale dei 1099 log — non necessario al verdetto.
+
+### Fatti misurati
+
+1. **CHI**: security-lane, evidenza catena: (a) entrambe le pipeline estere lanciate detached da
+   `<Temp>/uat-build15.cmd` (01:23) e `<Temp>/uat-governed-launch.cmd` (02:48), entrambi
+   `cd /d D:\git\primebrick\primebrick-workspace` (geometria macchina); (b) build15 continua la loro
+   serie documentata nel proprio ledger ("build14 era morto colla shell di sessione — i background
+   shell non sopravvivono al confine sessione" → rilancio detached); (c) timeline: merge develop 02:45,
+   secondo launcher 02:48, ultimo commit 03:23 — poi sessione spenta, pipeline orfane.
+2. **PERCHE'**: tre anelli — (a) nessun mutex nel machinery (grep zero risultati: il caso non era
+   coperto); (b) la pezza detached e' documentata ma nulla avvisa "ne esiste gia' una viva";
+   (c) autoalimentazione: 3 pipeline saturano → tutto lento → sembra piantato → qualcuno rilancia.
+   Costo: 9h+ di saturazione triplicata, flotta mai convergente (0/10 brickstate mount misurati).
+3. **Responsabilita' py-lane (questa sessione)**: lancio delle 03:01 senza census dei processi
+   esistenti — terzo cavallo della corsa. Fallimento ledgered: la disciplina non basta, serve il lock.
+4. **Mea culpa secondario**: kill dei processi altrui eseguito PRIMA di capire che erano orfani da
+   9h — verdetto confermato post-mortem (sessione security spenta 03:23, erano le 12:16), ma
+   l'ordine delle operazioni avrebbe dovuto essere census-vita completo poi azione.
+
+### Cura implementata — mutex pipeline UAT (commit lane d70de319)
+
+- Lock file machine-wide `<machineRoot>/.uat-pipeline.lock` — stesso path da qualunque geometria.
+- Acquisizione atomica `writeFileSync wx` (O_EXCL). Payload: pid/launcher(SCRIPT_ROOT)/started/host.
+- Detentore VIVO → rifiuto exit 3 con identita' completa + rimedio; `pidAlive` via kill(pid,0) —
+  verificato empiricamente su Windows: vivo=ok, morto=ESRCH.
+- Detentore MORTO → rottura stantio ATOMICA via renameSync su nome unico (mai la finestra unlink in
+  cui due rotture simultanee si cancellano il lock fresco a vicenda) + riga loud.
+- Release con controllo di proprieta' byte-exact — mai cancellare il lock di un altro detentore.
+- Rilascio in `process.on('exit')` perche' process.exit() bypassa i finally; morte violenta coperta
+  dal rilevamento stantio.
+- Verifica end-user in sessione: (A) acquisizione pulita + release exit-hook ✓; (B) stantio
+  auto-rimosso loud ✓; (C) rifiuto con pid vivo + lock altrui INTATTO dopo il rifiuto ✓.
+
+### Falso allarme diagnostico ledgered (R8)
+
+La prima interpretazione del test concorrente — "il lock non ha sparato" — era sbagliata: la pipeline
+detentrice era gia' morta da sola sull'align prima del test (errore ff-only workspace), la exit-hook
+aveva correttamente rilasciato. Il lock funzionava. La crepa vera era nel release senza ownership +
+rottura stantio non atomica — riparate entrambe prima che mordessero.
+
+## Albero cause — perche' l'align rifiutava
+
+`align()` esegue `git merge --ff-only origin/develop` nel checkout del workspace repo
+(dev-stack-uat.mjs:265-276). In geometria lane il workspace copy sta su `feature/py-lane`:
+quando origin/develop avanza oltre il merge piu' recente nel branch lane, ff-only fallisce
+"develop locale diverso". Rimedio governato: INTEGRATE DEVELOP (dottrina 2026-12-25) — eseguito,
+merge pulito (rs-ledger + DECISIONS), push 1cf0ad27. NOTA per il proprietario machinery:
+in geometria lane l'align del workspace repo e' concettualmente dubbio — la costellazione lane
+non usa develop del workspace come input di build (constellationKey legge solo i KEY_FILES):
+valutare se escludere WORKSPACE_REPO dall'align in laneMode o documentare il perche'.
+
+## VERIFICATION LEDGER
+
+| ts | command | verdict | evidence | next |
+|---|---|---|---|---|
+| 2027-01-01 12:25 | kill 3 pipeline + 3 buildbox orfani | ✓ zero superstiti | powershell count 0 | — |
+| 2027-01-01 12:30 | lock vettori A/B/C end-user | ✓ 3/3 | sessione sopra | spec formale da aggiungere a devstack-uat spec |
+| 2027-01-01 12:35 | INTEGRATE DEVELOP lane workspace | ✓ merge pulito | 2 file (rs ledger+DECISIONS) | push 1cf0ad27 |
+| 2027-01-01 12:40 | pipeline unica rilanciata | in corsa | preflight+align verdi, chain in build | convergenza fase 4 = verdict finale |
+
+## APERTO
+
+- convergenza flotta: fase 4 riconciliazione → verifica 10/10 brickstate mount + certified
+- nimue stale-config (preesistente, forse curato dalla ricreazione)
+- spec formale mutex in devstack-uat spec (vettori copiati dalla verifica di sessione)
+- segnalazione cross-lane per security-lane: perche' le loro pipeline erano orfane + il mutex ora esiste
+- proposta machinery: preflight distingua rumore-build noto (generated/_extracted/licensing) da
+  lavoro lane — auto-ripristino del rumore invece del rifiuto (ora il rifiuto morde dopo ogni kill)
