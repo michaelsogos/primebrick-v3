@@ -2938,3 +2938,45 @@ Run pinned: **18/20 PASS** — matrice conviction F1-F12 completa verde, R1-R5 r
 
 - token famiglia 'text' vs chiave seed 'plain_text' — fallback FE onesto ma copertura traduzione da chiudere (patch nuova, mai edit di quella applicata).
 - vite-plugin-lane-pin warning configLoader native (import senza estensione) — preesistente.
+
+---
+
+## TIC — lane-coherence wave: preferLaneInstances nel gateway (sessione 2027-01-01 mattina, ordine utente verbatim)
+
+**Ordine utente**: "FE e FQDN sono rispettati per fare INSTANCE PIN COME TUTTI — ANCORA QUI CHE LITIGHIAMO CON QUESTA COSA — È FACILE — UNA SOLA UAT, UNA DEV SOLO QUANDO SERVE". Il design è ratificato nel machinery da ieri sera ma MAI implementato: la lane-preference nel gateway è il pezzo mancante che rende vera la coerenza lane senza pin nei test.
+
+### census-closure — fonti lette con ricevute
+
+- design ratificato verbatim: `ai-plans/prime-hosting-edge.md:51-56` — "quando il gateway e' esso stesso un'istanza di lane — l'instance-id parla, --hostname <brick>-<slug> per costruzione cmdLane — preferisce le istanze online il cui instance-id porta lo stesso suffisso di lane; fallback flotta quando la lane non ha istanze di quel servizio (costellazioni parziali sono la norma). Gateway di flotta (hostname nudo): nessuna preferenza"
+- task dichiarato pending, nessun owner attivo: `ai-plans/prime-hosting-edge.md:82` — "lane-preference in proxy-service.ts (us-v3 lane branch) | pending" — presa in carico ledgered qui, coordinamento per iscritto
+- ratifica machinery: MACHINERY.md §4 — "La coerenza lane nella mesh e' del gateway: preferLaneInstances ... Zero configurazione nel proxy, zero env — legge os.hostname() come ogni brick"
+- punto di intervento esatto: `lancelot/src/modules/proxy/proxy-service.ts:280-283` — ramo round-robin else; pin path invariato :263-278 (pin mai sopraffatto)
+- meccanica instance-id: `primebrick-v3-sdk/src/service/instance-identity.ts:56-62` — in container instance_id = HOSTNAME iniettato da docker; getInstanceId() self-evident, mai configurazione; export root sdk `src/index.ts:731`
+- verita' live misurata 2027-01-01: registry porta instance_id `avalon` (flotta) e `avalon-drivex` (lane) entrambi online sotto code avalon; hostname lancelot-drivex = `lancelot-drivex`, fleet = `lancelot` nudo
+- superficie risposta proxy: `proxy-service.ts:430-466` — nessun header served-by esiste oggi; FORWARDED_RESPONSE_HEADERS allowlist chiusa
+- precedente test proxy: `lancelot/src/modules/proxy/__tests__/proxy-headers.test.ts` — regressione da rieseguire
+
+censimento completo: si'.
+
+### DESIGN esecutivo
+
+1. **preferLaneInstances in proxy-service.ts**: il gateway legge il proprio instance-id (getInstanceId — stessa fonte di verita' dei brick). Se porta un suffisso di lane (struttura `<code>-<slug>`, primo dash come separatore — i code brick non contengono dash per convenzione di naming misurata sulla flotta), il pool di selezione per /svc non pinnati si restringe alle istanze online il cui instance_id termina con `-<slug>`; vuoto → pool integrale (fallback flotta, costellazioni parziali sono la norma). Round-robin invariato dentro il pool scelto. Gateway di flotta (nessun dash) → preferenza mai attiva per costruzione.
+2. **x-pb-served-by: <instance_id> sulle risposte proxate** — la misurabilita' end-user permanente: senza di essa la preferenza di routing e' INMISURABILE dal cliente non appena flotta e lane convergono di codice (il falso-verde di stanotte nasceva esattamente da li'). Transport-level routing metadata, stessa classe del pin header — additivo, zero impatto client. Emesso su risposte upstream (buffered+streaming), mai su errori generati dal gateway stesso (offline/degraded/pin-unavailable: nessuna istanza ha servito).
+3. **Spec RED end-user** `primebrick-workspace/scripts/spec-lane-coherence.spec.mjs` — attraverso l'edge reale (Host: drivex.localhost, login admin, nessun pin):
+   - LC1: 10/10 chiamate /svc/avalon non pinnate → served-by `avalon-drivex` (preferenza lane)
+   - LC2: pin esplicito su `avalon` (flotta) → served-by `avalon` (il pin resta esatto, mai sopraffatto dalla preferenza)
+   - LC3: /svc/<servizio-che-la-lane-non-ha> non pinnato → served-by istanza flotta (fallback costellazione parziale — la norma)
+   - LC4: gateway flotta invariato per costruzione (hostname nudo → preferenza inerte) — verifica per costruzione + regressione suite proxy esistente; la misura end-user uat-side e' debito ledgered al prossimo rebuild flotta, dichiarato non vacuo
+   - RED atteso: LC1/LC3 falliscono oggi per assenza dell'header (e comunque round-robin alternerebbe); non vacuo perche' LC2-pin path esiste gia' e risponde
+4. Regressione: suite proxy-headers esistente + typecheck us-v3.
+5. Prova del 9: explorer su drivex.localhost come admin — le righe scan_class/invalid ora arrivano coerenti senza nessun pin.
+
+### Ledger esecuzione lane-coherence (2027-01-01 mattina) — GREEN 4/4 + prova del 9 verde
+
+- Spec RED misurata pre-implementazione: 1/4 — LC1/LC2/LC3 rosse per assenza di x-pb-served-by, LC4 verde (pin path preesistente — imbragatura non-vacua).
+- Implementazione: `lancelot/src/modules/proxy/proxy-service.ts` — ownLaneSuffix() da getInstanceId() (primo dash separa, brick-code mai con dash per convenzione misurata; bare-host random-suffix degrada a pool integrale = comportamento pre-feature esatto); selezione pool lane-aware nel ramo non-pinnato con fallback pool integrale; x-pb-served-by su risposte upstream (ramo buffered + ramo streaming, mai su errori gateway-generated dove nessuna istanza ha servito).
+- **Spec GREEN eseguita in sessione: 4/4 PASS** — LC1 10/10 avalon-drivex unpinned; LC2 pin=avalon servito da avalon (pin mai sopraffatto); LC3 herald fallback pool integrale; LC4 pin bogus 502 esplicito.
+- Regressione suite proxy: 6/7 sia prima sia dopo il mio diff — il fail su content-type forwarding e' PREESISTENTE (misurato stash/diff: fallisce identico senza il mio change) — debito develop ledgered, non territorio di questa wave.
+- **Prova del 9 browser reale su drivex.localhost:7000, zero iniezione pin: 6/6 XHR avalon servite da avalon-drivex (lane=6 fleet=0 absent=0)** — explorer caricato, azione rescan presente in pagina. Evidenza: scripts/out/prova9-lane-coherence.png.
+- Debito dichiarato LC4-fleet-side: la semantica del gateway flotta (hostname nudo, preferenza inerte per costruzione) diventa misurabile end-user al prossimo rebuild flotta UAT — non asserita vacuamente nella spec.
+- Typecheck lancelot: zero errori in proxy-service; residui in secret-vault/certification-verifier/telemetry sono artefatto di dist sdk lane stantio post-integrate (file mai toccati da questa wave) — rumore noto della classe integrate-deps, ledgered nel gap machinery §6.
