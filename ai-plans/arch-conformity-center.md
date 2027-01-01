@@ -673,3 +673,43 @@ Il disastro di dicembre rigiocato in dev: da sei settimane di silenzio a una rig
 **Incidenti di percorso (onesti):** due run fallite per corsa di timing spec-vs-boot del brick ricreato
 (la spec partiva prima del primo heartbeat) — non difetti di implementazione; la run vincente a brick
 caldo. Lezione: attendere il heartbeat prima di lanciare la spec dopo un recreate.
+
+
+---
+
+## WAVE C2 — census-closure innesti (2027-01-01 sera) — censimento completo: SÌ
+
+| fatto | ricevuta |
+|---|---|
+| posture route: action `conformity_posture` POST, permission BEDIVERE_CONFORMITY_POSTURE_READ_ALL, dispatch `body.section` — `BUILT_SECTIONS=["security"]` rifiuta loud le non-costruite | `bedivere/src/controllers/http/conformity-posture-route.ts:23,36-79` |
+| posture service: `securitySection()` aggrega SQL severity totals + triage sparse join + incidents countdown + trend 30gg — worst-case red/amber/green | `bedivere/src/modules/security/conformity-posture.service.ts:105-197` |
+| `master()` compone sezioni: security viva, le altre 8 `state:"neutral"` + strip urgency-ordered da incidents+CRITICAL+HIGH untriaged | `conformity-posture.service.ts:203-266` |
+| securitySection NON filtra per tipo — conta TUTTE le anomalie (corretto in slice-A a sezione unica) | `conformity-posture.service.ts:48-68` |
+| mappa tipo→sezione NON esiste ancora in codice — va creata in C2 come vocabolario chiuso bedivere (design §5 piano:332-340) | grep `section_map`/`anomalySection` su bedivere/src — zero risultati |
+| anomaly entity: uuid/anomaly_type/severity/evidence jsonb/actor/ip/subject/service_code/detected_at — `@AuditTrail()` su entity | `bedivere/src/domain/entities/security_anomaly_entity.ts:40-90` |
+| FE dispatch: PAGES map per ctx.nav.route in compliance-pages chunk — una entry per section route | `bedivere/fe/src/index.ts:26-30` |
+| nav declaration: nav[] leaves + routes[] — integrity va in entrambi (leaf sidebar + route kind:page stesso chunk) | `bedivere/src/nav-declaration.ts` intero |
+| master FE: SECTION_ORDER 9 sezioni + `BUILT_SECTIONS` client-side set guida clickabilità — integrity va aggiunta | `bedivere/fe/src/ConformityMasterPage.svelte:40-51` |
+| seed traduzioni nav: INSERT bedivere.translations 7 lingue, pattern patch `20270101162000_seed_conformity_center_nav.sql` | patch stessa :1-30 |
+| security page dottrina: scoped styles, `num()` normalization bigint, light-dark() | `bedivere/fe/src/ConformitySecurityPage.svelte:36-58` |
+| spec harness: ephemeral admin actor, gateway localhost:3001, psql via docker exec per fixture/cleanup | `scripts/bedivere-conformity-center-slice-c1.test.mjs:46-60` |
+| conformity events: stati preso_in_carico/non_applicabile/risolto, assenza riga = untriaged | piano :404-411 |
+
+### Design refinement ratificato per iscritto — routing fallback mai-nascondere-rosso
+
+Il design §5 mappa ogni tipo a UNA sezione, ma tace il caso transitorio: MASS_EXPORT/DATA_BREACH
+sono mappati a privacy che NON è ancora viva. Filtrarli fuori dalla sicurezza li renderebbe
+invisibili = rosso nascosto, violazione della dottrina madre. Semantica C2 chiusa:
+**la sezione sicurezza conta i tipi mappati a sé + i tipi la cui sezione mappata non è ancora
+viva; quando una sezione nasce, i suoi tipi escono dal bucket sicurezza nel commit stesso.**
+In C2 l'unico tipo che si sposta è AUDIT_WRITE_FAILURE → integrità (viva da questa wave).
+La strip master resta cross-dominio totale per design — invariata.
+
+### Controlli sezione integrità (da wave design piano:595-604)
+
+1. `audit_write_failures` — VERDE compresso quando zero anomalie AUDIT_WRITE_FAILURE untriaged;
+   ROSSO espanso con evidenza riga-level top-5 (tabella, servizio, errore PG, quando relativo)
+   + drill all'ELT anomalie. Bucket in_carico visibile separato (amber se solo quello).
+2. `audit_coverage` — informativo onesto MAI verde/rosso: i service_code che hanno dimostrato
+   di emettere (prova positiva di copertura) + copy che dichiara il perimetro misurabile.
+   Zero emissioni = stato neutro "copertura non dimostrata", mai verde finto.
