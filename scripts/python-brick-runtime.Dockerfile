@@ -31,9 +31,9 @@ ENV NODE_ENV=production
 # the open-source promise, enforced at construction.
 RUN --mount=type=cache,target=/root/.cache/pip \
     pip install \
-      "primebrick-core==3.0.1" \
-      "primebrick-dal==3.0.1" \
-      "primebrick-sdk==3.0.1"
+      "primebrick-core==3.0.4" \
+      "primebrick-dal==3.0.4" \
+      "primebrick-sdk==3.0.4"
 
 # Enforcement at construction: a base image whose libraries do not import
 # must never exist — the build dies here, never the brick boot. redis is
