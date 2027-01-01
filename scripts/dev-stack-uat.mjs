@@ -1345,6 +1345,18 @@ function hostingDevContainers() {
 // Desktop, and a dev mirror wearing the UAT badge is a lie in the parade.
 const HOSTING_GROUP = 'prime-hosting-dev';
 const HOSTING_GROUP_UAT = 'prime-hosting';
+// ── la legge dei 2 slot — emendamento utente verbatim 2027-01-01: "solo 2
+// FE possono rimanere attive assieme, le altri aspettano !!!!" — AL PIU' 2
+// hosting dev concorrenti sulla macchina. La lane in eccesso e' RIFIUTATA
+// esplicitamente: aspetta — mai omicidio dei fratelli (la forma pre-wave
+// uccideva ogni webapp-* a ogni nascita, mutex-1), mai prelazione. La UAT
+// resta il suo container unico fuori conteggio (ratifica 2026-12-31). La
+// coesistenza e' possibile perche' la coerenza lane e' del gateway
+// (preferLaneInstances in proxy-service.ts, develop 2027-01-01) e il routing
+// shell e' per-lane — mai il catchall condiviso, che fonderebbe due shell
+// coesistenti in un round-robin frankenstein (stesso router-name = fusione
+// del provider docker, misurata nel design).
+const HOSTING_DEV_SLOTS = 2;
 
 // The node_modules shadow set of the vite closure — byte-identical to the
 // fe-lane compose contract (the image boot chain populates them on first
@@ -1513,13 +1525,19 @@ async function cmdHostingUat() {
   console.log(`verifica browser: uat.localhost deve risolvere — se manca: dev-stack hosting hosts`);
 }
 
-export async function cmdHosting(action, slug) {
+export async function cmdHosting(action, slug, flags) {
+  // `--all` e' un flag per costruzione del parser di dev-stack (startsWith
+  // '--'): arriva nel Set flags, mai come slug — la pulizia macchina si
+  // invoca `hosting stop --all` e sarebbe morta invisibile senza questo
+  // rebind (misurato in review pre-commit della wave 2-slot).
+  if (slug === '--all' || (flags instanceof Set && flags.has('--all') && action === 'stop')) slug = '--all';
   if (!action || !['dev', 'sync', 'stop', 'status', 'hosts', 'uat'].includes(action)) {
     console.error('uso: dev-stack hosting <dev|sync|stop|status|hosts|uat> [slug]');
-    console.error('  dev <slug>   — crea/ricrea webapp-<slug> sulla lane <slug> (UN solo container FE dev, mutex per costruzione)');
+    console.error('  dev <slug>   — crea/ricrea webapp-<slug> sulla lane <slug> (legge 2-slot: al piu\' 2 hosting dev concorrenti, la lane in eccesso aspetta — mai omicidio)');
     console.error('  sync <slug>  — rinfresca il volume lane-src dal checkout Windows senza ricreare il container');
-    console.error('  stop         — ferma e rimuove i webapp-* dev');
-    console.error('  status       — stato dei container hosting (dev + uat)');
+    console.error('  stop <slug>  — ferma e rimuove il webapp-<slug> di quella lane (mai i fratelli)');
+    console.error('  stop --all   — rimuove TUTTI i webapp-* dev (pulizia macchina livello utente)');
+    console.error('  status       — stato dei container hosting (dev + uat) e degli slot');
     console.error('  hosts        — registra <lane>.localhost e uat.localhost nel file hosts di Windows (UAC solo se manca qualcosa)');
     console.error('  uat          — builda primebrick-fe:uat e crea/ricrea il container webapp (gruppo prime-hosting, edge uat.localhost)');
     process.exit(1);
@@ -1539,18 +1557,42 @@ export async function cmdHosting(action, slug) {
     const devs = hostingDevContainers();
     for (const n of devs) {
       const raw = docker(['inspect', '-f', '{{.State.Status}} since {{.State.StartedAt}}', n], { allowFail: true });
-      console.log(`${n}: ${raw ? raw.trim() : 'assente'}`);
+      const labels = docker(['inspect', '-f', '{{index .Config.Labels "traefik.http.routers.hosting-dev.rule"}}', n], { allowFail: true });
+      const legacy = (labels ?? '').includes('HostRegexp') ? ' [legacy-catchall — ricreare col machinery nuovo]' : '';
+      console.log(`${n}: ${raw ? raw.trim() : 'assente'}${legacy}`);
     }
     if (devs.length === 0) console.log('nessun webapp-<slug> dev presente — dev-stack hosting dev <slug>');
+    console.log(`slot dev: ${devs.length}/${HOSTING_DEV_SLOTS} occupati${devs.length >= HOSTING_DEV_SLOTS ? ' — PIENO: le altre lane aspettano' : ` — ${HOSTING_DEV_SLOTS - devs.length} libero/i`}`);
     const uatRaw = docker(['inspect', '-f', '{{.State.Status}} since {{.State.StartedAt}}', 'webapp'], { allowFail: true });
     console.log(uatRaw ? `webapp (UAT): ${uatRaw.trim()}` : 'webapp (UAT): assente — dev-stack hosting uat');
     return;
   }
 
+  // ── stop — scopato per costruzione: sotto coesistenza rimuovere TUTTI i
+  // webapp-* sarebbe omicidio cross-lane. `stop <slug>` e' il lifecycle della
+  // lane; `stop --all` e' pulizia macchina esplicita livello utente; il bare
+  // stop insegna e non tocca nulla.
   if (action === 'stop') {
-    for (const n of hostingDevContainers()) docker(['rm', '-f', n], { allowFail: true });
-    docker(['rm', '-f', HOSTING_DEV_FOSSIL], { allowFail: true });
-    console.log(`webapp-* dev rimossi — la shell delle lane non e' servita finche' non rinasci con: dev-stack hosting dev <slug>`);
+    if (slug === '--all') {
+      for (const n of hostingDevContainers()) docker(['rm', '-f', n], { allowFail: true });
+      docker(['rm', '-f', HOSTING_DEV_FOSSIL], { allowFail: true });
+      console.log(`webapp-* dev rimossi (pulizia macchina --all) — la shell delle lane non e' servita finche' non rinasci con: dev-stack hosting dev <slug>`);
+      return;
+    }
+    if (!slug) {
+      console.error(`RIFIUTO — \`hosting stop\` nudo e' morto con la coesistenza (legge 2-slot, 2027-01-01): rimuoverebbe il frontend delle ALTRE lane.`);
+      console.error('usa: dev-stack hosting stop <slug>   — solo il container di quella lane');
+      console.error('     dev-stack hosting stop --all   — pulizia macchina esplicita, rimuove tutto');
+      console.error('     dev-stack hosting status       — chi occupa gli slot adesso');
+      process.exit(1);
+    }
+    const victim = hostingDevName(slug);
+    if (!docker(['inspect', '-f', '{{.Name}}', victim], { allowFail: true })) {
+      console.log(`${victim} assente — niente da fare (slot non occupato da '${slug}')`);
+      return;
+    }
+    docker(['rm', '-f', victim], { allowFail: true });
+    console.log(`${victim} rimosso — lo slot dev e' libero, la shell di '${slug}' non e' servita finche' non rinasci con: dev-stack hosting dev ${slug}`);
     return;
   }
 
@@ -1567,6 +1609,23 @@ export async function cmdHosting(action, slug) {
   if (!docker(['image', 'inspect', 'primebrick-fe:dev'], { allowFail: true })) {
     console.error("immagine 'primebrick-fe:dev' mancante — buildala: docker build --target dev -t primebrick-fe:dev " + join(laneRoot, 'primebrick-fe-v3'));
     process.exit(2);
+  }
+
+  // ── la legge dei 2 slot — PRIMA del sync: il rifiuto costa zero, mai un
+  // mirror da 60s+ per poi scoprire che la lane deve aspettare. Conteggio =
+  // esistenza nel gruppo (ps -a): un container crash-looping brucia risorse
+  // peggio di uno sano; il proprio omonimo non conta — ricreare se stessi
+  // conserva lo slot che gia' si tiene. Mai omicidio, mai prelazione: chi
+  // eccede ASPETTA, e il messaggio nomina chi occupa per il coordinamento
+  // tra lane (mai l'utente coordinatore — decisione 2026-12-23).
+  if (action === 'dev') {
+    const occupants = hostingDevContainers().filter((n) => n !== hostingDevName(slug));
+    if (occupants.length >= HOSTING_DEV_SLOTS) {
+      console.error(`RIFIUTO — legge 2-slot (emendamento utente 2027-01-01): ${occupants.length}/${HOSTING_DEV_SLOTS} slot dev occupati da [${occupants.join(', ')}] — la lane '${slug}' ASPETTA.`);
+      console.error(`nessun container e' stato toccato. Quando uno slot si libera (dev-stack hosting stop <slug-dell'altra-lane> — concordato tra lane) riprova: dev-stack hosting dev ${slug}`);
+      console.error('stato attuale: dev-stack hosting status');
+      process.exit(2);
+    }
   }
 
   const srcVolume = `primebrick-lane-src-${slug}`;
@@ -1611,13 +1670,14 @@ export async function cmdHosting(action, slug) {
 
   if (action === 'sync') return;
 
-  // ── dev: recreate the ONE dev hosting container on this lane's volumes ──
-  // Mutex enforcement v2: the names are per-lane for honest attribution, so
-  // the ONE-container truth is the machinery killing every sibling at birth
-  // — never the operator's discipline. The fossil prime-hosting-dev dies in
-  // the same sweep (migration of the v1 form).
+  // ── dev: recreate this lane's hosting container on its own volumes ──
+  // Legge 2-slot (emendamento 2027-01-01): la nascita non uccide MAI i
+  // fratelli — la coesistenza e' la forma ratificata, il rifiuto a monte e'
+  // il solo guardiano. Si rimuove solo il PROPRIO omonimo (ricreazione =
+  // lifecycle della lane). Il fossile prime-hosting-dev muore se presente
+  // (migrazione della forma v1) — e' nome morto, mai container di una lane.
   const devName = hostingDevName(slug);
-  for (const n of hostingDevContainers()) docker(['rm', '-f', n], { allowFail: true });
+  docker(['rm', '-f', devName], { allowFail: true });
   docker(['rm', '-f', HOSTING_DEV_FOSSIL], { allowFail: true });
   const mounts = [
     '-v', `${srcVolume}:/lane:rw`,
@@ -1650,20 +1710,28 @@ export async function cmdHosting(action, slug) {
     '-e', 'PB_BE_URL=http://lancelot-' + slug + ':3001',
     '-e', 'DATABASE_URL=postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
     // Registration IS these labels — the docker provider reads them and the
-    // route lives exactly as long as the container does. HostRegexp catches
-    // every present and future lane subdomain; explicit LOW priority so the
-    // lane API routers (priority 100) always win their prefixes.
+    // route lives exactly as long as the container does. Legge 2-slot: il
+    // routing e' PER-LANE — router/service omonimi `hosting-dev-<slug>` con
+    // Host(`<slug>.localhost`) esatto, MAI il catchall HostRegexp condiviso:
+    // sotto coesistenza due container con lo stesso router-name verrebbero
+    // FUSI dal provider docker in un unico service round-robin — la shell di
+    // una lane servita al browser dell'altra, frankenstein per costruzione.
+    // Una lane non hostata non serve nulla: sta aspettando, e il vuoto e'
+    // la verita' onesta del suo stato. Priorita' 15 esplicita: batte il
+    // catchall legacy dei container pre-wave (10) durante la transizione,
+    // resta sotto la shell UAT (20) e i router api di lane (100) che vincono
+    // i loro prefix per costruzione.
     '--label', 'traefik.enable=true',
-    '--label', 'traefik.http.routers.hosting-dev.rule=HostRegexp(`^[a-z0-9-]+\\.localhost$`)',
-    '--label', 'traefik.http.routers.hosting-dev.priority=10',
-    '--label', 'traefik.http.routers.hosting-dev.service=hosting-dev',
-    '--label', 'traefik.http.services.hosting-dev.loadbalancer.server.port=5173',
-    '--label', 'traefik.http.services.hosting-dev.loadbalancer.healthcheck.path=/@vite/client',
-    '--label', 'traefik.http.services.hosting-dev.loadbalancer.healthcheck.interval=10s',
-    '--label', 'traefik.http.services.hosting-dev.loadbalancer.healthcheck.timeout=3s',
+    '--label', `traefik.http.routers.hosting-dev-${slug}.rule=Host(\`${slug}.localhost\`)`,
+    '--label', `traefik.http.routers.hosting-dev-${slug}.priority=15`,
+    '--label', `traefik.http.routers.hosting-dev-${slug}.service=hosting-dev-${slug}`,
+    '--label', `traefik.http.services.hosting-dev-${slug}.loadbalancer.server.port=5173`,
+    '--label', `traefik.http.services.hosting-dev-${slug}.loadbalancer.healthcheck.path=/@vite/client`,
+    '--label', `traefik.http.services.hosting-dev-${slug}.loadbalancer.healthcheck.interval=10s`,
+    '--label', `traefik.http.services.hosting-dev-${slug}.loadbalancer.healthcheck.timeout=3s`,
     'primebrick-fe:dev',
   ]);
-  console.log(`${devName} creato nel gruppo ${HOSTING_GROUP} sulla lane '${slug}' — UN solo container FE dev sulla macchina, mutex enforced.`);
+  console.log(`${devName} creato nel gruppo ${HOSTING_GROUP} sulla lane '${slug}' — legge 2-slot: mai piu' di 2 hosting dev concorrenti, i fratelli non si toccano.`);
   console.log(`edge: http://${slug}.localhost:7000 — shell da vite, /api+/svc al gateway della lane (lancelot-${slug}).`);
   console.log(`primo boot: la chain installa nei volumi shadow (minuti la prima volta, secondi dopo) — log: dev-stack logs ${devName} --follow`);
 }

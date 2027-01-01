@@ -892,12 +892,14 @@ if (cmd === 'lane') {
   await cmdLane(args[0], args[1]);
   process.exit(0);
 }
-// hosting — the ONE frontend of the machine (prime-hosting-edge design v1,
-// user-ratified 2026-12-31): prime-hosting-dev serves every lane shell through
-// the edge, recreated on the active lane. Never a per-lane vite again.
+// hosting — i frontend della macchina attraverso l'edge (prime-hosting-edge,
+// user-ratified 2026-12-31 + legge 2-slot 2027-01-01): al piu' 2 hosting dev
+// concorrenti webapp-<slug>, la lane in eccesso aspetta. Never a per-lane
+// vite again. flags in coda: `--all` vive li' per costruzione del parser —
+// `stop --all` e' pulizia macchina esplicita.
 if (cmd === 'hosting') {
   const { cmdHosting } = await import('./dev-stack-uat.mjs');
-  await cmdHosting(args[0], args[1]);
+  await cmdHosting(args[0], args[1], flags);
   process.exit(0);
 }
 
