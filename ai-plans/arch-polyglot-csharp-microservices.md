@@ -286,6 +286,153 @@ BLAST RADIUS chirurgico: 7 file Generated in dal-cs + 1 in core-cs + shell Query
 
 ORACLE EVOLUTION legittima (mai regressioni): due oracoli di wave precedenti codificavano la spelling `List<object?>` — la dottrina pre-wave. Wave-2w cambia il contratto emissione per design: gli oracoli evolvono con evidenza probe, mai per far passare un rosso cieco. narrowing-mirror: la misura mostro' castSelect=false bareSelect=false — il mirror c'e' (nuova spelling), la meta-invariante mai-bare regge — oracolo aggiornato all'invariante vero (mirror presente + mai bare). conditional-inference: il ternary ora emette type-test List<object> + cast hub IReadOnlyList — oracolo aggiornato con la dottrina covariante documentata nel commento. Entrambi verdi post-update (8/8). wave2o-treeread: la menzione object? e' solo in commento — non affetto.
 
+## TIC wave-2x — as-cast nullability fidelity (authorial assertion transfer): censimento chiuso
+
+### DOC RECEIPTS (questa wave)
+| doc:line | cosa dice | come si applica |
+|---|---|---|
+| `primebrick-dal-v3/src/repository/repository.ts:1213` | `const slot = prev.revive_slot as "sez" \| "sez2" \| "sez3";` — asserzione autoriale a unione di letterali, NULL mai membro | `as T` nel reference RILEGA il tipo — la nullabilita' del risultato e' quella di T, mai quella della sorgente |
+| `primebrick-dal-v3/src/repository/repository.ts:4334` | `(oldRecord[versionCol.sqlName] as bigint)` — la forma CS8605 dominante e' la STESSA asserzione autoriale | la famiglia unboxing e' il canale as-cast, non la flow-analysis |
+| `primebrick-dal-v3/src/query/ram-index.ts:370-378` | comparator: `const aNull = av === null \|\| av === undefined; if (aNull) return...; cmp = Number(av)-Number(bv)` — aliased-condition narrowing TS 4.4 | famiglia SATELLITE diversa (flow-narrowing) — NON in scope wave-2x, wave dedicata |
+| `primebrick-v3-polyglot-converter/src/convert-expr.ts:4614-4621` | dottrina ESISTENTE direzione Record: "trust-the-cast mirror: TS `x as T` asserts the non-null static type — the forgiveness belongs on the OPERAND — empirically probed in the pinned container" + emissione con nullforgive operando | la dottrina e' GIA' ratificata nel codice — wave-2x la estende al path generale, mai nuova invenzione |
+| `primebrick-v3-polyglot-converter/src/convert-expr.ts:4736-4738` | il path generale objectish→concrete emette `{kind:"cast", typeName: targetMapped, expr: convertExpr(...)}` — SENZA nullforgive operando | IL GAP misurato: stessa fisica, trattamento incoerente tra sotto-canali |
+| `primebrick-v3-polyglot-converter/src/convert-expr.ts:1053-1060` | narrowing-mirror round-15: "the null-forgiveness inside the cast — compiles like TS, and a hypothetical null hits the same downstream throw in both worlds" | la giustificazione semantica e' scritta: il forgiveness non e' soppressione — un null ipotetico esplode nello STESSO punto in entrambi i mondi |
+| `primebrick-v3-polyglot-converter/src/convert-stmt.ts:194-220` | `typeNodeToCs` dell'unione letterali inline ritorna `string` NON-nullable — la mappatura target e' gia' corretta | la sorgente del `(string?)` osservato NON e' il type-mapping: e' il canale tree-read/teatro — anatomia esatta da misurare in-container |
+| `primebrick-v3-dal-cs/.../Generated/Repository.cs:739` | emissione attuale `var slot = (string?)((ExtJsonObject)prev).GetOrNull("revive_slot");` — nullable phantom | l'asserzione autoriale non-null e' PERSA in emissione — il phantom che la wave uccide |
+| probe log CS8605/8604/8629 positions | CS8605 x24 (unboxing as-cast), CS8604 x20 (key/arg nullable — specimen slot), CS8629 x16 (.Value) | contabilita' onesta per famiglia — l'attribuzione wave si misura su queste |
+| `primebrick-dal-v3/src/repository/repository.ts:1096` | `return { first: row.first, last: row.last }` con throw-guard `if (!row) throw` a 1094 | CS8629 famiglia nullable-value-flow: satellite, wave dedicata |
+
+### CENSUS CLOSURE
+Censimento completo: SI. Fonti: probe log integrale per famiglia (posizioni + testi errore),
+specimen per famiglia letti sia mirror che reference, canale as-cast converter anatomizzato
+(4573-4756 convert-expr.ts), typeNodeToCs union-collapse letto, dottrina narrowing round-15
+riletta, meccanismo forgiveness Record-direction verificato.
+
+### FISICA MISURATA (sintesi)
+Il reference usa `as T` come ASSERZIONE AUTORIALE: l'autore dichiara che il valore E' una T —
+nullabilita' inclusa. TypeScript gli crede per costruzione del linguaggio. Il mirror invece:
+(1) nel path generale objectish→concrete emette il cast senza forgiveness operando — il
+risultato eredita la nullabilita' della sorgente invece di assumere quella del target;
+(2) l'asserzione non-null si perde e a valle ogni consumo del valore e' errore nullable.
+Radice UNIFICATA per CS8605 + buona parte di CS8604 — la misura A/B attribuira' esattamente.
+
+### SCOPE WAVE-2X (una wave alla volta, attribuzione pulita)
+IN SCOPE: il meccanismo as-cast nullability fidelity — target-type nullability rules +
+operand forgiveness per la dottrina esistente. Famiglie attese: CS8605 + sotto-famiglia
+asserzione di CS8604.
+FUORI SCOPE (wave dedicate, seme censito): comparator aliased-narrowing (flow bool-var),
+read-once temporaries repeated-read, CS8603 return-type nullability, CS8629 .Value flow,
+CS8604 sotto-famiglie non-asserzione (Regex.Replace input ecc. — da classificare in misura).
+
+### INCIDENTE IN-SESSIONE pre-wave (riparato, ledgered)
+Violazione postura esecuzione host segnalata dall'utente: riparazione del debito machinery
+testbox-entrypoint (virtiofs junction translation — i link @primebrick in-container erano
+symlink `/mnt/host/...` irrisolvibili, rimappatura manuale wave-2w mai canonizzata).
+Riparazione scritta in `scripts/testbox/testbox-entrypoint.sh` (sede governata): rewrite
+fail-closed dei link `/mnt/host/<drive>/git/primebrick/*` ai twin `/ws/...` solo se il target
+esiste in-container. Da verificare: remint + resolution probe in-container.
+
+## Wave-2x CLOSEOUT — as-cast nullability fidelity: probe 344->320 (-24 netti), assertion-unboxing morta
+
+### La wave in una frase
+TS `x as T` asserisce il tipo target ESATTAMENTE — nullabilita' inclusa — e TypeScript crede
+all'autore per costruzione del linguaggio; il mirror emetteva il cast ereditando la nullabilita'
+della SORGENTE — asserzione non-null persa, phantom a valle. La cura e' la dottrina gia'
+ratificata nel canale Record (round-15): forgiveness sull'OPERANDO dentro il cast, estesa al
+path generale objectish->concrete e al sotto-canale `as never` (bottom type — assegnabile a
+ogni cosa non-null per costruzione: l'asserzione massima). `as never` e' pervasivo nel
+reference al confine seq-store (type-erasure autoriale `entity as never, row as never`).
+
+### Misure oneste (probe iter-2 vs baseline 344)
+- RAW 344 -> 320 (-24 netti) — CS8605 24->4: morti 20 = TUTTE le posizioni assertion-unboxing;
+  i 4 residui sono ESATTAMENTE il comparator RamIndex:320 (aliased-bool narrowing TS 4.4 —
+  wave-2y per censimento, mai nascosti). CS8600 10->6 morte collaterali albero-ombra.
+  TUTTE le altre famiglie identiche — zero unhiding, zero introduzioni.
+- CS8600 residui x3 classificati: catene tree-read unboxing (nullable-flow frontier) —
+  attribuzione onesta alla design wave, mai phantom.
+- SPEC: RED onesto misurato pre-implementazione (24 CS8605 raw, classificatore validato
+  20 assertion + 4 comparator), GREEN post — F-A/B/C position-driven, non-vacuity viva.
+  CS8604 x20 riportato non gated. FALSIFICAZIONE onesta: il TIC ipotizzava morte parziale
+  della famiglia ('buona parte di CS8604' assertion-driven) — la misura mostra 20/20 INVARIATI,
+  zero morte. L'ipotesi era sbagliata: i CS8604 specimen (key/arg nullable — Regex.Replace
+  input, chiavi dinamiche) sono TUTTI nullable-flow physics, mai asserzione autoriale.
+  La design wave nullable-flow li eredita interamente, attribuzione corretta post-misura.
+- verify byte-identica GREEN (32/32); typecheck tsc in-container 0 errori.
+- emission quality verificata posizione-per-posizione contro reference: OGNI `!` traccia a
+  un'asserzione autoriale (`as never` x8 posizioni reference, as-cast concreti) — zero spuria.
+- blast radius: dal-cs 3 file (Repository/RamIndex/EntityDecorators — 24 sostituzioni pure,
+  zero struttura), core-cs/sdk-cs byte-identici puliti. Cross-lane go/rust: zero impatto per
+  costruzione (pipeline emitter separate, mai consumatori di convert-expr).
+- SUITE testbox: 271 pass / 1 skip / 10 fail — classificazione onesta per nome:
+  - 6 endgame intenzionali canonici (compile-closure x3 + sql-generation x3) — la frontiera
+    per costruzione, mai regressione
+  - wave2w + wave2x probe-specs: fast-fail ambientale in-container (spawnSync ENOENT — il cwd
+    host-path `D:/git/...` non esiste in-container). Per COSTRUZIONE del machinery: compile-probe.sh
+    hardcoded WS_HOST host-side — la misura e' container-governed, l'orchestrazione host-side
+    by design. Entrambe verificate GREEN sul canale canonico host-orchestrato (wave-2x 2/2,
+    wave-2w in verifica). Oracoli conversion-sensitive wave 2a-2x TUTTI verdi in-container
+    (narrowing-mirror, conditional-inference, wave2v, batch 9 pass/1 fail ambientale)
+  - wave-2o tree-read restoration: REGRESSIONE ORAColo testuale, mai fisica — il filtro
+    F-B cercava `this.AddMany(entity,` letterale, l'emissione wave-2x porta il forgiveness
+    corretto `entity!,` (reference verbatim `entity as never` repository.ts:4676). La fisica
+    invariante (typed restoration `(ExtJsonObject?)` nella Select chain) verificata INTATTA
+    visualmente. Oracolo evoluto shape-tolerant con evidenza probe (precedente narrowing-mirror
+    wave-2w) — verde post-evoluzione in-container
+  - wave-2w host-spec primo fallimento: COLLISIONE probe (nome container fisso spec-probe-dal-cs —
+    la suite testbox parallela aveva il suo probe endgame in volo). Ri-misurata sola: GREEN 3/3
+    in 27s. Conferma empirica del debito machinery nome-fisso
+  - patch-naming endgame: file endgame-incr7, unresolved residue preesistente byte-identico
+    (verificato wave-2w) — classe intenzionale
+  CONTEGGIO FINALE SPIEGATO: 10 = 6 endgame intenzionali (compile-closure x2 + patch-naming x1 +
+  sql-generation x3) + wave-2o evoluto-verde + wave-2w/wave-2x ambientali-in-container verdi sul
+  canale canonico. Zero regressioni conversione: batch oracoli wave 2a-2x tutti verdi.
+- SUITE lesson harness: i test sono bun:test-compatible via node:test import MA risoluzione
+  .js->.ts richiede bun — `node --test` diretto fallisce trivially, mai diagnostica valida
+
+### Riparazioni in corso d'opera (ledgered)
+- machinery testbox-entrypoint: virtiofs junction translation repair canonizzato nella sede
+  governata (62 link rimappati, resolution ts-morph 217 exports verificata in-container) —
+  il debito wave-2w chiuso permanentemente, ogni mint futuro ripara da solo
+- debito typecheck preesistente wave-2w: TS2345 x3 in wave2w-rows-nullability test — riparato
+- incidente probe-collision: compile-probe usa nome container fisso — due run sovrapposte
+  collidono e il RED diventa vacuo. Mai overlap. Documentato qui perche' il fix strutturale
+  (nome univoco per-run) resta debito aperto machinery.
+- escape corruption recurrence: la riscrittura oracolo position-driven fatta con edit tool
+  diretto, mai piu' heredoc indiretti per regex-bearing content (quarta occorrenza campaign).
+
+## Wave-2x iterazioni 1-2 — IMPLEMENTAZIONE + MISURA: probe 344->320 (-24 netti), assertion-unboxing CS8605 MORTA
+
+### Meccanismo implementato (due sotto-canali, una dottrina)
+1. path objectish->concrete (convert-expr.ts): il cast porta il forgiveness SULL'OPERANDO quando
+   il target e' non-nullable — l'estensione della dottrina Record-direction gia' ratificata,
+   mai nuova invenzione. Target nullable: mai forgiveness (restarebbe una pretesa che
+   l'autore non ha fatto).
+2. `as never` (repository.ts audit-aggregation, `rows[0].total as never`): never e' bottom —
+   assegnabile a OGNI cosa non-null per costruzione del linguaggio — l'asserzione massima.
+   Forgiveness operando. Morte attesa: la catena BigInteger((double)tree-read) sblocca.
+
+### Riparazioni in corso d'opera (ledgered onestamente)
+- debito typecheck preesistente wave-2w: 3 errori TS2345 in test/wave2w-rows-nullability.test.ts
+  (destructuring regex match — strict null). Riparati con m[1]!/m[2]! — typecheck 0 errori.
+- classificatore oracolo wave-2x ricalibrato post-RED: window-based invece di anchor esatta,
+  shape-driven per il comparator (mai position-driven — le posizioni slittano a ogni emissione).
+
+### Misure oneste (probe iter-2 vs baseline 344)
+- RAW 344 -> 320 (-24 netti) — composizione famiglie contro baseline wave-2w:
+  - CS8605 24 -> 4 — morti 20 = TUTTE le posizioni assertion-unboxing (10 posizioni x2 build).
+    I 4 residui: ESATTAMENTE il comparator RamIndex:320 cols 297/310 x2 build — wave-2y per censimento,
+    onestamente attribuiti, mai nascosti
+  - CS8600 10 -> 6 (-4) — morte collaterali della famiglia asserzione (posizioni albero-ombra)
+  - TUTTE le altre famiglie IDENTICHE: CS1503 38/38, CS0029 34/34, CS0411 30/30, CS0266 30/30,
+    CS8604 20/20, CS0019 20/20, CS8629 16/16, CS0030 16/16, CS8603 12/12, CS8601 12/12, CS8602 6/6
+    — zero famiglie cresciute, zero unhiding, zero introduzioni (CS8619 resta zero)
+- CS8600 residui x3 posizioni classificati: 655/672 catene `(BigInteger?)cast?.GetOrNull` unboxing
+  tree-read, 3288 cast list nullable di tree-read — la frontiera nullable-flow design wave,
+  attribuzione onesta
+- emissione verificata ai specimen: `(BigInteger)((double)GetOrNull("total")!)` forgiveness presente;
+  la riga 739 slot `(string?)` NON produce errore probe — benigna, fuori scope probe-driven
+- typecheck tsc in-container: 0 errori (esecuzione governata testbox spec-suite-cs)
+
 ## Wave-2w CLOSEOUT — rows-element nullability phantom + hub covariante IReadOnlyList: probe 372->344 (-28 netti)
 
 ### La wave in una frase
