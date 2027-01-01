@@ -772,3 +772,21 @@ implementazione incompleta del design ratificato ("la coerenza diventa un
 problema interno al gateway"). Fix additivo in lane: stessa semantica
 ownLaneSuffix nella discovery, fallback identico quando la lane non ha
 istanze di quel codice. Cross-lane relevant — fluisce a develop.
+
+### Chiusura verifica (2027-01-01 sera) — ricevute
+
+- spec-hosting.spec.mjs security: **15/15 PASS** — contratto hosting completo
+  verde post-integrazione (H14 misura il rifiuto della terza lane nominando
+  gli occupanti security+drivex; zero probe creati — slot pre-riempiti reali)
+- spec C2 post-integrazione: **14/14 verde** — zero regressioni attraverso
+  il routing nuovo (edge lane-api diretto, niente pin header, niente vite proxy)
+- fix lane-coherence discovery: commit us-v3 d51b5f3 — lane-identity.ts
+  estratto, proxy-service refactor neutro, discovery lane-aware, test 38/38
+  (inclusa riparazione fixture c33fa7c-stale: baseline develop era 31/34 rossa)
+- prova browser: pagina integrità renderizza attraverso security.localhost
+  con leaf sidebar corrette — verde compresso onesto + coverage neutra
+- .env.local workaround PB_LANE rimosso: morto per costruzione nel mondo nuovo
+- nota operativa: la spec va lanciata dalla root workspace col slug lane
+  (`bun scripts/spec-hosting.spec.mjs security`) — cwd scripts/ rompe H8/H14/H15
+- residuo cross-lane noto: sonda idp era-casdoor nel health aggregate (503
+  by-design su /api/v1/health) — documentata in DECISIONS, non blocca nulla
