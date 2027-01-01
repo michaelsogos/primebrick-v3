@@ -46,10 +46,10 @@ async function httpGet(url) {
 // ---------------------------------------------------------------- containers
 
 const CONTAINERS = [
-  { name: 'primebrick-kratos', imagePrefix: 'oryd/kratos:v26.2.0' },
-  { name: 'primebrick-hydra', imagePrefix: 'oryd/hydra:v26.2.0' },
-  { name: 'primebrick-oathkeeper', imagePrefix: 'oryd/oathkeeper:v26.2.0' },
-  { name: 'primebrick-polis', imagePrefix: 'boxyhq/jackson:26.2.0' },
+  { name: 'kratos', imagePrefix: 'oryd/kratos:v26.2.0' },
+  { name: 'hydra', imagePrefix: 'oryd/hydra:v26.2.0' },
+  { name: 'oathkeeper', imagePrefix: 'oryd/oathkeeper:v26.2.0' },
+  { name: 'polis', imagePrefix: 'boxyhq/jackson:26.2.0' },
 ];
 
 for (const c of CONTAINERS) {
@@ -68,17 +68,17 @@ for (const c of CONTAINERS) {
 // The artifact is the proof, never the pin alone (docker-images doctrine).
 
 check('kratos binary reports v26.2.0', () => {
-  const out = sh('docker', ['exec', 'primebrick-kratos', 'kratos', 'version']);
+  const out = sh('docker', ['exec', 'kratos', 'kratos', 'version']);
   return out.includes('26.2.0') ? 'ok' : `FAIL — version output: ${out.slice(0, 120)}`;
 });
 
 check('hydra binary reports v26.2.0', () => {
-  const out = sh('docker', ['exec', 'primebrick-hydra', 'hydra', 'version']);
+  const out = sh('docker', ['exec', 'hydra', 'hydra', 'version']);
   return out.includes('26.2.0') ? 'ok' : `FAIL — version output: ${out.slice(0, 120)}`;
 });
 
 check('oathkeeper binary reports v26.2.0', () => {
-  const out = sh('docker', ['exec', 'primebrick-oathkeeper', 'oathkeeper', 'version']);
+  const out = sh('docker', ['exec', 'oathkeeper', 'oathkeeper', 'version']);
   return out.includes('26.2.0') ? 'ok' : `FAIL — version output: ${out.slice(0, 120)}`;
 });
 
@@ -126,7 +126,7 @@ const DB_TABLE_PROBES = [
 for (const p of DB_TABLE_PROBES) {
   check(`database '${p.db}' migrated on supplied PG (${p.note})`, () => {
     const out = sh('docker', [
-      'exec', 'primebrick-postgres-18', 'psql', '-U', 'primebrick', '-d', p.db,
+      'exec', 'postgres', 'psql', '-U', 'primebrick', '-d', p.db,
       '-tAc', `SELECT count(*) FROM information_schema.tables WHERE table_name LIKE '%${p.table.split('_')[0]}%';`,
     ]);
     const n = parseInt(out, 10);
@@ -136,7 +136,7 @@ for (const p of DB_TABLE_PROBES) {
 
 check(`database 'polis' populated on supplied PG (jackson store tables)`, () => {
   const out = sh('docker', [
-    'exec', 'primebrick-postgres-18', 'psql', '-U', 'primebrick', '-d', 'polis',
+    'exec', 'postgres', 'psql', '-U', 'primebrick', '-d', 'polis',
     '-tAc', `SELECT count(*) FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema');`,
   ]);
   const n = parseInt(out, 10);

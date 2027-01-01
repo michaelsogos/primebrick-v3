@@ -12,7 +12,7 @@
  *      never exercised it (a closed door testing green).
  *   2. DOMAIN DIAGNOSTICS — unknown brick, missing slug, missing lane: each
  *      fails with its own honest error, never the argument-validation lie.
- *   3. PYTHON POSITIVE PATH — `dev-stack lane boilerplate py` produces the
+ *   3. PYTHON POSITIVE PATH — `dev-stack lane py_boilerplate py` produces the
  *      development instance: container boilerplate-py running, group
  *      prime-bricks-dev, ONE bind mount (the lane root at its byte-identical
  *      virtiofs path), zero published host ports, registered online with the
@@ -33,7 +33,7 @@ import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DEV_STACK = resolve(HERE, "dev-stack.mjs");
-const CONTAINER = "boilerplate-py";
+const CONTAINER = "py_boilerplate-py";
 
 function docker(args, allowFail = false) {
   const r = spawnSync("docker", args, { encoding: "utf8", timeout: 30000, windowsHide: true });
@@ -83,7 +83,7 @@ await check("lane senza argomenti → errore d'uso onesto (mai 'unknown service(
 });
 
 await check("lane con brick ma senza slug → errore d'uso, mai validazione legacy", async () => {
-  const r = laneCmd(["lane", "boilerplate"]);
+  const r = laneCmd(["lane", "py_boilerplate"]);
   assert.notEqual(r.status, 0, "atteso rifiuto");
   assert.ok(!r.out.includes("unknown service(s)"), `ancora la validazione legacy: ${r.out.slice(0, 120)}`);
 });
@@ -103,8 +103,8 @@ await check("lane TS verso lane inesistente → rifiuto di dominio (prova che l'
 });
 
 // ── fase 2: il cammino positivo python, end-to-end ─────────────────────────
-await check("dev-stack lane boilerplate py → exit 0 e container in esecuzione", async () => {
-  const r = laneCmd(["lane", "boilerplate", "py"]);
+await check("dev-stack lane py_boilerplate py → exit 0 e container in esecuzione", async () => {
+  const r = laneCmd(["lane", "py_boilerplate", "py"]);
   if (r.status !== 0) throw new Error(`lane rc=${r.status}: ${r.out.slice(0, 300)}`);
   containerAlive = true;
   for (let i = 0; i < 40; i++) {
@@ -126,6 +126,13 @@ await check("FORMA: un solo bind mount lane→virtiofs, gruppo dev, zero porte h
   const ports = cfg.HostConfig?.PortBindings ?? {};
   const published = Object.keys(ports).filter((k) => Array.isArray(ports[k]) && ports[k].length);
   assert.equal(published.length, 0, `porte host pubblicate: ${published.join(",")} — il traffico passa solo dal gateway`);
+  // wave-6: the per-module brickstate volume is part of the converged lane
+  // shape (arch-module-certification §2.6) — exactly one volume, keyed on the
+  // module name, at the sdk-contract fixed path.
+  const vols = (cfg.Mounts ?? []).filter((m) => m.Type === "volume");
+  assert.equal(vols.length, 1, `atteso 1 volume brickstate, trovati ${vols.length}: ${vols.map((v) => v.Name).join(" ; ")}`);
+  assert.equal(vols[0].Name, "primebrick-brickstate-py_boilerplate", `volume errato: ${vols[0].Name}`);
+  assert.equal(vols[0].Destination, "/var/lib/primebrick/brick-state", `destinazione errata: ${vols[0].Destination}`);
 });
 
 await check("health intra-fabric 200 — il brick python boota nella forma lane", async () => {
@@ -140,15 +147,18 @@ await check("health intra-fabric 200 — il brick python boota nella forma lane"
 
 await check("registrazione: riga online codice puro, instance=identita' parlante (hostname=nome container, dottrina instance-pin), advertise container-DNS", async () => {
   // contratto instance-identity: instance_id = os.hostname() = nome container
-  const short = CONTAINER;
+  // instance_id is the NATS-token-sanitized hostname BY CONTRACT
+  // (instance-identity sanitize grammar, byte-exact TS mirror): non
+  // [a-z0-9-] collapses to dash — py_boilerplate-py → py-boilerplate-py.
+  const short = CONTAINER.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-{2,}/g, "-").replace(/^-+|-+$/g, "");
   let found = false;
   for (let i = 0; i < 20; i++) {
-    const rows = psql("select instance_id from service_registry where code='boilerplate' and status='online'").split("\n").filter(Boolean);
+    const rows = psql("select instance_id from service_registry where code='py_boilerplate' and status='online'").split("\n").filter(Boolean);
     if (rows.includes(short)) { found = true; break; }
     await sleep(1500);
   }
   assert.ok(found, `istanza ${short} mai registrata online`);
-  const url = psql(`select base_url from service_registry where code='boilerplate' and instance_id='${short}'`);
+  const url = psql(`select base_url from service_registry where code='py_boilerplate' and instance_id='${short}'`);
   assert.equal(url, `http://${CONTAINER}:3020`, `base_url ${url} — advertise errato`);
 });
 
@@ -159,8 +169,8 @@ await check("regressione: bare `start` stampa ancora la guida (mai effetti)", as
   assert.ok(/lane <brick>/.test(r.out), `guida lane assente: ${r.out.slice(0, 160)}`);
 });
 
-await check("regressione: `start boilerplate` resta rifiutato — il rimedio punta al comando lane", async () => {
-  const r = laneCmd(["start", "boilerplate"]);
+await check("regressione: `start py_boilerplate` resta rifiutato — il rimedio punta al comando lane", async () => {
+  const r = laneCmd(["start", "py_boilerplate"]);
   assert.notEqual(r.status, 0, "il rifiuto machine-dev deve restare");
   assert.ok(/lane <brick>/.test(r.out), `il rimedio deve insegnare il cammino lane: ${r.out.slice(0, 240)}`);
 });
@@ -199,7 +209,7 @@ await check("dev-stack stop <container lane> → container fermo (poi la spec lo
 });
 
 await check("il cammino lane e' ricreabile dopo stop — lane command riparte pulito", async () => {
-  const r = laneCmd(["lane", "boilerplate", "py"]);
+  const r = laneCmd(["lane", "py_boilerplate", "py"]);
   assert.equal(r.status, 0, `rilancio lane rc=${r.status}: ${r.out.slice(0, 200)}`);
   for (let i = 0; i < 40; i++) {
     const running = docker(["inspect", "-f", "{{.State.Running}}", CONTAINER], true);

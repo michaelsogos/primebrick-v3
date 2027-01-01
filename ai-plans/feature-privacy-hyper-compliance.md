@@ -102,7 +102,7 @@ e mai come sostituto della verifica empirica fresca.
 |---|---|
 | B1 secret hygiene | ✅ completato |
 | B1.5 config-secret hygiene | ✅ completato (lane vault) |
-| B2 retention matrix | 🟠 TIC completa, attesa PROCEED |
+| B2 retention matrix | ✅ completato 2026-12-18 (spec 8/8 + prova del 9) |
 | B3 data inventory | ⏳ proposto — questo piano è il veicolo |
 | B4 erasure orchestration | ⏳ proposto — consumare FLE M7, mai duplicare |
 | B5 DSR machinery core | ⏳ proposto — il cuore GDPR/CCPA |
@@ -133,7 +133,7 @@ cita il piano invece di ri-chiedere. Ogni blocco ha la sua TIC-1 just-in-time
 | 2026-12-23 | delta audit cross-reference | ✅ done | `feature-website-compliance-pages.md` Part Z measured: every block B3–B9/D1–D9 is ROADMAP-seed, nothing in execution; the block-ordering decision (task 2) is itself KO-2 — the seed-to-execution transition awaits one user word; retention-matrix B2 is the closest-to-executable sibling | user picks ignition order |
 | 2026-12-18 11:00 UTC | draft seed scritto nella lane website-compliance-pages su richiesta utente | ✅ done | questo file | sessione parallela inizia TIC-1 del primo blocco scelto dall'utente |
 
-## Status: 🟠 TIC SEED — draft dettagliato pronto; la TIC approfondita per-blocco è il primo lavoro della sessione che adotta questo piano — Plan date: 2026-12-18 11:00 UTC / 12:00 CET
+## Status: 🟠 PROGRAM VEHICLE ATTIVO — lo stato blocchi vive nella tabella madre (`analysis-privacy-compliance-us-regulations.md` Parte K, aggiornata al censimento 2027-01-01): B1/B1.5/B2 chiusi, B3/B4 parziali misurati, B5 prossimo — Plan date: seed 2026-12-18, riallineato 2027-01-01
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|

@@ -51,6 +51,27 @@ function psql(db, sql) {
   throw new Error('psql failed: docker exec flake — 3 tentativi a stderr vuoto');
 }
 
+// M5 misura centinaia di chiavi: una docker-exec per chiave flake-a sotto
+// Windows (misurato: exitCode≠0 a stderr vuoto anche con retry x3 — il daemon
+// rifiuta spawn in raffica). La forma corretta: UNA query per schema a monte,
+// diff client-side — da ~500 exec a ~10, e il censimento e' piu' veloce di
+// un ordine di grandezza.
+const SCHEMA_KEYS_CACHE = new Map();
+function keysInSchema(schema) {
+  if (!SCHEMA_KEYS_CACHE.has(schema)) {
+    try {
+      const rows = psql('primebrick', `SELECT DISTINCT key FROM ${schema}.translations`).split('\n').filter(Boolean);
+      SCHEMA_KEYS_CACHE.set(schema, new Set(rows));
+    } catch {
+      SCHEMA_KEYS_CACHE.set(schema, new Set()); // schema senza tabella translations = zero chiavi servibili
+    }
+  }
+  return SCHEMA_KEYS_CACHE.get(schema);
+}
+function keyExists(schema, key) {
+  return keysInSchema(schema).has(key);
+}
+
 const LANE_PINS = {};
 function lanePinFor(code) {
   if (LANE_PINS[code]) return LANE_PINS[code];
@@ -344,9 +365,14 @@ test('M5 — censimento statico: ogni chiave referenziata da nav/routes/meta esi
       try {
         const res = await api(`/svc/${code}/api/v1/entities/${ent}/meta`, { cookie });
         if (res.status !== 200) {
-          // un meta irraggiungibile rende il censimento incompleto — il silenzio
-          // qui e' il buco che ha nascosto il debito field-labels per mesi
-          metaFailures.push(`${code}.${ent} → HTTP ${res.status}`);
+          // HTTP 400 e' il contratto deliberato della piattaforma per entita' senza
+          // meta dichiarato (precedente 2026-12-29: nimue.ai_conversation/ai_message —
+          // ownership-scoped nav:false, renderizzate dalla chat custom, MAI dalle
+          // tabelle generiche: nessun label_key raggiunge l'utente via meta, niente
+          // da censire). Tutto il resto (500/rete/timeout) e' un meta che DOVREBBE
+          // servire e non serve — il silenzio qui e' il buco che ha nascosto il
+          // debito field-labels per mesi: fallimento rumoroso, mai skip.
+          if (res.status !== 400) metaFailures.push(`${code}.${ent} → HTTP ${res.status}`);
           continue;
         }
         const meta = res.json?.meta ?? res.json ?? {};
@@ -370,9 +396,7 @@ test('M5 — censimento statico: ogni chiave referenziata da nav/routes/meta esi
     // (misura: 8715 righe app.* in public, zero schema app nel catalogo)
     const prefix = key.split('.')[0];
     const schema = prefix === 'app' ? 'public' : prefix;
-    const exists = psql('primebrick',
-      `SELECT count(*) FROM ${schema}.translations WHERE key = '${key.replace(/'/g, "''")}'`
-    );
+    const exists = keyExists(schema, key) ? '1' : '0';
     if (exists === '0') missing.push(`${key} (${source})`);
   }
   // 4. fe-chunk keys — i chunk module-owned referenziano chiavi col proprio
@@ -409,9 +433,7 @@ test('M5 — censimento statico: ogni chiave referenziata da nav/routes/meta esi
               continue;
             }
             const schema = prefix === 'app' ? 'public' : prefix;
-            const exists = psql('primebrick',
-              `SELECT count(*) FROM ${schema}.translations WHERE key = '${key.replace(/'/g, "''")}'`
-            );
+            const exists = keyExists(schema, key) ? '1' : '0';
             if (exists === '0') feChunkMissing.push(`${key} (${brick}/fe)`);
           }
         }
@@ -435,10 +457,7 @@ test('M5 — censimento statico: ogni chiave referenziata da nav/routes/meta esi
   for (const [compound, source] of compositionInputs) {
     const [pluralKey] = compound.split('::');
     const schema = pluralKey.split('.')[0];
-    const exists = psql('primebrick',
-      `SELECT count(*) FROM ${schema}.translations WHERE key = '${pluralKey.replace(/'/g, "''")}'`
-    );
-    if (exists === '0') missingInputs.push(`${pluralKey} (${source})`);
+    if (!keyExists(schema, pluralKey)) missingInputs.push(`${pluralKey} (${source})`);
   }
   assert.equal(missingInputs.length, 0,
     `input di composizione mancanti (${missingInputs.length}) — le label entita' non possono comporsi: ${missingInputs.slice(0, 8).join(' ; ')}`);

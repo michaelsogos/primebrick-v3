@@ -89,7 +89,7 @@ Ogni blocco ha il **suo piano dedicato** (`feature-privacy-*.md` o `arch-*.md`) 
 
 > Continuation standalone — analisi TIC nuova, nessun piano padre.
 
-## Status: 🟠 WIP — PROGRAMMA A BLOCCHI attivo (Parte K); **B1+B1.5 secret/config-secret hygiene COMPLETATI** (B1.5 chiuso 2026-12-17 nella lane vault — spec 14/14 GREEN + prova del 9); prossimo blocco per ordine programma: **B2 retention-matrix machinery** — la direzione fixer-compliance è assegnata all'agente vault (utente 2026-12-17: "centrare la compliance, chiudere i debiti aperti") — Plan date: aggiornato 2026-12-17 23:30 UTC
+## Status: 🟠 WIP — PROGRAMMA A BLOCCHI attivo (Parte K); **B1+B1.5+B2 COMPLETATI**; B3/B4 PARZIALI (censimento 2027-01-01); **DIREZIONE RATIFICATA 2027-01-01: le normative si garantiscono TUTTE dalle fondamenta — le readiness-analysis non sono un menu, sono la specifica integrale; l'ordine di esecuzione deriva dalle dipendenze tecniche, mai da prioritizzazione utente** — prossima wave: completamento gap B3/B4 (fondamenta di B5), poi **B5 DSR machinery core** — continuity flow: la lane avanza per ordine di programma, l'utente riceve solo decisioni vere — Plan date: aggiornato 2027-01-01 sera
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -510,9 +510,9 @@ PrimeBrick è la **piattaforma abilitante** su cui si costruiscono brick (applic
 |---|---|---|---|---|---|---|
 | B1 | **Secret hygiene** | `api_key` emailsender → FLE write-only (modello S3); sweep plaintext secrets; rimozione/redazione log PII export (`export/index.ts:789`) | S | nessuna | ✅ **COMPLETATO** 2026-12-16 — spec 9/9 GREEN, migrazione zero-loss (open-fidelity sha256 MATCH ×2), export leak soppresso (195→0) | `feature-privacy-secret-hygiene.md` |
 | B1.5 | **Config-secret hygiene** — eseguita nella lane vault | **veicolo esecutivo: `arch-vault-kms.md`** — V1 migrazione 4 chiavi system + shield conditional-live (copy-if-present), sweep PIENA zero resurrection, scrub audit; V2 purificazione nascita value-match; V3 superficie write-only (action `write_vault_entry` + UX explorer in storage + guard resurrection-hole + audit fact-of-change) con rotation convergence `vault.rotated` fleet-wide senza restart | M | B1 | ✅ **COMPLETATO** 2026-12-17 — spec 14/14 GREEN in sessione (morte plaintext/consumo/superficie/resurrection-hole/audit/latency/i18n), prova del 9 browser: operatore scrive+ruota via UX reale, plaintext mai leggibile in nessuna shape, audit governance attore-stamped. Residui ledgered: mfa ceremony probe end-user, fresh-install pre-ceremony ordering (install-runbook), FE masking (FLE lane) | `arch-vault-kms.md` (+ storico `feature-privacy-config-secret-hygiene.md`) |
-| B2 | **Retention matrix machinery** | retention dichiarativa + override deployer (REQUISITO utente) su `auth_events`/`ai_telemetry`/`sender_log`; enforcement via partman esistente; object metadata SPUN OUT (Q2); conformity catalog SPUN OUT in blocco proprio (Q3) | M | partman esiste già | 🟠 TIC completa — spec G1-G12 disegnata, attesa PROCEED per TOC | `feature-privacy-retention-matrix.md` |
-| B3 | **Data inventory machinery** | catalogo data-category queryabile; sweep marcatura `personal_data`; foundation per DSR targeting | M | nessuna | ⏳ proposto | da creare |
-| B4 | **Erasure orchestration** | `@OwnershipEdge` applicato (decorator esiste inutilizzato), crypto-shredding operativo, `anonymized_at` writers, hard-delete cross-store | L | **allineare con FLE M7 (lavoro parallelo attivo — non duplicare!)** | ⏳ proposto | da creare |
+| B2 | **Retention matrix machinery** | retention dichiarativa + override deployer su `auth_events`/`ai_telemetry`/`sender_log`; enforcement via partman | M | partman esiste già | ✅ **COMPLETATO** 2026-12-18 — spec GREEN 8/8 in sessione + prova del 9 browser (trigger partition-maintenance operatore visibili, primo run herald di sempre); @Retention su auth_events 12mo/ai_telemetry 12mo/sender_log 3mo + override config-driven fail-loud; piano archiviato in COMPLETED | `feature-privacy-retention-matrix.md` (COMPLETED) |
+| B3 | **Data inventory machinery** | catalogo data-category queryabile; sweep marcatura `personal_data`; foundation per DSR targeting | M | marcatura esiste | ⏳ PARZIALE misurato 2027-01-01 — la marcatura `personal_data` esiste nelle dichiarazioni `@FieldSecured` (FLE piece 3) ed è censita dal meta vivo; il registro GDPR P5 (compliance plan) è il primo artefatto documentale federato. Gap aperto: catalogo queryabile di superficie come machinery dedicata | da creare |
+| B4 | **Erasure orchestration** | `@OwnershipEdge` applicato, crypto-shredding operativo, `anonymized_at` writers, hard-delete cross-store | L | FLE M7 GREEN | ⏳ PARZIALE misurato 2027-01-01 — `@OwnershipEdge` HA consumer reali: `crm/customer_contact_entity.ts`, `crm/local_address_entity.ts`, `crm/modules/customers/anonymize-op.ts` — il primo consumer CRM esegue l'oblio orchestrato end-to-end (spec GREEN in FLE M7). Gap aperto: orchestrazione cross-store piattaforma come lifecycle del soggetto oltre il primo consumer | da creare |
 | B5 | **DSR machinery core** | intake/verifica/orchestrazione export+delete/registry+SLA — il cuore GDPR/CCPA | XL | B3, B4 | ⏳ proposto | da creare |
 | B6 | **Audit integrity** | tamper-evidence, fix fire-and-forget | M | nessuna | ⏳ proposto | da creare |
 | B7 | **Object-body encryption** | bytes storage cifrati at-rest | L | KMS esiste | ⏳ proposto | da creare |
@@ -548,3 +548,19 @@ PrimeBrick è la **piattaforma abilitante** su cui si costruiscono brick (applic
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
 > archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+## Ledger 2027-01-01 sera — reframe direzione di programma (ratifica utente verbatim)
+
+Rebuke utente: "noi non andiamo nella direzione di una o altra normativa, servono
+TUTTE perché noi le garantiamo dalle fondamenta". Correzione registrata in
+DECISIONS.md (campagna privacy/compliance — direzione di programma). Conseguenze
+operative binding per la lane:
+
+1. le cinque readiness-analysis (hipaa/ferpa/glba/ccpa/cpra) escono dallo stato
+   "awaiting prioritization" — non era una decisione vera, era lavoro della lane
+   travestito da domanda: diventano la SPECIFICA dei blocchi D e dei requisiti
+   per-blocco B, consumate man mano che i blocchi entrano in esecuzione;
+2. l'ordine di esecuzione è derivato dalle dipendenze: B3+B4 gap-completion
+   (fondamenta) → B5 DSR core → B6/B7/B8 → B9 → blocchi D per maturazione;
+3. continuity flow: la lane non si ferma mai su pseudo-decisioni; le domande
+   all'utente restano solo quelle genuine con ricevute inline (R6).

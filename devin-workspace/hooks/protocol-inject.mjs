@@ -77,6 +77,15 @@ function decisionsBlock() {
 // file-doctrine explosion): the failure-citing discipline rules, injected
 // every turn exactly like the decisions index — memory decays, this file
 // does not. Same silent degradation contract.
+function machineryBlock() {
+  try {
+    const text = readFileSync(join(HERE, '..', 'MACHINERY.md'), 'utf8').trim();
+    if (!text) return '';
+    return `\n\nMACHINERY — la mappa operativa delle macchine governate. Ogni operazione su container/test/install/dev-server esegue i comandi scritti qui — il caso non coperto e' STOP + escalation, mai improvvisazione:\n${text}`;
+  } catch {
+    return '';
+  }
+}
 function selfRulesBlock() {
   try {
     const text = readFileSync(join(HERE, "..", "SELF-RULES.md"), "utf8").trim();
@@ -227,6 +236,6 @@ if (name !== "UserPromptSubmit" && name !== "PostCompaction") process.exit(0);
 
 const suffix = name === "PostCompaction" ? "\n[re-iniettato dopo compaction — la memoria decade, il protocollo no]" : "";
 process.stdout.write(JSON.stringify({
-  hookSpecificOutput: { hookEventName: name, additionalContext: PROTOCOLLO + decisionsBlock() + selfRulesBlock() + hotPlansBlock() + surfaceAlertsBlock() + escalationsBlock() + (await integrityBlock()) + suffix },
+  hookSpecificOutput: { hookEventName: name, additionalContext: PROTOCOLLO + decisionsBlock() + machineryBlock() + selfRulesBlock() + hotPlansBlock() + surfaceAlertsBlock() + escalationsBlock() + (await integrityBlock()) + suffix },
 }));
 process.exit(0);

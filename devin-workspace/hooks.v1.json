@@ -3,7 +3,11 @@
     {
       "matcher": "",
       "hooks": [
-        { "type": "command", "command": "node \"$DEVIN_PROJECT_DIR/.devin/hooks/protocol-inject.mjs\"", "timeout": 5 }
+        {
+          "type": "command",
+          "command": "node \"$DEVIN_PROJECT_DIR/.devin/hooks/protocol-inject.mjs\"",
+          "timeout": 5
+        }
       ]
     }
   ],
@@ -11,7 +15,11 @@
     {
       "matcher": "",
       "hooks": [
-        { "type": "command", "command": "node \"$DEVIN_PROJECT_DIR/.devin/hooks/protocol-inject.mjs\"", "timeout": 5 }
+        {
+          "type": "command",
+          "command": "node \"$DEVIN_PROJECT_DIR/.devin/hooks/protocol-inject.mjs\"",
+          "timeout": 5
+        }
       ]
     }
   ],
@@ -19,13 +27,26 @@
     {
       "matcher": "^exec$",
       "hooks": [
-        { "type": "command", "command": "node \"$DEVIN_PROJECT_DIR/.devin/hooks/git-guard.mjs\"", "timeout": 5 }
+        {
+          "type": "command",
+          "command": "node \"$DEVIN_PROJECT_DIR/.devin/hooks/git-guard.mjs\"",
+          "timeout": 5
+        },
+        {
+          "type": "command",
+          "command": "node \"$DEVIN_PROJECT_DIR/.devin/hooks/docker-guard.mjs\"",
+          "timeout": 5
+        }
       ]
     },
     {
       "matcher": "^(edit|write|notebook_edit)$",
       "hooks": [
-        { "type": "command", "command": "node \"$DEVIN_PROJECT_DIR/.devin/hooks/doc-first-gate.mjs\"", "timeout": 5 }
+        {
+          "type": "command",
+          "command": "node \"$DEVIN_PROJECT_DIR/.devin/hooks/doc-first-gate.mjs\"",
+          "timeout": 5
+        }
       ]
     }
   ],
@@ -33,7 +54,11 @@
     {
       "matcher": "^(edit|write|notebook_edit|exec)$",
       "hooks": [
-        { "type": "command", "command": "node \"$DEVIN_PROJECT_DIR/.devin/hooks/session-ledger.mjs\"", "timeout": 5 }
+        {
+          "type": "command",
+          "command": "node \"$DEVIN_PROJECT_DIR/.devin/hooks/session-ledger.mjs\"",
+          "timeout": 5
+        }
       ]
     }
   ],
@@ -41,7 +66,11 @@
     {
       "matcher": "",
       "hooks": [
-        { "type": "command", "command": "node \"$DEVIN_PROJECT_DIR/.devin/hooks/stop-gate.mjs\"", "timeout": 5 }
+        {
+          "type": "command",
+          "command": "node \"$DEVIN_PROJECT_DIR/.devin/hooks/stop-gate.mjs\"",
+          "timeout": 5
+        }
       ]
     }
   ]

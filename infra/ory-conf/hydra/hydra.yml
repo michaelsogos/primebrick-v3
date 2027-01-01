@@ -1,0 +1,50 @@
+# Hydra canonical dev configuration — dev-only throwaway secrets, NEVER for production.
+# Non-dev mode, plain HTTP inside the trust boundary (production shape).
+# Production shape documented in-repo: edge terminates TLS, hydra serves plain
+# http internally with serve.tls.allow_termination_from = edge CIDR — same
+# binary mode, zero --dev anywhere (R-IAM doctrine).
+
+dsn: postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/hydra?sslmode=require&max_conns=20
+
+secrets:
+  system:
+    - dev-only-probe-system-secret-32char-000001
+  cookie:
+    - dev-only-probe-cookie-secret-32char-000001
+
+urls:
+  self:
+    issuer: https://localhost:4444/
+    public: https://localhost:4444/
+  login: https://localhost:4499/login
+  consent: https://localhost:4499/consent
+  logout: https://localhost:4499/logout
+  error: https://localhost:4499/error
+  post_logout_redirect: https://localhost:4499/
+
+serve:
+  public:
+    port: 4444
+    host: 0.0.0.0
+  admin:
+    port: 4445
+    host: 0.0.0.0
+  # tls: INTENTIONALLY ABSENT — production truth measured in the probe:
+  # hydra serves plain HTTP inside the trust boundary; TLS terminates at the
+  # edge (allow_termination_from when the edge is in front). The slice-1
+  # self-TLS experiment is closed: it blocks the frontier chain's internal
+  # jwks fetch and matches NO production deployment. Findings stay ledgered.
+
+strategies:
+  access_token: jwt
+
+# Token lifespans — user policy D4 ratified 2026-12-27 (plan :654-665):
+# AT 1h, RT 24h SLIDING (fosite resets the RT expiry at every refresh —
+# the cap bounds only silent sessions, never active ones). Key shape
+# verified against ory/hydra .schema/config.schema.json ttl section.
+ttl:
+  access_token: 1h
+  refresh_token: 24h
+
+log:
+  level: info
