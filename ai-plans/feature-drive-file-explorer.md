@@ -2909,3 +2909,32 @@ Le righe files_list già portano scan_state/security (files-browser.ts:228-240).
 ### Nessuna domanda aperta residua — la TOC trascrive
 
 Le tre ratifiche chiudono tutto lo spazio decisionale user-facing. Dettagli tecnici risolti nella TIC senza bisogno di utente: claim-driven validation, validator condiviso ingest/rescan in avalon (avscan immutato), separazione fisica dalla nascita, false_positive canonico per scagionatura, processing seriale.
+
+---
+
+## TOC execution ledger — format validation wave (sessione 2027-01-01 notte)
+
+### Stato implementazione — TUTTO il backend e FE scritto, verifica spec in corso
+
+**Implementato** (tutto nel branch lane, non ancora mergiato):
+- V1 validatore formato `avalon/src/services/format-validation.ts` — puro, probe head+tail, famiglie pdf/png/jpeg/gif/zip/ooxml/odf/text/executable; 13/13 smoke-test unitario. Claim-driven: estensione del nome = pretesa; byte validi di altro formato → mime_mismatch; nessun formato → invalid_format; nessuna pretesa → onesto.
+- Ingest integration in bytepath.ts: conviction sincrona prima della prima scrittura byte — i convicted nascono DIRETTAMENTE nel bucket quarantena (separazione fisica gratis per costruzione). scan_state='invalid', scan_detail porta invalid_class/invalid_reason/claimed_format/detected_format/declared_mime. scan_writeback fa MERGE del detail (le prove formato sopravvivono al verdict antivirus).
+- V2 patch DB `20270101120000_format_validation_scan_state_invalid.sql` — APPLICATA: scan_state +invalid, trigger quarantine esteso a invalid, case_type mime_mismatch/invalid_format. Patch traduzioni `20270101130000` — APPLICATA (misurato: 91 righe format.*, 14 invalid_reason.*).
+- V3 files_rescan in files-browser.ts + bytepath.rescanObject: singolo (object_uuid), lista (object_uuids), bulk (prefix). Riesame completo: download byte → stesso validatore → transizione convicted/acquitted/reexamined/unchanged esplicita per-file. Acquittal: case → false_positive canonico, byte quarantine→private, re-publish avscan. Owner-scoped 404 indistinguishability.
+- V4 FE: ExplorerCanonicalTable wiring completo — reason row-level data-testid=row-invalid-reason, shadow rows, rescan row action + bulk handler, disabilitazione azioni byte-serving via disabled_on chain (core→sdk→ui dist rebuilt→fe). Entity calculated columns scan_* su ObjectEntity. Upload feedback in upload queue.
+- V6 seed repair: file-fixtures.mjs condiviso (byte veri strutturalmente validi + avversariali), seed-prime-admin-files riscritto.
+
+### Misura chiave — lo split-brain della mesh e il pin
+
+**Scoperta architetturale misurata**: fleet avalon (develop) e avalon-drivex (lane) sono ENTRAMBI registrati sotto il codice bare 'avalon' in service_registry. Il gateway round-robina il traffico unpinned (semantica produzione corretta — proxy-service.ts). Risultato senza pin: la stessa spec misura conviction alterne — F1 pending vs invalid fra run, R1 404 vs 200 sullo stesso endpoint nella stessa run. Il pin x-pb-instance-pin (capacità architetturale ratificata 2026-12-28, implementata in lancelot) risolve deterministicamente. La spec ora risolve il pin dalla registry (stessa query di vite-plugin-lane-pin) e lo inietta su /svc/avalon sia nelle chiamate API dirette sia nel browser playwright (route interception).
+
+**GAP PIATTAFORMA aperto (NON territorio drivex — compliance lane)**: nella topologia edge+hosting, il traffico /svc del browser va diretto traefik→gateway (priority 100), MAI attraverso vite — il plugin lane-pin è fuori percorso per costruzione. Il browser utente nella topologia edge è round-robin incoerente su qualunque lane diverga da develop. La porta vite-diretta (localhost:5173, PB_LANE attivo) resta la topologia coerente per il dev di lane. In più: prime-hosting-dev è un container unico conteso — stanotte webapp-compliance serve il traffico drivex.localhost (misurato nei label traefik).
+
+### Risultati spec (pinned, harness corretto)
+
+Run pinned: **18/20 PASS** — matrice conviction F1-F12 completa verde, R1-R5 rescan verdi (bulk incluso dopo fix harness: il contratto upload separa prefix/name — slash nel nome non è path). U3 verde (rescan gesture presente, preview disabilitata). U1/U2 in misura finale sulla porta vite-diretta con FE drivex reale.
+
+### Debiti minori noti
+
+- token famiglia 'text' vs chiave seed 'plain_text' — fallback FE onesto ma copertura traduzione da chiudere (patch nuova, mai edit di quella applicata).
+- vite-plugin-lane-pin warning configLoader native (import senza estensione) — preesistente.
