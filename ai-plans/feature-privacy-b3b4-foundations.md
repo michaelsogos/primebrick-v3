@@ -395,3 +395,70 @@ refresh successivo (pressione intenzionale ratificata). La verifica al
 resolve ri-sonda lo stato REALE della colonna nel meta vivo — protection
 dichiarata o esonero valido, mai fiducia.
 
+---
+
+## Ledger — ERRATA TERZA + HAND-OFF CROSS-LANE 2027-01-01 notte
+
+### Il fallimento (R8) — "il ciclo di vita non esiste" era FALSO
+
+Ho dichiarato in chat che il ciclo di vita delle anomalie non esiste — errore
+di perimetro censimento (R4 violata): ho letto l'entity su develop/machine
+checkout senza censire le lane attive. Verita' misurata nella security-lane:
+il conformity center e' in PIENA ESECUZIONE in queste ore con SLICE-A
+GREEN 18/18 + prova browser chiusa 2027-01-01 ore 15:36. Verdetto utente:
+"esiste e come!! cerca la lane e i plan in corso in questo momento".
+
+### Cosa esiste OGGI nella security-lane — ricevute integrali
+
+| fatto | ricevuta |
+|---|---|
+| conformity_event entity + migrazione firmata: stati chiusi preso_in_carico/non_applicabile/risolto, 4 actions lifecycle guardate (take_charge/mark_not_applicable/mark_resolved), unique parziale subject aliveOnly, assenza di riga = da-triage | `arch-conformity-center.md` (lane security) SLICE-A GREEN ledger |
+| posture endpoint server-side: master 9 sezioni + strip criticita' + security detail (triage buckets/countdown hours_remaining/trend 30gg) | ibidem |
+| FE 3 pagine: master grid 3x3 misurata nel DOM browser (412px x3), strip rossa 34 anomalie, sezione sicurezza con controlli verde-compresso/rosso-esposto, sezione documenti (assorbimento slice-1) | prova del 9 browser 15:36 |
+| dashboard multi-pagina ratificata: /system/bedivere/conformity master + 9 pagine sezione dedicate, nav gruppo "Centro conformita'" | design TIC definitivo ratificato utente 2027-01-01, §1 |
+| mappa tipo-anomalia → sezione DICHIARATIVA chiusa estendibile: "futuri tipi si registrano nella mappa nello stesso commit del rivelatore — mai orfani" | design §5 — IL CONTRATTO DI INTEGRAZIONE per i nostri tipi |
+| sezione PRIVACY gia' progettata: controllo copertura-cifratura-colonne (posture plane) + piano eventi (MASS_EXPORT/DATA_BREACH routed) | design §4 PRIVACY |
+| finding C4 machine-door: il vocabolario anomaly_type chiuso + zod intake = istanze a vocabolario vecchio poison-killano tipi nuovi — lotteria mesh dev finche' non integra develop | arch-conformity-center.md WAVE C4 finding |
+| slice-A spec census: security_anomalies SENZA dedup_key — dedup intake per actor/ip/subject in finestra security_anomaly_dedup_minutes | slice-A RED ledger + C1 census |
+| explorer security sheet ESISTE in drivex-lane: ExplorerSecuritySheet.svelte — stato scan/conviction per-oggetto + CTA risoluzione (cura rename mismatch, wave B in costruzione ORA) | `_lanes/drivex/primebrick-fe-v3/src/lib/components/explorer-page/ExplorerSecuritySheet.svelte` |
+
+### HAND-OFF — cosa costruisce la compliance-lane e i 2 punti di integrazione
+
+**Il nostro perimetro (wave B3+B4 rivista)**: catalogo data-inventory federato
+in bedivere + detection TIPATA dei campi sensibili non protetti (vocabolario
+18 tipi v1, mappatura normativa GDPR/CPRA-SPI/HIPAA/GLBA/FERPA per tipo) +
+generazione anomalie tipate + loop risoluzione verificata + canale esonero
+dichiarativo (via B ratificata) + orchestrazione oblio cross-store.
+
+**PUNTO 1 — panel explorer (drivex-lane)**: la sheet sicurezza dell'explorer
+porta oggi lo stato scan/conviction del singolo oggetto con CTA risoluzione.
+La nostra classificazione privacy per-oggetto (retention, dati personali
+coinvolti) e' il contenuto futuro della sezione compliance di quella sheet —
+e il pattern CTA-risoluzione-verificata che la drivex sta costruendo per il
+rename-cure e' la STESSA semantica del nostro loop: coordinare la forma, mai
+due semantiche divergenti di "risolvi" nella stessa piattaforma.
+
+**PUNTO 2 — dashboard conformita' multi-pagina (security-lane)**:
+1. i nostri tipi anomalia data-protection si registrano in ANOMALY_TYPES +
+   mappa sezione → PRIVACY E DATI PERSONALI **nello stesso commit del
+   rivelatore** (dottrina loro: mai orfani) — edit additivi piccoli su file
+   bedivere condivisi, territorio security-lane: la coordinazione avviene
+   per iscritto QUI prima del primo commit;
+2. il controllo posture "copertura-cifratura-colonne" gia' progettato nella
+   sezione PRIVACY e' la superficie esatta che il nostro catalogo alimenta —
+   la detection tipata e' la sua evoluzione profonda: il piano posture legge
+   il catalogo, mai ricompone;
+3. **evoluzione proposta del lifecycle conformity_event**: mark_resolved oggi
+   si fida dell'operatore. Per i tipi data-protection la risoluzione deve
+   essere VERIFICATA — il resolve ri-sonda lo stato reale della colonna nel
+   meta vivo; verifica passata = risolto sticky; verifica fallita = marcato
+   risolto ma la detection lo ri-spara come nuova segnalazione al refresh
+   (ratifica utente 2027-01-01). Questa semantica e' machinery nuova sul
+   workflow che la security-lane possiede — va concordata la forma
+   (verification hook per tipo anomalia, mai eccezione hardcoded);
+4. timing: i nostri tipi nuovi sono esposti alla stessa lotteria vocabolario
+   del finding C4 finche' il vocabolario non si allinea in develop — la
+   sequenza onesta: prima integrate del vocabolario base, poi rivelatori.
+5. dedup compatibile per costruzione: actor=machine:<svc>, subject=
+   `<schema>.<table>.<column>` — collassa nella finestra intake esistente.
+
