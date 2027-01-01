@@ -2276,3 +2276,94 @@ Direttiva utente: riverifica con integrate develop. Sequenza eseguita:
    certified regression convergente hb_age 8s, zero residui, lane tree clean.
 Conclusione: la wave-6 regge sulla verita' develop integrata corrente — le wave
 hosting/rs mergiate nel frattempo non interagiscono col contratto brickstate.
+
+## 15. WAVE-7 TIC — pagina admin installazione/TOFU (2027-01-01, direttiva "procedi")
+
+> **HANDOFF — wave-7 senza proprietario (2027-01-01, verdetto utente).** La pagina admin
+> NON e' lane py: TypeScript+Svelte, attesa assegnazione utente a chi possiede le feature
+> piattaforma TS/fe. Chi la raccoglie: il censimento §15.1 e' completo e lane-neutro,
+> il write-path firmato esiste gia' in galahad/services/trust-registry.ts, il pattern
+> federazione e' censito (herald nav-declaration + esm-mount), le due domande di design
+> aperte sono: (1) input installazione = solo brick-manifest.json o anche zip (zip e'
+> piano bundling futuro, §7.3); (2) verifica file-per-file install-time dentro la wave
+> o al machinery deployment (:1019). Tutto il resto si deriva dai testi ratificati.
+
+
+### 15.1 census-closure — censimento completo: si
+
+Fonti lette con ricevute (file:linea — lette questa sessione, mai memoria):
+
+PIANO (design ratificato):
+- arch-module-certification.md:459 — la mappa: "pagina admin TOFU (wave 7)"
+- arch-module-certification.md:571 — "pagina admin installazione con verifica attiva fingerprint"
+- arch-module-certification.md:197-243 — §2.6 journal TOFU validato: lettura chiave dal pacchetto,
+  fingerprint mostrato, accettazione admin (modello SSH first-connect); il confronto out-of-band
+  e' la sicurezza, la lettura-dallo-zip la convenienza; errore critico corretto: mai private
+  nell'artifact/mai confronto private — verify public/prove private via challenge-response
+- arch-module-certification.md:1066 — "l'ATTO di installazione con UI e' wave 7; in wave 3 le righe
+  nascono dal seed/installer"
+- arch-module-certification.md:1019,1156 — la verifica file-per-file install-time e' territorio wave-7
+- arch-module-certification.md:1047 — la semantica trust_level vendor/author/dev si rifinisce in wave 7
+- arch-module-certification.md:806 — RICEVUTA prerequisito: canonicalJson cross-language serve alla
+  verifica install-time in brick python/rust/cs — NON bloccante per wave-7 TS-first (galahad e' TS)
+
+IMPLEMENTAZIONE ESISTENTE:
+- galahad/src/services/trust-registry.ts:74-130 — write-path firmato COMPLETO: addTrustedAuthor,
+  revokeTrustedAuthor (flip mai delete), firma ed25519 row_signature su canonicalJson content-fields,
+  chiave derivata HMAC-SHA256(mesh_root, purpose) — la scrittura admin e' gia' costruita
+- galahad/src/service-routes.ts:1-30 — ZERO entity CRUD montato: "custody tables are physical infra,
+  never user data" — la superficie e' solo RPC actions (precedente kms-actions-route)
+- galahad/src/domain/entities/registry.ts:1-20 — unica entity ConfigEntryEntity: le custody tables
+  NON sono entity DAL — raw parameterized SQL sanctioned seam (dottrina custody kms.mdx)
+  CONSEGUENZA DERIVATA: anche le LISTE admin devono essere pagine custom su RPC — l'archetype
+  host-rendered kind:"list" cavalca entity CRUD e bypasserebbe sia la verifica row_signature
+  in lettura sia la firma in scrittura: mai usabile qui
+- galahad/src/controllers/http/kms-actions-route.ts:58-100 — il precedente di forma delle azioni
+  RPC del brick (kms-status, ceremony-initiate, ...)
+- scripts/wave3-registry-seed.mjs:1-30 — come nascono le righe OGGI: seed script che pilota lo
+  STESSO write-path con adozione mesh da Redis rendezvous; commento testuale: "mirrors exactly
+  what the install-time ceremony (wave-7) will do"
+- py-boilerplate/brick-manifest.json — shape reale misurata: {version, brick{code,name,version,
+  author}, key_id, algo:"sig:v1", issued_at, files{relpath:sha256hex}×81, public_key spki b64,
+  signature} — artifact_hash = sha256hex(canonicalJson(manifest senza signature)) (da §10 decis.1)
+- herald/src/nav-declaration.ts:1-80 — il pattern federazione: nav-declaration persistita in
+  service_registry.endpoints.nav, entityPaths deriva le route, access namespace derivato
+  access.system.<brick>, visibilita' per grant, kind list host-rendered vs esm-mount custom
+- herald/fe/src/index.ts:1-50 — il chunk esm-mount: PAGES dispatcher su ctx.nav.route,
+  mountPage(el,ctx), uuid via ctx.components.params
+- galahad NON ha fe module (misurato: assente) — herald/nimue/chancellor/avalon/bedivere ce l'hanno:
+  il modulo fe di galahad NASCE in questa wave col precedente herald come forma
+- galahad/src/services/{cert-issuance,enrollment-verifier,kms-runtime}.ts — la macchina emissione/
+  verifica esistente che la pagina osserva (enrollments live feed)
+
+STATO FLOTTA MISURATO (questa sessione):
+- 10/10 brick UAT con volume brickstate montato (convergenza di oggi) — l'infrastruttura pronta;
+  i brick TS in observe-mode uncertified perche' brick-manifest.json assente dagli artifact
+  (la firma nel build chain e' wave successiva) — la pagina admin nasce nel mondo dove la
+  certificazione esiste come macchina misurata ma non ancora come stato di flotta
+
+censimento completo: si
+
+### 15.2 PRESa IN CARICO wave-7 — la pagina admin NON e' lane py (verdetto utente 2027-01-01 sera)
+
+Round utente: "TU SEI LA LANE PYTHON CHE CAZZO STAI FACENDO" — la wave-7 come disegnata
+dal TIC e' TypeScript+Svelte in galahad, zero contenuto python. Verdetto utente: opzione C
+— resta qui solo la fetta genuinamente python, la pagina admin va al proprietario feature
+piattaforma TS/fe (assegnazione utente pendente — il TIC §15.1 e' lane-neutro e pronto per
+chi la raccoglie: censimento completo, write-path esistente, pattern federazione, domande
+di design formulate con ricevute).
+
+VERIFICA POST-VERDETTO della fetta python — IL LAVORO NON ESISTE, misurato:
+- canonicalJson era il prerequisito ledgered (:806, scritto 2026-12-30) — ma la superficie
+  e' NATA il giorno dopo nel closeout wave-4 (fabric-spec commit 382f1e6 "canonical-json +
+  brick-certification: the boot/enrollment contract joins the fabric spec"): golden
+  canonical-json/vectors.json, port primebrick-core-py/src/primebrick_core/canonical_json.py,
+  tribunale matrice 38/38 GREEN ts+py (measured_at 2026-12-31T20:47) — cs/rs/go blank onesti.
+- il client enrollment python esiste gia': sdk-py/src/primebrick_sdk/brick_enrollment.py.
+- ed25519 ts+py 24/24 chiuso in wave-1; runtime-identity python in wave-6 (19/19).
+CONCLUSIONE: ogni fetta python del programma certificazione e' misurata verde — non resta
+nessun lavoro certification-shaped per la lane py. L'errore di processo: la proposta C e'
+stata venduta senza la verifica di esistenza — la lettura di 5 minuti l'ha sciolta (R6).
+La lane py torna in postura conformance reattiva (surface-alerts) — nessun backlog aperto
+nel programma certificazione.
+
