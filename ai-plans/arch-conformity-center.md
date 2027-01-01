@@ -231,4 +231,155 @@ anomalie del dominio, small-list lavoro, trend.
 - D3 sezione DR onesta vuota finché backup non esiste
 
 ### In attesa di: conferma utente lista sezioni (aggiungi/togli/rinomina) → poi design TIC definitivo completo nel piano
+---
 
+## DESIGN TIC DEFINITIVO (2027-01-01) — ratificato utente: layout 3×3 + "per il resto tutto corretto"
+
+Ratifiche del round: (1) le 9 sezioni confermate; (2) master 3 card per riga (tre righe di tre);
+(3) master super-sintetica per sezione + pagina dash dedicata per sezione; (4) D1/D2/D3 del
+round-1 confermate dal "tutto corretto" (registro unico conformity_event, permessi dedicati
+compliance officer non-admin, DR onesto). FASE TIC si chiude con questo documento — TIC-2 sono
+le spec a valle.
+
+### 1. Architettura superficie
+
+```
+/system/bedivere/conformity                 MASTER — strip criticità + grid 3×3 card sezione
+/system/bedivere/conformity/<section>       9 pagine sezione dedicate
+```
+
+Nav: un gruppo "Centro conformità" con leaf master + leaf per sezione (meccanismo nav-leaf
+module-owned già collaudato — la federazione dichiara, la shell monta). La pagina slice-1
+esistente (download artifact + counts grezzi) viene ASSORBITA: la funzione download vive nella
+sezione 9 DOCUMENTI ED EVIDENZE, i counts grezzi muoiono sostituiti dai controlli veri.
+
+Ordine sezioni nella grid (3×3): riga 1 SICUREZZA / IDENTITÀ E ACCESSI / PRIVACY — il triage
+quotidiano; riga 2 INTEGRITÀ E AUDIT / CHIAVI E CRITTOGRAFIA / FILE E ANTIVIRUS — la salute
+del substrato; riga 3 DISASTER RECOVERY / ACCESSIBILITÀ / DOCUMENTI ED EVIDENZE — il lungo
+periodo e il prodotto documentale.
+
+### 2. Semantica visiva binding (utente 2027-01-01 verbatim)
+
+- MASTER card: colore worst-case + UNA headline + sparkline opzionale. Verde compresso zero
+  dettagli: "se è OK è OK, se è KO servono tutte le giuste evidenze per immediatamente capire
+  come operare".
+- KO = rosso/ambrato espanso nella pagina sezione: evidenza riga-level (max 5), percorso
+  d'azione (drill link pagina operativa filtrata o bottone gesto), scadenza in ore/giorni
+  mancanti mai timestamp nudi.
+- Strip criticità cross-dominio in cima alla master: tutto l'urgente ovunque, ordinato per
+  urgenza; verde alta una riga quando tutto a posto.
+- MAI log recenti come contenuto ("non li guarda nessuno"). Mai medie/percentuali di comodo:
+  worst-case è l'unica semantica onesta.
+- Copy compliance-critical: la superficie mostra STATO ed EVIDENZA, mai verdict legali
+  (enabling-binding seed :59).
+
+### 3. I due piani di segnale per sezione
+
+PIANO POSTURA — controlli a stato continuo con regola OK/KO dichiarata. PIANO EVENTI —
+anomalie instradate per tipo. Ogni tipo anomalia dichiara la sua sezione nella mappa
+dichiarativa sezione 5: rivelatore nuovo → eventi nella pagina giusta senza toccare il cruscotto.
+
+### 4. Controlli per sezione — regole OK/KO esatte (v1, estendibile per aggiunta)
+
+SICUREZZA:
+- anomalie-non-prese-in-carico: 0 critiche+alte senza conformity_event = VERDE; altrimenti ROSSO con small list per tipo/severità + drill ELT filtrata. AMBRA se solo medie/basse.
+- incidenti-breach-aperti: 0 = VERDE; KO con countdown ore alla deadline authority (72h meno awareness) — il countdown è il contenuto, non il timestamp.
+- rate-limit-posture: ultimo verdict validated = VERDE; too_tight/too_loose = AMBRA con recommendation_text; ROSSO se evidence mostra max-consumption entro margine critico dalla saturazione o osservazioni fuori deviazione (soglie exact in TIC-2 dal modello evidence jsonb — rate_limit_recommendation_entity.ts:60-69). insufficient_evidence = stato neutro informativo mai verde.
+- trend anomalie 30gg: sparkline bucket/giorno per tipo — sempre visibile, informativa.
+
+IDENTITÀ E ACCESSI:
+- anomalie-identità-nuove: tipi routed (MASS_USER_PROVISIONING, PASSWORD_RESET_CADENCE, LOGIN_FAILURE_CHRONIC, dormant-revival quando i rivelatori nascono) — stessa regola delle anomalie sicurezza.
+- copertura-mfa: percentuale utenti con MFA attiva — VERDE se sopra soglia config; mai verde sotto. (fonte da censire in TIC-2: user_profiles/identities ory)
+- account-dormienti: count account inattivi oltre 90gg con credenziali attive — informativo/AMBRA.
+- machine-identity: credenziali mai usate oltre X giorni dal provisioning — AMBRA.
+
+PRIVACY E DATI PERSONALI:
+- export-di-massa: anomalie MASS_EXPORT non triage — ROSSO/AMBRA per severità.
+- file-senza-retention: count oggetti senza retention policy = AMBRA sempre (segnalazione obbligatoria ratificata 2026-12-23); 0 = VERDE.
+- retention-violata: oggetti oltre retention ancora presenti = ROSSO (quando enforcement retention esiste — fonte da censire).
+- copertura-cifratura-colonne: il censimento FLE per brick (già composto nella pagina slice-1) — VERDE se tutti i brick dichiarano completo, AMBRA altrimenti.
+
+INTEGRITÀ E AUDIT:
+- audit-vivezza: ultima scrittura audit per schema entro finestra attesa = VERDE; schema muto oltre soglia = ROSSO — il controllo anti-disastro (buco 6 settimane 24/11-30/12).
+- audit-chain-gap: buchi sequenziali/continuità — design in TIC-2 (meccanica da censire).
+- schema-drift: dichiarato vs fisico — dal drift-report migrations engine (esiste: migration engine drift check boot-time).
+
+CHIAVI E CRITTOGRAFIA:
+- rotazione-countdown: età generation root corrente vs policy — VERDE entro soglia, AMBRA avvicinamento, ROSSO scaduta. Fonte: anchor rows rotation state PG (kms.mdx:90-101 — da censire la superficie lettura esatta in TIC-2).
+- vault-seal-state: unsealed operativo = VERDE; sealed/in transizione = stato informativo; cerimonia incompleta = AMBRA.
+- cerimonie-incomplete: rotazione iniziata mai completata = ROSSO.
+
+FILE E ANTIVIRUS:
+- quarantena-aperta: 0 casi open = VERDE; aggregato per case_type (infected/scan_error) e namespace con countdown retention_until — ROSSO se infected, AMBRA scan_error.
+- scan-coverage: versioni scan_state pending/errore in accumulo = AMBRA; spike errori = ROSSO (classe AV-morto-silenzioso, misurata 2026-12-30).
+- reinfezioni: stesso namespace/attore con casi ripetuti nella finestra — AMBRA informativa.
+
+DISASTER RECOVERY:
+- sezione-verità: nessun backup implementato nella piattaforma (seed :64) — la card dichiara lo stato onesto SEMPRE, mai verde finto. Colore: neutro-informativo, mai verde.
+- reminder-test-dr: calendar-driven — reminder test periodico dovuto = AMBRA (config cadenza).
+- quando backup esisterà: staleness ultimo backup vs RPO, test restore mai eseguito.
+
+ACCESSIBILITÀ:
+- coverage-vpat: pagine testate/inventario — mai verde per costruzione sotto 100% (denominatore onesto ratificato 2026-12-26); informativo con ratio.
+- findings-critici: 0 critical/serious irrisolti = VERDE sulle pagine testate; altrimenti ROSSO/AMBRA.
+- regressione-scan: delta scan — pagina prima pulita ora violazioni = ROSSO (quando pipeline scan attiva).
+
+DOCUMENTI ED EVIDENZE:
+- artifact-disponibili: ultimi documenti generati + download autenticato — la funzione della pagina attuale assorbita qui.
+- consegna-mai-aperta: documenti compliance-class delivered mai aperti oltre X giorni (click-tracking ratificato 2026-12-28) = AMBRA informativa.
+- generazioni-fallite/incastrate: richieste stuck = ROSSO.
+
+### 5. Mappa tipo-anomalia → sezione (dichiarativa, chiusa, estendibile per aggiunta)
+
+MASS_EXPORT → privacy; DATA_BREACH → privacy (il workflow breach è GDPR art.33/34);
+CREDENTIAL_SPRAYING, BRUTEFORCE_DISTRIBUTED, SCRAPING_CADENCE, RATE_LIMIT_DEGRADED → sicurezza;
+MASS_USER_PROVISIONING, PASSWORD_RESET_CADENCE, LOGIN_FAILURE_CHRONIC, DORMANT_REVIVAL → identità (quando rivelatori nascono);
+AUDIT_WRITE_CESSATION, AUDIT_CHAIN_GAP → integrità; futuri tipi si registrano nella mappa
+nello stesso commit del rivelatore — mai orfani.
+
+La mappa vive in codice bedivere (vocabolario chiuso come ANOMALY_TYPES — stessa dottrina).
+
+### 6. conformity_event — il registro del lavoro (D1 ratificata)
+
+Entità bedivere, machine+operator write:
+- uuid Key; subject_type varchar chiuso (anomaly, quarantine_case, scan_finding, key_rotation, dr_test, document_delivery — estendibile per aggiunta); subject_uuid uuid; subject_label text (descriptor human copiato a snapshot — sopravvive alla scomparsa del soggetto)
+- state varchar chiuso: preso_in_carico / non_applicabile / risolto — ASSENZA di riga = nuovo/da-triage (la riga nasce alla prima decisione: il registro misura il lavoro umano, non il rumore macchina)
+- assigned_to uuid nullable; note text nullable; machine-stamped created/updated via Auditable
+- vincolo unicità (subject_type, subject_uuid) — una riga per soggetto, la storia delle transizioni la porta l'audit trail (gratis per costruzione)
+- actions governate: take_charge / mark_not_applicable / mark_resolved (+ reopen?) — vocabulary stati in TIC-2; mai write CRUD grezza sullo state
+- esposizione read entity standard (drill-down lo merita) + custom actions framework per i bottoni
+
+### 7. Aggregazione server-side — evoluzione contract item 9
+
+Il vincolo zero-custom-RPC era esplicitamente di slice-1 (compliance plan:1433). Evoluzione
+ratificata in questo design: endpoint RPC governed `conformity_posture` (action, non entity)
+che compone server-side: counts per controllo, bucket temporali (date_trunc day 30gg), ultime
+evidenze riga-level (top 5 per controllo KO), deadline countdown. SQL aggregato count/date_trunc
+MAI righe intere oltre le top-N di evidenza. Una action master compatta + una per sezione
+lazy-load (proposta — decisivo in TIC-2 per misura latenza).
+Cross-schema read: bedivere legge avalon/public/vault via svcFor — stessa porta delle entity
+ref, mai connessioni nuove.
+
+### 8. Permessi (D2 ratificata)
+
+Set permessi dedicato conformity: lettura posture + gestione conformity_event + download
+artifact — assegnabile a ruolo compliance-officer NON admin. La nav leaf rispetta il permesso
+per costruzione (meccanismo nav esistente). RBAC platform standard, zero machinery nuova.
+
+### 9. Slice decomposition (build order — ogni slice chiude verde end-to-end)
+
+- SLICE-A spine: conformity_event entity+migration+actions+permessi · aggregation endpoint master+sicurezza · master shell (strip+grid popolata sicurezza) · sezione SICUREZZA completa (controlli+trend+small list+drill) · assorbimento nav. Prova valore: il primo controllo vero verde/rosso vivo.
+- SLICE-B: sezioni FILE/AV + INTEGRITÀ (dati pronti, zero rivelatori nuovi richiesti).
+- SLICE-C: sezioni IDENTITÀ + PRIVACY (richiede censimento fonte MFA/ory in TIC-2).
+- SLICE-D: sezioni CHIAVI + DOCUMENTI (richiede censimento superficie lettura rotation state).
+- SLICE-E: sezioni ACCESSIBILITÀ + DR (oneste con dati sottili dichiarati).
+- SLICE-F (wave successive, piano detection): i rivelatori comportamentali — ordinamento per fattibilità nell'inventario TIC-round-2; ogni rivelatore = tipo nuovo + detector job + registrazione mappa sezione nello stesso commit. Il cruscotto li accoglie gratis.
+
+### 10. Censimenti residui obbligatori in TIC-2 (perimetro dichiarato parziale)
+
+- superficie lettura rotation state KMS/vault (entity? rpc? anchor rows — kms.mdx:90-101)
+- fonte copertura MFA era-ory (kratos identities? user_profiles flags?)
+- meccanica audit-chain continuity (cosa rende rilevabile un gap)
+- scan_finding deposit shape (pipeline VPAT in costruzione altra lane)
+- sub-routing module-page: nav leaves multiple per modulo vs routing interno pagina
+- retention enforcement existence (retention violata richiede enforcement o è solo dichiarativa?)
