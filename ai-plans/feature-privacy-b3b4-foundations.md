@@ -338,3 +338,60 @@ non e' un toggle on/off a runtime — leggi bene la doc, e' tutto ARC".
    scioglie nel milestone con le opzioni aperte (subject-address matching
    vs provenance recording).
 
+---
+
+## Ledger — DESIGN DETECTION TIPATA ratificato in direzione 2027-01-01 notte
+
+### Ratifiche utente (verbatim compresse)
+
+1. detection PRECISIONE TIPATA: "voglio che venga segnalato con precisione,
+   che ad esempio abbiamo trovato un campo IPv4 e che quindi segnaliamo che
+   deve essere protetto" — la segnalazione nomina il TIPO di dato, mai un
+   generico "sospetto".
+2. la detection genera SEGNALAZIONE DI ANOMALIA — integrazione col machinery
+   security_anomaly.
+3. Via B ratificata per l'opt-out (esonero dichiarativo nel codice).
+4. LOOP RISOLUZIONE VERIFICATA: "quando lo user dice RESOLVED con la cta il
+   sistema verifica e la segna come risolta, altrimenti la mette come risolta
+   ma poi torna la prossima volta come nuova segnalazione" — la risoluzione
+   e' sticky solo se la verifica passa; la forzatura torna al refresh.
+
+### Fatti censiti con ricevute
+
+| fatto | ricevuta |
+|---|---|
+| GDPR analysis row D6: "Data-inventory machinery — catalogo data-category/entity/campi" era GIA' previsto — la tassonomia per categoria e' nel programma ratificato | `ai-plans/analysis-gdpr-readiness.md:217` |
+| GDPR RED spec 6: "inventory machinery → query elenca data categories per entity" | `analysis-gdpr-readiness.md:230` |
+| CPRA Parte 2: SPI analysis GIA' mappata su inventory reale — tabella categoria→dove vive in Primebrick (credentials, comunicazioni private, geolocation, tax_code unico SPI protetto) | `analysis-cpra-readiness.md:84-94` |
+| CPRA Fase 1.1: "Classificazione SPI nel data inventory privacy-core con flag dedicato" — gia' pianificata | `analysis-cpra-readiness.md` Parte 4 |
+| security_anomaly entity: closed-vocabulary anomaly_type + severity + evidence jsonb + actor/ip/subject/service_code + detected_at — MA NESSUN LIFECYCLE: zero status/resolve/workflow, il record e' solo detection | `bedivere/src/domain/entities/security_anomaly_entity.ts:41-84` |
+| il workflow eventi (preso in carico/N.A./risolto) era previsto nel seed conformity-center come pezzo FUTURO — greenfield, questa wave costruisce il primo consumer | `ai-plans/arch-conformity-center.md` |
+| taxonomy anomaly chiusa-estendibile per aggiunta mai redesign — aggiungere un type e' lecito | DECISIONS 2026-12-23 anomaly taxonomy |
+
+### Design detection tipata — la tassonomia a due livelli
+
+**Livello 1 — tipi dato concreti (atomi di detection)**, vocabolario chiuso
+estendibile. Ogni entry: type_id + segnali (pattern nome colonna + hint
+pgType/jsType) + mappatura normativa + rilevanza oblio. v1 proposta (~18 tipi:
+email_address, person_name, ipv4_address, ipv6_address, phone_number,
+tax_identifier, government_id, birth_date, postal_address, geolocation_precise,
+credentials, bank_account, private_communication_content, biometric_data,
+health_data, special_category_arts9 (razza/religione/politica/sindacato/
+orientamento), device_identifier, account_username).
+
+**Livello 2 — mappatura normativa per tipo**: GDPR base (Art. 4.1 online
+identifiers inclusi) / GDPR Art. 9 speciali / CPRA SPI §1798.140(ae) /
+HIPAA 18 identificatori Safe Harbor / GLBA NPI / FERPA — ogni tipo porta le
+sue categorie, l'anomalia le dichiara TUTTE (mai una sola: IPv4 e' insieme
+online-identifier GDPR, identificatore #16 HIPAA, PI CPRA internet-activity).
+
+### Lifecycle anomalia data-protection (NUOVO machinery — greenfield onesto)
+
+stati: open → resolved_verified (sticky, verifica passata) /
+resolved_unverified (l'utente ha forzato, tornera' al prossimo refresh) /
+mai-firing per esonero dichiarato nel codice. Dedup per entity+column+type:
+open non duplica; resolved_unverified riapre come NUOVA segnalazione al
+refresh successivo (pressione intenzionale ratificata). La verifica al
+resolve ri-sonda lo stato REALE della colonna nel meta vivo — protection
+dichiarata o esonero valido, mai fiducia.
+
