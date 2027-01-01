@@ -5727,3 +5727,43 @@ ri-mintato e rieseguito. Oracolo increment-9 aggiornato (staleness: asseriva
 il frame narrow che la width-subsumption ha correttamente soppresso — la
 nuova verita' e' semanticamente piu' forte, il frame narrow mentiva al
 boundary: i CS0029 x8 erano la prova misurata).
+
+### CS-W68 wave-2s TIC — as-cast di lista autoriale: List invariance C# vs assertion di forma del reference
+
+DOC RECEIPTS (letti questa sessione):
+- arch-polyglot-csharp-microservices.md:5200-5221 — dottrina as-cast autoriale: `as Array<Shape>` e' la carrier-claim dell'autore, il mirror la onora (wave-G inc-6c ratifica)
+- arch-polyglot-csharp-microservices.md:5707-5723 — closeout wave-2r: CS4014 morta, seme as-cast censito
+- convert-expr.ts:4443-4590 — canale emissione AsExpression principale (letto in sessione): objectish-operand + concrete-target => cast diretto
+- convert-expr.ts:3794-3805 — idioma Cast<> esistente nel converter (proof lambda-rows)
+- reference repository.ts:756/786/815 — `(r.rows ?? []) as Array<Record<string, unknown>>` poi hydrateEntityRows(...) as TResult[]
+
+CENSUS wave-2s (probe 440 baseline, log probe-w2r):
+- CS0030 x34 composizione misurata: List<object?> -> List<ExtJsonObject> x16 (la famiglia as-cast rows), TSource -> ExtJsonObject x12 (generics, perimetro ESCLUSO — design varianza), List<object?> -> List<ExtScanRowFrame> x4 (stessa fisica as-cast), SequenceSpecForCtxFrame -> ExtJsonObject x2 (specimen da leggere)
+- CS1503 x44 composizione: ExtJsonObject -> List<ExtJsonObject?> x6, -> Dictionary<string,string?> x4, Dictionary<string,object> -> Dictionary<string,?> x4, object -> SequenceRowSpecRaw x4 — specimen da leggere prima di qualunque design
+- FISICA RADICE candidata: in C# List<T> e' invariante — nessuna conversione reference tra List<A> e List<B> nemmeno esplicita. L'assertion autoriale `rows as Array<X>` e' una claim di FORMA DEGLI ELEMENTI: il mirror onesto e' la conversione elemento-per-elemento `.Cast<X>().ToList()` — idioma gia' presente nel converter per il canale lambda-rows (3794)
+- PERIMETRO ESCLUSO ledgered: TSource/generics x12+x30 CS0411 — design wave dedicata varianza
+
+MECCANISMO proposto (bounded): nel canale AsExpression (convert-expr.ts:4443+), quando il target mappa a List<X> e l'operando e' array-ish con elemento diverso — emissione `.Cast<X>().ToList()` via Enumerable invece del cast diretto. La claim autoriale resta semantica esatta: l'autore asserisce la forma, il mirror converte per-element e fallirebbe a runtime se la claim mentisse — stessa classe di rejection del reference.
+
+### CS-W68 wave-2s closeout parziale — as-cast di lista: conversione elemento-per-elemento, probe 440->422
+
+MECCANISMO (due iterazioni, una radice): gli as-cast autoriali con target array
+`x as Array<X>` non emettono MAI piu' cast diretto ne' theater-drop — List<T> e'
+invariante in C#, nessuna conversione reference esiste nemmeno esplicita.
+L'assertion autoriale e' una claim sulla FORMA DEGLI ELEMENTI — il mirror onesto
+e' Enumerable.Cast<X>().ToList() elemento-per-elemento: se la claim mentisce il
+mirror fallisce a runtime esattamente dove l'assertion del reference sarebbe
+stata sbagliata — stessa classe di rejection, mai soppressione. Iterazione 1
+bounded agli operandi objectish (CS0030 x16 rows + x4 ExtScanRowFrame morte);
+iterazione 2 widened fuori dalla condizione objectish dopo l'unhiding misurato
+(CS0029 x4 List<ExtJsonObject>->List<TResult> — gli `as TResult[]` outer cadono
+nel theater-drop: i cast lista NON sono mai teatro per costruzione). Type-param
+elements compilano esatti (Cast<TResult> ammesso su type param unbound).
+
+MISURE ONESTE per iterazione: it1 probe 440->424 (CS0030 34->14, residui =
+TSource escluso; unhiding CS0029 +4 classificato); it2 probe 424->422 (CS0029
+50->34 — la famiglia TResult-list morta con coda). NETTO WAVE: -18. CS1503 x44
+IMMOBILE — censimento specimen: fisica diversa (argomento singolo tree passato
+dove il parametro vuole una lista, Repository.cs:1441 — non condivide la radice
+as-cast: preda wave-2t con censimento dedicato). CS8600/8602 churn +-2 rumore
+nullable. SPEC RED onesto via stash, SPEC GREEN post-widening (4 oracoli in due file — incluso l'oracolo F-D sul Cast<TResult> type-param), verify byte-identica 32/32 GREEN. Blast radius chirurgico: 3 file generated dal-cs (RamIndex/Repository/SecuredUniqueness), zero churn core-cs/sdk-cs.
