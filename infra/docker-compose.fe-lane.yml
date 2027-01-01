@@ -1,3 +1,17 @@
+# ════════════════════════════════════════════════════════════════════════
+# MORTO — non usare. La forma per-lane vite (fe-<slug>) e' morta la prima
+# volta il 2026-12-31 (misurata in carico permanente CPU/RAM per ogni lane
+# anche inattiva) e la sepoltura e' definitiva con la legge dei 2 slot
+# (emendamento utente 2027-01-01: "solo 2 FE possono rimanere attive
+# assieme, le altri aspettano"). L'hosting FE nasce SOLO dal machinery:
+#   node primebrick-workspace/scripts/dev-stack.mjs hosting dev <slug>
+# Il contratto vivo e' MACHINERY.md §4 + ai-plans/prime-hosting-edge.md.
+# Questo file resta come fossile documentale della topologia volumi shadow
+# (il machinery la replica byte-identica in dev-stack-uat.mjs) — mai come
+# porta di lifecycle. Un `compose up` da qui crea un container fuori legge:
+# nessuno slot, nessun routing per-lane, nome morto.
+# ════════════════════════════════════════════════════════════════════════
+#
 # Primebrick lane FRONTEND — il container vite della lane
 # (arch-dynamic-port-fabric.md — ratifiche utente 2026-12-29 sera: vite mai
 # piu' sulla macchina, containerizzato come i brick, dev e UAT entrambe).

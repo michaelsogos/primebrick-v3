@@ -2072,3 +2072,298 @@ solo la raw-query boot-infra di create-microservice. Misura definitiva sulla
 verità di develop: **17/17 GREEN**, brick python certificato vivo (certified=t),
 mesh sync fabric-key risolto al boot in entrambi gli stack. Suite sdk 1120/1120.
 Zero residui nei tree, zero container orfani.
+
+## 14. WAVE-6 TIC+DESIGN — volumi privati per-brick dev+prod (2026-12-31, direttiva "procedi")
+
+### 14.1 census-closure — censimento completo: sì
+
+Fonti lette con ricevute (file:linea):
+
+**Testi ratificati:**
+- `arch-module-certification.md:570` — mappa wave: "6. volumi privati per-brick dev+prod";
+- `:350-354` — volumi privati NUOVI, modifica topologica dev-stack + produzione; prod brick deployment greenfield, intersezione col seed bundling;
+- `:1081-1084` — interim wave-3: coppia EFFIMERA per-boot, nessuna persistenza, identita' nuova a ogni boot "accettato perche' nessun consumatore dipendeva dalla continuita' (wave 4 non esisteva)" — wave 4 ORA ESISTE, il presupposto e' scaduto;
+- `:206-209` (§2.6 ERRORE 1 corretto) — "la privata runtime nasce all'enrollment e vive solo nel volume di deployment di quella installazione" — la wave-6 e' esattamente la costruzione di quel volume;
+- `:267-270` (§2.7 scale-up) — chiave runtime per-tipo-modulo-per-installazione, CONDIVISA da tutte le repliche, mai per-istanza: "volume condiviso/copia provisioning" — il volume e' per MODULO non per container;
+- `:1082` — cadenza enrollment ratificata: "esattamente una volta per boot piu' una per rotazione — mai churn periodico" — la wave-6 NON tocca la cadenza, solo la continuita' della chiave.
+
+**Anatomia misurata live:**
+- `primebrick-v3-sdk/src/brick/runtime-identity.ts:72-79` — la coppia nasce una volta per boot in RAM, reenroll ri-certifica la STESSA chiave; il punto di persistenza e' esattamente la creazione di keypairPromise;
+- `primebrick-v3-sdk/src/brick/enrollment.ts:100-112` — generateRuntimeKeypair = randomBytesWeb(32) effimero, mai serializzato;
+- `primebrick-workspace/scripts/dev-stack-uat.mjs:806` (cmdLane) — il brick lane monta `-v <laneRoot>:<vroot>:rw`: l'INTERA lane rw condivisa — qualunque file scritto li' e' leggibile da ogni altro brick della lane;
+- `dev-stack-uat.mjs:501-545` (reconcileBrick UAT) — il docker run production-shape porta ZERO `-v`: non esiste alcun luogo di persistenza, la wave-6 in UAT/prod e' greenfield pura;
+- `dev-stack-uat.mjs:724-742` — LANGUAGE_PROFILES python boot: extraDockerArgs vuoto, stesso hook point dei TS;
+- `docker inspect lancelot-py/py_boilerplate-py` — unico mount: la lane root rw; NESSUN docker.sock nei brick (il confine filesystem condiviso e' solo il lane tree);
+- `docker inspect` user= (root default nel container);
+- `galahad.brick_enrollments` misura live: **61 enrollment, 54 fingerprint distinte** — il churn dell'identita' effimera misurato: quasi ogni boot e' un'identita' nuova;
+- `galahad/src/services/enrollment-verifier.ts:52-68` — audit append-only sempre, nessuna dedup: la continuita' non si simula a valle, va costruita a monte;
+- flotta viva: brick UAT plain (avalon/bedivere/blaise/crm/herald...) + lane instances (-py/-compliance/-security/-drivex) sulla STESSA mesh (stesso postgres/redis/nats) = UNA installazione dev — la dottrina scale-up assegna la stessa identita' di modulo a tutte le istanze dello stesso modulo nella stessa installazione;
+- avscan: nessun createMicroservice/enrollment (grep vuoto) — non partecipa alla certificazione oggi, FUORI scope wave-6;
+- waker CREATE_SPECS zero mount oggi — interazione nota ma avscan non e' un brick enrollede, nessuna cura richiesta in questa wave;
+- redis key `kms:mesh:root` presente (substrato mesh vivo, wave-5).
+
+### 14.2 Design wave-6 — derivato integralmente dai testi ratificati, zero domande aperte
+
+**Capacita' costruita**: ogni brick ha un volume privato per-modulo-per-installazione;
+la chiave runtime persiste li' — identita' stabile tra boot, crash, ricreazioni
+container, sleep/wake zero-instance. La cadenza enrollment resta quella ratificata
+(una per boot + una per rotazione): cambia COSA viene certificato (la stessa chiave),
+non QUANDO.
+
+1. **Volume**: docker named volume `primebrick-brickstate-<module>` — docker lo
+   auto-crea al primo mount, zero provisioning. Montato a path FISSO nel container
+   `/var/lib/primebrick/brick-state` — FUORI dal lane tree virtiofs: l'isolamento
+   e' costruzione fisica (gli altri brick non montano quel volume, mai), non
+   disciplina. Repliche dello stesso modulo montano lo STESSO volume (dottrina
+   scale-up ratificata :267-270) — lane e UAT insieme perche' stessa installazione.
+2. **Contenuto**: UN file `runtime-identity.json` self-describing
+   `{version:1, module_code, seed_base64url, public_key_spki_base64, key_fingerprint, created_at}`
+   permessi 600. SOLO il seed e' segreto; fingerprint/pubkey ridondanti per audit
+   leggibile. Il certificato NON persiste: la cadenza ratificata resta invariata.
+   Plaintext nel volume: il volume privato E' il confine ratificato ("vive SOLO
+   nel volume" :209) — chi legge il volume ha gia' accesso host/docker, livello
+   equivalente a Redis (substrato mesh): wrappare sotto mesh root non aggiunge
+   protezione contro l'avversario del threat model ratificato e accoppierebbe
+   l'identita' alla rotazione mesh.
+3. **SDK TS**: `loadOrGenerateRuntimeKeypair(stateDir)` in runtime-identity.ts —
+   lettura; se assente/corrotto genera e persiste ATOMICAMENTE: write temp random
+   + fsync + hard-link finale (link fallisce se esiste = il primo scrittore vince,
+   il perdente rilegge il file del vincitore — race first-boot di repliche chiusa
+   per costruzione, mai overwrite). Path: env `PRIMEBRICK_BRICK_STATE_DIR` override
+   test, default `/var/lib/primebrick/brick-state`. Volume/path assente o non
+   scrivibile → fallback effimero con log strutturato loud (comportamento
+   pre-wave-6, mai bloccante — dottrina enrollment mai-boot-gate).
+4. **Machinery (MACHINERY.md-compliance — la nascita container passa SOLO da qui)**:
+   (a) `reconcileBrick` UAT: `-v primebrick-brickstate-<module>:/var/lib/primebrick/brick-state`;
+   (b) `cmdLane`: stesso mount centrale (language-neutral, fuori dai profili);
+   (c) dev-stack.mjs static fleet entries (lancelot/herald/nimue dev legacy): stesso.
+5. **Python mirror**: `runtime_identity.py` stessa logica load-or-generate (os.link).
+6. **Compat backward**: brick fuori machinery (container hand-rolled, terze parti)
+   senza volume = effimero come oggi, log loud — osservabile, mai fatale.
+
+**End-user results misurabili (spec RED)**:
+- R1 restart brick → la nuova riga enrollment porta la STESSA fingerprint della precedente (oggi: diversa sempre);
+- R2 il file esiste nel container al path fisso mode 600, e NON esiste materiale chiave in nessun punto del lane tree condiviso;
+- R3 isolamento: dal container del brick A il volume del brick B non esiste (mount census);
+- R4 repliche: due istanze dello stesso modulo (es. galahad UAT + galahad-py lane) presentano la STESSA fingerprint;
+- R5 brick senza volume → boot sano, effimero, log loud (backward compat);
+- R6 py_boilerplate certificato persistente uguale ai TS (cross-language);
+- R7 rotazione mesh → reenroll stessa chiave (cadenza ratificata integra);
+- R8 zero residui/neutralizzazione: niente side-effect su altri moduli.
+
+### 14.3 RED misurata (2026-12-31) — 2/19, matrice esatta
+
+Spec `primebrick-us-v3/scripts/wave6-private-volumes.spec.mjs` + driver TS
+in-container + sonda python. Verdetto RED onesto:
+- 15 FAIL prodotto-mancante: loadOrGenerateRuntimeKeypair inesistente (ts+py),
+  ts-reads-py, volume-shape (zero mount brickstate nella flotta);
+- **live-restart-continuity FAIL — la misura della vulnerabilità**: ricreato
+  py_boilerplate attraverso il machinery governato (dev-stack lane), la riga
+  enrollment fresca porta fingerprint `bf10655d…` contro `2e6f1175…` pre-restart
+  — identita' nuova a ogni boot, misurato end-user sullo stack vivo;
+- 2 PASS attesi: live-certified-regression (il brick e' certificato oggi — il
+  guard resta verde in RED per costruzione) e zero-residue.
+Difetti harness incontrati e riparati prima della misura onesta (mai contati
+come RED): sys.path probe python (precedente wave-5), path Windows per node
+host, schema public.service_registry con colonne reali (code/certified/
+last_health_check_at — la tabella NON e' in system e NON ha heartbeating).
+
+### 14.4 CLOSEOUT wave-6 — GREEN 19/19 misurato sullo stack vivo + FINISH in develop (2026-12-31/2027-01-01)
+
+**Implementazione misurata, merge eseguito, verita' di develop verificata.**
+
+Costruito:
+- sdk TS `loadOrGenerateRuntimeKeypair` (runtime-identity.ts) + refactor
+  `runtimeKeypairFromSeed` come unico produttore (enrollment.ts): il seed E'
+  l'identita', tutto il resto deriva, mai fidarsi dello storage. Persistenza
+  atomica temp+fsync+hard-link (il primo scrittore vince, i perdenti adottano —
+  race first-boot repliche chiusa per costruzione). File self-describing
+  version 1, seed base64url paddato. Foreign-module nel volume: mai adottare,
+  mai sovrascrivere — effimero + log ERROR (fail-closed). Qualunque fallimento
+  filesystem: fallback effimero pre-wave con warn loud, mai fatale. Bug curati
+  in costruzione: fsync su handle read-only EPERM su Windows (pattern corretto:
+  un solo handle di scrittura, fsync prima del close); extJsonParse revive
+  interi come bigint — il gate di versione confronta numericamente (1n !== 1).
+- mirror python `load_or_generate_runtime_keypair` byte-compatibile: stesso
+  formato file, stessa primitiva atomica (os.link), stesse degradazioni.
+  Misura cross-language ENTRAMBE le direzioni verde: py-reads-ts fpMatch,
+  ts-reads-py fpMatch — repliche/migrazioni non forkano mai identita' per
+  linguaggio.
+- machinery (workspace): brickstate volume nella forma convergente di
+  reconcileBrick UAT (container senza volume = NON conforme → ricreato:
+  migrazione per costruzione, mai chirurgia), mount centrale language-neutral
+  in cmdLane (chiave sul MODULO mai sull'istanza — repliche lane+UAT stessa
+  installazione condividono l'unica identita', §2.7), 10 entry static fleet
+  dev-stack.mjs.
+- spec end-user 19 scene (orchestratore + driver TS in-container + sonda
+  python). RED 2/19 con vulnerabilita' live misurata → GREEN 19/19:
+  write-read continuity, race convergence distinct=1, corrupt recovery,
+  ephemeral fallback, format contract, cross-process continuity, cross-lang
+  entrambe le direzioni, live-restart-continuity (fingerprint 7a856857
+  identica attraverso ricreazione machinery), volume-shape (mount+mode600+
+  lane-tree pulito+zero cross-mount), regression certified+heartbeat,
+  zero residue.
+- riparazione hygiene lane-command.spec.mjs (bitrot pre-esistente, NON
+  regressione wave-6): rename propagation py_boilerplate, psql container
+  postgres, instance_id asserta la grammatica sanitize NATS-token ratificata
+  (underscore→dash, mirror byte-exact TS); FORMA estesa al contratto volume
+  wave-6. 18/18 verde.
+
+**FINISH governato**: sdk `2aa60aa`, sdk-py `ae5a643`, us-v3 `48cfe97` in
+develop; workspace machinery mergiato col lane-branch (`c1840df` in develop,
+branch ripristinato post-cerimonia — long-lived per costruzione). Conflitto
+DECISIONS.md risolto per union (ledger append-only, mai perdita). Suite sdk
+1123 pass (3 fail licensing-harness ambientali, classe nota lane: v3-ui
+sibling assente + timeout sotto carico — zero interazione wave). Test python
+171/171 in container. Governance sdk-py GREEN. Prova del 9 post-merge:
+ricreazione machinery su verita' develop → stessa fingerprint 7a856857
+(adozione dal volume) — misura definitiva spec in chiusura ledger.
+
+**Debiti onesti / note di percorso**:
+- UAT fleet non ricostruita: i container UAT correnti (immagini congelate)
+  non hanno il volume — lo avranno al prossimo rebuild UAT per costruzione
+  (shapeConforming non-conforme → ricreati). Il rebuild resta impattato dal
+  debito develop segnalato da security-lane (in ripagamento da altre lane).
+- static fleet dev-stack.mjs entries aggiornate ma quel cammino dev-legacy
+  non e' in esecuzione oggi — la forma e' pronta quando serve.
+- avscan non enrollea (fuori scope wave-6, censito).
+- le escalation anti-loop di altre sessioni restano aperte (riportate in
+  chat a ogni report, mai risolte qui perche' non di questa lane).
+
+### 14.5 Harness-robustness wave e episodio docker-crash (2027-01-01) — disciplina di misura
+
+Tre fatti separati con cura, mai confusi col prodotto:
+
+1. **Harness timeout**: il budget host (240s) era piu' stretto del timeout
+   in-container (400s) — sotto il costo cold-import virtiofs in flotta carica
+   l'host uccideva prima, righe assenti scambiate per FATTI di prodotto.
+   Discriminato per riproduzione manuale (cross-process write/read verde a
+   mano sul tip develop). Cura: budget host SEMPRE sopra il timeout interno.
+2. **Convergence vs instantaneous**: la scena regression misurava lo stato
+   istantaneo — ma l'enrollment e' async per costruzione (mai boot-gate):
+   restart → registrazione uncertified → primo heartbeat firmato → certified.
+   La verita' end-user e' CONVERGENZA entro finestra (attesa fino a 4min),
+   mai campionamento di un istante. Misura diretta intermedia: certified=t
+   convergente ~90s dopo l'enrollment.
+3. **Docker Desktop crash sotto carico**: durante la misura in parallelo con
+   la spec uat (errore di schedulazione mio — mai parallelizzare carichi
+   virtiofs pesanti) il backend e' morto (pipe sparita, servizio stopped).
+   Misura void ambientale, mai rosso prodotto. Recovery: riavvio Docker
+   Desktop, start containers infra (exit 255 non ripartono da soli),
+   ricreazione brick via machinery governato (mai docker restart — MACHINERY
+   line 54). Prova di continuita' NON pianificata ma reale: il brick ricreato
+   post-crash ha riadottato la stessa identita' dal volume (certified=t).
+   Lezione ledgerata: le misure docker-heavy girano SERIALI, mai parallele.
+
+### 14.6 — INTEGRATE DEVELOP + ri-verifica su verita' integrata (2027-01-01, misura definitiva confermata)
+
+Direttiva utente: riverifica con integrate develop. Sequenza eseguita:
+1. Censimento advancement: sdk 2aa60aa / sdk-py ae5a643 / us-v3 3d28953 invariati
+   (i merge wave-6 SONO ancora la punta develop dei repo prodotto); workspace
+   develop avanzato di 9 commit oltre c1840df — hosting-uat-webapp redesign
+   (29b1ee8, spec 12/12, cura disastro hosts) + RS-W76 (de810fe).
+2. INTEGRATE DEVELOP governato sul branch lane long-lived: merge origin/develop
+   in feature/py-lane pulito zero conflitti (merge a8a78f19, pushato). Coerenza
+   semantica verificata nel file condiviso: dev-stack-uat.mjs porta brickstate
+   (6 ref wave-6) E uat-api (7 ref hosting wave) — le due wave coesistono;
+   dev-stack.mjs 10 ref brickstate intatti.
+3. Ri-misura spec completa serializzata (zero carico parallelo, lezione 14.5):
+   VERDICT 19/19 PASS — seconda misura integrale consecutiva sul tip integrato.
+   Evidenza decisiva: live-restart-continuity before=after=7a856857b963e307
+   (stessa identita' del seeding originale — sopravvissuta a crash docker,
+   recovery, ricreazioni e ora a due merge generazionali del machinery),
+   cross-language entrambe le direzioni adopted-existing fpMatch:true,
+   certified regression convergente hb_age 8s, zero residui, lane tree clean.
+Conclusione: la wave-6 regge sulla verita' develop integrata corrente — le wave
+hosting/rs mergiate nel frattempo non interagiscono col contratto brickstate.
+
+## 15. WAVE-7 TIC — pagina admin installazione/TOFU (2027-01-01, direttiva "procedi")
+
+> **HANDOFF — wave-7 senza proprietario (2027-01-01, verdetto utente).** La pagina admin
+> NON e' lane py: TypeScript+Svelte, attesa assegnazione utente a chi possiede le feature
+> piattaforma TS/fe. Chi la raccoglie: il censimento §15.1 e' completo e lane-neutro,
+> il write-path firmato esiste gia' in galahad/services/trust-registry.ts, il pattern
+> federazione e' censito (herald nav-declaration + esm-mount), le due domande di design
+> aperte sono: (1) input installazione = solo brick-manifest.json o anche zip (zip e'
+> piano bundling futuro, §7.3); (2) verifica file-per-file install-time dentro la wave
+> o al machinery deployment (:1019). Tutto il resto si deriva dai testi ratificati.
+
+
+### 15.1 census-closure — censimento completo: si
+
+Fonti lette con ricevute (file:linea — lette questa sessione, mai memoria):
+
+PIANO (design ratificato):
+- arch-module-certification.md:459 — la mappa: "pagina admin TOFU (wave 7)"
+- arch-module-certification.md:571 — "pagina admin installazione con verifica attiva fingerprint"
+- arch-module-certification.md:197-243 — §2.6 journal TOFU validato: lettura chiave dal pacchetto,
+  fingerprint mostrato, accettazione admin (modello SSH first-connect); il confronto out-of-band
+  e' la sicurezza, la lettura-dallo-zip la convenienza; errore critico corretto: mai private
+  nell'artifact/mai confronto private — verify public/prove private via challenge-response
+- arch-module-certification.md:1066 — "l'ATTO di installazione con UI e' wave 7; in wave 3 le righe
+  nascono dal seed/installer"
+- arch-module-certification.md:1019,1156 — la verifica file-per-file install-time e' territorio wave-7
+- arch-module-certification.md:1047 — la semantica trust_level vendor/author/dev si rifinisce in wave 7
+- arch-module-certification.md:806 — RICEVUTA prerequisito: canonicalJson cross-language serve alla
+  verifica install-time in brick python/rust/cs — NON bloccante per wave-7 TS-first (galahad e' TS)
+
+IMPLEMENTAZIONE ESISTENTE:
+- galahad/src/services/trust-registry.ts:74-130 — write-path firmato COMPLETO: addTrustedAuthor,
+  revokeTrustedAuthor (flip mai delete), firma ed25519 row_signature su canonicalJson content-fields,
+  chiave derivata HMAC-SHA256(mesh_root, purpose) — la scrittura admin e' gia' costruita
+- galahad/src/service-routes.ts:1-30 — ZERO entity CRUD montato: "custody tables are physical infra,
+  never user data" — la superficie e' solo RPC actions (precedente kms-actions-route)
+- galahad/src/domain/entities/registry.ts:1-20 — unica entity ConfigEntryEntity: le custody tables
+  NON sono entity DAL — raw parameterized SQL sanctioned seam (dottrina custody kms.mdx)
+  CONSEGUENZA DERIVATA: anche le LISTE admin devono essere pagine custom su RPC — l'archetype
+  host-rendered kind:"list" cavalca entity CRUD e bypasserebbe sia la verifica row_signature
+  in lettura sia la firma in scrittura: mai usabile qui
+- galahad/src/controllers/http/kms-actions-route.ts:58-100 — il precedente di forma delle azioni
+  RPC del brick (kms-status, ceremony-initiate, ...)
+- scripts/wave3-registry-seed.mjs:1-30 — come nascono le righe OGGI: seed script che pilota lo
+  STESSO write-path con adozione mesh da Redis rendezvous; commento testuale: "mirrors exactly
+  what the install-time ceremony (wave-7) will do"
+- py-boilerplate/brick-manifest.json — shape reale misurata: {version, brick{code,name,version,
+  author}, key_id, algo:"sig:v1", issued_at, files{relpath:sha256hex}×81, public_key spki b64,
+  signature} — artifact_hash = sha256hex(canonicalJson(manifest senza signature)) (da §10 decis.1)
+- herald/src/nav-declaration.ts:1-80 — il pattern federazione: nav-declaration persistita in
+  service_registry.endpoints.nav, entityPaths deriva le route, access namespace derivato
+  access.system.<brick>, visibilita' per grant, kind list host-rendered vs esm-mount custom
+- herald/fe/src/index.ts:1-50 — il chunk esm-mount: PAGES dispatcher su ctx.nav.route,
+  mountPage(el,ctx), uuid via ctx.components.params
+- galahad NON ha fe module (misurato: assente) — herald/nimue/chancellor/avalon/bedivere ce l'hanno:
+  il modulo fe di galahad NASCE in questa wave col precedente herald come forma
+- galahad/src/services/{cert-issuance,enrollment-verifier,kms-runtime}.ts — la macchina emissione/
+  verifica esistente che la pagina osserva (enrollments live feed)
+
+STATO FLOTTA MISURATO (questa sessione):
+- 10/10 brick UAT con volume brickstate montato (convergenza di oggi) — l'infrastruttura pronta;
+  i brick TS in observe-mode uncertified perche' brick-manifest.json assente dagli artifact
+  (la firma nel build chain e' wave successiva) — la pagina admin nasce nel mondo dove la
+  certificazione esiste come macchina misurata ma non ancora come stato di flotta
+
+censimento completo: si
+
+### 15.2 PRESa IN CARICO wave-7 — la pagina admin NON e' lane py (verdetto utente 2027-01-01 sera)
+
+Round utente: "TU SEI LA LANE PYTHON CHE CAZZO STAI FACENDO" — la wave-7 come disegnata
+dal TIC e' TypeScript+Svelte in galahad, zero contenuto python. Verdetto utente: opzione C
+— resta qui solo la fetta genuinamente python, la pagina admin va al proprietario feature
+piattaforma TS/fe (assegnazione utente pendente — il TIC §15.1 e' lane-neutro e pronto per
+chi la raccoglie: censimento completo, write-path esistente, pattern federazione, domande
+di design formulate con ricevute).
+
+VERIFICA POST-VERDETTO della fetta python — IL LAVORO NON ESISTE, misurato:
+- canonicalJson era il prerequisito ledgered (:806, scritto 2026-12-30) — ma la superficie
+  e' NATA il giorno dopo nel closeout wave-4 (fabric-spec commit 382f1e6 "canonical-json +
+  brick-certification: the boot/enrollment contract joins the fabric spec"): golden
+  canonical-json/vectors.json, port primebrick-core-py/src/primebrick_core/canonical_json.py,
+  tribunale matrice 38/38 GREEN ts+py (measured_at 2026-12-31T20:47) — cs/rs/go blank onesti.
+- il client enrollment python esiste gia': sdk-py/src/primebrick_sdk/brick_enrollment.py.
+- ed25519 ts+py 24/24 chiuso in wave-1; runtime-identity python in wave-6 (19/19).
+CONCLUSIONE: ogni fetta python del programma certificazione e' misurata verde — non resta
+nessun lavoro certification-shaped per la lane py. L'errore di processo: la proposta C e'
+stata venduta senza la verifica di esistenza — la lettura di 5 minuti l'ha sciolta (R6).
+La lane py torna in postura conformance reattiva (surface-alerts) — nessun backlog aperto
+nel programma certificazione.
+
