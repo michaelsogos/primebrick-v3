@@ -174,6 +174,149 @@ MECCANISMO bounded: il flatten divergente mappa a `object` nullability-neutral; 
 RISCHIO unhiding misurabile: costruzioni mirror che omettono il campo o gli assegnano null esplicito emergeranno come errori nuovi — sono la verita' che il tipo stretto finalmente vede, classificazione onesta a probe.
 FUORI perimetro: B numeric-unboxing, C parameter-nullability, D as-cast-on-element — censiti, wave future.
 
+## Wave-2w — rows-element nullability phantom: the shell types SQL rows object?, the runtime truth is never-null (TIC + census-closure)
+
+### census-closure (R1) — fonti lette con ricevute
+
+- probe converged `_lanes/cs/probe-last-primebrick-v3-dal-cs.log` (salvato in probe-converged.log) — composizione integrale 372 residui post-wave-2v
+- `primebrick-v3-dal-cs/src/PrimeBrick.Dal.Pg/Connection/Queryable.cs:33` — lo shell hand-written: `public List<object?> rows` — elementi nullable per dichiarazione
+- `primebrick-dal-v3/src/repository/repository.ts:98` — la verita' reference: `Queryable = Pick<Pool, "query">` — pg restituisce `rows: T[]` con T default any; l'elemento riga in TS e' `any` — mai null-flagged, dereference libero
+- `Generated/Repository.cs:835,840,858,886,904` — le posizioni dominanti del cluster nullable residuo: l'errore CS8600+CS8602 in coppia cade sul CAST `((ExtJsonObject)r)` dove `r` e' elemento rows tipizzato object? (colonne 105/139/253 misurate sul testo errore, non assunte)
+- `Generated/Repository.cs:1389-1440 reference sequenceAnalyze` — la forma reference: throw-guard narrowing su table/column compila perche' C# narrowing nativo la copre — le morti nel cluster NON sono la famiglia flow-analysis temuta: sono il phantom dell'elemento riga
+- coalesce CS0019 x20 censita e DECLASSATA fuori perimetro: 5 sotto-fisiche distinte (int??int MapGetOrNull value-type, TResult??null generics, Dictionary??ExtJsonObject, BigInteger x4) — non una mechanism singola
+- SchemaSnapshot.cs:309/321 CS8604 x8, RamIndex.cs:320 CS8605 x4 — forme sorelle censite (parameter/argument nullability, unboxing) — candidate assorbimento dopo la misura della radice
+
+FISICA: una riga SQL non e' MAI null — le colonne possono esserlo, le righe no (pg restituisce sempre oggetti riga). Lo shell tipizza gli elementi `object?` e ogni consumo `((ExtJsonObject)row)` eredita DUE errori per posizione: CS8600 (conversione di possibly-null a tipo non-nullable) + CS8602 (dereference). E' la STESSA classe del phantom wave-2v — nullabilita' inventata dal mirror che il reference non ha — pero' nello shell hand-written, non nel converter. La riparazione e' territorio shell legittimo (D-CS6: thin native shells hand-written, questa E' superficie shell).
+
+MECCANISMO bounded: `List<object?> rows` -> `List<object> rows` nello shell Queryable.cs (e il recording fake se tipizza allo stesso modo). Assorbimenti attesi e misurabili: (a) i cast `((ExtJsonObject)row)` compilano puliti — morte attesa delle coppie CS8600+CS8602 alle posizioni rows-consumption; (b) le emissioni `rows[0] is not null` restano compilabili (vacue ma mai errori); (c) NESSUNA regression attesa su GetOrNull-nullability (quella e' la verita' colonne, invariata). RISCHIO onesto: posizioni che ASSEGNANO possibili null dentro rows (costruzioni mirror che inseriscono null esplicito) emergerebbero — censimento pre-meccanismo: zero nel perimetro, la recording fake materializza solo righe-oggetto.
+
+FUORI perimetro (censito): coalesce CS0019 x20 eterogenea, generics varianza CS0411/CS0029/CS0266 x94, CS1503 x38 mazzo sei-fisiche.
+
+### DOC RECEIPTS (questa wave)
+- piano lane `ai-plans/arch-polyglot-csharp-microservices.md` — wave-2v CLOSEOUT residui post-wave (la base di questo censimento)
+- `primebrick-v3-dal-cs/AGENTS.md` — D-CS6 class separation: shell hand-written e' territorio editabile legittimo, Generated mai
+- DECISIONS.md iniettato — nessuna decisione ratificata copre rows-nullability: territorio aperto, design libero
+
+## Wave-2w EXEC — shell edit done, GREEN measurement running
+
+- shell edit: `Queryable.cs:33` `List<object?> rows` -> `List<object> rows` + doc comment sharpened with the wave receipt. Scoping decision ledgered: `object` (mirror esatto di `any[]` reference) scelto contro `ExtJsonObject` — il tightening a ExtJsonObject richiederebbe la prova che OGNI implementazione (recording fake harness, npgsql live shell) popoli gia' quel tipo: fuori perimetro onesto di questa wave, candidato wave futura.
+- RED misurato pre-edit: F-A fallisce sul testo esatto "the phantom nullability survives — rows element type: object?" — 27s, l'oracolo cheap fallisce per primo come da design.
+- params `IEnumerable<object?>?` NON toccati — i parametri SQL possono essere null legittimamente: la nullabilita' li' e' verita', non phantom.
+- `stream` shell tipizza gia' `IAsyncEnumerable<ExtJsonObject>` — precedente interno della stessa verita': righe mai null.
+
+## Wave-2w misura 1 — shell edit: morti x36 netti phantom + emersione CS8619 x30 (stessa famiglia lato emissione)
+
+Contabilita' esatta converged-baseline vs post-shell (stesso ambiente, stesso strumento):
+- MORTE: CS8600 x24->x4, CS8602 x20->x4 — x36 linee nette della famiglia phantom rows-element morte alle posizioni censite (655/672/835/840/858/886/904/766/1257 e sorelle). Le posizioni residue sono value-level o famiglie diverse, classificate.
+- NASCITA: CS8619 x0->x30 — "value of type 'List<object>' doesn't match target type 'List<object?>'" — il converter emette cast espliciti `(List<object?>)r.rows` ai consumi rows[0] (convert-expr.ts:1859/2573/2869): il phantom nullability esiste ANCHE nel canale cast-array del converter, e la shell riparata lo rende visibile in mismatch. NON e' unhiding vera: e' il blast radius della stessa famiglia che chiede la coerenza emissione-shell.
+- CS0030 x16 PRE-ESISTENTE (confermato nel converged: x16 identico) — cluster TSource->ExtJsonObject generics (3284-3292) territorio varianza, NON toccato da questa wave — mai narrarlo come regressione.
+- netto grezzo 372->374 in attesa della completion: la wave continua col meccanismo 2.
+
+DECISIONE dottrinale wave-2w (scritta prima del meccanismo): gli elementi array dinamici si specchiano `object` NON-nullable ovunque — perche' il reference li vive come `any` (dereference-free, compile-experience non-nullable) e il mirror onesto riproduce il comportamento di compilazione del reference. Tree arrays con null genuini: anche in TS `arr[0].x` non segnala mai — il runtime throws identico nei due mondi. `unknown[]` esplicito resta `List<object?>` (verita' reference diversa: unknown esige narrowing). Coerenza integrale richiesta: materializzazione + cast + type-test — le incoerenze residue le misura il compilatore a ogni iterazione.
+
+Meccanismo 2 iterazione 1: convert-expr.ts cast emission x3 (1859/2573/2869) `List<object?>` -> `List<object>`. typecheck reale verde. Rigenerazione+probe in cascata.
+
+## Wave-2w iterazioni 2-3 — la coerenza e' TOTALE o nulla: la lezione round-15 W-B ritrovata
+
+Iterazione 2 (type-test 1249/3400 + ternary 4489 unificati a object): CASCATA core-cs RAW 8 — l'emissione ExtJson.cs:341 ha esposto il doppio-cast annidato `(List<object>)(List<object?>)v!` — il narrowing-cast interno nasce da mapType, canale diverso dai cast di accesso. Mai vittoria, mai sorpresa: la fisica di cascata e' la firma della dipendenza rotta a monte.
+
+ARCHEOLOGIA CRITICA trovata in transpile.ts:886-894: l'esperimento object-uniforme fu gia' tentato in round-15 W-B e REVERTED perche' PARZIALE — "a uniform object erasure clashed against the object? positions the rest of the pipeline produces (QueryDsl regression measured)". La differenza di wave-2w rispetto a W-B: la shell-truth rows-object e' un'ANCORA FISICA (il driver seam non puo' mentire) — la coerenza e' forzata nella direzione object, non elettiva. E il meccanismo `dynamic` esiste gia' come obliviousness-mirror per posizioni notnull-constrained (transpile.ts:898) — la prova che il converter conosce la semantica oblivious di any.
+
+Iterazione 3 — edit transpile.ts x2: (1) union-element arrays: object salvo membro null/undefined (dottrina wave-2v esatta riusata); (2) array-element fallback any/unknown -> object. NOTA di precisione: `mapType("any")` non ha case nel switch (torna null) — il fallback spara; `mapType("unknown")` ha case object? — unknown[] resta object?-element per ora, clash misurato empiricamente prima di toccarlo (decisione bounded, ledgered).
+
+## Wave-2w iterazione 4 — la direzione di scrittura: any-write doctrine bounded emission
+
+Iterazione 3 misura: il doppio-cast annidato MORTO, emissione uniforme `(List<object>)v!` — ma RAW 2 cascata: UN SOLO residuo CS8601 ExtJson.cs:343 — `arr[k] = bigintWalk(arr[k])` — la direzione di SCRITTURA. Verita' reference censita (ext-json.ts:185-198): la walker dichiara `v: unknown` e Array.isArray narrowa a `any[]` — l'elemento e' any, la scrittura accetta tutto per costruzione. Il mirror object non-nullable frena la scrittura di object? — il phantom in direzione opposta.
+
+DECISIONE dottrinale (scritta prima dell'implementazione, contro opzioni censite): (a) `dynamic` element typing = specchio esatto di any ma redesign semantico — DLR dispatch, costo runtime, blast radius enorme — NON questa wave, candidato design register; (b) object? elements = revert totale, abbandono x36 morti — NO; (c) emission forgiveness bounded: lo scrivere in elementi di array dinamici porta il bang in emissione — non soppressione ma emissione del contratto any-write esattamente dove il reference lo porta. Scelta (c), bounded a index-target con oggetto cast `List<object>` esatto — gli array tipizzati conservano la frizione onesta.
+
+Primo tentativo scritto con modulo cs-ir inesistente — errore typecheck misurato, riscritto con CsExpr da csharp-emit.js canonico del file, typecheck positivo verde.
+
+## Wave-2w BIVIO STRATEGICO — RAW 432 / CS8619 x88: la coerenza parziale e' peggiore del non-iniziare (round-15 confermato)
+
+Iterazione 4 misura: core-cs compile finalmente VERDE (cascata morta — la write-doctrine funziona), ma dal-cs RAW 432 con CS8619 esploso x30->x88. Direzione INVERTITA rispetto all'inizio: ora i TARGET sono object (le dichiarazioni si sono propagate) e i VALUE restano object? (i produttori — materializzazione, frame member, costruzioni — non toccati). 44 posizioni distinte. La lezione round-15 W-B misurata di nuovo sulla nostra pelle: coerenza parziale = mismatch combinatoriale.
+
+CANDIDATI STRATEGICI censiti prima del bivio:
+- (A) coerenza object TOTALE — profondita' incerta, ogni produttore deve muovere: materializzazione __Project, frame members unknown[], costruzioni literal — blast radius potenzialmente l'intera spina value-typing del mirror
+- (B) revert completo — abbandono x36 morti — NO
+- (C) `object!` oblivious nullability — la fisica C# progettata ESATTAMENTE per questo: posizioni oblivious accettano nullable E non-nullable senza mismatch in entrambe le direzioni (interoperability-by-design). Se empiricamente vero, lo shell rows `List<object!>` preserva i x36 morti E non clasha con nessuna delle due grafie — il mirror non deve unificare nulla. Candidato decisivo se il probe conferma
+- (D) `List<dynamic>` hub — conversioni oblivious ma elementi DLR-dispatched — costo runtime semantico
+
+PROBE dotnet empirico in container mcr.microsoft.com/dotnet/sdk:10.0 lanciato per misurare (C)/(D) prima di qualsiasi decisione — mai scegliere sulla teoria.
+
+## Wave-2w iterazione 5 — SVOLTA EMPIRICA: la varianza covariante IReadOnlyList assorbe ogni spelling
+
+PROBE dotnet empirici (mcr.microsoft.com/dotnet/sdk:10.0, TreatWarningsAsErrors — la config esatta del perimetro) — fisica definitiva misurata, mai piu' teoria:
+- `object!` in type-argument: INVALIDO per sintassi (CS1525) — la posizione oblivious in generics non esiste nel linguaggio
+- `dynamic` in type-argument: NON oblivious per nullability — trattato come object non-nullable, mismatch identici — morto
+- conversioni generiche List<object> <-> List<object?>: ERRORE INCONDIZIONATO in entrambe le direzioni, assegnazioni e cast — nullability invariance assoluta, zero hub-type disponibile
+- **SVOLTA: il cast ESPLICITO a `IReadOnlyList<object>` compila pulito da entrambe le spelling** (varianza covariante `out T` — l'interfaccia e' il punto di coercizione universale): Count/index/foreach/dereference elementi tutti funzionanti, elementi tipizzati object non-null (i morti x36 restano morti). L'assegnazione IMPLICITA resta errore — ma il canale emissione usa solo cast espliciti.
+
+Iterazione 5: access-cast channel (Count member + index x2 + ternary narrowing) `List<object>` -> `IReadOnlyList<object>`. Type-test positions INVARIATE (erasure — nessuna conversione, nessun mismatch possibile). Narrowing inner-cast invariato (downcast da object? bare — mismatch elementi non applicabile perche' la sorgente non e' staticamente lista). RISCHIO noto misurato: IReadOnlyList non ha setter — la walker write `arr[k]=...` potrebbe rompere — il compile nomina, iteriamo.
+
+## Wave-2w iterazione 5 — MISURA: RAW 344 vs baseline 372 (-28 netti) — CS8619 assorbita, morte pure
+
+Contabilita' onesta famiglia-per-famiglia (probe iter-5 vs baseline convergente wave-2v):
+- CS8600 24->10 (-14), CS8602 20->6 (-14) — morte pure nelle due famiglie-target, ESATTAMENTE il cluster rows-phantom censito in TIC
+- TUTTE le altre famiglie IDENTICHE: CS1503 38/38, CS0029 34/34, CS0411 30/30, CS0266 30/30, CS8605 24/24, CS8604 20/20, CS0019 20/20, CS8629 16/16, CS0030 16/16, CS8603 12/12, CS8601 12/12 — zero famiglie cresciute, zero unhiding, zero introduzioni
+- CS8619: x88 (regressione iter-4) -> ZERO — il hub covariante IReadOnlyList assorbe la classe mismatch interamente, mai soppressione: e' il punto di coercizione semanticamente corretto per costruzione del linguaggio
+- residui CS8600/8602 classificati posizione-per-posizione: NON piu' rows-phantom — sono column-access/tree-access physics (`r["entity_uuid"]` strict-indexer read, catene `?.GetOrNull`) — la frontiera nullable-flow, onestamente attribuita alla prossima design wave
+- write-target repair: il meccanismo stripping del wrapper covariante ai soli assignment-target — la walker mutation `arr[k]=...` riprende il setter List dal cast interno, le read positions tengono il hub. Bug in-sessione (const reassignment) preso dal typecheck gate — la disciplina paga
+
+Meccanismo finale wave-2w (architettura a tre classi):
+1. SHELL TRUTH: rows `List<object>` — la riga SQL non e' mai null, le colonne si' (iter-1, invariato)
+2. HUB COVARIANTE: access-cast emission `(IReadOnlyList<object>)` — il cast esplicito attraverso l'interfaccia covariante compila da OGNI spelling dei produttori (misurato dotnet-probe: object, object?, qualsiasi origine) — la coerenza non richiede uniformita' totale perche' il punto di consumo e' il punto di coercizione
+3. WRITE DOCTRINE: gli assignment-target ripescano il setter List concreto (strip del wrapper) + postfix bang sul valore scritto negli array dinamici (any-write reference: elementi `any[]` — scrittura libera per costruzione)
+
+La lezione round-15 W-B onorata e superata: la coerenza parziale esplodeva perche' i punti di consumo erano conversioni INVARIANTI (List-a-List); la wave-2w sposta il consumo sulla conversione COVARIANTE — la parzialita' dei produttori diventa irrilevante per costruzione, non per completezza certosina.
+
+## Wave-2w — SPEC GREEN + oracle recalibration incident (onesta')
+
+SPEC GREEN misurato: F-A shell truth + F-B position-driven + F-C non-vacuity — 1 pass dopo probe fresco in-spec (24s).
+
+INCIDENTE ORACOLO — due difetti trovati e corretti in-sessione, ledgered onestamente:
+1. L'oracolo F-B originale richiedeva zero CS8600/8602 totali — TROPPO largo: i codici errore sono condivisi tra famiglie e la spec falliva su residui di fisica diversa (tree-read strictness, cross-lambda narrowing, unboxing chains — la frontiera nullable-flow). La classificazione posizione-per-posizione ha misurato che ZERO dei 16 residui e' il phantom: a Repository.cs:655 il cast di riga `(ExtJsonObject)rows[0]` compila PULITO e l'errore siede alla colonna dell'unboxing BigInteger sulla stessa riga — prova costruzionale della morte.
+2. La prima ricalibrazione classificava le RIGHE DEL LOG con regex disegnate sul codice sorgente — ma il log compila porta solo posizioni e messaggi generici, mai il codice offendente: 16/16 "unclassified" era il difetto dello strumento, mai la fisica. Redesign position-driven: l'oracolo legge il SORGENTE generato alle posizioni errore e classifica la forma del codice — piu' forte per costruzione, e auto-aggiustante alla deriva delle linee tra rigenerazioni. Validato: 16/16 classificati, zero unclassified.
+3. Terzo episodio escape-corruption della sessione (il quarto in campagna): `
+` nel join-divisore diventato newline reale dentro stringa a virgolette doppie — Unterminated string literal. Riparato col tool edit diretto. Lezione reiterata: mai scrivere regex/escape dentro stringhe python non-raw.
+
+## Wave-2w — blast radius + oracle evolution (dottrina emissione cambiata per design)
+
+BLAST RADIUS chirurgico: 7 file Generated in dal-cs + 1 in core-cs + shell Queryable.cs — 81 insertions/81 deletions bilanciati (sostituzioni spelling). Campioni verificati: `(List<object?>)r.rows` -> `(IReadOnlyList<object>)r.rows` ai consumi; type-test `is List<object>` (erasure — spelling-invariant a runtime); array-literal `(List<object>)[now, ...]`; la walker write `arr[k] = BigintWalk(...)!` col setter concreto + forgiveness any-write. Double-cast nidificato residuo `(IReadOnlyList<object>)(List<object>)v!` — cosmetic noise, semanticamente corretto, candidato pulizia pass futura.
+
+ORACLE EVOLUTION legittima (mai regressioni): due oracoli di wave precedenti codificavano la spelling `List<object?>` — la dottrina pre-wave. Wave-2w cambia il contratto emissione per design: gli oracoli evolvono con evidenza probe, mai per far passare un rosso cieco. narrowing-mirror: la misura mostro' castSelect=false bareSelect=false — il mirror c'e' (nuova spelling), la meta-invariante mai-bare regge — oracolo aggiornato all'invariante vero (mirror presente + mai bare). conditional-inference: il ternary ora emette type-test List<object> + cast hub IReadOnlyList — oracolo aggiornato con la dottrina covariante documentata nel commento. Entrambi verdi post-update (8/8). wave2o-treeread: la menzione object? e' solo in commento — non affetto.
+
+## Wave-2w CLOSEOUT — rows-element nullability phantom + hub covariante IReadOnlyList: probe 372->344 (-28 netti)
+
+### La wave in una frase
+La nullabilita' degli elementi rows era fantasma (una riga SQL non e' mai null — le colonne si'); la cura non e' l'uniformita' totale degli spelling (impossibile — la lezione round-15 W-B) ma lo spostamento del consumo sulla conversione COVARIANTE: il cast esplicito a IReadOnlyList<object> compila pulito da OGNI spelling dei produttori, misurato dotnet-probe. La parzialita' dei produttori diventa irrilevante per costruzione del linguaggio, non per completezza certosina.
+
+### Misure oneste
+- probe convergente: **RAW 372 -> 344 (-28 netti)** — morte pure CS8600 24->10, CS8602 20->6 (esattamente il cluster rows-phantom censito), TUTTE le altre famiglie identiche (CS1503/0029/0411/0266/8605/8604/0019/8629/0030/8603/8601 invariate) — zero famiglie cresciute, zero unhiding, zero introduzioni
+- CS8619: esplosa a x88 nella regressione iter-4 (la trappola W-B che si ripeteva), ZERO post-hub — la classe mismatch interamente assorbita
+- residui 16 CS8600/8602 classificati posizione-per-posizione con prova costruzionale: ZERO sono phantom — tree-read strictness, cross-lambda narrowing, unboxing chains (la frontiera nullable-flow, prossima design wave). A Repository.cs:655 il cast di riga `(ExtJsonObject)rows[0]` compila PULITO, l'errore siede alla colonna unboxing BigInteger sulla stessa riga
+- SPEC: RED onesto misurato pre-implementazione, GREEN post — F-A shell truth + F-B position-driven + F-C non-vacuity
+- verify byte-identica 32/32; tsc typecheck verde reale
+- suite host 251 pass / 29 fail / 1 skip: i 6 endgame intenzionali canonici presenti (compile-closure x3 + sql-generation x3 — attesi ovunque), il resto classificato con evidenza: matchby PASSA individualmente (artefatto contesa parallela sui test heavyweight), unresolved utcTimestampForFilename byte-identico committed-vs-current (preesistente, mai wave-2w), TUTTI gli oracoli wave-specifici 2a-2w verdi nella suite completa — zero regressioni-oracolo nella popolazione sensibile
+- CANONICAL TESTBOX NON CONSEGUITO: tre fallimenti di minting ambientali (exit 137 SIGKILL sulla copia .pnpm attraverso virtiofs, container morto due volte) — debito machinery testbox confermato, l'evidenza host+individuali+byte-identita' assemblata e' la misura onesta disponibile. Ledgered come limite della chiusura, mai celebrato come verde canonico
+
+### Architettura finale meccanismo (tre classi)
+1. SHELL TRUTH: rows `List<object>` — la riga SQL non e' mai null (Queryable.cs)
+2. HUB COVARIANTE: access-cast emission `(IReadOnlyList<object>)` — Count/index/ternary narrowing — il punto di coercizione universale misurato
+3. WRITE DOCTRINE: assignment-target ripesca il setter List concreto (strip del wrapper covariante) + postfix bang any-write sul valore (elementi any[] reference — scrittura libera per costruzione)
+
+### Dottrina empirica dotnet-probe (mcr.microsoft.com/dotnet/sdk:10.0) — permanente per la campagna
+- `object!` in type-argument: INVALIDO per sintassi — la posizione oblivious in generics non esiste nel linguaggio
+- `dynamic` in type-argument: NON oblivious per nullability — morto come hub
+- conversioni generiche List<object> <-> List<object?>: ERRORE INCONDIZIONATO entrambe le direzioni, assegnazioni e cast — nullability invariance assoluta
+- il cast ESPLICITO a `IReadOnlyList<object>` compila pulito da entrambe le spelling — la varianza covariante `out T` e' l'unico punto di coercizione disponibile
+
+### Incidenti in-sessione (tutti riparati, lezioni ledgered)
+1. regressione iter-4 RAW 432: la propagazione parziale dichiarazioni-vs-produttori — la trappola W-B predetta, misurata, risolta NON per completezza ma per cambio di punto-di-coercizione (hub covariante)
+2. oracle recalibration: error-codes condivisi tra famiglie + log-senza-codice-offendente — redesign position-driven piu' forte per costruzione
+3. quarto episodio escape-corruption in campagna (`
+` newline reale) — tool edit diretto, mai python non-raw per regex
+4. const-reassignment bug preso dal typecheck gate — la disciplina paga
 ## Wave-2v CLOSEOUT — union-carrier nullability fidelity: probe 400->372 (-28 esatti), incidente infrastrutturale link rotti scoperto e riparato
 
 ### misura end-user onesta (A/B in ambiente convergente)
