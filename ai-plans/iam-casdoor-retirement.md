@@ -1100,7 +1100,8 @@ Regression matrix completa sullo stack reale, tutta green:
 - FE typecheck 0 errori (4 warning preesistenti explorer-page, fuori scope)
 
 **Riparazione ambiente — la verità finale misurata**: il .npmrc lane ERA corretto
-ma il file era CRLF — i valori con  non matchano mai le stringhe piattaforma
+ma il file era CRLF — i valori con 
+ non matchano mai le stringhe piattaforma
 (fallback silenzioso a host-only: win32). Il bug è presente anche nel workspace
 principale (misurato: main .npmrc CRLF anch'esso) — da propagare. Ma la correzione
 LF da sola NON basta su pnpm 9.15.9 host: i binding linux non si materializzano
@@ -1505,12 +1506,26 @@ Tre finding curati nel percorso di regressione:
    (commit 8ab7422 — gli interi wire rivivono bigint per design). NON
    regressione W3.5-B: il path probe e' identico pre/post cura. Cura onesta:
    asserire la verita' numerica (Number(x) > Date.now()), mai il tipo JS.
-   NOTA ARCHITETTURALE APERTA: e' una cura spec-side di comportamento
-   ext-json — la domanda se expires_at debba essere number di dominio
-   (decisione 2026-12-24: int esterni = number) resta da valutare a freddo:
-   expires_at e' derivato dal token hydra (esterno) quindi la dottrina direbbe
-   number — la rivitalizzazione bigint potrebbe essere un bug del codec al
-   confine, non una verita' da assorbire. Segnalato, non deciso qui.
+   NOTA ARCHITETTURALE — CHIUSA, era un non-quesito (R6: si scioglie
+   leggendo). La prima versione di questa nota (committata) proponeva una
+   valutazione "server-side coercion vs accettare bigint": ERRATA per
+   costruzione. Il censimento la dissolve con tre ricevute:
+   (a) il codec ext-json rivive TUTTI gli interi come bigint PER DESIGN
+       (core ext-json.ts:16-18 — "No number|bigint ambiguity for consumers"):
+       il wire non puo' distinguere int piattaforma da int esterni, quindi
+       una coercizione server-side sarebbe invisibile al client — inutile
+       per costruzione;
+   (b) la dottrina 2026-12-24 gia' decideva esattamente questo punto:
+       "la coercizione e' responsabilita' del consumatore"
+       (audit-extjson-external-boundaries.md:29-30) — la decisione era
+       ratificata, non apribile;
+   (c) il FE applica gia' la dottrina correttamente in produzione:
+       user-profile-store.svelte.ts:89 coercizza Number(patch.expires_at)
+       al confine dello store, session-check.ts:66 consuma Number(expiresAt)
+       nell'aritmetica — entrambi con commento consapevole.
+   La cura spec-side Number(x) era quindi la forma DOTTRINARIA esatta, non
+   un adattamento: le spec consumano come consumatori canonici. Errore mio
+   aver proposto all'utente un quesito gia' risolto — registrato (R8).
 2. **SPEC_KRATOS_PUBLIC mancante nell'invocazione**: la stepup spec legge
    localhost:4433 di default = il container stesso (trappola MACHINERY §5
    documentata) — la run parallela precedente la marcava verde in 2ms perche'
