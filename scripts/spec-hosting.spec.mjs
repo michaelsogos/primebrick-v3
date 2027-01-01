@@ -11,10 +11,14 @@
  *    ma nel caso è dinamica!!!"
  *
  * Naming ratificato (specchio dei brick — MACHINERY §3 `<brick>-<slug>`):
- *   DEV  — container `webapp-<slug>` nel gruppo compose `prime-hosting-dev`,
- *          UNO solo sulla macchina (la nascita uccide i fratelli: il mutex
- *          e' enforcement di machinery, i nomi sono per-lane per attribuzione
- *          onesta in Docker Desktop — come i brick di lane).
+ *   DEV  — container `webapp-<slug>` nel gruppo compose `prime-hosting-dev`.
+ *          EMENDAMENTO TWO-SLOT ratificato utente 2027-01-01 verbatim: "solo
+ *          2 FE possono rimanere attive assieme, le altri aspettano !!!!" —
+ *          AL PIU' 2 hosting dev concorrenti; la lane in eccesso e' RIFIUTATA
+ *          esplicitamente (aspetta: mai omicidio dei fratelli, mai prelazione).
+ *          Ogni shell si registra all'edge col SUO hostname — router per-lane
+ *          Host(`<slug>.localhost`), mai il catchall condiviso (fonderebbe le
+ *          shell di due lane coesistenti in un round-robin frankenstein).
  *   UAT  — container `webapp` nel gruppo compose `prime-hosting`, UNO solo,
  *          production-build della fotocopia develop (machine checkout),
  *          la forma che simula la produzione.
@@ -31,7 +35,7 @@
  *         GET http://<lane>.localhost:7000/ → 200 HTML.
  *   H3 — /api/v1/openapi.json via edge → 200 (gateway della lane vivo).
  *   H4 — /svc/<brick> anonimo → 401 voce RFC7807 del gateway, mai plain-text.
- *   H5 — mutex per costruzione: esattamente UN webapp-* dev esiste.
+ *   H5 — la legge dei 2 slot: AL PIU' 2 webapp-* dev nel gruppo, zero fossili.
  *   H6 — nessuna porta host pubblicata sui container hosting (dev e uat).
  *   H7 — <lane>.localhost RISOLVE sulla macchina (getaddrinfo — la verita'
  *         del browser, mai il trasporto con trucco).
@@ -45,13 +49,34 @@
  *   H11 — l'API del mondo UAT attraversa l'edge verso il gateway di flotta:
  *         GET http://uat.localhost:7000/api/v1/openapi.json → 200.
  *   H12 — uat.localhost RISOLVE sulla macchina.
+ *   H13 — la shell di ogni lane si registra col SUO hostname: il container
+ *         webapp-<slug> della lane misurata porta router per-lane
+ *         Host(`<slug>.localhost`) con priorita' che batte il catchall legacy
+ *         (>10) — i container nuova-forma degli altri idem; i legacy-catchall
+ *         pre-wave sono riportati come transizione, mai verdi per costruzione.
+ *   H14 — SLOT LAW end-to-end: riempiti i 2 slot (probe additive, mai
+ *          toccando container pre-esistenti), la terza lane e' RIFIUTATA con
+ *          rc!=0 e messaggio che nomina gli occupanti — zero disturbo misurato
+ *          sugli occupanti. Liberato uno slot (stop scopato, il fratello
+ *          intatto), la lane che aspettava ENTRA. Cleanup integrale di cio'
+ *          che la spec crea (container + volumi), pre-stato ripristinato.
+ *   H15 — `hosting stop` nudo rifiuta e insegna (sotto coesistenza il bare
+ *          stop sarebbe omicidio cross-lane): rc!=0, zero container rimossi.
  *
- * Ombra nota accettata e documentata (design v2): il catch-all dev
- * HostRegexp matcha anche uat.localhost — quando il container webapp UAT
- * esiste la sua regola esplicita (priorita' 50) vince sempre; quando non
- * esiste ancora, uat.localhost servirebbe la shell dev della lane attiva
- * (frankenstein dev-shell + api flotta). H10 e' la rete che smaschera
- * l'ombra: i byte dev non superano MAI la prova produzione.
+ * INTERLOCK di protezione (mai un'asserzione): sotto il machinery pre-fix la
+ * nascita UCCIDEVA i fratelli — misura dev-stack-uat.mjs:1620 pre-fix — quindi
+ * la fase di creazione probe partirebbe come omicidio certo. La spec legge la
+ * presenza della slot-law nel machinery e pre-fix salta le creazioni marcando
+ * H14/H15 come non-misurabili (= FAIL onesto di RED): post-fix misura tutto
+ * live. Le asserzioni statiche (H5/H13) restano misurate in ogni era.
+ *
+ * Ombra legacy in transizione (two-slot wave 2027-01-01): i container dev
+ * nati pre-wave portano il catchall HostRegexp condiviso — una lane NON
+ * hostata il cui nome matcha riceverebbe la shell della lane sbagliata
+ * (frankenstein). La forma nuova registra solo Host(`<slug>.localhost`):
+ * chi non e' hostato non serve nulla, perche' sta aspettando. Il catchall
+ * muore alla prima ricreazione naturale del container legacy — la spec lo
+ * riporta in H13 come transizione, mai come verde.
  *
  * Precondizione onesta: la lane passata come argomento (default compliance)
  * ha la costellazione viva; per H9-H11 la flotta UAT deve esistere — la
@@ -63,6 +88,7 @@
 import { execFileSync } from 'node:child_process';
 import http from 'node:http';
 import { lookup } from 'node:dns/promises';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 
 const slug = process.argv[2] ?? 'compliance';
 let failures = 0;
@@ -132,10 +158,13 @@ check('H1', devExists && fossils.length === 0,
       : `fossili presenti: ${fossils.join(', ')} — rimuoverli (docker rm -f ${fossils.join(' ')})`
     : `${devName} assente — dev-stack hosting dev ${slug}`);
 
-// ── H5 (anticipata: la conta fratelli serve a leggere H1) ──
+// ── H5 (anticipata: la conta fratelli serve a leggere H1) — la legge dei
+// 2 slot: al piu' 2 hosting dev concorrenti, mai di piu' (emendamento
+// utente 2027-01-01: "solo 2 FE possono rimanere attive assieme, le altri
+// aspettano"). Zero fossili di naming misurati in H1. ──
 const devSiblings = containersNamed('webapp').filter((n) => n !== 'webapp' && groupOf(n) === 'prime-hosting-dev');
-check('H5', devSiblings.length === 1 && devSiblings[0] === devName,
-  `webapp-* dev nel gruppo prime-hosting-dev: [${devSiblings.join(', ') || 'nessuno'}] (atteso solo ${devName})`);
+check('H5', devSiblings.length >= 1 && devSiblings.length <= 2,
+  `webapp-* dev nel gruppo prime-hosting-dev: [${devSiblings.join(', ') || 'nessuno'}] — legge 2-slot: ${devSiblings.length <= 2 ? 'rispettata' : 'VIOLATA (>2 attivi!)'}`);
 
 // ── H2: shell della lane via edge ──
 const shell = await edgeGet('/', `${slug}.localhost`);
@@ -220,6 +249,184 @@ try {
   uatResolveDetail = `getaddrinfo fallita: ${e.code ?? e}`;
 }
 check('H12', uatResolves, uatResolveDetail + (uatResolves ? '' : ' — cura: dev-stack hosting hosts'));
+
+// ── H13: la registrazione edge della shell e' per-lane, mai catchall ──
+// La label docker E' la registrazione traefik (provider docker): asserirla
+// sul container e' asserire la costruzione che garantisce che due lane
+// coesistenti non si fondano mai in un round-robin frankenstein. Strict sul
+// container della lane misurata e su ogni container nuova-forma; i legacy
+// catchall pre-wave sono transizione riportata — mai verdi per costruzione.
+function labelsOf(name) {
+  const raw = docker(['inspect', '-f', '{{json .Config.Labels}}', name]);
+  try { return raw ? JSON.parse(raw) : {}; } catch { return {}; }
+}
+{
+  const legacyTransitional = [];
+  let perLaneOk = true;
+  const perLaneDetail = [];
+  for (const n of devSiblings) {
+    const slugN = n.replace(/^webapp-/, '');
+    const labels = labelsOf(n);
+    const routerKey = `traefik.http.routers.hosting-dev-${slugN}.rule`;
+    const prioKey = `traefik.http.routers.hosting-dev-${slugN}.priority`;
+    const legacyRule = labels['traefik.http.routers.hosting-dev.rule'] ?? '';
+    if (!labels[routerKey] && legacyRule.includes('HostRegexp')) {
+      if (n === devName) {
+        // la lane misurata non ha tolleranza: la sua shell DEVE essere
+        // nuova-forma — altrimenti la macchina non implementa il contratto
+        // sulla superficie che la spec sta misurando (mai verde vacuo).
+        perLaneOk = false;
+        perLaneDetail.push(`${n}: la shell della lane misurata e' legacy-catchall — ricreare: dev-stack hosting dev ${slugN}`);
+      } else {
+        legacyTransitional.push(n);
+      }
+      continue;
+    }
+    const ruleOk = (labels[routerKey] ?? '') === `Host(\`${slugN}.localhost\`)`;
+    const prio = parseInt(labels[prioKey] ?? '0', 10);
+    const prioOk = prio > 10;
+    if (!(ruleOk && prioOk)) {
+      perLaneOk = false;
+      perLaneDetail.push(`${n}: rule=${labels[routerKey] ?? 'ASSENTE'} prio=${labels[prioKey] ?? 'ASSENTE'}`);
+    }
+  }
+  check('H13', perLaneOk && devSiblings.length > 0,
+    perLaneOk
+      ? `router per-lane corretti su [${devSiblings.join(', ')}] prio>10` +
+        (legacyTransitional.length ? ` — transizione legacy-catchall: [${legacyTransitional.join(', ')}] (muore alla loro prossima ricreazione)` : ' — zero legacy catchall')
+      : `registrazione rotta: ${perLaneDetail.join(' | ')}`);
+}
+
+// ── H14/H15: la SLOT LAW end-to-end — riempimento, rifiuto, attesa, re-entry ──
+// La misura crea container veri dal machinery (probe additive su lane reali
+// inattive) e li smantella in coda ripristinando il pre-stato. MAI toccare
+// container pre-esistenti: sono delle lane che lavorano. INTERLOCK pre-fix:
+// il machinery senza slot-law uccideva i fratelli a ogni nascita — la fase
+// di creazione partirebbe come omicidio certo dei container esistenti —
+// la spec rinuncia e marca non-misurabile (RED onesto pre-fix).
+const uatSrc = readFileSync(new URL('./dev-stack-uat.mjs', import.meta.url), 'utf8');
+const slotLawPresent = uatSrc.includes('HOSTING_DEV_SLOTS');
+
+function devStackHosting(hostingArgs, timeoutMs = 600000) {
+  try {
+    const out = execFileSync('node', ['scripts/dev-stack.mjs', 'hosting', ...hostingArgs], {
+      encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], timeout: timeoutMs, windowsHide: true,
+    });
+    return { rc: 0, out: String(out) };
+  } catch (e) {
+    return { rc: e.status ?? -1, out: String(e.stdout ?? '') + String(e.stderr ?? '') };
+  }
+}
+
+function laneHasFe(lane) {
+  return existsSync(`D:/git/primebrick/_lanes/${lane}/primebrick-fe-v3/vite.config.ts`);
+}
+
+if (!slotLawPresent) {
+  check('H14', false, 'NON-MISURABILE pre-fix: il machinery non porta la slot-law — qualsiasi creazione probe ucciderebbe i container esistenti (nascita omicida misurata pre-fix). RED onesto.');
+  check('H15', false, 'NON-MISURABILE pre-fix: hosting stop nudo rimuove TUTTI i webapp-* dev (omicidio cross-lane per costruzione pre-fix). RED onesto.');
+} else {
+  // — inventario iniziale: i container pre-esistenti non si toccano MAI —
+  const preExisting = containersNamed('webapp').filter((n) => n !== 'webapp' && groupOf(n) === 'prime-hosting-dev');
+  const preVolumes = new Set((docker(['volume', 'ls', '--format', '{{.Name}}']) ?? '').split('\n').map((s) => s.trim()).filter(Boolean));
+  const lanes = readdirSync('D:/git/primebrick/_lanes', { withFileTypes: true })
+    .filter((e) => e.isDirectory() && !e.name.startsWith('_') && e.name !== 'uat')
+    .map((e) => e.name);
+  const hostedSlugs = preExisting.map((n) => n.replace(/^webapp-/, ''));
+  // la lane misurata e' controllata dall'operatore (precondizione spec),
+  // mai creata dalla spec come probe — il riempimento usa solo lane terze.
+  const freeLanes = lanes.filter((l) => l !== slug && !hostedSlugs.includes(l) && laneHasFe(l) && !docker(['inspect', '-f', '{{.Name}}', `webapp-${l}`]));
+  const created = [];
+  const cleanup = () => {
+    for (const c of created) {
+      devStackHosting(['stop', c], 120000);
+      docker(['rm', '-f', `webapp-${c}`]);
+    }
+    const postVolumes = (docker(['volume', 'ls', '--format', '{{.Name}}']) ?? '').split('\n').map((s) => s.trim()).filter(Boolean);
+    for (const v of postVolumes) {
+      if (!preVolumes.has(v) && created.some((c) => v.endsWith(`-${c}`))) docker(['volume', 'rm', '-f', v]);
+    }
+  };
+
+  let h14ok = true;
+  const h14log = [];
+  try {
+    // — riempimento adattivo: probe fino a 2 slot occupati —
+    const fillNeeded = Math.max(0, 2 - preExisting.length);
+    for (let i = 0; i < fillNeeded; i++) {
+      const probe = freeLanes.find((l) => !created.includes(l));
+      if (!probe) { h14ok = false; h14log.push('nessuna lane libera con fe-checkout disponibile come probe'); break; }
+      const r = devStackHosting(['dev', probe]);
+      if (r.rc !== 0 || !docker(['inspect', '-f', '{{.Name}}', `webapp-${probe}`])) {
+        h14ok = false;
+        h14log.push(`probe ${probe}: creazione fallita rc=${r.rc} — ${r.out.trim().split('\n').pop()?.slice(0, 140)}`);
+        break;
+      }
+      created.push(probe);
+      h14log.push(`probe ${probe} creato (slot ${preExisting.length + created.length}/2)`);
+    }
+
+    if (h14ok) {
+      // — la terza lane ASPETTA: rifiuto esplicito, zero disturbo —
+      const victim = freeLanes.find((l) => !created.includes(l));
+      if (!victim) {
+        h14ok = false;
+        h14log.push('nessuna lane libera residua per il ruolo di vittima del rifiuto');
+      } else {
+        const occupantsNow = containersNamed('webapp').filter((n) => n !== 'webapp' && groupOf(n) === 'prime-hosting-dev');
+        const r = devStackHosting(['dev', victim], 120000);
+        const namesOccupants = occupantsNow.every((n) => r.out.includes(n));
+        const afterRefusal = containersNamed('webapp').filter((n) => n !== 'webapp' && groupOf(n) === 'prime-hosting-dev');
+        const victimAbsent = !docker(['inspect', '-f', '{{.Name}}', `webapp-${victim}`]);
+        const zeroDisturbo = occupantsNow.every((n) => afterRefusal.includes(n)) && afterRefusal.length === occupantsNow.length;
+        if (!(r.rc !== 0 && namesOccupants && victimAbsent && zeroDisturbo)) {
+          h14ok = false;
+          h14log.push(`rifiuto rotto: rc=${r.rc} nomina-occupanti=${namesOccupants} vittima-assente=${victimAbsent} zero-disturbo=${zeroDisturbo} — ${r.out.trim().split('\n').slice(0, 2).join(' / ').slice(0, 160)}`);
+        } else {
+          h14log.push(`vittima ${victim} rifiutata rc=${r.rc} nominando [${occupantsNow.join(', ')}], zero disturbo`);
+
+          // — liberato uno slot, chi aspettava ENTRA; lo stop e' scopato —
+          if (created.length > 0) {
+            const freedProbe = created[0];
+            const siblingBefore = created[1] ?? preExisting[0] ?? null;
+            const rs = devStackHosting(['stop', freedProbe], 120000);
+            const probeGone = !docker(['inspect', '-f', '{{.Name}}', `webapp-${freedProbe}`]);
+            const siblingIntact = siblingBefore ? !!docker(['inspect', '-f', '{{.Name}}', siblingBefore]) : true;
+            if (!(rs.rc === 0 && probeGone && siblingIntact)) {
+              h14ok = false;
+              h14log.push(`stop scopato rotto: rc=${rs.rc} probe-rimosso=${probeGone} fratello-intatto=${siblingIntact}`);
+            } else {
+              created.shift();
+              h14log.push(`stop ${freedProbe} scopato: fratello ${siblingBefore ?? '(nessuno)'} intatto`);
+              const r2 = devStackHosting(['dev', victim]);
+              const victimBorn = !!docker(['inspect', '-f', '{{.Name}}', `webapp-${victim}`]);
+              if (!(r2.rc === 0 && victimBorn)) {
+                h14ok = false;
+                h14log.push(`re-entry rotta: rc=${r2.rc} vittima-nata=${victimBorn} — ${r2.out.trim().split('\n').pop()?.slice(0, 140)}`);
+              } else {
+                created.push(victim);
+                h14log.push(`${victim} entra dopo la liberazione — chi aspettava e' servito`);
+              }
+            }
+          } else {
+            h14log.push('nota: zero probe creati dalla spec (slot pre-riempiti da lane reali) — stop-scoping/re-entry non esercitabili senza toccare container altrui, rifiuto comunque misurato');
+          }
+        }
+      }
+    }
+  } finally {
+    cleanup();
+  }
+  check('H14', h14ok, h14log.join(' — ').slice(0, 400));
+
+  // — H15: bare stop rifiuta e insegna, zero container rimossi —
+  const beforeBare = containersNamed('webapp').filter((n) => n !== 'webapp' && groupOf(n) === 'prime-hosting-dev');
+  const rb = devStackHosting(['stop'], 30000);
+  const afterBare = containersNamed('webapp').filter((n) => n !== 'webapp' && groupOf(n) === 'prime-hosting-dev');
+  const nothingKilled = beforeBare.every((n) => afterBare.includes(n));
+  check('H15', rb.rc !== 0 && nothingKilled,
+    `hosting stop nudo → rc=${rb.rc} zero-rimozioni=${nothingKilled} — ${rb.out.trim().split('\n')[0]?.slice(0, 120)}`);
+}
 
 console.log(`\nspec-hosting: ${results.length - failures}/${results.length} ${failures === 0 ? 'PASS' : 'FAIL'} — lane '${slug}'`);
 process.exit(failures === 0 ? 0 : 1);
