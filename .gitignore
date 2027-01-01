@@ -15,3 +15,6 @@ devin-workspace/config.local.json
 
 # ory dev secrets — generated once by seed-product-clients.mjs, NEVER committed
 scripts/ory-iam-probe/.ory-dev-secrets.json
+
+# infra SQL assets are versioned configuration (pg-init bootstrap), not dumps
+!infra/ory-conf/pg-init/init.sql
