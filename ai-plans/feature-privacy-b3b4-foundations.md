@@ -300,3 +300,41 @@ non e' un toggle on/off a runtime — leggi bene la doc, e' tutto ARC".
 | M-B4.2 | coreografia eventi | evento erasure + subscriber herald + fixture mail-trace | M-B4.1 |
 | M-B4.3 | oblio cross-store provato | B5 verde: propagazione misurata, audit completo | M-B4.2 |
 
+---
+
+## Ledger — SECONDA ERRATA 2027-01-01 notte (ruolo della lane + anatomia herald)
+
+### Rebuke utente verbatim — due correzioni
+
+1. "tu non puoi FARE niente, questa non e' la lane della fix, e' la lane che
+   mi avverte che ho lasciato in giro campi dati sensibili non protetti —
+   come li trovi i campi sensibili??"
+2. "i destinatari possono essere email da user_profile, email da
+   config_entry ed email inserite ad-hoc — inoltre l'indirizzo per le
+   comunicazioni interne, scopo dell'allarme, non e' dato sensibile secondo me"
+
+### Fatti censiti con ricevute
+
+| fatto | ricevuta |
+|---|---|
+| sender_log recipients = array piatti di stringhe `{to,cc,bcc}` — NESSUNA provenienza registrata: la risoluzione (const rule / config_entry / ad-hoc payload) si perde al send | `herald/src/domain/jsonb-contracts.ts:24-28` |
+| recipients delle rule = payload_map items: "const static addresses OR paths into the event payload" — la risoluzione e' compito della rule | `herald/src/domain/entities/notification_rule_entity.ts:66-70` |
+| zero machinery di classificazione/detection esiste in piattaforma (perimetro: sdk src + bedivere src grep) — da costruire ex-novo | grep pii/heuristic/classifier — negativo |
+| dottrina utente: indirizzi di comunicazione interna (scopo allarme) NON sono dato sensibile | rebuke verbatim 2027-01-01 |
+
+### Conseguenze sul design — REGISTRATE, in attesa di ratifica sulla proposta
+
+1. **il ruolo della lane e' ribaltato**: la lane NON applica la protezione
+   ai brick altrui — M-B3.1r/3.2r (sweep = applicare @FieldSecured a
+   lancelot/herald/avalon) NON e' lavoro di questa lane: la dichiarazione
+   e' dell'autore del brick. La lane costruisce il CATALOGO + la
+   DETECTION (l'allarme sui campi sensibili non protetti) + l'orchestrazione
+   oblio (machinery compliance, precedente CRM anonymize costruito qui).
+2. **B5 anatomia sender_log corretta**: MAI pseudonimizzazione a tappeto —
+   i destinatari non sono uniformemente sensibili. L'anatomia per-store deve
+   distinguere: indirizzi organizzativi/interni (non sensibili per dottrina
+   utente) vs indirizzi che SONO del soggetto cancellato. La provenienza
+   non e' registrata oggi (fatto censito) — il design dell'anatomia si
+   scioglie nel milestone con le opzioni aperte (subject-address matching
+   vs provenance recording).
+
