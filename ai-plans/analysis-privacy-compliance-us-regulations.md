@@ -89,7 +89,7 @@ Ogni blocco ha il **suo piano dedicato** (`feature-privacy-*.md` o `arch-*.md`) 
 
 > Continuation standalone — analisi TIC nuova, nessun piano padre.
 
-## Status: 🟠 WIP — PROGRAMMA A BLOCCHI attivo (Parte K); **B1+B1.5+B2 COMPLETATI** (B2 retention-matrix chiuso 2026-12-18 spec 8/8 + prova del 9); B3/B4 PARZIALI (marcatura personal_data viva in @FieldSecured + primo consumer erasure CRM orchestrato — censimento 2027-01-01); prossimo blocco per ordine programma: **B5 DSR machinery core** (il cuore GDPR/CCPA — intake/verifica/orchestrazione/registry+SLA) — aggiornato censimento lane 2027-01-01 — Plan date: aggiornato 2027-01-01
+## Status: 🟠 WIP — PROGRAMMA A BLOCCHI attivo (Parte K); **B1+B1.5+B2 COMPLETATI**; B3/B4 PARZIALI (censimento 2027-01-01); **DIREZIONE RATIFICATA 2027-01-01: le normative si garantiscono TUTTE dalle fondamenta — le readiness-analysis non sono un menu, sono la specifica integrale; l'ordine di esecuzione deriva dalle dipendenze tecniche, mai da prioritizzazione utente** — prossima wave: completamento gap B3/B4 (fondamenta di B5), poi **B5 DSR machinery core** — continuity flow: la lane avanza per ordine di programma, l'utente riceve solo decisioni vere — Plan date: aggiornato 2027-01-01 sera
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -548,3 +548,19 @@ PrimeBrick è la **piattaforma abilitante** su cui si costruiscono brick (applic
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
 > archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+## Ledger 2027-01-01 sera — reframe direzione di programma (ratifica utente verbatim)
+
+Rebuke utente: "noi non andiamo nella direzione di una o altra normativa, servono
+TUTTE perché noi le garantiamo dalle fondamenta". Correzione registrata in
+DECISIONS.md (campagna privacy/compliance — direzione di programma). Conseguenze
+operative binding per la lane:
+
+1. le cinque readiness-analysis (hipaa/ferpa/glba/ccpa/cpra) escono dallo stato
+   "awaiting prioritization" — non era una decisione vera, era lavoro della lane
+   travestito da domanda: diventano la SPECIFICA dei blocchi D e dei requisiti
+   per-blocco B, consumate man mano che i blocchi entrano in esecuzione;
+2. l'ordine di esecuzione è derivato dalle dipendenze: B3+B4 gap-completion
+   (fondamenta) → B5 DSR core → B6/B7/B8 → B9 → blocchi D per maturazione;
+3. continuity flow: la lane non si ferma mai su pseudo-decisioni; le domande
+   all'utente restano solo quelle genuine con ricevute inline (R6).
