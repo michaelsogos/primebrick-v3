@@ -28,7 +28,7 @@
  */
 
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
@@ -128,9 +128,9 @@ const GROUP_UAT = 'prime-bricks';
 const GROUP_DEV = 'prime-bricks-dev';
 const DB_URL = 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick';
 
-function docker(args, { allowFail = false } = {}) {
+function docker(args, { allowFail = false, timeoutMs = 30000 } = {}) {
   try {
-    return execFileSync('docker', args, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], timeout: 30000, windowsHide: true }).trim();
+    return execFileSync('docker', args, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], timeout: timeoutMs, windowsHide: true }).trim();
   } catch (e) {
     if (allowFail) return null;
     throw e;
@@ -324,8 +324,9 @@ function ensureLibraryChain(root, log) {
       'run', '--rm',
       '--network', 'primebrick-infra-net',
       '-v', `${root}:${vroot}:rw`,
+      '-v', 'primebrick-pnpm-store:/pnpm-store',
       '-w', `${vroot}/${repo}`,
-      '-e', `npm_config_store_dir=${vroot}/.pnpm-store`,
+      '-e', `npm_config_store_dir=/pnpm-store`,
       'primebrick-buildbox:dev',
       'pnpm', 'run', 'build',
     ], { stdio: 'inherit', windowsHide: true });
@@ -381,9 +382,10 @@ async function buildBrick(root, brick, key, log) {
     'run', '--rm',
     '--network', 'primebrick-infra-net',
     '-v', `${root}:${vroot}:rw`,
+    '-v', 'primebrick-pnpm-store:/pnpm-store',
     '--tmpfs', `${vroot}/temp/deploy-out:rw,exec,size=2g`,
     '-w', `${vroot}/primebrick-us-v3`,
-    '-e', `npm_config_store_dir=${vroot}/.pnpm-store`,
+    '-e', `npm_config_store_dir=/pnpm-store`,
     '-e', 'DATABASE_URL=postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
     'primebrick-buildbox:dev',
     'sh', '-c', `node scripts/deploy-service.mjs ${brick} 1>&2 && cp ${brick}/Dockerfile ${vroot}/temp/deploy-out/${brick}/Dockerfile && tar -C ${vroot}/temp/deploy-out/${brick} -cf - .`,
@@ -763,7 +765,7 @@ const LANGUAGE_PROFILES = {
   rust: {
     boot({ vroot, brickDirRel, container }) {
       return {
-        cmd: 'bash scripts/dev-watch.sh',
+        cmd: 'exec bash scripts/dev-watch.sh',
         workdir: `${vroot}/${brickDirRel}`,
         extraDockerArgs: [
           '-v', `${container}-target:${vroot}/${brickDirRel}/target`,
@@ -843,11 +845,101 @@ export async function cmdLane(brickName, slug) {
     '-e', `WORKSPACE_ROOT_IN_CONTAINER=${vroot}`,
     '-e', 'FORCE_COLOR=1',
     ...boot.extraEnv.flatMap((kv) => ['-e', kv]),
+    // edge registration (prime-hosting-edge design v1, 2026-12-31): the lane
+    // gateway is born with its traefik labels — Host(<slug>.localhost) on the
+    // /api+/svc prefixes routes straight here, priority 100 so it always wins
+    // over the shell catch-all (prime-hosting-dev, priority 10). The route
+    // lives exactly as long as this container does — zero edge state. Only
+    // lancelot carries them: every other brick is mesh-internal business.
+    ...(brickName === 'lancelot' ? [
+      '--label', 'traefik.enable=true',
+      '--label', 'traefik.http.routers.lane-api-' + slug + '.rule=Host(`' + slug + '.localhost`) && (PathPrefix(`/api`) || PathPrefix(`/svc`))',
+      '--label', `traefik.http.routers.lane-api-${slug}.priority=100`,
+      '--label', `traefik.http.routers.lane-api-${slug}.service=lane-api-${slug}`,
+      '--label', `traefik.http.services.lane-api-${slug}.loadbalancer.server.port=3001`,
+    ] : []),
     '-w', boot.workdir,
     image, 'sh', '-c', cmd,
   ]);
   console.log(`${container} creato nel gruppo ${GROUP_DEV} (${lang}) — service code ${brickName} puro (multi-istanza), advertise http://${container}:${brick.port}`);
   console.log(`log: dev-stack logs ${container} --follow`);
+}
+
+// ─── lane-install (2027-01-01) ──────────────────────────────────────────────
+// The governed lane dependency refresh — the closure of the gap registered in
+// MACHINERY.md §6 (enforcement-machinery-map.md): the ts lane boot chain never
+// installs, so an integrate-develop carrying a new dependency leaves the brick
+// crash-looping on the missing module (measured: lancelot-compliance dead on
+// @opentelemetry/api, dal-v3 commit 2c9a470). Before this command the only
+// path was a hand-rolled one-shot container — the exact violation class the
+// docker-guard exists to block.
+//
+// Geometry is the cmdLane-proven one, byte-for-byte: the lane root bind at the
+// host-identical virtiofs path (so pnpm's symlink topology is exactly what the
+// bricks resolve at runtime), the shared primebrick-pnpm-store volume making
+// every refresh offline-after-first, the primebrick-fe:dev image (the pinned
+// toolchain that already runs the fe boot-chain install). The container is
+// ephemeral `--rm` by construction — install is an operation, never a service.
+//
+// `--frozen-lockfile` is the contract: the lockfile is git-truth — when the
+// tree and the lockfile disagree the install dies LOUD, because silently
+// rewriting resolution inside a container is how uncommitted drift is born.
+export async function cmdLaneInstall(slug) {
+  if (!slug) {
+    console.error('uso: dev-stack lane-install <slug> — es. dev-stack lane-install compliance');
+    process.exit(1);
+  }
+  const root = machineRoot();
+  const laneRoot = join(root, '_lanes', slug).replace(/\\/g, '/');
+  const wsRootHost = join(laneRoot, 'primebrick-workspace');
+  if (!existsSync(join(wsRootHost, 'pnpm-workspace.yaml'))) {
+    console.error(`RIFIUTO — la lane '${slug}' non contiene primebrick-workspace/pnpm-workspace.yaml in ${laneRoot}.`);
+    console.error("La costellazione della lane deve essere completa: il workspace repo e' la radice di installazione della costellazione.");
+    process.exit(2);
+  }
+  // HOST-SIDE geometry, measured 2027-01-01 and cross-proven by the drivex
+  // lane in production: the lane tree's node_modules must be WINDOWS-shaped
+  // because two consumer families read the same tree —
+  //   1. host-side tooling (the playwright runner loads @playwright/test from
+  //      the lane checkout) — Windows cannot traverse linux-created relative
+  //      symlink reparse points (measured: ENOTFOUND through the junction,
+  //      while the drivex lane's windows-absolute junctions resolve exactly);
+  //   2. the lane bricks (linux containers bind-mounting the tree) — the
+  //      virtiofs server resolves Windows junctions SERVER-SIDE and serves
+  //      the target content to linux as plain directories: lancelot-drivex
+  //      boots and serves off exactly this shape today.
+  // An in-container install writes linux symlinks that consumer (1) cannot
+  // read — proven broken by measurement. The host install is also physically
+  // faster: no virtiofs bridge for millions of small-file ops.
+  const lockHost = join(wsRootHost, 'pnpm-lock.yaml');
+  const fingerprint = createHash('sha256').update(readFileSync(lockHost)).digest('hex').slice(0, 16);
+  const t0 = Date.now();
+  console.log(`lane-install ${slug}: lockfile fingerprint sha256:${fingerprint} — install host-side in corso (junction windows-shape, i brick la leggono via virtiofs)`);
+  // CI=true is load-bearing, measured 2027-01-01: when the modules state
+  // diverges (foreign-shape modules, layout/version drift) pnpm asks
+  // interactively "modules will be removed and reinstalled, proceed?" — a
+  // question no scripted invocation can answer, so the install silently
+  // never ran while exiting 0. CI mode answers with the truthful default
+  // and the refresh actually happens. corepack honors the packageManager
+  // pin (pnpm@9.15.9) — the unpinned pnpm on the host drifts major versions.
+  const r = spawnSync('corepack', ['pnpm', 'install', '--frozen-lockfile'], {
+    cwd: wsRootHost,
+    encoding: 'utf8',
+    timeout: 2400000,
+    windowsHide: true,
+    env: { ...process.env, CI: 'true' },
+    shell: true,
+  });
+  const dt = Math.round((Date.now() - t0) / 1000);
+  const out = `${r.stdout ?? ''}${r.stderr ?? ''}`.trim();
+  if (r.status !== 0) {
+    console.error(`lane-install ${slug} FALLITO (exit ${r.status}, ${dt}s) — coda output:`);
+    console.error(out.split('\n').slice(-10).join('\n'));
+    console.error("--frozen-lockfile e' il contratto: se il tree e il lockfile non concordano la deriva va riparata nel repo, mai silentemente.");
+    process.exit(r.status ?? 1);
+  }
+  console.log(out.split('\n').slice(-4).join('\n'));
+  console.log(`lane-install ${slug} completato in ${dt}s — fingerprint sha256:${fingerprint} applicato (host-side, zero residuo container)`);
 }
 
 // ─── spec-env (v1.2) ────────────────────────────────────────────────────────
@@ -871,6 +963,17 @@ const SPEC_ENV_FIXTURES = [
     // ambientale misurato 2026-12-28, mai pubblicare quella cella).
     cmdArgs: ['-js'],
     why: 'broker dedicato del contratto service-lifecycle (fabric-spec)',
+  },
+  {
+    name: 'spec-decimal-pg',
+    image: 'postgres:18',
+    publish: [],
+    env: ['POSTGRES_PASSWORD=postgres'],
+    network: 'spec-decimal-net',
+    // the decimal PG-parity chain resolves the oracle by name — containers
+    // on the default bridge have no mutual DNS, a dedicated network is
+    // structural. The network carries the group label and dies on stop.
+    why: 'oracolo PG18 della parity-chain primebrick-decimal-rs (rs-lane)',
   },
 ];
 
@@ -899,11 +1002,22 @@ export async function cmdSpecEnvStart() {
       continue;
     }
     const portArgs = f.publish.flatMap((p) => ['-p', `${p.host}:${p.container}`]);
+    if (f.network) {
+      const netExists = docker(['network', 'inspect', f.network], { allowFail: true });
+      if (!netExists) {
+        docker(['network', 'create', '--label', `com.docker.compose.project=${GROUP_SPECS}`, f.network]);
+        console.log(`${f.network}: rete creata nel gruppo ${GROUP_SPECS} — muore con stop spec-env`);
+      }
+    }
+    const envArgs = (f.env ?? []).flatMap((kv) => ['-e', kv]);
+    const netArgs = f.network ? ['--network', f.network] : [];
     docker([
       'run', '-d',
       '--name', f.name,
       '--label', `com.docker.compose.project=${GROUP_SPECS}`,
       '--restart', 'unless-stopped',
+      ...netArgs,
+      ...envArgs,
       ...portArgs,
       f.image,
       ...(f.cmdArgs ?? []),
@@ -927,6 +1041,14 @@ export async function cmdSpecEnvStop() {
     docker(['rm', '-f', f.name]);
     console.log(`${f.name}: rimosso — zero residuo`);
     removed++;
+  }
+  const nets = [...new Set(SPEC_ENV_FIXTURES.map((f) => f.network).filter(Boolean))];
+  for (const net of nets) {
+    const exists = docker(['network', 'inspect', net], { allowFail: true });
+    if (exists) {
+      docker(['network', 'rm', net]);
+      console.log(`${net}: rete rimossa — zero residuo`);
+    }
   }
   if (removed === 0) console.log("spec-env era gia' spento — il mondo e' pulito.");
 }
@@ -1062,4 +1184,325 @@ export async function cmdDoctor() {
   }
   console.log(`
 ${conformi} conformi, ${nonConformi} non conformi, ${fuoriPerimetro} fuori perimetro — report read-only, zero side-effect.`);
+}
+
+// ─── hosting (prime-hosting-edge design v1, 2026-12-31) ─────────────────────
+// User-ratified 2026-12-31 sera (verbatim order): ONE dev frontend container
+// for the whole machine — `prime-hosting-dev` — and ONE UAT frontend —
+// `prime-hosting` — all traffic through traefik, born from the machinery,
+// never from per-lane compose files. The per-lane vite containers
+// (fe-compliance, fe-drivex, ...) are the waste this command kills: measured
+// 2026-12-31, two+ vite node processes resident in parallel, hundreds of MB
+// and permanent CPU each, serving lanes nobody was using.
+//
+// Why the per-lane vite existed at all (evidence, vite-plugin-lane-pin.ts):
+// it did two lane-specific jobs beyond serving the shell — proxying /api to
+// the lane gateway and injecting x-pb-instance-pin on /svc calls. Both jobs
+// moved to their honest homes in this design:
+//   - routing /api+/svc of <slug>.localhost to lancelot-<slug> is EDGE
+//     business — traefik labels born with the lane gateway (cmdLane);
+//   - lane coherence inside the mesh is GATEWAY business — an unpinned
+//     request through a lane-born lancelot prefers lane instances
+//     (preferLaneInstances in us-v3 proxy-service.ts, additive, fleet
+//     round-robin unchanged). The pin plugin degrades to a no-op without
+//     PB_LANE by its own construction — vite here is lane-NEUTRAL.
+//
+// Geometry: identical to the proven fe-lane compose (arch-dynamic-port-fabric
+// W-NATIVE) — the lane tree lives in the linux-native lane-src volume
+// (vite+sveltekit over the virtiofs bind never served, measured), with
+// per-member node_modules shadow volumes at their sibling positions. The
+// difference is lifecycle: ONE container named prime-hosting-dev, recreated
+// on the active lane's volumes — the mutex is construction, not discipline.
+//
+// Sync doctrine: the lane's git truth is the Windows checkout — that is
+// where the agent edits and commits. The volume is a runtime artifact
+// refreshed FROM the Windows tree at (re)creation time by this command
+// (sources only: node_modules is shadowed, .git is irrelevant to vite).
+// Mid-session Windows edits need `dev-stack hosting sync <slug>` — or a
+// recreate. HMR inside the session is native-fs fast by construction.
+
+const HOSTING_DEV = 'prime-hosting-dev';
+// Group names carry the user's own split verbatim (2026-12-31): DEV
+// artifacts group as prime-hosting-dev, the UAT production-shape will group
+// as prime-hosting — confusingly labeling dev work with the UAT name was
+// measured in the user's rage: the group IS the visible truth in Docker
+// Desktop, and a dev mirror wearing the UAT badge is a lie in the parade.
+const HOSTING_GROUP = 'prime-hosting-dev';
+const HOSTING_GROUP_UAT = 'prime-hosting';
+
+// The node_modules shadow set of the vite closure — byte-identical to the
+// fe-lane compose contract (the image boot chain populates them on first
+// boot: pnpm install --frozen-lockfile --filter frontend...).
+const HOSTING_NM_SHADOWS = [
+  ['fe-nm', 'primebrick-fe-v3/node_modules'],
+  ['ws-nm', 'primebrick-workspace/node_modules'],
+  ['ui-nm', 'primebrick-v3-ui/node_modules'],
+  ['core-nm', 'primebrick-v3-core/node_modules'],
+  ['decimal-nm', 'primebrick-decimal/node_modules'],
+];
+
+// The mirror — runs INSIDE an ephemeral container: /win is the Windows lane
+// checkout read-only (virtiofs), /lane the native volume. Copy what changed,
+// delete what vanished, sources only. Single node -e payload because the
+// image carries node and nothing else scriptable.
+const HOSTING_MIRROR_JS = String.raw`
+const { readdirSync, statSync, mkdirSync, copyFileSync, rmSync, utimesSync } = require('node:fs');
+const { join } = require('node:path');
+const SKIP = new Set(['node_modules', '.git', '_machinery-wt', '.svelte-kit', 'dist']);
+function walk(dir, base, out) {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (SKIP.has(e.name)) continue;
+    const abs = join(dir, e.name);
+    const rel = base ? base + '/' + e.name : e.name;
+    if (e.isDirectory()) walk(abs, rel, out);
+    else if (e.isFile()) out.set(rel, statSync(abs));
+  }
+}
+// Parallel worker pool, measured necessity 2026-12-31: every virtiofs op is
+// a ~10-17ms round trip and a serial mirror pays it file-by-file — the first
+// full sync of a lane measured in tens of minutes. Latency overlaps almost
+// perfectly: 24 concurrent copies compress the same wall to minutes. The
+// pool is a dumb index pump — correctness lives in the sequential walk.
+async function pump(items, width, worker) {
+  let i = 0;
+  const lanes = Array.from({ length: Math.min(width, items.length) }, async () => {
+    while (i < items.length) {
+      const cur = items[i++];
+      await worker(cur);
+    }
+  });
+  await Promise.all(lanes);
+}
+const fsp = require('node:fs/promises');
+(async () => {
+  const src = new Map(); walk('/win', '', src);
+  const dst = new Map(); try { walk('/lane', '', dst); } catch {}
+  const todo = [];
+  let unchanged = 0;
+  for (const [rel, st] of src) {
+    const cur = dst.get(rel);
+    if (cur && cur.size === st.size && Math.abs(cur.mtimeMs - st.mtimeMs) < 2000) { unchanged++; continue; }
+    todo.push([rel, st]);
+  }
+  let copied = 0, copyErr = 0;
+  await pump(todo, 24, async ([rel, st]) => {
+    try {
+      const to = join('/lane', rel);
+      mkdirSync(join(to, '..'), { recursive: true });
+      await fsp.copyFile(join('/win', rel), to);
+      // copyFile does NOT carry mtime — without realigning it every sync
+      // would re-copy the world (the incremental key is size+mtime).
+      try { utimesSync(to, st.atime, st.mtime); } catch {}
+      copied++;
+    } catch { copyErr++; }
+  });
+  let removed = 0;
+  for (const rel of dst.keys()) {
+    if (!src.has(rel)) { try { rmSync(join('/lane', rel)); removed++; } catch {} }
+  }
+  console.log('mirror: copied=' + copied + ' removed=' + removed + ' unchanged=' + unchanged + (copyErr ? ' ERRORS=' + copyErr : ''));
+  if (copyErr) process.exit(1);
+})().catch((e) => { console.error('mirror crash: ' + e.message); process.exit(1); });
+`;
+
+export async function cmdHosting(action, slug) {
+  if (!action || !['dev', 'sync', 'stop', 'status', 'hosts'].includes(action)) {
+    console.error('uso: dev-stack hosting <dev|sync|stop|status|hosts> [slug]');
+    console.error('  dev <slug>   — crea/ricrea prime-hosting-dev sulla lane <slug> (UN solo container, mutex per costruzione)');
+    console.error('  sync <slug>  — rinfresca il volume lane-src dal checkout Windows senza ricreare il container');
+    console.error('  stop         — ferma e rimuove prime-hosting-dev');
+    console.error('  status       — stato del container hosting');
+    console.error('  hosts        — registra <lane>.localhost nel file hosts di Windows (UAC solo se manca qualcosa)');
+    process.exit(1);
+  }
+
+  if (action === 'hosts') {
+    await cmdHosts();
+    return;
+  }
+
+  if (action === 'status') {
+    const raw = docker(['inspect', '-f', '{{.State.Status}} since {{.State.StartedAt}}', HOSTING_DEV], { allowFail: true });
+    console.log(raw ? `${HOSTING_DEV}: ${raw.trim()}` : `${HOSTING_DEV}: assente`);
+    return;
+  }
+
+  if (action === 'stop') {
+    docker(['rm', '-f', HOSTING_DEV], { allowFail: true });
+    console.log(`${HOSTING_DEV} rimosso — la shell delle lane non e' servita finche' non rinasci con: dev-stack hosting dev <slug>`);
+    return;
+  }
+
+  if (!slug) {
+    console.error(`uso: dev-stack hosting ${action} <slug> — la lane e' obbligatoria`);
+    process.exit(1);
+  }
+  const root = machineRoot();
+  const laneRoot = join(root, '_lanes', slug).replace(/\\/g, '/');
+  if (!existsSync(join(laneRoot, 'primebrick-fe-v3', 'vite.config.ts'))) {
+    console.error(`RIFIUTO — la lane '${slug}' non contiene primebrick-fe-v3 in ${laneRoot}.`);
+    process.exit(2);
+  }
+  if (!docker(['image', 'inspect', 'primebrick-fe:dev'], { allowFail: true })) {
+    console.error("immagine 'primebrick-fe:dev' mancante — buildala: docker build --target dev -t primebrick-fe:dev " + join(laneRoot, 'primebrick-fe-v3'));
+    process.exit(2);
+  }
+
+  const srcVolume = `primebrick-lane-src-${slug}`;
+  docker(['volume', 'create', srcVolume], { allowFail: true });
+  for (const [key] of HOSTING_NM_SHADOWS) {
+    docker(['volume', 'create', `primebrick-${key}-${slug}`], { allowFail: true });
+  }
+
+  // ── sync: Windows checkout → native volume (sources only) ──
+  const t0 = Date.now();
+  console.log(`hosting sync ${slug}: mirror del checkout Windows nel volume nativo ${srcVolume}`);
+  // the mirror run surfaces its own death honestly, measured 2026-12-31:
+  // docker() allowFail swallows stderr into a silent null and the first
+  // failure class (junk-cache file storms) was invisible — the error text
+  // IS the diagnosis, never drop it.
+  // MACHINERY.md §7 discipline, violated once and measured in the user's
+  // rage 2026-12-31: even ephemeral operations are born NAMED
+  // (<lane>-<scopo> attribution) and GROUPED — a random-named container in
+  // Docker Desktop is an orphan nobody can attribute, and an unattributed
+  // leftover is how machines die. rm -f first: a crashed predecessor must
+  // never block the retry.
+  docker(['rm', '-f', `hosting-mirror-${slug}`], { allowFail: true });
+  let syncOut = null;
+  try {
+    syncOut = execFileSync('docker', [
+      'run', '--rm',
+      '--name', `hosting-mirror-${slug}`,
+      '--label', `com.docker.compose.project=${HOSTING_GROUP}`,
+      '--network', 'none',
+      '-v', `${laneRoot}:/win:ro`,
+      '-v', `${srcVolume}:/lane:rw`,
+      'primebrick-fe:dev',
+      'node', '-e', HOSTING_MIRROR_JS,
+    ], { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], timeout: 1800000, windowsHide: true }).trim();
+  } catch (e) {
+    console.error(`hosting sync FALLITO (exit ${e.status ?? 'timeout'}) — il volume resta allo stato precedente. Errore:`);
+    console.error(String(e.stderr ?? e.message ?? '').trim().split('\n').slice(-8).join('\n'));
+    process.exit(1);
+  }
+  console.log(syncOut.trim());
+  console.log(`sync completato in ${Math.round((Date.now() - t0) / 1000)}s`);
+
+  if (action === 'sync') return;
+
+  // ── dev: recreate the ONE dev hosting container on this lane's volumes ──
+  docker(['rm', '-f', HOSTING_DEV], { allowFail: true });
+  const mounts = [
+    '-v', `${srcVolume}:/lane:rw`,
+    ...HOSTING_NM_SHADOWS.flatMap(([key, rel]) => ['-v', `primebrick-${key}-${slug}:/lane/${rel}:rw`]),
+    '-v', 'primebrick-pnpm-store:/root/.local/share/pnpm/store:rw',
+  ];
+  docker([
+    'run', '-d', '--name', HOSTING_DEV,
+    '--hostname', HOSTING_DEV,
+    '--restart', 'unless-stopped',
+    '--label', `com.docker.compose.project=${HOSTING_GROUP}`,
+    '--network', NETWORK,
+    ...mounts,
+    '-e', 'WORKSPACE_ROOT_IN_CONTAINER=/lane',
+    '-e', 'PB_NATIVE_FS=1',
+    // store-dir cure (measured live 2026-12-31, plan D1): the workspace
+    // .npmrc carries a windows-shaped store-dir that linux reads as
+    // RELATIVE — without this env the boot-chain install builds a junk
+    // store tree inside the volume and the shared store volume is dead.
+    // npm_config_store_dir beats the project npmrc by npm precedence.
+    '-e', 'npm_config_store_dir=/root/.local/share/pnpm/store',
+    // NO PB_LANE — vite is lane-NEUTRAL in this shape: the pin plugin
+    // degrades to a no-op by its own construction, and /api+/svc never
+    // reach vite at all because the edge routes them to the lane gateway.
+    // API_ORIGIN/PB_BE_URL/DATABASE_URL stay lane-aware per the ratified
+    // fe-lane compose contract (infra/docker-compose.fe-lane.yml): the
+    // container is recreated per active lane, the predev i18n fallback
+    // fetch MUST reach the lane gateway or translations degrade silently.
+    '-e', 'API_ORIGIN=http://lancelot-' + slug + ':3001',
+    '-e', 'PB_BE_URL=http://lancelot-' + slug + ':3001',
+    '-e', 'DATABASE_URL=postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
+    // Registration IS these labels — the docker provider reads them and the
+    // route lives exactly as long as the container does. HostRegexp catches
+    // every present and future lane subdomain; explicit LOW priority so the
+    // lane API routers (priority 100) always win their prefixes.
+    '--label', 'traefik.enable=true',
+    '--label', 'traefik.http.routers.hosting-dev.rule=HostRegexp(`^[a-z0-9-]+\\.localhost$`)',
+    '--label', 'traefik.http.routers.hosting-dev.priority=10',
+    '--label', 'traefik.http.routers.hosting-dev.service=hosting-dev',
+    '--label', 'traefik.http.services.hosting-dev.loadbalancer.server.port=5173',
+    '--label', 'traefik.http.services.hosting-dev.loadbalancer.healthcheck.path=/@vite/client',
+    '--label', 'traefik.http.services.hosting-dev.loadbalancer.healthcheck.interval=10s',
+    '--label', 'traefik.http.services.hosting-dev.loadbalancer.healthcheck.timeout=3s',
+    'primebrick-fe:dev',
+  ]);
+  console.log(`${HOSTING_DEV} creato nel gruppo ${HOSTING_GROUP} sulla lane '${slug}' — UN solo container FE dev sulla macchina, per costruzione.`);
+  console.log(`edge: http://${slug}.localhost:7000 — shell da vite, /api+/svc al gateway della lane (lancelot-${slug}).`);
+  console.log(`primo boot: la chain installa nei volumi shadow (minuti la prima volta, secondi dopo) — log: dev-stack logs ${HOSTING_DEV} --follow`);
+}
+
+// ── hosting hosts — la registrazione di risoluzione dei nomi lane ─────────
+// Misura fondante (2026-12-31 sera): Windows non risolve <lane>.localhost e
+// il browser dell'utente non vede NULLA anche con l'edge verde — pagina di
+// errore DNS. Chromium fa eccezione interna per *.localhost, ma il contratto
+// copre OGNI browser. Forma: una riga hosts per lane verso 127.0.0.1 in un
+// blocco managed riscrivibile. La scrittura esige elevazione — il comando si
+// auto-eleva via UAC SOLO quando manca qualcosa; se tutto e' a posto esce 0
+// senza mai disturbare l'operatore (idempotente).
+export async function cmdHosts() {
+  const lanesRoot = 'D:/git/primebrick/_lanes';
+  const lanes = readdirSync(lanesRoot, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && !e.name.startsWith('_') && !e.name.startsWith('primebrick') && e.name.length <= 12)
+    .map((e) => e.name)
+    .sort();
+  if (lanes.length === 0) {
+    console.error('hosting hosts: nessuna lane trovata in ' + lanesRoot);
+    process.exitCode = 1;
+    return;
+  }
+  const hostsPath = 'C:/Windows/System32/drivers/etc/hosts';
+  let current = '';
+  try { current = readFileSync(hostsPath, 'utf8'); } catch { /* unreadable = treated as missing */ }
+  const present = (l) => new RegExp(`127\\.0\\.0\\.1[\\t ]+${l}\\.localhost`).test(current);
+  const missing = lanes.filter((l) => !present(l));
+  if (missing.length === 0) {
+    console.log(`hosting hosts: tutte le ${lanes.length} lane risolvono (blocco presente) — niente da fare`);
+    return;
+  }
+  console.log(`hosting hosts: mancano ${missing.length} lane (${missing.join(', ')}) — scrittura elevata, UAC in arrivo`);
+  // Zero escape annidati: le entry viaggiano in un file dati, lo ps1 e' statico.
+  const tmp = process.env.TEMP ?? 'C:/Windows/Temp';
+  const entriesPath = join(tmp, 'primebrick-hosts-entries.txt');
+  const ps1Path = join(tmp, 'primebrick-hosts-write.ps1');
+  writeFileSync(entriesPath, lanes.map((l) => `127.0.0.1\t${l}.localhost`).join('\r\n') + '\r\n');
+  const ps1 = [
+    `$h='C:/Windows/System32/drivers/etc/hosts'`,
+    `$x=Get-Content $h -Raw -ErrorAction SilentlyContinue`,
+    `if ($x -match 'primebrick-lane-edge') {`,
+    `  $x = $x -replace '(?s)# primebrick-lane-edge.*?# end primebrick-lane-edge\\r?\\n?', ''`,
+    `  Set-Content -Path $h -Value $x -NoNewline`,
+    `}`,
+    `$nl = [Environment]::NewLine`,
+    `Add-Content -Path $h -Value ($nl + '# primebrick-lane-edge (managed - dev-stack hosting)')`,
+    `Add-Content -Path $h -Value (Get-Content '${entriesPath.replace(/'/g, "''")}' -Raw)`,
+    `Add-Content -Path $h -Value '# end primebrick-lane-edge'`,
+  ].join('\r\n');
+  writeFileSync(ps1Path, ps1);
+  try {
+    execFileSync('powershell', ['-NoProfile', '-Command',
+      `Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','${ps1Path}'`],
+      { stdio: 'inherit', timeout: 120000, windowsHide: true });
+  } finally {
+    try { rmSync(ps1Path); } catch { /* temp residue is benign */ }
+    try { rmSync(entriesPath); } catch { /* temp residue is benign */ }
+  }
+  let after = '';
+  try { after = readFileSync(hostsPath, 'utf8'); } catch { /* unreadable */ }
+  const stillMissing = lanes.filter((l) => !after.includes(`${l}.localhost`));
+  if (stillMissing.length > 0) {
+    console.error(`hosting hosts: FALLITO — mancano ancora ${stillMissing.join(', ')} (UAC negato?)`);
+    process.exitCode = 1;
+    return;
+  }
+  console.log(`hosting hosts: ${lanes.length} lane registrate — i browser risolvono <lane>.localhost:7000 da ora`);
 }

@@ -892,6 +892,24 @@ if (cmd === 'lane') {
   await cmdLane(args[0], args[1]);
   process.exit(0);
 }
+// hosting — the ONE frontend of the machine (prime-hosting-edge design v1,
+// user-ratified 2026-12-31): prime-hosting-dev serves every lane shell through
+// the edge, recreated on the active lane. Never a per-lane vite again.
+if (cmd === 'hosting') {
+  const { cmdHosting } = await import('./dev-stack-uat.mjs');
+  await cmdHosting(args[0], args[1]);
+  process.exit(0);
+}
+
+// lane-install — the governed dependency refresh of a lane constellation
+// (MACHINERY.md §6 gap closure): integrates carry new dependencies, the ts
+// boot chain never installs, the brick crash-loops — this is the only path
+// that is not a hand-rolled container.
+if (cmd === 'lane-install') {
+  const { cmdLaneInstall } = await import('./dev-stack-uat.mjs');
+  await cmdLaneInstall(args[0]);
+  process.exit(0);
+}
 // v1.2 — spec-env: le fixture di supporto alle spec (nats-lifecycle oggi,
 // estensibile per dati). Intercettato prima della validazione servizi perche'
 // 'spec-env' non e' un brick — e' l'ambiente di misura governato.

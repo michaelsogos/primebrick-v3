@@ -12,7 +12,7 @@ const BE = process.env.BE_BASE_URL ?? 'http://localhost:3001';
 const KEY = 'security_rate_limit_auth_public_user_points';
 
 function psql(sql) {
-  const r = spawnSync('docker', ['exec', '-i', 'primebrick-postgres-18', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-qAt'], { input: sql, encoding: 'utf8', timeout: 15000 });
+  const r = spawnSync('docker', ['exec', '-i', 'postgres', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-qAt'], { input: sql, encoding: 'utf8', timeout: 15000 });
   return (r.stdout ?? '').trim();
 }
 

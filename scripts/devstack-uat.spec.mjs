@@ -202,7 +202,7 @@ check('C2: dev-group containers never bind-mount the machine root D:/git/primebr
 check('D1: online UAT registry rows advertise fabric truth http://<bare-brick>:<port>', async () => {
   let rows;
   try {
-    const out = docker(['exec', 'primebrick-postgres-18', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-t', '-A', '-F', '|',
+    const out = docker(['exec', 'postgres', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-t', '-A', '-F', '|',
       '-c', "select code, base_url from public.service_registry where deleted_at is null and status = 'online';"]);
     rows = out.split('\n').filter(Boolean).map((l) => l.split('|'));
   } catch (e) {
@@ -474,7 +474,7 @@ check('R5: registry truth — an online row code=boilerplate advertises the lane
   while (Date.now() < deadline) {
     let row = null;
     try {
-      row = docker(['exec', 'primebrick-postgres-18', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-tAc',
+      row = docker(['exec', 'postgres', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-tAc',
         "SELECT count(*) FROM public.service_registry WHERE code = 'boilerplate' AND status = 'online' AND base_url = '" + expect + "'"]);
     } catch { /* pg container unreachable — keep polling */ }
     if (row && row.trim() !== '0') return true;
@@ -583,7 +583,7 @@ check('P5: registry truth — an online row code=boilerplate advertises the lane
   while (Date.now() < deadline) {
     let row = null;
     try {
-      row = docker(['exec', 'primebrick-postgres-18', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-tAc',
+      row = docker(['exec', 'postgres', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-tAc',
         "SELECT count(*) FROM public.service_registry WHERE code = 'boilerplate' AND status = 'online' AND base_url = '" + expect + "'"]);
     } catch { /* pg container unreachable — keep polling */ }
     if (row && row.trim() !== '0') return true;

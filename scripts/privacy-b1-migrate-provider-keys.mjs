@@ -22,7 +22,7 @@ const BE_BASE = process.env.BE_BASE_URL ?? 'http://localhost:3001';
 
 const pg = (sql) => {
   const res = spawnSync('docker', [
-    'exec', 'primebrick-postgres-18',
+    'exec', 'postgres',
     'psql', '-U', 'primebrick', '-d', 'primebrick', '-t', '-A', '-c', sql,
   ], { encoding: 'utf8', timeout: 15000 });
   if (res.status !== 0) throw new Error(`psql failed: ${res.stderr?.slice(0, 300)}`);
