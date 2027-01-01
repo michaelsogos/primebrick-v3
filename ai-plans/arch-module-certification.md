@@ -2279,6 +2279,16 @@ hosting/rs mergiate nel frattempo non interagiscono col contratto brickstate.
 
 ## 15. WAVE-7 TIC — pagina admin installazione/TOFU (2027-01-01, direttiva "procedi")
 
+> **HANDOFF — wave-7 senza proprietario (2027-01-01, verdetto utente).** La pagina admin
+> NON e' lane py: TypeScript+Svelte, attesa assegnazione utente a chi possiede le feature
+> piattaforma TS/fe. Chi la raccoglie: il censimento §15.1 e' completo e lane-neutro,
+> il write-path firmato esiste gia' in galahad/services/trust-registry.ts, il pattern
+> federazione e' censito (herald nav-declaration + esm-mount), le due domande di design
+> aperte sono: (1) input installazione = solo brick-manifest.json o anche zip (zip e'
+> piano bundling futuro, §7.3); (2) verifica file-per-file install-time dentro la wave
+> o al machinery deployment (:1019). Tutto il resto si deriva dai testi ratificati.
+
+
 ### 15.1 census-closure — censimento completo: si
 
 Fonti lette con ricevute (file:linea — lette questa sessione, mai memoria):
