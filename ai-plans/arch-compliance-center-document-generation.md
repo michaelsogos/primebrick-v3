@@ -3824,3 +3824,86 @@ cross-lane da scrivere in chiusura wave.
   mai nuova dottrina.
 - env: E2E_FLE_AUDIT_USERNAME/PASSWORD assenti in .env (grep zero) —
   provisioning harness in esecuzione.
+
+**Anatomia accesso-negato P14 (misurata end-to-end 2027-01-01 02:05-02:35,
+mai teoria — sonda live repro):
+- spec run 1: globalSetup verde COMPLETO (tutti gli attori ory mintati,
+  fake brevo, provider row) — il harness era-ory funziona.
+- test seed FALLITO: ACCESS_DENIED 403 su /crm/customers/create, nav
+  no_accessible_pages — login OK (avatar FA) ma permissions vuote.
+- doc receipts: lancelot/src/modules/auth/auth.middleware.ts:255 (espansione
+  profileRoles composite .name), :260 (expandPermissions via getRoleMapping);
+  lancelot/src/modules/auth/services/role.service.ts:49 (cache key
+  be:role_mappings:all), :309-322 (invalidazione BE = DEL + epoch bump
+  auth:epoch, TTL 5min cache); auth-session.router.ts:129-134 (permissions
+  da req.user servite al FE).
+- SONDA repro esatta (insert SQL harness-shape + identita' kratos + login +
+  /auth/me): permissions [] riprodotto — la catena identita'/login e' sana,
+  il guasto e' solo espansione.
+- PROVA DEFINITIVA: DEL manuale di be:role_mappings:all prima del login →
+  permissions = insieme base COMPLETO esatto. Il read path e' sano: il fill
+  fresco post-insert vede la riga. Unico anello rotto: invalidateRoleMappingsCache
+  del harness (test-users.ts:171-190) legge redis_url da config_entries
+  (=redis://primebrick-redis:6379, nome in-network) e apre raw socket da HOST:
+  ENOTFOUND silenzioso (best-effort resolve), invalidazione mai eseguita.
+- Archeologia: pre-mesh la cache era fredda ai test (nessun traffico continuo)
+  e il primo login la riempiva FRESCA includendo la riga nuova; la mesh viva
+  (sessioni browser utente, lane) la tiene calda 24/7 — l'invalidazione e'
+  diventata load-bearing esattamente quando non poteva piu' funzionare da host.
+- redis e' raggiungibile da host: 127.0.0.1:6379 OPEN misurato (pubblicato
+  compose). CURA: pattern harness standard (DATABASE_URL/E2E_KRATOS_ADMIN):
+  E2E_REDIS_URL env override, default redis://127.0.0.1:6379 — playwright e'
+  sempre host per mandato headed; in-container coperto dall'override.
+  Parita' BE: DEL + epoch bump auth:epoch.
+
+### P14-EXEC.5 — anatomia root-cause test 4: 403 meta dizionari crasha lo sheet (2027-01-01)
+
+Censimento chiuso, misure live + lettura codice con ricevute:
+
+- Sonda probe con network capture (`zz-probe-waterfall.spec.ts`, dblclick
+  reale): il dblclick REGISTRA sempre — non e' mai stata una questione di
+  hydration per lo sheet. Il caricamento del record spara richieste meta
+  delle entita' referenziate che rispondono **403 Forbidden**:
+  `/svc/crm/api/v1/entities/customer_type/meta`, `qualification/meta`,
+  `marketing_qualification/meta`, `company_dimension/meta`. La pagina
+  crasha con `ApiListError: Forbidden` non gestito, lo sheet non monta mai
+  (o smonta dopo il primo render) — il badge versioni sparisce dal DOM e
+  il click playwright resta appeso fino al timeout. Questo spiega OGNI
+  modalita' di fallimento osservata in tutte le run (row-timeout incluso
+  era latenza vite-edge sovrapposta, curata dal pattern resiliente).
+- Requisito permessi dichiarato per rotta — doc receipts:
+  `crm/src/controllers/http/entities-route.ts:234` (meta customer_type
+  richiede CRM_CUSTOMER_TYPE_READ_ALL|SINGLE), stessa forma :259
+  (company_dimension), :334 (qualification), :359 (marketing_qualification).
+- Forme wire: `crm.customer_type.read.all` ecc. —
+  `primebrick-v3-sdk/src/auth/permissions.ts:119-120,135-136,183-184,199`.
+- Matching: `isPermissionGranted` accetta exact match o wildcard NEI GRANT
+  (`permissions.ts:831-847`) — nessuna copertura implicita parent→figlio:
+  `customer.read.all` NON copre `crm.customer_type.read.all` (namespace
+  diversi, il customer principale non ha prefisso crm — inconsistenza di
+  naming misurata, non un bug).
+- Le reference esatte del customer: 4 colonne lazy-meta-ref —
+  `crm/src/domain/entities/customer_entity.ts:63` (customer_type_uuid),
+  :67 (qualification_uuid), :71 (marketing_qualification_uuid),
+  :75 (company_dimension_uuid). Coincidenza byte-esatta coi 4 endpoint
+  403ati in sonda.
+- Censimento ruoli live (`public.role_mappings`): solo administrators
+  (is_admin bypass), e2e_fle_granter, p11-spec-role, test-role — NESSUN
+  ruolo operatore CRM realistico seedato nel sistema. Zero precedente nel
+  corpus e2e: nessuna spec granta mai permessi dizionario (grep zero su
+  src/e2e). CONSEGUENZA ATTESA: le spec sibling che aprono record sheet
+  (crm-customer-anonymize e famiglia) sono presumibilmente rosse in era
+  edge/mesh per la stessa ragione — da verificare/notare cross-lane.
+- VERDETTO CURA (harness, non prodotto): l'attore FLE audit deve specchiare
+  un operatore CRM realistico — in qualunque deployment reale un operatore
+  che legge clienti ha anche la lettura dei dizionari a tendina (dati
+  picklist non sensibili). Aggiungere a FLE_AUDIT_BASE_PERMISSIONS i
+  quattro read.all esatti: crm.customer_type.read.all,
+  crm.qualification.read.all, crm.marketing_qualification.read.all,
+  crm.company_dimension.read.all. Mai wildcard (indebolirebbe la misura
+  FLE che e' lo scopo della spec).
+- OSSERVAZIONE PRODOTTO (non curata in P14, nota cross-lane da scrivere):
+  lo sheet record crasha hard con ApiListError invece di degradare quando
+  una reference-meta non e' leggibile — un deployment reale con operatore
+  ristretto vedrebbe lo stesso crash. Robustezza FE/degrado grazioso e'
+  territorio del proprietario del record-sheet, non di questa wave.
