@@ -26,3 +26,11 @@ Verita' website (stato attuale dei proof):
 - [ ] GREEN spec in container
 - [ ] prova del 9: astro build production in container + ispezione HTML prerendered pagina developer (come la legge il visitatore)
 - [ ] ledger + finish governato
+
+## Ledger 2027-01-01 sera
+
+- Scoperta di wave R8-critica: il censimento in chat era stato fatto sul checkout MACCHINA (branch feature/home-ploy-real) — develop porta gia' correzioni: writemode write_mode="only" GIA' presente, caching @cached/@cache_key GIA' reali (cache_key esiste: sdk-py decorators.py:32). Le sezioni genuinamente rosse su develop erano 6: zero-gen/entity-fe/ref/mfa-stepup/cascade/events.
+- Altra correzione al censimento chat: personal_data ESISTE (authoring.py:165) — data-protection era corretto.
+- RED evidence: 6/6 asserzioni rosse sui byte pre-edit (git HEAD), spec non-vacua. RED vitest in container: primo tentativo morto per workerd/miniflare nel globalSetup; la via documentata BASE_URL esterno (server-setup.mjs contratto 1) e' la geometria corretta per spec file-statiche.
+- Edit applicati lane checkout: zero-gen (EntitySpec/EntitySchemas/perms per-action canoniche), entity-fe (@cached+schema), ref (nota relation), mfa-stepup (nota entity-standard), cascade+events (py slot onesti nuovi). Verifica byte estrazione: 8/8 OK.
+
