@@ -60,3 +60,18 @@
   asserzioni triangolo prima della rottura sintattica.
 - Prova del 9: pipeline UAT governata `dev-stack start --uat py_boilerplate`
   dal machine checkout develop + misura superfici nel container produzione.
+- PROVA DEL 9 VERDE: pipeline UAT governata sul machine checkout develop
+  ha prodotto il container produzione py_boilerplate UP healthy — misurato
+  dentro il container reale: train 3.0.4 x3 nelle metadata pip, keypair
+  enrollment deterministico, canonical-json byte-exact, runtime-identity
+  presente, health 200 intra-fabric. Container di misura distrutto nella
+  stessa sessione (laneOnly, mai cittadino di flotta).
+- DEBITO PREESISTENTE trovato e curato nella wave: il rename
+  boilerplate->py_boilerplate del 29/12 (42fec60, 71 file) non propago' le
+  due righe CMD del Dockerfile — la shape produzione python crashava al boot
+  da 3 giorni, indipendente dal pin. Fix d9e7543, finish merge f24a73d.
+  La dev-shape sopravviveva per il fossile pycache-only src/boilerplate/
+  nei checkout (inerte: il filtro deploy lo neutralizza intero).
+- WAVE CHIUSA. Lo stato finale: spec triangolo in develop e' l'allarme
+  permanente — al prossimo treno va rossa finche' il pin non avanza,
+  esattamente la coerenza che il deployment model ratifica.
