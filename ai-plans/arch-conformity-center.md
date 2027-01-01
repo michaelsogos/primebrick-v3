@@ -731,3 +731,29 @@ La strip master resta cross-dominio totale per design — invariata.
 **Boot-latency misurata (non difetto):** il brick di lane impiega minuti a compilare/bootare via virtiofs — due run spec premature hanno misurato 502/pin-unavailable di corsa. Lezione C1 confermata e rafforzata: gate heartbeat prima della spec. Il probe wget localhost in alpine mente per ::1-vs-0.0.0.0 (IPv6 localhost contro listen IPv4) — usare 127.0.0.1 esplicito nei probe in-container.
 
 **Prova del 9 browser: PENDENTE — legge dei 2 slot:** webapp-drivex + webapp-iam occupano entrambi gli slot hosting dev (hosting status misurato 18:30). La lane aspetta o l'utente libera — mai omicidio dei fratelli.
+
+## WAVE C2 — PROVA DEL 9 BROWSER CHIUSA (2027-01-01, ore 19:52)
+
+Prova end-user su `security.localhost:7000` con stack di lane vivo. Verdetto: **la sezione integrità è la superficie disegnata** — spec 14/14 + rendering reale misurato pixel per pixel.
+
+### Cosa la prova ha misurato
+
+1. **Master**: striscia critica in cima porta "1 fallimenti della scrittura audit — la catena delle evidenze è rotta" (rank urgente cross-dominio); card Integrità e audit ROSSA worst-case con headline reale; 7 card neutrali oneste "in costruzione".
+2. **Sezione rossa espansa**: controllo fallimenti-scrittura-audit con spiegazione in lingua naturale (ore senza evidenza, ripristino+documentazione), riga evidenza completa — tabella `customers`, servizio emettitore, azione INSERT, età, **suppressed_count renderizzato** ("altri 14 fallimenti ripetuti soppressi"), errore PG `[42P01]` in monospace.
+3. **Drill operatore**: link → `/system/bedivere/security_anomalies?filters[0][field]=anomaly_type&...` — la ELT nativa filtrata mostra esattamente la riga fixture (1/1/1) con chip filtro attivo. Nessuna machinery nuova: il filtro URL host-era basta, come da design.
+4. **Verde compresso onesto** (dopo cleanup fixture): controllo una-riga "nessun fallimento in attesa di decisione"; coverage NEUTRA che spiega perché non si può dichiarare — mai verde finto.
+5. **Nav**: leaf "Integrità e audit" tradotta (IT), icona `link` renderizzata — zero warning DynamicIcon; console a zero errori/warning dopo stabilizzazione (i 174 errori storici erano tutti 503 della finestra di restart vite — rumore di boot, non pagina).
+6. Numeri normalizzati ai confini — nessun artefatto bigint.
+
+### SCOPERTA DI PIATTAFORMA — coerenza lane-dev nel path browser (GRADE DOTTRINALE)
+
+Il primo render ha morso: **404 sul chunk remoto**. Radice misurata, non teorizzata:
+- il gateway di lane `lancelot-security` ESISTE ed è healthy (il mio primo censo troncato da `head -6` lo aveva nascosto — lezione: mai troncare gli inventari);
+- ma `PB_LANE` non era impostato nel webapp della lane → il plugin vite `vite-plugin-lane-pin` (presente nella lane, NON morto come la memoria di sessione suggeriva) restava inerte → round-robin non pinnato su TRE bedivere online (fleet/iam/security) → il chunk arrivava da istanze aliene senza la build slice-C.
+- **Riparazione con il pattern governato già esistente**: `.env.local` con `PB_LANE=security` nel checkout fe di lane (gitignored, lane-locale — esattamente il meccanismo per cui il plugin è progettato; precedente misurato: drivex lo ha, iam/compliance no). Attivazione verificata nel boot log: `[lane-pin] PB_LANE=security — pinning /svc traffic for: bedivere, crm, herald`.
+- **Finding per la piattaforma**: la macchina hosting dev non inietta PB_LANE da sé — ogni lane deve scoprire il passo manuale. Territorio dev-stack (workspace): `hosting dev` dovrebbe scrivere/iniettare la variabile come fa con API_ORIGIN.
+- Nota hosting: all'apertura webapp-drivex e webapp-iam non risultavano più running (mutex dev hosting); drivex è tornato up poco dopo (restart esterno, probabilmente l'utente al lavoro su quella lane). Convivenza drivex+security misurata alle 18:53 — nessun conflitto residuo.
+
+### Fixture igiene
+
+La fixture rossa visiva (browser-proof-probe) è stata rimossa; l'attore effimero mintato per il login non è servito (sessione dev persistente nel profilo browser) ed è stato distrutto; lo script temp di staging eliminato.
