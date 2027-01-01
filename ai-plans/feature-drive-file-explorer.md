@@ -3275,3 +3275,134 @@ sostituito con docker cp chirurgico dei 4 file fe nel volume
 primebrick-lane-src-drivex. DEBITO: la meccanica di sync mirror va
 committata nel workspace o sostituita da mount diretto con polling —
 segnalato per la governance platform.
+
+
+## 2027-01-01 notte — WAVE B rename: CHIUSA in develop (spec 4/4 verdi)
+
+Esito: spec drive-explorer-rename.test.mjs 4/4 verdi browser-real —
+R1 split filename/estensione nella dialog (input senza dot), R2 dotfile law
+(.probehidden tutto filename zero estensione), R3 cura mismatch — hint umano
+"riconosciuto come testo semplice" + estensione onesta .txt preselezionata,
+R4 round-trip rename→riga nuovo nome→restore. svelte-check 0/0, avalon tsc 0/0.
+
+Bug reale trovato dalla spec: consumer postava /actions/files_rename senza
+:uuid nel path — la route non matchava — curato in entrambi i consumatori.
+Bug imbragatura spec: il security sheet aperto in R3 intercettava i click di
+R4 — teardown con doppia Escape.
+
+Merged in develop: fe 98bf7ffb, us-v3 f5d56a1 (conflitto MANIFEST risolto
+per union + rifirma 84 patch), workspace 09e482c5. Branch chiusi, lane
+riallineate detached su origin/develop.
+
+INCIDENTI infra della sessione (dovere di visibilità):
+- casdoor MORTO 3 ore (Exited 2) — la health chain /api/v1/health 503 —
+  ripartito dopo ripristino di infra/casdoor-conf/app.conf che era sparito
+  dal checkout macchina (docker aveva creato una DIRECTORY omonima vuota —
+  la malattia classica del mount-source mancante). Ripristinato dalla copia
+  di lane. DEBITO PLATFORM: app.conf non è tracciato in git — la perdita è
+  strutturale, segnalato per governance.
+- sync-lane-mirror.ps1 SCOMPARSO dal filesystem (era effimero non committato)
+  — sync sostituito da docker cp chirurgico nel volume primebrick-lane-src-drivex.
+  DEBITO: la meccanica mirror va committata o sostituita.
+
+PROSSIMO: WAVE C — pannello conformità (anomalie bedivere legate al file +
+azioni risolvi/ignora — "proviamo" verbatim utente). Lettura piano security
+già fatta: security_anomaly produce, la superficie conformity NON esiste —
+territorio nostro per loro stessa ratifica. Manca lo stato workflow
+(aperta/presa in carico/risolta/ignorata) — tabella esiste, mancano colonne
+di stato + RPC.
+
+## 2027-01-01 notte — TIC WAVE B2 — ordini verbatim utente (doppia correttiva rename)
+
+Ordini verbatim: (1) "voglio le 2 input unite come il SEARCH INPUT e la cta
+ALL FIELDS nella ELT toolbar" — la dialog rename oggi presenta filename ed
+estensione come due controlli separati impilati; il design ratificato e' il
+gruppo unico: un solo chrome bordato, dentro il filename input e in coda il
+selettore estensione come trailing element, anatomia identica alla search
+ELT con la cta scope. (2) "se il dato di BLOCCO FILE dice type mismatch
+errore specifico, allora suggerisci il corretto EXTENSION con la hint del
+perche! dove cazzo e' sta roba?" — la hint cura mismatch ESISTE ma solo
+nel percorso dal security sheet; dal menu riga (renameRow) il dialog riceve
+sempre cure_detected_format=null — il trigger ratificato e' il DATO (lo
+stato di blocco del file), mai il punto di ingresso.
+
+### doc receipts (censimento chiuso — census-closure)
+
+- primebrick-fe-v3/src/lib/components/entity-list-table/toolbar/SearchBar.svelte:42-56
+  — l'anatomia ratificata ELT: SearchInput con trailing_button scope CTA,
+  un solo gruppo visivo.
+- primebrick-v3-ui/src/lib/components/search-input/search-input.svelte:134-160
+  — l'anatomia trailing_button: h-full rounded-l-none border-l border-
+  foreground/25 bg-foreground/5 DENTRO il chrome del gruppo condiviso.
+- primebrick-v3-ui/src/lib/components/input-group/index.ts — il machinery
+  InputGroup/InputGroupInput/InputGroupAddon/InputGroupButton esportato.
+- primebrick-v3-ui/src/lib/components/combo-select/combo-select.svelte:289-297
+  — le varianti chrome del combo (default/toolbar/ghost) — NESSUNA adatta a
+  vivere embedded dentro un InputGroup: tutte portano il proprio bordo.
+  Trigger class merge a :857-877 (className consumer in coda a cn()).
+  Crescita macchina necessaria: variante embedded canonica.
+- primebrick-fe-v3/src/lib/components/explorer-page/ExplorerRenameDialog.svelte
+  — anatomia corrente: due label separate impilate (il gap dell'ordine 1).
+- primebrick-fe-v3/src/lib/components/explorer-page/ExplorerPage.svelte:499-515
+  — renameRow passa SEMPRE cure_detected_format:null (il gap dell'ordine 2);
+  renameCureRow lo passa solo dal sheet.
+- primebrick-fe-v3/src/lib/components/explorer-page/ExplorerSecuritySheet.svelte:136-165
+  — la rilevazione mismatch canonica: scan.events invalid, invalid_class
+  mime_mismatch, detected_format; endpoint files_object_security (:77).
+- primebrick-us-v3/avalon format-validation.ts EXTENSION_FAMILY — il vocabolario
+  canonico estensione<->formato gia' consumato dalla combo riconosciute.
+
+censimento completo: si
+
+### design binding (nessuna domanda aperta — gli ordini sono verbatim)
+
+1. ANATOMIA — la dialog rename compone InputGroup: dentro, InputGroupInput
+   (filename) + il selettore estensione come trailing element embedded nel
+   medesimo chrome, separato da border-l come la cta scope ELT. Crescita
+   macchina ui: ComboSelect variante `embedded` — il combo che vive dentro
+   un input-group non porta mai il proprio bordo (documentata).
+2. DATA-DRIVEN CURE — la dialog diventa mismatch-aware per DATO non per
+   ingresso: quando si apre senza cure esplicita, interroga lei stessa
+   files_object_security; se il file porta una conviction mime_mismatch,
+   preselezione estensione onesta + hint del perche' — identico risultato
+   da qualunque ingresso (menu riga o sheet). Prop cure_detected_format
+   resta override fast-path dal sheet (zero refetch).
+3. Spec RED: R5 anatomia gruppo unico (misura DOM browser-real), R6 hint
+   mismatch visibile aprendo il rename DAL MENU RIGA su file convict.
+
+### WAVE B2 — GREEN 6/6 + prova del 9 (2027-01-01 notte, sessione corrente)
+
+Esito: spec drive-explorer-rename.test.mjs estesa R5/R6 — RED non-vacuo
+misurato prima dell'implementazione (R5 nessun input-group, R6 hint assente
+dal menu riga — R1-R4 verdi rete regressione), GREEN 6/6 in sessione,
+prova del 9 visiva out/proof9-rename-b2-dialog.png: UN solo chrome bordato
+con filename input + selettore estensione embedded trailing (".txt" con
+icona bootstrap), hint umano "Il contenuto è stato riconosciuto come testo
+semplice — selezionando l'estensione corretta la mancata corrispondenza si
+risolve" visibile aprendo il rename DAL MENU RIGA sul convict.
+
+Implementazione:
+- ui: ComboSelect variante `embedded` — chrome trailing dentro InputGroup
+  (h-full, w-auto, border-l hairline, mai bordo proprio — documentata
+  MAI fuori da un InputGroup). dist rebuildato in-container (i tipi .d.ts
+  venivano dal dist stantio — errore type transitorio curato alla radice).
+- fe dialog: composizione InputGroup.Root+InputGroup.Input+ComboSelect
+  embedded; probe data-driven — assente cure esplicita interroga
+  files_object_security (il read-model della sheet stessa), deriva il
+  mime_mismatch come la sheet, preseleziona l'onesta MA MAI sopra una
+  scelta umana deliberata (ext_touched). Probe failure silenziosa — il
+  rename funziona comunque.
+- fe pagina: riscansione automatica estesa alla legge di invalidazione
+  onesta — il verdetto scansione misura contenuto vs estensione: un rename
+  che CAMBIA estensione invalida sempre (cura o no), mai legato al punto
+  di ingresso.
+
+Incidente piattaforma durante la sessione (dovere visibilita'): tempesta
+di saturazione postgres (100 max_connections, 53 idle fleet + burst spec)
+— lancelot-drivex in crash-loop "Connection terminated" al boot per ~20
+minuti; la saturazione si e' drenata da sola, boot ripartito, edge 200.
+DEBITO strutturale segnalato: nessun backpressure/reattivita' governata —
+il crash-loop di un brick in tempesta non si auto-rompe; e i restart
+dev-watch alimentano la tempesta stessa. R3 e' fallito una volta per
+interferenza MIA (rebuild dist ui durante la misura — vite reload sotto i
+click): lezione — mai toccare il mirror mentre una spec browser-real misura.
