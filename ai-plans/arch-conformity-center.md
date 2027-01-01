@@ -651,3 +651,25 @@ I repo toccati: dal-v3 + sdk + us-v3 (bedivere) + herald (C3) — commit separat
 - hardening spec appreso sul campo: auto-heal a inizio run (residuo crash precedente) + timeout 60s esplicito (default bun 5s uccideva il finally lasciando la tabella rotta — ripristino manuale eseguito in sessione)
 - envelope: POST entity wrappa { entity: {...} }; severity uppercase LOW|MEDIUM|HIGH|CRITICAL validato closed-vocabulary
 
+
+## WAVE C1 — GREEN FORMALE + PROVA DEL 9 (2027-01-01)
+
+**Implementazione:**
+- dal-v3: nuovo modulo `src/repository/audit-failure-reporter.ts` — hook process-wide `setAuditFailureReporter`, throttle in-memory keyed schema.table (15min, loop-breaker contro auto-inondazione), sanitizzazione evidence (SQLSTATE + primary message troncato, mai detail/hint PG che portano valori utente). I SEI catch site del write path (INSERT/UPDATE/SOFT_DELETE/RESTORE/HARD_DELETE/CLONE — il sesto scoperto in esecuzione, il censimento ne aveva contati 5) chiamano il reporter dopo la riga di log legacy invariata. Export in index.ts.
+- sdk: `create-microservice.ts` step 6a — dopo la connessione NATS il hook riceve il trasporto: publish machine-door `bedivere.anomaly.report`, shape identica al precedente mass-export (severity HIGH, subject schema.table, service_code corrente). Ogni brick che boota via sdk eredita la rilevazione gratis.
+- bedivere: ANOMALY_TYPES += AUDIT_WRITE_FAILURE — l'intake zod deriva dal union, estensione automatica.
+
+**Misura GREEN in sessione: 10/10** — spec `scripts/bedivere-conformity-center-slice-c1.test.mjs`:
+- D1 la scrittura entità sopravvive all'audit rotto (201) — dottrina fire-and-forget preservata
+- D2 anomalia nel registro in secondi (stessa frazione di secondo della scrittura)
+- D3 evidence diagnostica non-PII: schema/tabella/entity_class/42P01/messaggio primario, zero valori di riga
+- D4 severity HIGH; N2 throttle loop-breaker: seconda scrittura rotta entro finestra → count resta 1
+
+**Prova del 9 end-user (HTTP reale):** GET entity API come la consuma il FE — l'operatore vede
+`AUDIT_WRITE_FAILURE | HIGH | bedivere.security_anomalies` + evidence completa
+`{"table":"security_anomalies","action":"INSERT","schema":"bedivere","error_code":"42P01","entity_class":"SecurityAnomalyEntity","error_message":"relation \"bedivere.security_anomalies_audit\" does not exist","suppressed_count":0}`.
+Il disastro di dicembre rigiocato in dev: da sei settimane di silenzio a una riga nel registro in secondi.
+
+**Incidenti di percorso (onesti):** due run fallite per corsa di timing spec-vs-boot del brick ricreato
+(la spec partiva prima del primo heartbeat) — non difetti di implementazione; la run vincente a brick
+caldo. Lezione: attendere il heartbeat prima di lanciare la spec dopo un recreate.
