@@ -2254,3 +2254,25 @@ Tre fatti separati con cura, mai confusi col prodotto:
    line 54). Prova di continuita' NON pianificata ma reale: il brick ricreato
    post-crash ha riadottato la stessa identita' dal volume (certified=t).
    Lezione ledgerata: le misure docker-heavy girano SERIALI, mai parallele.
+
+### 14.6 — INTEGRATE DEVELOP + ri-verifica su verita' integrata (2027-01-01, misura definitiva confermata)
+
+Direttiva utente: riverifica con integrate develop. Sequenza eseguita:
+1. Censimento advancement: sdk 2aa60aa / sdk-py ae5a643 / us-v3 3d28953 invariati
+   (i merge wave-6 SONO ancora la punta develop dei repo prodotto); workspace
+   develop avanzato di 9 commit oltre c1840df — hosting-uat-webapp redesign
+   (29b1ee8, spec 12/12, cura disastro hosts) + RS-W76 (de810fe).
+2. INTEGRATE DEVELOP governato sul branch lane long-lived: merge origin/develop
+   in feature/py-lane pulito zero conflitti (merge a8a78f19, pushato). Coerenza
+   semantica verificata nel file condiviso: dev-stack-uat.mjs porta brickstate
+   (6 ref wave-6) E uat-api (7 ref hosting wave) — le due wave coesistono;
+   dev-stack.mjs 10 ref brickstate intatti.
+3. Ri-misura spec completa serializzata (zero carico parallelo, lezione 14.5):
+   VERDICT 19/19 PASS — seconda misura integrale consecutiva sul tip integrato.
+   Evidenza decisiva: live-restart-continuity before=after=7a856857b963e307
+   (stessa identita' del seeding originale — sopravvissuta a crash docker,
+   recovery, ricreazioni e ora a due merge generazionali del machinery),
+   cross-language entrambe le direzioni adopted-existing fpMatch:true,
+   certified regression convergente hb_age 8s, zero residui, lane tree clean.
+Conclusione: la wave-6 regge sulla verita' develop integrata corrente — le wave
+hosting/rs mergiate nel frattempo non interagiscono col contratto brickstate.
