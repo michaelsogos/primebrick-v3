@@ -7208,3 +7208,227 @@ la dottrina R3.6a era gia rispettata.
 **Publish**: nessun treno — atterraggio in develop come da TIC; il prossimo
 treno trasporta. Testee conformance consuma path-dep, nessun brick rust in
 produzione dipende dal registry.
+
+
+### RS-W74 census-closure — telemetry plane, questione dipendenze all utente (2026-12-31)
+
+Perimetro: il debito ledgered in internal_client.rs:18-20 — il client TS
+emette span OTel CLIENT per hop, il rust non ha piano telemetria; la seam
+e marcata. Censimento CHIUSO con ricevute:
+
+**Emission contract riferimento (tre punti, tutti censiti)**:
+- internal-client.ts:114-121 — span CLIENT `METHOD /path`, attrs
+  http.request.method/url.full/server.address/url.path; traceparent iniettato
+  via propagation.inject negli header (trace context e metadata trasporto,
+  mai payload firmato); noop quando telemetry off
+- http-server.ts:109-121 — span SERVER `METHOD /path`, attrs
+  http.request.method/url.path/url.query/service.name; parentCtx estratto
+  dagli header inbound (extractTraceContext)
+- nats-client.ts:350-353 publish PRODUCER `nats.publish <subject>` attrs
+  messaging.system/destination.name; 429-435 consume CONSUMER con parentCtx
+  estratto dagli header del messaggio (link non collapse)
+
+**Config contract**: TelemetryConfig otel.ts:60-77 — enabled master switch,
+otlp_endpoint/headers, sampler always_on|always_off|traceidratio+sampler_arg,
+capture_payloads+cap (questi ultimi territorio security-lane, ESCLUSI dal
+perimetro). Le chiavi telemetry nested sono GIA parse dal config plane rust
+(golden config-resolution happy-path misura enabled/otlp_endpoint/sampler/
+sampler_arg/log_format/log_level) — la seam hot-swap shared_config esiste.
+
+**Infra truth**: nessun collector nella flotta dev (infra/ ha solo
+postgres/vault/ai-llm compose); telemetry_enabled=false default in dev —
+la prova del 9 passa per un receiver OTLP registrante in spec-env.
+
+**Dependency weight MISURATO in-container (probe usa-e-getta, lock reali)**:
+- opentelemetry+opentelemetry_sdk+opentelemetry-otlp (no-default-features,
+  http-proto+hyper-client, risoluzione 0.33.1): 77 crate nel lock probe,
+  17 MARGINALI contro il lock sdk-rs attuale — famiglie: opentelemetry*5,
+  prost+prost-derive, futures-executor/macro, zerocopy+derive, leaf
+  (anyhow/either/itertools/h2/rand_chacha/ppv-lite86)
+- alternativa prost-solo hand-written OTLP: ~4-5 marginali ma ~1000 righe
+  authored di tipi proto annotati a mano + span model + batch processor +
+  sampler, duplicando cio che opentelemetry_sdk mantiene upstream
+
+**Context propagation**: opentelemetry crate porta Context::current()
+ambient (thread-local + token) con FutureExt per il re-entry ad ogni poll —
+la pipeline chiusa sdk-rs possiede handler dispatch e nats consumer loop,
+quindi il wrapping e platform-owned invisibile agli autori (parita DX
+preservata). Hand-rolled questa macchina non esiste gratis.
+
+**Scope slice proposto T1 (kernel coerente)**: trace context model +
+propagazione W3C + tracer provider hot-swap (facade come TS) + export OTLP
+span + i tre emission points. ESCLUSI: OTLP logs export (slice T2 futura),
+payload capture journal (slice T3, territorio security-lane in evoluzione
+attiva — i fix payload-capture sono mergiati ieri da loro).
+
+censimento completo: si — la domanda dipendenze va all utente con ricevute.
+
+
+### RS-W74 TIC — telemetry plane slice T1, opzione A ratificata (2026-12-31)
+
+**Ratifica utente**: opzione A — crate ufficiali OTel. Amissioni §8.3
+(pin esatti, tutte pubblicate 2026-10-09 — oltre la regola dei 7 giorni):
+- opentelemetry =0.33.1 (span/context/propagation model)
+- opentelemetry_sdk =0.33.1 (provider, sampler, batch processor)
+- opentelemetry-otlp =0.33.1 no-default-features features=[http-proto,
+  hyper-client] — stesso trasporto HTTP+protobuf del riferimento TS
+  (exporter-trace-otlp-http), hyper riusa il client gia ammesso
+Peso marginale misurato in probe: 17 crate contro lock sdk-rs reale.
+
+**Scope slice T1** (kernel coerente, il resto e wave future):
+propagazione W3C traceparent+baggage + tracer provider hot-swap + export
+OTLP span + tre emission points (server http, client interno, nats
+publish/consume) + NoiseSuppressingSampler heartbeat byte-exact.
+ESCLUSI: OTLP logs export (T2), payload capture journal (T3 security-lane),
+author-facing custom span API (la pipeline chiusa emette tutto lei — se
+emerge il bisogno autore si disegna a parte).
+
+**Verita architetturali censite nel riferimento** (otel.ts:80-190):
+- facade hot-swap OBBLIGATORIA: il proxy tracer nativo cache il delegate
+  per sempre — misura fleet TS: brick emettevano solo nella finestra
+  boot->primo-restart; la facade re-risolve la pipeline corrente ad ogni
+  startSpan e i consumer la cachano per sempre
+- in rust la semplificazione e strutturale: tutti gli emission points sono
+  platform-owned dentro sdk-rs — la facade puo essere una API interna
+  start_platform_span() che risolve la pipeline corrente, zero trait
+  pubblico esposto agli autori
+- noise suppression: prefix nats.publish service.heartbeat / nats.consume
+  service.heartbeat -> NOT_RECORD; il sampled-flag W3C propaga la decisione
+  downstream — la catena heartbeat muore a costo zero di export
+- propagation: composite W3CTraceContext + W3CBaggage sempre registrata,
+  anche con telemetry disabled (correlazione log e traceparent restano)
+- context rust: opentelemetry::Context thread-local + FutureExt.with_context
+  — la pipeline chiusa possiede handler dispatch e consumer loop, il
+  wrapping e invisibile agli autori (parita DX)
+
+**Spec RED end-user**: il byte vero e il POST OTLP protobuf che arriva al
+collector. Receiver registrante in-processo (axum, nel test — nessuna
+fixture spec-env nuova); decode via opentelemetry-proto in dev-deps.
+Misura: internal_fetch contro fake service -> span CLIENT arriva al
+receiver con nome/attrs/kind corretti e traceparent propagato.
+
+**Batching**:
+- T1-a: admission + telemetry.rs (config/init/facade/exporter) + spec infra
+  + primo emission end-to-end (internal client) — thin vertical slice
+- T1-b: http server span + extraction inbound + noise sampler
+- T1-c: nats publish/consume spans con extraction/injection headers
+- T1-d: hot-swap config.changed wiring + chain + prova del 9 boot-path
+
+
+## RS-W74 T1-a ledger — telemetry plane: CLIENT span live su internal_fetch (2026-12-31, in develop-pending feature/rs-w74)
+
+**Batch T1-a CHIUSO** — il primo slice del piano telemetria: la pipeline e il primo punto di emissione (CLIENT span sugli hop interni). Spec `tests/telemetry_plane.rs` in sdk-rs — receiver OTLP registrante in-processo su TCP reale, byte protobuf veri decodificati con i tipi contrattuali. Misura end-user: dopo UN hop `internal_fetch` arriva UNA POST al collector con la span della forma reference (`GET /hello`, kind CLIENT byte 3, i quattro attributi semconv), il traceparent propagato porta ESATTAMENTE trace-id/span-id della span esportata (la catena parent-child e' reale, non decorazione), disabled = zero byte escono, 502 trasporta status ERROR byte 2 + attributo response code int, transport-failure ERROR senza attributo risposta.
+
+**Sequenza onesta**: RED compile-class certificato (6 siti unresolved import — il piano non esisteva, come predetto dall'header authored della spec) → implementazione → RUNTIME RED misurato in corsa che ha smascherato il bug vero: l'exporter rust posta sull'endpoint VERBATIM (misura sonda catch-all: `POST /`), il riferimento TS compone il path segnale sul base URL. Riparazione: la composizione `/v1/traces` vive nel piano, il config resta base URL come il riferimento. GREEN spec 4/4 misure, chain 6/6.
+
+**Tre correzioni architetturali misurate in corsa, mai indovinate**:
+1. **batch processor async-runtime obbligatorio** (feature sperimentale sdk) — i doc ufficiali 0.33 dicono esplicitamente che il processor default guida l'export su thread OS nudo dove il client hyper non puo' girare. Senza questa lettura il piano sarebbe morto al primo export reale.
+2. **sampler composition**: NoiseSuppressing(ParentBased(root)) — il parent-based interno e' il meccanismo della cascata heartbeat (la decisione viaggia nel traceparent sampled-flag), mai un dettaglio di config.
+3. **flush/teardown non-bloccanti**: force_flush/shutdown del sdk sono blocking-wait sul worker — su runtime current-thread sarebbe deadlock per costruzione. flush su spawn_blocking, teardown pipeline ritirata su thread detached.
+
+**Peso marginale reale**: 21 crate nel lock (stima census 17 — il delta sono i requisiti runtime: famiglia rand per id generation, machinery del batch processor async, h2 trasporto hyper). Registro Cargo.toml aggiornato al conteggio onesto.
+
+**Deviazioni e lezioni (R8)**: (a) una misura compile dichiarata verde era FALSA — grep `^error` non cattura output cargo colorato ANSI; cura: CARGO_TERM_COLOR=never sempre nelle sonde, evidenza positiva mai assenza-di-output. (b) exit code dei pipeline mascherati da tail — misurare il codice del comando, mai della pipe. (c) lock sync eseguito con la forma esatta del wrapper governato (stessa procedura RS-W72) — iterazioni clippy/test in-container nella stessa forma con nome+label spec-rs-chain-*. (d) fmt iterato a mano perche' la chain e' check-only: 4 cicli, costo accettato.
+
+**Restano nel perimetro RS-W74** (prossimi batch da TIC): T1-b SERVER span in http_server.rs (estrazione traceparent inbound + attributi reference http-server.ts:109-121), T1-c NATS producer/consumer spans (nats-client.ts:350-353/429-435 — il noise sampler e' gia' in piedi per loro), T2 export logs, T3 payload capture (territorio security-lane, escluso). L'integrazione config-plane (chiavi telemetry.* nel SharedConfig rust) va verificata al momento del wiring SERVER — il census dice che le chiavi sono gia' parse'd ma il boot wiring va confermato in quel batch.
+
+
+## RS-W74 T1-b ledger — SERVER span sulla pipeline chiusa (2026-12-31, in-session)
+
+**Batch T1-b CHIUSO** — le richieste HTTP in ingresso emettono la SERVER span del riferimento (http-server.ts:109-121): nome `METHOD /path`, kind SERVER, attributi http.request.method / url.path / url.query (semantica url.search — punto interrogativo in testa, assente se vuota) / service.name. Il parent e' ESTRATTO dal traceparent inbound — la catena distribuita continua attraverso il confine del wire, mai riparte. La pipeline gira DENTRO il contesto della span (specchio rust del context.with del riferimento, http-server.ts:163) via opentelemetry FutureExt::with_context — le emissioni discendenti parentano automaticamente, invisibili ai route handler. Lo status risposta viaggia come attributo sempre, >= 500 marca ERROR (specchio del finish listener).
+
+**Crescita del piano**: extract_context (estrazione propagator sul contesto corrente, specchio di otel.ts:550) + start_platform_span_with_parent (variante a parent esplicito per le span di confine wire); start_platform_span ora delega con Context::current(). Wiring: handle_request in http_server.rs e' la seam — il core comportamentale rinominato handle_request_inner (privato), il wrapper possiede estrazione/emissione/status. Shell di trasporto invariati.
+
+**Sequenza onesta**: RED runtime-honest certificato — la spec compila (le API del piano esistono da T1-a) ma zero SERVER span arrivavano al collector (misurato). GREEN spec con 4 misure: (1) forma riferimento nome/kind/attributi, (2) parentale ESATTA — gli id del traceparent crafted compaiono verbatim come trace_id/parent_span_id, (3) http.response.status_code=200 come attributo, (4) cascata discendente — un handler instradato che esegue un internal_fetch reale emette una CLIENT span il cui parent_span_id E' lo span_id della SERVER span della richiesta, una sola trace end-to-end. Probe su TCP crudo HTTP/1.1 — zero coinvolgimento sdk nel percorso della sonda.
+
+**Nota di perimetro**: il server della spec usa internal_provenance "off" — il gate di provenance e' provato altrove; questa spec isola solo la seam telemetria. Chain GREEN 6/6. Commit sdk-rs feature/rs-w74 fb1bf04.
+
+**Restano nel perimetro RS-W74**: T1-c NATS producer/consumer spans (nats-client.ts:350-353/429-435 — il noise sampler e' gia' in piedi per loro), T2 export logs, T3 payload capture (territorio security-lane, escluso). Da verificare in T1-c: il wiring config-plane del boot (chiavi telemetry.* nel SharedConfig rust — census dice parse'd, wiring boot da confermare).
+
+
+## RS-W74 T1-c ledger — NATS producer/consumer spans (2026-12-31, in-session)
+
+**Batch T1-c CHIUSO** — entrambe le direzioni del fabric. Producer: le due seam sanctioned (NatsEntityEventPort::emit JetStream durevole + publish_ephemeral_lossy core) emettono la span del riferimento (nats-client.ts:350/593 — stessa forma su entrambi i path): nome `nats.publish <subject>`, kind PRODUCER, attributi messaging.system/destination.name; il traceparent iniettato e' il contesto DELLA SPAN e viaggia negli header di trasporto NATS — prima volta in assoluto che i messaggi fabric rust portano header. Consumer: entrambe le subscription platform-owned (config.changed + vault-rotation-hint) emettono la span consume del riferimento (nats-client.ts:431), parent ESTRATTO dagli header wire, processing dentro il contesto span (specchio context.with), frame rifiutato = status ERROR (traffico esterno e' anomalia da vedere).
+
+**Misure** (spec telemetry_nats_producer.rs + telemetry_nats_consumer.rs, GREEN in-session contro il broker governato spec-nats-lifecycle, jetstream, raggiunto via host networking — la dottrina harness `--network host` gia' supportata dal wrapper con CHAIN_NETWORK=host): (1) forma producer al collector; (2) DECISIVA — il messaggio come STORED nello stream letto raw test-side (zero sdk sul read path): il traceparent header e' byte-esatto trace/span id della span esportata; (3) rumore heartbeat end-to-end: frame su service.heartbeat producono ZERO span esportate — il noise sampler uccide la cascata alla sorgente; (4) cerchio completo consumer: le consume span viaggiano la STESSA trace id dei loro producer e il parent_span_id E' lo span id del producer, misurato su byte export raw per entrambe le subscription. RED runtime-honest per entrambe: broker su, emit/publish riusciti, zero span delle classi mancanti (consumer: poll 10s, producer span visibili a dimostrare che il banco funziona).
+
+**Lezioni misurate in corsa**: (a) stream persistente = 100 msg/subject per contratto — uuid fisso tra run fetcha il frame della run precedente (il RED headerless shadowava il GREEN): isolamento per-run con uuid unico; (b) il loop vault-hint era inline nel boot — estratto in wire_vault_rotation_hints (mossa behavior-neutral) per renderlo callable in misura; (c) nats_headers_carrier vive alla seam transport — il piano resto' transport-agnostic per design; (d) Sync bound onesto sul handler condiviso tra iterazioni.
+
+## RS-W74 T1-d ledger — config-plane telemetry wiring: T1 CHIUSA (2026-12-31, in-session)
+
+**Il debito piu' grave della wave, trovato dal ledger stesso di T1-a**: tutto il costruito in T1-a/b/c era dead code in produzione — niente fuori dalle spec chiamava mai configure_telemetry. DUE gap misurati: (1) il boot fetch NON applicava mai telemetry: il boot ha il suo retry registration-race separato che NON passa per refresh_config_planes — applicazione aggiunta nel punto boot (specchio create-microservice.ts:923); con il solo wiring lato-refresh il boot restava spento — misurato; (2) il provider non aveva NESSUNA resource: le span esportavano senza identita' semconv. Ora configure_telemetry prende l'identita' servizio (specchio restartTelemetry(cfg, serviceName, serviceVersion)) e la resource porta service.name/version/instance.id/host.name — gli attributi per cui il backend raggruppa. Parser telemetry_block a specchio di applyTelemetry: chiavi assenti = disabled, mai "mantieni la vecchia config" — la semantica hot-swap si propaga identica su boot fetch, convergenza config.changed e reconcile.
+
+**Misura** (spec telemetry_config_wiring.rs, GREEN in-session, zero shortcut production-code): responder test-side risponde config.get sul fabric con envelope sealed wire-shape, il REAL wire_config_plane gira byte-exact, le emissioni producer successive arrivano al collector con l'identita' resource completa decodificata dai byte export raw. RED onesto misurato: riga wiring rimossa, 8s di poll, zero arrivi. Due race di spec trovate e riparate: la subscription del responder va awaited FUORI dallo spawn (il flush ordering altrimenti non significa nulla) e la probe va emessa DENTRO il poll loop (un'emissione singola pre-application e' persa per costruzione). Scoping ledgered: entrambi i punti di applicazione passano per lo stesso codice applicativo; la state machine di convergenza e' misurata conformance nella sua wave.
+
+**Deviazione di processo onesta**: per T1-d l'implementazione precedette la spec nel turno (il batch nasceva come chiusura debito gia' ledgered) — la sequenza RED/GREEN e' stata comunque misurata revertendo la riga decisiva, mai assumendo. Lezione: il framing "chiusura debito" non esime dallo spec-first; recuperato con revert-misura, costo accettato.
+
+**RS-W74 T1 COMPLETA**: propagazione + 4 emissioni (CLIENT/SERVER/PRODUCER/CONSUMER) + export + wiring config-plane + identita' resource + noise suppression end-to-end. Restano nel perimetro wave: T2 export logs (LoggerProvider — il riferimento li esporta sullo stesso resource), T3 payload capture (territorio security-lane, escluso per ledger). Commit sdk-rs feature/rs-w74: T1-c1 0a1b4cf, T1-c2 9cee004, T1-d dcc9bde.
+
+
+---
+
+## RS-W75 — T2 logs export: piano log operativi su OTLP /v1/logs
+
+### TIC — census-closure + design (2026-12-31 sera, stessa sessione del finish T1)
+
+DOC RECEIPTS (file:linea):
+- primebrick-v3-sdk/src/telemetry/otel.ts:238-251 — la pipeline logs del riferimento: `new LoggerProvider({resource, processors:[BatchLogRecordProcessor(OTLPLogExporter({url: base+/v1/logs, headers}))]})` — stessa resource del tracer, stesso base endpoint, path segnale composto /v1/logs.
+- primebrick-v3-sdk/src/telemetry/otel.ts:254-263 — findingLogs: provider DEDICATO con SimpleLogRecordProcessor, un record per export request, perche' il relay SIEM decodifica una riga per richiesta. ESCLUSO dallo scope: territorio security-lane, stesso criterio di payload capture in T1.
+- primebrick-v3-sdk/src/telemetry/otel.ts:391-407 — severity map del riferimento: debug=5/DEBUG, info=9/INFO, done=9/INFO, warn=13/WARN, error=17/ERROR.
+- primebrick-v3-sdk/src/telemetry/otel.ts:432-441 — otelLogSink: body=msg, attributes=meta con esplosione Error in exception.type/message/stacktrace, `context: context.active()` — la correlazione log↔span.
+- primebrick-v3-sdk/src/lifecycle/logger.ts:311-317 — emit: il gate di livello scatta PRIMA del sink: un log filtrato non viene MAI esportato.
+- primebrick-v3-sdk/src/lifecycle/logger.ts:151-167 — flushLogsSync e' il drain del buffer STDOUT su process exit, NON l'export OTLP: macchina console, fuori scope export. Il rust scrive stdout sincrono (logger.rs host_log: write+flush per riga) — mai perdita per costruzione, il buffering del riferimento e' ottimizzazione throughput. Divergenza osservabilmente convergente-o-migliore, ledgered.
+- primebrick-v3-sdk-rs/src/logger.rs:225-257 — host_log rust: gate di livello, convenienze msg-only, meta gia' in firma (Option<&Value>).
+- primebrick-v3-sdk-rs/src/telemetry.rs:56 — il piano e' process-global (OnceLock<RwLock<Option<Arc<Pipeline>>>>) come il riferimento: l'estensione logs vive nello stesso piano.
+- crate API misurate sui byte nel volume registry (probe spec-rs-chain-census-logs*): `BatchLogRecordProcessor::builder(exporter, runtime::Tokio)` — opentelemetry_sdk-0.33.1/src/logs/log_processor_with_async_runtime.rs:217; emit AUTO-CORRELA trace_context da Context::current quando una span e' attiva (opentelemetry_sdk-0.33.1/src/logs/logger.rs, il blocco `record.trace_context.is_none()` → `Context::map_current`); feature esatte `logs` + `experimental_logs_batch_log_processor_with_async_runtime` (opentelemetry_sdk Cargo.toml); tipo decode spec `ExportLogsServiceRequest` in opentelemetry-proto proto/tonic collector logs v1 riga 7.
+- costo marginale MISURATO in-container sull'albero lane reale: features logs aggiunte, `cargo update --workspace` → lock 315 crate prima, 315 dopo, diff vuoto — ZERO crate marginali (tutto il peso — futures, proto, hyper — e' entrato con T1). Ripristino git esatto dopo la misura.
+- INCIDENTE di misura ledgered onestamente: la prima probe ha sed-editato il MACHINE checkout (/ws/primebrick-v3-sdk-rs non e' la lane — il lane tree vive in /ws/_lanes/rs/): ripristinato con git checkout immediato, zero residuo. Lezione permanente: nel mount /ws il path del repo NON e' mai la radice — la chain-container.sh risolve il path relativo, le probe manuali devono replicarlo.
+
+SCOPE IN (questo batch):
+1. pipeline logs operativa nel piano hot-swap: BatchLogRecordProcessor variante async-runtime + OTLP LogExporter hyper — stessa resource (service name/version/instance/host), stessa composizione endpoint del tracer (base + /v1/logs, la correzione verbatim-endpoint di T1 applicata anche qui).
+2. emissione in `logger::host_log` DOPO il gate: ogni riga che passa il floor viene anche esportata — mirror esatto di emit reference (logger.ts:311-317).
+3. severity mapping esatto della tabella riferimento.
+4. attributi da meta Value: scalari diretti (Str/Num/Bool), oggetti/array serializzati ext-json — decisione ledgered: OTel AnyValue ammette solo scalari e array di scalari; il riferimento TS passa gli oggetti cosi' come sono e il suo SDK li stringifica/degrada internamente; il rust stringifica ext-json esplicitamente — mai perdita silenziosa, SIEM-leggibile. L'esplosione Error→exception.* e' fisica TS (oggetti Error in meta): in rust gli errori arrivano come stringhe nel messaggio o chiavi meta gia' piatte — niente da esplodere, convergente.
+5. flush/shutdown estesi al logger provider nel teardown hot-swap esistente.
+6. spec tests/telemetry_logs.rs contro recorder OTLP in-processo (stessa forma harness T1).
+
+SCOPE OUT (ledgered, mai per silenzio):
+- findingLogs/emitSecurityFinding — security-lane (pipeline dedicata simple-processor).
+- console bridge installConsoleBridge — in rust non esiste fisica console.* intercettabile; i println! di terze parti non sono instradabili senza facade esterne (log/tracing crate) — non ammesse, non richieste.
+- buffered async stdout writer — vedi sopra, convergente.
+- restructure dei caller a meta-bearing — i caller oggi interpolano nel messaggio; la firma host_log(meta) esiste e il sink la consuma quando presente; nessuna migrazione forzata.
+
+SPEC (tests/telemetry_logs.rs) — misure end-user sui byte OTLP:
+1. shape: dopo configure con endpoint, host_log info con meta → record al collector: body esatto, severityNumber 9 + severityText INFO, attributi meta presenti, resource porta service.name/version.
+2. correlazione: dentro lo scope di una span attiva il record porta trace_id+span_id della span — la riga di log si aggancia al grafo.
+3. gate: floor warn → host_log info NON esporta (zero record dopo poll), host_log warn arriva — il controllo rumore config-driven vale per l'export esattamente come per stdout.
+4. severity map: debug=5, done=9, warn=13, error=17 — byte esatti.
+5. disabled: telemetry disabilitata → zero POST /v1/logs.
+
+censimento completo: si
+
+
+### RS-W75 ledger — T2 logs export COMPLETO (2026-12-31 notte, branch feature/rs-w75)
+
+Sequenza onesta: spec RED certificato runtime (zero POST /v1/logs — left 0 right 1, esattamente la predizione della spec), poi implementazione, poi GREEN 6/6 misure in un journey unico, poi chain.
+
+MISURE VERDI (tests/telemetry_logs.rs, collector OTLP in-processo, byte protobuf reali decodificati coi tipi contratto):
+1. shape — una riga host_log arriva come un record: body verbatim, severityNumber 9/INFO, attributi meta (stringa diretta, bool BoolValue, int IntValue, oggetto ext-json stringificato byte-esatto contro ext_json_stringify canonico), resource service.name/version;
+2. correlazione trace — dentro una span attiva il record porta trace_id+span_id della span misurati sugli id reali: la riga si aggancia al grafo;
+3. gate — floor warn: la riga info NON arriva mai al collector (zero dopo poll), la warn si' — il controllo rumore config-driven governa l'export esattamente come stdout (logger.ts:311-317);
+4. ladder byte-esatta: debug=5, done=9, warn=13, error=17 (otel.ts:402-406);
+5. disabled — zero byte su /v1/logs;
+6. drain — shutdown_telemetry senza flush consegna i record in coda: le righe finali di un brick raggiungono il collector (otel.ts:378-387).
+
+IMPLEMENTAZIONE:
+- telemetry.rs: la Pipeline guadagna logger_provider+logger (scope "primebrick" come il riferimento otel.ts:435); build_pipeline costruisce il secondo exporter sulla STESSA resource e composizione endpoint ({base}/v1/logs — la correzione verbatim di T1 applicata); emit_log_record mirror di otelLogSink con conversione meta Value→AnyValue (scalari typed, strutturali ext-json — decisione ledgered nel TIC); shutdown/flush estesi a entrambi i provider.
+- logger.rs host_log: la chiamata al sink DOPO il gate — mirror esatto della posizione reference.
+- create_microservice.rs: il drain registrato nella catena cleanup nella posizione esatta del riferimento (dopo unregister/nats/dal — le loro span restano registrate — prima della chiusura server).
+- Cargo.toml: features logs su sdk/otlp — costo marginale ZERO crate misurato in-container (315→315, diff vuoto). Il nome reale del processore e' BatchLogProcessor (non BatchLogRecordProcessor) — il compilatore-oracolo ha corretto il nome letto nella doc.
+- dev-dep opentelemetry-proto + logs per il decode spec.
+
+DEBITO T1 CHIUSO IN CORSO D'OPERA: il drain telemetry allo shutdown mancava del tutto (T1 non lo aveva cablato — i record in coda batch sarebbero morti col processo). Trovato censendo la catena cleanup del riferimento; misura 6 aggiunta spec-first prima dell'implementazione (compile-class RED onesto: la funzione non esisteva).
+
+LEZIONI:
+- la scala severity falliva perche' il floor default INFO filtrava la riga debug PER DESIGN — bug di authoring della spec (la misura 3 dimostrava lo stesso gate funzionante): il floor va abbassato prima della ladder. La misura che fallisce per il motivo GIUSTO e' informazione, non rumore.
+- probe marginal-cost: attenzione al mount /ws — il path del repo non e' MAI la radice; la chain-container risolve il relativo, le probe manuali devono replicarlo. Prima misura eseguita per errore sul machine checkout (ripristinato immediatamente con git checkout, zero residuo — ledgered nel TIC).

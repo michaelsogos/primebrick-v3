@@ -142,3 +142,43 @@ problema interno al gateway: preferenza lane nelle istanze.
 - [ ] UAT half: prime-hosting production-form non implementato
 - [ ] node_modules residui dentro lane-src volume (masked dagli shadow mount,
       peso morto — pulizia una tantum)
+
+## Ledger — chiusura resolution hosting (2026-12-31 sera, in-session)
+
+**Prova del 9 SUPERATA — verdetto utente verbatim**: "sono entrato e navigo
+post login, tutto ok mi pare!" — login + navigazione post-login sulla forma
+nuova, browser reale, `compliance.localhost:7000`.
+
+**Root cause del "non si vede niente"** (mai l'hosting): Windows non risolve
+`<lane>.localhost` — errore DNS nel browser, misurato con getaddrinfo.
+Chromium fa eccezione interna per *.localhost (per questo la prova playwright
+renderizzava), gli altri browser chiedono al sistema e falliscono. Secondo
+vicolo cieco: `localhost` risolve prima verso ::1, l'edge ascolta solo ipv4.
+
+**Cura applicata e assorbita nel machinery** (spec-first, spec-hosting 8/8
+GREEN eseguita in questa sessione — H7+H8 aggiunte):
+- H7 — il nome della lane RISOLVE sulla macchina (getaddrinfo, la verita'
+  end-user, mai il trasporto con trucco Host-header). Regressione permanente.
+- H8 — `dev-stack hosting hosts` esiste ed e' idempotente-verde: scrive il
+  blocco managed `# primebrick-lane-edge` nel file hosts di Windows (una riga
+  per lane verso 127.0.0.1), si auto-eleva via UAC solo quando manca qualcosa,
+  esce 0 in silenzio amministrativo quando e' tutto a posto.
+- MACHINERY.md §4 documenta il lifecycle completo: una lane nuova si registra
+  con `hosting hosts`, mai a mano.
+
+**Debito processuale onesto**: la spec originale misurava l'edge via trasporto
+Host-header (la verita' del router) mai la risoluzione (la verita' del
+browser) — la prova del 9 ha smascherato il gap esattamente come da dottrina.
+Lezione compressa: il contratto di una superficie raggiunta per nome misura
+SEMPRE la risoluzione del nome, non solo il comportamento del server.
+
+**Trappola di misura rieseguita (da MACHINERY §7, ora confermata due volte)**:
+i pipe heredoc/python annidati in git-bash mangiano UN livello di backslash
+anche con delimitatore quotato (misurato: `\t` sorgente → tab reale nel
+file) e i backtick dentro `python -c` con doppi apici vengono eseguiti come
+command substitution. Forma sicura misurata: scrivere il blocco col tool
+write su file e fondere con splice, oppure heredoc quotato + contenuto
+ASCII-puro con chr()/unicode-escape per ogni speciale.
+
+**Milestone restante del piano**: prime-hosting UAT (production-build dietro
+traefik per la flotta) — wave separata, mai iniziata.

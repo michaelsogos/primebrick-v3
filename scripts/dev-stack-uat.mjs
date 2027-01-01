@@ -28,7 +28,7 @@
  */
 
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
@@ -1308,13 +1308,19 @@ const fsp = require('node:fs/promises');
 `;
 
 export async function cmdHosting(action, slug) {
-  if (!action || !['dev', 'sync', 'stop', 'status'].includes(action)) {
-    console.error('uso: dev-stack hosting <dev|sync|stop|status> [slug]');
+  if (!action || !['dev', 'sync', 'stop', 'status', 'hosts'].includes(action)) {
+    console.error('uso: dev-stack hosting <dev|sync|stop|status|hosts> [slug]');
     console.error('  dev <slug>   — crea/ricrea prime-hosting-dev sulla lane <slug> (UN solo container, mutex per costruzione)');
     console.error('  sync <slug>  — rinfresca il volume lane-src dal checkout Windows senza ricreare il container');
     console.error('  stop         — ferma e rimuove prime-hosting-dev');
     console.error('  status       — stato del container hosting');
+    console.error('  hosts        — registra <lane>.localhost nel file hosts di Windows (UAC solo se manca qualcosa)');
     process.exit(1);
+  }
+
+  if (action === 'hosts') {
+    await cmdHosts();
+    return;
   }
 
   if (action === 'status') {
@@ -1435,4 +1441,70 @@ export async function cmdHosting(action, slug) {
   console.log(`${HOSTING_DEV} creato nel gruppo ${HOSTING_GROUP} sulla lane '${slug}' — UN solo container FE dev sulla macchina, per costruzione.`);
   console.log(`edge: http://${slug}.localhost:7000 — shell da vite, /api+/svc al gateway della lane (lancelot-${slug}).`);
   console.log(`primo boot: la chain installa nei volumi shadow (minuti la prima volta, secondi dopo) — log: dev-stack logs ${HOSTING_DEV} --follow`);
+}
+
+// ── hosting hosts — la registrazione di risoluzione dei nomi lane ─────────
+// Misura fondante (2026-12-31 sera): Windows non risolve <lane>.localhost e
+// il browser dell'utente non vede NULLA anche con l'edge verde — pagina di
+// errore DNS. Chromium fa eccezione interna per *.localhost, ma il contratto
+// copre OGNI browser. Forma: una riga hosts per lane verso 127.0.0.1 in un
+// blocco managed riscrivibile. La scrittura esige elevazione — il comando si
+// auto-eleva via UAC SOLO quando manca qualcosa; se tutto e' a posto esce 0
+// senza mai disturbare l'operatore (idempotente).
+export async function cmdHosts() {
+  const lanesRoot = 'D:/git/primebrick/_lanes';
+  const lanes = readdirSync(lanesRoot, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && !e.name.startsWith('_') && !e.name.startsWith('primebrick') && e.name.length <= 12)
+    .map((e) => e.name)
+    .sort();
+  if (lanes.length === 0) {
+    console.error('hosting hosts: nessuna lane trovata in ' + lanesRoot);
+    process.exitCode = 1;
+    return;
+  }
+  const hostsPath = 'C:/Windows/System32/drivers/etc/hosts';
+  let current = '';
+  try { current = readFileSync(hostsPath, 'utf8'); } catch { /* unreadable = treated as missing */ }
+  const present = (l) => new RegExp(`127\\.0\\.0\\.1[\\t ]+${l}\\.localhost`).test(current);
+  const missing = lanes.filter((l) => !present(l));
+  if (missing.length === 0) {
+    console.log(`hosting hosts: tutte le ${lanes.length} lane risolvono (blocco presente) — niente da fare`);
+    return;
+  }
+  console.log(`hosting hosts: mancano ${missing.length} lane (${missing.join(', ')}) — scrittura elevata, UAC in arrivo`);
+  // Zero escape annidati: le entry viaggiano in un file dati, lo ps1 e' statico.
+  const tmp = process.env.TEMP ?? 'C:/Windows/Temp';
+  const entriesPath = join(tmp, 'primebrick-hosts-entries.txt');
+  const ps1Path = join(tmp, 'primebrick-hosts-write.ps1');
+  writeFileSync(entriesPath, lanes.map((l) => `127.0.0.1\t${l}.localhost`).join('\r\n') + '\r\n');
+  const ps1 = [
+    `$h='C:/Windows/System32/drivers/etc/hosts'`,
+    `$x=Get-Content $h -Raw -ErrorAction SilentlyContinue`,
+    `if ($x -match 'primebrick-lane-edge') {`,
+    `  $x = $x -replace '(?s)# primebrick-lane-edge.*?# end primebrick-lane-edge\\r?\\n?', ''`,
+    `  Set-Content -Path $h -Value $x -NoNewline`,
+    `}`,
+    `$nl = [Environment]::NewLine`,
+    `Add-Content -Path $h -Value ($nl + '# primebrick-lane-edge (managed - dev-stack hosting)')`,
+    `Add-Content -Path $h -Value (Get-Content '${entriesPath.replace(/'/g, "''")}' -Raw)`,
+    `Add-Content -Path $h -Value '# end primebrick-lane-edge'`,
+  ].join('\r\n');
+  writeFileSync(ps1Path, ps1);
+  try {
+    execFileSync('powershell', ['-NoProfile', '-Command',
+      `Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','${ps1Path}'`],
+      { stdio: 'inherit', timeout: 120000, windowsHide: true });
+  } finally {
+    try { rmSync(ps1Path); } catch { /* temp residue is benign */ }
+    try { rmSync(entriesPath); } catch { /* temp residue is benign */ }
+  }
+  let after = '';
+  try { after = readFileSync(hostsPath, 'utf8'); } catch { /* unreadable */ }
+  const stillMissing = lanes.filter((l) => !after.includes(`${l}.localhost`));
+  if (stillMissing.length > 0) {
+    console.error(`hosting hosts: FALLITO — mancano ancora ${stillMissing.join(', ')} (UAC negato?)`);
+    process.exitCode = 1;
+    return;
+  }
+  console.log(`hosting hosts: ${lanes.length} lane registrate — i browser risolvono <lane>.localhost:7000 da ora`);
 }

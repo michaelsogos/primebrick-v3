@@ -69,6 +69,7 @@ dev-stack hosting dev <slug>   # crea/ricrea prime-hosting-dev sulla lane attiva
 dev-stack hosting sync <slug>  # rinfresca il volume dal checkout Windows (edit mid-session)
 dev-stack hosting status       # stato
 dev-stack hosting stop         # morte
+dev-stack hosting hosts        # registra <lane>.localhost nel file hosts Windows — UAC solo se manca qualcosa,
 ```
 
 La forma, in breve (design completo: ai-plans/prime-hosting-edge.md):
@@ -79,6 +80,12 @@ La forma, in breve (design completo: ai-plans/prime-hosting-edge.md):
   arriva da vite (HostRegexp catch-all, priorita' 10), `/api` e `/svc`
   arrivano dal gateway della lane (label nate con `lancelot-<slug>` in
   cmdLane, priorita' 100). Nessuna porta host pubblicata, mai.
+- **La risoluzione del nome e' parte del lifecycle**: Windows non risolve
+  `<lane>.localhost` (misurato 2026-12-31 sera — edge verde, browser cieco,
+  errore DNS). `hosting hosts` scrive il blocco managed nel file hosts di
+  Windows, una riga per lane verso 127.0.0.1; idempotente, si auto-eleva
+  via UAC solo quando qualcosa manca. Una lane nuova si registra cosi',
+  mai a mano.
 - **Vite lane-neutro**: niente PB_LANE, niente API_ORIGIN — il plugin pin
   degrada a no-op per costruzione e muore la sua ragione d'esistere.
 - **La verita' git e' il checkout Windows della lane**: il volume nativo
