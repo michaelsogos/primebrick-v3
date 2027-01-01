@@ -1852,3 +1852,98 @@ Il server cifra PER l'utente senza MAI poter decifrare: RSA one-way per
 costruzione. Utenti senza vault attivato: zero impatto (UX invariata).
 Rotazione sicura per discriminante: righe rsa1: (lineage macchina) ritirate,
 copie utente future sk1: mai toccate per costruzione.
+
+---
+
+## W5 TIC — census-closure morte fisica casdoor (2027-01-02 sera, sessione corrente)
+
+censimento completo: **sì**. Fonti lette/misurate con ricevute:
+
+**Call site vivi residui (misura grep, perimetro lancelot/src escluso __tests__):**
+- auth-session.service.ts:184-381 — login() con engine-selection: oryCfg presente → loginOry;
+  il ramo casdoor e' dormiente-per-costruzione dalla migrazione (commento in loco: "byte-untouched
+  for the whole migration window"). Contiene fetch diretta a ${idp_endpoint}/api/login + emissione
+  USER_LOCKED che legge failedSigninFrozenTime da casdoor application (riga 228-232).
+- auth-session.service.ts:974-1062 — updateMe() VIVO: sync avatar/displayName/email verso casdoor
+  fail-closed (502 CASDOOR_SYNC_FAILED se fallisce) PRIMA della write locale. Il FE /me la usa.
+- user.service.ts:checkUsernameAvailability — VIVO via auth-check.router.ts:48: interroga casdoor
+  per utenti "not yet provisioned locally" (guard era-casdoor, wire exists_in_casdoor).
+- health.service.ts:40-70 — checkIdp() VIVO: sonda ${idp_endpoint}/api/get-version-info
+  casdoor-shape, gatea health aggregate (nota cross-lane compliance: blocca e2e globalSetup).
+- user.service.ts:1076+ — updateUserProfile admin: sync email → kratos traits GIA' ESISTE
+  fail-closed (updateKratosEmail) — il recovery-critical path e' ory-nativo, zero debito.
+
+**Cadavere da escidere:**
+- lancelot/src/modules/auth/services/casdoor.service.ts + casdoor-api-client.ts + test unit
+- lancelot/scripts/setup-casdoor.ts, check-casdoor-db.ts, fix-casdoor-admin.ts
+- casdoor-nodejs-sdk dependency (lancelot/src/index.ts:10 import)
+- wiring/injection in wiring.ts:11, internal-request-routes.ts:15, mfa-step-up.middleware.ts:25,
+  invitation/organizations/role/mfa/webauthn services (iniettato ma mai piu' chiamato — misura:
+  zero call site fuori dai 3 censiti)
+- infra/docker-compose.postgres.yml:77-117 — servizio casdoor + volume primebrick_casdoor_data
+  + mount casdoor-conf/app.conf (COMPOSE CANONICO condiviso flotta dev)
+- container vivo misurato: casdoor Up 17h healthy; database postgres "casdoor" dedicato
+
+**Ory probe-grade da promuovere (W-INFRA congiunta):**
+- containers vivi: kratos, hydra, oathkeeper — nati da scripts/ory-iam-probe/docker-compose.yml
+- infr a canonical manca del pezzo identita': ls infra/ = casdoor-conf, dmz-proxy, edge, vault,
+  postgres-custom, seaweedfs — zero ory. La promozione e' prerequisito installer (nota py-lane
+  accettata in piano :482-495) e conviene farla nella STESSA wave della morte: il compose
+  canonico non deve mai stare senza infrastruttura identita'.
+
+**Vincoli di sequenza misurati:**
+- Flotta machine/UAT gira immagini pre-merge (DECISIONS 2026-12-30): login casdoor-era funziona
+  LI'. La morte del container casdoor rompe il login della flotta machine fino al rebuild —
+  convergenza UAT (dev-stack start --uat) e' parte della wave, ordine: escissione lane verde →
+  compose/infra edit → convergenza → morte fisica container.
+- exists_in_casdoor wire key consumata dal FE form creazione utente — mantenere la chiave wire
+  (rinominata semantica: exists_in_identity_store) o verificare il consumo FE prima di romperla.
+
+**Design derivato — la morte in 4 atti:**
+1. RED: docker stop casdoor + regression battery → fotografia dei fallimenti vivi.
+2. Escissione: rami morti rimossi, updateMe drop-sync casdoor (avatar/display_name vivono nel
+   mirror locale — kratos non li porta per design W0-W3), username-check re-point kratos
+   (lookup per composite login id), health probe → kratos /health/ready, cadavere rimosso,
+   dependency npm rimossa.
+3. GREEN: batteria verde con casdoor spento — prova end-user: login/me/username-check/health.
+4. Morte fisica: compose edit (casdoor out, ory in canonico), rm container+volume+db,
+   convergenza UAT, prova del 9 browser.
+
+### W5 escissione — implementazione + trappole misurate (2027-01-01 sera)
+
+**RED misurato** (casdoor stoppato 19:0x): health machine-fleet idp rosso vivo;
+i tre call site censiti (login dormiente, updateMe sync, username-check) +
+quarto scoperto in escissione (organizations restoreOrganization sync — il
+grep pattern iniziale non vedeva il lazy getter `getCasdoor()`).
+
+**Escissione eseguita** (27 file): login() casdoor-branch morto (7838 chars),
+refresh() casdoor-era morto (cookie legacy → 401 uniforme, rollout ratificato),
+casdoorAuthError/extractRoles orfani rimossi, updateMe sync re-pointed kratos
+(email fail-closed via updateKratosEmail — stessa ordering del path admin;
+avatar/display_name sono mirror locale per design, kratos non li porta),
+checkUsernameAvailability re-pointed findKratosIdentityByLoginId + wire key
+exists_in_identity_store (exists_in_casdoor MAI consumata dal FE — misurato),
+health checkIdp riscritta: probe hydra+kratos admin /health/ready origin-keyed
+(la config porta il path /admin — health vive alla root), cascade injection
+rimossa da 7 services + wiring + middleware + internal-routes, cadavere fisico
+rimosso (casdoor.service/api-client/test + 3 scripts setup), dipendenza npm
+casdoor-nodejs-sdk rimossa, fossile test changeOwnPassword-casdoor rimosso
+(testava semantica morta — il servizio era gia' kratos-native da W2).
+Typecheck pulito (TSC_EXIT=0) dopo riparazione di 2 auto-ferite da block-edit
+(role.service constructor+invalidateCache, organizations constructor mangiati
+nel blocco lazy-getter — riparati chirurgicamente, lezione: block-edit per
+indice su classi con membri interleaved e' rischioso, verificare il diff).
+
+**TRAPPOLA MISURATA — host:3001 e' la flotta MACCHINA, mai la lane**:
+tutte le prime misure host-side (curl localhost:3001) colpivano il container
+`lancelot` (0.0.0.0:3001 pubblicato, immagine uat pre-escissione) — un fossile
+che non risponde ai tuoi edit. Il brick lane e' mesh-only per design.
+Sintomo caratteristico: il comportamento non cambia qualunque cosa editi.
+Misura corretta: in-rete `docker exec <brick> wget http://<brick>-<lane>:3001`.
+Registrata qui per tutte le lane: mai misurare il proprio lavoro da host:3001.
+
+**Sonda health verde misurata in-rete**: idp {ok:true, type:"Ory"}.
+
+**Watcher dev cieco su virtiofs**: il dev-watch non reagisce agli edit host
+(inotify non si propaga attraverso il bind NTFS — restart manuali osservati
+solo in ricreazione). Via governata: `dev-stack lane lancelot iam` ricrea.
