@@ -7,6 +7,35 @@
 > (identita' migrata e mergiata), iam-mcp-facade-migration.md (facade MCP
 > migrato e mergiato — merge us-v3 9bfa36d).
 
+## 2027-01-01 — W5 converge: escissione in develop, correzione di onestà sulla spec
+
+**Correzione obbligatoria**: la prima lettura "w5-casdoor-retirement 7/7" pre-merge era
+VACUA — la fixture moriva in beforeAll (org errata acme-test vs acme, traits fuori schema,
+uuid v4 contro l'invariante v7) e le gambe dipendenti bare-returnavano in falsi passi.
+Il "verde" iniziale non provava niente. La cura ha reso la spec onesta (skip visibili,
+fixture conforme) e il verde attuale è reale: 7/7 con timing veri (login 401ms,
+env-anchor 2.5s) sull'albero FUSO con develop.
+
+**Convergenza completata**:
+- integrate develop→feature in us-v3 (36 commit dietro — conflitto solo MANIFEST avalon,
+  risolto per unione e ri-firmato dev-micha, 81 patch) e fe-v3 (pulito)
+- batteria sul tree fuso: chain 3/3, stepup 2/2, passkey 7/7, matrix 5/5, W5 7/7 non-vacua
+- merge --no-ff in develop ×3 repo (us-v3 byte-identico al tree lane verificato),
+  pushati — workspace develop misurato: casdoor-conf assente, compose.ory presente,
+  zero riferimenti casdoor in docker-compose.postgres.yml
+- pipeline UAT lanciata per la convergenza flotta machine
+
+**Debito ledgered (non bloccante, territorio futuro)**:
+- test unit mfa-service/invitation/webauthn parzialmente rossi per debito preesistente
+  famiglia W3.5 (mock sdk incompleti per la policy matrix) — non causati da W5,
+  non parte della batteria governata; mock dal riparato dove la cura era meccanica
+- residui inerti era-casdoor nel tree: chiavi config idp_* (config-entries, config-vault),
+  colonna casdoor_mfa_type nell'entity user_mfa_factor, menzioni nei commenti —
+  territorio W4 (morte della configurazione), nessuna dipendenza runtime dal container
+- lockfile workspace rigenerato dalla machinery webapp (7500 righe di churn peer-deps)
+  — escluso dai commit W5 per scope, da valutare separatamente
+
+
 ## Ipotesi di perimetro (da verificare nel censimento)
 
 Il ritiro completo significa, candidato:
