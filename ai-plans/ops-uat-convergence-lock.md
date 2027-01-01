@@ -193,6 +193,17 @@ Catena delle cause dei fallimenti di giornata, tutte curate alla radice:
 Le tre occorrenze sono la STESSA malattia — costellazione lane incompleta — in tre forme:
 la verifica di completezza del preflight e' la proposta ledgered per il proprietario.
 
+## nimue — crash preesistente, NON regressione di convergenza (15:45)
+
+nimue ricreato fresco: boot sano, ingerisce docs-pack e lavora per 4-8 minuti, poi
+muore per SIGKILL esterno (exit 137, OOMKilled=false, memoria host disponibile 5+GB).
+Identico comportamento misurato stanotte sul build VECCHIO (crash-loop preesistente,
+riportato al mattino) — la ricreazione ha curato la config stantia ma non il crash:
+la radice e' nel brick o nell ambiente, non nella convergenza. La pipeline di
+embedding fallisce con timeout verso un backend che in UAT non esiste — classe
+ambientale. RestartCount=0 con policy unless-stopped: il killer esterno e' ignoto,
+materia per il proprietario del brick. ESCALATION APERTA.
+
 ## APERTO
 
 - convergenza flotta: fase 4 riconciliazione → verifica 10/10 brickstate mount + certified
