@@ -1159,6 +1159,22 @@ manual chain reproduction produces byte-perfect case-1 output. First measure run
 reported unknown-adapter on ALL cases — infrastructure anomaly (missing
 TESTBOX_SKIP_COPY/TESTBOX_LANE env in the manual spawn, the runner inside
 provisions differently); re-measure with the spec-exact env in flight.
+**GO-W06 CHIUSA (2027-01-01) — spec 23/23 GREEN eseguita in sessione:**
+provisioning 4/4, moduli 3/3, chain B1/B2 verdi (10 step pinned), dieci
+superfici conformi + non-regressioni ext-json 45/45 e meta-derivation 66/66,
+positive controls D1/D2 rossi da disegno e ripristino byte-exact verificato.
+Scoreboard onesto: 151/151 casi offline-applicabili byte-exact; 6 casi
+live-deferred nominati (2 connection/* PG-canonicalization, 4 shared-config
+NATS-transport) — wave live futura, mai nascosti. Matrix pubblica: colonna go
+estesa a 14 superfici con trapianto byte-surgical (controllo riproduzione
+inversa verde), oracle 13/14 (rosso emit-only ambientale documentato).
+Lezioni ledgered: (1) la spec end-user gira SULLHOST — dentro il testbox i
+path host non esistono e i report risultano falsamente mancanti; (2) positive
+control su token in commento e' mutazione nulla per costruzione — validato
+empiricamente il target semantico (case 20 -> case 9999 compila e corrompe
+silenziosamente: 36 verdi + drift esatto sul caso int8); (3) mutazione con
+case duplicato produce compile-error — evidenza debole, mai usarla.
+
 **GO-W06 CLOSURE IN FLIGHT (2027-01-01):**
 - iana-pair-validation 8/8 GREEN — all 10 surfaces measured green in wave spec:
   type-mapping 37, sql-generation 8, schema-ddl 8, schema-diff 12, meta-merge 17,
