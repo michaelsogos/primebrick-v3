@@ -2750,3 +2750,70 @@ Nota di misura: il container-inline-size e' il content-box (padding escluso) —
 **Misura durante i test manuali utente**: la security-lane ha ricreato prime-hosting-dev sui volumi security alle 23:31 mentre l'utente testava drivex — il browser su drivex.localhost ha servito il frontend SECURITY (zero azioni preview: il tree security non porta lo stato drivex). Sintomo utente: "non ne funziona nemmeno una". Catena diagnostica: spec 11/11 verde live → presa mutex security → morte apparente. Il mutex UN-container assume UNA lane attiva — la realta' di stanotte: tre lane in sessioni parallele. Cross-lane a chi possiede il machinery hosting: `hosting status` dovrebbe mostrare la lane corrente e il comando dev dovrebbe avvisare "ricreare ruba il frontend alla lane X" — o servire un lock ledgered. L'utente decide la tensione strutturale.
 
 **Secondo fenomeno — flap /svc durante re-registrazioni**: durante la ricostruzione UAT concorrente, le re-registrazioni avalon hanno prodotto finestre di 404 deterministico plain-text (10/10 sonde, intera superficie /svc/avalon + /api entities) poi guarigione spontanea (401 stabile). La composizione del gateway flappa coi cicli di registrazione quando le istanze si ri-registrano mid-boot. Non diagnosticato a fondo — territorio proxy-service/composizione — ledgered per il proprietario del gateway.
+
+## TIC 2027-01-01 — VALIDAZIONE FORMATO UPLOAD + quarantena formato-non-valido (utente: "FASE TIC! non possiamo fare upload e poi non è pdf — deve finire in quarantena come errore di MIME TYPE o FORMATO NON VALIDO tra L1 e L3 dove L3 è antivirus")
+
+### Genesi — misura utente sullo stack reale
+
+Il 2026-12-31 notte l'utente ha testato le preview sui suoi file reali: la sheet si apre, il viewer PDF del browser risponde "Impossibile aprire questo file". Verdetto utente: i file sono corrotti e la piattaforma non deve accettarli come clean. Ordine verbatim: controllo e verifica all'upload — se il contenuto non è il formato dichiarato, il file finisce in quarantena per errore di MIME TYPE o FORMATO NON VALIDO, in un layer tra L1 e L3 (L3 = antivirus).
+
+### census-closure — fonti lette con ricevute
+
+- `primebrick-us-v3/avalon/src/services/bytepath.ts:16-17` — architettura scan: L1 hash-reputation + L2 strutturale SYNC pre-commit; L3 ClamAV async post-commit
+- `bytepath.ts:629-635` — L1/L2 reject = 422 pre-commit, mai stored (SCAN_L1_REJECTED/SCAN_L2_REJECTED)
+- `bytepath.ts:230-244` — L2 oggi: SOLO magic eseguibili (MZ/ELF/Mach-O/shebang) — zero validazione formato-vs-dichiarazione
+- `bytepath.ts` sniffMime/resolveMime — magic sniff è autorità; assenza magic → la dichiarazione client È ACCETTATA (il varco: garbage rinominato .pdf si registra application/pdf)
+- `bytepath.ts:901-902,928-929` — serving gate fail-closed: scan_state != clean → 403 SCAN_GATE_DENIED (preview e download ereditano lo stesso gate)
+- `primebrick-us-v3/avalon/src/services/scan-writeback.ts` — writeback avscan: verdict clean/infected/error → transazione governata; infected/error aprono quarantine_cases (case_type infected/scan_error) con snapshot mail-ready
+- `primebrick-us-v3/avscan/src/scanner.ts` — avscan pure scanner (bytes→verdict, zero DB); ri-esegue L2 async + L3 clamd; vocabolario layer tipizzato l1/l2/l3
+- `primebrick-us-v3/avalon/src/domain/entities/quarantine_case_entity.ts` — case_type string(16) libera: spazio per 'invalid_format' (14 char)
+- DB live `object_versions_scan_state_check` — CHECK constraint scan_state ∈ (pending/clean/infected/error): estendere il vocabolario richiede patch DB
+- `primebrick-workspace/scripts/seed-prime-admin-files.mjs` — il seed che ha prodotto il dataset corrotto: upload di testo segnaposto con mime dichiarato reale, attraverso il cammino upload REALE
+- Explorer FE: scan_state già esposto nelle righe (`ExplorerFileTable.svelte:228,296`, `ExplorerCanonicalTable.svelte:210`)
+- ingestBytes ritorna scan_state nel risultato (`bytepath.ts:608,626`) — il FE può leggere la nascita convicted subito
+
+censimento completo: **sì** (per il perimetro validazione-formato; la separazione fisica quarantena-async resta da censire in TOC)
+
+### PROVA EMPIRICA dell'ipotesi utente (misurata 2027-01-01, non-opinione)
+
+Byte reali letti dallo storage fisico (seaweedfs filer, path buckets):
+- `whitepaper-architettura.pdf` (mime registrato application/pdf, scan clean) → primi byte: `Documento di test whitepaper-architettura.pdf – contenuto sint...` — TESTO SEGNAPOSTO, non PDF
+- `screenshot-dashboard.png` → `Documento di test screenshot...` — idem
+- `verbale-riunione-1218.docx` → `Documento di test verbal...` — idem
+- scan_events per questi file: l1 clean, l2 clean, l3_clamav clean — TUTTI VERDI perché nessun layer valida formato-vs-dichiarazione; ClamAV su testo innocuo risponde clean correttamente
+- Dimensionamento: il dataset demo intero (30 file admin seedati) è placeholder-testo — ecco perché "nessuna preview funziona": la catena serving è sana (spec 11/11 su file veri), i byte sono spazzatura
+
+### Il varco architetturale misurato
+
+resolveMime: magic sniff vince sempre; ma quando NESSUN magic corrisponde, la dichiarazione client viene accettata acriticamente. Un file di testo rinominato .pdf: nessun magic matcha, dichiarazione application/pdf accettata, L2 passa (non è un eseguibile), L3 passa (testo innocuo) → nasce clean, mime application/pdf, servibile — e il browser poi fallisce il rendering. La piattaforma registra una menzogna come verità.
+
+### DESIGN PROPOSTO (da ratificare)
+
+**Collocazione**: estensione di L2 in avalon (il layer strutturale, esattamente "tra L1 e L3" come da ordine) con DUE classi di esito distinte:
+
+1. **contenuto pericoloso** (eseguibili — comportamento odierno): reject 422 pre-commit, mai stored. INVARIATO.
+2. **formato-non-valido / mime-mismatch**: NUOVO esito — il file viene committato ma NASCE CONVICTED:
+   - scan_state = `invalid` (nuovo valore vocabolario — richiede patch DB sul CHECK constraint, la colonna è già la dimensione del gate fail-closed: niente serving, niente preview, per costruzione)
+   - quarantine_case aperto nella STESSA transazione di commit, case_type `invalid_format`, reason esplicita (es. "declared application/pdf but bytes are utf8 text" / "pdf structure invalid: missing %%EOF trailer")
+   - bytes scritti direttamente nel bucket quarantena — separazione fisica dalla nascita, mai nel bucket pulito
+   - scan_event evidence l2_format_validation registrato
+   - l'upload response porta scan_state=invalid → il FE mostra subito "formato non valido" nella coda upload, feedback immediato onesto
+   - perché sync e non solo-async in avscan: il dev born-clean shortcut (L3 disabilitato ⇒ nasce clean) bypasserebbe qualunque validazione solo-async — misura bytepath.ts:637-640. La validazione formato è deterministica e cheap (byte già in memoria, probe strutturali mai full-decode), ClamAV resta l'unico layer async perché è l'unico costoso
+   - defense-in-depth: avscan ri-esegue la stessa validazione nel suo pass L2 async (coerenza di vocabolario, zero costo — i byte li ha già)
+
+**Matrice di validazione strutturale** (probe cheap, mai decode integrale):
+- pdf: magic `%PDF-x.y` + `%%EOF` nel tail — troncamenti/garbage convicted
+- png/jpeg/gif/webp: magic + struttura minima (IHDR/IEND, EOI, trailer)
+- zip-family: EOCD + central directory parseable + raffinamento onesto: `[Content_Types].xml` → OOXML docx/xlsx/pptx per content-type; `mimetype` first-entry → ODF odt/ods/odp. BONUS: lo stesso parse chiude il debito cosmetic mime application/zip-per-i-docx — il mime registrato diventa quello raffinato vero
+- testo/csv: decodabilità utf8 (la euristica esiste già)
+- octet-stream senza pretesa: nessuna claim da validare — mai convicted per semplice ignoranza
+
+**Matrice mismatch** — il punto che richiede ratifica (domanda Q1 sotto).
+
+**Superficie utente**: explorer badge/stato `invalid` visibile con ragione onesta; preview/download negati dal gate esistente; quarantine console già esistente riceve i casi (case_type guida il grouping per costruzione).
+
+### Domande aperte per l'utente (con ricevute)
+
+- **Q1 — mismatch onesto-valido**: un PNG VERO rinominato `fattura.pdf` — i byte sono un'immagine valida, lo sniff lo sa, il mime registrato sarebbe onesto (image/png) ma il nome mente. Lo convicted in quarantena come gli garbage, o lo tolleri registrando il mime vero? (la classe pericolosa — eseguibile rinominato — è già reject-outright a prescindere: bytepath.ts:230-244)
+- **Q2 — remediation retroattiva**: rieseguire la validazione sui 3516 object_versions clean esistenti? I 30 file demo seedati sono tutti garbage-placeholder (misura sopra) — la sweep li manderebbe in massa in quarantena. E il seed `seed-prime-admin-files.mjs` va riparato per produrre file VERI minimali (come fa la spec preview), altrimenti il dataset demo resta inutile per i test manuali anche dopo la wave.
+- **Q3 — visibilità quarantena utente**: il file invalid resta visibile nell'explorer del proprietario con stato esplicito (proposta: sì — la verità non si nasconde, l'utente capisce perché il suo upload "non c'è"), o sparisce dalla vista e vive solo nella console quarantena admin?
