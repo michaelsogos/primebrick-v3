@@ -4,12 +4,12 @@
 > Direzione ratificata 2027-01-01: le normative si garantiscono TUTTE dalle fondamenta —
 > questo piano costruisce le due fondamenta mancanti di B5 (DSR machinery core).
 
-## Status: 🟠 TIC — census in chiusura, design in costruzione — Plan date: 2027-01-01 sera
+## Status: 🟠 TIC in chiusura — census+design completi, prossimo atto: spec RED — Plan date: 2027-01-01 sera
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
-| 1 | TIC: census-closure con ricevute — stato reale marcatura/oblio/meta-wire | 🔄 in corso | 2027-01-01 | questo file |
-| 2 | Design wave: architettura catalogo B3 + orchestrazione B4 — domande vere se emergono | ⏳ | — | dopo census-closure |
+| 1 | TIC: census-closure con ricevute — stato reale marcatura/oblio/meta-wire | ✅ | 2027-01-01 | census completo: si — ricevute sopra |
+| 2 | Design wave: architettura catalogo B3 + orchestrazione B4 | ✅ | 2027-01-01 | chiuso — nessuna domanda vera emersa: tutte sciolte dal codice |
 | 3 | Spec RED definitiva end-user (catalogo queryabile + oblio cross-store) | ⏳ | — | prima di qualsiasi implementazione |
 | 4 | TOC milestone B3.x: sweep marcatura + catalogo queryabile | ⏳ | — | |
 | 5 | TOC milestone B4.x: erasure cross-store subject lifecycle | ⏳ | — | |
@@ -42,6 +42,11 @@
 
 **censimento completo: sì** — perimetro dichiarato: tutte le entità dei servizi attivi censite per marcatura e oblio; il brick AI (nimue, fermo per ordine utente) è fuori perimetro di misura e dichiarato tale — le sue superfici entreranno nel catalogo quando il brick sarà attivo, per costruzione pull-based senza modifiche al catalogo stesso.
 
+| bedivere esiste e hosta compliance | `bedivere/src/modules/compliance/` — compliance-artifacts + service-registry-ref | il domicilio del catalogo esiste gia': modulo compliance del brick bedivere |
+| service registry read surface | `bedivere/src/modules/compliance/service-registry-ref.service.ts` — vista read-only su `public.service_registry` (owned dal BE) | il census dei servizi vivi e' gia' queryabile da bedivere |
+| entity->service mapping nel registry | `primebrick-v3-sdk/src/http/service-routes.ts:68` — `endpoints.entities` feedato in `service.register` | il registry SA gia' quali entita' ogni servizio serve — il catalogo non deve scoprire nulla: legge il mapping e pulla i meta per entita' |
+| entity-events machinery | `primebrick-v3-sdk/src/nats/entity-events.ts` — envelope contrattuale, JetStream retention, subject per-uuid, emitter typed | la coreografia B4 ha il trasporto eventi gia' costruito e provato — mai reinventare |
+
 ### Decisione di design TIC-1 — il catalogo è PULL-BASED, mai event-driven
 
 Ragione fisica: le dichiarazioni `personal_data`/`ownership_edge` vivono nel CODICE
@@ -70,7 +75,57 @@ Ma nessuno — né un operatore, né la macchina — può rispondere a due doman
    le sue conversazioni: nessuna orchestrazione. B5 (il diritto esercitabile) non può
    nascere senza queste due fondamenta.
 
-## Parte 2 — Design wave (in costruzione — si completa nella prossima sessione TIC)
+## Parte 2 — Design wave (CHIUSO in TIC — le anatomie dettagliate per-store si codificano nei milestone TOC)
+
+### Architettura B3 — il catalogo in tre pezzi
+
+1. **sweep marcatura** (la materia prima mancante): estendere le dichiarazioni
+   `@FieldSecured`/`personal_data` alle superfici censite fuori census —
+   user_profiles (lancelot: email, display_name, nomi, telefono jsonb),
+   auth_events (lancelot: IP inet, user-agent), sender_log (herald: senders/
+   request_payload jsonb), object ownership (avalon). Forma: il precedente CRM
+   (customer_contact_entity:40-51), mai inventata.
+2. **federazione** (il meccanismo): modulo nuovo in bedivere compliance —
+   `data-inventory` — che legge il service registry (service-registry-ref gia'
+   esistente: servizi vivi + mappa entity→service dal register) e pulla i meta
+   entita' federati (`/api/v1/entities/<entity>/meta` via mesh). Proiezione
+   derivata in memoria/tabella: servizio, entita', colonna, personal_data,
+   ownership_edge, secured/hot. Rigenerata a richiesta e a boot — MAI hand-maintained.
+3. **superficie query** (la consultazione): entity read-only in bedivere servita
+   al FE con la stessa anatomia di service_registry_ref — l'operatore autorizzato
+   interroga e filtra. La stessa proiezione e' consumabile machine-to-machine
+   dal futuro orchestratore B5 (DSR targeting) — il catalogo nasce per entrambi.
+
+### Architettura B4 — la coreografia dell'oblio cross-store
+
+1. **radice**: l'operazione nasce nel dominio proprietario del soggetto
+   (customer CRM esiste gia'; user lancelot e' il secondo consumer della wave).
+   Contratto madre piece-9 FLE: step-up MFA, audit completo, batch atomico.
+2. **propagazione**: evento dominio su entity-events machinery (sdk, esistente) —
+   subject typed per-soggetto, envelope contrattuale. Ogni servizio con superfici
+   personal-data del soggetto sottoscrive ed esegue il PROPRIO oblio locale —
+   mai scritture cross-dominio (dottrina: nessun servizio scrive nel dominio altrui).
+3. **anatomia per-store dichiarata nel milestone** (mai uniformata a martello):
+   cio' che e' FLE-cifrato evapora per crypto-shredding delle chiavi per-record;
+   cio' che non e' cifrato esige hard-delete fisico o pseudonimizzazione —
+   deciso per store con ricevuta nel design TOC.
+4. **completamento verificabile**: l'operazione registra per-store l'esito —
+   l'oblio e' provato, non sperato. Il consumer end-user vede il risultato
+   completo dell'operazione, non il suo avvio.
+
+### Milestone table (TOC — si raffina a spec RED scritta)
+
+| # | Milestone | Contenuto | Dipende da |
+|---|-----------|-----------|------------|
+| M-B3.1 | sweep lancelot | user_profiles + auth_events marcati; meta wire verificato | — |
+| M-B3.2 | sweep herald+avalon | sender_log jsonb + object ownership marcati | — |
+| M-B3.3 | federazione catalogo | modulo data-inventory in bedivere: registry→meta pull→proiezione | M-B3.1/2 |
+| M-B3.4 | superficie query | entity read-only + FE list; prova non-vacuita' end-user | M-B3.3 |
+| M-B4.1 | user-erasure consumer | oblio user_profile lancelot sul pattern CRM (crypto-shred) | M-B3.1 |
+| M-B4.2 | coreografia eventi | evento erasure + subscriber per-store + esiti registrati | M-B4.1 |
+| M-B4.3 | oblio cross-store provato | propagazione misurata su store coperti wave, audit completo | M-B4.2 |
+
+## Parte 2.1 — Note di design risolte in TIC
 
 ### M-B3 — data inventory machinery
 
