@@ -97,9 +97,9 @@ valutare se escludere WORKSPACE_REPO dall'align in laneMode o documentare il per
 
 ## Discovery costellazione lane incompleta — fe-v3 guscio vuoto (12:50-13:10)
 
-Causa radice dei fallimenti brick ( in ogni prebuild):
- era una DIRECTORY VUOTA — nemmeno un repo git. Il workspace yaml
-dichiara  tra i packages, ma pnpm salta SILENTLY gli importer senza
+Causa radice dei fallimenti brick (Cannot find module svelte/compiler in ogni prebuild):
+_lanes/py/primebrick-fe-v3 era una DIRECTORY VUOTA — nemmeno un repo git. Il workspace yaml
+dichiara ../primebrick-fe-v3 tra i packages, ma pnpm salta SILENTLY gli importer senza
 package.json: il lane-install era sempre stato corretto, la costellazione era incompleta.
 Mai emerso prima perche' i brick python non hanno frontend — il primo build TS con modulo
 fe lo ha esposto. Cura: clone dal checkout macchina (develop tip b07bc5f0) + remote origin
