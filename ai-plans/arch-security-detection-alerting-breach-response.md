@@ -4228,3 +4228,56 @@ da evidence (B-3), generazione documento autorita' via blaise + custody
   →AUTHORITY_NOTIFIED con timbri valorizzati
 - F3: transizione illegale rigettata 409 (AUTHORITY_NOTIFIED da OPEN) e la
   riga resta immutata
+
+## TOC 2027-01-01 notte (02:25) — WAVE B-1 breach-response backbone: GREEN FORMALE 11/11
+
+### Chiusura wave — misura end-user sullo stack reale
+
+**spec `bedivere-incident-workflow-proof.test.mjs` 11/11 PASS** — tutto attraverso
+il gateway reale con admin effimero genuino (mai scritture dirette DB nel fire):
+- F1: `security_incident_open` crea la riga, `authority_deadline` = awareness+72h
+  ESATTO al secondo (misurato `2027-01-04T01:20:40.606Z` vs atteso identico),
+  state OPEN, audit trail alla nascita
+- F2: catena legale OPEN→ASSESSING→CONFIRMED_BREACH→AUTHORITY_NOTIFIED accettata,
+  timbri confirmed_at/authority_notified_at popolati macchina-side
+- F3: OPEN→AUTHORITY_NOTIFIED rigettata 400 con grafo legale esplicito, riga IMMUTATA
+
+### Superficie implementata
+
+- sdk `permissions.ts`: 5-grant set BEDIVERE_SECURITY_INCIDENT_* (read×3 + gate
+  action create/update — delete/bulk mai concessi perche' mai esercitabili:
+  la write surface e' ACTIONS-ONLY)
+- bedivere: `security_incident_entity.ts` (macchina a stati INCIDENT_TRANSITIONS
+  codice-side, 20 colonne), service+meta, entities-route read-only decl,
+  `incident-actions-route.ts` (open + transition, optimistic concurrency sulla
+  version, guardia CLOSED-subjects_required, existence-hiding 404)
+- patch `20270101021040_create_bedivere_security_incidents.sql` generata dal
+  tooling + amendment changed_by_name (drift generatore ledgered) + firma
+  dev-micha — applicata al boot (221ms), drift check pulito
+
+### Scoperte architetturali della sessione (ledger permanente)
+
+1. **x-pb-instance-pin e' la superficie end-user di lane**: il gateway base
+   (localhost:3001) NON instrada mai al brick di lane — misurato 8/8 fire 404
+   senza pin. Il pin header e' cio' che il fabric lane inietta per il traffico
+   browser dell'operatore (arch-dynamic-port-fabric S7, proxy-service.ts:72-77):
+   le spec di lane DEVONO portarlo — senza pin misurano la flotta fallback,
+   non la lane. TRAPPOLA DI MISURA storica spiegata: il "round-robin" intermittente
+   delle sessioni scorse era il mesh che distribuiva fra bedivere base (develop)
+   e bedivere-security — zero varianza col pin.
+2. **dev-watch loop**: edit a raffica su src+db-meta mentre il brick boota
+   generano restart a cascata — la spec corsa mid-boot misura istanze mezze-vive.
+   Attendere sempre boot stabile (listening + drift clean) prima del fire.
+3. **DomainService.update richiede version: bigint** — optimistic concurrency:
+   la transizione si applica alla versione validata dalla guardia, una
+   transizione concorrente fallisce loud invece di corrompere il ciclo.
+4. **bigint end-to-end**: pgType bigint vuole annotazione TS bigint (validator
+   del compare tooling enforced), conversione BigInt() al write boundary.
+5. `bunx primebrick-db sign` vuole `--bun` (Bun runtime) + `--db-meta db-meta`
+   + key `@C:/Users/Micha/.primebrick/keys/dev-micha.ed25519.pkcs8.b64`
+   --key-id dev-micha (dev-micha-3 NOT on this machine — DECISIONS 2026-12-23).
+
+### Task 7 stato: slice B-1 backbone CHIUSA. Restano le slice:
+B-2 escalation anomaly→incident · B-3 stima records da evidence · B-4 documento
+autorita' via blaise+custody · B-5 comunicazione interessati via herald ·
+B-6 watchdog scadenza 72h · superficie FE (wave con le 12 decisioni)
