@@ -143,6 +143,26 @@ LEZIONI:
 3. Le lane nate prima del 31/12 ereditano il .npmrc CRLF — ogni lane preesistente
    e' un falso positivo in attesa: la conversione LF e' la cura, costo zero.
 
+## Mutex validato in anger — ha rifiutato il MIO doppione (14:20)
+
+Episodio misurato: dopo la cura CRLF ho rilanciato la pipeline credendo morta quella
+delle 13:36 (il mio kill aveva mancato il pid — prova: powershell loop senza output di
+conferma, lezione: verificare SEMPRE l esito del kill prima di agire sulla premessa).
+Il mutex ha rifiutato il secondo lancio nominando pid e lanciatore — esattamente il
+comportamento costruito al mattino, qui validato contro un operatore determinato a
+sbagliare. Nota operativa: i brick il cui build inizia DOPO la cura del tree leggono
+il node_modules live dal mount — la pipeline in volo beneficia della cura senza
+rilancio; herald (build fallito pre-cura) si ripassa alla fine con un singolo rerun
+(le immagini presenti vengono saltate per costruzione).
+
+### Errore di osservabilita' commesso e ledgered
+
+Al rilancio (rifiutato) ho fatto rm del log su cui la pipeline viva stava ancora
+scrivendo — output perso in un inode scollegato. Regola: MAI rimuovere il log di una
+pipeline il cui lock e' detenuto; verificare il lock prima di toccare i file in temp.
+Il monitoraggio prosegue state-side (immagini, lock, container) — che e' poi la misura
+che conta.
+
 ## APERTO
 
 - convergenza flotta: fase 4 riconciliazione → verifica 10/10 brickstate mount + certified
