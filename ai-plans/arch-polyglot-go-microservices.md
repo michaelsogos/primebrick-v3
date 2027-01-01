@@ -1159,6 +1159,38 @@ manual chain reproduction produces byte-perfect case-1 output. First measure run
 reported unknown-adapter on ALL cases — infrastructure anomaly (missing
 TESTBOX_SKIP_COPY/TESTBOX_LANE env in the manual spawn, the runner inside
 provisions differently); re-measure with the spec-exact env in flight.
+**GO-W08 RED MISURATO + handoff implementazione (2027-01-01):**
+- spec scripts/go-live-pg-plane.spec.mjs scritta e RED misurato in sessione:
+  firma esatta — A1/A2/A3 fail (moduli assenti), C-write-path 0/10 (unknown
+  adapter), B1/B2 chains VERDI, provisioning 4/4 verdi. Bug spec trovato e
+  riparato in corsa: il container PG si chiama `postgres` (image
+  prime-infra-postgres), mai prime-infra-postgres.
+- pgx admission FISICA compresa: `go get pgx/v5@v5.9.2` rc=0 (transitivi
+  misurati: pgservicefile, x/text — puddle/crypto attesi al tidy col primo
+  import) ma `go mod tidy` RIMUOVE la dipendenza finche' nessun codice la
+  importa — l'ammissione atterra ATOMICAMENTE col primo import in
+  writeexec.go, mai come commit a se stante (go.mod/go.sum probe revertiti,
+  tree byte-clean).
+- EXECUTOR SEMANTICS census parziale (reference repository.ts):
+  add :2158-2290+ — flusso: getEntityPersistenceMeta -> pk identity drop ->
+  keys validation -> FLE partition (fixture non la esercita) -> uuid v7
+  app-side assert -> enforceSecuredUniqueness -> audit stamp
+  clock_timestamp() per created/updated at, actor per by -> INSERT con
+  params $n -> conflict-CTE con pg_raise per unique violations -> RETURNING
+  proiezione completa -> audit trail fire-and-forget ASYNC (settleAudit nel
+  fixture polla fino a stabilita' — mai sleep fisso).
+- fixture lifecycle write-fixture.ts:100-295 — resetWriteSchema DDL verbatim
+  (id GENERATED ALWAYS AS IDENTITY, uuid DEFAULT uuidv7(), audit table con
+  delta jsonb + changed_by_name), arrange __SCHEMA__ substitution, outcome
+  projection deterministica (ORDER BY id / changed_at,entity_id,version),
+  thrown shape `Name: message` + error_code.
+- PROSSIMO PASSO (sessione continuazione): leggere il resto di add
+  (conflict-CTE + RETURNING + audit write) :2290-2450, poi update :3482 e
+  delete/restore :3926/:4097, poi scrivere writeexec.go — il port ex-novo
+  dal reference, wiring pgx pool+executor+hydration+audit async; poi
+  writefixture.go nel testee; adapter write-path.go; misura 10 casi.
+  write-modes-runtime e read-path censiti per-superficie a seguire.
+
 **GO-W08 TIC (2027-01-01) — dal shell pgx live, batch C primo taglio.**
 
 Census-closure — fonti lette con ricevute:
