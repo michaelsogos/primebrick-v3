@@ -204,9 +204,24 @@ embedding fallisce con timeout verso un backend che in UAT non esiste — classe
 ambientale. RestartCount=0 con policy unless-stopped: il killer esterno e' ignoto,
 materia per il proprietario del brick. ESCALATION APERTA.
 
+## Cura cross-lane .npmrc CRLF eseguita (ratifica utente "procedi" 2027-01-01 ~16:00)
+
+Censimento misurato: 6 lane avvelenate (compliance, cs, drivex, go, ops, rs),
+3 pulite (iam, py, security). Cura applicata a tutte e 6: conversione CRLF->LF
+del solo file .npmrc nel checkout primebrick-workspace di lane — 681->669 byte
+ciascuno. Git-zero-impact per costruzione: i blob HEAD erano gia LF ovunque e
+gitattributes eol=lf gia normalizzava logicamente — la conversione ha allineato
+i byte fisici alla verita git, nessun tree sporcato, zero interferenza con lane
+attive (verificato: status pulito ovunque prima e dopo).
+NOTA OPERATIVA per le lane curate: il file e' sano ORA, ma i node_modules lane
+installati in passato portano solo binding win32 — al primo build UAT con moduli
+fe servira UN reinstall forzato (corepack pnpm install --frozen-lockfile --force
+nella radice workspace di lane) per materializzare i binding linux. Il sintomo
+senza reinstall: Cannot find module @rolldown/binding-linux-x64-gnu nel vite build.
+La lane lo scoprira' una volta sola — questa nota e' la diagnosi pronta.
+
 ## APERTO
 
-- convergenza flotta: fase 4 riconciliazione → verifica 10/10 brickstate mount + certified
 - nimue stale-config (preesistente, forse curato dalla ricreazione)
 - spec formale mutex in devstack-uat spec (vettori copiati dalla verifica di sessione)
 - segnalazione cross-lane per security-lane: perche' le loro pipeline erano orfane + il mutex ora esiste
