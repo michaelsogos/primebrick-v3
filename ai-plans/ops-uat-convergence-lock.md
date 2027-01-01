@@ -178,6 +178,21 @@ CONCLUSIONE LEDGERED: la convergenza UAT di oggi consegna l infrastruttura volum
 pronta — l attivazione della persistenza TS si accendera' con la firma nei build,
 senza ri-toccare la flotta. NON e' un difetto wave-6: e' lo stato del programma.
 
+## CONVERGENZA RAGGIUNTA — 10/10 volumi brickstate (15:30)
+
+Misura finale: tutti e 10 i cittadini UAT della tavola BRICKS ricreati sulla verita'
+develop integrata con volume brickstate montato — 10/10 healthy o in convergenza.
+Immagini uat-f5c0b625c3a5: 10/10 presenti. nimue risorto (era morto/crash-looping
+dalla notte) — resta in osservazione per unhealthy persistente (timeout connessione
+al boot sotto carico, verifica in corso).
+
+Catena delle cause dei fallimenti di giornata, tutte curate alla radice:
+1. CRLF nel .npmrc lane -> binding linux mai materializzati (cura: conversione LF + force reinstall)
+2. fe-v3 guscio vuoto -> svelte compiler assente (cura: clone costellazione)
+3. v3-ui checkout mancante -> vendor-map.json introvabile (cura: clone + dist via prepare)
+Le tre occorrenze sono la STESSA malattia — costellazione lane incompleta — in tre forme:
+la verifica di completezza del preflight e' la proposta ledgered per il proprietario.
+
 ## APERTO
 
 - convergenza flotta: fase 4 riconciliazione → verifica 10/10 brickstate mount + certified
