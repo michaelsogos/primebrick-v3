@@ -1543,3 +1543,195 @@ Tre finding curati nel percorso di regressione:
    broadcast); NOTA: il write diretto PG NON invalida le cache — il fallback
    diretto in restoreConfig della spec e' una trappola latente della stessa
    classe (primario entity-door funziona, il fallback mentirebbe).
+
+
+---
+
+## W3.5-C TIC CLOSURE — census post-B delle superfici vive (2027-01-01 sera, sessione coal-estimate)
+
+censimento completo: **si**. Fonti lette/misurate con ricevute file:linea:
+
+**Row action + confirm machinery FE:**
+- `lancelot/src/modules/auth/user-profiles.meta.ts:71-95` — row_custom_actions
+  precedenti change_password/suspend/reactivate, required_permission
+  AUTHENTICATED_ADMIN, visible_on suspended.
+- `fe routes/(app)/system/settings/users/+page.svelte:34-41` — customActionHandlers
+  + dialog bespoke (ChangePasswordDialog) = il veicolo del reset: la row action
+  apre un dialog dedicato con input propri.
+- `fe lib/components/entity-list-table/composables/useRowActions.svelte.ts:246-290` —
+  dispatch custom action: handler-first (customActionHandlers), endpoint fallback.
+- `primebrick-v3-ui/src/lib/entity-op/use-entity-op.svelte.ts` — runEntityOp:
+  confirm gate obbligatorio + step-up wrap uniforme + RFC7807→notification;
+  reasonCapture vocabulary-based esiste per @ReasonOf ma il motivo reset e'
+  free-text di audit (diverso caso d'uso — dialog bespoke).
+- `fe lib/entity-list/entity-op-mfa.ts` — singleton entityOpMfa host-bound,
+  MfaStepUpDialog montato da EntityOpConfirmHost nel layout. Il dialog reset
+  consuma executeWithToken da qui (mai istanza propria).
+- `ChangePasswordDialog.svelte` — anatomia dialog bespoke: apiFetch DIRETTO senza
+  step-up (constatato: change_password oggi NON ha step-up — neanche il middleware
+  e' wired su users.router.ts, grep negativo). Il reset differisce: step-up
+  obbligatorio per design ratificato.
+
+**Step-up BE:**
+- `lancelot/src/modules/auth/mfa-step-up.middleware.ts` — requireMfaStepUp(action,
+  targetResource): 403 MFA_STEP_UP_REQUIRED senza token, consumeActionAuthorization
+  single-use col token. Precedente wiring: organizations.router.ts:97-101
+  actionMiddlewares delete.
+- `mfa.service.ts:1261-1268` — mintStepUpChallenge lancia MFA_NO_FACTORS (400)
+  se l'utente non ha fattori: e' ESATTAMENTE il segnale ENROLL_REQUIRED del
+  design P3 per l'admin senza MFA — il FE lo mappa a enrollment forzato.
+
+**Catena esecuzione reset (i pezzi esistenti):**
+- kratos-admin.ts — NESSUN helper delete-credentials oggi: da costruire.
+  L'endpoint kratos admin DELETE /admin/identities/{id}/credentials/{totp|
+  webauthn} e' misurato 204 live (piano M3, W3).
+- `ory/hydra-admin.ts:24` revokeHydraConsentSessions — provata nella catena
+  suspend/delete (user.service.ts:743,796, spec admin-plane morte sessione 401).
+- `user.service.ts:766-800` suspendUser — template ordering fail-closed:
+  sistema esterno PRIMA, scrittura locale DOPO, mai invertire.
+- MIRROR PG ESISTONO ENTRAMBI: user_mfa_factors rows (mfa.service.ts:321
+  UserMfaFactorEntity) + passkeys rows (webauthn.service.ts:302-312). Il reset
+  DEVE pulire entrambi o /me mente (has_mfa/has_passkey mirror-driven).
+- `auth-session.service.ts:952` updateProfileInternal — write path dei flag
+  system-managed (precedente dismiss).
+- `user.service.ts:220-230` getSessionStateByUuid — read path da estendere
+  col flag reenroll.
+
+**Flag reenroll + enforcement:**
+- `mfa_reenroll_required` NON ESISTE in nessun sorgente (grep negativo sia
+  lancelot che fe) — colonna nuova user_profiles + patch migrazione + /me +
+  rifiuto dismiss + truth table enforcer FE.
+- `user_profile_entity.ts:118-119` — precedente colonna auth_method_enforcer_
+  dismissed (boolean default false, hidden in meta).
+- `mfa.service.ts:736+` enrollFinish — punto di aggancio clear flag: dopo
+  attivazione fattore + insert mirror (ordine custody ceremony W3.5-A).
+
+**Emissione SIEM:**
+- `bedivere security_anomaly_entity.ts:25-28` — ANOMALY_TYPES closed union:
+  aggiunta MFA_RESET_BY_ADMIN meccanica (redeploy, mai schema redesign).
+- `bedivere ocsf-finding.ts` titleFor switch — mapping titolo; niente MITRE
+  (evento amministrativo, non classe d'attacco — stessa disciplina degli altri
+  tipi non-mappati: mai inventare).
+- `lancelot security-detection-job.ts:225-250` publishFinding — pattern
+  fire-and-forget NatsClient.publish(ANOMALY_REPORT_SUBJECT) con warn
+  strutturato su fallimento: l'allarme non blocca MAI la catena reset.
+- sdk mass-export-detection.ts:38 — ANOMALY_REPORT_SUBJECT canonico condiviso.
+
+**Design derivato (oltre il ratificato — meccanica, niente scelte aperte):**
+1. Endpoint: POST /api/v1/auth/users/:uuid/reset-mfa?version=N — body
+   {reason: string non-vuota, include_passkeys: boolean}. Permission
+   AUTHENTICATED_ADMIN + middleware requireMfaStepUp("reset_mfa","user_profiles").
+2. Ordinamento fail-closed: kratos delete credentials PRIMA (totp sempre,
+   webauthn se flag) → revokeHydraConsentSessions → soft-delete mirror rows
+   PG → flag mfa_reenroll_required=true via updateProfileInternal → emissione
+   SIEM fire-and-forget. Qualunque fallimento kratos/hydra = 502, niente
+   scrittura locale (stessa disciplina suspend).
+3. /me porta mfa_reenroll_required; dismiss rifiutato 403 quando il flag e'
+   attivo (estensione del rifiuto policy-required esistente); enrollFinish
+   TOTP lo pulisce.
+4. FE: row action reset_mfa in meta + ResetMfaDialog bespoke (conseguenze,
+   checkbox passkey pre-spuntata, motivo obbligatorio) che submit via
+   entityOpMfa.executeWithToken. Enforcer truth table: flag → enforcement
+   obbligatorio indipendente da policy/dismissal.
+5. bedivere: union member + titolo OCSF. Dedup: actor=user resettato —
+   la finestra dedup 60min canonica vale anche qui (un reset ripetuto in
+   un'ora e' lo stesso evento operativo).
+
+**W3.5-C — ciclo implementazione misurato in sessione (2027-01-01 pomeriggio)**:
+
+Fisica kratos misurata ex-novo (mai esercitata prima):
+1. **Settings flow esige aal2 per identita' con secondo fattore** — la
+   re-verifica password menta sempre una sessione aal1 fresca, quindi TUTTA
+   la gestione fattori post-enrollment era rotta in produzione: enrollment
+   passkey dopo TOTP moriva 403 sempre. Le spec passkey non lo coglievano
+   perche' enrollano su utenti senza TOTP. Cura: `openSettingsFlowResilient`
+   — substrato stash-first (la sessione login e' la STESSA elevata aal2,
+   misurato W3.5-A) con fallback alla sessione di re-verifica (substrato
+   corretto per il primo enrollment dei factorless). Applicata a signupBegin
+   passkey, deletePasskey e enrollBegin TOTP (due flussi, stesso substrato
+   vincente parcheggiato).
+2. **svc.delete su entita' senza tombstone LANCIA** — `UserPasskeyEntity`
+   non ha @DeletableField e il path delete passkey utente deglutiva il
+   fallimento nel catch best-effort: ogni rimozione passkey in produzione
+   lasciava il mirror PG zombie (has_passkey true per sempre). Bug latente
+   preesistente, cura: svc.purge in entrambi i path.
+3. **DELETE /admin/identities/{id}/sessions → 204** — misurato: uccide tutte
+   le sessioni kratos. Nel reset e' fail-closed: una sessione kratos viva
+   puo' guidare settings flow DIRETTI sul motore (enrollment fattore nuovo
+   senza piattaforma) — il bypass da sessione rubata che il reset chiude.
+4. **DELETE credentials 404 e' semantico** — la ragione nomina il tipo
+   credenziale ("You tried to remove a totp..."). Tollernza 404 solo col
+   match del tipo: identita' ignota o route sbagliata restano loud.
+5. **lookup_secret e' cadavere TOTP** — i recovery code autenticano come
+   secondo fattore (W3.5-A): un reset che li risparmia lascia il fattore
+   vivo. Muoiono sempre, indipendenti dal flag passkey.
+6. **Container webauthn strutturale** — anche identita' password-only
+   portano la chiave credentials.webauthn: la morte e' config vuota, mai
+   assenza della chiave (assertion spec corretta di conseguenza).
+
+Ordering resetUserMfa (fail-closed, precedente suspendUser): validazione
+versione ANTICIPATA (il 409 scoperto dopo la distruzione lascerebbe la
+vitttima senza fattori e senza flag), poi kratos credentials → kratos
+sessions → hydra revoke → purge mirror → write flag → drop stash + epoch
+bump → publish SIEM fire-and-forget.
+
+**Mesh multi-istanza e la misura SIEM (aperto, registrato)**: il subject
+bedivere.anomaly.report e' durable+queued — il gruppo distribuisce UN
+messaggio a UN membro; machine bedivere (UAT develop) + bedivere-security
+(lane security) validano con la tassonomia a 6 tipi e il validation failure
+e' TERMINALE per costruzione sdk (poison messages, niente riconsegna).
+Con 3 membri attivi la probabilita' che l'evento MFA_RESET_BY_ADMIN raggiunga
+bedivere-iam e' ~1/3 per run — leg 5 e' verde quando il dado favorevole.
+Osservato: run2 (bedivere-iam appena creato) row atterrata in 3ms. La
+determinismo piena arriva solo a tassonomia omogenea in develop — il design
+ratificato ("extension = add member + redeploy") accetta questa finestra:
+in produzione il rolling deploy ha la stessa fisica e gli eventi sono
+telemetria lossy per design (publish fire-and-forget con catch warn).
+
+**W3.5-C — boot-gate FE e la machinery hosting (sessione 2027-01-01 sera)**:
+
+7. **Debito W3.5-B nel gate di boot FE** — AuthMethodsPromptDialog (commit
+   9421a2dd) leggeva due wire con .json() argument-less: check-standards
+   [ext-json] fallisce nel predev del container webapp-iam, la chain muore
+   prima di vite, restartCount infinito — il FE della lane non aveva MAI
+   servito una pagina da quella wave. Scoperto solo perche' la prova del 9
+   browser lo esigeva. Cura: extJsonParse canonico, commit lane.
+8. **Machinery hosting misurata** (dev-stack-uat.mjs): UN solo container FE
+   dev machine-wide per costruzione — la nascita di webapp-<slug> uccide i
+   siblings (mutex enforced, dottrina 2026-12-31). Verita' git = checkout
+   Windows; volume nativo = artefatto runtime rinfrescato dal mirror
+   (copia parallela 24-wide, walk seriale ~7min su 37k file virtiofs —
+   l'incrementale paga la scansione intera: sync SEMPRE costosa, non
+   proporzionale al delta). Edge: <lane>.localhost:7000 via traefik labels,
+   hosts file gestito da `dev-stack hosting hosts`. Boot chain: install
+   shadow volumes + predev gates (i18n-fallback, check-types, check-standards,
+   check-stringify, lint) — primo boot minuti, la conoscenza dei gate e' il
+   filtro debiti: il FE della lane non boota MAI con debito non-baseline.
+
+**W3.5-C CLOSED (2027-01-01 sera)** — verifica completa a tre piani:
+
+1. SPEC 9/9 GREEN in-container, timing reali (leg3 59s cerimonia completa,
+   leg9 28s verifica crittografica morte vecchio telefono), prova esterna:
+   righe SIEM in bedivere.security_anomalies col motivo esatto della run.
+2. REGRESSION 17/17 sequenziale (login-chain 3/3, mfa-stepup 2/2,
+   mfa-passkey 7/7, policy-matrix 5/5) — le cure substrato non regredono
+   i path caldi; la leg passkey-deletion ora esercita svc.purge riparato.
+3. PROVA DEL 9 BROWSER su webapp-iam (attori fixture mintati e distrutti):
+   login admin con challenge TOTP reale → pagina utenti → menu riga con
+   voce italiana "Reimposta autenticazione a due fattori" servita dalle
+   traduzioni seedate → dialog copy-caso-d'uso + checkbox passkey spuntata
+   → step-up "Azione: reset_mfa → user_profiles" con TOTP → completamento.
+   Server-side: vittima password-only (prima mfa_required=true 2 fattori),
+   specchi 0/0, flag reenroll alzato. Re-login vittima: enforcer appare,
+   dismiss rifiutato 403 /errors/mfa-reenroll-required — la promessa
+   verbatim del copy dialog ("non potrà saltare questo passaggio").
+
+Finding collaterale chiuso in percorso: boot-gate FE in crash-loop dal
+debito ext-json di W3.5-B (AuthMethodsPromptDialog) — la lane non aveva
+mai servito una pagina dalla wave B. Cura committata (check-standards
+clean misurato). Aperto e registrato: il dado mesh SIEM multi-tassonomia
+(1/3 per run finche' la tassonomia non e' omogenea in develop — telemetria
+lossy per design, publish provato due volte).
+
+Commit: us-v3 (implementazione+spec+migrazione firmata) + fe-v3 (dialog+
+wiring+cura gate) + workspace (questo ledger).
