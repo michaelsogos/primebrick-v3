@@ -1,52 +1,1244 @@
-# IAM — pensione definitiva casdoor + promozione ory probe→canonico + installer era-ory
+# iam-casdoor-retirement — ritiro completo di casdoor dalla piattaforma
 
-> Campagna ratificata dall'utente 2026-12-31 notte ("1. si finalmente").
-> Piano separato e collegato: genesi in iam-ory-replaces-casdoor.md (migrazione
-> chiusa) e iam-mcp-facade-migration.md (seed esplicito del workstream).
-> Tre gambe: (1) censimento+rimozione wiring casdoor dormiente, (2) promozione
-> flotta ory da probe-grade a infrastruttura canonica, (3) trasformazione
-> installer nel mondo era-ory. Chiusura = spegnimento fisico del container casdoor.
+> Lane: iam | Workstream nato 2026-12-30 sera su direttiva utente
+> "procedi con il ritiro casdoor" — ultimo miglio dell'era Ory.
+> Seed: iam-mcp-facade-migration.md M7 ledger scoperta 6 (wiring dormiente
+> largo delimitato, mai censito). Predecessori: iam-ory-replaces-casdoor.md
+> (identita' migrata e mergiata), iam-mcp-facade-migration.md (facade MCP
+> migrato e mergiato — merge us-v3 9bfa36d).
 
-## DOC RECEIPTS (doc-first, mai da memoria)
+## Ipotesi di perimetro (da verificare nel censimento)
 
-| doc:line | cosa dice | come si applica |
-|---|---|---|
-| `iam-mcp-facade-migration.md:438-441` | "Debito consapevolmente lasciato fuori perimetro: il wiring casdoor dormiente largo (user/role/webauthn services + sdk-auth-ports) resta nel codice — pensione completa del container casdoor subordinata a quel censimento dedicato, seedato come workstream futuro" | questa campagna E' quel workstream — il seed e' gia' scritto, non si riscopre |
-| `py-oidc-contract-realignment.md` cross-lane entry (DECISIONS 2026-12-31) | "censimento setup-casdoor→era-Ory per l'installer — la flotta ory vive solo in probe-grade, la promozione probe→canonico e' PREREQUISITO sia di W5 che della trasformazione installer — censirla come wave esplicita con owner chiaro" | la gamba 2 e' esplicitamente richiesta cross-lane; owner = iam-lane |
-| DECISIONS 2026-12-25 INTEGRATE DEVELOP | merge di develop nella propria feature, conflitti risolti nella feature mai nella base; comando `bun tools/gitflow.ts integrate` | l'integrate ordinato dall'utente apre la campagna |
-| `primebrick-v3-sdk/tools/gitflow.ts:304-321` | integrate = governed base-into-branch resync, rifiuta se nessun feature branch aperto | i repo detached della lane non hanno branch aperti: ff-to-develop-tip e' la forma corretta per loro (antenna verificato), merge vero solo per workspace |
+Il ritiro completo significa, candidato:
+1. rimozione del wiring casdoor dormiente dal codice (user/role/webauthn
+   services, casdoor.service, sdk-auth-ports — forma e consumatori da censire);
+2. morte delle chiavi config idp_* residue (quali, chi le legge);
+3. ritiro del container casdoor dalla flotta dev-stack;
+4. destino del database/schema casdoor;
+5. verifica che TUTTO cio' che casdoor faceva sia coperto dall'era Ory —
+   in particolare webauthn/passkey: vive o e' morto di fatto? (domanda
+   centrale del censimento).
 
-## INTEGRATE WAVE — misura pre-operazione (2026-12-31 notte)
+## census-closure (in corso — R1)
 
-Stato lane censito prima dell'integrate (verifica ordinata "verifica bene"):
-- us-v3: DETACHED b28cb85, 5 dietro, antenato — in arrivo: vault custody
-  wiring lancelot (310e9aa) + cert-verifier rawsql cure (c2ace56)
-- fe-v3: DETACHED 6fd307ab, 1 dietro (solo il proprio merge), antenato
-- sdk: DETACHED 05e2881, 12 dietro, antenato — in arrivo: vault custody
-  parte_B, challenge-response enrollment wave-4, boot deadlock reentrancy
-  fix (a1f260c), extjson runtime-identity cure
-- dal: DETACHED 639b8f2, 5 dietro, antenato — in arrivo: drivex entity-service
-  seam + meta badge invariant
-- core: DETACHED 5bbf036, 4 dietro, antenato — in arrivo: drivex badge icon
-- workspace: feature/iam-lane aff2be6, 9 dietro, DIVERGENTE — in arrivo:
-  rs-w74 telemetry ledgers + hosting resolution closure (hosts command).
-  Superficie conflitto misurata: ZERO file in comune.
+Fonti lette con ricevute: — nessuna ancora, censimento aperto.
 
-Verdetto contenuto in arrivo: tutto lavoro cross-lane legittimo mergiato in
-develop — nessuna sorpresa, nessun conflitto atteso. NOTE DI INTERAZIONE per
-la campagna: il boot-chain sdk cambia (challenge-response + reentrancy guard)
-e la custodia lancelot cambia (vault wrapped custody) — il censimento wiring
-casdoor deve misurare contro QUESTO boot, non contro quello pre-integrate.
+### doc receipts
+- (in raccolta)
 
-## LEDGER INTEGRATE — ESEGUITO (2026-12-31 notte)
+### file census
+- (in raccolta)
 
-- ff-only repos detached → develop tip: us-v3 c2ace56, fe-v3 401cb928,
-  sdk cc23fad, dal f822e2d, core 807cc4f. Zero conflitti per costruzione
-  (tutti antenati — la lane non aveva lavoro non mergiato).
-- workspace feature/iam-lane: merge origin/develop pulito (7f8648f), zero
-  conflitti come misurato — 0 dietro post-merge. Ahead count alto = ledger
-  di lane accumulato per design (branch lane long-lived, merge-back al
-  finish della lane intera — lettura cross-lane via git show del branch).
-- post-integrate: la lane vede il boot-chain sdk challenge-response e la
-  custodia vault wrapped — il censimento wiring casdoor misurera' contro
-  questa verita', mai contro la memoria pre-integrate.
+## census-closure R1 — CHIUSO 2026-12-30 sera (sessione vivacious-fish cont.)
+
+Censimento integrale eseguito con misure empiriche sullo stack vivo.
+VERDETTO CAPOVOLTO: non e' un cleanup — e' la meta' mancante della
+migrazione identita' (il debito E4 ratificato e mai eseguito).
+
+### A. Piano di autenticazione — GIA' pura Ory (nessun lavoro)
+- login/logout/refresh/MFA step-up: catena Ory pura, zero casdoor nel
+  percorso, spec-verde. auth_engine=ory in config condivisa = TUTTA la
+  flotta dev gira Ory, nessun override per-container.
+- token verification piattaforma: introspezione ory canonica.
+- machine profiles: hydra-backed (MCP migration).
+
+### B. Piano di AMMINISTRAZIONE identita' — casdoor-orchestrato, VIVO e
+### portante (non dormiente!)
+1. user.service.ts (1258 righe) — CRUD/delete/restore utenti coordina
+   casdoor+locale; JIT provisioning resolveInternalUuid legge claims idp.
+2. organizations.service.ts — org CRUD casdoor-first: fallimento casdoor
+   = nessuna scrittura locale. Organizzazioni nascono in casdoor.
+3. role.service.ts — role CRUD casdoor-first, stesso contratto.
+4. invitation.service.ts — set password in casdoor: gli invitati diventano
+   utenti casdoor-only che NON POSSONO loggare nell'era ory (kratos non li
+   conosce). Inviti rotti end-to-end ADESSO.
+5. webauthn.service.ts (1435 righe) — passkey FISICAMENTE in casdoor
+   (user.webauthnCredentials del record casdoor); listCredentials hard-fail
+   503 senza client. Passkey morte nell'era ory.
+6. mfa.service.ts — enrollment TOTP via casdoor mfaSetupInitiate(:583).
+   Step-up gia' kratos (spec verde) — il wiring enrollment va analizzato
+   a implementation-time (doppia scrittura? percorso ory parallelo?).
+7. auth-session.service.ts — sync write-through profilo in casdoor
+   (:923, null-tolerant) + lettura lockout-duration dall'app casdoor (:224).
+8. consumers strutturali: wiring.ts inietta CasdoorService in
+   AuthSession/Invitation/Mfa/Webauthn; internal-request-routes.ts (NATS)
+   e mfa-step-up.middleware.ts costruiscono propri client.
+
+### C. Superficie config/infra
+- config rows: idp_endpoint, idp_client_id, idp_organization, idp_type.
+- idp_client_secret: la riga config e' MORTA ma il VAULT la porta —
+  misurato: CasdoorService.getClient() si costruisce, la sync e'
+  funzionalmente viva in dev (scrive in casdoor dati che nessuno legge
+  piu' per autenticazione — vestigiale ma GATE le scritture admin).
+- container casdoor: docker-compose.postgres.yml:78 (casbin/casdoor:3.118.0)
+  + infra/casdoor-conf/ — workspace infra canonica.
+- setup-casdoor.ts script in lancelot; installer/src/index.ts lo referenzia.
+- INFRA ORY PROBE-GRADE: kratos/hydra in dev girano da
+  workspace/scripts/ory-iam-probe/docker-compose.yml (probe della lane!)
+  — NON sono infra canonica dev-stack/installer. Debito infrastrutturale
+  della migrazione Ory mai chiuso.
+
+### D. Tooling condiviso cross-lane — ROTTO ORA
+- scripts/test-auth-actor.mjs (workspace, usato da compliance/security/cs):
+  minta attori effimeri IN CASDOOR + loginActor su POST /auth/login.
+  Su flotta ory-engine questi attori non possono loggare: OGNI test
+  workspace che lo usa e' rosso dal merge 9bfa36d — breakage cross-lane
+  live, probabilmente non ancora scoperto dalle altre lane.
+- herald-s3/p9-export tests referenziano round-trip casdoor.
+- scripts/vault-custody-read.mjs legge idp_client_secret dalla custody.
+
+### E. Gap di verita' prodotto — la parte piu' grossa
+1. ZERO utenti umani reali in kratos: misurato — tutte le 229 identita'
+   sono fixture di test (orga:/orgb:/acme: run-unique). Conseguenza:
+   NESSUN umano puo' loggare nell'ambiente dev adesso. Micha stesso non
+   puo' entrare nel suo frontend dev dal merge. Non esiste bootstrap.
+2. ZERO provisioning kratos product-level nel codebase: niente crea
+   identita' fuori dai fixture di test (grep createIdentity = vuoto).
+   La spec login-ory lo dichiara esplicitamente: "fixture creation uses
+   kratos admin API directly because the product onboarding path still
+   writes to casdoor — E4 migrates" (login-ory-chain.spec.ts:34-36).
+3. Inviti rotti end-to-end (punto B4).
+4. Passkey morte (punto B5).
+5. Ruoli: il meccanismo casdoor role.users e' morto per auth; i ruoli
+   runtime arrivano dal mirror user_profiles (da verificare a
+   implementation-time).
+
+### F. Cosa muore come puro cleanup una volta migrato B
+casdoor.service.ts, casdoor-api-client.ts, setup-casdoor.ts, chiavi idp_*,
+segreto vault, container+conf+db casdoor, import/branch residui
+(cookie-serialize, middleware, sdk-auth-ports), docs casdoor-era.
+
+### Forchetta decisionale aperta (da porre all'utente)
+- password utenti esistenti: gli hash casdoor NON migrano in kratos —
+  serve reset-forzato o dance di migrazione al primo login. In dev non
+  conta (utenti ricreabili), in produzione e' LA decisione.
+- passkey: kratos webauthn nativo (settings flow) o morte ammessa?
+- organizzazioni/ruoli: kratos non ha questi concetti — diventano puri
+  dati applicativi locali (user_profiles/role_mappings gia' li portano)?
+
+## RATIFICHE UTENTE 2026-12-30 sera — esecuzione TOTALE immediata
+
+Verbatim direttiva (tono urgenza massima — utente bloccato fuori dal dev):
+1. **passkey: RESUSCITARE — sono gia' prodotto** — reimplementazione su
+   kratos webauthn nativo obbligatoria, morte NON ammessa;
+2. **password esistenti: opzione (b) reset forzato** — MA PRIMA verifica
+   E2E del flow reimposta-password dalla mail alla pagina di reset
+   (misurato end-to-end, mai assumto);
+3. **TUTTO il debito E4 ORA** — nessuna dilazione, tutte le wave in
+   sequenza continua.
+
+Frame ratificato: il ritiro casdoor = migrazione E4 completa (provisioning
+identita', piano admin, inviti, MFA enrollment, passkey, reset flow) +
+morte fisica finale. Il perimetro include la riparazione urgente del
+provisioning umani (W0) e del tooling cross-lane (W1).
+
+## DESIGN E4 — wave plan esecutivo (2026-12-30 sera, post-ratifiche)
+
+### doc receipts (file:linea)
+- lancelot/docs/dev-guide/authentication.mdx:11 — "passwords, TOTP secrets,
+  and passkeys live in the platform's own Kratos" — doc target-state, la
+  realta' misurata e' enrollment/passkey casdoor: doc aspirazionale da
+  convergere, la piattaforma la raggiunge in questa wave
+- authentication.mdx:83-88 — superficie endpoint mfa/webauthn documentata
+- login-ory-chain.spec.ts:34-36 — fixture creation direct kratos perche'
+  product onboarding scrive casdoor (debito E4 ratificato)
+- login-ory-chain.spec.ts:89-130 — meccanica PROVATA creazione identita':
+  POST {kratos_admin}/identities {schema_id:"default", traits:{login_id:
+  "{org}:{username}",email,org_code,name},credentials:{password:{config:
+  {password}}}} → 201 + uuid; mirror user_profiles con idp_code=uuid
+  kratos, roles jsonb nella riga, onboarding_completed
+- users.router.ts:5-9 — superficie admin CRUD esistente (create/update/
+  delete/restore/change-password) oggi casdoor-orchestrata
+- user.service.ts:595+ — createUser: casdoor-first + mirror locale
+- mfa.service.ts:583,621+ — enrollBegin/enrollFinish casdoor-orchestrati
+- webauthn.service.ts:905+ — passkey fisicamente in casdoor
+- casdoor.service.ts (integrale) — lazy client vault-first
+- test-auth-actor.mjs:63-100 — harness condiviso casdoor machine API
+- DECISIONS.md — auth_engine=ory flotta unificata, zero ponte
+
+### wave esecutive (ordine = critical path sblocco)
+- **W0 PROVISIONING**: servizio dominio kratos-backed; re-point
+  POST /auth/users; bootstrap operator script; spec E2E crea→login→me.
+  RISULTATO END-USER: gli umani rientrano nel dev.
+- **W1 HARNESS**: test-auth-actor.mjs → kratos+locale. Sblocco cross-lane.
+- **W2 ADMIN PLANE**: org/role CRUD locali puri; invitations end-to-end
+  su kratos; update/delete/restore/change-password re-pointed.
+- **W3 MFA+PASSKEY**: enrollment TOTP kratos settings-flow nativo;
+  passkey webauthn kratos native (resurrezione ratificata).
+- **W4 RESET FLOW**: recovery kratos attraverso facade lancelot +
+  mail + pagina FE — verifica E2E mail→reset→login (ordine utente:
+  verificare PRIMA di contare sul reset forzato).
+- **W5 MORTE FISICA**: casdoor.service/api-client/setup-script/config
+  idp_*/vault secret/container+conf/db/seeds/docs/installer.
+- **W6 REGRESSIONE+MERGE**: gate canonico e finish governato.
+
+### tracking
+| wave | stato | spec | esito |
+|------|-------|------|-------|
+| W0 provisioning | in corso | — | — |
+
+### W0 RED certificato (2026-12-30 sera)
+Spec: user-provisioning-ory.spec.ts. Matrice genuina misurata:
+- leg 1 VERDE — fixture admin (kratos diretto) logga: scaffolding sano;
+- leg 2 VERDE — il prodotto risponde 201 success alla creazione;
+- leg 3 ROSSA — l'utente creato NON ESISTE in kratos (scritto solo in casdoor);
+- leg 4 ROSSA — login impossibile (401 invalid credentials);
+- leg 5 ROSSA — cascata.
+Il difetto E4 in fotografia: il prodotto dichiara successo creando utenti
+che non potranno mai autenticarsi. Incidenti di percorso ledgered: (1) la
+piattaforma vieta login a utenti senza ruoli (auth-session.service.ts:518,
+fixture iniziale ruoli vuoti = 403); (2) cookie pb_at duplicati nel flusso
+login — il join raw manda la copia spazzatura e il server prende la PRIMA
+occorrenza: harness allineato al parseSetCookies last-wins delle spec sorelle;
+(3) vacuita' skip-cleanly a servizio in reboot — attendere health nel comando.
+
+### W0 GREEN + prova del 9 (2026-12-30 sera)
+Implementazione: kratos-admin.ts (client admin piattaforma: create/lookup/
+setPassword/delete/findByLoginId — meccanica specchio delle fixture provate),
+user.service.ts createUser re-pointed kratos-first (duplicate-guard 409,
+compensazione delete su fallimento mirror, roles object-shape verita' jsonb,
+idp_issuer = hydra public url), fix narrowing preesistente MCP facade
+(oauth-public.routes.ts:420 — debito della wave MCP emerso al typecheck).
+Typecheck pulito. Spec 5/5 verde NON-vacua (1806ms, durate reali per gamba).
+Prova del 9 sul filo lane: POST /auth/login admin/admin → 200 success,
+idp_code = uuid kratos re-linkato, roles [{name:administrators,...}],
+cookie pb_at/pb_rt minted. Script operatore scripts/provision-user.ts:
+identita' kratos + re-link riga fossile — eseguito: admin provisioned.
+Scoperte ledgered:
+1. ANOMALIA DATI preesistente: DUE righe admin in org acme (admin@acme.local
+   e admin@acme.local.it.com) — la seconda e' fossile casdoor-era senza
+   ruoli; risoluzione login ory prende la riga giusta (by idp_code) ma la
+   duplicazione e' una mina — territorio pulizia W5.
+2. Fossili roles string-array: il seed casdoor-era scriveva ["administrators"]
+   come stringhe; la verita' ory-era e' object-shape. Le righe legacy
+   restano da migrare (W2/W5) — i nuovi utenti nascono benformati.
+3. Flotta machine = IMMAGINI baked pre-merge (era-develop fino al rebuild,
+   gia' in DECISIONS): host:3001 risponde ancora casdoor-era — admin/admin
+   funziona LI' via casdoor. Il login ory e' verificato sulla lane; la
+   convergenza della flotta machine e' una rebuild operation dev-stack.
+| W0 provisioning | GREEN 5/5 + p9 | user-provisioning-ory.spec.ts | chiusa |
+
+---
+
+## W1 — harness condiviso test-auth-actor.mjs migrato (2026-12-30)
+
+### Correzione di frame misurata (onesta, retroattiva sul report del censimento)
+
+Il report del censimento affermava "ogni test cross-lane è rosso dal merge" — ERRATO per la
+flotta machine: la flotta machine gira immagini UAT pre-merge (`primebrick-lancelot:uat-bea2d4b`)
+in cui il login casdoor-era funziona ancora. I test cross-lane PASSANO oggi sulla flotta machine.
+La rottura ARRIVA con la convergenza della flotta (rebuild immagini su develop tip), non è viva ora.
+La sequenza corretta è convergence-LAST, non convergence-first:
+
+1. W1-W5 preparazione completa nella lane (harness migrato, piano admin, MFA, passkey, reset, retirement)
+2. merge E4 in develop
+3. convergenza flotta (rebuild immagini) — evento unico controllato
+4. verifica harness post-convergenza + annuncio cross-lane
+
+Motivo strutturale: rebuild parziale è incoerente — i brick pre-merge verificano token casdoor-era,
+lancelot post-merge minta token ory — la flotta deve convergere come unità atomica. E convergere
+PRIMA che W2-W5 siano pronte romperebbe inviti/MFA/passkey anche dove oggi funzionano (flotta pre-merge).
+
+### Implementazione
+
+`scripts/test-auth-actor.mjs` riscritto API-stable (446 linee, era 520):
+- `loadOryHarnessConfig()` sostituisce `loadIdpConfig()`: legge `ory_kratos_admin_url` +
+  `idp_organization` da system.config_entries, traduzione host-loopback identica in spirito.
+- mint: kratos identity (composite login_id `org:username`, password credential) + riga
+  user_profiles con idp_code = uuid kratos e roles object-shaped `{name,display_name,owner}`
+  (la forma che il login ory-era consuma — boundary ledgered W0). Compensazione: se l'insert
+  fallisce l'identità kratos viene cancellata.
+- grantFieldsecurity: niente più ruolo casdoor — role_mappings row + merge-shaped UPDATE della
+  riga profilo (mai sovrascrivere ruoli esistenti) + cache flush.
+- extractAccessToken: pb_at last-wins (contratto ory) con fallback access_token (transizione).
+- destroy: delete identity kratos + righe. Helper casdoor morti rimossi tutti.
+
+### Verifica empirica (prova del 9 completa, attore e2e_w1_probe)
+
+1. MINT host-side ✓ — identità kratos `4efa3b6c…` con credential identifier `acme:e2e_w1_probe`,
+   riga profilo stesso uuid + idp_is_admin + roles object-shaped.
+2. LOGIN su lancelot-iam (servizio lane ory-era) ✓ — 200, success:true, pb_at×2 + pb_rt minted.
+3. FULL-COOKIE /auth/me ✓ 200 — la via browser.
+4. BEARER pb_at /auth/me ✓ 200 — la via non-browser (il pattern dell'harness): il middleware
+   accetta Bearer (auth.middleware.ts:105) e l'introspezione hydra passa. Contratto validato.
+5. DESTROY ✓ — 0 righe profilo, [] identità kratos: ogni traccia rimossa.
+
+Artefatto sonda ledgered: una prima sonda Bearer misurò 401 perché replicava male l'harness
+(cookie parziale) — la replica fedele del pattern parseSetCookies è verde su entrambe le vie.
+
+### Stato
+
+Harness pronto e verificato contro la lane ory-era. NON ancora la verità delle lane: vive nel
+branch feature/iam-lane del workspace e diventa operativo alla convergenza flotta (fine campagna).
+
+---
+
+## W2 TIC — census-closure admin plane (2026-12-30)
+
+censimento completo: **sì**. Fonti lette con ricevute:
+
+- user.service.ts:710-749 — deleteUser: casdoor isForbidden=true FIRST fail-closed, poi soft-delete locale, epoch bump
+- user.service.ts:759-796 — suspendUser: stessa meccanica (isForbidden deriva suspended v deleted)
+- user.service.ts:803-838 — reactivateUser: locale prima, casdoor re-enable dopo
+- user.service.ts:850-897 — restoreUser: restore locale first, casdoor re-enable dopo; suspended vince
+- user.service.ts:929-989 — updateUserProfile: sync displayName/email/avatar/customFields/isAdmin a casdoor FIRST non-best-effort, poi scrittura locale; roles extJsonStringify raw
+- user.service.ts:998-1028 — changePassword ADMIN: casdoor changePassword machine-API, nessuna verifica vecchia password (e' admin-reset)
+- user.service.ts changeOwnPassword — self-service: step1 checkUserPassword (verifica corrente), step2 changePassword, step3 mail notifica
+- auth-session.router.ts:50,152-172,323 — POST /auth/me/change-password self-service: current_password+newPassword, FE ChangePasswordCard.svelte:65
+- users.router.ts:100-118,189-194 — delete/restore/suspend/reactivate + admin change-password AUTHENTICATED_ADMIN, FE ChangePasswordDialog.svelte:78
+- invitation.service.ts:362-397 — createInvitation: token+hash DB, mail con welcome_link /welcome#token=
+- invitation.service.ts:597-723 — completeInvitation: OTP verified → set password in casdoor → COMPLETED + onboarding_completed + mail
+- invitation.service.ts:433-475,480-533 — verifyToken/sendOtp/verifyOtp: failure uniformi 422 + audit auth_events (R18)
+- organizations.service.ts:148-195 — write-through casdoor org + setApplicationWebAuthn (passkey territorio W3) dentro creazione org
+- role.service.ts:10-21 — write-through casdoor role; permissions[] MAI inviati (Primebrick-local); la linkage era casdoor role.users
+- kratos-admin.ts:54-129 — capabilities esistenti: create/get/setPassword/delete/findByLoginId; MANCA setState
+- kratos v26.2.0 misurato live: identity.state=active presente, state_changed_at tracciato — supporto inactive nativo
+- login resolution NON legge traits kratos a runtime (grep traits auth-session.service.ts = zero) — la verita' sessione e' la riga user_profiles
+- changeOwnPassword in era ory: kratos non espone verify-password admin — la verifica canonica e' eseguire il login flow programmatico (stessa catena dell'orchestrator)
+
+### decisioni di dettaglio FORZATE dalla continuita' del contratto (con ricevute, per veto utente)
+
+1. delete/suspend → kratos state INACTIVE (mai hard-delete): il restore esiste e preserva la password
+   (user.service.ts:850-861 — il contratto restore e' "l'utente rientra com'era"); hard-delete la perderebbe.
+2. username mai riusabile dopo delete — identita' inactive resta con lo stesso login_id: era-casdoor identico
+   (isForbidden senza delete — user.service.ts:716-720). Continuita' esatta.
+3. sessioni attive di utente suspended/deleted muoiono comunque al prossimo controllo: bumpUserAuthEpoch
+   (user.service.ts:919-927) + resolution fail-closed sulla riga — indipendente dallo stato kratos.
+   Lo stato inactive kratos e' difesa-in-profundita' sui NUOVI login.
+4. email editata dall'admin → sync nei traits kratos (serve al recovery W4); display_name/avatar restano
+   verita' locale (kratos non li consuma — login resolution non legge traits).
+5. roles nel PUT admin: normalizzati object-shape come createUser (W0 ledger) — mai piu' string-array fossile.
+6. updateUserProfile perde la sincronizzazione customFields/avatar/isAdmin casdoor — concetti inesistenti
+   in kratos, verita' gia' locale.
+7. organizations/roles diventano local-pure per costruzione: nessun consumatore runtime legge casdoor
+   orgs/roles (RBAC expansion legge role_mappings locale — censimento wave TIC).
+8. setApplicationWebAuthn dentro creazione org (organizations.service.ts:195) = configurazione applicazione
+   casdoor — muore col write-through; la rinascita passkey e' W3 su kratos-native.
+9. verifica password corrente self-service: login-flow programmatico sulla catena ory (nessun endpoint
+   verify esiste in kratos admin) — contratto utente invariato (WRONG_PASSWORD 400).
+10. plaintext attraverso lancelot: contratto era-casdoor invariato — il FE possiede la UX (welcome page,
+    change cards); kratos self-service UI non entra in architettura (facade-orientato ratificato E4).
+
+### UNICA forchetta genuina aperta → utente
+
+Q-SESSIONI: cambio password riuscito — le sessioni esistenti (tutti i dispositivi) devono morire o no?
+
+### Ratifiche round domande W2 (2026-12-30)
+
+- **Q-SESSIONI → A**: cambio password riuscito = tutte le sessioni esistenti muoiono (bumpUserAuthEpoch
+  invocato anche nei flussi password-change admin+self) — comportamento standard industria, direzione
+  nativa kratos. L'utente legittimo ri-logga; il ladro di sessione resta fuori.
+- **Q7 multi-tenancy (domanda architetturale utente) — analisi misurata:**
+
+  LATO ORY (verificato docs ufficiali ory.com/docs/kratos/guides/multi-tenancy-multitenant):
+  kratos OSS self-hosted e' single-tenant BY DESIGN — verbatim "intended for single-tenant use only;
+  its data model isn't architected to support data isolation of a multi-tenant environment".
+  Le opzioni multi-tenant Ory sono commerciali: Ory Network (SaaS — mai applicabile, self-hosted noi)
+  o Ory Enterprise License. La feature "Organizations" Ory NON e' tenancy: e' raggruppamento B2B-SSO
+  (utenti che entrano via OIDC/SAML aziendale del loro datore) e vive nella Network. aeneasr (founder)
+  in discussion #3056: "Kratos does not support multi tenancy when self-hosting out of the box".
+
+  LATO PRIMEBRICK (misurato live): la tenancy e' SEMPRE stata in-house — user_profiles.idp_org,
+  roles owner, role_mappings.idp_org sono la verita'; casdoor org era uno specchio write-only che
+  nessun consumatore leggeva. Composite login_id {org}:{username} = tenant-namespacing hardwired
+  nella credenziale (pattern industria per store tenant-less): due "mario" in due org sono due
+  identita' distinte per costruzione, collisione impossibile.
+
+  STATO REALE della multi-tenancy oggi: STRUTTURALE-ma-single-tenant-in-pratica. Login hardwired
+  al config org (auth-session.service.ts:385 `org = cfg.idp_organization!` — mai digitato dall'utente);
+  115/115 users in acme; le org oltre acme sono artifact di test (acme-test-2..5, smoke-org);
+  la login page non ha campo org; un utente di una seconda org NON POTREBBE LOGGARE neanche nell'era
+  casdoor (stesso pinning). Il data model e' multi-tenant-ready, il login path no. CONTINUITA':
+  la migrazione non cambia nulla qui — W2 rende le org local-pure e basta.
+
+  DECISIONE PRODOTTO rimandata (non serve a W2): multi-tenant vero (org-aware login, piu' tenant
+  vivi su un deployment) vs single-tenant-per-deployment (ogni cliente la sua istanza) — territorio
+  di prodotto, da decidere consapevolmente FUORI da questa campagna. La tabella organizations e'
+  casdoor-shaped (idp_owner/idp_name) — la pulizia forma-colonne e' W5.
+
+
+## W2 — RED certification ledger (2026-01-02, sessione continuazione)
+
+Matrice non-vacua certificata in-container (23.7s reali, 3 passed / 6 failed).
+Classificazione onesta di ogni gamba dopo correzione artefatti harness:
+
+**Artefatti harness trovati e corretti nella spec (NON difetti prodotto):**
+1. fixture `crypto.randomUUID()` genera UUIDv4 — la piattaforma impone UUIDv7 su
+   user_profiles (validazione entity-level "must be a uuid v7") → tutti i 400 sulle
+   operazioni con uuid in path erano artefatto. Fix: `newUuidV7()` da `@primebrick/dal-pg`.
+2. leg 8: PUT su `/api/v1/entities/user_profile` (read-only) → 404. Fix: la superficie
+   update e' `PUT /api/v1/auth/users/:uuid` con body wrappato `{entity:...}`.
+3. leg 8 wire-contract: `roles` sul filo e' array di STRINGHE (z.array(z.string())),
+   la forma oggetto e' storage interno. Fix: invio stringhe, assertion storage-shape resta.
+4. leg 9: org/role create bodies senza envelope `{entity:...}` → 400. Fix applicato.
+
+**RED GENUINO certificato (difetti prodotto — il target W2):**
+- leg 2 SUSPEND: l'operazione riesce (200, write-through casdoor vacuo su utente
+  inesistente) ma l'identita' kratos resta `active` — kratos mai toccato.
+- leg 5 SELF-SERVICE: 400 — la verifica della password corrente passa da casdoor
+  dove l'utente kratos-nativo non esiste; wrong e correct producono lo stesso 400.
+- leg 6 ADMIN RESET: 502 — casdoor-first fail-closed, l'utente non esiste in casdoor.
+- leg 7 INVITATION: 502 CASDOOR_SET_PASSWORD_FAILED — completeInvitation scrive in casdoor.
+- leg 8 PROFILE UPDATE: 502 — update casdoor-first fail-closed.
+- leg 9 ROLE CREATE: 500 internal-error — createRole write-through casdoor con errore
+  non gestito (500 invece di fail-closed shaped — difetto doppio: dipendenza + forma).
+
+**Verdi oneste (non vacue):** leg 1 scaffolding; leg 3/4 — il piano LOCALE di
+suspend/delete/restore funziona gia' e la catena login controlla lo stato profilo
+locale (delete blocca il login, restore lo riammette): i risultati end-user locali
+sono corretti, il gap e' la sincronizzazione kratos (misurata dalla leg 2).
+
+Implementazione W2 (target):
+- suspend/reactivate/delete/restore → kratos state patch (inactive/active) al posto
+  del write-through casdoor, stessa dottrina fail-closed-first.
+- changePassword admin + changeOwnPassword → kratos setPassword + bumpUserAuthEpoch
+  (ratifica A: sessioni muoiono); verifica current via test-login interno kratos.
+- completeInvitation → setKratosPassword.
+- updateUserProfile → email sincronizzata in kratos traits, no write-through casdoor.
+- organizations/roles → locali puri, write-through casdoor rimosso.
+
+---
+
+## W2 — implementazione completa, GREEN 9/9 non-vacuo (2027-01-02, sessione continuazione)
+
+### Misure empiriche decisive pre-implementazione (in-container, sulla flotta lane)
+
+1. **La sospensione era COMPLETAMENTE INERTE sulla catena ory**: sessione esistente
+   E login fresco entrambi 200 dopo suspend — nulla in `composeOryAuthUser` leggeva
+   `suspended_at`. Il piano locale scriveva lo stato ma nessuno lo enforce-ava.
+2. **Hydra login-session deletion NON uccide i token mintati** (self-standing).
+   **Hydra consent-session revocation SI**: `DELETE {hydra_admin}/oauth2/auth/sessions/consent?subject={identityId}&all=true`
+   → 204 → introspection immediata `active:false`. Questo e' il meccanismo ratifica-A misurato.
+3. I token portano `iat` NON `auth_time` — il refresh ringiovanirebbe: meccanismi
+   a epoch insufficienti, la revoca consent e' l'unica corretta.
+4. Kratos identity `state:inactive` blocca il password-login nativamente (401) —
+   enforcement login-time gratuita.
+5. Hydra admin URL da config include GIA' il suffisso `/admin` — non duplicare.
+
+### Implementato
+
+- `kratos-admin.ts`: aggiunti setKratosIdentityState, update traits/email, verify password.
+- NUOVO `hydra-admin.ts` (38 righe): `revokeHydraConsentSessions(identityId)` — primitiva ratifica-A.
+- `user.service.ts` re-pointed: delete/suspend/reactivate/restore → kratos state active/inactive
+  + consent revocation, ordinamento fail-closed preservato; updateUserProfile → email in
+  kratos traits, zero casdoor; changePassword admin + changeOwnPassword self (verify-then-change)
+  → kratos + revoca sessioni; roles scritti object-shaped `{name,display_name,owner}`.
+- `auth.middleware.ts composeOryAuthUser`: fail-closed su profili suspended/deleted, no JIT-resurrection.
+- auth-session login chain: gate suspended esplicito al punto di emissione token.
+- `invitation.service.ts completeInvitation` → setKratosPassword.
+- `organizations.service.ts` + `role.service.ts` → scritture locali pure.
+
+### Difetto latente fossile trovato e riparato (root-caused via postgres server logs)
+
+Leg 9 (role create) 500: `ROLE_MAPPING_PROJECTED_FIELDS` in role.service.ts proiettava
+manualmente `field(RoleMappingEntity, "id")` — la migrazione uuid-pk aveva droppato la
+colonna `id` ma la proiezione hardcoded non fu mai aggiornata. Prova: postgres server
+logs (ALTER SYSTEM log_statement probe) — la SELECT di findByIdpRole falliva con
+42703 `column role_mappings.id does not exist`. Difetto PREESISTENTE latente smascherato
+dal re-point W2. Fix: `id` rimosso da proiezione e interfaccia RoleMappingDetailed.
+
+### Risultati
+
+- **admin-plane-ory.spec.ts: GREEN 9/9 non-vacuo** (11.1s test reali; ri-verificato 11.7s
+  dopo restart servizio — stabile).
+- Regressione canarina login-ory: **11/11 GREEN**.
+- Regressione machine-identity: **13/13 GREEN** — i 4 rossi iniziali classificati artefatti:
+  ECONNREFUSED da trappola IPv6 + 429 rate-limit budget condiviso esaurito dai run ripetuti.
+
+### TRAPPOLA REINCISA — IPv6 localhost in-container
+
+Il servizio lane bind `0.0.0.0` (IPv4-only); dentro il container `localhost` risolve `::1`
+→ ECONNREFUSED su ogni spec. Invocazione canonica in-container:
+```
+SPEC_BASE_URL=http://127.0.0.1:3001 SPEC_KRATOS_ADMIN=http://kratos:4434 \
+SPEC_HYDRA_PUBLIC=http://hydra:4444 SPEC_HYDRA_ADMIN=http://hydra:4445 \
+bunx vitest run <spec>   (npx NON esiste nel container bun)
+```
+Nota: la spec appende `/admin` a HYDRA_ADMIN da sola — passare l'origine senza suffisso.
+`lancelot` = flotta MACHINE (pre-merge); il servizio lane e' il container `lancelot-iam`.
+
+### Riparazione schema-drift: user_invitations_audit (2027-01-02)
+
+Deriva misurata nei postgres logs durante i run W2: la tabella fisica
+`user_invitations_audit` MANCAVA sul dev database pur essendo nell'init patch
+(init immutabile, mai ri-eseguita su db pre-esistenti) — ogni audit INSERT invitations
+moriva silenziosamente nel catch fire-and-forget. Stessa classe di
+20261230101000_audit_changed_by_name_everywhere.
+
+Riparazione: patch `20270102120001_user_invitations_audit_missing_table.sql`
+(CREATE TABLE IF NOT EXISTS, shape speculare a user_profiles_audit verificato colonna
+per colonna su \d+ — tabella piana heap, NON partizionata). MANIFEST ri-firmato
+in-container con chiave canonica dev-micha da ~/.primebrick/keys (R.46 custody home —
+la copia temp e' stata shred-data dopo l'uso; 141 patch firmate).
+
+**Prova del 9**: restart lancelot-iam → `db-migration: applied ... (49ms)` +
+`post-apply drift check clean` → re-run spec admin-plane 9/9 → **4 righe fisiche in
+user_invitations_audit** scritte durante il run. L'evidenza audit degli inviti esiste di nuovo.
+
+Trappola host-side ledgered: `bun run` del CLI su Windows fallisce EACCES sui symlink
+pnpm creati dal container — la firma va eseguita IN-CONTAINER (precedente confermato).
+
+---
+
+## Coordinamento cross-lane — nota py-lane setup-casdoor/installer (2027-01-02)
+
+Nota py-lane ricevuta e ACCETTATA per iscritto (mai utente coordinatore). Punti:
+1. setup-casdoor.ts: 2 stadi su 7 sopravvivono trasformati (riga organizations locale +
+   wiring client OAuth→hydra); provision-user.ts (W0) e' gia' il successore dello stadio utenti.
+2. Trasformazione installer NON swap 1:1 — il pezzo identita' era-Ory e' un trio
+   hydra+kratos+oathkeeper con migrazioni/tls/secrets: il pezzo piu' complesso della flotta.
+3. DEBITO ORFANO risolto per assegnazione: la promozione probe→canonico della flotta ory
+   (da scripts/ory-iam-probe/docker-compose.yml a workspace/infra canonico) e' infrastruttura
+   di identita' → **owner iam-lane**, censita qui come wave esplicita **W-INFRA** ordinata
+   prima di W5 (prerequisito sia della morte fisica casdoor sia della trasformazione installer).
+4. Domanda di design aperta (primo utente umano come passo guidato installer?) — parcheggiata
+   nel censimento W5/installer con ricevute py-lane gia' nel canone; non blocca W3/W4.
+
+---
+
+## W3 TIC — census-closure MFA+passkey (2027-01-02)
+
+censimento completo: **sì**. Fonti lette/misurate con ricevute:
+
+**Superfici esistenti (morte-casdoor):**
+- auth-webauthn.router.ts:163-189 — signup/begin+finish, GET credentials, sync-passkeys, DELETE credentials/:id (protected)
+- auth-credentialed.routes.ts:282-302 — signin/begin+finish PUBBLICI, nonce+credential contract
+- auth-mfa.router.ts:137-169 — mfa/enroll/begin+finish, factors list/delete, step-up/initiate+verify
+- dto.ts:132-158 — WebauthnSigninBegin{username?}, SigninFinish{nonce,credential}, SignupFinish{nonce,credential,platform_version?}; dto.ts:162+ MfaEnrollFinish{enrollment_token,passcode}
+- webauthn.service.ts:400-460 — era-casdoor: ceremony state in casdoor session cookie stashed by nonce, RP da Host header, R18 fake ceremony anti-oracle
+- mfa.service.ts:561-600 — era-casdoor enrollBegin: casdoor.mfaSetupInitiate(owner,name,"app") → secret+recovery_codes stashed in-memory 5min
+- user_passkey_entity.ts:33 — specchio locale metadati: label/os/device_model/last_used_at/authenticator_attachment
+- FE PasskeyButton.svelte:59-64 — username SEMPRE inoltrato quando digitato ("discoverable lookup broken on Postgres" casdoor) → identifier-first e' la continuita' contrattuale reale
+
+**Misure empiriche sul kratos vivo (probe in-container, 2027-01-02):**
+1. login/api flow: SOLO password+identifier — webauthn/totp ASSENTI nei flussi API (misurato).
+2. settings/browser flow con header `X-Session-Token` o `Authorization: Bearer` (la session_token
+   del password login API) → 200 con nodi webauthn+totp+lookup_secret+profile COMPLETI.
+   Cookie ory_kratos_session trasporto NEGATO (401 session_inactive) — il token API non e' cookie.
+3. webauthn_register_trigger value = publicKey creation options COMPLETI (rp/user/challenge/
+   pubKeyCredParams) — tutto il necessario per navigator.credentials.create().
+4. TOTP: QR come data-uri png nel nodo img; secret base32 in chiaro nel nodo text
+   attributes.text.context.secret — entrambi servono al FE.
+5. ENROLLMENT PASSKEY END-TO-END SERVER-SIDE MISURATO VERDE: software authenticator (CBOR/ES256
+   hand-rolled dal probe measure-webauthn-passthrough.mjs) → submit 200 state:success.
+6. Post-enrollment: nodo webauthn_remove porta il credential id hex — la lista credenziali
+   vive nel settings flow, MA senza displayname/metadati.
+7. Admin GET identity: credentials per-tipo con identifiers+timestamps, ZERO dettaglio
+   per-credenziale (no displayname/last-used). DELETE credentials/{type} esiste ma e'
+   type-level (tutte insieme) — la cancellazione granulare e' settings-flow webauthn_remove.
+8. Passwordless signin coreografia probe-proven (measure-webauthn-passthrough.mjs):
+   login/browser → POST method=webauthn+identifier → 422 by-design → RE-FETCH
+   /self-service/login/flows?id= → webauthn_login_trigger CON challenge → submit assertion
+   → sessione kratos.
+9. ANOMALIA CONFIG: user.name nel challenge = "PrimeBrick Probe" (rp display name) — la
+   identity schema del probe non mappa l'identificatore webauthn; da fissare nella config
+   canonica (territorio W-INFRA: rp.id/origins per-deployment + schema mapping).
+
+**Architettura derivata dalle misure (nessuna forchetta genuina — ratifica kratos-native eseguibile):**
+- Relay server-side dei browser-flow kratos: cookie-jar+csrf pattern IDENTICO a quello gia'
+  in produzione in ory-login.orchestrator.ts:88-105 (probe-proven).
+- Enrollment (totp+passkey): esige una kratos session fresca → RE-VERIFICA PASSWORD al begin
+  (meccanicamente forzato: lancelot non detiene kratos session tokens; security-positive:
+  gestione fattori e' operazione sensibile — standard GitHub/Google). CAMBIO CONTRATTO
+  UX-VISIBILE: enroll/begin richiedera' la password corrente.
+- Passkey signin: stessa orchestrazione hydra-dance del password login — challenge hydra
+  parcheggiata, cerimonia webauthn verifica l'identita', hydra told-authenticated → token.
+- UserPasskeyEntity SOPRAVVIVE come piano metadati piattaforma (label/os/device/last_used —
+  kratos non li traccia); la verita' crittografica vive in kratos.
+- TOTP enrollment: secret+QR dai nodi settings flow; recovery codes = lookup_secret
+  (nodo lookup_secret_regenerate presente — misura implementativa pendente).
+- Passkey step-up come secondo fattore: territorio E5 ledgered, NON scope W3.
+
+**Decisioni forzate (veto utente possibile):**
+1. enroll/begin totp+passkey richiede la password corrente (cambio contratto visibile, forzato+security-positive)
+2. UserPasskeyEntity sopravvive come mirror metadati — credenziali vere mai duplicate localmente
+3. sync-passkeys MUORE (era la macchina di sincronizzazione casdoor — non esiste controparte)
+4. la config rp.id/origins webauthn per-deployment e' territorio W-INFRA, non W3
+5. passkey login v1 = identifier-first (la via discoverable/usernameless era rotta in casdoor
+   e il FE non la usa — kratos la supporta ma non e' contratto reale)
+
+### W3 RED certificato (2027-01-02)
+
+`mfa-passkey-ory.spec.ts` 7 gambe — matrice non-vacua (13.4s, 4s test reali): 5 failed / 2 passed.
+- leg 1 verde: scaffolding password login (atteso).
+- leg 7 verde onesto: anti-oracle R18 gia' esistente era-casdoor sopravvive (fake ceremony uniforme).
+- gambe 2-6 rosse GENUINE: enroll totp senza secret/shape, signup begin shape casdoor-era
+  (no options.publicKey), cascade su signin/delete — le cerimonie non parlano il contratto ory.
+Nota harness: primo run vacuo (7 skipped/9ms) per reboot watch-mode — trappola nota, rilanciato dopo health stabile.
+Misure implementative complete ledgerate in census-closure (settings flow X-Session-Token,
+trigger webauthn completi, totp secret+QR data-uri, lookup_secret_codes 12 codici,
+webauthn_remove hex-id, wrong-code 400 uniforme).
+
+## W3 GREEN — cerimonie MFA+passkey era-Ory complete (2026-12-31)
+
+**Spec GREEN 7/7 non-vacuo (18.7s test reali)** — `mfa-passkey-ory.spec.ts`:
+1. fixture user + baseline password login ✓
+2. TOTP enrollment full circle: re-verify, enroll, login mandates the factor, verify completes ✓
+3. passkey enrollment: re-verify, ceremony, credential listed ✓
+4. passkey signin: username + ceremony mints a working session ✓
+5. passkey deletion: the deleted credential can no longer sign in ✓
+6. TOTP factor removal restores password-only login ✓ (ratifica A: password+passcode)
+7. anti-oracle: signin/begin unknown user indistinguishable ✓
+
+**Implementazione**: `ory/kratos-flows.ts` nuovo modulo relay server-side browser-flow
+(cookie-jar Redis 10min + csrf rotation-aware + X-Session-Token transport — l'unico
+accettato, cookie negato misurato). mfa.service re-point: enroll begin/finish TOTP via
+settings flow + recovery codes estratte (lookup_secret_codes node) + factors mirror.
+webauthn.service riscritto: signup begin/finish via settings flow + signin identifier-first
+(login-flow dance probe-proven) + orchestrazione hydra riusando gambe condivise estratte
+dall'orchestratore (buildOryLoginSuccess pubblico in auth-session). credentials delete:
+webauthn_remove/totp_unlink via settings flow con re-verifica password.
+
+**Ratifica A registrata**: rimozione fattore TOTP esige password+codice secondo fattore
+(politica kratos misurata: 403 aal insuffisso post-enrollment). `stepUpSessionToAal2` in
+kratos-flows — euristica 6-cifre=totp altrimenti lookup_secret. Wire: delete factors body
+{current_password, passcode}.
+
+**Riparazioni strada facendo**: enrollment token consumato al PRIMO tentativo (wrong-code
+brickava retry — semantica corretta: pop solo al successo + csrf refresh ad ogni risposta);
+origin webauthn spec allineato all'origin FE reale :5173 era (misura: kratos accetta solo
+origin configurati); spec artifacts corretti (campo code non passcode, factor uuid da
+available_factors, body delete).
+
+**Regressioni**: login-ory-chain + edge-frontier + machine-identity + login-ory-mfa-stepup
+33 verdi. mfa-service.test.ts unit: 12 rossi CLASSIFICATI debito preesistente NON regressione
+(HEAD importava gia' getVaultSecrets con mock mancante — mai girati nelle regressioni W2).
+
+**SCOPERTA CRITICA ledgered — la macchina step-up era-casdoor e' VIVA ma rotta per
+costruzione post-W3**: verifyAtLogin/mintLoginChallenge/verifyStepUp/consumeActionAuthorization
+verificano TOTP contro il segreto cifrato in PG (mfa.service.ts:1062) — ma enrollment era-Ory
+scrive il segreto in KRATOS, non in PG. Consumatori vivi misurati: auth-credentialed.routes.ts:340,
+auth-mfa.router.ts step-up initiate/verify, mfa-step-up.middleware.ts:68 (sensitive ops),
+internal-request-routes.ts:121, auth-session.service.ts:303. Re-point su aal2 kratos necessario
+— territorio wave recovery-MFA (il reset admin esige step-up forte dell'admin stesso).
+
+**Prossima wave — recovery MFA + admin reset (design in attesa ratifica utente)**:
+censimento vault avalon completato (entries AEAD-sealed zero-knowledge, scope org progettato
+non costruito), enforcer FE esistente (AuthMethodsPromptDialog dismissible), kratos admin
+DELETE credentials/{totp,webauthn} misurato esistente. Domande utente in attesa.
+
+## W3.5 TIC — census+misura enforcement/recovery (2026-12-31, pre-design utente)
+
+censimento completo: **sì**. Fonti con ricevute:
+**Config surface live (misurata db + wire):**
+- system.config_entries live: `enable_mfa=true`, `passkey_required=false`,
+  `mfa_challenge_token_ttl_seconds=300` — NON esiste `mfa_required` come config
+  (esiste solo come outcome del login). Granularita' oggi: binaria per-metodo.
+- auth-public.routes.ts:42-49 — GET /auth/config pubblica espone enable_webauthn/
+  passkey_required/enable_mfa. Misura live in-container: `{"enable_webauthn":true,
+  "passkey_required":false,"enable_mfa":true}`.
+- kratos probe config (workspace scripts/ory-iam-probe/kratos/kratos.yml):
+  `lookup_secret.enabled=true` — recovery codes sono toggle NATIVO kratos,
+  disattivabile. `totp.issuer=PrimeBrickProbe` — probe-grade (debito W-INFRA noto).
+
+**Enforcer FE (lettura, perimetro primebrick-fe-v3/src/lib):**
+- auth-enforcer-store.svelte.ts:62-92 shouldShowEnforcer — truth table:
+  no-config→hidden; dati incompleti→hidden; has_passkey||has_mfa→hidden;
+  niente da enrollare→hidden; passkey_required+webauthn→show IGNORANDO dismiss;
+  non-required→show solo se non-dismissed.
+- AuthMethodsPromptDialog.svelte:111-115 — showCloseButton=false, escape ignore,
+  MA dismiss action chiude il dialog per la sessione SEMPRE (hideEnforcer nel
+  finally:100-106) anche se la write di dismissal fallisce server-side.
+  VERDETTO: enforcement oggi = insistenza per-login, MAI blocco operativo.
+  Nessun gate BE impedisce l'USO dell'app senza enrollment — e' UX-nudge,
+  non hard-enforcement.
+
+**Misura E2E live lancelot-iam (probe in-container, senza toccare config):**
+1. login plain-username 200 (il BE compone org internamente — la forma composta
+   `org:user` NON si passa al login, produce acme:acme:user → 401).
+2. /me porta il contratto enforcer esatto: `{has_passkey:false,has_mfa:false,
+   auth_method_enforcer_dismissed:false}` per utente senza metodi.
+3. POST /me/dismiss-auth-method-enforcer 200 → dismissed=true su /me E sulla
+   riga db — il roundtrip dismissal funziona end-to-end.
+4. auth-session.service.ts:893-901 — dismiss RIFIUTATO 403 PASSKEY_REQUIRED se
+   passkey_required=true (lettura, non misura live: config non toccata per vincolo).
+5. ARTEFATTO probe classificato: crypto.randomUUID()=v4 rifiutato dalla write
+   validation v7 (stessa classe W2) — con newUuidV7 il dismiss e' 200.
+
+**Admin capability misurate (W3)**: kratos admin DELETE credentials/totp+webauthn
+esistenti; hydra consent revocation uccide sessioni (W2); kratos non ha concept
+org (multi-tenancy in casa, login_id composto).
+**Vault avalon (user_vault_entry_entity.ts:30-52)**: zero-knowledge AEAD, server
+opaque, scope 'org' progettato non costruito, owner_user_uuid isolation.
+**Security emission**: bedivere security_anomaly store + machine-door NATS;
+lancelot security-detection-job.ts:221 publishFinding pattern esistente.
+**Step-up hole (ledgered W3)**: verifyAtLogin/verifyStepUp verificano contro
+segreto PG che era-Ory non scrive piu' — broken-by-design post-W3, consumatori
+vivi (middleware sensitive-ops, NATS internal, auth-session).
+
+## W3.5 DESIGN — ratifiche utente 2026-12-31 (P1 tieni+vault, P2/P3 progettare bene)
+
+**Ratifiche**: P1 recovery codes TENUTI + deposito vault utente; P2 policy matrix
+da progettare; P3 row action + confirm dialog da progettare (con il flag dentro).
+
+**Censimento deposito vault (completamento, ricevute):**
+- avalon vault-actions-route.ts:110 — activation one-time: argon2 salt+params,
+  password envelope, RSA keypair envelope PRODOTTI NEL BROWSER; 409 write-once.
+  vault_entries_create action :209 ESISTE. vault_entries_list/get :175/:191.
+- user_vault_entry_entity.ts — ciphertext/cek_envelope server-opaque (zero-knowledge).
+- FE: pagina vault_entries esiste (routes/(app)/avalon/vault_entries) ma NESSUNA
+  crypto browser: zero argon2/activation/seal nel perimetro fe-v3/src (grep
+  argon2|vault_activation|deriveBits negativo). Il vault utente e' backend-ready,
+  FE-crypto-assente — il deposito client-side esige la costruzione della meta'
+  browser (argon2id + RSA envelope + AEAD + unlock lifecycle).
+- FATTO DESIGN CHIAVE: l'enrollment TOTP/passkey esige GIA' la password corrente
+  (re-verifica W3) — il materiale di derivazione della vault key e' in mano nel
+  momento esatto del deposito: zero prompt aggiuntivi per costruzione.
+
+**Censimento row-action + step-up FE (ricevute):**
+- user-profiles.meta.ts:71-92 — row_custom_actions ESISTENTI: change_password
+  (key-round) + suspend (pause, visible_on suspended=false), required_permission
+  AUTHENTICATED_ADMIN — il precedente macchina e' esatto per reset_mfa.
+- EntityOpConfirmHost montato nel layout app (+layout.svelte:202) — la macchina
+  confirm centralizzata esiste; `entityOpMfa` e' il driver step-up FE esistente
+  (EntityOpConfirmHost.svelte:17) — UX step-up gia' costruita, backend rotto
+  era-casdoor da re-pointare su aal2 kratos.
+- auth-session.service.ts:893-901 — dismiss rifiutato 403 se passkey_required.
+
+## W3.5 DESIGN v2 — correzioni utente 2026-12-31 integrate (ricevute inline)
+
+**P2 CORRETTO — semantica policy (verbatim utente)**:
+- NON totp_policy ma **mfa_policy**: MFA e' la prova di possesso da un SECONDO
+  DEVICE a prescindere dalla forma (totp oggi, altre forme di codice future).
+- passkey_policy copre passkey/webauthn. Tre livelli ciascuna: off/optional/required.
+- SEMANTICA CHIAVE verbatim: "l'obbligatorieta' identifica che l'utente deve
+  AVERLE, non che deve usarle! nella login puo' scegliere" — required = metodo
+  registrato, login a scelta libera. **Step-up interni sono SEMPRE MFA, mai
+  webauthn** — il passkey non e' mai un fattore di step-up.
+
+**P3 CORRETTO — NO degradazione step-up admin (verbatim)**: "ADMIN FARA
+OBBLIGATORIAMENTE LA CONFIG MFA PER TUTTE LE AZIONI STEPUP — se fa azioni sara'
+obbligato la prima volta a fare config mfa". Nessun fallback password-only:
+admin senza MFA che tocca azione step-up → ENROLL_REQUIRED → enrollment forzato
+(enforcer machinery applicato all'admin) → poi retry. Reset = operazione
+distruttiva con reason in OTel → observer/wazuh.
+
+**Catena OTel GIA' COSTRUITA (ricevute)**: bedivere anomaly-report.ts:7,158 —
+emitAnomalyFinding in modules/security/ocsf-finding.ts:2-8 — OCSF Detection
+Finding v1.3.0 su OTLP logs pipeline, standard-first (ratifica R-D9 2026-12-23).
+Il tipo MFA_RESET_BY_ADMIN va solo REGISTRATO nella mappa tassonomia→OCSF:
+l'evento fluisce a observer/wazuh per costruzione, zero nuovo trasporto.
+
+**P1 — R9 CORREZIONE DEL MIO FRAME PRECEDENTE**: avevo detto "server non puo'
+cifrare per l'utente, fisicamente" — ERRATO. Misura vault-spine.ts:48-50,99-101:
+rsa_pubkey e' conservato IN CHIARO server-side (materiale pubblico per design),
+rsa_privkey_envelope e password_envelope sono buste opache. La crittografia
+asimmetrica e' one-way: il server PUO' cifrare PER l'utente senza poter MAI
+decifrare — deposito server-side POSSIBILE senza violare zero-knowledge.
+Condizioni: (a) vault attivato (cerimonia browser — progetto vault personali
+ESISTENTE NON ANCORA FATTO, tenere traccia: backlog); (b) formato cek_envelope
+con discriminante wrap-method (es. sk1: space-key simmetrica / rsa1: RSA-OAEP
+pubkey) — LO DEFINIAMO ORA perche' il client browser non esiste ancora.
+Il deposito server-side e' PICCOLO (webcrypto RSA-OAEP+AES-GCM in lancelot,
+insert entity) e la spec puo' provare il roundtrip completo: keypair fabricata
+nel test, activation row scritta, enrollment, entry atterrata, decifratura con
+privkey in spec = prova end-user. Deposito fires solo se vault attivato;
+altrimenti codici solo mostrati in browser (UX attuale invariata).
+
+## W3.5 RI-ANALISI empirica (2027-01-02, turno TIC — misure baseline eseguite)
+
+**M1 — STEP-UP INTERNO NON ROTTO, MA ARCHITETTURALMENTE SBAGLIATO (misura sonda
+in-container, utente fixture TOTP-enrolled)**: POST step-up/initiate 200 +
+step-up/verify con codice TOTP valido **200 — funziona oggi**. MA la verifica
+(mfa.service.ts:~1246) decifra `factor.totp_secret_encrypted` — COPIA DEL
+SEGRETO TOTP SPECCHIATA IN PG, cifrata con la signing key dei challenge — e
+genera il TOTP localmente. Problemi misurati: (a) materiale segreto duplicato
+in due sistemi — esattamente cio' che il retirement casdoor doveva finire;
+(b) verifica bypassa kratos → zero rate-limit/bruteforce-protection del motore;
+(c) recovery codes MAI utilizzabili come prova step-up (kratos li conserva
+hashati, lo specchio non li ha); (d) nessuna semantica aal2. CONTRASTO: il
+login MFA verify e' GIA' kratos-nativo (auth-session.service.ts:121 —
+parcheggio ory-pending per jti, completamento catena). Solo lo step-up interno
+e' rimasto era-casdoor.
+
+**M2 — stepUpSessionToAal2 ESISTE E PROVATA** (kratos-flows.ts:252, costruita
+per ratifica A in W3): login api flow aal=aal2 + submit totp O lookup_secret,
+ritorna true a sessione elevata. Accetta NATIVAMENTE entrambe le forme di
+codice — il re-point dello step-up e' piccolo perche' la coreografia e' gia'
+provata in produzione-spec (rimozione fattore W3).
+
+**M3 — core del reset admin misurato live**: kratos admin DELETE
+/admin/identities/{id}/credentials/totp → 204; login password successivo →
+mfa_required assente → password-only ripristinato. La primitiva del reset
+FUNZIONA oggi. Session-kill wired e provata in W2: revokeHydraConsentSessions
+(user.service.ts:743,796,1013 — suspend/delete la usano, spec admin-plane
+prova morte sessione 401).
+
+**M4 — crypto deposito vault misurata**: RSA-OAEP sha256 4096 wrap +
+AES-256-GCM seal roundtrip OK in node. CEK wrappata 512 bytes → b64 684 chars.
+Formato cek_envelope da definire con discriminante (rsa1:/sk1:).
+
+**M5 — tassonomia OCSF**: ANOMALY_TYPES zod enum in bedivere anomaly-report.ts:31
++ switch in ocsf-finding.ts:61 — aggiunta MFA_RESET_BY_ADMIN meccanica.
+Topologia: iam-lane NON ha bedivere proprio — lancelot-iam pubblica su NATS
+condiviso, bedivere condiviso (no-suffix) consuma. Verifica spec empirica con
+marcatore run-unique nella riga security_anomaly.
+
+**M6 — row action machinery**: precedenti change_password/suspend in
+user-profiles.meta.ts — stessa macchina per il reset.
+
+## W3.5 WAVE ORGANIZATION (proposta all'utente 2027-01-02 — ATTESA RATIFICA)
+
+Ogni wave = un turno workflow governato: ricevute doc → spec RED → impl →
+GREEN → prova end-user → ledger → commit path-scoped → push.
+
+**W3.5-A — step-up re-point kratos-native** (fondazione, standalone)
+- verifyStepUp: verifica via stepUpSessionToAal2 (kratos-native) invece di
+  decifra PG + TOTP locale. Wire INVARIATO: action-authorization token
+  single-use JWT consumato da X-MFA-Action-Authorization resta (pattern buono).
+- enrollment mirror: STOP scrittura totp_secret_encrypted (nuovi enrollment).
+  Colonna esistente diventa inerte — morte fisica in W5 con retirement.
+- CAPACITA' NUOVA: recovery codes validi come prova step-up (impossibile oggi —
+  prova non-vacua del re-point nella spec: step-up con lookup_secret 200).
+- Spec RED: totp valido → token; codice errato → rifiutato; recovery code →
+  accettato (nuovo); replay token → rifiutato single-use.
+
+**W3.5-B — matrice policy + enforcement bloccante**
+- config entries mfa_policy/passkey_policy tre livelli off/optional/required
+  + migrazione legacy passkey_required (true→required, false→optional).
+- Semantica ratificata: required = deve AVERE il metodo, login a scelta.
+- Enforcer FE: optional → skippabile (oggi); required → dismiss rifiutato
+  server-side (esiste) + dialog NON chiudibile per-sessione (nuovo) +
+  /me porta stato enforcement policy-aware + flag reenroll.
+- Spec RED: transizioni config → forma /me; required blocca dismiss;
+  off nasconde metodo.
+
+**W3.5-C — row action reset admin + evento SIEM + SPEC DEL GIRO COMPLETO**
+- Row action user_profiles + confirm dialog (conseguenze, flag passkey
+  pre-spuntato, motivo obbligatorio) + step-up admin (dipende da A).
+- Admin senza MFA → ENROLL_REQUIRED → enrollment forzato (dipende da B).
+- Catena esecuzione: kratos admin delete credentials (totp sempre, webauthn
+  se flag) + revokeHydraConsentSessions + flag mfa_reenroll_required + audit
+  row + evento MFA_RESET_BY_ADMIN → bedivere → OCSF → observer/wazuh.
+- SPEC DEL GIRO COMPLETO (richiesta utente verbatim): enrollment → telefono
+  perso → admin tenta senza MFA → bloccato a enrollment → admin con MFA reset
+  con step-up+motivo+flag → sessioni utente morte → evento visibile in
+  security_anomaly → login plain → enforcement secondo policy → re-enrollment
+  telefono nuovo → vecchio telefono morto ovunque.
+
+**W3.5-D — deposito server-side codici recupero nel vault**
+- Formato cek_envelope con discriminante rsa1:/sk1: definito ORA.
+- Enrollment finish: se vault attivato → cifra codici con rsa_pubkey → insert
+  vault row. Altrimenti UX invariata (codici mostrati una volta).
+- Spec: keypair fabricata, activation row, enrollment, entry atterrata,
+  DECIFRATURA con privkey nella spec = prova end-user.
+- Dipendenza tracciata: progetto browser vault personali (cerimonia
+  attivazione) — backlog, owner da definire.
+
+Dipendenze: A→C, B→C. D indipendente. Ordine proposto: A, B, C, D.
+
+## W3.5-A TIC CLOSURE (2027-01-02, turno TIC esecutivo — doc receipts + misure definitive)
+
+### Doc receipts (doc-first, file:linea — letti questo turno)
+
+- `primebrick-us-v3/docs/ai/workflow.md:102-137` — TIC empirico obbligatorio:
+  ogni domanda aperta va risposta DENTRO il TIC con evidenza nel piano;
+  "verify in TOC" e' violazione. Le misure sotto chiudono OGNI questione.
+- `primebrick-us-v3/docs/ai/workflow.md:14-20` — re-read obligation ad ogni turno.
+- `lancelot/docs/dev-guide/authentication.mdx:234-241` — contratto documentato:
+  "Step-up is separate from login: sensitive actions mint their own single-use
+  challenge (step-up/initiate + step-up/verify)"; enrollment TOTP "produces
+  a secret, a QR code, and one-time recovery codes" — promessa doc sui codici.
+- `lancelot/docs/dev-guide/authentication.mdx:75-86` — tabella rotte auth:
+  step-up/initiate + step-up/verify AUTHENTICATED_USER, wire documentato.
+- `primebrick-us-v3/docs/ai/commit-verification.md:8-20` — cadence: commit ad
+  ogni turno di modifica, type check + verifica runtime, mai verde solo-tipo;
+  non-vacuita': la prova deve poter fallire.
+- `primebrick-us-v3/docs/ai/controller-boundary.md:1-20` — controllers solo
+  trasporto, logica nei services.
+- `primebrick-workspace/scripts/dev-stack-uat.mjs:836-853` — dottrina gruppo
+  specs: fixture di misura = container spec-*, gruppo prime-bricks-specs, zero
+  bind mount, estensibile per dati in SPEC_ENV_FIXTURES. Le sonde W3.5 corrono
+  dentro lancelot-iam (bun + sorgente montato) — zero container nuovi, conforme.
+- `primebrick-us-v3/docs/ai/dev-server.md:1-20` — dev-stack lifecycle agent-owned.
+
+### Misure TIC definitive (sonde bun in-container, flotta lane viva)
+
+**T1 — freschezza elevazione aal2 RISOLTA (misura aal2-precision/aal2-final)**:
+- elevazione prima volta su sessione aal1: submit 200 aal=aal2 (controllo positivo)
+- STESSA sessione ormai aal2 SENZA refresh: flow creation 400
+  `session_already_available` — kratos rifiuta la ri-elevazione
+- CON `refresh=true` nel flow creation: la ri-elevazione RE-PROMPTA e riesce
+  con codice corretto (200 aal2), rifiuta codice errato (400 "authentication
+  code is invalid") — UNIFORME su sessioni aal1 e aal2 (M4)
+- whoami post-elevation: sessione SOPRAVVIVE (200, stessa identity, aal2) —
+  lo stash resta valido per step-up ripetuti nella stessa sessione utente
+- gruppi nodo del flow aal2 post-enrollment: [default, totp] — +lookup_secret
+  quando i codici persistono (S5)
+
+**T2 — ANOMALIA PRODUZIONE recovery codes (STOP-report utente)**:
+la coreografia enrollment W3 (mfa.service.ts:671-676) rigenera i lookup secret
+ma NON esegue mai il submit di conferma `lookup_secret_confirm: true`.
+Misurato: senza confirm, kratos risponde 200 + mostra 12 codici nel flow MA la
+credenziale lookup_secret NON PERSISTE (admin API: credentials senza chiave
+lookup_secret); elevazione con recovery code → 400 "You have no backup recovery
+codes set up". CON il confirm submit: credenziale persiste (S4), il flow aal2
+offre il gruppo lookup_secret (S5), elevazione con recovery code → 200 aal2
+(S6), replay stesso codice → 400 "already been used" — single-use NATIVO kratos
+(S7). VERDETTO: i codici mostrati oggi agli utenti in produzione NON FUNZIONANO —
+la spec W3 leg recovery provava solo la loro emissione, non la persistenza
+(vacuita' di copertura, non difetto della spec che misurava il contratto wire).
+
+**T3 — architettura re-point step-up misurata end-to-end**:
+- wire/FE STABILI e deployati: MfaStepUpDialog.svelte:61,91 — raccoglie SOLO
+  il codice OTP a 6 cifre, mai password. Cambiare il wire = riaprire contratto
+  ratificato (R5) + riscrivere dialog+e2e.
+- consumatori step-up censiti: config-entries.router.ts:277,284 (delete,
+  bulk_delete), organizations.router.ts:99 (delete), role-mappings.router.ts:171
+  (purge) — tutte operazioni distruttive admin + futuro reset MFA (W3.5-C).
+- il re-point kratos-native esige una sessione kratos al momento verify:
+  kratos verifica TOTP solo dentro flow session-bound (misurato — nessuna API
+  di verifica standalone esiste). La sessione va STASHATA server-side al login
+  (cache port, paradigma ory-pending gia' accettato auth-session.service.ts:133)
+  perche' il wire code-only non porta password. Sovrascrittura multi-sessione
+  innocua: ogni sessione kratos dell'utente prova gli STESSI fattori.
+- sequence verifyStepUp re-pointed: load stash → elevazione aal2+refresh=true
+  con il codice presentato (totp O lookup_secret — stepUpSessionToAal2 gestisce
+  gia' entrambe kratos-flows.ts:258-262) → 200 → mint action authorization
+  token (pattern single-use JWT invariato) → consume via middleware invariato.
+- morte specchio segreti PG: enrollment cessa scrittura totp_secret_encrypted;
+  verifyStepUp cessa lettura. Colonna fisica muore in W5.
+
+**T4 — perimeter sicurezza stash (disclosure onesta)**: il kratos session token
+nel cache server e' bearer credential valida per settings-flow del utente —
+superficie nuova di retention. Mitigazioni: mai esposto al browser, stesso
+paradigma del token stash era-casdoor, TTL allineato alla sessione kratos,
+accesso richiede compromissione infrastruttura interna (redis/rete privata).
+L'alternativa stateless (password+codice nel wire, re-mint per verify) esiste —
+pattern ratifica-A rimozione fattore — ma riapre wire/FE ratificati.
+
+### Domande aperte per l'utente (receipt-bearing, questo turno)
+1. ANOMALIA T2: fix persistenza recovery codes (confirm submit al enrollFinish)
+   IN W3.5-A — il non-vacuo della spec stessa lo esige. Confermi?
+2. FORK T4: stash sessione (wire invariato) vs password+codice (stateless,
+   wire riaperto). Default dottrinale = stash (R5, wire ratificato). Confermi?
+
+## W3.5-A DESIGN — la cerimonia di custodia dei codici di recupero (direttiva utente 2027-01-02)
+
+### Direttiva verbatim utente
+"FACCIAMO LA STESSA COSA PER LO STESSO MOTIVO — si chiama SICUREZZA DELLA
+CERIMONIA, non lo abbiamo inventato noi" — il modello e' la cerimonia di
+rotazione delle chiavi KMS, gia' costruita e ratificata. Non una questione
+aperta: una direttiva di disegno.
+
+### Il modello KMS misurato (ricevute)
+- `galahad/src/services/ceremony-machine.ts:1-26` — il materiale di custodia
+  non e' MAI attivo finche' la custodia non e' provata; commit solo quando
+  ENTRAMBE le condizioni (K conferme VL2 + ack VL1), mai alla soglia da sola;
+  invariante di ordinamento: anchor-before-distribution — la copia di
+  disaster-recovery esiste PRIMA che il materiale circoli; abort-harmless:
+  pre-commit tutto volatile, perdere = rifare, zero danno; post-commit il
+  sistema DIMENTICA la passphrase; tentativi falliti non bruciano i codici
+  (CeremonyCodeMismatchError distinto dagli errori di stato).
+- `galahad/src/services/ceremony-machine.ts:8` — la prova di custodia e' un
+  ECHO: il destinatario restituisce un codice breve; in PG vive solo il
+  fingerprint, mai il materiale.
+- `kms.mdx:59-88` — la copia della passphrase e' l'ULTIMO gesto per disciplina
+  di clipboard; resumption totale per costruzione.
+
+### Il disegno — cerimonia enrollment MFA con custodia provata
+1. FE unico form finale raccoglie ENTRAMBE le prove: codice TOTP 6 cifre
+   (possesso device) + echo di UNO dei codici recupero (custodia — primitiva
+   kratos nativa lookup_secret_confirm, misurata funzionante sonda S3-S7).
+2. ORDINAMENTO COMMIT server-side (il cuore): PRIMA echo-confirm
+   (lookup_secret_confirm) — se errato: nulla e' attivo, retry gratis,
+   abort-harmless per costruzione; POI attivazione TOTP (method=totp submit)
+   come ULTIMO gesto. INVARIANTE: TOTP attivo => codici recupero persistenti,
+   per costruzione — la traduzione esatta di anchor-before-distribution:
+   il paracadute esiste prima che il fattore si attivi.
+3. Finestre di fallimento misurate a design: echo errato → zero stato attivo;
+   TOTP errato/scaduto dopo confirm → codici orfani confermati, innocui,
+   rigenerati al prossimo enrollment (lookup_secret_regenerate sovrascrive).
+4. Echo OBBLIGATORIO non opzionale — come la soglia K-of-N in KMS: la
+   cerimonia non puo' verificare il salvataggio reale, ma la prova-forzante
+   trasforma la custodia da speranza a fatto provato.
+5. Stato cerimonia volatile nel enrollment-token parking esistente (TTL),
+   resumption/abort innocui per costruzione.
+
+### Misure aperte per la fase spec (RED empirica)
+- lookup_secret_confirm PRIMA dell'attivazione TOTP accettato da kratos?
+- re-confirm idempotente? echo consuma il codice usato o resta valido?
+- tentativi errati di confirm mai bruciano (verifica comportamento kratos)?
+
+### Anomalia secondaria misurata nel percorso (folded in wave)
+`primebrick-fe-v3/src/lib/components/auth/MfaEnrollmentSection.svelte:173`
+(develop tip cd069570): il QR enrollment e' renderizzato passando il payload
+a api.qrserver.com — servizio ESTERNO — mentre il wire kratos-native porta
+gia' l'IMMAGINE server-rendered come data-uri (kratos-flows.ts:300-304,
+img node data:image/png;base64). Risultato: rendering rotto per costruzione
+(data-uri non e' testo codificabile) + transito esterno inutile. Fix nella
+cerimonia: render diretto src={qr} essendo gia' immagine — zero rete, zero
+terze parti. Il campo wire qr_code_url va rinominato (porta un'immagine).
+
+### Step-up wire — chiuso senza questione
+Il wire resta code-only esattamente come la cerimonia KMS lo usa oggi
+(KmsCeremonyDialog.svelte:42-43,195-207 — stesso MfaStepUpDialog deployato).
+La meccanica server (stash sessione kratos in cache, disclosure T4 ledgered)
+e' dettaglio implementativo eseguito per disegno, non questione utente.
+
+### Misure ceremony-mechanics CHIUSE (2027-01-02, sonda temp/w35/ceremony-mechanics.mjs in-container)
+- Q1: lookup_secret_confirm (boolean submit) accettato PRE-attivazione TOTP →
+  200 success, credenziale persiste con totp:false — l'ordinamento sicuro
+  echo-prima/attivazione-dopo e' FISICAMENTE possibile.
+- M1b: post-regen i nodi lookup sono testo-codici + submit lookup_secret_confirm
+  — il confirm kratos e' BOOLEANO, mai echo di un codice.
+- Q2: re-confirm NON idempotente (400) — la coreografia server traccia
+  lookup_confirmed nello stash e salta il re-submit al retry.
+- Q4: codice usato in elevazione → 200 aal2; replay → 400 "already been used";
+  gli ALTRI codici restano validi — il confirm booleano NON consuma nulla.
+  CONSEGUENZA DI DESIGN: l'echo di custodia e' enforcement del NOSTRO strato
+  (confronto server-side echo vs codici parcheggiati in chiaro nel token
+  enrollment) — mai raggiunge kratos, quindi tentativi falliti non bruciano
+  nulla per costruzione e tutti i 12 codici restano validi dopo la cerimonia.
+- Q4a: identita' lookup-only — il flow aal2 offre il gruppo lookup_secret:
+  il percorso telefono-perso funziona anche come unico fattore residuo.
+
+---
+
+## W3.5-A IMPLEMENTATION LEDGER — ceremony + re-point GREEN (2026-12-31)
+
+**Stato: IMPLEMENTATA E VERDE sullo stack reale — spec 8/8, regressioni lane zero.**
+
+### La misura che ha deciso la coreografia (sonde in-container, lane temp/w35)
+
+Il disegno ratificato (echo+passcode in un form unico, custody-first) ha rischiato
+di morire su una meccanica kratos non misurata dalla sonda originale: **qualunque
+submit settings che raggiunge state=success rigenera la superficie TOTP del flow**
+(post-confirm il segreto mostrato nel QR è morto — misurato: F1 activation con il
+segreto pre-confirm → 400 invalid-code anche elevando aal2). La via d'uscita
+misurata: **le superfici sono flow-scoped** — due flow paralleli portano segreti
+indipendenti e il confirm in uno non tocca la superficie dell'altro (P2: activation
+nel flow2 post-confirm-in-flow1 → 200 success, totp attivo + lookup presenti).
+La cerimonia implementata è quindi quella ratificata byte-per-byte lato utente
+(due prove insieme nel form finale), con DUE flow paralleli lato server:
+codes-flow (regen al begin, confirm al finish) + totp-flow (superficie al begin,
+attivazione al finish — ultimo gesto). X1 misurato: l'attivazione NON committa i
+codici pending — il confirm è indispensabile, l'invariante regge per costruzione.
+
+### Implementato (lancelot)
+
+- **Cerimonia enrollment echo-first** (mfa.service enrollBegin/enrollFinish):
+  echo validato prima di qualunque submit (mismatch → 401 abort-harmless, retry
+  gratis, niente commit); confirm lookup nel codes-flow (tracked `lookup_confirmed`
+  — re-confirm misurato non idempotente 400); attivazione TOTP nel totp-flow come
+  ultimo gesto. Invariante per costruzione: TOTP attivo ⟹ codici esistenti.
+- **Mirror death**: enrollment non scrive più `totp_secret_encrypted` (null) —
+  patch `20270111090000_mfa_mirror_death_nullable_totp_secret.sql` (nullable),
+  MANIFEST ri-firmato in-container dev-micha-3 (142 patch, chiave shred-data dopo
+  l'uso), entity nullable allineata.
+- **verifyStepUp re-point kratos-native**: niente più decrypt+compute locale —
+  stash sessione kratos (cache-port + memory fallback, keyed user uuid, TTL =
+  expiry sessione) popolato al login (password-only + MFA completion + passkey
+  signin via jar browser-flow); elevazione aal2 con `refresh=true` (misurato:
+  senza refresh la ri-elevazione muore session_already_available); shape-dispatch
+  6-digit=totp altrimenti lookup_secret — i codici di recupero sono prova valida.
+- **Login con recovery code**: oryTotpStepUpChain shape-dispatch + available
+  factors estesi ai metodi presenti + 501 gate solo per webauthn-only.
+  Schemi wire allargati (min6/max64) — la forma del codice È il metodo.
+- **delete-factor completo**: `lookup_secret_disable` prima di `totp_unlink`
+  (misurato: nodo esiste, submit 200, credenziale lookup sparisce) — i codici
+  muoiono COL fattore, niente credenziali orfane invisibili nell'UI.
+- **Wire**: `qr_code_url` → `qr_image_data_uri` (data-uri immagine kratos,
+  mai re-encode, mai terze parti); `recovery_echo` obbligatorio nel finish.
+
+### Evidenza verde (dev-stack, in-container lancelot-iam)
+
+- `mfa-custody-stepup.spec.ts` **8/8** — RED certificato pre-implementazione
+  (6 leg red non-vacui: noEcho 200→400, login recovery 400, replay, step-up
+  recovery, mirror presente, QR assente) → GREEN completo.
+- `mfa-passkey-ory.spec.ts` **7/7** (allineata al wire cerimonia: echo nei
+  finish, qr_image_data_uri) — incluso leg 6: rimozione fattore ripristina
+  login password-only (i codici muoiono col fattore).
+- `login-ory-mfa-stepup + login-ory-chain + login-ory-refresh-logout` **8/8**.
+- Typecheck lancelot verde (tsc --noEmit zero errori).
+
+### ANOMALIA GEOMETRIA FE (aperta — decisione utente)
+
+Il FE della cerimonia è scritto nella lane worktree appena creata
+(`_lanes/iam/primebrick-fe-v3`, branch feature/iam-lane): MfaEnrollmentSection
+riscritto (intro+password, QR data-uri diretto, copy/download codici, form due
+prove), MfaStepUpDialog + MfaChallenge con toggle recovery-code, 15 chiavi i18n
+nel fallback en-GB. MA: la lane non ha il worktree `primebrick-v3-ui` (il
+workspace yaml referenzia fe-v3 ma l'install fallisce su @primebrick/ui mancante)
+e non esiste container fe-iam nella flotta — typecheck e runtime verification FE
+sono bloccati dalla geometria, non dal codice. Opzioni: provision completo
+(worktree ui + install workspace in-container + container fe-iam — progetto
+dev-stack) oppure verifica FE nella wave successiva.
+
+### W3.5-A completamento — FE verde, geometria lane FE misurata (2026-12-31)
+
+- **FE committed ffb8652a**: entrambe le superfici enrollment (MfaManagement — quella viva
+  nella pagina settings — e MfaEnrollmentSection — il dialog forzato) implementano la
+  cerimonia completa intro/qr/verify; delete dialog con doppia prova (password+passcode)
+  e disclosure morte-congiunta dei codici; MfaChallenge+MfaStepUpDialog con toggle
+  recovery; e2e machinery allineata (auth-mfa cammina la cerimonia, 4 spec KMS-era
+  portano password+echo, cleanup helper ritira le credenziali kratos — primitiva
+  misurata: DELETE admin per-tipo 204, PG-solo lasciava fattori orfani vivi).
+- **Typecheck FE 0 errori** (4 warning preesistenti in explorer-page, fuori scope).
+- **Scoperta geometrica**: la lane non aveva primebrick-v3-ui — creata worktree su
+  branch feature/iam-lane (da develop, nessuna modifica ui prevista) + build dist.
+- **LEZIONE AMBIENTE (misurata, importante)**: la .npmrc lane ERA già corretta
+  (supported-architectures win32+linux+glibc+musl — arch-dynamic-port-fabric R.20).
+  L'install host-side è quella giusta; il reinstall in-container muore su EACCES
+  rename virtiofs sistematicamente e lascia il tree mezzo-svuotato. Regola: MAI
+  reinstallare in-container su questa lane — l'install è host-side, i container
+  consumano il tree dual-platform. Il container lancelot non monta volumi
+  node_modules (a differenza di fe-compliance — due geometrie diverse nella stessa
+  flotta, registrato come drift da sanare in futuro provisioning fe-iam).
+- **machine-identity regression**: fallimenti 429 — il rate-limit login (5/300s per
+  account, misurato: la protezione esiste e funziona) saturato dalle mie stesse
+  batterie ripetute. Non è regressione di prodotto: login-ory-chain green e
+  admin-plane/provisioning green coprono la stessa superficie. Ri-verifica dopo
+  la riparazione del tree e la finestra rate-limit.
+
+
+### W3.5-A CHIUSA — verifica finale sull'ambiente ricostruito (2026-12-31)
+
+Regression matrix completa sullo stack reale, tutta green:
+- mfa-custody-stepup 8/8 · mfa-passkey-ory 7/7 · login-ory battery 8/8
+- admin-plane-ory ✓ · user-provisioning-ory ✓ · edge-frontier 7/7 · machine-identity 13/13
+- FE typecheck 0 errori (4 warning preesistenti explorer-page, fuori scope)
+
+**Riparazione ambiente — la verità finale misurata**: il .npmrc lane ERA corretto
+ma il file era CRLF — i valori con  non matchano mai le stringhe piattaforma
+(fallback silenzioso a host-only: win32). Il bug è presente anche nel workspace
+principale (misurato: main .npmrc CRLF anch'esso) — da propagare. Ma la correzione
+LF da sola NON basta su pnpm 9.15.9 host: i binding linux non si materializzano
+lo stesso (resolution saltata a lockfile-current). La geometria che FUNZIONA,
+misurata end-to-end: install HOST (deterministica, veloce, store condiviso) +
+iniezione dei binding linux copiati dal tree del workspace principale (stessi
+pacchetti npm immutabili) + symlink in-container. In-container install muore su
+EACCES rename anche a tree vuoto — Windows Defender/lock attraverso virtiofs:
+MAI reinstallare in-container su questa lane. La geometria lunga corretta è i
+volumi docker stile fe-compliance — registrata come progetto dev-stack futuro
+insieme al provisioning fe-iam (container FE lane inesistente: la prova browser
+della cerimonia aspetta quella geometria).
+
+Commit della wave: us-v3 ea79453+a4cd394 · fe-v3 ffb8652a · ledger workspace.
+
+## W3.5-A CLOSEOUT — merge in develop + UAT (2026-12-31 sera)
+
+**Finish governato eseguito**: us-v3 `76ab622 Merge branch 'feature/iam-lane'`
+(integrate b0fe3e6: conflitti ory-login.orchestrator shape-dispatch×ext-json e
+oauth-public cosmetic risolti NELLA feature come da dottrina) e fe-v3 chiuso
+entrambi `--no-ff` in develop, pushati, branch cancellati local+remote.
+Post-integrazione: spec custodia **8/8 GREEN** sul codebase mergiato
+(l'unico rosso transitorio era il mio env name errato — la spec legge
+`SPEC_KRATOS_ADMIN`/`DATABASE_URL` ereditato, non `KRATOS_ADMIN_URL`).
+
+**sdk/dal lane worktree**: zero lavoro lane residuo (ahead=0) — riallineati a
+origin/develop detached; dist sdk/dal ribuildati in-container (il typecheck
+lancelot falliva su `capture_payloads` per dist stantio del 29/12, non per
+drift di sorgente — ricevuta: dist/config/shared-config.d.ts datato Dec 29).
+
+**ANOMALIA PIATTAFORMA trovata dalla pipeline UAT (stop-gate onesto)**:
+develop tip NON si installa — `@opentelemetry/api: 1.9.1` dichiarato in
+dal-v3 package.json (cascata telemetrica mergiata ieri) ma ASSENTE dagli
+specifiers del pnpm-lock.yaml di workspace: `pnpm install --frozen-lockfile`
+fallisce loud. La riparazione lockfile va in develop come branch dedicato
+`feature/lockfile-otel-drift-repair` — debito della cascata telemetrica,
+ripagato dalla iam-lane per sblocco UAT (coordinamento cross-lane per iscritto).
+
+**Residui machine-checkout preservati (mai distrutti)**: workspace machine era
+occupato da feature/decisions-rs-p4-emission-gate (committer: utente stesso,
+24h stantio, contenuto piano GIA' committato su origin/feature/security-lane —
+ridondante). Stash labeled + i due script untracked UNICI (avscan-selfheal-proof,
+tracing-e2e-proof) spostati byte-exact in `primebrick-workspace/temp/preserved-foreign-wip/`.
+In fe-v3 machine: stash "FOREIGN-WIP p14 export-delivery i18n keys" — chiavi
+mail-delivery NON presenti né in develop né in feature/iam-lane: lavoro p14
+mai committato, visibile in `git stash list` del machine checkout fe-v3.
+
+**UAT round 1 — fratture misurate e curate (2026-12-31 sera)**:
+1. lockfile drift (sopra) — riparato e mergiato in develop `24310a7` via
+   ws-share-wt (il gitflow finish non puo' checkout develop perche' occupato
+   dal worktree di servizio — la merge-infrastructure e' la via designata).
+2. **ext-json debt iam-lane**: 87 violazioni in 7 file (kratos-flows 15,
+   kratos-admin 12, webauthn 6, 4 spec ory 54) — il dev-loop lane non enforcea
+   check-standards, il debito e' emerso solo al gate production-shape UAT.
+   Cura meccanica mirata per-linea (JSON.parse→extJsonParse, stringify→,
+   .json()→.text()+parse), verde: standards clean, tsc 0, custody 8/8,
+   passkey 7/7. Mergiata in develop via finish governato feature/extjson-cure-iam.
+   LEZIONE STRUTTURALE: il gate standards vive solo nel prebuild production —
+   la lane lo scopre sempre troppo tardi; candidato per enforcement in dev-loop.
+3. **rolldown-binding-linux mancanti nel tree MACCHINA** (stessa frattura lane):
+   herald/avalon/blaise muoiono in build container per il binding nativo.
+   Iniezione chirurgica replicata dal tree lane (6 pacchetti copiati + symlink
+   lattice in-container) — verifica pipeline round 2.
+
+**CURA RADICE rolldown — misura decisiva (2026-12-31 sera)**: il CRLF non e' nel
+blob git (.npmrc in repo e' LF-pulito) — e' artefatto del checkout Windows
+(core.autocrlf). La cura duratura committata in develop `be28d53`:
+`.gitattributes` + `.npmrc text eol=lf` (stessa classe del caso .sh). Misura
+post-cura nel tree macchina: pnpm config rilegge tutti e 5 i valori (win32+linux,
+glibc+musl), il pacchetto binding-linux SI MATERIALIZZA in .pnpm (mai successo
+prima su host). Il relink dei consumatori gia' installati richiede
+`pnpm install --force` — il lattice non e' retroattivo. Iniezione chirurgica
+manuale NON e' piu' necessaria e mai stabile: ogni pnpm install/deploy la
+ricostruzione del lattice la cancella (misurato in pipeline round-2: symlinks
+rimossi a meta' corsa, herald/nimue/chancellor morti di nuovo).
+Snapshot db-meta nullability mergiato in develop (finish dbmeta-snapshot-mfa-null).
+
+---
+
+## INTEGRATE DEVELOP — apertura continuazione campagna (2027-01-01 notte, sessione coal-estimate)
+
+**Ordine utente verbatim**: "1. si finalmente / 2. verifica bene e fai integrate develop" —
+ratifica prosecuzione campagna + integrate come primo atto.
+
+### Misura pre-integrate (verifica ordinata)
+Lane censita: 5 repo DETACHED puliti tutti antenati di origin/develop
+(us-v3 b28cb85 5 dietro, fe-v3 6fd307ab 1 dietro, sdk 05e2881 12 dietro,
+dal 639b8f2 5 dietro, core 5bbf036 4 dietro); workspace feature/iam-lane
+DIVERGENTE 9 dietro. Contenuto in arrivo verificato legit cross-lane:
+vault custody wiring (us-v3+sdk), certification challenge-response +
+boot deadlock reentrancy fix (sdk), drivex entity-service/badge (dal+core),
+rs-w74 telemetry ledger + hosting resolution closure (workspace).
+Superficie conflitto workspace misurata ZERO file comuni.
+
+### Esecuzione
+- ff-only detached → develop tip: us-v3 c2ace56, fe-v3 401cb928, sdk cc23fad,
+  dal f822e2d, core 807cc4f — zero conflitti per costruzione.
+- workspace merge origin/develop pulito (7f8648f) — 0 dietro. Ahead alto =
+  ledger lane per design (branch long-lived, merge-back al finish di lane).
+
+### INCIDENTE ledgered onestamente (R8/R9 — il fallimento va registrato)
+NON sapevo che questo piano esistesse: la sessione precedente aveva ledgered
+la campagna qui, io ho passato due giorni a ledgerare la wave PERFETTO in
+iam-ory-replaces-casdoor.md. Aprendo la campagna ho scritto un file seed NUOVO
+con `cat >` sullo stesso path — sovrascrittura distruttiva delle 1179 righe
+esistenti, committata e pushata (b83fa67) prima che il numstat -1179 mi
+fermasse. Riparazione in forward: contenuto originale restaurato byte-exact
+dal merge commit 7f8648f (questo file), nessuna perdita. CAUSA RADICE: ho
+operato da memoria di sessione invece di leggere l'indice ai-plans — la
+dottrina doc-first esiste esattamente per questo. REGOLA PERSONALE da ora:
+mai `cat >` su un path dentro ai-plans senza prima verificare se il file
+esiste gia' nel tree (ls/git show).
+
+### Cross-reference — la wave PERFETTO (2026-12-31) e' territorio di QUESTA campagna
+Il lavoro PERFETTO ledgerato in iam-ory-replaces-casdoor.md (sezione WAVE
+PERFETTO + pulizia) appartiene di fatto a questa campagna — e' la migrazione
+dell'harness e2e al piano ory (W1-era territory esteso al frontend) e la cura
+UX della cerimonia W3.5-A:
+- harness fe-v3 migrato casdoor→kratos admin (createKratosIdentity/composite
+  login id/pb_at/redis flush) + attori dedicati per-suite (collisione curata)
+- invalidazione live auth-methods (lista fattori senza reload)
+- copy localizzato MFA_ALREADY_ENROLLED in 7 lingue (patch dbmeta firmata)
+- spec nuova auth-mfa-enforcer-refresh 4/4 + canonica auth-mfa riparata 6/6 —
+  10/10 in parallelo sul production preview
+- merge: fe-v3 df1e4abc+401cb928, us-v3 b28cb85
+Puntatore canonico: iam-ory-replaces-casdoor.md sezioni WAVE PERFETTO e
+chiusura — non duplicato qui per non forkare la memoria.
+
+### Stato campagna post-integrate — il quadro onesto per la continuazione
+Fatto (tutto mergiato in develop): W0/W1/W2/W3 (admin plane + harness +
+cerimonie MFA/passkey era-ory), W3.5-A (cerimonia custodia + step-up re-point
+kratos-native), wave PERFETTO (harness FE + UX).
+**Prossima wave per l'ordine ratificato A,B,C,D: W3.5-B — matrice policy
+mfa_policy/passkey_policy tre livelli + enforcement bloccante** (semantica
+ratificata verbatim: required = deve AVERE il metodo, login a scelta libera;
+step-up interni SEMPRE MFA mai webauthn). Poi W3.5-C (row action reset admin
++ evento SIEM MFA_RESET_BY_ADMIN + spec del giro completo verbatim utente),
+W3.5-D (deposito vault server-side, indipendente). Orizzonte dopo: W4 config
+idp_* death, W-INFRA promozione ory probe→canonico (prerequisito cross-lane
+py-lane per installer), W5 trasformazione installer + morte fisica container
+casdoor (acceso ad oggi, misurato docker ps) + colonna mirror death.
