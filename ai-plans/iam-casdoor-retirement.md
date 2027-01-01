@@ -7,6 +7,23 @@
 > (identita' migrata e mergiata), iam-mcp-facade-migration.md (facade MCP
 > migrato e mergiato — merge us-v3 9bfa36d).
 
+## 2027-01-01 sera — frattura di convergenza sdk: la lezione della costellazione
+
+**Finding critico**: la prima corsa UAT è fallita su TUTTI i brick con errore tipo
+`passkey_policy does not exist in AuthConfig`. Radice: il commit della policy matrix
+W3.5-B viveva nel repo primebrick-v3-sdk della lane (branch mai nemmeno pushato su
+origin) e non era mai stato convergente in develop — mentre us-v3 develop (fuso ieri)
+già usava quei campi. La verifica di lane NON poteva scoprirlo: la costellazione di
+lane linka il sdk di lane, quindi tutto compilava e girava verde in lane mentre develop
+era incoerente. Trappola strutturale da ricordare in TUTTE le lane: quando una wave
+tocca repo-libreria, la convergenza non è completa finché TUTTI i repo toccati sono
+fusi — il censimento dei repo della costellazione va fatto a ogni convergenza, non solo
+us-v3/fe-v3/workspace.
+
+**Riparazione**: integrate+merge sdk in develop (verificato build verde nel checkout
+machine, galahad tsc verde), pipeline rilanciata.
+
+
 ## 2027-01-01 — W5 converge: escissione in develop, correzione di onestà sulla spec
 
 **Correzione obbligatoria**: la prima lettura "w5-casdoor-retirement 7/7" pre-merge era
