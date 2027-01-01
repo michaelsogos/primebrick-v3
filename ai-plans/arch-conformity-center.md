@@ -500,3 +500,33 @@ di proposito — la sua lane è idle; riaccenderlo è un `docker start` quando s
 La soluzione strutturale resta l'universo isolato per-clone del piano fabric —
 questo episodio è evidenza viva a suo favore.
 
+---
+
+## SLICE-C TIC-2 — census-closure INTEGRITÀ E AUDIT (2027-01-01, ore 16)
+
+Censimento completo: **sì**. Fonti lette con ricevute:
+
+| fatto | ricevuta |
+|---|---|
+| audit entity shape: uuid/entity_uuid/action/changed_at/changed_by/version/delta | `primebrick-dal-v3/src/audit/audit-log-entity.ts:12-40` |
+| write path detached fire-and-forget ANCHE post-fix iam: `.catch(logger.error)` — il fallimento è solo log, mai dato | `primebrick-dal-v3/src/repository/repository.ts:2473` |
+| audit table vive accanto all'entità nel SUO schema (ratifica 2026-12-30 già in DECISIONS) | `repository.ts:2459-2464` commento inline |
+| insert scrive version 1n, update scrive newVersion incrementata — la sequenza per entity_uuid è la catena | `repository.ts:2471` (`version: 1n`), `:3916` (`version: newVersion`) |
+| 68 tabelle audit nel db vivo, PER-ENTITÀ non per-schema; distribuzione vivezza misurata: hot (object_versions ogni minuti), cold a cadenza umana, **33 mute da >24h CON righe in operazione normale, 23 mai scritte** — soglia piatta = 33 falsi rossi permanenti | sonda DO vivezza 2027-01-01 ore 15:46 |
+| user_profiles_audit VIVA post-riparazione iam (437 righe, scrive) — la classe disastro è reale ma la cura specifica è landed | sonda: `public.user_profiles_audit rows=437 last=15:07` |
+| chain-gap meccanica PROVATA su dati sani: 0 gap su 110 entità bedivere.security_anomalies_audit, 0 gap + 0 duplicati su 3783 entità avalon.objects_audit — invariante `count(righe per entity_uuid) == max(version)` | sonde SQL 2027-01-01 ore 15:50 |
+| schema-diff machinery esiste come funzioni pure (build-entity-snapshot/build-database-snapshot) + tooling dev `db:meta:compare` per brick | `primebrick-dal-v3/src/schema-diff/` (8 file), `bedivere/package.json:30` |
+| migration engine boot: verifica FIRME manifest + applica patch — NON esiste un drift-monitor runtime dichiarato-vs-fisico | `primebrick-dal-v3/src/migrations/engine.ts:4,28,517` |
+| controlli sezione ratificati nel design TIC: audit-vivezza, audit-chain-gap, schema-drift | questo piano :302-304 |
+| due piani di segnale: postura (stato continuo) + eventi (anomalie instradate per tipo); AUDIT_WRITE_CESSATION/AUDIT_CHAIN_GAP già mappati → integrità | questo piano :182-186, :316-320 |
+| fire-and-forget produce segnale = controllo candidato "fallimenti scrittura audit" | questo piano :186 |
+
+### Verdetto misurato che guida il design della slice
+
+L'invariante auto-normalizzante è la cura al problema dei 33 falsi rossi: **rosso quando
+una tabella auditata ha scritture entità più fresche dell'ultima riga audit + finestra di
+grazia** — le tabelle fredde non producono attesa, quindi non falsano mai. Le tabelle mai
+scritte non producono segnale (neutro onesto). Il chain-gap è misurabile in SQL puro per
+windowed scan. Lo schema-drift runtime non ha oggi una superficie leggibile — la machinery
+esiste ma è dev-time: la sua inclusione nella slice è decisione utente con costi espliciti.
+
