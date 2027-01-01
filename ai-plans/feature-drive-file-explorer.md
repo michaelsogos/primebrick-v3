@@ -3037,3 +3037,113 @@ nell TREE, dovrebbero avere padding e marging come in APP SIDEBAR !"
 | SC2 | implementazione utility+token+tree chrome | ✅ |
 | SC3 | spec GREEN in sessione | ✅ 4/4 |
 | SC4 | prova del 9 + ledger + commit + push | ✅ screenshot catturati |
+
+---
+
+## WAVE CONVICT-ROW-ARC — la riga convict torna nella macchina arc (2027-01-01 sera)
+
+### Genesi — ordine utente verbatim
+
+"abbiamo la colonna con lo scudetto, la prima colonna, e non c'è neanche l'icona,
+dovrebbe esserci un'icona fail. Il tooltip ti dice MIME non corrispondente. Oh,
+ma cosa cazzo stai facendo? Dovrebbe essere tutto HTML arc, arc cazzo, dovrebbe
+essere arc." — la riga convict oggi: (1) l'icona dello scudetto NON c'è (cella
+"-"), (2) il motivo è testo rosso inline sotto il nome — mai ratificato in
+quella forma — invece di vivere nel tooltip dell'icona, (3) il rendering è
+hand-rolled nei due explorer table invece della macchina canonica.
+
+### TIC — censimento CHIUSO con ricevute
+
+1. **La colonna scudetto esiste ed è arc-dichiarata** — `security`: order 0,
+   sticky, hideable:false, type badge icon-only `icon_filled` con anatomy
+   shield per stato — `metas.ts:348` (`invalid: red-500 shield-ban`,
+   `fileSecurityBadge` :305-318). La macchina badge canonica sa renderizzare
+   la forma icon-only centrata 16/20px — `TableCell.svelte:401-440`
+   (spec E3b/E3c ratificata 2026-12-28, `elt-badge-icon-breadcrumb.test.ts`).
+2. **MA il valore non arriva MAI sulla superficie canonica** — misura di
+   censimento: `security` è `kind:"virtual"` (metas.ts:348); l'UNICA
+   composizione esistente vive nella proiezione RPC files-browser
+   (`files-browser.ts:250` `security: scanState`) — la superficie entity-machine
+   `/entities/file` non ha alcun hook di arricchimento (grep decorate/enrich
+   su sdk routes: zero) → la riga servita dalla macchina non porta la chiave
+   → la cella renderizza "-" — esattamente lo screenshot dell'utente.
+   Divergenza di superficie: la spec E3bc W3 era verde perché misurava
+   `files_list` (RPC), mai la lista macchina.
+3. **Il motivo inline è hand-rolled in ENTRAMBI i table explorer** —
+   `ExplorerFileTable.svelte:331-339` e `ExplorerCanonicalTable.svelte:245-249`
+   (`<span data-testid="row-invalid-reason">` testo rosso 11px sotto il nome).
+   Il commento cita D3 verbatim — ma D3 ratificava la PRESENZA del motivo
+   specifico, mai la forma inline-testuale: la forma ratificata dall'utente
+   ora è icona+tooltip, come da ordine sopra.
+4. **I fatti strutturati arrivano già sul wire macchina** — scan_class/
+   scan_reason/scan_claimed_format/scan_detected_format sono @Calculated su
+   ObjectEntity (object_entity.ts:102-133) e colonne calculated nel meta
+   (metas.ts:41-44) → il tooltip ha già tutta la materia, manca solo il
+   meccanismo arc che la compone.
+5. **Vocabolario i18n del motivo già seedato** —
+   `avalon.files.invalid_reason.<class>` con interpolazione {claimed}/{detected}
+   — usato oggi dallo span inline, sopravvive identico nel tooltip.
+6. **Anatomia tooltip canonica esiste nella macchina** — Tooltip.Root/
+   Trigger/Content già avvolgono altre celle governed (nats_subject, revive
+   — TableCell.svelte:446-470): l'estensione alla forma badge icon-only è
+   nella stessa anatomia, mai un dialetto nuovo.
+
+Censimento completo: sì.
+
+### Contratto esecutivo (da ratificare implicito nell'ordine — forma già dettata)
+
+- `security` diventa colonna **calculated** server-side (SELECT gemella di
+  scan_state sullo stesso current_version) → il valore arriva sulla superficie
+  macchina per costruzione, zero composizione client, zero divergenza RPC/macchina.
+- Il badge icon-only della macchina guadagna l'anatomia **tooltip**:
+  la meta dichiara per-valore o per-colonna il template i18n con campi riga;
+  la macchina compone e avvolge — il consumatore non scrive più HTML.
+- I due explorer table MUOIONO nel loro dialetto: lo span inline sparisce,
+  la cella security torna a essere `<TableCell>` canonico — nessun override
+  consumer per quella colonna.
+
+### Ledger wave CONVICT-ROW-ARC — esecuzione (2027-01-01 sera, sessione unica)
+
+- [x] **TIC chiusa con ricevute** — censimento nella sezione sopra; aggiunta
+      in corsa: il tipo MetaColumn portava già `tooltip?: string` (form-hint
+      statico, entity-meta.ts:958) — collisione di nome misurata al primo tsc
+      (TS2300 duplicate identifier): il nuovo contratto rinomato `row_tooltip`,
+      semantica distinta e nome onesto. Lezione R1: il censimento del tipo
+      canonico era parziale — registrato.
+- [x] **Spec RED 6/6** — `scripts/spec-convict-row-arc.test.mjs` eseguita pre-
+      implementazione: tutte e sei le asserzioni rosse ai punti attesi (nessuna
+      icona in nessuna riga, span inline presente, zero tooltip) — imbragatura
+      non-vacua: la riga convict trovata, le celle lette, il login admin reale.
+- [x] **Implementazione** —
+      (1) `primebrick-v3-core/src/entity-meta.ts`: contratti `row_tooltip`
+          (when_field/key{placeholders}/params/param_vocab) e `value_field`
+          (proiezione del valore da campo fratello — zero verità duplicata sul
+          wire), entrambi additivi `?:` per contract-first versioning;
+      (2) `avalon/.../metas.ts`: colonna security dichiara
+          `value_field:"scan_state"` + `row_tooltip` sulla composizione
+          invalid_reason.{scan_class} con params claimed/detected e vocab
+          avalon.files.format — servita live verificata sul wire;
+      (3) `TableCell.svelte` (fe): risoluzione valore via value_field, anatomia
+          Tooltip canonica sul badge icon-only (title nativo morto quando il
+          tooltip c'è — mai due anatomie sovrapposte), narrowing iconName;
+      (4) ENTRAMBI gli explorer table (canonical + fork): span inline
+          row-invalid-reason MORTO, security column fuori dal dimming shadow —
+          lo scudo rosso grida a piena intensità nel mare muto.
+- [x] **Spec GREEN 6/6 eseguita in sessione** — due run consecutive (pre/post
+      type-fix): icone shield in tutte le righe, rosso pieno sulla convict,
+      emerald sulle pulite, tooltip hover col motivo umano interpolato
+      ("Tipo MIME non corrispondente — il contenuto è testo semplice, non PDF"),
+      zero span inline.
+- [x] **Prova del 9** — `out/proof9-convict-table.png` + `out/proof9-convict-tooltip.png`:
+      la tabella come la vede l'utente — scudetto pieno per stato su ogni riga,
+      tooltip italiano aperto in hover sulla convict, righe single-line.
+- [x] **Gate** — svelte-check 0 errori/0 warning in-container; core tsc pulito.
+      Propagazione dist: core ricostruito host-side (precedente sanzionato per
+      lib pure) E in-container nel mirror (il sync NON copia dist/ — debito
+      machinery noto: artifact rebuild in-container sempre dopo edit core/dal/sdk).
+- [ ] **Cross-lane note** — (a) iam-lane su machinery pre-wave: la nascita del
+      suo hosting ha omicidiato webapp-drivex+security (misura events+grep
+      slot-law=0 nel loro dev-stack) — devono integrare develop; (b) la spec
+      E3bc wire-truth è fossile era-casdoor (login fabric in-container morto)
+      — candidata alla riscrittura harness o al ritiro, la copertura convict
+      ora vive nella spec di questa wave.
