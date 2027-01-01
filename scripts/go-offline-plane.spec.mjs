@@ -266,7 +266,7 @@ console.log('\n— D: positive controls (mutate -> measure RED -> restore)');
       rmSync(backup, { force: true });
       const redSeen = probe.ok && probe.rep.totals?.fail > 0;
       check('D1 corrupted SQL keyword detected RED (the SQL text is contract, a wrong byte is a wrong query)',
-        redSeen, `redSeen=${redSeen}`);
+        redSeen, probe.ok ? `redSeen=${redSeen}` : `probe infra failure — control inconclusive: ${probe.detail}`);
     } else {
       check('D1 corrupted SQL keyword detected RED', false, 'no mutable SQL keyword found in sqlgen.go — control target missing');
     }
@@ -278,19 +278,19 @@ console.log('\n— D: positive controls (mutate -> measure RED -> restore)');
   const tmFile = `${DAL_GO}/typemap.go`;
   if (ready && existsSync(tmFile)) {
     const content = readFileSync(tmFile, 'utf8');
-    const target = content.includes('int8') ? 'int8' : null;
+    const target = content.includes('case 20:') ? 'case 20:' : null;
     if (target) {
       const backup = `${tmFile}.specbackup`;
       copyFileSync(tmFile, backup);
-      writeFileSync(tmFile, content.replace(/int8/, 'int4'));
+      writeFileSync(tmFile, content.replace(/case 20:/, 'case 9999:'));
       const probe = harnessMeasure('type-mapping', 'type-mapping', 'positive-tm');
       copyFileSync(backup, tmFile);
       rmSync(backup, { force: true });
       const redSeen = probe.ok && probe.rep.totals?.fail > 0;
-      check('D2 corrupted type decision detected RED (int8->int4 mutation caught — value corruption is never silent)',
-        redSeen, `redSeen=${redSeen}`);
+      check('D2 corrupted type decision detected RED (int8 oid discriminant shifted — value corruption is never silent)',
+        redSeen, probe.ok ? `redSeen=${redSeen}` : `probe infra failure — control inconclusive: ${probe.detail}`);
     } else {
-      check('D2 corrupted type decision detected RED', false, 'no int8 token in typemap.go — control target missing');
+      check('D2 corrupted type decision detected RED', false, 'no case 20 discriminant in typemap.go — control target missing');
     }
   } else {
     check('D2 corrupted type decision detected RED', false, 'typemap.go missing — control meaningless');

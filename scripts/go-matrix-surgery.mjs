@@ -116,7 +116,14 @@ if (beforeStripped !== afterStripped) {
   process.exit(1);
 }
 
-writeFileSync(MATRIX_JSON, JSON.stringify(matrix, null, 2) + '\n');
+// byte-compatible with the generator: 1-space indent, ASCII-escaped
+// non-ASCII — the artifact must diff surgically, never reformat wholesale
+// (2-space JSON.stringify reformatting was measured as a violation once).
+const asciiEscape = (s) => s.replace(/[\u007f-\uffff]/g, (ch) => {
+  const hex = ch.codePointAt(0).toString(16).padStart(4, '0');
+  return `\\u${hex}`;
+});
+writeFileSync(MATRIX_JSON, asciiEscape(JSON.stringify(matrix, null, 1)) + '\n');
 console.log(`matrix.json: ${measuredSurfaces.length} surfaces transplanted — ${JSON.stringify(goTrueCounts)}`);
 
 // ── matrix.md: go cell '+' on measured rows + honest-notes go list ────────
