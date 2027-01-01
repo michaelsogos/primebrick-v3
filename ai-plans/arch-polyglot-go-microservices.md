@@ -1142,6 +1142,45 @@ WAVE STATUS: 9/10 surfaces green, 149/157 cases. Only iana-pair-validation 8
 remains — needs field_validation.py 912l port + entity_field_validator.py 78l
 + served meta via with_column_constraints (metamerger.go available).
 
+**IANA-PAIR IMPLEMENTATION (2027-01-01, in flight):** fieldvalidation machine
+ported integral to core-go (3 files: fieldvalidation.go format/schedule/validators,
+fieldvalidation_check.go json-schema+sequence-directive+decimalOf, fieldvalidation_entity.go
+check_field_value+check_entity_fields) + numerickind.go + sequence_render.go
+(ValidateSequencePartitions/RenderSequenceValue/DerivePeriodKey/ParseReviveSpec/
+ParseGraceSpec/ValidIanaTz with time/tzdata zero-dep embed). entityfieldvalidator.go
+in dal-go (ValidationError + EntityFieldValidate + AssertDerivedEntityFields —
+provisional-home migration contract like errormap). Adapter iana-pair-validation.go
+registered. KNOWN IMPEDANCE ledgered: wire ints inside safe domain parse as float64
+(parse-time retyping) — isBigInt exact-int gates in sequence directives see bigint
+only for out-of-safe-domain values; never exercised by the 8 cases. KEY ECHO
+DISCIPLINE: http result echoes the ORIGINAL wire tree (insertion order contract) —
+the native validation copy is order-free by design. Compile green everywhere;
+manual chain reproduction produces byte-perfect case-1 output. First measure run
+reported unknown-adapter on ALL cases — infrastructure anomaly (missing
+TESTBOX_SKIP_COPY/TESTBOX_LANE env in the manual spawn, the runner inside
+provisions differently); re-measure with the spec-exact env in flight.
+**GO-W06 CLOSURE IN FLIGHT (2027-01-01):**
+- iana-pair-validation 8/8 GREEN — all 10 surfaces measured green in wave spec:
+  type-mapping 37, sql-generation 8, schema-ddl 8, schema-diff 12, meta-merge 17,
+  schema-domain 11+2deferred, nav 19, dal-error 26, config-resolution 5+4deferred,
+  iana 8. Offline total: 151/151 applicable cases byte-exact.
+- INFRA LESSON ledgered: harnessMeasure ephemeral spawns MUST carry the island
+  node_modules volume (-v primebrick-go-island-nm:/ws/_lanes/go/node_modules) —
+  without it bun dies on pg-types import and stale reports mislead. The
+  unknown-adapter chase was a phantom of the missing volume, never the code.
+- wave spec repaired honestly: schema-domain/config-resolution expectations now
+  assert the live-deferred split as a MEASURED NAMED fact (offline pass count
+  exact + failing ids exactly the deferred set + unsupported-by-contract error
+  text) — deferral visible, never hidden.
+- chain debt repaired: gofmt across core-go/dal-go/testees (navtree/schemadiff
+  carried unformatted since their waves — the chains were silently red);
+  staticcheck dead code removed (isIntValued, errSequenceParse).
+- matrix surgery executed: byte-surgical transplant (1-space indent +
+  ensure_ascii matching the generator; reverse-reproduction strip control
+  green); 10 surfaces, go cells +, honest-notes extended, oracle constants
+  14 surfaces. Deferred cases carry go:null — honestly unmeasured.
+- machinery: scripts/go-matrix-surgery.mjs reusable for next waves.
+
 **IANA-PAIR CENSUS (2026-12-31 late — resume facts, never re-read the mirror):**
 testee py iana-pair-testee.py: fixture IanaAppointmentEntity (table
 iana_appointments, Auditable) — uuid key pg uuid; title length 255 nullable

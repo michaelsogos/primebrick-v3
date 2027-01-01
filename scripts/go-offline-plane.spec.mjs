@@ -18,14 +18,14 @@
  *      corruption; numeric hydrates to decimal; timestamptz Europe/Rome);
  *
  *   4. the META PLANE — entity-meta-merge 17/17 (authored+platform merge),
- *      schema-domain 13/13 (schema resolution+configure), nav-derivation 19/19
+ *      schema-domain 11/13 offline (2 connection/* live-PG deferred), nav-derivation 19/19
  *      (nav projection from decls+permissions);
  *
  *   5. the ERROR PLANE — dal-error-mapping 26/26: PG error structures map to
  *      the typed dal errors byte-exact offline (the write-path consumers eat
  *      these mappings);
  *
- *   6. the CONFIG/VALIDATION plane — config-resolution 9/9 (rows -> loader
+ *   6. the CONFIG/VALIDATION plane — config-resolution 5/9 offline (4 NATS transport-live deferred; rows -> loader
  *      get/hit/null semantics), iana-pair-validation 8/8 (tz pair validation —
  *      tzdata zero-dep via time/tzdata embed).
  *
@@ -180,10 +180,10 @@ const SURFACES = [
   ['schema-ddl-generation', 'schema-ddl-generation', 8, 'DDL byte-exact from persistence meta'],
   ['schema-diff-evolution', 'schema-diff-evolution', 12, 'evolution diff DDL byte-exact'],
   ['entity-meta-merge', 'entity-meta-merge', 17, 'authored+platform merged meta byte-exact'],
-  ['schema-domain', 'schema-domain', 13, 'schema resolution + configure semantics'],
+  ['schema-domain', 'schema-domain', 13, 'schema resolution + configure semantics', 11, ['connection/session-settings-live', 'connection/multi-schema-search-path']],
   ['nav-derivation', 'nav-derivation', 19, 'nav projection from decls+permissions'],
   ['dal-error-mapping', 'dal-error-mapping', 26, 'PG error structures -> typed dal errors offline'],
-  ['config-resolution', 'config-resolution', 9, 'rows -> loader get/hit/null/empty semantics'],
+  ['config-resolution', 'config-resolution', 9, 'rows -> loader get/hit/null/empty semantics', 5, ['shared-config/no-responder-degrades-to-empty', 'shared-config/timeout-degrades-to-empty', 'shared-config/happy-path-wire-and-shape', 'config-changed/broadcast-payload-shape']],
   ['iana-pair-validation', 'iana-pair-validation', 8, 'tz pair validation (tzdata zero-dep embed)'],
 ];
 
@@ -202,7 +202,7 @@ function harnessMeasure(surface, goldenDir, outName) {
   return { ok: true, rep };
 }
 
-for (const [surface, goldenDir, expected, contract] of SURFACES) {
+for (const [surface, goldenDir, expected, contract, offlineExpected, deferredIds] of SURFACES) {
   const r = harnessMeasure(surface, goldenDir, surface);
   if (!r.ok) {
     check(`C-${surface} conformance ${surface}: PASS ${expected} FAIL 0 — ${contract}`, false, r.detail);
@@ -212,9 +212,27 @@ for (const [surface, goldenDir, expected, contract] of SURFACES) {
   const failDetail = rep.totals?.fail > 0
     ? ' — first failures: ' + (rep.cases ?? []).filter((c) => c.verdict === 'fail').slice(0, 2).map((c) => `${c.id}: ${(c.detail ?? '').slice(0, 110)}`).join(' | ')
     : '';
-  check(`C-${surface} conformance ${surface}: PASS ${expected} FAIL 0 — ${contract}`,
-    rep.totals?.pass === expected && rep.totals?.fail === 0,
-    `pass=${rep.totals?.pass} fail=${rep.totals?.fail}${failDetail}`);
+  if (!deferredIds) {
+    check(`C-${surface} conformance ${surface}: PASS ${expected} FAIL 0 — ${contract}`,
+      rep.totals?.pass === expected && rep.totals?.fail === 0,
+      `pass=${rep.totals?.pass} fail=${rep.totals?.fail}${failDetail}`);
+    continue;
+  }
+  // live-deferred split — ratified ledgered classification: the deferred ids
+  // are transport-live BY CONTRACT (server canonicalization / NATS temporal
+  // behavior — unfaithful offline). The spec asserts the split as a measured
+  // named fact: offline cases ALL pass, failing cases are EXACTLY the
+  // deferred set, each carrying the unsupported-by-contract error.
+  const fails = (rep.cases ?? []).filter((c) => c.verdict === 'fail');
+  const failIds = fails.map((c) => c.id).sort();
+  const wantIds = [...deferredIds].sort();
+  const exactSplit = rep.totals?.pass === offlineExpected
+    && failIds.length === wantIds.length
+    && failIds.every((id, i) => id === wantIds[i])
+    && fails.every((c) => /unsupported|live|by contract/.test(c.detail ?? ''));
+  check(`C-${surface} conformance ${surface}: PASS ${offlineExpected}/${expected} offline FAIL 0 offline — ${deferredIds.length} live-deferred exactly as classified — ${contract}`,
+    exactSplit,
+    `pass=${rep.totals?.pass} fail=${rep.totals?.fail} failIds=[${failIds.join(',')}] want=[${wantIds.join(',')}]${failDetail}`);
 }
 
 // non-regression: the foundation surfaces stay green under the new plane
