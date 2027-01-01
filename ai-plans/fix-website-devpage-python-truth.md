@@ -36,4 +36,7 @@ Verita' website (stato attuale dei proof):
 - GREEN vitest in container: 12/12 passed. Bug caccia grossa della prova del 9: astro build trovo' doppio </div> in entity-fe (mio doppio-wrapping) — la spec content-based non lo vedeva, il build si'. Riparato, bilanciamento verificato su 6/6 file. Lezione: la spec di contenuto non basta — il build produzione e' parte della verita'.
 - Bug secondario spec: escaping template-literal mangiato (\s→s) — estrazione riscritta con slicing stringa; + __dirname assente in ESM vitest.
 - Commit a957ceb pushato su feature/py-devpage-python-truth.
+- PROVA DEL 9 COMPLETA: build produzione EXIT 0 + artefatto prerendered dist/client/en/use-cases/developer/index.html contiene tutti i 9 token di verita' — il visitatore legge le superfici corrette.
+- Causa ambientale fallimento prerender effimero risolta e documentata: localhost risolve ::1 in container, il server interno di prerender astro e il fetch vanno su famiglie diverse → ECONNREFUSED. Baseline develop pristine falliva uguale (prova di non-causalita' delle mie modifiche). Cura: NODE_OPTIONS=--dns-result-order=ipv4first. workerd invece boota regolarmente nel container.
+- WAVE CHIUSA. Branch feature/py-devpage-python-truth pushato (a957ceb). Handoff: il merge in develop/release spetta al consueto flusso GitFlow del website — il lavoro python-lane e' completo e verificato end-user.
 
