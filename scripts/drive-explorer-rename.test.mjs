@@ -19,8 +19,24 @@
  *   R4  the rename round-trips: after confirming, the row carries the new
  *       name — and the restore rename proves the gesture is repeatable.
  *
- * RED expectation pre-wave-B: every measure fails — no row-action-rename
- * existed anywhere (censimento: zero hit in avalon files-actions-route).
+ * WAVE B2 (ordini verbatim utente 2027-01-01 notte, seconda tornata):
+ *
+ *   R5  the united anatomy — "le 2 input unite come il SEARCH INPUT e la
+ *       cta ALL FIELDS nella ELT toolbar": the filename input and the
+ *       extension selector live INSIDE ONE bordered control (the input-
+ *       group chrome), the extension trigger geometrically inside the
+ *       group's own box — never two separate stacked fields;
+ *   R6  the data-driven cure — "se il dato di BLOCCO FILE dice type
+ *       mismatch, suggerisci il corretto EXTENSION con la hint del
+ *       perché": opening the rename FROM THE ROW MENU on the mismatch
+ *       convict surfaces the SAME human hint and the honest preselected
+ *       extension the sheet path shows — the trigger is the file's
+ *       security state, never the entry point.
+ *
+ * RED expectation pre-wave-B2: R5 fails (two separate stacked labels, no
+ * input-group container anywhere in the dialog) and R6 fails (renameRow
+ * passes cure_detected_format null unconditionally — zero hint from the
+ * row menu). R1-R4 must stay green — regression net.
  */
 import { createRequire } from 'node:module';
 import { request as httpRequest } from 'node:http';
@@ -131,7 +147,7 @@ try {
   }
   if (seedFailures > 0) {
     console.log(`SEEDING INCOMPLETE: ${seedFailures} failures — ${seedWhys.join(' | ')}`);
-    for (const id of ['R1', 'R2', 'R3', 'R4']) check(id, false, 'seeding incompleto — spec abortita onestamente');
+    for (const id of ['R1', 'R2', 'R3', 'R4', 'R5', 'R6']) check(id, false, 'seeding incompleto — spec abortita onestamente');
     throw new Error('seed abort');
   }
   console.log('seeding: 3/3 probe files (plain, dotfile, convict)');
@@ -149,7 +165,7 @@ try {
   }
   const convictUuid = await until(findConvictUuid, 20000, 800).then(async (ok) => ok ? findConvictUuid() : null);
   if (!convictUuid) {
-    for (const id of ['R1', 'R2', 'R3', 'R4']) check(id, false, 'convict uuid mai emerso nella listing — spec abortita');
+    for (const id of ['R1', 'R2', 'R3', 'R4', 'R5', 'R6']) check(id, false, 'convict uuid mai emerso nella listing — spec abortita');
     throw new Error('convict lookup abort');
   }
   const convicted = await until(async () => {
@@ -187,17 +203,47 @@ try {
     return until(async () => page.locator('[data-testid="explorer-rename-dialog"]').isVisible().catch(() => false), 5000);
   }
 
-  // R1 — menu carries rename, dialog splits filename/extension
+  // R1 — menu carries rename, dialog splits filename/extension — and R5
+  // measures the united anatomy inside the SAME open dialog session (the
+  // ids are labels, execution order is a cost choice).
   {
     const opened = await openRenameDialog('probe-plain.txt');
     if (!opened) {
       check('R1', false, 'row-action-rename assente dal menu o dialog mai aperta');
+      check('R5', false, 'dialog mai aperta — anatomia non misurabile');
     } else {
       const input = page.locator('[data-testid="rename-filename-input"]');
       const value = await input.inputValue().catch(() => '');
       const dialogVisible = await page.locator('[data-testid="explorer-rename-dialog"]').isVisible();
       check('R1', dialogVisible && value === 'probe-plain',
         `dialog ${dialogVisible ? 'aperta' : 'assente'}, filename half="${value}" (atteso "probe-plain" — mai il dot)`);
+
+      // R5 — the united input group: ONE bordered control carries BOTH the
+      // filename input and the extension selector; the selector trigger is
+      // geometrically INSIDE the group's own box (the ELT search+scope
+      // anatomy, never two separate stacked fields). The measure polls:
+      // the dialog opens with a transition and the END-USER truth is the
+      // settled layout, never a mid-animation frame (misura 2027-01-01:
+      // la geometria a riposo è dentro il box, il frame di apertura no).
+      const group = page.locator('[data-testid="explorer-rename-dialog"] [data-slot="input-group"]').first();
+      const groupCount = await page.locator('[data-testid="explorer-rename-dialog"] [data-slot="input-group"]').count();
+      if (groupCount === 0) {
+        check('R5', false, 'nessun input-group nella dialog — i due controlli sono campi separati impilati');
+      } else {
+        const inputInside = (await group.locator('[data-testid="rename-filename-input"]').count()) > 0;
+        const combo = group.locator('[role="combobox"]').first();
+        const comboInside = (await group.locator('[role="combobox"]').count()) > 0;
+        const geomInside = await until(async () => {
+          const gb = await group.boundingBox().catch(() => null);
+          const cb = comboInside ? await combo.boundingBox().catch(() => null) : null;
+          return !!(gb && cb &&
+            cb.x >= gb.x - 1 && cb.y >= gb.y - 1 &&
+            cb.x + cb.width <= gb.x + gb.width + 1 &&
+            cb.y + cb.height <= gb.y + gb.height + 1);
+        }, 6000, 250);
+        check('R5', inputInside && comboInside && geomInside,
+          `input dentro il gruppo=${inputInside}, combo dentro=${comboInside}, combo geometricamente nel box del gruppo=${geomInside}`);
+      }
     }
     await page.keyboard.press('Escape');
     await page.locator('[data-testid="rename-cancel"]').click().catch(() => {});
@@ -287,9 +333,34 @@ try {
       }
     }
   }
+
+  // R6 — the data-driven cure: the mismatch truth belongs to the FILE, not
+  // to the entry point. Opening the rename FROM THE ROW MENU on the convict
+  // must surface the same human hint and honest preselection the sheet
+  // path shows — the dialog reads the block data by itself.
+  {
+    const opened = await openRenameDialog('probe-convict.pdf');
+    if (!opened) {
+      check('R6', false, 'dialog mai aperta dal menu riga sul convict');
+    } else {
+      // the hint may arrive async (the dialog probes the security state) —
+      // polling is the honest condition, never a fixed sleep.
+      const hintUp = await until(async () => page.locator('[data-testid="rename-cure-hint"]').isVisible().catch(() => false), 10000);
+      const hintText = (await page.locator('[data-testid="rename-cure-hint"]').textContent().catch(() => '')) ?? '';
+      const lower = hintText.toLowerCase();
+      const human = hintText.length > 10 && !lower.includes('magic') && !lower.includes('mime_mismatch') && !lower.includes('detected_format') && !lower.includes('avalon.files');
+      const dlgText = (await page.locator('[data-testid="explorer-rename-dialog"]').textContent().catch(() => '')) ?? '';
+      const preselected = dlgText.includes('.txt');
+      check('R6', hintUp && human && preselected,
+        `hint dal menu riga=${hintUp} umano=${human} ("${hintText.slice(0, 60)}…"), estensione onesta .txt preselezionata=${preselected}`);
+    }
+    await page.keyboard.press('Escape');
+    await page.locator('[data-testid="rename-cancel"]').click().catch(() => {});
+    await new Promise((r) => setTimeout(r, 400));
+  }
 } catch (e) {
   console.log('SPEC ERROR:', e?.message ?? e);
-  for (const id of ['R1', 'R2', 'R3', 'R4']) {
+  for (const id of ['R1', 'R2', 'R3', 'R4', 'R5', 'R6']) {
     if (!results.some((r) => r.id === id)) check(id, false, `abortita — ${e?.message ?? 'errore'}`);
   }
 } finally {
