@@ -7432,3 +7432,116 @@ DEBITO T1 CHIUSO IN CORSO D'OPERA: il drain telemetry allo shutdown mancava del 
 LEZIONI:
 - la scala severity falliva perche' il floor default INFO filtrava la riga debug PER DESIGN — bug di authoring della spec (la misura 3 dimostrava lo stesso gate funzionante): il floor va abbassato prima della ladder. La misura che fallisce per il motivo GIUSTO e' informazione, non rumore.
 - probe marginal-cost: attenzione al mount /ws — il path del repo non e' MAI la radice; la chain-container risolve il relativo, le probe manuali devono replicarlo. Prima misura eseguita per errore sul machine checkout (ripristinato immediatamente con git checkout, zero residuo — ledgered nel TIC).
+
+
+---
+
+# RS-W76 — certification plane: canonical-json + signature-ed25519 + brick-certification (wave ampia, 3 superfici / 80 casi)
+
+## TIC — census receipts (doc-first, mai dalla memoria)
+
+Utente 2026-01-01: "procedi a wave più ampie !!" — la wave è una sola, tre superfici coese
+del piano di certificazione, le UNiche bianche-rs nella matrice pubblicata (misura censimento
+2026-01-01: 50 superfici totali, 47 registrate rs, mancanti esattamente queste tre).
+
+**Verifica preliminare sul dovere re-misura (R2/R9 — i byte prima della memoria)**: la nota
+cross-lane in DECISIONS (re-misura 6 superfici auth/config/export) e' SUPERATA DAI FATTI —
+RS-W67 (`160b34a` 2026-12-31 00:39, post-D4) re-misuro' le tre auth 12/12+9/9+8/8 e RS-W69
+(`6324ec4` 12:30) le altre tre 35/35+9/9+6/6; le celle in `compliance/matrix.json` su develop
+sono verdi su byte freschi. La nota resta storia onesta ma il dovere e' chiuso.
+
+### Contratti (capitoli canonici, la fonte e' il golden mai un'altra implementazione)
+- `fabric-spec/spec/canonical-json.md` — serializzazione canonica stabile su cui si computa
+  ogni firma piattaforma; regole: scalari integer-type-agnostic, float in semantica
+  ECMAScript Number→String MAI host-default, chiavi oggetto in ordine UTF-16 code-unit
+  (la divergenza col byte-order scatta solo su non-ASCII), string escaping JSON.
+- `fabric-spec/spec/signature-ed25519.md` — primitiva RFC 8032 schema pinned `sig:v1`
+  (DECISIONS 2026-12-30: ed25519, rust ed25519-dalek 2.1, mai agilita' per-chiave).
+  Ops: derive-public / sign / verify (mismatch booleano false MAI eccezione) / fingerprint.
+- `fabric-spec/spec/brick-certification.md` — algebra certificazione: keypair-spki
+  (prefisso RFC 8410 `302a300506032b6570032100` + raw key, base64), artifact-hash
+  (sha256 hex di canonicalJson(manifest senza signature)), manifest-verify (verdetto
+  booleano, mai eccezione — nemmeno su envelope malformati), pop-sign/verify,
+  cert-sign/verify, payload-proof-sign/verify. OUT OF SCOPE: derivazione mesh-root KMS,
+  firme righe registry, gate enrollment server-side, verdetto lifecycle consumer.
+
+### Riferimenti implementativi (ricevute)
+- `primebrick-dal-v3/src/migrations/manifest.ts:54-62` — canonicalJson riferimento:
+  compatto PERCHE' delega la semantica scalari/sort all'host ECMAScript (JSON.stringify +
+  Array.sort). La difficolta' del port vive INTERAMENTE nel riprodurre la semantica host —
+  converter-intrattabile (il converter tradurrebbe la chiamata a un JSON.stringify rust
+  inesistente). Precedente python `primebrick-v3-core-py/src/primebrick_core/canonical_json.py`
+  conferma: port nativo misurato sui vettori, mai copia di un'altra implementazione.
+  Classificazione onesta D-RS6: la logica e' portable ma il reference e' host-semantics-thin —
+  la rigenerazione converter non ha sorgente semantica da cui attingere; port nativo
+  documentato, la misura sui golden e' il contratto (testee-protocol: judgment del runner).
+- `primebrick-v3-sdk/src/brick/enrollment.ts:29,126,141` — consumer algebra certificazione.
+- `primebrick-v3-core-rs/Cargo.toml` — admission register: sha2 =0.11.3, base64 =0.23.1,
+  num-bigint =0.5.1, ryu-js =1.0.4 GIA' ammessi (ryu-js = la formattazione ECMAScript
+  Number::toString byte-exact — il problema piu' duro di canonical-json e' gia' risolto
+  da un crate ammesso). UNICA ammissione nuova della wave: ed25519-dalek =2.1 —
+  RATIFICATA per nome nella decisione piattaforma 2026-12-30 (matrice empirica 7 linguaggi).
+- `harness/testee-protocol.md` — protocollo batch JSON-lines stdin/stdout; il testee
+  esegue e riporta, mai giudica; hex ammesso lato-adapter mai nel grafo prodotto.
+- `specs/compliance-matrix.spec.ts:63-64` — tabelle RS_MEASURED da ri-registrare nello
+  stesso commit delle celle fresche (dottrina ratchet matrix-surgery).
+
+### Slices (una wave, tre sotto-batch RED→GREEN→chain misurati)
+- W76-a canonical-json: port nativo core-rs `canonical_json.rs` sul Value model chiuso
+  (38 casi). Punti duri: sort chiavi UTF-16 code-unit (rust byte-order diverge oltre BMP),
+  float ECMAScript via ryu-js, escaping stringhe regole JSON esatte, bigint digits.
+- W76-b signature-ed25519: shell sottile su ed25519-dalek (24 casi). Verify booleano
+  mai-eccezione come da capitolo; malformed lengths fail closed.
+- W76-c brick-certification: composizione delle due (18 casi): spki wrap, artifact-hash
+  sha256+hex, manifest/pop/cert/payload-proof sign+verify booleani.
+- matrix surgery + re-registrazione nello stesso commit di ogni GREEN (dottrina).
+
+Repo toccati: primebrick-v3-core-rs (implementazioni), primebrick-v3-fabric-spec-rs
+(testee + celle), workspace (questo ledger). Branch: feature/rs-w76 da origin/develop tip.
+Publish: nessun treno — atterraggio in develop come da TIC; il prossimo treno trasporta.
+
+censimento completo: sì
+
+
+### RS-W76-a/b — ledger GREEN + incidenti onesti (2026-01-01)
+
+**W76-a canonical-json 38/38 GREEN in-box** — RED certificato compile-class (E0432 unresolved
+import, 0/38). Port nativo core-rs `canonical_json.rs` (128 righe): sort chiavi UTF-16BE bytes,
+float ryu-js gia' ammesso, escaping specchio ext-json. Verdetto classificazione D-RS6 documentato:
+il reference e' host-semantics-thin, il converter non ha sorgente semantica — stessa classe del
+precedente python. Chain core-rs 6/6. Matrix surgery testuale per-cella (43 righe diff, solo il
+blocco canonical-json) + tripla registrazione nello stesso commit. Oracle 13/14 — il rosso e'
+l'emit-only ambientale documentato rosso-per-costruzione nelle lane parziali.
+
+**Incidenti W76-a ledgered (R8 — stessa prominenza dei successi)**:
+1. LOCK-MISS testee: il composito non compilava per grafo sdk-rs evoluto (RS-W75 telemetry) —
+   stessa classe RS-W72, ora meccanica: cargo update in-container, pin esatti intatti.
+2. HEREDOC BACKSLASH-COLLAPSE: il primo canonical_json.rs scritto via heredoc shell collasso'
+   i doppi backslash (`'\'` -> `''` = char literal non terminato, E0762). Cura permanente:
+   mai heredoc per sorgenti con escape — write tool o python con escaping esplicito.
+3. WHOLESALE-RESERIALIZE: il primo trapianto matrix.json via json.dumps riformatto' l'intero
+   file (8425 righe diff — la corruzione esatta che la dottrina surgery vieta). Revertato e
+   rifatto come editing testuale chirurgico dentro il solo blocco superficie. Lezione: surgery
+   e' text editing, MAI ri-emissione a mano.
+4. WRONG-TABLE registration: l'ancora "ext-json/fabric-crypto/type-mapping" colpi' CS_MEASURED
+   prima di RS_MEASURED (stesso prefisso) — canonical-json fini' registrato nella tabella cs.
+   Intercettato dall'oracle (rs must be null / cs corruption), riparato in entrambe le spec.
+   Cura: ancore fully-qualified col nome della const.
+
+**W76-b signature-ed25519 24/24 GREEN in-box** — RED certificato compile-class (E0432 x4, 0/24).
+Ammissione ed25519-dalek =2.2.0: crate ratificato per nome nella decisione piattaforma 2026-12-30,
+versione esatta byte-validata nelle sonde di design (arch-module-certification §3.6). Shell
+sottile: sign deterministico RFC 8032 byte-identico al riferimento (la proprieta' su cui poggia
+la conformita' cross-linguaggio), verify booleano mai-eccezione, machine code di lunghezza
+specchio del riferimento, fingerprint sha256hex. Decisione documentata: chiave pubblica
+benformata-ma-non-punto valido -> false fail-closed (il corpus non la vincola; il riferimento
+lancia l'errore import host — entrambi rigettano, divergenza convergente). Chain 6/6, surgery
++ registrazione nello stesso commit. Costo grafo onesto: 77 crate nel lock scan (era 50) —
+l'albero curve25519/zeroize e' il costo della primitiva, ratificato nella decisione.
+
+**Incidente W76-c in corso — DOCKER WEDGE RIPRODOTTO**: la prima compile crypto del composito
+testee ha wedgiato Docker Desktop ESATTAMENTE come l'incidente 2026-12-29 ledgered (VM muta,
+flotta morta, restart necessario). La cura governata esisteva gia': immagine
+primebrick-rs-testee-throttled:dev (CARGO_BUILD_JOBS=4) — selezionata via
+PRIMEBRICK_RS_DOCKER_IMAGE come da contratto sanctionato run.ts:120. Lezione ribadita:
+le compile crypto/link-heavy del composito vanno SEMPRE throttled, mai default.
