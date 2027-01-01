@@ -2817,3 +2817,95 @@ resolveMime: magic sniff vince sempre; ma quando NESSUN magic corrisponde, la di
 - **Q1 — mismatch onesto-valido**: un PNG VERO rinominato `fattura.pdf` — i byte sono un'immagine valida, lo sniff lo sa, il mime registrato sarebbe onesto (image/png) ma il nome mente. Lo convicted in quarantena come gli garbage, o lo tolleri registrando il mime vero? (la classe pericolosa — eseguibile rinominato — è già reject-outright a prescindere: bytepath.ts:230-244)
 - **Q2 — remediation retroattiva**: rieseguire la validazione sui 3516 object_versions clean esistenti? I 30 file demo seedati sono tutti garbage-placeholder (misura sopra) — la sweep li manderebbe in massa in quarantena. E il seed `seed-prime-admin-files.mjs` va riparato per produrre file VERI minimali (come fa la spec preview), altrimenti il dataset demo resta inutile per i test manuali anche dopo la wave.
 - **Q3 — visibilità quarantena utente**: il file invalid resta visibile nell'explorer del proprietario con stato esplicito (proposta: sì — la verità non si nasconde, l'utente capisce perché il suo upload "non c'è"), o sparisce dalla vista e vive solo nella console quarantena admin?
+
+## TIC-APPROFONDIMENTO 2027-01-01 — design definitivo post-ratifiche D1/D2/D3
+
+### Ratifiche utente 2027-01-01 (verbatim, BINDING)
+
+- **D1**: mismatch valido-rinominato → quarantena con errore specifico **MIME TYPE MISMATCH** ("D1 - quarantena con errore specifico MIME TYPE MISMATCH !")
+- **D2**: NO sweep retroattiva automatica — invece una FUNZIONE di rescan on-demand su singolo file o in bulk ("voglio una funziona che mi consenta su singolo file o in bulk di avviare lo scan")
+- **D3**: i file quarantena sono SEMPRE VISIBILI nell'explorer, azioni DISABLED, con la motivazione/errore specifico che spiega il problema ("non ti inventare niente")
+
+### census-closure aggiuntivo (tranche rescan/superficie)
+
+- `avalon/src/services/bytepath.ts:743-797` — coreografia commit: version row con physical_bucket hardcoded BUCKET_PRIVATE; scan_events l1/l2 artifact; bytes staged ingest→private; publish avscan.scan.requested solo se pending
+- `bytepath.ts:815-821` — pubblicazione scan job: object_version_uuid+sha256+physical coordinates nel messaggio (scanner PG-free)
+- `bytepath.ts:626` — ingestBytes riceve uploadKey (il nome file con estensione — la claim user-visible è DISPONIBILE al punto di validazione)
+- `avalon/src/services/bucket-provisioning.ts:3` — bucket fisico `primebrick-quarantine` già provisioned al boot
+- `avalon/src/services/files-browser.ts:209-240` — shape righe explorer: scan_state+security già esposti per riga; la query per-riga sulla version-chain è il punto di estensione onesto per scan_detail/case
+- `avalon/src/controllers/http/files-actions-route.ts:88-317` — convenzione action files_* owner-scoped: files_tree/usage/list/create_folder/upload_init/upload_complete/abort/object_security/download_init/preview_init/delete — files_rescan si inserisce nella stessa famiglia
+- `avalon/src/index.ts:130-165` — stream AVSCAN workqueue producer-owned; writeback consumer avalanche-side (durable avalon-scan-verdicts, filter avscan.scan.completed); LANE instances mai consumatori queue-grouped (concessione R7.1f — il writeback corre sulla flotta)
+- DB live `quarantine_cases_status_check` — vocabolario status: open/acknowledged/**false_positive**/confirmed_infected/purged/expired — la scagionatura da rescan ha il suo valore canonico GIÀ ESISTENTE; colonne acknowledged_by/at + resolution_notes presenti
+- DB live `object_versions_scan_state_check` — pending/clean/infected/error — l'aggiunta di `invalid` richiede patch DB (nuovo valore)
+- `quarantine_case_entity.ts` — case_type varchar(16): 'invalid_format'(14) e 'mime_mismatch'(13) entrano entrambi
+- precedente compliance: herald NON modello per file (R3 — violazione dottrina file nota); il riferimento per la transazione di conviction è il writeback scan-writeback.ts (governed svc.transaction, audit, entity events) — compliant: sì
+
+censimento completo: **sì**
+
+### DESIGN DEFINITIVO (post-ratifiche)
+
+**V1 — Il validatore formato (nuovo modulo avalon, funzione pura bytes+claim → verdict)**
+
+Claim-driven validation: la pretesa C deriva prima dall'ESTENSIONE del nome file (la verità user-visible), fallback declared mime se estensione assente/sconosciuta. Il probe strutturale è specifico del formato preteso:
+
+- pdf: magic `%PDF-x.y` in testa + marker `%%EOF` nel tail (ultimi 1024 byte)
+- png: magic + chunk IHDR presente + chunk IEND nel tail
+- jpeg: magic FFD8 in testa + marker FFD9 nel tail
+- gif/webp: magic + struttura chunk minima
+- zip-family: EOCD record nel tail + central directory parseable; poi il RAFFINAMENTO onesto — `[Content_Types].xml` → OOXML (docx/xlsx/pptx per content-type dominante), `mimetype` first-entry-uncompressed → ODF (odt/ods/odp). Il raffinamento risolve anche il debito cosmetic application/zip-per-docx: il mime registrato diventa quello raffinato vero
+- mp4: box ftyp + struttura box valida
+- testo/csv: strict-utf8 decodability (euristica esistente promossa a probe)
+- esito probe: PASS / FAIL-con-formato-alternativo-valido X / FAIL-con-nessun-formato-valido
+
+**Matrice conviction (D1)**:
+
+| bytes | claim | esito |
+|---|---|---|
+| valido come C (o famiglia compatibile: .zip su docx — il container è verità) | C | CLEAN, mime raffinato onesto |
+| valido come X≠C incompatibile | C | **MIME_TYPE_MISMATCH** — convicted |
+| nessun formato valido (garbage/troncato/corrotto) | C esiste | **FORMATO_NON_VALIDO** — convicted |
+| nessun formato valido | nessuna claim (.bin/octet-stream onesto) | CLEAN octet-stream — nessuna pretesa, nessuna menzogna |
+| eseguibile (MZ/ELF/Mach-O/shebang) | qualsiasi | REJECT 422 pre-commit (invariato, mai stored) |
+
+Nota misurata: i 30 file seed corrotti sono utf8 strict-valido → conviction MIME_TYPE_MISMATCH ("è un file di testo valido che pretende di essere PDF"), non formato-non-valido — la precisione è onesta: il file È qualcosa di valido, ma non ciò che dichiara.
+
+**V2 — Nascita convicted all'ingest (sync, dentro ingestBytes)**
+
+Dopo L1/L2 esistenti, prima del commit: il validatore gira sui byte in memoria. Se convicted:
+- scan_state = `invalid` (nuovo valore — patch DB su CHECK constraint + doc colonna entity)
+- physical_bucket = `primebrick-quarantine` DALLA NASCITA (byte mai nel bucket pulito — separazione fisica gratuita perché la conviction precede la prima scrittura)
+- scan_detail jsonb: `{ invalid_class: 'invalid_format'|'mime_mismatch', invalid_reason: '<umana esplicita>', detected_format: '<x|null>', claimed_format: '<c>' }`
+- quarantine_cases row nella STESSA transazione: case_type 'invalid_format'/'mime_mismatch', reason esplicita, snapshot object_key/namespace/sha256 come da pattern esistente
+- scan_event layer `l2_format_validation` con result 'invalid'
+- mime registrato: il formato VERO rilevato (mismatch) o application/octet-stream (garbage) — mai la menzogna
+- la publish avscan.scan.requested salta (convicted at birth = pipeline chiusa, niente L3 su spazzatura)
+- upload response porta scan_state='invalid' → feedback immediato nella coda upload FE
+
+Perché sync in avalon e mai solo-async: il dev born-clean shortcut (L3 disabilitato ⇒ clean immediato, bytepath.ts:637-640) bypasserebbe qualunque validazione downstream. Il validatore è puro/cheap — probe head+tail su byte già in memoria, mai decode integrale.
+
+**V3 — files_rescan on-demand (D2 — il "come")**
+
+Nuova action owner-scoped `POST /api/v1/actions/files_rescan` nella famiglia files_actions:
+- body: `{ object_uuid }` singolo, oppure `{ object_uuids: [...] }` lista esplicita, oppure `{ path_prefix }` bulk su cartella/namespace dell'owner
+- per ogni versione corrente: fetch byte dallo storage → stesso validatore V1 (una sola fonte di verità) → transazione governata per file:
+  - se convicted e non lo era: scan_state → invalid + case aperto + byte spostato private→quarantine (copy+delete S3)
+  - se convicted e già invalid: aggiornamento reason se cambiata, idempotente
+  - se PASSA e il file era invalid/quarantined: SCAGIONATURA — scan_state esce da invalid, case → status `false_positive` + resolution_notes ("rescan utente del <ts>: validazione formato superata"), byte riportato quarantine→private, poi la pipeline riprende il suo corso onesto: re-publish avscan.scan.requested per la verità L3 completa (le signature antivirus si aggiornano — il rescan è riesame completo, mai solo-formato), scan_state → pending fino al writeback (o clean diretto se L3 disabilitato — stessa risoluzione di ingest)
+  - se passa e era già clean: re-publish L3 comunque (riesame completo richiesto dall'utente), scan_state → pending
+- processing SERIALE in-process (uno alla volta — mai pressione memoria concorrente; scala personale misurata: 30 file × ~1MB = secondi); la response porta l'esito per-file esplicito (convicted/scagionato/confermato-clean + reason)
+- owner-scoped come tutta la famiglia files_*: l'utente riesamina i propri file; la console admin quarantine resta superficie separata (fuori scope v1)
+
+**V4 — Superficie explorer (D3, zero invenzione)**
+
+Le righe files_list già portano scan_state/security (files-browser.ts:228-240). Estensione onesta della stessa query per-riga:
+- `scan_class` + `scan_reason` esposti da scan_detail della versione corrente (jsonb gia' in colonna — zero join nuovi per la reason; la quarantine case resta consultabile dalla security sheet esistente che gia' la include, files-actions-route.ts:234)
+- FE: righe con scan_state 'invalid' (e non-clean in generale): azioni preview/download/disponibilita' DISABLED per costruzione, badge/tinta stato, la reason specifica visibile (tooltip/etichetta — copy toned per copy-tone-of-voice rules: linguaggio utente, mai gergo wire)
+- il gesto RESCAN appare nel menu azioni riga (singolo) e nella toolbar (bulk su selezione/cartella) — la funzione D2 e' dove l'utente la cerca: sui file stessi
+
+**V5 — Patch DB**: estensione CHECK scan_state + 'invalid'; nessuna patch su quarantine_cases (il vocabolario status copre gia' false_positive). Signature manifest lancelot non toccato (patch avalon-scoped).
+
+**V6 — Riparazione seed**: seed-prime-admin-files.mjs genera file VERI minimal-validi (pdf/png/docx/xlsx/csv/txt con struttura corretta — la spec preview li sa gia' costruire) + almeno UN file volutamente-invalido per la dimostrazione della conviction. Il dataset esistente corrotto resta com'e': l'utente lo riesamina con la funzione rescan quando vuole (D2 — mai sweep automatica).
+
+### Nessuna domanda aperta residua — la TOC trascrive
+
+Le tre ratifiche chiudono tutto lo spazio decisionale user-facing. Dettagli tecnici risolti nella TIC senza bisogno di utente: claim-driven validation, validator condiviso ingest/rescan in avalon (avscan immutato), separazione fisica dalla nascita, false_positive canonico per scagionatura, processing seriale.
