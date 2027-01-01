@@ -3238,3 +3238,40 @@ Censimento completo: sì.
 **Debito/incidenti ledgered**:
 - il vitest elt-numeric-cell in docker-exec fallisce il LOAD per `Unknown extension .css` (katex via ai-chat component barrel) — ambientale preesistente per costruzione (la chain muore prima di toccare format-date; il barrel katex non ha nulla a che vedere col diff), la prova browser è la misura che conta. Non indagato oltre — noise infrastrutturale, territorio test-infra.
 - formatBytes renderizza 0 decimali sotto il GB (contratto suo: decimals = i>=3 ? 2 : 0) — la discriminante onesta misurata è dot-legacy=0 (l'anatomia morta forzava ".0" sempre).
+
+
+## 2027-01-01 notte — WAVE B rename: implementazione in corso (TIC → spec → GREEN)
+
+Disegno ratificato verbatim utente in chat: DIALOG mai inline editing; input
+filename + combo estensione SEPARATI; dotfile `.gitignore` = tutto filename
+zero estensione; estensioneless legittimo; combo con creazione libera +
+riconosciute (canon MIME mapping + icone bootstrap); cura mismatch = solo
+selezione estensione corretta, preselezione automatica + hint umano
+("riconosciuto come PDF/testo", MAI magic bytes).
+
+Implementato:
+- avalon: `renameObject` in files-browser (owner-scoped write-right,
+  metadata-only — i byte fisici non si muovono MAI: physical_bucket/key
+  separati dalla chiave logica; collisione 409 umana; path separator vietati —
+  il rename non è mai una move) + route `POST /api/v1/actions/files_rename/:uuid`
+  + entity-op row action `rename` (icon pencil, primary) nel meta.
+- vocabolario: patch 20270101230000 (49 righe, 7 lingue — rename, dialog chrome,
+  collisione, hint cura) + 20270101233000 (CTA cura) — MANIFEST 83 patch.
+- fe: ExplorerRenameDialog (BorderedDialog canonica, ComboSelect con
+  iconField bi: + onCreate creazione libera, split law dotfile, FORMAT_EXTENSION
+  canon mapping per la preselezione cura); wiring ExplorerPage (renameRow
+  handler + customActionHandlers + invalidate); security sheet cure section —
+  bottone "Rinomina per risolvere" SOLO su conviction mime_mismatch, post-successo
+  rescan automatico + reload sheet + onChanged → invalidate lista.
+
+Verifiche in corso: spec explorer-rename.spec.ts (R1 menu+dialog split,
+R2 dotfile law indiretta, R3 cura composition hint umano, R4 round-trip
+rename→row nuovo nome→restore); tsc avalon (1 errore tipo namespace_uuid
+corretto — tipo di ritorno dichiarato come la query proietta).
+
+INCIDENTE infra: sync-lane-mirror.ps1 SCOMPARSO dal filesystem (era script
+effimero non committato, sparito durante la catena finish della wave A) —
+sostituito con docker cp chirurgico dei 4 file fe nel volume
+primebrick-lane-src-drivex. DEBITO: la meccanica di sync mirror va
+committata nel workspace o sostituita da mount diretto con polling —
+segnalato per la governance platform.
