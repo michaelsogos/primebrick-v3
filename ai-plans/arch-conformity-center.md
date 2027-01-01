@@ -415,3 +415,11 @@ con section=slug = dettaglio sezione completo. Precedente kms-status (action aut
 
 ### SLICE-A spec END-USER (F1-F10, N1-N2) — file scripts/bedivere-conformity-center-slice-a.test.mjs
 
+### SLICE-A RED misurato (2027-01-01 sera): 5 pass / 10 fail — scripts/bedivere-conformity-center-slice-a.test.mjs
+
+Rosso esatto e pulito: le 10 fail sono l implementazione intera (actions 404 ROUTE_NOT_FOUND,
+posture 404, nav leaf assente nel navdoc 56k esistente). Pass baseline: auth reale, chunk slice-1
+servito, negative trivialmente vere a vuoto. F2a/b inattive finche F1 non esiste (guardia
+if eventUuid) — si attivano nel GREEN. Fixture mechanics censite live: security_anomalies colonne
+senza dedup_key (service_code invece), service_registry in public con colonna code.
+
