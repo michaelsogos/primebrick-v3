@@ -1584,29 +1584,59 @@ export async function cmdHosts() {
     console.log(`hosting hosts: tutte le ${lanes.length} lane risolvono (blocco presente) — niente da fare`);
     return;
   }
+  // Modalita' read-only (spec H8): la spec VERIFICA e basta — l'elevazione
+  // e' un atto umano singolo, mai innescato da una run automatizzata.
+  // Misura 2027-01-01: spec H8 + invocazione manuale in parallelo hanno
+  // accodato elevazioni concorrenti che hanno corrotto il file hosts.
+  if (process.env.HOSTING_HOSTS_READONLY) {
+    console.error(`hosting hosts (read-only): mancano ${missing.length} lane (${missing.join(', ')}) — cura: dev-stack hosting hosts interattivo`);
+    process.exitCode = 1;
+    return;
+  }
   console.log(`hosting hosts: mancano ${missing.length} lane (${missing.join(', ')}) — scrittura elevata, UAC in arrivo`);
   // Zero escape annidati: le entry viaggiano in un file dati, lo ps1 e' statico.
   const tmp = process.env.TEMP ?? 'C:/Windows/Temp';
-  const entriesPath = join(tmp, 'primebrick-hosts-entries.txt');
-  const ps1Path = join(tmp, 'primebrick-hosts-write.ps1');
+  // Path temp UNICI per invocazione — misura 2027-01-01: due cmdHosts in
+  // corsa concorrente (manuale + spec H8) condividevano i path, il finally
+  // di una cancellava il file entries sotto il processo elevato dell'altra
+  // e il blocco managed veniva riscritto VUOTO — ogni lane irrisolvibile.
+  const uniq = `${process.pid}-${Date.now()}`;
+  const entriesPath = join(tmp, `primebrick-hosts-entries-${uniq}.txt`);
+  const ps1Path = join(tmp, `primebrick-hosts-write-${uniq}.ps1`);
   writeFileSync(entriesPath, lanes.map((l) => `127.0.0.1\t${l}.localhost`).join('\r\n') + '\r\n');
   const ps1 = [
     `$h='C:/Windows/System32/drivers/etc/hosts'`,
-    `$x=Get-Content $h -Raw -ErrorAction SilentlyContinue`,
-    `if ($x -match 'primebrick-lane-edge') {`,
-    `  $x = $x -replace '(?s)# primebrick-lane-edge.*?# end primebrick-lane-edge\\r?\\n?', ''`,
-    `  Set-Content -Path $h -Value $x -NoNewline`,
+    // Mutex GLOBALE di sistema — il disastro 2027-01-01 e' nato da due
+    // elevazioni concorrenti in read-modify-write: una leggeva len=0 mentre
+    // l'altra era in mezzo al truncate interno di Set-Content. Il mutex
+    // serializza gli scrittori a prescindere da quante invocazioni sono in volo.
+    `$mutex = New-Object System.Threading.Mutex($false, 'Global\\PrimebrickHostsWrite')`,
+    `$acquired = $false`,
+    `try {`,
+    `  $acquired = $mutex.WaitOne(60000)`,
+    `  if (-not $acquired) { throw 'mutex timeout — altro scrittore hosts in volo' }`,
+    // Backup preventivo prima di qualunque write: se qualcosa muore a meta',
+    // il ripristino e' una copia. Il file del 2027-01-01 e' stato recuperato
+    // solo grazie a una copia esportata prima del disastro.
+    `  Copy-Item $h ($h + '.primebrick-bak') -Force`,
+    `  $x=Get-Content $h -Raw -ErrorAction SilentlyContinue`,
+    `  if ($x -match 'primebrick-lane-edge') {`,
+    `    $x = $x -replace '(?s)# primebrick-lane-edge.*?# end primebrick-lane-edge\\r?\\n?', ''`,
+    `  }`,
+    `  $entries = Get-Content '${entriesPath.replace(/'/g, "''")}' -Raw`,
+    `  $nl = [Environment]::NewLine`,
+    `  $block = $nl + '# primebrick-lane-edge (managed - dev-stack hosting)' + $nl + $entries + '# end primebrick-lane-edge' + $nl`,
+    `  Set-Content -Path $h -Value ($x + $block) -NoNewline`,
+    `} finally {`,
+    `  if ($acquired) { $mutex.ReleaseMutex() }`,
+    `  $mutex.Dispose()`,
     `}`,
-    `$nl = [Environment]::NewLine`,
-    `Add-Content -Path $h -Value ($nl + '# primebrick-lane-edge (managed - dev-stack hosting)')`,
-    `Add-Content -Path $h -Value (Get-Content '${entriesPath.replace(/'/g, "''")}' -Raw)`,
-    `Add-Content -Path $h -Value '# end primebrick-lane-edge'`,
   ].join('\r\n');
   writeFileSync(ps1Path, ps1);
   try {
     execFileSync('powershell', ['-NoProfile', '-Command',
       `Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','${ps1Path}'`],
-      { stdio: 'inherit', timeout: 120000, windowsHide: true });
+      { stdio: 'inherit', timeout: 300000, windowsHide: true });
   } finally {
     try { rmSync(ps1Path); } catch { /* temp residue is benign */ }
     try { rmSync(entriesPath); } catch { /* temp residue is benign */ }

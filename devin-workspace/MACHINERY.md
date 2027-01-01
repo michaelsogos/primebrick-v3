@@ -55,37 +55,53 @@ si applica al boot: **mai `docker restart`**, che salta ricreazione e
 invalidazioni). Richiede la costellazione lane completa e l'immagine dev:
 `docker build --target dev -t primebrick-<brick>:dev <brickDir>`.
 
-## 4. Frontend — UN hosting dev, UN hosting UAT, tutto attraverso l'edge
+## 4. Frontend — UN hosting dev per lane attiva, UN hosting UAT, tutto attraverso l'edge
 
-Ratifica utente 2026-12-31 sera (ordine verbatim): **prime-hosting per FE UAT
+Ratifiche utente 2026-12-31 sera (ordini verbatim): **prime-hosting per FE UAT
 solo 1, prime-hosting-dev per FE DEV solo 1 — tutto deve passare per traefik,
-nel machinery**. Il vite per-lane (`fe-<slug>`) e' morto: misurato in carico
-permanente di CPU/RAM per ogni lane anche inattiva, e la sua ragione
-tecnica (proxy /api + iniezione pin) e' migrata nelle sedi oneste — l'edge
-instrada, il gateway preferisce le istanze della propria lane.
+nel machinery**; e il naming: **i container dev portano prefisso + SLUG come i
+brick, l'UAT e' un container solo, DNS/edge-routed — la porta non conta**.
+Il vite per-lane (`fe-<slug>`) e' morto: misurato in carico permanente di
+CPU/RAM per ogni lane anche inattiva, e la sua ragione tecnica (proxy /api +
+iniezione pin) e' migrata nelle sedi oneste — l'edge instrada, il gateway
+preferisce le istanze della propria lane.
 
 ```
-dev-stack hosting dev <slug>   # crea/ricrea prime-hosting-dev sulla lane attiva
+dev-stack hosting dev <slug>   # crea/ricrea webapp-<slug> sulla lane attiva (mutex per costruzione)
 dev-stack hosting sync <slug>  # rinfresca il volume dal checkout Windows (edit mid-session)
-dev-stack hosting status       # stato
-dev-stack hosting stop         # morte
-dev-stack hosting hosts        # registra <lane>.localhost nel file hosts Windows — UAC solo se manca qualcosa,
+dev-stack hosting uat          # builda primebrick-fe:uat e crea/ricrea il container webapp
+dev-stack hosting status       # stato dei container hosting (dev + uat)
+dev-stack hosting stop         # morte dei webapp-* dev
+dev-stack hosting hosts        # registra <lane>.localhost e uat.localhost nel file hosts — UAC solo se manca qualcosa
 ```
 
 La forma, in breve (design completo: ai-plans/prime-hosting-edge.md):
 
-- **UN solo container** `prime-hosting-dev`, ricreato sui volumi della lane
-  attiva — il mutex e' per costruzione, mai disciplina.
-- **Il browser parla solo con traefik** (`<slug>.localhost:7000`): la shell
-  arriva da vite (HostRegexp catch-all, priorita' 10), `/api` e `/svc`
-  arrivano dal gateway della lane (label nate con `lancelot-<slug>` in
-  cmdLane, priorita' 100). Nessuna porta host pubblicata, mai.
+- **DEV — UN solo container** `webapp-<slug>` nel gruppo `prime-hosting-dev`,
+  ricreato sui volumi della lane attiva — il mutex e' per costruzione, mai
+  disciplina. Il fossile `prime-hosting-dev` (v1) muore nella stessa spazzata.
+- **UAT — UN solo container** `webapp` nel gruppo `prime-hosting`: la shell
+  PRODUZIONE (adapter-node, artifact buildato in-container dalla fotocopia
+  develop dei checkout macchina — mai bind mount, mai sorgenti di lane).
+  Il build assembly e' nel machinery: closure workspace trimmata (misurato:
+  `--frozen-lockfile` tollera gli importer assenti) + sdk per i tools della
+  chain. **La gate chain NON gira nel build immagine** — misura forense
+  2027-01-01: lint+install+vite contro 2GB RAM liberi host ha piantato il
+  daemon; i gate sono verdi nella lane sullo stesso contenuto prima del merge,
+  l'immagine compila la fotocopia onesta come i brick.
+- **Il browser parla solo con traefik**: dev su `<slug>.localhost:7000`
+  (HostRegexp catch-all priorita' 10 per la shell vite, label lancelot-lane
+  priorita' 100 per /api+/svc), uat su `uat.localhost:7000` (shell production
+  dal container webapp priorita' 20, /api+/svc al gateway flotta lancelot —
+  label uat-api nate in reconcileBrick, priorita' 100). Go-regexp non ha
+  lookahead: uat.localhost matcherebbe il catchall dev — la priorita' e' il
+  meccanismo di separazione, mai la negazione. Nessuna porta host pubblicata
+  sui container hosting, mai.
 - **La risoluzione del nome e' parte del lifecycle**: Windows non risolve
-  `<lane>.localhost` (misurato 2026-12-31 sera — edge verde, browser cieco,
-  errore DNS). `hosting hosts` scrive il blocco managed nel file hosts di
-  Windows, una riga per lane verso 127.0.0.1; idempotente, si auto-eleva
-  via UAC solo quando qualcosa manca. Una lane nuova si registra cosi',
-  mai a mano.
+  `<lane>.localhost` ne' `uat.localhost` (misurato 2026-12-31 sera — edge
+  verde, browser cieco, errore DNS). `hosting hosts` scrive il blocco managed
+  nel file hosts di Windows verso 127.0.0.1; idempotente, si auto-eleva via
+  UAC solo quando qualcosa manca.
 - **Vite lane-neutro**: niente PB_LANE, niente API_ORIGIN — il plugin pin
   degrada a no-op per costruzione e muore la sua ragione d'esistere.
 - **La verita' git e' il checkout Windows della lane**: il volume nativo
@@ -96,15 +112,12 @@ La forma, in breve (design completo: ai-plans/prime-hosting-edge.md):
   us-v3 `lancelot/src/modules/proxy/proxy-service.ts` — un lancelot nato di
   lane (hostname parlante `<brick>-<slug>`, instance-pin fabric) preferisce
   le istanze online della propria lane per le chiamate `/svc` non pinnate,
-  con fallback flotta per costellazioni parziali. I gateway di flotta
-  restano round-robin — la forma produzione non cambia.
-- **prime-hosting (UAT)**: milestone separato dello stesso piano — la forma
-  production-build dietro traefik per la flotta UAT.
-
-Il compose `infra/docker-compose.fe-lane.yml` e' DEPRECATO — resta come
-fossile di census fino alla sua rimozione; la nascita passa solo dal
-machinery. I container `fe-<slug>` residui vanno rimossi
-(`docker rm -f fe-<slug>`) dopo la migrazione della propria lane.
+  cadendo sulla flotta se la lane non ne ha. Zero configurazione nel proxy,
+  zero env — legge os.hostname() come ogni brick.
+- **Il contratto e' misurato dalla spec** `scripts/spec-hosting.spec.mjs`
+  (H1-H12): naming, gruppi, shell dev/uat byte-distinte (dev-bootstrap vite
+  vs asset hashati produzione), api via edge, zero porte pubblicate,
+  risoluzione dei nomi. Eseguirla in sessione, mai eredita' fiduciaria.
 
 ## 5. Esecuzione test e spec — la dottrina dei due lane
 
