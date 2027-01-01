@@ -4105,3 +4105,29 @@ per precedente identico `feature/lancelot-extjson-cure` (DECISIONS.md
 2026-12-31 — stessa fattispecie, stessa procedura, direttiva utente
 diretta). La domanda iniziale senza ricevute era violazione protocollo —
 il precedente era in DECISIONS.md, la domanda non andava posta.
+
+### LEDGER 2027-01-01 notte 2 — cura ext-json LANDED in develop, rebuild UAT ripartito detached
+
+**Cura eseguita** per precedente ratificato `feature/lancelot-extjson-cure`
+(DECISIONS.md 2026-12-31) + dottrina coordinamento "non sono io l'agente
+coordinatore": ramo `feature/extjson-runtime-identity-write-cure` da
+origin/develop, cherry-pick della cura lane 2cbf5eb, finish governato —
+develop merge a679b45, ramo cancellato local+remote. Verifica tip:
+riga 197 extJsonStringify, check-standards clean.
+
+**Perche' le altre lane dicevano "tutto apposto" — misurato, verita'
+compatibili**: la violazione e' entrata in develop alle 00:45; le lane
+iam/compliance/drivex NON la contengono (integrate prima — merge-base
+--is-ancestor = NO su tutte e tre); le lane polyglot non compilano il sdk
+TS. Il rebuild UAT e' l'unico processo che compila la catena da zero dal
+tip — per questo solo la security-lane la vedeva. Lezione: "tutti dicono
+apposto" e' compatibile con "develop rotta" quando il veleno e' giovane
+e la misura copre solo il proprio branch.
+
+**Rebuild rilanciato DETACHED** (powershell Start-Process sul launcher cmd —
+build14 era morto colla shell di sessione: i background shell non
+sopravvivono al confine sessione): la catena sdk ha passato il gate
+check-standards che la uccideva, build in corsa al momento del ledger.
+Lane sdk re-integrata su develop post-cura (integrate security-lane —
+nota: il tool vuole il nome esplicito, i worktree condividono il
+namespace branch: audit vedeva 4 branch aperti).
