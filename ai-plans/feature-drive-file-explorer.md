@@ -2980,3 +2980,170 @@ censimento completo: si'.
 - **Prova del 9 browser reale su drivex.localhost:7000, zero iniezione pin: 6/6 XHR avalon servite da avalon-drivex (lane=6 fleet=0 absent=0)** — explorer caricato, azione rescan presente in pagina. Evidenza: scripts/out/prova9-lane-coherence.png.
 - Debito dichiarato LC4-fleet-side: la semantica del gateway flotta (hostname nudo, preferenza inerte per costruzione) diventa misurabile end-user al prossimo rebuild flotta UAT — non asserita vacuamente nella spec.
 - Typecheck lancelot: zero errori in proxy-service; residui in secret-vault/certification-verifier/telemetry sono artefatto di dist sdk lane stantio post-integrate (file mai toccati da questa wave) — rumore noto della classe integrate-deps, ledgered nel gap machinery §6.
+
+---
+
+## WAVE 2027-01-01 — selected-chrome app-level: bordo gradiente SX + wash solo-inner-left + tree spacing sidebar
+
+### TIC — ordine utente verbatim (binding)
+
+"avevo chiesto di cambiare il CSS del SELECTED state delle poover e navigations a livello APP.
+mettendo un bordo GRADIENTE a SX di 3px e una sfumatura gradiente leggera come sfondo ma SOLO a SX
+INNER rispetto al bordo, ma non su TOP, RIGHT, BOTTOM. inoltre sembra che gli item diano condensed
+nell TREE, dovrebbero avere padding e marging come in APP SIDEBAR !"
+
+### DOC RECEIPTS
+| doc:line | what it says | how it applies |
+|---|---|---|
+| `primebrick-v3-ui/src/lib/components/menu-row-chrome.ts:12,49,65` | i tre token selected (dropdown/aria-selected/sidebar-active) compongono `border-left-primary-gradient` + `shadow-selected-primary` | UNICO punto di intervento condiviso per popover+navigazioni — il cambio token copre tutte le superfici |
+| `primebrick-fe-v3/src/app.css:127-134` | `@utility border-left-primary-gradient`: border-left 3px gradient sky→indigo, fill SOLIDO `--background` | il bordo 3px esiste gia' — manca la sfumatura inner-left: si aggiunge come layer background orizzontale padding-box |
+| `primebrick-fe-v3/src/app.css:283-289` | `@utility shadow-selected-primary`: outer xs + `inset 3px 3px 8px -3px sky` + `inset -3px -3px 8px -3px indigo` | gli inset sono esattamente la contaminazione TOP/RIGHT/BOTTOM vietata — si rimuovono dai token menu-row (sostituiti da shadow-xs); tabs/choicebox (full-border, `app.css:120` variant) restano invariati fuori scope |
+| raggio consumatori left-variant (rg ui+fe) | solo menu-row-chrome.ts usa `border-left-primary-gradient`; tabs-list:115 e choicebox-item:90 usano `border-primary-gradient` full | il wash nella utility left colpisce ESATTAMENTE popover+navigazioni, nient'altro |
+| `primebrick-fe-v3/src/lib/components/explorer-page/ExplorerTreeFolder.svelte:40` + `ExplorerPage.svelte:144` + `ExplorerSharedFolder.svelte:41` | chrome righe tree: `px-1 py-0.5` — condensed | il padding va alle metriche sidebar |
+| `primebrick-fe-v3/src/lib/components/ui/sidebar/sidebar-menu-button.svelte:18-34` | sidebar item: `p-2` + `h-8` (32px) + icon size-4, lista `gap-1` (sidebar-menu.svelte:17) | metriche target: tree icon e' size-5 (20px — ratifica "icons exaggeratedly small") → `px-2 py-1.5` = 6+20+6 = 32px esatti come la sidebar |
+| `primebrick-v3-ui/src/lib/components/tree-view/tree-view-folder.svelte:52-56` | la riga tree e' un button `gap-1` + classe chrome consumer merged | il padding si cambia solo nel chrome consumer, zero intervento al primitivo |
+
+**census-closure: si.** Precedente compliant check (R3): i token menu-row sono la forma ratificata condivisa — compliant: si, si evolve il contenuto mai la struttura.
+
+### Design TOC (trascritto — zero analisi aperta)
+1. `app.css border-left-primary-gradient`: aggiunto layer wash `linear-gradient(to right, rgba(56,189,248,.14), rgba(129,140,248,.10) 35%, transparent 70%) padding-box` SOPRA il fill solido — sfumatura leggera solo-inner-left per costruzione (traslucida: legge light e dark).
+2. `menu-row-chrome.ts` tre token: `shadow-selected-primary` → `shadow-xs` — muoiono gli inset top/right/bottom sulle righe menu; tabs/choicebox mai toccati.
+3. Tree chrome (3 file explorer): `px-1 py-0.5` → `px-2 py-1.5` — altezza riga 32px identica alla sidebar con icone size-5 dentro per costruzione.
+4. SPEC `scripts/drive-explorer-selected-chrome.test.mjs` browser-real edge lane — computed styles, mai screenshot-only:
+   - C1 sidebar active: border-left 3px, top/right/bottom 0px, box-shadow SENZA inset, background-image primo layer `to right`
+   - C2 popover selected (combo-select aperto): stesso contratto sul item selezionato
+   - C3 tree selected: stesso contratto + altezza riga 32px±1 + padding-inline >= 8px
+   - C4 non-selezionati: nessun bordo sinistro (border-left-width 0 o transparent) — la selezione non reflowa perche' la base porta border transparent
+5. Prova del 9: screenshot sidebar+tree+popover su drivex.localhost:7000 come admin.
+
+| # | task | status |
+|---|---|---|
+| SC1 | spec RED eseguita in sessione | ⏳ |
+| SC2 | implementazione utility+token+tree chrome | ⏳ |
+| SC3 | spec GREEN in sessione | ⏳ |
+| SC4 | prova del 9 screenshot + ledger + commit + push | ⏳ |
+
+### EXECUTION LEDGER — selected-chrome wave (2027-01-01 sera, sessione unica)
+
+- RED onesta misurata 1/4: C1 sidebar inset=true wash assente; C2 popover idem; C3 tree height 24px padL 4px (condensed misurato, la lamentela utente in numeri); C4 PASS — imbragatura non-vacua.
+- Implementazione: (1) `app.css border-left-primary-gradient` — layer wash `to right` rgb(56 189 248/.14)→rgb(129 140 248/.1) 35%→transparent 70% padding-box SOPRA il fill — sfumatura solo-inner-left per costruzione, traslucida legge light+dark; (2) tre token menu-row-chrome `shadow-selected-primary`→`shadow-xs` — inset top/right/bottom morti sulle righe menu, tabs/choicebox (full-border) mai toccati fuori scope; (3) tree chrome 3 file `px-1 py-0.5`→`px-2 py-1.5` — altezza riga 32px esatti come sidebar (6+20icon+6) per costruzione.
+- Propagazione container: hosting sync drivex (copied 11930, 183s — il volume era al pre-integrate) + build ui in-container (svelte-package verde) — dottrina install/build in-container rispettata.
+- **GREEN 4/4 in sessione**: C1 sidebar left=3px t/r/b=0 inset=false layers=3 wash-first; C2 popover (app-launcher aria-selected) identico; C3 tree height=32.0px padL/R=8px esatti; C4 inactive pulita.
+- Gates: svelte-check 0 errori 0 warning in-container.
+- **Prova del 9 catturata** (`out/proof9-chrome-explorer.png` + `proof9-chrome-popover.png` browser reale attore efimero): il launcher aperto mostra Avalon/Area personale/Spazio personale col bordo gradiente sx e la sfumatura inner-left leggera, zero contaminazione altri lati; tree respira a metriche sidebar.
+- Nota onesta: il wash a .14 alpha e' volutamente LEGGERO (verbatim utente "sfumatura gradiente leggera") — visibile ma tenue; se l'utente lo vuole piu' presente e' una riga di alpha.
+
+| SC1 | spec RED eseguita in sessione | ✅ 1/4 non-vacua |
+| SC2 | implementazione utility+token+tree chrome | ✅ |
+| SC3 | spec GREEN in sessione | ✅ 4/4 |
+| SC4 | prova del 9 + ledger + commit + push | ✅ screenshot catturati |
+
+---
+
+## WAVE CONVICT-ROW-ARC — la riga convict torna nella macchina arc (2027-01-01 sera)
+
+### Genesi — ordine utente verbatim
+
+"abbiamo la colonna con lo scudetto, la prima colonna, e non c'è neanche l'icona,
+dovrebbe esserci un'icona fail. Il tooltip ti dice MIME non corrispondente. Oh,
+ma cosa cazzo stai facendo? Dovrebbe essere tutto HTML arc, arc cazzo, dovrebbe
+essere arc." — la riga convict oggi: (1) l'icona dello scudetto NON c'è (cella
+"-"), (2) il motivo è testo rosso inline sotto il nome — mai ratificato in
+quella forma — invece di vivere nel tooltip dell'icona, (3) il rendering è
+hand-rolled nei due explorer table invece della macchina canonica.
+
+### TIC — censimento CHIUSO con ricevute
+
+1. **La colonna scudetto esiste ed è arc-dichiarata** — `security`: order 0,
+   sticky, hideable:false, type badge icon-only `icon_filled` con anatomy
+   shield per stato — `metas.ts:348` (`invalid: red-500 shield-ban`,
+   `fileSecurityBadge` :305-318). La macchina badge canonica sa renderizzare
+   la forma icon-only centrata 16/20px — `TableCell.svelte:401-440`
+   (spec E3b/E3c ratificata 2026-12-28, `elt-badge-icon-breadcrumb.test.ts`).
+2. **MA il valore non arriva MAI sulla superficie canonica** — misura di
+   censimento: `security` è `kind:"virtual"` (metas.ts:348); l'UNICA
+   composizione esistente vive nella proiezione RPC files-browser
+   (`files-browser.ts:250` `security: scanState`) — la superficie entity-machine
+   `/entities/file` non ha alcun hook di arricchimento (grep decorate/enrich
+   su sdk routes: zero) → la riga servita dalla macchina non porta la chiave
+   → la cella renderizza "-" — esattamente lo screenshot dell'utente.
+   Divergenza di superficie: la spec E3bc W3 era verde perché misurava
+   `files_list` (RPC), mai la lista macchina.
+3. **Il motivo inline è hand-rolled in ENTRAMBI i table explorer** —
+   `ExplorerFileTable.svelte:331-339` e `ExplorerCanonicalTable.svelte:245-249`
+   (`<span data-testid="row-invalid-reason">` testo rosso 11px sotto il nome).
+   Il commento cita D3 verbatim — ma D3 ratificava la PRESENZA del motivo
+   specifico, mai la forma inline-testuale: la forma ratificata dall'utente
+   ora è icona+tooltip, come da ordine sopra.
+4. **I fatti strutturati arrivano già sul wire macchina** — scan_class/
+   scan_reason/scan_claimed_format/scan_detected_format sono @Calculated su
+   ObjectEntity (object_entity.ts:102-133) e colonne calculated nel meta
+   (metas.ts:41-44) → il tooltip ha già tutta la materia, manca solo il
+   meccanismo arc che la compone.
+5. **Vocabolario i18n del motivo già seedato** —
+   `avalon.files.invalid_reason.<class>` con interpolazione {claimed}/{detected}
+   — usato oggi dallo span inline, sopravvive identico nel tooltip.
+6. **Anatomia tooltip canonica esiste nella macchina** — Tooltip.Root/
+   Trigger/Content già avvolgono altre celle governed (nats_subject, revive
+   — TableCell.svelte:446-470): l'estensione alla forma badge icon-only è
+   nella stessa anatomia, mai un dialetto nuovo.
+
+Censimento completo: sì.
+
+### Contratto esecutivo (da ratificare implicito nell'ordine — forma già dettata)
+
+- `security` diventa colonna **calculated** server-side (SELECT gemella di
+  scan_state sullo stesso current_version) → il valore arriva sulla superficie
+  macchina per costruzione, zero composizione client, zero divergenza RPC/macchina.
+- Il badge icon-only della macchina guadagna l'anatomia **tooltip**:
+  la meta dichiara per-valore o per-colonna il template i18n con campi riga;
+  la macchina compone e avvolge — il consumatore non scrive più HTML.
+- I due explorer table MUOIONO nel loro dialetto: lo span inline sparisce,
+  la cella security torna a essere `<TableCell>` canonico — nessun override
+  consumer per quella colonna.
+
+### Ledger wave CONVICT-ROW-ARC — esecuzione (2027-01-01 sera, sessione unica)
+
+- [x] **TIC chiusa con ricevute** — censimento nella sezione sopra; aggiunta
+      in corsa: il tipo MetaColumn portava già `tooltip?: string` (form-hint
+      statico, entity-meta.ts:958) — collisione di nome misurata al primo tsc
+      (TS2300 duplicate identifier): il nuovo contratto rinomato `row_tooltip`,
+      semantica distinta e nome onesto. Lezione R1: il censimento del tipo
+      canonico era parziale — registrato.
+- [x] **Spec RED 6/6** — `scripts/spec-convict-row-arc.test.mjs` eseguita pre-
+      implementazione: tutte e sei le asserzioni rosse ai punti attesi (nessuna
+      icona in nessuna riga, span inline presente, zero tooltip) — imbragatura
+      non-vacua: la riga convict trovata, le celle lette, il login admin reale.
+- [x] **Implementazione** —
+      (1) `primebrick-v3-core/src/entity-meta.ts`: contratti `row_tooltip`
+          (when_field/key{placeholders}/params/param_vocab) e `value_field`
+          (proiezione del valore da campo fratello — zero verità duplicata sul
+          wire), entrambi additivi `?:` per contract-first versioning;
+      (2) `avalon/.../metas.ts`: colonna security dichiara
+          `value_field:"scan_state"` + `row_tooltip` sulla composizione
+          invalid_reason.{scan_class} con params claimed/detected e vocab
+          avalon.files.format — servita live verificata sul wire;
+      (3) `TableCell.svelte` (fe): risoluzione valore via value_field, anatomia
+          Tooltip canonica sul badge icon-only (title nativo morto quando il
+          tooltip c'è — mai due anatomie sovrapposte), narrowing iconName;
+      (4) ENTRAMBI gli explorer table (canonical + fork): span inline
+          row-invalid-reason MORTO, security column fuori dal dimming shadow —
+          lo scudo rosso grida a piena intensità nel mare muto.
+- [x] **Spec GREEN 6/6 eseguita in sessione** — due run consecutive (pre/post
+      type-fix): icone shield in tutte le righe, rosso pieno sulla convict,
+      emerald sulle pulite, tooltip hover col motivo umano interpolato
+      ("Tipo MIME non corrispondente — il contenuto è testo semplice, non PDF"),
+      zero span inline.
+- [x] **Prova del 9** — `out/proof9-convict-table.png` + `out/proof9-convict-tooltip.png`:
+      la tabella come la vede l'utente — scudetto pieno per stato su ogni riga,
+      tooltip italiano aperto in hover sulla convict, righe single-line.
+- [x] **Gate** — svelte-check 0 errori/0 warning in-container; core tsc pulito.
+      Propagazione dist: core ricostruito host-side (precedente sanzionato per
+      lib pure) E in-container nel mirror (il sync NON copia dist/ — debito
+      machinery noto: artifact rebuild in-container sempre dopo edit core/dal/sdk).
+- [ ] **Cross-lane note** — (a) iam-lane su machinery pre-wave: la nascita del
+      suo hosting ha omicidiato webapp-drivex+security (misura events+grep
+      slot-law=0 nel loro dev-stack) — devono integrare develop; (b) la spec
+      E3bc wire-truth è fossile era-casdoor (login fabric in-container morto)
+      — candidata alla riscrittura harness o al ritiro, la copertura convict
+      ora vive nella spec di questa wave.
