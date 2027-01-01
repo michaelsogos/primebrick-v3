@@ -462,3 +462,63 @@ due semantiche divergenti di "risolvi" nella stessa piattaforma.
 5. dedup compatibile per costruzione: actor=machine:<svc>, subject=
    `<schema>.<table>.<column>` — collassa nella finestra intake esistente.
 
+---
+
+## Ledger — RATIFICA tassonomia + DESIGN detection attiva (2027-01-01 notte, round 2)
+
+### Ratifica utente tassonomia 18 tipi
+
+Verbatim: "si scusa la valido assolutamente si ! ottimo lavoro !" — la tassonomia
+v1 dei 18 tipi (incluso user_agent come proposto) e' RATIFICATA INTEGRALMENTE.
+
+### La domanda utente sulla parte attiva
+
+"non abbiamo parlato della parte attiva, quella che guarda al dato per capire
+se e' un falso positivo e se ci siamo persi il campo perche' il suo name non
+rientra nel vocabolario — per un guard sulla DAL nei write patch, con un check
+una tantum a gruppi di dati (costoso, complesso, inefficiente, non assicuro
+risultato), o hai altre idee in mente?"
+
+### Census closure — detection attiva (censimento completo: si)
+
+| # | domanda | verdetto misurato | ricevuta |
+|---|---|---|---|
+| 1 | esiste chokepoint unico del write-path? | SI — i metodi write del Repository (add/update/addMany/updateMany) convergono in un solo funnel payload | `primebrick-dal-v3/src/repository/repository.ts` (classe Repository) |
+| 2 | esiste gia' intercettazione in-processo dei valori plaintext al write? | SI — FLE: "the split partitions the payload... sealing happens app-side BEFORE any SQL parameter exists"; "the repository write methods stay surgical hooks, never crypto implementers" | `primebrick-dal-v3/src/crypto/field-write-path.ts:1-30`, `partitionSecuredKeys` :46-60 |
+| 3 | il bypass raw-SQL del funnel e' possibile? | NO per enforcement — raw SQL e' violazione check-standards bloccante nella piattaforma (precedente misurato: config-version.ts rifiutato al build UAT) | DECISIONS.md entry 2026-12-29 cross-lane config-version |
+| 4 | il port pattern per wiring brick-specifico esiste? | SI — FieldKeyCustodyPort: la DAL espone la porta, il brick cabla l'implementazione | `primebrick-dal-v3/src/crypto/field-key-custody.ts` |
+| 5 | emissione detection verso bedivere esiste? | SI — machine-door anomaly intake (C4 wave security) | arch-conformity-center.md WAVE C4 |
+
+### DESIGN detection attiva — direzione proposta (da ratificare)
+
+**Il write-path sensor vince, e non e' un guess: il punto di aggancio esiste
+gia' costruito.** La detection attiva e' un secondo surgical hook nello stesso
+punto dove FLE partiziona i payload — il valore plaintext e' gia' in-processo
+per la scrittura stessa, il sensore non sposta ne' legge alcun dato in piu'.
+
+Punti del design:
+1. **sensore distribuito in-DAL**: ogni brick testa le PROPRIE scritture —
+   zero scanner centrale (uno scanner centrale che legge plaintext cross-fleet
+   sarebbe esso stesso la maggiore superficie PII della piattaforma: violazione
+   di minimizzazione per costruzione);
+2. **costo microscopico**: batteria regex solo su valori stringa plaintext di
+   colonne non classificate — microsecondi contro il round-trip SQL della
+   scrittura stessa; campionatura configurabile se mai servisse;
+3. **copertura per enforcement, mai disciplina**: raw-SQL e' violazione
+   check-standards — ogni scrittura della piattaforma passa per il funnel;
+   dato pre-sensore non esiste in installazioni prodotto (il sensore nasce
+   con la piattaforma); il dev si risemina (ratifica 2026-12-15);
+4. **doppio uso**: (a) false-negative discovery — colonne il cui nome sfugge
+   al vocabolario ma i cui valori matchano i pattern tipati; (b) verifica
+   falsi positivi — colonne vocabulary-matched i cui valori NON matchano
+   il tipo sospettato (evidence-grade sul sospetto: name-only vs
+   content-confirmed);
+5. **JSON walking**: i valori jsonb (i destinatari sender_log!) vengono
+   percorsi ricorsivamente sulle foglie stringa;
+6. **emissione**: aggregazione brick-local + segnali tipati al machine-door
+   bedivere esistente — mai machinery di trasporto nuova;
+7. **batch scan NON serve in v1**: la sua unica copertura residua (dato
+   pre-sensore, canali bypass futuri) e' evanescente — e la dottrina coverage
+   dichiarata (denominatore onesto, precedente VPAT) copre l'onesta'
+   epistemica: il catalogo dichiara "sensed since <data>" per ogni store.
+
