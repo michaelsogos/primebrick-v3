@@ -292,3 +292,196 @@ LEGGI DIO CANE! LEGGI!"
   (H8 chiama cmdHosts) NON devono correre in parallelo con l'uso manuale
   dello stesso comando — il check H8 e' leggere-e-verificare, l'elevazione
   resta atto umano singolo.
+
+## Wave TWO-SLOT — emendamento ratificato utente 2027-01-01 (drivex-lane esegue)
+
+### Ratifica verbatim (2027-01-01, chat)
+
+"sistema la doc machinery e dev staack e portali in develop per come si
+lavora con le lane FE, aggingendo che solo 2 FE possono rimanere attive
+assieme, le altri aspettano !!!!"
+
+Lettura governata: il mutex-1 (UN solo FE dev sulla macchina, design v2) e'
+EMENDATO a **2 slot FE dev concorrenti** — la lane in eccesso ASPETTA
+(rifiuto esplicito, mai omicidio, mai prelazione). La UAT resta UN container
+unico fuori conteggio (ratifica 2026-12-31 immutata). Perche' ora e' possibile:
+la coerenza lane e' del gateway (preferLaneInstances mergiato in develop
+2027-01-01 mattina, drivex-lane) — due lane attive non si contaminano piu'.
+
+### TIC — censimento chiuso con ricevute (2027-01-01)
+
+censimento completo: si — fonti lette integralmente:
+
+- dev-stack-uat.mjs:1614-1667 — il corpo cmdHosting dev. **OMICIDIO misurato
+  :1620** — `for (const n of hostingDevContainers()) docker rm -f`: la
+  nascita uccide OGNI fratello webapp-* del gruppo (mutex-1 per costruzione).
+- dev-stack-uat.mjs:1659-1664 — **catchall condiviso**: router/service
+  `hosting-dev` (nome UNICO per tutti) rule HostRegexp `^[a-z0-9-]+.localhost$`
+  prio 10. Sotto coesistenza due container dichiarerebbero lo STESSO router
+  traefik: il provider docker fonde i servizi omonimi = round-robin
+  frankenstein tra le due shell. Il routing per-lane e' PREREQUISITO della
+  coesistenza, non optional.
+- dev-stack-uat.mjs:1336-1340 — hostingDevContainers() conta ps -a nel
+  gruppo prime-hosting-dev filtrando webapp*.
+- dev-stack-uat.mjs:1550-1552 — `hosting stop` rimuove TUTTI i webapp-* dev:
+  sotto coesistenza un lane-stop ucciderebbe il frontend dell'ALTRA lane —
+  ri-scoping obbligatorio `stop <slug>` + `--all` per pulizia macchina.
+- dev-stack-uat.mjs:1555-1563 — status lista container senza nozione slot.
+- spec-hosting.spec.mjs:34,135-137 — H5 asserisce esattamente UN dev
+  container: il contratto stesso e' da emendare.
+- MACHINERY.md:58-120 — §4 documenta mutex-1 e catchall prio 10 (:80-82,
+  :92-99) + stop non scopato (:74). Drift doc-vs-code misurato: :105 dice
+  "niente API_ORIGIN" ma il codice :1652-1654 passa API_ORIGIN/PB_BE_URL
+  lane-aware per il predev i18n (commento :1646-1651) — la doc va corretta.
+- misura live 2027-01-01: webapp-compliance Up 14h (1 slot), webapp UAT Up
+  13h; lane con checkout fe presente: iam, security, py, rs (+compliance,
+  drivex); volume primebrick-lane-src-drivex gia' esistente (sync incrementale).
+- prime-hosting-edge.md design v2 :169-172 — "UNO solo: i nomi per-lane
+  rendono il mutex enforcement di machinery" — e' la clausola emendata.
+
+### Design TWO-SLOT (derivato dalla ratifica — decisioni esecutive)
+
+1. **Slot law**: `hosting dev <slug>` conta i webapp-* dev esistenti (ps -a,
+   il costruttore gia' in uso :1336) ESCLUSO il proprio. >= 2 → RIFIUTO
+   esplicito rc!=0 che nomina gli occupanti, uccide niente, suggerisce
+   `hosting status`. Il check viene PRIMA del sync (il rifiuto costa zero).
+   "Le altre aspettano" = il rifiuto e' il meccanismo onesto di attesa:
+   la lane non perde nulla e riprova quando uno slot si libera.
+2. **Mai omicidio**: la nascita non rimuove piu' alcun fratello — solo la
+   ricreazione del PROPRIO omonimo (rm webapp-<slug> prima di run, stesso
+   lifecycle di oggi). Il fossile prime-hosting-dev continua a morire.
+3. **Routing per-lane**: ogni webapp-<slug> registra router
+   `hosting-dev-<slug>` rule Host(`<slug>.localhost`) prio 15, service
+   omonimo. Il 15 batte il catchall legacy (10) dei container pre-wave per
+   transizione pulita, resta sotto uat-shell (20) e lane-api (100).
+   Il catchall MUORE nella forma nuova: una lane non hostata non serve
+   frankenstein — niente risponde, corretto perche' sta aspettando.
+4. **Stop scopato**: `stop <slug>` rimuove solo quel container; `stop --all`
+   = pulizia macchina esplicita (livello utente); `stop` nudo insegna e
+   esce rc!=0 — sotto coesistenza il bare-stop sarebbe omicidio cross-lane.
+5. **Status legge gli slot**: occupanti, liberi, eventuali legacy-catchall.
+6. **Conteggio = esistenza (ps -a)**, non running-state: un container crash
+   -looping brucia risorse peggio di uno sano; l'edge case exited-e-fermo
+   si risolve con `hosting stop <slug>`. Conservativo = la legge dell'utente.
+
+### Contratto spec (estensione spec-hosting.spec.mjs)
+
+- H5 evoluto: AL PIU' 2 webapp-* dev, zero fossili.
+- H13: ogni webapp-<slug> running porta router per-lane Host(`<slug>.localhost`)
+  prio >10 (transizione legacy-catchall) — label inspect = la registrazione.
+- H14 SLOT LAW end-to-end: fill a 2 (probe additive adattive, MAI toccare
+  container pre-esistenti) → terzo rifiutato rc!=0 + messaggio nomina
+  occupanti + zero disturbo post-rifiuto → stop scopato di UNA probe
+  (l'altra intatta) → re-entry consentita. Cleanup integrale probe+volumi
+  creati dalla spec. INTERLOCK pre-fix: se un container dev esterno esiste
+  la fase di creazione NON parte in sicurezza sotto il vecchio machinery
+  omicida — RED misurato sulle asserzioni statiche, ledgered onesto.
+- H15: `hosting stop` nudo rifiuta e insegna; `stop <slug>` scopato misurato
+  nel flusso H14.
+
+### RED — misura pre-implementazione (eseguita in sessione, non distruttiva)
+
+spec-hosting 12/15 RED onesto: H13 rosso (la shell della lane misurata e'
+legacy-catchall — rilevato e corretto un pass vacuo nella prima stesura:
+il container della lane misurata non ha tolleranza transizione), H14/H15
+rossi non-misurabili per interlock (il machinery pre-fix uccide i fratelli
+a ogni nascita: qualsiasi creazione probe sarebbe omicidio certo dei
+container esistenti — la fase distruttiva non si esegue, la rinuncia e'
+il RED onesto). H1-H12 tutti verdi sulla macchina viva = imbragatura
+non-vacua provata.
+
+### Implementazione (2027-01-01, in corso — spec RUN-A in esecuzione)
+
+Implementato in dev-stack-uat.mjs (+dispatch dev-stack.mjs):
+- HOSTING_DEV_SLOTS=2 + slot-check in cmdHosting dev PRIMA del sync —
+  rifiuto rc=2 che nomina gli occupanti, zero disturbo, esclude il proprio
+  omonimo dal conteggio (ricrearsi conserva lo slot).
+- morte dell'omicidio fratelli: la nascita rimuove solo il proprio omonimo
+  + il fossile v1.
+- routing per-lane: router/service hosting-dev-<slug> Host exact prio 15.
+- stop scopato: bare-stop rifiuta e insegna (rc=1), stop <slug> grazioso su
+  assente, stop --all pulizia macchina — con fix del dispatch: `--all` vive
+  nei flags del parser, mai in args — rebind in cmdHosting (bug misurato in
+  review pre-commit: stop --all sarebbe morto come bare-stop).
+- status legge gli slot e bandiera i legacy-catchall.
+- vite lane-neutro: doc drift corretto in MACHINERY §4 (API_ORIGIN resta
+  per predev i18n, mai proxy).
+- banner di morte in testa a infra/docker-compose.fe-lane.yml — la forma
+  fossile non portava alcun avviso, drift che inganna le lane.
+Doc: MACHINERY §4 riscritta sulla forma nuova, DECISIONS entry 2027-01-01
+legge-2-slot registrata (incidente auto-causato e riparato in sessione:
+header di sezione Campagna compliance mangiato dal primo edit — ripristinato,
+verificato con grep della struttura).
+
+### RUN-A — esito misurato (2027-01-01, 13/15) + contesa multi-attore live
+
+La corsa RUN-A e' stata la prima misura della legge in contesa REALE con
+un secondo attore: la security-lane ha creato webapp-security in
+concorrenza (pid estraneo, parent non-spec — misurato via Win32_Process)
+MENTRE la spec misurava. Anatomia:
+
+- legge dimostrata nei punti che contano: vittima py RIFIUTATA rc=2
+  nominando [webapp-iam, webapp-compliance], zero disturbo; stop scopato
+  iam chirurgico (fratello compliance intatto); bare-stop rifiutato rc=1
+  con zero rimozioni (H15 verde).
+- H14 re-entry ROSSA per timeout imbragatura, NON per violazione: il sync
+  freddo della vittima py eccede i 600s dell'invocazione (walk seriale
+  virtiofs — il debito noto) — il mirror e' sopravvissuto orfano al kill
+  del client e ha completato server-side riscaldando il volume lane-src-py.
+- razza TOCTOU misurata in carne: due invocazioni concorrenti (spec py +
+  security-lane esterna) hanno entrambe visto 1 slot libero e sono
+  procedute entrambe — finestra tra slot-check e docker run. Non chiusa
+  in questa wave: la legge mediana regge (rifiuto onesto), la razza
+  richiederebbe lock distribuito — debito ledgered, candidato design wave
+  dedicata. Nel frattempo il coordinamento scritto tra lane e' la rete.
+- webapp-security e' nata col VECCHIO machinery (label catchall legacy —
+  la security-lane non ha il fix, non ancora committato): classe
+  legacy-catchall transitoria come previsto dal design, morira' alla sua
+  prima ricreazione post-merge.
+- webapp-compliance e' stata fermata dalla compliance-lane stessa durante
+  la wave (non dalla spec — la spec tocca solo i propri probe).
+
+RUN-B rilanciata a volumi caldi (sync incrementale = secondi): probe
+compliance (primo libero in readdir, non-hosted, volume caldo dal hosting
+14h), occupazione mista reale con webapp-security legacy che occupa 1/2 —
+la legge misurata nel mondo come e', non in laboratorio.
+
+### RUN-B — GREEN misurato in sessione (2027-01-01, 14/15 — il rosso e' by-design)
+
+Esito integrale: H2-H15 TUTTI VERDI, unico rosso H1 (webapp-drivex assente
+— red-by-design: la spec non crea mai la lane misurata, e' territorio
+dell'operatore). La danza H14 in occupazione mista reale:
+
+- probe compliance creato -> slot 2/2 (security legacy occupava 1)
+- vittima iam RIFIUTATA rc=2 nominando [webapp-compliance, webapp-security]
+  — zero disturbo sugli occupanti
+- stop compliance scopato -> fratello security intatto (misurato)
+- iam ammessa dopo la liberazione — CHI ASPETTAVA E' SERVITO: il meccanismo
+  onesto dell'attesa funziona, la terza lane riprova e entra quando muore
+  uno dei due
+- H15: bare-stop rifiutato rc=1, zero rimozioni
+
+Fisica della spec sotto la legge (ledgered onesta'): H1 e H14 non possono
+essere verdi simultaneamente in una casa piena — H1 vuole la lane misurata
+presente (1 slot), H14 vuole almeno 1 slot libero per la danza. 15/15 e'
+raggiungibile solo con esattamente una lane esterna assente. La prova
+finale della wave e' quindi doppia: RUN-B 14/15 + verifica post-nascita
+drivex (statica verde incluso H1 + rifiuto a capacita' piena come prova
+del 9 della legge vista dall'operatore).
+
+### Prova del 9 end-user (2027-01-01, stack reale — eseguita in sessione)
+
+- webapp-drivex nato col machinery nuovo (sync incrementale 138s su volume
+  caldo — il costo freddo resta il debito walk seriale ledgered).
+- traefik API live: router hosting-dev-drivex Host(`drivex.localhost`)
+  prio 15 enabled — vince sul catchall legacy prio 10 (ancora presente per
+  webapp-security, muore alla sua ricreazione post-merge).
+- byte per lane DISTINTI misurati attraverso l edge: drivex.localhost sha256
+  9d6908b1dd9b62a2 vs security.localhost 25e088acd270fb4a — ogni lane serve
+  la propria shell, il frankenstein e morto per la lane col machinery nuovo.
+- rifiuto a capacita piena visto dall operatore: hosting dev py -> RIFIUTO
+  nominando [webapp-drivex, webapp-security], zero container toccati.
+- hosting status: slot dev 1/2 -> occupati con marca legacy-catchall su
+  security, UAT fuori conteggio.
+La wave e' verde: spec RUN-B 14/15 (rosso solo H1 red-by-design pre-nascita)
++ prova del 9 completa post-nascita.
