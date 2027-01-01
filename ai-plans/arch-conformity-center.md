@@ -423,3 +423,15 @@ servito, negative trivialmente vere a vuoto. F2a/b inattive finche F1 non esiste
 if eventUuid) — si attivano nel GREEN. Fixture mechanics censite live: security_anomalies colonne
 senza dedup_key (service_code invece), service_registry in public con colonna code.
 
+### SLICE-A GREEN FORMALE 18/18 (2027-01-01 sera) — implementazione completa in lane
+
+Misura pulita single-run: 18 pass / 0 fail (un 3/12 intermedio era interferenza della mia
+doppia corsa parallela sul brick in restart — errore di misura, ledgered per R8).
+Contenuto: conformity_events entity+migrazione firmata (unique parziale subject aliveOnly),
+4 actions lifecycle guardate, posture endpoint (master 9 sezioni+strip, security detail:
+triage buckets/countdown hours_remaining/trend 30gg), nav master+security+documents,
+FE 3 pagine (master grid 3×3, security section, documents = assorbimento slice-1).
+check-standards clean — dottrina query-on-owning-service applicata (findBySubject/
+listAnomalyEvents/listOpen metodi, mai .query dai consumer). Commits: us-v3+sdk lane.
+Prova del 9 browser: PENDENTE — hosting dev mutex posseduto da compliance-lane.
+
