@@ -1318,7 +1318,12 @@ const fsp = require('node:fs/promises');
 // regola dei brick. Il workspace yaml viene trimmato alla closure frontend
 // (misura 2026-12-31: --frozen-lockfile tollera gli importer assenti, il
 // lockfile resta byte-onesto per i membri presenti).
-const UAT_CLOSURE = ['primebrick-fe-v3', 'primebrick-v3-ui', 'primebrick-v3-core', 'primebrick-decimal'];
+// primebrick-v3-sdk non e' nel grafo import del frontend ma la prebuild gate
+// chain invoca i suoi tools per path sibling (check-standards/stringify,
+// generate:licenses — misurato in package.json): senza i sorgenti sdk il build
+// muore nella chain. I tools girano via bun a zero install extra — la forma dev
+// lo dimostra a ogni boot.
+const UAT_CLOSURE = ['primebrick-fe-v3', 'primebrick-v3-ui', 'primebrick-v3-core', 'primebrick-decimal', 'primebrick-v3-sdk'];
 const UAT_COPY_EXCLUDES = new Set([
   'node_modules', '.git', 'dist', '.svelte-kit', 'build', 'test-results',
   'playwright-report', 'temp', '.vite', '.env',
