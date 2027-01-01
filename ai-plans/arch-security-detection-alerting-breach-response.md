@@ -4161,3 +4161,70 @@ Direttiva utente verbatim: INTEGRATE DEVELOP + leggere MACHINERY/DEV-STACK.
   governata lane — shima $env/dynamic/public) 5/5 verde. Nota: la config
   default ora fallisce il load del test per il virtual module — la via
   lane e' la lane config, documentarla.
+
+## TIC 2027-01-01 notte — WAVE B TASK 7: breach-response workflow GDPR, slice B-1 backbone
+
+### Genesis
+
+Task 7 mai iniziato, ratificato utente 2026-12-23 ("dobbiamo farlo e capire
+come, sono d'accordo"). Direttiva utente 2027-01-01: "andiamo avanti con la
+tua lane". Il rebuild UAT gira detached — la lane riprende la sua missione.
+
+### census-closure — censimento completo per lo scope B-1: SI
+
+| # | fonte | ricevuta | cosa prova |
+|---|-------|----------|-----------|
+| 1 | ratifica taxonomy | `_lanes/security/primebrick-us-v3/bedivere/src/domain/entities/security_anomaly_entity.ts:10-14` | il workflow state NON sta sull'anomalia per design ratificato: "this plane produces, conformity governs" — l'incident e' oggetto proprio |
+| 2 | shape entita' canonica | `security_anomaly_entity.ts:37-80` | Entity+Key+AuditTrail+Auditable+Deletable, closed union in codice mai CHECK db, evidence jsonb denormalizzato mai PII |
+| 3 | custody plane | `compliance_artifact_entity.ts:1-30` | l'archivio compliance esiste gia' — la notifica autorita' (slice futura) vi atterra per doppia custodia, mai duplicarla |
+| 4 | actions canonica | `controllers/http/compliance-actions-route.ts:33-60` | action route: zod strict body, permission-gated, existence-hiding 404 — la forma delle transizioni workflow |
+| 5 | entities CRUD | `controllers/http/entities-route.ts:1-40` | makeEntityRouter canonico, permessi exact per-op dal registry chiuso SDK |
+| 6 | permission registry | `primebrick-v3-sdk/src/auth/permissions.ts:727` | closed registry — il 14-set BEDIVERE_SECURITY_INCIDENT_* va AGGIUNTO in sdk, stessa wave |
+| 7 | migrazioni | `bedivere/db-meta/snapshot-entities.json` + dottrina migration-at-boot | la tabella nasce dalla decl entita' al boot del brick — mai patch scritta a mano per colonne entity |
+| 8 | vocabolario stati triage | `ai-plans/arch-conformity-center.md:30` | PRESO IN CARICO/NON APPLICABILE/RISOLTO e' il vocabolario TRIAGE conformity (seed, non ratificato) — l'incident GDPR ha il PROPRIO ciclo legale, mai conflato |
+| 9 | perimetro legale | task 7 tabella :92 + seed visione :167 | incident entity, timeline 72h Art. 33, stima records, comunicazione interessati Art. 34, integrazione herald+Blaise |
+| 10 | zero preesistente | grep incident/breach in bedivere src: solo reference evidenza | nessun osso preesistente — si costruisce da zero |
+
+### DESIGN slice B-1 (backbone — l'osso su cui tutto il resto si appende)
+
+**security_incidents entita'** (schema bedivere, @AuditTrail, Auditable+Deletable):
+
+| colonna | tipo | semantica legale |
+|---|---|---|
+| uuid | uuid key | identita' |
+| state | varchar closed union codice | OPEN/ASSESSING/CONFIRMED_BREACH/NOT_A_BREACH/AUTHORITY_NOTIFIED/SUBJECTS_NOTIFIED/CLOSED |
+| title | varchar 200 | titolo umano authored |
+| description | text nullable | descrizione authored |
+| source_anomaly_uuid | uuid nullable | il detection che ha generato awareness — NULLABILE: awareness puo' essere esterna (segnalazione, cliente, autorita') |
+| awareness_at | instant | l'istante legale di awareness — Art. 33: 72h da QUI, mai da creation |
+| authority_deadline | instant | awareness_at + 72h calcolato alla scrittura, immutabile |
+| affected_records_estimate | bigint nullable | stima records affetti (assessment, slice B-3 la computa) |
+| subjects_required | boolean nullable | esito assessment: comunicazione interessati richiesta (alto rischio) |
+| confirmed_at / authority_notified_at / subjects_notified_at / closed_at | instant nullable | i timbri delle transizioni |
+
+**Macchina a stati con guardie legali** (action routes, mai CRUD diretto sullo state):
+- OPEN→ASSESSING (presa in carico umana)
+- ASSESSING→CONFIRMED_BREACH | NOT_A_BREACH (l'esito assessment)
+- CONFIRMED_BREACH→AUTHORITY_NOTIFIED (notifica autorita' eseguita)
+- AUTHORITY_NOTIFIED→SUBJECTS_NOTIFIED (se subjects_required) | CLOSED
+- CONFIRMED_BREACH→CLOSED solo se NOT subjects_required
+- NOT_A_BREACH→CLOSED
+- transizioni illegali rigettate 409 con la macchina esplicita nell'errore
+
+**Creazione**: action `security_incident_open` — umana, con awareness_at
+dichiarato (default now), source_anomaly_uuid opzionale validato
+esistenza. Il collegamento anomaly→incident e' evidenza queryable, mai FK.
+
+**Fuori scope B-1** (slice successive, dichiarate): stima automatica records
+da evidence (B-3), generazione documento autorita' via blaise + custody
+(B-4), comunicazione interessati via herald (B-5), watchdog scadenza 72h
+(B-6), superficie FE conformity console (wave FE con le 12 decisioni).
+
+### Spec end-user (RED prima — scripts/bedivere-incident-workflow-proof.test.mjs)
+
+- F1: open incident via action reale autenticata → riga esiste, deadline =
+  awareness+72h esatto al secondo, state OPEN, audit trail scritto
+- F2: transizioni legali accettate in catena OPEN→ASSESSING→CONFIRMED_BREACH
+  →AUTHORITY_NOTIFIED con timbri valorizzati
+- F3: transizione illegale rigettata 409 (AUTHORITY_NOTIFIED da OPEN) e la
+  riga resta immutata
