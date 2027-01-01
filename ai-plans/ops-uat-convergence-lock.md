@@ -95,6 +95,28 @@ valutare se escludere WORKSPACE_REPO dall'align in laneMode o documentare il per
    Il guard della spec era corretto: era il mio fixture a essere invalido.
 
 
+## Discovery costellazione lane incompleta — fe-v3 guscio vuoto (12:50-13:10)
+
+Causa radice dei fallimenti brick ( in ogni prebuild):
+ era una DIRECTORY VUOTA — nemmeno un repo git. Il workspace yaml
+dichiara  tra i packages, ma pnpm salta SILENTLY gli importer senza
+package.json: il lane-install era sempre stato corretto, la costellazione era incompleta.
+Mai emerso prima perche' i brick python non hanno frontend — il primo build TS con modulo
+fe lo ha esposto. Cura: clone dal checkout macchina (develop tip b07bc5f0) + remote origin
+corretto (michaelsogos/primebrick-v3-frontend — il primo tentativo con url inventato
+primebrick/primebrick-fe-v3 e' fallito, lezione: mai inventare gli url, leggerli dal remote
+del checkout sano) + lane-install 43s — svelte/compiler presente misurato.
+Gap machinery ledgered per il proprietario: il preflight costellazione NON verifica fe-v3
+(non e' in UAT_REPOS — i brick non lo consumano come repo, ma il sistema di build dei moduli
+fe si'). La verifica di completezza dovrebbe coprire ogni importer del workspace yaml.
+
+### Tapis roulant integrate-develop
+
+L'align ff-only del workspace repo in geometria lane fallisce ogni volta che develop avanza
+oltre il branch lane (misurato due volte in un'ora: merge drivex 3e404507). La dottrina
+INTEGRATE DEVELOP lo cura ogni volta — ma la frequenza dei merge altrui lo rende attrito
+ricorrente: rafforza la nota al proprietario machinery sull'align del workspace in laneMode.
+
 ## APERTO
 
 - convergenza flotta: fase 4 riconciliazione → verifica 10/10 brickstate mount + certified
