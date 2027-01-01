@@ -161,7 +161,7 @@ test("SLICE-C WAVE C1 — audit write failure diventa anomalia visibile in secon
     // ── D4: severità HIGH — catena audit rotta è emergenza compliance ──
     if (found) {
       const sev = found.split("|")[1];
-      check("D4", "la severità è HIGH (o superiore)", sev === "high" || sev === "critical", `severity=${sev}`);
+      check("D4", "la severità è HIGH (o superiore)", sev === "HIGH" || sev === "CRITICAL", `severity=${sev}`);
     } else {
       check("D4", "severità HIGH (skipped: anomalia assente)", false, "no row");
     }
