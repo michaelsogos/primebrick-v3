@@ -92,11 +92,20 @@ test('browser trace origin end-to-end', { timeout: 300000 }, async () => {
     await destroyOryEphemeral(actor).catch(() => {});
   }
 
+  // OO batch export is eventually consistent by design: lancelot's spans
+  // flush seconds before the brick's (measured 2027-01-01 — the half-flushed
+  // trace read lancelot-only and F3 lied red on a healthy cascade). The
+  // end-user truth is convergence within a bounded window: poll until a
+  // non-gateway service joins the trace or the deadline dies.
   let spans = [];
   const deadline = Date.now() + 90_000;
-  while (Date.now() < deadline && spans.length === 0) {
+  const cascaded = (rows) => rows.some((s) => {
+    const svc = String(s.service_name ?? s.attr_service_name ?? '');
+    return svc !== '' && svc !== 'lancelot';
+  });
+  while (Date.now() < deadline && (spans.length === 0 || !cascaded(spans))) {
     spans = await ooQuery(`SELECT * FROM "default" WHERE trace_id='${traceId}'`).catch(() => []);
-    if (spans.length === 0) await new Promise((r) => setTimeout(r, 5000));
+    if (spans.length === 0 || !cascaded(spans)) await new Promise((r) => setTimeout(r, 5000));
   }
   rec('F2', fireOk && spans.length > 0, `richiesta genuina con identita' browser → trace OO: ${spans.length > 0 ? `${spans.length} span sotto il trace_id del browser` : `assente (fire=${fireOk})`}`);
 
