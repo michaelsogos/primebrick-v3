@@ -4,13 +4,13 @@
 > Direzione ratificata 2027-01-01: le normative si garantiscono TUTTE dalle fondamenta —
 > questo piano costruisce le due fondamenta mancanti di B5 (DSR machinery core).
 
-## Status: 🟠 TIC in chiusura — census+design completi, prossimo atto: spec RED — Plan date: 2027-01-01 sera
+## Status: 🟢 TIC CHIUSO — spec RED misurato sullo stack reale — prossimo atto: implementazione M-B3.0+M-B3.1 — Plan date: 2027-01-01 sera
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
 | 1 | TIC: census-closure con ricevute — stato reale marcatura/oblio/meta-wire | ✅ | 2027-01-01 | census completo: si — ricevute sopra |
 | 2 | Design wave: architettura catalogo B3 + orchestrazione B4 | ✅ | 2027-01-01 | chiuso — nessuna domanda vera emersa: tutte sciolte dal codice |
-| 3 | Spec RED definitiva end-user (catalogo queryabile + oblio cross-store) | ⏳ | — | prima di qualsiasi implementazione |
+| 3 | Spec RED definitiva end-user (catalogo queryabile + oblio cross-store) | ✅ | 2027-01-01 | `scripts/spec-b3b4-inventory-erasure.test.mjs` — 12 sezioni, RED misurato |
 | 4 | TOC milestone B3.x: sweep marcatura + catalogo queryabile | ⏳ | — | |
 | 5 | TOC milestone B4.x: erasure cross-store subject lifecycle | ⏳ | — | |
 | 6 | Spec GREEN in sessione + prova del 9 end-user | ⏳ | — | |
@@ -168,3 +168,76 @@ End-user outcomes da codificare RED prima dell'implementazione:
 3. l'oblio di un soggetto cross-store: l'operazione con step-up MFA anonimizza il
    customer CRM (già esistente) E propaga la cancellazione alle altre superfici
    coperte dalla wave — verifica empirica per store.
+
+---
+
+## Ledger TIC closeout — 2027-01-01 notte
+
+### Spec RED misurato (wrapper step 2 eseguito)
+
+`scripts/spec-b3b4-inventory-erasure.test.mjs` — 12 sezioni end-user, eseguita
+contro lo stack reale. Esito RED onesto e discriminante:
+
+- **A1/A3/A4, B2, B7**: 404 ROUTE_NOT_FOUND — il catalogo (data_inventory_entry/
+  coverage + refresh action) e l'azione anonymize-user non esistono: gap di
+  prodotto puro, la spec discrimina correttamente.
+- **A2**: user_profile porta ZERO dichiarazioni personal_data sul wire — il gap
+  di sweep misurato in census confermato end-to-end.
+- **B1 verde non-vacuo**: fixture user reale (harness ephemeral ory) trovato
+  via idp_username; login subject genera auth_events con ip_address — la
+  pre-condizione che rende B4 misurabile.
+- **B5 rosso onesto anti-vacuum**: la guardia dichiara fixture-inadequate finche'
+  M-B4.2 non stabilisce la traccia mail — mai verde per assenza.
+
+### Fatti di contratto censiti durante la scrittura spec (ricevute)
+
+- `personal_data` oggi si dichiara SOLO dentro `@FieldSecured` — nessun path per
+  colonne non cifrate: `primebrick-dal-v3/src/meta/entity-decorators.ts:1069-1075`
+  (l'unico assegnatore di col.personalData) e `:249-252` (il marker come opzione
+  registrazione). **M-B3.0 PREREQUISITO NUOVO**: estensione superficie dal — il
+  marker standalone senza FLE. La cifratura e' il blocco B7; la marcatura e' B3:
+  mai accoppiarle.
+- lancelot si interroga diretto `/api/v1/...`, i brick via `/svc/<brick>/...`
+  (precedente test-auth-actor.mjs:545).
+- user_profiles: `idp_username` non `username`; auth_events: `ip_address` non
+  `ip`, FK `user_profile_uuid`; entrambe le tabelle in schema public.
+- enroll/begin ory-era esige `current_password` nel body
+  (`lancelot/src/controllers/http/auth/auth-mfa.router.ts:55-57`) — harness
+  test-auth-actor.mjs riparato con mappa token-to-password in loginActor.
+- step-up token viaggia in header `x-mfa-action-authorization` (precedente
+  fle-m7:171); action shape entity-op (`anonymize`/`user_profile` mirror di
+  `anonymize`/`customer`).
+- zero-permission users sono fail-closed al login (user_no_permission 403) —
+  il fixture granta il set base via grantFieldsecurity (precedente p9-export:172).
+
+### Blocchi ambientali misurati nella run RED finale (territorio implementazione, mai spec)
+
+Run finale: 12/12 rosso — A1-A4/B2/B7 sui 404 di prodotto (verdetto RED provato),
+B1/B3/B7 fermati da condizioni ambientali che NON sono gap di prodotto e vanno
+risolte nel percorso implementativo:
+
+1. **enable_mfa=false nella flotta dev corrente** — enroll/begin risponde 503
+   mfa-disabled: la cerimonia step-up non e' mintabile in questo ambiente.
+   fle-m7 era verde a dicembre con MFA abilitata: la misura GREEN della wave
+   esige l'ambiente con enable_mfa=true (config_entries). Verificare in TOC se
+   la flotta dev deve portarla per default o se la spec la abilita nel fixture.
+2. **ECONNREFUSED 127.0.0.1:8000 nel path fixture** — una superficie era-ory
+   (kratos?) irraggiungibile dalla harness in questa corsa; indagare in
+   implementazione se e' la geometria porte del dev edge corrente.
+3. **429 fabric contention** — il budget login auth-public e' condiviso per-IP
+   macchina tra tutte le lane (nota harness): run in orari di martellamento
+   altrui scontano attese da 70s. Rumore, mai prodotto.
+
+### Milestone table aggiornata — M-B3.0 scoperto
+
+| # | Milestone | Contenuto | Dipende da |
+|---|-----------|-----------|------------|
+| M-B3.0 | marker standalone dal | `@PersonalData()`/opzione personal_data senza FLE + wire emission | — |
+| M-B3.1 | sweep lancelot | user_profiles + auth_events marcati (post M-B3.0) | M-B3.0 |
+| M-B3.2 | sweep herald+avalon | sender_log jsonb + object ownership marcati | M-B3.0 |
+| M-B3.3 | federazione catalogo | modulo data-inventory bedivere: registry->meta pull->proiezione | M-B3.1/2 |
+| M-B3.4 | superficie query | entity read-only + coverage + refresh action; A1-A4 verdi | M-B3.3 |
+| M-B4.1 | user-erasure consumer | oblio user_profile+auth_events lancelot sul pattern CRM | M-B3.1 |
+| M-B4.2 | coreografia eventi | evento erasure + subscriber herald + fixture mail-trace | M-B4.1 |
+| M-B4.3 | oblio cross-store provato | B5 verde: propagazione misurata, audit completo | M-B4.2 |
+

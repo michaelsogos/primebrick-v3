@@ -533,6 +533,11 @@ export async function mintEphemeralUserActor(actorName, opts = {}) {
 // same contract a non-browser client uses. Returns the access_token JWT string
  * suitable for `Authorization: Bearer`.
  */
+// ory-era: enroll/begin requires current_password (iam contract evolution) —
+// the harness threads it transparently: loginActor records token→password so
+// the step-up ceremony never changes shape for any caller.
+const tokenPasswords = new Map();
+
 export async function loginActor({ username, password }) {
   // Rate-limit calibration (direttiva utente 2026-12-28, ported from develop):
   // the auth-public budget is dual-bucket — per-user AND per-IP — and the IP
@@ -576,7 +581,9 @@ export async function loginActor({ username, password }) {
   if (accessValues.length === 0) {
     throw new Error('[test-auth] login succeeded but no non-empty access_token/pb_at cookie — MFA challenge or contract drift');
   }
-  return accessValues[accessValues.length - 1];
+  const jwt = accessValues[accessValues.length - 1];
+  tokenPasswords.set(jwt, password);
+  return jwt;
 }
 
 /**
@@ -666,7 +673,9 @@ const enrolledSecrets = new Map();
 async function ensureTotpEnrolled(token) {
   if (enrolledSecrets.has(token)) return enrolledSecrets.get(token);
   const authHeaders = { 'content-type': 'application/json', authorization: `Bearer ${token}` };
-  const begin = await beFetch(`/api/v1/auth/mfa/enroll/begin`, { method: 'POST', headers: authHeaders, body: '{}' });
+  const password = tokenPasswords.get(token);
+  if (!password) throw new Error('[test-auth] enroll/begin needs current_password (ory contract) — the token did not come through loginActor in this process');
+  const begin = await beFetch(`/api/v1/auth/mfa/enroll/begin`, { method: 'POST', headers: authHeaders, body: JSON.stringify({ current_password: password }) });
   const beginBody = await begin.json().catch(() => null);
   if (!begin.ok) throw new Error(`[test-auth] enroll/begin failed ${begin.status}: ${JSON.stringify(beginBody)?.slice(0, 200)}`);
   const secret = beginBody.secret;
