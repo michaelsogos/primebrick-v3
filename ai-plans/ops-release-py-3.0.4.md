@@ -35,7 +35,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2027-01-01 | dry-run chain | TRAPPOLA MISURATA | senza --all: dal-py skip(clean) → sdk 3.0.4 avrebbe pinnato dal==3.0.4 MAI pubblicato — la malattia 3.0.2 riprodotta dal treno misto. --all forza il bump uniforme (release-chain.ts:21 design) | esecuzione con --all (treno uniforme ×3) |
 | 2027-01-01 | governance su host python 3.14 | RED STRUTTURALE | extraction-drift ForwardRef su host — la chain tool buildRepo esegue governance su host = dead-stop certo. RATIFICATO: estrazione MAI su host, container 3.13 sempre (DECISIONS 2026-12-31) | percorso MANUALE chain-driven come il treno 3.0.3 — sequenza release-chain.ts:368-430 trascritta, verifica build in container |
 
-## Status: 🟠 WIP — Plan date: 2027-01-01
+## Status: ✅ CHIUSO — Plan date: 2027-01-01
 
 ## Scope della wave (dichiarato, mai creep)
 1. spec end-user aggiornata a 3.0.4 + asserzioni certificazione (canonical_json byte-form, runtime identity persistence, enrollment keypair deterministico) — RED misurato (3.0.4 non esiste su PyPI)
@@ -56,6 +56,21 @@ di codice libreria (il contenuto e' gia' tutto in develop, misurato verde al tri
 | 1 | spec RED end-user pip-probe 3.0.4 — RED misurato non-vacuo: `ERROR: No matching distribution found for primebrick-core==3.0.4` (from versions: 3.0.0-3.0.3); spec machinery committata feature/py-release-3.0.4 fd960e8 | ✅ RED corretto |
 | 2 | preflight chain — governance×3 GREEN container, estrazioni byte-stabili, dry-run corretto con --all, trappola treno-misto misurata e disinnescata | ✅ preflight |
 | 3 | esecuzione MANUALE chain-driven ×3 — core-py finish pulito (bump 4c7d681), dal-py (5b2c725), sdk-py (01bb98e); build-verify GREEN container 3.13 ×3, docs byte-stabili ×3, pin family auto-allineati (dal core==3.0.4, sdk core+dal==3.0.4); tag 3.0.4 su origin ×3, main allineato ×3, back-merge ×3 | ✅ eseguito |
-| 4 | verifica CI publish PyPI — core+dal Release success, sdk in_progress; propagazione CDN in attesa (fenomeno noto dal treno 3.0.3) | 🟠 |
-| 5 | spec GREEN end-user in sessione | ⬜ |
-| 6 | finish spec machinery in us-v3 develop + ledger finale + report | ⬜ |
+| 4 | verifica CI publish PyPI — Release 3.0.4 success ×3, propagation CDN completata: core/dal/sdk tutti visibili 3.0.4 su PyPI pubblico | ✅ |
+| 5 | spec GREEN end-user in sessione — 9/9 PASS in container pulito su artifact PyPI pubblico: train versions consistent, ed25519, tombstone, tri-state, machine: grammar, org/team, + le tre certificazione (canonical-json byte-exact, runtime identity persistence adopted-existing, enrollment deterministic) | ✅ GREEN |
+| 6 | spec machinery finita in us-v3 develop (fd960e8 mergiato, branch chiuso); DECISIONS cross-lane ×2 in develop workspace (ce254297): treno 3.0.4 + gap chain confermato bloccante | ✅ |
+
+## CHIUSURA — wave completata verde end-user
+
+Treno 3.0.4 pubblicato e misurato dal consumatore: pip install primebrick-{core,dal,sdk}==3.0.4
+da PyPI pubblico in container pulito, 9/9 asserzioni comportamentali verdi — le superfici
+certificazione (canonical-json, enrollment, runtime identity, custody) sono ora disponibili a
+qualunque autore python via pip. Non-vacuita' garantita dal RED pre-release misurato in sessione
+("No matching distribution found for primebrick-core==3.0.4", versions 3.0.0-3.0.3).
+
+Note oneste di chiusura: (1) la chain tool resta inutilizzabile per python su questa macchina —
+il percorso manuale chain-driven e' la via finche' il proprietario non chiude il gap container;
+(2) la trappola treno-misto (--all obbligatorio quando un membro della famiglia e' clean) e'
+ora ledgered: senza --all il pin inter-pacchetto avrebbe riprodotto la malattia 3.0.2;
+(3) RESIDUO APERTO dichiarato: bump pin produzione boilerplate/base-image 3.0.3→3.0.4 — wave
+separata con verifica pipeline UAT, segnalata in DECISIONS ai proprietari.
