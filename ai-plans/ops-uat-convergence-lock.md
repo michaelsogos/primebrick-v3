@@ -80,6 +80,20 @@ valutare se escludere WORKSPACE_REPO dall'align in laneMode o documentare il per
 | 2027-01-01 12:30 | lock vettori A/B/C end-user | ✓ 3/3 | sessione sopra | spec formale da aggiungere a devstack-uat spec |
 | 2027-01-01 12:35 | INTEGRATE DEVELOP lane workspace | ✓ merge pulito | 2 file (rs ledger+DECISIONS) | push 1cf0ad27 |
 | 2027-01-01 12:40 | pipeline unica rilanciata | in corsa | preflight+align verdi, chain in build | convergenza fase 4 = verdict finale |
+| 2027-01-01 12:55 | spec mutex devstack-uat-mutex.spec.mjs | ✓ 4/4 GREEN | M1-M4 + guard rail anti-clobber | committata |
+| 2027-01-01 12:58 | rifiuto LIVE end-user | ✓ | lancio concorrente reale morto rifiutato, detentore pid 84652 nominato | — |
+
+### Incidente dentro l'incidente (R8 — fallimenti ledgered come i successi)
+
+1. Ho eseguito la spec mutex MENTRE la pipeline vera deteneva il lock: i fixture della spec hanno
+   clobberato il file e la cleanup lo ha cancellato — protezione distrutta dalla mia stessa verifica.
+   Cura: guard rail in spec (rifiuto loud se il lock e' detenuto vivo) — il test della verifica non
+   deve mai poter distruggere cio' che la verifica protegge.
+2. Lock riscritto a mano con escape shell: JSON invalido (\g bad escape) — la protezione era finta
+   perche' il parse falliva e il mutex avrebbe trattato il file come corrotto/stantio. Lezione
+   escape-exact che morde ancora: mai scrivere JSON con backslash via shell echo — sempre via node.
+   Il guard della spec era corretto: era il mio fixture a essere invalido.
+
 
 ## APERTO
 
