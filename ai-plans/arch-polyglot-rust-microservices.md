@@ -7545,3 +7545,170 @@ flotta morta, restart necessario). La cura governata esisteva gia': immagine
 primebrick-rs-testee-throttled:dev (CARGO_BUILD_JOBS=4) — selezionata via
 PRIMEBRICK_RS_DOCKER_IMAGE come da contratto sanctionato run.ts:120. Lezione ribadita:
 le compile crypto/link-heavy del composito vanno SEMPRE throttled, mai default.
+
+
+### INCIDENTE LEDGERED — finish RS-W76 incompleto: fabric-spec-rs dimenticato (2027-01-01)
+
+Il finish di ieri chiuse core-rs e workspace ma NON fabric-spec-rs: i 3 commit di matrix
+surgery + testee + registrazioni delle tre superfici restarono su branch unmerged mentre
+la matrice pubblica su develop non portava alcuna cella W76 — il claim 50/50 era vero nel
+working tree di lane, falso su develop. Scoperto al censimento della wave successiva per
+ls-remote (il branch remoto esisteva ancora). Cura eseguita: INTEGRATE DEVELOP (la go-lane
+aveva mergiato GO-W06 nel frattempo — conflitto matrix.md risolto per unione cella-wise:
+rs colonna 4 / go colonna 5 mai sovrapposte; matrix.json auto-merge pulito per blocchi
+disgiunti), oracle 13/14 ambientale + m3 8/8, finish governato chiuso. Lezione permanente:
+il finish di una wave N-repo esige la checklist esplicita dei N repo — la memoria ne copre
+sempre meno. Root cause: il report finale fu scritto prima della verifica ls-remote completa.
+
+
+## RS-W77 TIC — brick certification RUNTIME nel shell rust (2027-01-01, direttiva utente "procedi a wave piu' ampie")
+
+**Frame**: la matrice conformance e' chiusa 50/50 in develop (W76 + finish riparato oggi).
+L'algebra di certificazione rs e' misurata offline (brick-certification 18/18) ma NESSUN
+brick rust si certifica a runtime: il boot sdk-rs non genera keypair, non enrolla, non
+firma i payload di registrazione — il gap esatto che la wave-4 py ha chiuso per python
+(precedente diretto, misurato 8/8 sullo stack vivo). Questa wave e' il port rust di quel
+runtime: il primo brick rust certificato del fabric, end-user.
+
+### census-closure — fonti lette con ricevute
+
+- riferimento TS algebra+wire: primebrick-v3-sdk/src/brick/enrollment.ts:1-381 integrale —
+  costanti seam ENROLL_SUBJECT service.enroll / ENROLL_QUEUE galahad-enroll (:38-39);
+  plaintext core-NATS mai codec perche' nulla di segreto transita e il brick non ha ancora
+  chiavi bus (:9-19, :314-336); keypair da seed con SPKI prefix RFC8410 12-byte (:103-119);
+  pop CSR-semantics + buildEnrollmentRequest unico costruttore enforcement-by-construction
+  (:259-275); signServicePayload payload verbatim + verify a due gambe (:277-312);
+  enrollmentRequest raw nc.request timeout 10s, null=no-answer distinto da rejection (:320-336);
+- riferimento TS identita'/boot: primebrick-v3-sdk/src/brick/runtime-identity.ts:1-320
+  integrale — retry 15s mai boot-blocking (:45,231-234); rejection tipizzata = VERDETTO
+  che ferma il loop, mai churn (:275-285); reenroll su rotazione mesh stesso boot key
+  nuova generazione (:313-318); wave-6 persistenza brick-state volume /var/lib/primebrick/
+  brick-state runtime-identity.json: atomica temp+fsync+hard-link first-writer-wins,
+  foreign-module identity mai adottata mai sovrascritta, ephemeral-fallback loud mai
+  fatale (:63-229); seed_base64url nel file, version gate numerico mai type-identity (:100-113);
+- wiring boot riferimento: create-microservice.ts:665 — startEnrollmentLoop se brick-manifest.json
+  presente, observe-mode loud altrimenti (:669); :838 — enrollmentLoop.reenroll() sulla
+  rotazione mesh; manifest letto da process.cwd() brick-manifest.json (runtime-identity.ts:46-61);
+- seam registrar riferimento: service/service-registrar.ts:22,223-235 — signServicePayload
+  sul payload VERBATIM prima di aggiungere i campi proof; certificate + payload_signature
+  allegati; identita' assente = payload unsigned (observe-mode per costruzione);
+- spec end-user precedente (la forma della misura): primebrick-us-v3/scripts/
+  wave4-python-brick-certification.spec.mjs:18-26 — CONF-A/B conformance zero-fail,
+  SETUP-1 sign+install via tooling reale, SETUP-2 restart governato, LIVE-1 certified=true
+  + detail poll, LIVE-2 audit brick_enrollments outcome issued, LIVE-3 impostore cert-theft
+  rejection tipizzata riga reale intoccata, ZERO residui (l'installazione persiste by design);
+- wave-4 closeout py: arch-module-certification.md:1683-1748 — fatti architetturali acquisiti
+  (seam _attach_proof unico punto, keypair in-process, retry loop, re-enroll su rotazione);
+- stato rust oggi (il gap misurato): sdk-rs create_microservice.rs — grep enroll/manifest/certif
+  ZERO hit nel wiring boot; service_registrar.rs zero proof/certificate; l'algebra core-rs
+  esiste misurata: brick_certification.rs (W76-c, 18/18) con sign_enrollment_pop,
+  sign_service_payload, artifact_hash_of_manifest, spki_wrap_ed25519, verify_*;
+- randomness: core-rs os_random::random_bytes (os_random.rs:19) gia' in uso per field_crypto
+  IV — ZERO nuove dipendenze per il keypair;
+- boilerplate consumo: us-v3/rs-boilerplate/Cargo.toml:22-24 — primebrick =3.1.0 dal registry
+  con escape path-dep commentata (:40-42); il runtime nuovo esigera' treno 3.2.0 a wave chiusa
+  (semver minor additivo) — la misura live usera' la forma lane-dev (path-dep) perche' il
+  brick in dev gira il codice di lane per dottrina;
+- flotta misurata viva oggi: galahad + lancelot running (docker ps, 42 container — macchina
+  carica di lane altrui: attenzione ai confini, mai interferenza);
+- memoria lane: docker wedge 2026-12-29/2027-01-01 — compile pesanti SOLO throttled
+  (PRIMEBRICK_RS_DOCKER_IMAGE=primebrick-rs-testee-throttled:dev per testee, cargo build
+  del brick con parallelismo bound).
+
+censimento completo: **si**.
+
+### Design — tre batch RED→GREEN
+
+**W77-a runtime modules sdk-rs** (spec: cargo test crate-level — l'autore rust scrive,
+il META/comportamento risultante e' la verita'): port dei due moduli nel guscio sdk-rs:
+- `brick_enrollment.rs` — wire shapes snake_case, costanti seam mai parametrizzabili,
+  keypair da seed via core-rs ed25519+spki, build_enrollment_request unico costruttore,
+  enrollment_request raw core-NATS plaintext (async-nats request diretto, MAI il codec
+  sealed — la circolarita' bootstrap: niente chiavi bus prima del certificato);
+- `brick_runtime_identity.rs` — read_brick_manifest da cwd, persistenza brick-state
+  atomica (temp+fsync+rename hard-link first-wins — in rust: OpenOptions create_new
+  e' la primitiva atomica create-or-fail, link(2) via std::fs::hard_link), foreign-module
+  mai adottata, ephemeral loud fallback; loop 15s mai blocking, rejection=verdetto-stop,
+  reenroll su rotazione.
+RED: i moduli non esistono (compile-RED sui test, stessa classe W76).
+
+**W77-b registrar seam + boot wiring** (spec: cargo test + spec behaviorale contro fake
+galahad in-process — la risposta enrollmentRequest viene da un responder NATS spec-side):
+- service_registrar attach-proof: sign payload verbatim via core-rs, attach
+  certificate+payload_signature; identita' assente = unsigned observe-mode;
+- create_microservice: readBrickManifest → start loop; reenroll sul rotation hint
+  (la wiring vault-hint esiste gia' create_microservice.rs:280-283);
+- boilerplate us-v3: wiring consumo (path-dep lane-dev) + brick-manifest artifact.
+RED: spec behaviorale — payload registrato oggi NON porta certificate/payload_signature.
+
+**W77-c prova del 9 live sul dev-stack** (spec end-user wave4-rust mirror della python):
+CONF-A/B conformance zero-fail (riesecuzione), SETUP-1 sign+install tooling reale,
+LIVE-1 certified=true + detail poll, LIVE-2 audit outcome issued, LIVE-3 impostore
+cert-theft rejection tipizzata + riga reale intoccata, ZERO residui. Eseguita in
+sessione sulla flotta viva — mai eredita' fiduciaria.
+
+Veicolo: treno 3.2.0 a wave completata (semver minor — runtime additivo, niente rompe).
+Repo: sdk-rs (runtime), us-v3 (boilerplate+spec live), workspace (ledger). core-rs e
+fabric-spec-rs intatti (algebra e contratto gia' chiusi).
+
+
+## RS-W77 LEDGER — chiusura integrale (2027-01-01 notte)
+
+### batch A+B — crate-level (sdk-rs, commit su feature/rs-w77)
+
+- RED certificati: batch-a E0432 sui moduli assenti; batch-b E0432/E0425 sulle tre API
+  (start_enrollment_loop_with_cadence, attach_proof, RuntimeIdentity) — mai implementato
+  prima della misura RED.
+- GREEN: brick_certification_runtime 7/7 (keypair byte-exact contro golden anchor,
+  pop roundtrip, custodia completa: persist/adopt/corrupt/foreign/race) —
+  brick_certification_enrollment 6/6 comportamentale sul broker spec-env VIVO con fake
+  galahad che verifica il pop onestamente: seam verbatim entrambe le gambe, observe-mode,
+  enrollment landing, verdetto typed (1 sola richiesta su finestra lunga), retry su
+  irraggiungibile, reenroll stessa chiave.
+- chain GREEN 6/6 (fmt/clippy/test/deny/audit/arch-lint) con CHAIN_NETWORK=host.
+- incidenti ledgered: never_loop clippy (idle mal strutturato — la wait singola non e' un
+  loop), let-chains 2024 per collasibili, cross-test pollution sul broker condiviso
+  (responders queue-subscribed paralleli si rispondevano a vicenda — cura: serial lock +
+  Drop abort), lock sdk-rs rimasto indietro post-W76 (transitivi ed25519 — allineamento
+  legittimo, zero nuove ammissioni), errore reale di design trovato dal test: reenroll non
+  poteva rilanciare un task gia' morto — il loop ora non muore mai dopo il successo, idle
+  wake-driven, notify_one permit mai perso.
+
+### batch C — live proof sullo stack reale (8/8 PASS, spec wave4-rs-brick-certification)
+
+- CONF-A/B: canonical-json + brick-certification rust conformance zero fallimenti.
+- SETUP-1: pilota firmato col tool reale wave-2 (primebrick-brick.ts) + installato via
+  write-path firmato — trusted author lane-dev-author + brick install rows reali.
+- SETUP-2: lane recreation governata (mai docker restart).
+- LIVE-1: **service_registry boilerplate certified=true** con detail module/fingerprint —
+  IL PRIMO BRICK RUST CERTIFICATO DEL FABRIC.
+- LIVE-2: riga audit galahad.brick_enrollments outcome=issued.
+- LIVE-3: impostore cert-theft (certificato valido, chiave sbagliata) -> rigetto typed
+  CERTIFICATION_PROOF_INVALID, riga reale intatta byte-per-byte.
+- ZERO: zero righe impostore, zero residui.
+
+### stati persistenti e decisioni (visibilita' obbligatoria)
+
+- [patch.crates-io] ATTIVO non-committato in rs-boilerplate/Cargo.toml: forma documentata
+  lane-internal pre-release. REMAINING: disattivare quando il prossimo train pubblicato
+  porta l'enrollment wiring — fino ad allora il cittadino resta certificato in flotta.
+  MAI committare il patch attivo (la riga e' marcata RS-W77 nel file).
+- brick-manifest.json deployato alla radice del brick — installation state machine-local,
+  gitignored mirror del precedente py (entry aggiunta in rs-boilerplate/.gitignore).
+- lancelot-rs + rs-boilerplate-rs lane instance vive in flotta per scelta (dogfooding
+  certificato). lane-install rs eseguito (102s): la costellazione TS della lane era mai
+  installata. I clone TS lane (fe-v3/sdk/core/dal) erano checkout fossili zero-ahead —
+  allineati detached a origin/develop (NIENTE di non-mergiato esisteva).
+- ANOMALIA preesistente osservata, NON di questa wave: una riga trusted_author_keys
+  (uuid 7ef6b35a, fingerprint 7f74ae73 — probabilmente il pilota python) fallisce la
+  verifica di firma registry nella generazione mesh corrente — il fail-closed la tratta
+  come inesistente per design. Segnalare alla sessione che cura il lifecycle mesh:
+  le righe registry firmate non sopravvivono la rotazione — e' il design o un gap?
+
+### file della wave
+
+- sdk-rs: brick_enrollment.rs, brick_runtime_identity.rs, seam in service_registrar.rs,
+  wiring in create_microservice.rs, 2 spec + fix telemetry_nats_consumer (firma estesa).
+- us-v3: 3 driver wave4-rs-* (port chirurgico del precedente py; fix deterministico
+  createRequire — il precedente py risolva pg per incidente di cache bun, ledgered),
+  gitignore manifest.
