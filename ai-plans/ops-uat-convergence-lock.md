@@ -117,6 +117,32 @@ oltre il branch lane (misurato due volte in un'ora: merge drivex 3e404507). La d
 INTEGRATE DEVELOP lo cura ogni volta — ma la frequenza dei merge altrui lo rende attrito
 ricorrente: rafforza la nota al proprietario machinery sull'align del workspace in laneMode.
 
+## Causa radice herald/rolldown: CRLF nel .npmrc della lane (13:40-14:20)
+
+Il fallimento build herald (Cannot find module rolldown/binding-linux-x64-gnu) aveva
+causa radice nel .npmrc DELLA LANE salvato con line-ending CRLF: pnpm parsa i valori
+line-wise e ogni valore supported-architectures finiva avvelenato dal carriage return
+(linux+CR non matcha nessuna piattaforma) — risultato: solo i binding della piattaforma
+host (win32-x64-msvc) materializzati, i container linux morivano sui moduli nativi.
+Il checkout macchina era gia' stato riparato il 31/12 (altra lane — la regola
+.gitattributes .npmrc text eol=lf esiste nel repo da commit 69eb6472 con il bug
+descritto in commento), ma la lane conservava la copia pre-regola mai rinormalizzata.
+Cura misurata: conversione LF manuale (file ora identico a HEAD, hash verificato) +
+corepack pnpm install --frozen-lockfile --force — binding linux-x64-gnu E musl
+presenti per entrambe le versioni rolldown in tree (1.1.5, 1.2.14).
+LEZIONI:
+1. Il lane-install semplice NON basta: con lockfile invariato pnpm cortocircuita
+   e non rivaluta gli optional deps di piattaforma — serve --force quando cambia
+   la configurazione architetturale (o quando si sospetta deriva di forma).
+2. Il controllo di completezza node_modules non e' mai stato parte del preflight:
+   la pipeline e' morta in fase 3 dopo un'ora di build invece che al secondo zero.
+   Proposta per il proprietario machinery (come la precedente sul rumore): il
+   preflight dovrebbe misurare la presenza dei binding nativi linux nel tree lane
+   quando la costellazione include moduli fe — un test di un secondo contro un'ora
+   di build fallita.
+3. Le lane nate prima del 31/12 ereditano il .npmrc CRLF — ogni lane preesistente
+   e' un falso positivo in attesa: la conversione LF e' la cura, costo zero.
+
 ## APERTO
 
 - convergenza flotta: fase 4 riconciliazione → verifica 10/10 brickstate mount + certified
