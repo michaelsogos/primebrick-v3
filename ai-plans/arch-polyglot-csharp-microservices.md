@@ -148,6 +148,67 @@ disordine è sistemico, la cura è questa dottrina adottata per iscritto.
 | probe sessione: golden/ext-json/vectors.json | struttura ser/des/neg families (non flat cases); neg error_prefix include `SyntaxError:` ma il runner compara dal marker | il testee cs riporta error text verbatim — il judgment resta runner-side per costruzione |
 
 
+## Wave-2v — nullable-flow frontier decomposition: non-null assertion preservation (TIC + census-closure)
+
+### census-closure (R1) — fonti lette con ricevute
+
+- probe log `_lanes/cs/probe-last-primebrick-v3-dal-cs.log` — posizioni CS8600/8602/8605/8604/8603/8601 integralmente censite (RAW 400 baseline post-wave-2u)
+- `primebrick-dal-v3/src/repository/repository.ts:1920-1924` — reference truth della famiglia dominante: `.filter((k) => s[k] !== undefined).map((k) => [k, s[k]!])` — l'autore usa l'asserzione esplicita `!` giustificata dal filter
+- `primebrick-dal-v3/src/repository/repository.ts:1926` — la forma in-operator `{ uuid: s.uuid }` dentro `if ("uuid" in s)`
+- `Generated/Repository.cs:1129` colonne 309/380 — emissione misurata: il restructure `s[k]` -> `(k switch { "sez" => ..., _ => null })` perde il postfix `!` — il filter materializza `!= null` correttamente, il value-side resta nullable
+- `Generated/RamIndex.cs:320` — CS8605 x4 unboxing possibly-null nel comparator (`(double)av` su object?) — territorio numeric-lattice, FUORI perimetro wave-2v
+- `Generated/SchemaSnapshot.cs:321` — CS8604 x8 `normWhere(ei.where)` parametro nullable — forma parameter-nullability, censita non in perimetro
+- `Generated/Repository.cs:858` — `(List<string>?)GetOrNull("m")` Cast su nullable — forma as-cast on element access, censita non in perimetro
+
+censimento completo: si — la frontiera nullable (~140 errori) si scompone in 4 forme; la forma A dominante vale x28 (1129) + posizioni sorelle 835/840/858/886/904 stessa famiglia partitions
+
+### TIC — meccanismo bounded — CORRETTO in-wave dopo censimento converter (la prima lettura era sbagliata, ledgered onesto)
+
+FISICA VERA misurata (receipts):
+- `primebrick-v3-core/src/sequence.ts:989-993` — `SequenceDirective` union di 3 casi: `seq` presente in OGNI caso, mai question-optional, MAI null/undefined in nessun caso
+- `primebrick-v3-core-cs/Generated/Sequence.cs:475` — il carrier materializza `public object? seq;` — nullabilita' FANTASMA: il flatten divergente hardcoded `object?`
+- `primebrick-v3-polyglot-converter/src/support-emit.ts:2096` — il canale esatto: tipi divergenti tra casi -> `mapped = "object?"` — il `?` e' dentro il tipo base, la logica di nullabilita' (`info.question || info.inCases < caseCount`, support-emit.ts:2105) era GIA' corretta ma non puo' togliere cio' che il flatten ha hardcodato
+- la prima ipotesi TIC (bang perso nel restructure) era SBAGLIATA: misurato `_ => null })!)` presente nell'emissione — il bang c'era; gli errori nascono al CAST `((ExtJsonObject)s)` perche' `var s = dir.seq` eredita la nullabilita' fantasma del campo. Gli errori a Repository.cs:1129 colonne 309/380 puntano dentro le arms dello switch, alle posizioni-cast — mai al risultato dello switch
+
+MECCANISMO bounded: il flatten divergente mappa a `object` nullability-neutral; la nullabilita' la decide la logica esistente ESTESA ai membri null-valued (type text contenente null/undefined come membro d'unione -> nullable). Campi presenti-in-ogni-caso mai-null divergenti -> `object` non-nullable — la verita' reference esatta. Morte attesa: coppie CS8600/8602 alle posizioni di lettura dei union-carrier (1129 x28 + posizioni sorelle misurabili a rigenerazione).
+RISCHIO unhiding misurabile: costruzioni mirror che omettono il campo o gli assegnano null esplicito emergeranno come errori nuovi — sono la verita' che il tipo stretto finalmente vede, classificazione onesta a probe.
+FUORI perimetro: B numeric-unboxing, C parameter-nullability, D as-cast-on-element — censiti, wave future.
+
+## Wave-2v CLOSEOUT — union-carrier nullability fidelity: probe 400->372 (-28 esatti), incidente infrastrutturale link rotti scoperto e riparato
+
+### misura end-user onesta (A/B in ambiente convergente)
+
+- probe finale ambiente riparato: RAW 372 / UNIQ 186 — dal baseline 400 della chiusura wave-2u: -28 netti, ESATTAMENTE il cluster censito in TIC
+- composizione famiglie: TUTTE identiche al censimento wave-2u eccetto le due target — CS8600 38->24 (-14), CS8602 34->20 (-14) — morte pure, zero famiglie cresciute, zero unhiding
+- A/B cross-check in ambiente parzialmente degradato (misura intermedia): baseline pre-wave-2v 326 vs wave-2v 298 — lo STESSO delta -28 in due ambienti diversi: la firma del meccanismo e' invariante, mai rumore
+- blast radius chirurgico: UNA riga di emissione (`Sequence.cs`: `public object? seq;` -> `public object seq = null!;`) — le posizioni consumatrici in Repository.cs non cambiano testualmente: cambia il tipo che vi fluisce attraverso il boundary, e i loro errori muoiono. QueryDsl.cs invariato (i suoi carrier erano gia' legittimamente nullabili — oracolo F-B corpus-scan lo verifico')
+- SPEC: RED onesto misurato pre-implementazione ("the phantom nullability survives — emission: public object? seq;"), GREEN post (3 oracoli: campo non-nullable, corpus-scan su tutti i campi-in-ogni-caso, preservazione nullabilita' legittima jsType)
+- verify byte-identica 32/32; rigenerazione in ambiente completamente riparato riproduce byte-identico lo stato committed wave-2u per ogni file non toccato dal meccanismo — prova costruttiva di convergenza ambientale
+
+### INCIDENTE INFRASTRUTTURALE MAGGIORE — i symlink node_modules della lane erano rotti per gli strumenti nativi (classe: dev-stack install channel)
+
+Scoperto per anomalia probe: RAW 8 con CS0246 — firma cascade, mai vittoria. Catena causale misurata anello per anello:
+1. `SequenceSpecFor` evaporato dall'emissione DAL senza failure ne' unsupported silenzioso — registrato onestamente in coverage come `parameter 'dir' of sequenceSpecFor` unsupported
+2. il parametro `dir: SequenceDirective | null` falliva la conversione perche' il checker risolveva il tipo come `any`
+3. `import @primebrick/core -> UNRESOLVED` nel progetto ts-morph — il module specifier non risolveva AFFATTO
+4. `ts.resolveModuleName` trace: mai entrato nella directory del package — il junction `node_modules/@primebrick/core` era INVISIBILE alle API native Windows: `existsSync false`, `stat EACCES` — reparse point estero (tag 0xa000001d LX_SYMLINK — artefatto di creazione non-nativa, WSL/MSYS), leggibile solo da bash MSYS che lo ha prodotto
+5. reinstall delle 21:07 del 2026-12-31 aveva ricreato i link in forma rotta — wave-2u chiuse PRIMA della rottura completa o in finestra parziale: il probe 400 resta valido perche' misurato quando la risoluzione funzionava ancora
+RIPARAZIONE lane-scoped: 4 junction workspace (@primebrick/core/decimal/dal-pg) ricreati nativi con PowerShell New-Item Junction; poi scansione sistematica — 58 link rotti totali nella lane (registry deps incluse: typescript, vite, vitest, pg, json-bigint, @types/*) — TUTTI riparati 58/58 zero fallimenti (rm MSYS + junction nativo, target verificati esistenti prima di ogni rimozione). Riparati anche `.bin/tsc`/`.bin/tsserver` del converter (shim copiati + varianti .cmd create) — `bun run typecheck` ora passa con exit 0 reale: la radice dell'incidente typecheck-vacuo di wave-2u e' CHIUSA (era la stessa fisica).
+BISEZIONE causale eseguita prima della riparazione: converter wave-2v vs pre-wave-2v output identici in ambiente rotto — il meccanismo wave-2v era INNOCENTE rispetto all'evaporazione; la degradazione era tutta ambientale. Lezione ledgered: probe RAW basso va sempre verificato per cascade/vacuita' prima di qualsiasi celebrazione — seconda volta che la firma si presenta in campagna (wave-2u RAW 4, wave-2v RAW 8).
+DEBITO MACHINERY aperto (non mio da chiudere unilateralmente — dev-stack e' cross-lane): il canale install/relink che ha prodotto reparse point esteri va corretto alla radice — ogni reinstall futuro puo' ri-rompere la lane (e le altre lane: la stessa fisica e' verificabile ovunque node_modules sia stato linkato dal canale rotto). Evidenza completa in questa sezione.
+DEBITO MACHINERY testbox: i junction Windows attraverso virtiofs si presentano in-container come symlink con target `/mnt/host/d/git/...` inesistente — l'entrypoint copia i link cosi' come sono e la risoluzione in-container degrada silenziosamente la conversione (oracoli narrowing falliti in-container, verdi sull'host a parita' di sorgente). Rimappatura manuale applicata in-sessione (1604 link verificati zero rotti); la rimappatura andrebbe nel testbox-entrypoint canonico.
+
+### suite canonica + incidente regex-corruption (chiusura verifica)
+
+- suite canonica testbox (mint geometria completa: /ws + /hostws:ro + tmpfs hot positions + docker.sock): **273 pass / 1 skip / 6 fail** — i 6 esattamente gli endgame intenzionali verificati per nome (compile-closure zero-errori x3, sql-generation byte-conformance x3) — coerente col baseline di campagna piu' gli oracoli nati in wave-2u/2v
+- INCIDENTE escape-corruption ledgered: il regex del clause nullValued era scritto con backspace letterali (0x08) al posto di `` — la catena shell-heredoc ha mangiato i backslash (stessa classe degli incidenti spec wave-2u/2v, terza occorrenza in campagna — il byte-esplicito e' la sola scrittura sicura). Dead code innocuo in misura: scoperto in review pre-commit, riparato, rigenerato — emissione byte-identica (il clause non trova match nel corpus: defense-in-depth onesta, zero campi null-valued nei casi union censiti). Probe e suite restano validi perche' l'emissione non e' mai cambiata
+- misura testbox pre-guarigione classificata e scartata: 20 fail con narrowing-mirror rossi in-container erano la degradazione da symlink rotti dentro il copy-channel (virtiofs presenta i junction come symlink /mnt/host/*), NON regressione — provato per discriminant test sull'host (narrowing-mirror 4/4 verde a parita' di sorgente) e per guarigione (stessa suite, link rimappati, 273/6)
+- lezione metodologica: i test container-bound (lettura `/ws/...` hardcoded) rendono la host-run non canonica per costruzione; la testbox-run e' canonica solo con link in-container sani — la rimappatura va portata nel testbox-entrypoint (debito machinery aperto)
+
+### residui post-wave — il censimento per la wave seguente (probe 372)
+
+CS1503 x38 (mazzo eterogeneo 6 fisiche, censito wave-2t), CS0029 x34 + CS0411 x30 + CS0266 x30 (varianza generics — design wave grande), nullable-flow residuo ~112 (CS8605 x24, CS8600 x24, CS8604 x20, CS8602 x20, CS8603/8601 x24): le posizioni 835-904 sono la famiglia repeated-read narrowing — il reference controlla la variabile contro null una volta e la rilegge; il mirror non porta lo stato narrowed tra le letture — DESIGN wave di flusso, non meccanismo cheap. CS0019 x20 = sotto-famiglia coalesce (`??` su operandi non-nullable nel mirror: int??int x4, TResult??null x4, Dictionary??ExtJsonObject x4, BigInteger x4) — mai i char morti in wave-2u, zero regressioni.
+
 ## TIC wave-2u — wave ampia tre meccanismi bounded (char-literal / truthiness-bool / comparator-sign)
 
 ### DOC RECEIPTS (questa wave)
@@ -223,6 +284,8 @@ specimen-chasing sul nome.
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
+| 2027-01-01 | wave-2v SPEC RED misurato pre-implementazione | ROSSO onesto: `the phantom nullability survives — emission: public object? seq;` | l'oracolo F-A fallisce esattamente sulla verita' pre-fix — non-vacuita' provata; incidente tooling in-wave: python-escape ha rotto due volte il file spec (newline letterale in split) — riparato col tool edit diretto, mai piu' heredoc per JS con escape | implementazione |
+| 2027-01-01 | wave-2v implementazione + SPEC GREEN | VERDE 3/3 oracoli | meccanismo in support-emit.ts: flatten divergente nullability-neutral `object` + nullValued member detection — typecheck reale (node tsc diretto) zero errori; F-B corpus-scan control verde: campi nullable legit sopravvivono | probe end-user in corso |
 | 2027-01-01 | wave-2u suite canonica testbox | 271 pass / 6 fail endgame intenzionali esatti + 1 flake ambientale | go-emit happy-path timeout 16.3s in container (budget 5s) classificato ambientale: 7/7 verde sull'host con identico sorgente — wave-2u non tocca il canale go; i 6 restanti sono esattamente gli oracoli endgame noti per famiglia | cascata commit |
 | 2027-01-01 | INCIDENTE typecheck vacuo — classe infrastruttura | `bun run typecheck` rotto sull'host tutta la sessione (bun: command not found: tsc — symlink .bin NTFS); i typecheck-verde precedenti erano VACUI: gli errori CsStmt del meccanismo comparator sono esistiti latenti da M3 fino alla chiusura, mascherati dal gate rotto; emissione MAI intaccata (annotazioni type-only, zero effetto runtime — probe/verify restano validi). Riparato: inline-import style allineato al precedente file:2925, tsc diretto `node node_modules/typescript/bin/tsc` verde zero errori. Lezione: il verde di un gate va provato con evidenza positiva di esecuzione, mai con assenza di rosso; seconda lezione: sostituzione python region-scoped con boundary `
 function` traboccata in codice preesistente creando doppi-wrap — riparato e verificato | ledger chiuso |
