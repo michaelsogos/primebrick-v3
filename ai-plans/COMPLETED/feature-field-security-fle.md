@@ -188,7 +188,7 @@ questo piano (M10): la mezza verità diventa verità prima che il sito la dica.
 | 2026-12-15 | piece 9 — round 3 corrections ledgered + chain-model evidence pass (workflow receipts-first) | 🔄 piece 9 — open surface raffinata O9.1-O9.4 | BINDING: permesso DERIVATO customer.anonymize service-action (rbac.mdx:229-230 verbatim + template customer.import) — fork A/B evaporata, cardinality bulk invention morta (canon:406 single record at a time); chain integrity enforced — UN check entry-root, mai permessi per-child; crm.* = arch non negoziabile. EVIDENCE TOPOLOGY REALE: persone SONO righe customer type private, customer_contacts = canali owned, customer_links = archi reference mai ownership — i due use case ratificati si riconciliano meccanicamente; ZERO purpose-classification machinery esiste (greenfield confermato). Deduzioni x4 + open surface raffinata O9.1-O9.4 ledgerate | utente decide O9.1-O9.4 o rimanda a piece dedicato; zero implementazione |
 | 2026-12-15 | piece 9 — USER CORRECTIONS round 2: question map evaporata, rebuke assorbito | 🔄 piece 9 quasi chiuso — forma finale in ratifica | BINDING: FSE per-colonna ≠ oblio per-riga dominio GDPR — Q9.1/9.3/9.4 evaporate (invention/confusione layer); ownership edge mai FK fisico, solo lazy-ref machine-readable, zero cascade sempre; Q9.2 chiusa come non-domanda — audit già dentro la tx atomica ratificata in piece 2 Fork C verbatim, mai una fork; MFA placement risposta definitiva: token opaco per il gateway (proxy-service.ts:47 verbatim "for US-side enforcement"), validazione+consume nel US via auth.mfa.consume che ESISTE già (internal-request-routes.ts:101-135) — manca solo wiring guards B9. Regola assorbita: nessuna fork senza rilettura del ratificato. Derivazioni purge×secured/permission shape/anatomia ledgerate correggibili | utente conferma derivazioni + anatomia composta → piece 9 CHIUSO → piece 10 (rotation) o 11 (KMS internals); zero implementazione |
 
-## Status: ✅ ESECUZIONE SOSTANZIALMENTE COMPLETA — SUPER TIC 13/13 ratificato + M1-M10 eseguiti (forma evoluta documentata nella task table) — residui aperti in fondo alla table — RETURN-TO website wave in lane separata
+## Status: ✅ COMPLETATO — SUPER TIC 13/13 ratificato + M1-M10 eseguiti e verificati — residui re-homed in tech-debt-register #14/#16/#17/#18 (censimento 2027-01-01) — RETURN-TO website verificato chiuso — archiviato
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -209,6 +209,8 @@ questo piano (M10): la mezza verità diventa verità prima che il sito la dica.
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped. -->
 
 **Residui aperti onesti (aggiornato 2026-12-18 sera — verifica empirica utente-driven):**
+
+> **2027-01-01 — RE-HOMED in tech-debt-register (censimento chiusura lane)**: i residui 2-5 sotto sono trasferiti alle righe #14/#16/#17/#18 del tech-debt-register (il #2 consolida col #11 esistente). Il piano è chiuso al 100% del suo scope M1-M10+SUPER-TIC e viene archiviato in COMPLETED — il design canon resta leggibile lì per i consumatori (B4 erasure del programma privacy).
 1. ~~RETURN-TO website wave~~ — **CHIUSO, verificato**: item A (NIST SP 800-57) e item C (KMS presentation ×6 card) entrambi DONE nella lane `feature-website-product-story.md` il 2026-12-16 (T1 website `9ddfd94`, T2 website `2242766` — claims live ×6 lingue, spec-pinnati); il claim FLE base era già in produzione dal 2026-12-15. La wave compliance-pages/soc-deep in corso ora è lane separata oltre lo scope FLE.
 2. **KMS scale-to-zero — adozione mai implementata** (NON "decisione aperta": la direzione è ratificata :878 e il machinery ESISTE): waker implementato+GREEN nella slice S4.5 object-storage (`us-v3/waker` — unico holder docker.sock, ACL hardcoded, live in dev da 44h) + warmup mesh provato in M9 (boot self-heal servizio con KMS down); avscan dimostra il lifecycle completo (Exited da 44h = scale-to-zero reale). Manca solo l'adozione KMS: self-shutdown idle in `kms/src` (assente — grep vuoto) + entry `kms` nella WAKE_ALLOWLIST del waker + trigger wake su initiate cerimonia.
 3. **Anomalia threshold observation** M9 — mai root-caused, probabilmente artefatto di osservazione (non dimostrato).
@@ -1284,13 +1286,13 @@ Ratifica utente 2026-12-15 in tre round: direzione erased confermata ("mi piace 
 | 4 | write-path routing: seal al write, vertical split ext/hot, dual-write flow, clone re-seal, re-seal edges | ✅ RATIFICATO 2026-12-13 |
 | 5 | read-path: hot joins, decrypt app-layer per granted, cost isolation | ✅ RATIFICATO 2026-12-13 — forma rivista post-correzione utente |
 | 6 | RAM query index applicativo: query power secured (exact/LIKE/sort), warm/eviction/coherence, crypto binding | ✅ RATIFICATO 2026-12-15 — centro spostato da tmpfs a RAM index per evidenza cloud |
-| 7 | wire contract + ciphertext format (enc:v1, sentinel, masked/absent) | ⏳ |
-| 8 | field security RBAC: permission namespace, guard placement, policy object dal boundary | ⏳ |
-| 9 | anonymize op anatomy: step-up MFA, audit, batch destroy primitive, orchestrazione dominio | ⏳ |
-| 10 | rotation mechanics: root rotation rewrap, generations, event+pull implementation | 🔄 IN ANALISI |
-| 11 | KMS service internals: microservizio, mesh protocol, FE admin surface, scale-to-zero ops | ⏳ |
-| 12 | schema/migration machinery: crypto_keys DDL distribution, ext/hot patch generation firmata | ⏳ |
-| 13 | first consumer end-to-end CRM + migrazione plaintext esistente | ⏳ |
+| 7 | wire contract + ciphertext format (enc:v1, sentinel, masked/absent) | ✅ RATIFICATO 2026-12-15 (catch-up ledger row) |
+| 8 | field security RBAC: permission namespace, guard placement, policy object dal boundary | ✅ RATIFICATO 2026-12-15 — ramo user-authored fieldsecurity.{entity}.{column}.{read|export} |
+| 9 | anonymize op anatomy: step-up MFA, audit, batch destroy primitive, orchestrazione dominio | ✅ RATIFICATO — chiusura SUPER TIC 13/13 ledgered |
+| 10 | rotation mechanics: root rotation rewrap, generations, event+pull implementation | ✅ RATIFICATO — chiusura SUPER TIC 13/13 ledgered; rotazione convergente senza restart provata in vault lane spec 14/14 |
+| 11 | KMS service internals: microservizio, mesh protocol, FE admin surface, scale-to-zero ops | ✅ RATIFICATO — chiusura SUPER TIC 13/13 ledgered (scale-to-zero adoption residuo → tech-debt #14) |
+| 12 | schema/migration machinery: crypto_keys DDL distribution, ext/hot patch generation firmata | ✅ RATIFICATO 2026-12-15 — F13.1 = B, contratto Part I |
+| 13 | first consumer end-to-end CRM + migrazione plaintext esistente | ✅ RATIFICATO 2026-12-15 — PIECE 13 CHIUSO = SUPER TIC COMPLETO 13/13 |
 
 Regola subordinati (user 2026-12-12): se il piano diventa troppo grande, i pezzi/milestone grossi si estraggono in piani subordinati linkati qui — questo resta il ledger of record madre.
 

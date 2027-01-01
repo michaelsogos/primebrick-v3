@@ -74,7 +74,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 4 | TOC-B migration expand-migrate-contract (2 righe, zero loss) | ✅ done | 2026-12-16 | open-fidelity byte-identica, hash MATCH ×2 |
 | 5 | TOC-C export log PII removal | ✅ done | 2026-12-16 | sdk export/index.ts — riga rimossa; S8 green + non-vacuità 195→0 |
 | 6 | Spec GREEN eseguita in sessione + prova del 9 end-user | ✅ done | 2026-12-16 | 9/9 GREEN sullo stack reale |
-| 7 | Ledger + commit + push | ⏳ not done | — | fine turno |
+| 7 | Ledger + commit + push | ✅ done-in-reality | censimento 2027-01-01 | header closure 🟢 GREEN 'in commit' + spec 9/9 ledgered — riga stale corretta nel censimento chiusura lane |
 
 ---
 

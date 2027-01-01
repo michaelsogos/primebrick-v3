@@ -210,16 +210,16 @@ Persistent spec — eseguita RED pre-implementazione (prove: retention assente),
 3. Parte K del master aggiornata (B2 ✅), reference framework allineati
 4. Ledger + commit + push per repo toccati
 
-## Status: 🟠 TIC COMPLETA — design finale post-ratifica scritto, spec G1-G12 disegnata — in attesa di PROCEED per il TOC (spec RED → implementazione) — Plan date: 2026-12-18 09:20 UTC
+## Status: ✅ COMPLETATO — BLOCK B2 CLOSED 2026-12-18: spec GREEN 8/8 in sessione + prova del 9 browser (header stale corretto nel censimento 2027-01-01 — la chiusura è ledgered in fondo al piano) — archiviato
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
 | 1 | TIC-1 empirica: censimento partman/entity/volumi/trigger/test-coverage/framework | ✅ done | 2026-12-18 | ledger sopra — machinery completa, gap applicativo, sweep mai esercitato |
 | 2 | Domande chiare Q1-Q4 all'utente | ✅ done | 2026-12-18 | ratifiche binding in cima al piano; Q2/Q3 spun out in piani dedicati (`arch-object-lifecycle.md`, `arch-conformity-center.md`); Q4 analisi approfondita con industry research |
 | 3 | TIC-2 finale: design completato post-ratifica (override machinery, JSDoc why, docs) + spec G1-G12 disegnata | ✅ done | 2026-12-18 | design + spec verbatim sopra |
-| 4 | spec file `retention-matrix.test.mjs` scritta ed eseguita RED in sessione | ⏳ not done | — | primo atto del TOC — RED atteso: sweep non cancella nulla (retention assente), override inesistente |
-| 5 | TOC: implementazione + GREEN in sessione + prova del 9 | ⏳ not done | — | dal override + 3 entity declarations + JSDoc + docs dev/user |
-| 6 | Closeout: master K-table, framework reference, ledger+commit+push | ⏳ not done | — | B2 ✅ nel padre |
+| 4 | spec file `retention-matrix.test.mjs` scritta ed eseguita RED in sessione | ✅ done | 2026-12-17/18 | RED eseguito + forensic anomaly risolta — ledger TOC sotto |
+| 5 | TOC: implementazione + GREEN in sessione + prova del 9 | ✅ done | 2026-12-18 | GREEN 8/8 + prova del 9 browser — BLOCK B2 CLOSED ledgered in fondo |
+| 6 | Closeout: master K-table, framework reference, ledger+commit+push | ✅ done | 2026-12-18 | B2 ✅ nel padre — righe stale corrette nel censimento 2027-01-01 |
 
 
 ## TOC ledger — 2026-12-17 late evening — spec written, RED executed, FORENSIC ANOMALY surfaced

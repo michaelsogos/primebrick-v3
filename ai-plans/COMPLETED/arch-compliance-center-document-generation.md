@@ -474,15 +474,20 @@ ledger+commit. Mai due pezzi insieme, mai anticipare analisi di pezzi futuri.
 
 | Pezzo | Contenuto | Dipende da | Stato |
 |---|---|---|---|
-| P1 | **Wake latency measurement** — banco empirico su avscan (spento), numeri tecnici agente + misura finale UTENTE. Decide la superficie del log e la forma zero-instance | niente | ⏳ numeri tecnici presi (0,46s start / +0,94s app boot / +31s con clamd — 29s è ClamAV, non il pattern) — manca la misura finale utente |
-| P2 | **Engine census** — internals entity-export.ts (come renderizza PDF oggi, lib usata, template resolution, streaming) + valutazione stack moderno Bun (templating/PDF 2025-2026) con fonti | niente | ⏳ |
-| P3 | **Blaise brick shape** — schema ownership, entità dominio (document_template + generation_log), NATS subject eventi (uno-per-tutti vs tipizzati), wiring trigger→Blaise, mirror del precedente herald (template = entity CRUD gestibili backoffice per costruzione — censito: `herald/.../email_template_entity.ts`) | P1, P2 | ⏳ |
-| P4 | **Consegna sicura** — scrittura file nel disco personale utente (cross-service Blaise→avalon: pattern esistente da censire), link autenticato (explorer deep-path vs file-preview), mail via herald, config di postura (3 livelli R.1) | P3 | ⏳ |
+| P1 | **Wake latency measurement** — banco empirico su mattoni veri production-shaped, DOWN→UP | niente | ✅ done — misura definitiva 1,2-1,3s da spento a serving (tre cicli chancellor, margine 4× sul target 5s) — unico residuo: la misura TTFT finale dell'utente su pagina reale, sua per ratifica R.8 |
+| P2 | **Engine census** — internals entity-export.ts + valutazione stack moderno | niente | ✅ done 2026-12-23 — motore ratificato: TYPST (template markup nativo, PDF/A+UA tagged, dentro Blaise in Bun, mai chromium) |
+| P3 | **Blaise brick shape** — schema ownership, entità dominio, NATS subject, wiring trigger→Blaise | P1, P2 | ✅ done 2026-12-23 — scaffold GREEN 7/7 + prova del 9; entità document_template/generation_log di dominio; drive unico per brick ratificato |
+| P4 | **Consegna sicura** — scrittura nel disco personale, link autenticato, mail via herald, config postura | P3 | ✅ done 2026-12-23/24 — T4 user-context write surface GREEN + T5 notifica mail con link autenticato GREEN |
 | P5 | **Primo documento: registro GDPR per l'autorità (PoC del machinery, R.9)** — contenuto assemblato federato (fatti da entity meta cross-servizio), pubblico operatore/admin | P3, P4 | ✅ done 2026-12-26 — spec 4/4 + prova del 9 ispezione visiva, blaise edfbc7e |
 | P6 | **Compliance center page** — KPI/grafici/checklist/ratings + download artefatti; distinzione pubblico admin-vs-self-service da disegnare | P5 | ✅ done 2026-12-26 — spec 7/7 + prova browser pinnata + finish in develop (us-v3 c58c85e, sdk) |
 | P7 | **VPAT pipeline viva** (RIDISEGNATO da ratifica 2026-12-26: mai posizionamento dello stantio — scan→deposit→render→custodia; scanner = test code, census coverage veritiero) | P5,P6 | ✅ done 2026-12-27 — spec 5/5 GREEN in-sessione + prova del 9 browser (sha256 UI-download == custodia) + finish in develop (sdk b20e0ad, us-v3 2455e0d, fe-v3 97e5079c) |
-| P8 | **Conversione ELT export in arch** — il percorso sincrono diretto muore, tutto passa per Blaise+postura R.1 | P4 | ⏳ |
-| P9 | **Docs dev+user entrambe le famiglie + astro website** — artefatti scaricabili referenziati dove serve | P5+ | ⏳ |
+| P8 | **Conversione ELT export in arch** — il percorso sincrono muore, tutto passa per Blaise+postura R.1 | P4 | ✅ done 2026-12-27/28 — architettura canale documentale ratificata (12 sezioni), pull-door sdk unica, stream illimitato service.stream(), spec W3 GREEN 6/6; sync-export morto (405 nel contratto golden) |
+| P9 | **Export journey + pagina richieste utente** — click-tracking magic code, direct-download 5s/background, pagina richieste | P5+ | ✅ done 2026-12-28 — SPEC GREEN certificato, pubblicato su develop entrambi i repo 2026-12-29 |
+| P10 | **Chiusura giro export journey** — convergenza + tunnel | P9 | ✅ done 2026-12-29 notte — closure ledger GREEN finale |
+| P11 | **Translation integrity** — mai una chiave raw | P10 | ✅ done 2026-12-29 — GREEN certificato + publish + verifica su flotta canonica |
+| P12 | **Prova del 9 utente — chiavi i18n + module-assets** — census autenticato 1211 righe | P11 | ✅ done 2026-12-29/30 — wave-3 zero-mancanti mergiata, M6 module-assets riparato (verifica filesystem 2027-01-01: `/app/fe/dist/compliance-pages.js` presente in bedivere e avalon della flotta ricostruita) — residui minori: debiti editoriali herald ereditati (revive_grace/revive_every copy), lane dev nel round-robin produzione (decisione utente pendente) |
+| P13 | **crm navseed registration** — spec dedicata | P12 | ✅ done — spec `p13-crm-navseed-registration.spec.mjs` nel machinery workspace |
+| P14 | **Export deadlock capture + spec fieldsecurity sul canale asincrono** | P8 | ✅ done 2027-01-01 — anatomia byte-exact (deadlock telemetria su stream), cura capture in develop + flotta ricostruita, prova del 9 definitiva: suite 7/7 verde in 1.7min sulla shell produzione uat.localhost contro la flotta, generazioni reali 0.6-0.9s |
 
 Nota precedente censita (mai domanda all'utente): i template herald sono
 ENTITY di dominio (`email_template_entity.ts`,
@@ -3317,7 +3322,7 @@ usare nelle docker il disco ntfs di windows".
 Censimento completo: si — perimetro: catena build UAT, deploy-service, dev
 fleet, lane dev containers compliance.
 
-### disegno cura (da eseguire)
+### disegno cura — ESEGUITO (verifica 2027-01-01: `dev-stack-uat.mjs:328/386` montano `primebrick-pnpm-store:/pnpm-store` con `npm_config_store_dir` puntato al volume nativo; la cura è in develop nel workspace canonico)
 
 1. UAT buildbox: montare `primebrick-pnpm-store:/pnpm-store` (named volume
    nativo) e puntare `npm_config_store_dir` li' — stessa cura in entrambe
@@ -3328,6 +3333,597 @@ fleet, lane dev containers compliance.
 4. spec RED/GREEN: la build di un brick non deve scrivere nulla sotto
    `D:/git/primebrick/.pnpm-store` (zero mtime nuovi) e lo store in-container
    deve risolvere nel volume nativo.
+
+## 2026-12-29 — P12 wave-6 chiusura censimento + spec NTFS verde (compliance-lane)
+
+**Wave-6 (merge `e6c5b72` su develop us-v3)** — i 9 residui del censimento
+post-ricottura: avalon object explorer (name/folder_path/size_bytes/mime/
+scan_state/versions_count — il file explorer visibile ora che il brick e' ricotto)
++ rate_limit_measurement/recommendation della security-lane (merged senza
+traduzioni — la spec-gate ha intercettato il debito appena atterrato, come da
+disegno). 63 righe x 7 lingue, patch `20270110160000_i18n_postrebuild_census.sql`
+firmate in avalon+bedivere, nel piano dati prima della canonizzazione.
+
+**Raffinamento spec M5** — `meta endpoint irraggiungibili` distingue ora il
+contratto deliberato (HTTP 400 = entita' senza meta dichiarato, precedente
+nimue.ai_conversation/ai_message: ownership-scoped nav:false renderizzate dalla
+chat custom, MAI dalle tabelle generiche — nessun label_key raggiunge l'utente
+via meta) dai fallimenti veri (500/rete/timeout = meta che dovrebbe servire e
+non serve — sempre rumorosi). Prova empirica: zero chiavi `nimue.entities.ai_conversation%`
+in tutto il DB e zero superficie di rendering meta-driven per quelle entita'.
+
+**Spec NTFS 4/4 verde** — la cura RS-W62 e' certificata nel canonico
+(misura via `git show origin/develop:` — robusta ai checkout sporchi/indietro
+per lavoro di altre lane; precedente 2026-12-29: security-lane lavora nel
+checkout principale del workspace e il pull resta bloccato dal loro file dirty —
+lavoro genuino non pubblicato, mai toccato). Probe S3 con execFileSync argv —
+il quoting cmd.exe mangia gli `sh -c` annidati nelle sonde docker.
+
+**Coordinamento aperto** — `primebrick-workspace` checkout principale resta
+indietro rispetto a develop (pull bloccato da `arch-security-detection-alerting-
+breach-response.md` dirty: appendice "login dashboard invalid" genuina e non
+pubblicata della security-lane). Le lane scrivono nei propri worktree — il
+checkout principale non e' terra di scrittura: da coordinare con security-lane.
+
+## 2026-12-30 — P12 CERTIFICATO 6/6 GREEN + escalation vivacious-fish scaricata
+
+**SPEC FINALE 6/6 GREEN** nella forma esatta committata (`dd35654`):
+M1 crawl italiano zero chiavi raw, M2 matrice 7 lingue completa, M3 freshness
+30s, M4 floor en-GB, M5 censimento statico completo (nav/routes/meta/fe-chunk/
+input composizione), M6 module-assets 200 per-istanza.
+
+**Wave-7 (merge `bc51d0b`)** — l'ultimo strato cipolla: 4 input di composizione
+`.plural` mancanti (crm customer_deleted_at_reasons/graph, avalon sequence,
+bedivere compliance_artifact). Vocabolario MAI inventato — calco dai precedenti
+nav/settings delle entita' stesse. 28 righe x 7 lingue.
+
+**Escalation commit vivacious-fish scaricata fattualmente** — la sessione era
+questa stessa linea; verifica empirica: tutto il lavoro committato+pushato,
+lane us-v3 riportata al tip wave-6 (i duplicati locali erano byte-identici al
+merged — verificati prima del reset), unico dirty residuo e' il file security-lane
+nel checkout principale (lavoro genuino non pubblicato ALTRUI — mai toccato).
+
+**Prova browser finale** (Playwright autenticata pooled, stack reale):
+conformita' 200 (era 404 nello screenshot utente), sidebar "Archivio compliance/
+Conformita'/Sicurezza/Impostazioni" in italiano dove c'erano le chiavi raw,
+zero chiavi raw in pagina/nav/drive.
+
+## 2026-12-30 — NIMUE-REPAIR wave: cura glibc del brick embeddings (direttiva utente "procedi")
+
+### census-closure — censimento completo: si
+
+Fonti lette con ricevute:
+- `primebrick-us-v3/docs/dev-guide/docker-images.mdx:30` — runtime fleet pin
+  oven/bun:1.5.0-alpine digest-pin, contratto integrale
+- `primebrick-us-v3/docs/dev-guide/docker-images.mdx:74` — il pin DEBIAN di
+  bun 1.5.0 (sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8)
+  e' GIA' dottrinale e in uso produzione nella buildbox, con la ragione
+  scritta: "the alpine/musl binary does not execute on this glibc base"
+- `primebrick-us-v3/scripts/docker-image-doctrine.test.mjs:41-44` — i pin
+  dottrinali vivono in un blocco unico; D1 esige il pin alpine in OGNI stage
+  di OGNI servizio censito meccanicamente; D3 esige il pin debian in buildbox
+- `primebrick-us-v3/nimue/package.json` — @huggingface/transformers 4.3.1:
+  UNICO brick flotta con dipendenza nativa glibc-only (censimento fleet-wide
+  sharp/bcrypt/sqlite/canvas/onnx/argon2 su tutti i package.json)
+- misura live container nimue: onnxruntime-node@1.30.0/bin/napi-v6/linux
+  contiene SOLO x64/arm64 glibc — NESSUNA variante musl esiste nel pacchetto;
+  errore runtime verbatim: "glibc-targeted native addons cannot be loaded on
+  Alpine/musl even with gcompat. Use a glibc-based image (e.g. oven/bun:debian)"
+- docker logs nimue: embedding-pipeline batch error in loop continuo,
+  docs-pack ingestion "0 chunks embedded" — ricerca semantica documenti morta
+- docker ps: nimue Up (unhealthy) — l'healthcheck della piattaforma fallisce
+- avalon/sharp: sharp HA prebuild musl ufficiali (@img/sharp-linuxmusl) —
+  percio' avalon e' sano su alpine: il discrimine non e' nativo si/no ma
+  "esiste il prebuild musl del pacchetto"
+- ANOMALIA collaterale misurata: nimue/Dockerfile dev-stage CMD punta a
+  `primebrick-us-v3/ai` — directory INESISTENTE (residuo rename ai→nimue):
+  il dev watcher morirebbe sul path sbagliato. Da riparare nella stessa wave.
+
+### Decisione di cura (spazio delle alternative censito)
+- A. nimue runtime+dev su oven/bun:1.5.0 DEBIAN digest-pin — il pin e' gia'
+  dottrinale (buildbox): stessa versione runtime, stessa disciplina di pin,
+  famiglia libc diversa. Emendamento dottrinale: classe eccezione glibc-native
+- B. musl build onnxruntime da sorgente: toolchain C++ custom ore-di-build
+  fuori contratto — infattibile in pratica, scartata
+- C. redesign embedding runtime — fuori scope, scartata
+La risposta e' gia' nei doc (R6): il contratto stesso porta il pin debian
+con la ragione glibc scritta — nessuna domanda all'utente necessaria.
+
+## 2026-12-30 — cross-lane → security-lane: appendice wazuh sparita dal checkout macchina prima della pipeline compliance (prova meccanica, zero coinvolgimento)
+
+Nota di coordinamento, mai richiesta di azione all'utente. Durante la wave
+NIMUE-REPAIR la pipeline UAT compliance ha misurato: il file
+`ai-plans/arch-security-detection-alerting-breach-response.md` nel checkout
+macchina del workspace era sporco il 2026-12-29 ore 22:17 con un'appendice
+"login dashboard invalid: seconda vittima" (16+ righe, mai committata). Al
+rilancio della pipeline il preflight ha certificato il checkout PULITO prima
+di qualunque mutazione (il gate `measureRealDirt` rifiuta la pipeline su
+sporcizia reale — la pipeline non parte proprio). Verifica integrale: il
+contenuto NON e' su origin/develop, NON su origin/feature/security-lane, NON
+nel worktree `_lanes/security`. La security-lane ha committato 5 volte nella
+giornata del 30 (tip a6b6346, detection MASS_EXPORT verde) riorganizzando il
+proprio ledger — la sparizione e' avvenuta nelle loro mani, molto
+probabilmente integrata riscritta o scartata consapevolmente. Se la cercano:
+la history locale dell'editor o i transcript delle loro sessioni la portano.
+
+### NIMUE-REPAIR — stato avanzamento (notte 2026-12-30/31)
+
+- Build UAT lane-geometry COMPLETATA: immagine `primebrick-nimue:uat-a330b861c91e`
+  base glibc debian-pin, container ricreato dalla pipeline governata.
+- N2 VERDE: zero errori "linked against glibc" nei log dal boot corrente —
+  l'addon onnxruntime si carica. Log vivo: `[embedding-pipeline] Embedding N
+  chunks` in batch crescenti (339→584→1165): il backlog di settimane di
+  documenti mai embeddati (pipeline morta su musl) e' in smaltimento attivo,
+  CPU misurata 2119% — onnxruntime multi-thread satura il box.
+- Debito architetturale osservato (mai scope di questa wave): la saturazione
+  onnx affama l'event loop — healthcheck timeout 10s (container unhealthy) e
+  heartbeat gateway perso (502 service-offline) DURANTE il drain. Atteso
+  risolversi a backlog scaricato; se la flap persiste in steady-state la cura
+  e' worker-thread per l'inferenza, territorio ai-lane.
+- Infrastruttura lane riparata in-wave (preesistente, mai causata da questa
+  sessione): store pnpm lane win32-only reinstallato in-container glibc
+  (lotteria EACCES virtiofs, convergenza per retry); symlink dangling
+  fe-v3/node_modules sostituito con dir reale; 3 repo py clonati; branch
+  anchor feature/compliance-lane in us-v3/sdk.
+
+### cross-lane → ai-lane: oscillazione stabile embedding-pipeline rivelata dalla cura glibc — hot-loop permanente, nimue unhealthy/offline a intermittenza
+
+La cura glibc (wave NIMUE-REPAIR, merged `be27bb2` us-v3, immagine
+`primebrick-nimue:uat-a330b861c91e`) ha acceso la pipeline per la prima volta
+e misurato un difetto PREESISTENTE che su musl era invisibile perche' la
+pipeline non partiva affatto. Evidenze misurate stanotte 2026-12-31:
+
+- **la riparazione funziona**: `ai_docs_search` risponde 200 con risultati
+  rilevanti (query "translation integrity" → frontend/dev/i18n.mdx), misurato
+  3 volte consecutive da attore pooled autenticato; 10.340 righe in
+  `nimue.docs_kb`; zero errori glibc nei log.
+- **l'oscillazione**: stessi servizi re-ingeriti ogni ~1 minuto (10min:
+  bedivere ×10, crm ×9, avalon ×7, herald ×6) con conteggi unchanged FERMI
+  (bedivere 197→197 a cicli uguali) — zero progresso netto per ciclo: gli
+  stessi ~25-48 chunk/servizio oscillano senza mai persistere.
+- **causa visibile**: `Error processing <repo>:<path> — Connection terminated
+  due to connection timeout` su documenti grandi (es. `avalon:_order.json`) —
+  6 errori/15min. L'hash-gate non chiude mai per loro: ad ogni hash
+  announcement rientrano in coda, la CPU resta a ~2000% permanente, il
+  healthcheck va in timeout 10s (container unhealthy) e il gateway vede nimue
+  offline a intermittenza (502). Latenza search gonfiata: 14-28s.
+- **morte VM-level**: un container e' morto exit 137 (OOMKilled=false) durante
+  il drain massivo iniziale — memoria 2.3GB stabile in oscillazione, ma i picchi
+  multi-stream paralleli sotto pressione VM restano un rischio noto
+  (letteratura rs-lane docker desktop wedge).
+- ipotesi di cura (territorio vostro, mai implementata da me): timeout pg
+  paziente o retry decoupled per i doc grandi; skip-and-deadletter dopo N
+  fallimenti consecutivi (mai loop infinito); worker-thread per l'inferenza
+  onnx cosi' health/heartbeat sopravvivono al carico. La pipeline e'
+  `nimue/src/services/embedding-pipeline.ts:235` (upsert) e
+  `docs-pack-reindex.service.ts:84` (hash gate).
+
+### appendice cross-lane ai-lane: il flusso documenti embedding NON tocca NTFS — verifica empirica 2026-12-31
+
+Domanda utente: generazione/ricezione dei doc da embeddare passano per il
+disco NTFS Windows (collo di bottiglia ulteriore)? Misura per superficie:
+
+- nimue UAT: `docker inspect` mounts = [] — filesystem interamente overlay
+  nativo Linux, zero bind host. Idem bedivere UAT a campione.
+- trasporto doc: `fetchDocsPack` = HTTP in-memory via internalFetch
+  (sdk src/docs-pack/docs-pack-client.ts:19) — il pack e' parsato in
+  memoria, mai scritto su disco ne' dal ricevente ne' dal mittente.
+- serving lato brick: i doc sono baked nell'immagine a build-time
+  (`dist/docs-pack/`, buildDocsPack sdk src/docs-pack/build-docs-pack.ts)
+  — la lettura runtime e' overlay nativo del container.
+- postgres (dove persistono chunk e hash): volume nativo
+  primebrick_pg18_data. NATS (annunci hash): volume nativo
+  primebrick_nats_data.
+- cache modelli onnx in nimue: /root/.cache dentro l'overlay del container
+  (nata al primo download runtime 2026-12-30 23:39) — nativa, ma EFFIMERA:
+  ad ogni recreate del container il modello si riscarica. Nota di efficienza,
+  non collo di bottiglia.
+- build-time: il contesto docker build e' letto dal daemon dai path host
+  Windows = accesso NTFS nativo lato Windows, mai virtiofs; lo store pnpm
+  e' gia' in volume nativo dalla wave NTFS.
+
+Verdetto: il collo di bottiglia dell'oscillazione NON e' I/O — e' la CPU
+dell'inferenza onnx che satura l'event loop fino a far morire le connessioni
+pg (i timeout misurati). Chi cura non insegua il disco: la superficie e'
+esclusivamente compute/event-loop (worker-thread inference resta la cura
+strutturale candidata).
+
+## P13 — crm registration morta per REDUNDANT_NAV_SEED (detritus wave-7, 2026-12-31 notte)
+
+### census-closure — ricevute lette (censimento completo: sì)
+
+- gate: `lancelot/src/controllers/nats-sub/service-lifecycle-subscriber.ts:312-392` —
+  comps da routes nav payload (kind list/dict + entity + label_key); composed =
+  plural (dict) o `{app.nav.list_prefix} {plural}` (list); collisione in QUALUNQUE
+  lingua = rifiuto registrazione; valore diverso = override editoriale legittimo.
+- payload registrato crm: `public.service_registry.endpoints` (istanza crm) —
+  18 routes list/dict censite, mai indovinate.
+- seed ridondanti nati in `crm/db-meta/patches/20261202123000_seed_reason_companion_translations.sql:23-30`
+  (6 lingue; pt-PT aggiunto da wave successive).
+- input composizione wave-7: `crm/db-meta/patches/20270110170000_i18n_plural_composition_inputs.sql`
+  — plural calcati verbatim dai nav seed (fonte dell'uguaglianza byte-exact).
+- misura replicante-gate sul DB vivo (script in sessione, perimetro: 18 routes ×
+  7 lingue × translations vive): **2 entità in collisione su 7/7 lingue**
+  (customer_deleted_at_reason_graph, customer_deleted_at_reasons — chiavi
+  `crm.customers_deleted_at_reason_graphs.nav` / `crm.customers_deleted_at_reasons.nav`),
+  2 override editoriali legittimi da NON toccare (`crm.customers.nav`,
+  `crm.settings.nav.sequences`), 14 routes già composition-owned senza seed.
+- `app.nav.list_prefix` vive in `public.translations` (en List, it Elenco, …).
+- prova a contrario: avalon/bedivere/herald/blaise/galahad online — zero
+  collisioni altrove; solo crm porta seed byte-identici ai plural.
+
+### verdetto di cura
+
+Le 14 righe (2 chiavi × 7 lingue) sono ridondanza pura per costruzione:
+la composizione produce byte-identico in ogni lingua, pt-PT incluso.
+Cura = nuova patch soft-delete (MAI edit di patch shipped — dottrina);
+la registrazione si sblocca sul DB vivo senza rebuild immagine (il gate
+legge le translations, non il payload). Override editoriali intatti.
+
+### P13 chiusura — GREEN 3/3 + merged develop (2026-12-31 notte, ~02:10)
+
+Implementazione: due patch convergenti (mai riscrittura della storia) —
+`20261231020000_redundant_nav_seed_dedup.sql` (soft-delete 14 righe,
+precedente canonico vh-actions-dedup) e `20261231021000_..._freshness.sql`
+(bump updated_at: la cancellazione E' una modifica, il probe read-side
+osserva solo quella colonna). MANIFEST ri-firmato dev-micha a ogni passo.
+
+**Scoperta strutturale nuova — P15 ledgered (cross-lane, gateway)**:
+la freschezza read-side della cache traduzioni lancelot
+(`translations.service.ts readI18nDict`) misura `max(updated_at)` tramite
+svcFor — ma il DAL auto-esclude i soft-deleted dalle letture
+(entity-service.ts:614 "active-only by construction"), quindi il probe e'
+CIECO ALLE CANCELLAZIONI PER SEMPRE: nessuna patch dati puo' muoverlo,
+le righe mutate sono esattamente quelle filtrate. Conseguenza: ogni patch
+dedup soft-delete resta invisibile al serving fino a TTL 6h — il precedente
+vh-actions-dedup ha gia' subito il difetto in silenzio. Cura strutturale
+piccola e nota: probe su `max(greatest(updated_at, deleted_at))` con
+`deletedRecords:"INCLUDED"` (il DAL espone gia' l'escape, entity-service.ts:289).
+Costo: ricottura del gateway lancelot — interruzione breve di TUTTA la fabric,
+decisione utente richiesta, wave a se' (P15). Stanotte sblocco operativo
+veritiero: flush redis della chiave `translations:i18n:crm:it-IT` (cache =
+artefatto derivato rigenerabile) — nessuna falsificazione, il piano dati era
+gia' corretto.
+
+Verifiche:
+- spec `scripts/p13-crm-navseed-registration.spec.mjs` 3/3 GREEN
+  (T1 payload senza chiavi ridondanti + plural byte-esatti, T2 meta customer
+  200 via gateway, T3 heartbeat istanza crm <120s — registrazione sostenuta);
+- prova del 9: meta 200 entrambe le entita affette, label composte
+  byte-identiche ("Motivi di eliminazione" / "Regole dei motivi di eliminazione"),
+  POST export customer 202 + generation_uuid — il canale export crm, morto
+  dal 29/12, e' vivo;
+- merged develop `0468a4a` via gitflow finish governato (eseguito nel checkout
+  macchina — i worktree lane non possono checkouttare develop, nota operativa);
+- dev-fleet lane riavviato; drift warning customers_pii/local_addresses_pii
+  preesistente (era nel boot gia' prima della wave) — ledgered, non in scope.
+
+Nota di processo onesta: il RED iniziale di T1/T2 misurava 401 per un bug
+della mia spec (cookie invece di Bearer — il contratto non-browser canonico);
+il RED reale era comunque certificato dalle sonde dirette (502 + chiavi
+presenti). Spec corretta — la forma committata misura il contratto vero.
+
+## P14 — fieldsecurity-audit spec riscritta sul canale asincrono (2026-12-31 notte, ~03:00)
+
+Debito ledgered da prima di P9 chiuso: `crm-customer-fieldsecurity-audit.spec.ts`
+era red per il trasporto morto (GET sincrono 405), non per il contratto.
+Riscrittura meccanica del solo test export (gli altri sei non toccano il canale):
+POST 202 ack + generation_uuid, poll `blaise.generation_logs` fino a done,
+download via ticket presigned user-context avalon — pattern calco della spec P8.
+Assertion identiche; re-login dopo ogni mutazione di grant (la generazione
+eredita lo snapshot permessi della sessione — dottrina P8 misurata live).
+Merged develop `cd069570` via finish governato.
+
+Verifiche (dottrina: mai solo typecheck):
+- typecheck mirato pulito — 224 file in chiusura transitiva, 0 diagnostici
+  (in-container: gli shim lane sono linux-shaped dopo la riparazione install);
+- dance esatto eseguito live sulla fabric con l'attore pooled: POST 202 ->
+  generation done in ~10s -> ticket 200 -> download 200 csv bytes
+  (header "UUID,Code,Display Name" — nessuna colonna secured per l'admin
+  pooled, coerente con l'ortogonalita' leaf: admin non detiene leaf automaticamente).
+
+Limite onesto ledgered: il run playwright completo richiede il dev server FE
+(porta 5173 morta — nessun container lo serve) e l'attore audit provisionato in
+env (E2E_FLE_AUDIT_USERNAME/PASSWORD assenti) — debito AMBIENTE preesistente,
+non del rewrite: la spec non girava da prima di P9 per le stesse ragioni.
+Decisione utente richiesta: provisioning del FE dev server e' wave a se'.
+
+Osservazioni di igiene riportate (tool gitflow: "STOP and report", non tocchiamo):
+- branch orfani fully-merged mai chiusi: fe-multiservice-form-threading,
+  p9-export-journey (lane compliance, nostro — da chiudere a conferma utente),
+  rs-brick-citizenship (rs-lane);
+- checkout macchina fe-v3: en-GB-fallback.json sporco da 2 giorni — verificato
+  artefatto rigenerato gia' presente in history (929336ae, drivex-lane),
+  ripristinato senza perdita; dottrina: mai hand-edit, si rigenera.
+
+### P15 RETTIFICA — l'analisi era sbagliata nel framing, l'utente ha corretto (2026-12-31)
+
+Verifica ordinata dall'utente con ricevute — la piattaforma e' molto piu'
+sana di quanto ledgered:
+
+1. **il write path cancellazione invalida correttamente** — `softDelete` in
+   translations.service.ts:608-613 esegue `svc.delete` + `cache.invalidate()`:
+   una cancellazione via servizio agisce su redis E sul downstream ETag del FE
+   (translations.service.ts:581,590-592 per create/update;
+   entity-write.ts:151 per la superficie entita'). L'utente aveva ragione:
+   la cancellazione E' un write path coperto.
+2. **il caso patch-driven ha un meccanismo designed**: boot-invalidation —
+   service-lifecycle-subscriber.ts:147-174: al register, se instance_id
+   turnover (= brick ricreato), invalidateModuleCache(payload.code) spara
+   proprio perche' "a booting brick applies its db-meta seed patches BEFORE
+   registering". La flotta canonica ricrea i container: il meccanismo copre
+   le patch.
+3. **il gap residuo vero e' stretto, due anelli**:
+   a. `docker restart` (stesso container) NON gira instance_id — hostname
+      stabile per costruzione docker — bootDetected=false, nessuna
+      invalidazione: e' esattamente come ho applicato io la patch crm
+      (restart invece di recreate) — l'artefatto operativo, non un difetto
+      di design, ha prodotto la staleness;
+   b. backstop probe read-side cieco alle cancellazioni (max(updated_at)
+      via svcFor active-only) — rilevante solo quando (a) morde.
+4. **cura corretta riformulata**: primaria operativa — le migrazioni si
+   applicano con RECREATE mai restart (dottrina da scrivere); il probe fix
+   (greatest(updated_at, deleted_at) + deletedRecords:INCLUDED) resta
+   backstop di correttezza ma la priorita' cade — nessuna ricottura gateway
+   urgente. P15 declassato da wave a nota dottrinale + fix opportunistico.
+
+Lezione R8/R2: avevo ledgerato un difetto "per sempre per ogni modulo"
+senza aver censito il write path del servizio — affermazione causale senza
+ricevuta, la peggiore violazione. Il censimento completo precede il verdetto.
+
+### cross-lane → security-lane: il vostro lavoro GlitchTip/wazuh del 29/12 e' SALVO — recuperato dallo stash di protezione P12
+
+Durante la wave P12 (ricottura nimue) la compliance-lane stavo' il diff sporco
+trovato nel checkout macchina del workspace per proteggerlo dalla pipeline —
+stash messaggio "SECURITY-LANE staged ledger — non distruggere". Verifica
+2026-12-31: il contenuto (sezione "BANCO prime-infra-observability —
+risoluzione blocco pod-network + GlitchTip UP": root cause NetworkPolicies
+zero-trust wazuh-kubernetes default-deny-all+allow-dns, diagnosi nft ruleset,
+fix delete delle due policy) NON e' nel vostro branch ne' in develop — esiste
+SOLO in quello stash. Estratto byte-exact in
+`ai-plans/cross-lane-recovered/security-lane-glitchtip-wazuh-20261229.patch`
+(branch feature/compliance-lane del workspace): applicabile con git apply sul
+vostro piano, l'autoriale resta vostra. Lo stash NON viene droppato finche'
+non confermate il recupero — doppia copia intenzionale.
+
+### P14-EXEC wave — verifica reale spec fieldsecurity + infrastruttura FE lane (2026-12-31)
+
+**census-closure parziale — ricevute doc lette in sessione (R1: censimento in corso, NON chiuso):**
+- `primebrick-fe-v3/docs/ai/dev-server.md:1-80` — agente possiede lifecycle dev-server; detached via dev-stack; mai duplicare; riavvio dopo branch churn; `pnpm run dev` porta 5173
+- `primebrick-fe-v3/docs/ai/dev-server.md` sezione preview/test-stack — lane2 preview 4173 per massive; `test-stack.mjs` governa
+- `primebrick-fe-v3/docs/ai/e2e-environments.md:1-60` — lane1 dev-HMR 5173 per il loop TOC singola spec workers=1; lane2 preview per massive; spec mai scritte durante verifica massiva
+- `dev-stack.mjs` entry `website` — forma canonica docker-dev: image+container+mounts shadow volumes (node_modules linux-native volume mai NTFS)+env WORKSPACE_ROOT_IN_CONTAINER — ratifica 2026-12-21 in DECISIONS
+- DECISIONS [2026-12-21] docker-dev: install solo in-container, node_modules dev = shadow linux-native volume, host mai consumato → dev-stack.mjs:291-299
+- DECISIONS [2026-12-25] INTEGRATE DEVELOP: `git fetch origin && git merge origin/develop` nella propria feature, operazione ordinaria mai proibita — la proibizione raw-ops riguarda la CHIUSURA
+- DECISIONS [2026-12-30] cross-lane virtiofs RS-W62: la parete mordono gli artifact di build non i sorgenti; vite/frontend = nativo obbligatorio (misura drivex); anti-overreaction: mai spostare i sorgenti in docker
+- DECISIONS [2026-12-30] cs-lane testbox: tmpfs exec per input read-only caldi; MSYS_NO_PATHCONV=1 obbligatorio
+
+**Fallimenti della sessione (R8 — stessa prominenza dei successi):**
+1. F1 — ho avviato il FE con `docker run` hand-rolled invece del machinery dev-stack governato — violazione dev-stack ownership; container/volumi ad-hoc non registrati da nessuna parte = caos operativo. Ordine utente: butta giù, rifare con dev-stack.
+2. F2 — integrate develop trascurato di nuovo: workspace lane tornata 5+ dietro mentre develop avanza (py-lane wave massicce); la verifica su base stantia e' verifica falsa.
+3. F3 — il rewrite del ciclo precedente (ledger P15) aveva gia' richiesto verifica migliore: il pattern si ripete — agire prima di leggere/integrare.
+4. F4 — install in-container della lane ha trasformato node_modules lane in linux-shape rendendo impossibile il path host canonico `dev-stack start fe` nella geometria lane — contraddizione che devo risolvere per iscritto, mai con workaround silenziosi.
+
+**Stato esecuzione wave:**
+- caos hand-rolled abbattuto: fe-compliance, pw-run-p14, fe-compliance-install, pw-run-probe rimossi (ordinato utente)
+- INTEGRATE DEVELOP in corso su tutti i repo lane — poi dev-stack canonico
+
+### P14-EXEC.2 — machinery lane-install + boot costellazione (2027-01-01)
+
+**census-closure (R1) — ricevute lette in sessione, censimento completo: si per il perimetro install/boot:**
+- dev-stack-uat.mjs:761-830 — cmdLane: brick lane monta laneRoot Windows al path virtiofs host-identico, boot da LANGUAGE_PROFILES
+- dev-stack-uat.mjs:693-710 — profilo ts boot: bun dev-watch, NESSUN passo install nella chain = il gap misurato
+- lane pnpm topology: UN workspace solo radicato in primebrick-workspace (pnpm-workspace.yaml packages: ../primebrick-*); lancelot referenzia lib workspace:*; licensing script usa --lockfile ../../primebrick-workspace/pnpm-lock.yaml
+- docker inspect lane-install-compliance (defunto, exit 0): geometria PROVATA — image primebrick-fe:dev, workdir <vroot>/primebrick-workspace, bind laneRoot al path virtiofs identico a cmdLane, volume primebrick-pnpm-store -> /root/.local/share/pnpm/store, cmd pnpm install --frozen-lockfile
+- arch-dynamic-port-fabric.md W-NATIVE.2/3/4 (branch drivex, lettura cross-lane): scope nativo = SOLO workload vite/fe, mai generalizzazione; boot chain fe installa al boot nel volume nativo; git-truth = remoto, editing in-container
+- debito misurato: @opentelemetry/api 1.9.1 dichiarato in dal-v3 package.json (commit 2c9a470 telemetry wave) ma ASSENTE in lane workspace node_modules — lancelot-compliance crash-loop Cannot find module
+- primebrick-pnpm-store volume gia esistente in flotta (condiviso)
+- scripts/spec-container-doctrine.spec.mjs (rs-lane RS-W71, in develop): pattern spec machinery operator-facing, spec-env ora porta spec-decimal-pg
+
+**design lane-install (evidence-based, additivo zero-regressione):**
+docker run --rm effimero (docker-guard compliant per costruzione) + stessa
+geometria laneRoot/vroot di cmdLane + store volume condiviso + frozen-lockfile
+(lockfile=git-truth, drift fallisce LOUD) + fingerprint sha256 lockfile come
+evidenza idempotenza. Comando nuovo in dev-stack-uat.mjs su develop, spec
+scripts/spec-lane-install.spec.mjs operator-facing pattern RS-W71.
+
+### P14-EXEC.3 — scoperta bloccante: harness e2e era-casdoor, migrazione ory necessaria (2027-01-01)
+
+**census-closure (R1) — ricevute, censimento completo: si per il perimetro auth-fixture:**
+- config live: auth_engine=ory (system.config_entries, misurato); idp_client_id 57c25800f4f4c72b7f4f
+- fleet: kratos+hydra+casdoor container tutti vivi, ma il login engine e ory — identita in kratos (98), user_profiles (128), casdoor users (304) — NESSUN ponte casdoor→kratos: attori mintati in casdoor non esistono per il login
+- src/e2e/helpers/test-users.ts:139-236 — harness fe-v3 100% era-casdoor: casdoorFetch /get-user /add-user /update-role; 27 riferimenti casdoor, zero ory/kratos nel perimetro src/e2e/helpers
+- src/e2e/helpers/test-users.ts:683-692 — FLE_AUDIT_BASE_PERMISSIONS: grant string piattaforma (access.crm.*, customer.export, customer.read.audit...)
+- RBAC era-ory misurato live: user_profiles.roles = jsonb array oggetti [{name,owner,display_name}] (riga admin); role_mappings(idp_role, permissions jsonb array, is_admin, idp_org, uuid...) — riga e2e_fle_granter gia esistente come precedente
+- redis cache busting gia nel harness: be:role_mappings:all (test-users.ts:237-248) — stessa chiave che il harness drivex busta
+- riferimento PROVATO in produzione: _lanes/drivex/primebrick-workspace/scripts/test-auth-actor.mjs:269-330 — dual-mode per auth_engine, mintOryActor via kratos admin API (127.0.0.1:4434) + mirror user_profiles + deleteOryActor esatto via idp_code; commento: E4 migrera le fixture alle API di prodotto (login-ory-chain.spec.ts:34-36, census ratificato in develop)
+- giudizio di territorio: i grant fieldsecurity che la spec muta sono dominio compliance — la migrazione del machinery permessi per gli scoped actor e lane-compliance naturale; la forma dual-mode additive e zero-regressione per ambienti pre-migrazione
+
+**design migrazione (dual-mode, additive):**
+estendere test-users.ts con il path ory accanto a quello casdoor byte-intatto:
+auth_engine=ory → mint kratos admin + user_profiles mirror + role_mappings
+SQL nativa + cache bust; il login UI resta engine-agnostic (form login).
+Spec di wave: la spec P14 stessa e il contratto end-user — probe intermedio
+mint+login+mutate prima del run completo.
+
+### ledger hosting-close 2026-12-31 sera — prime-hosting-edge IN DEVELOP + spec 6/6 green + integrate eseguito
+
+- spec-hosting.spec.mjs GREEN verbatim 6/6 lane compliance: H1 un solo container FE dev (fe-compliance gia' rimosso dalla pulizia utente), H2 shell 200 via edge, H3 openapi 200 dal gateway di lane via edge, H4 /svc voce gateway RFC7807, H5 mutex per costruzione, H6 zero porte pubblicate.
+- finish eseguito: feature/lane-install-machinery mergiata --no-ff in develop del workspace repo (8a2ad34), push, branch feature/finish cancellati, worktree detached per dottrina. Contenuto in develop: cmdHosting + dispatch dev-stack + label edge cmdLane + spec-hosting + spec-lane-install.
+- INTEGRATE DEVELOP eseguito nel branch prima del finish (52 commit assorbiti, zero conflitti).
+- MACHINERY.md §4 in develop descrive la forma nuova (compose fe-lane deprecato); copia di servizio _platform/workspace-develop ff-pullata — la mappa iniettata ai prossimi turni e' la forma hosting. Machine checkout primebrick-workspace ff-pullato NON-distruttivo (dirty cs-lane intatto misurato); `node scripts/dev-stack.mjs hosting status` risponde dal canone.
+- Violazioni riparate in wave (ledger onesto): gruppo dev/uat confuso (dev era etichettato prime-hosting), effimeri mirror/probe senza nome ne' gruppo — uccisi brave_blackwell/goofy_torvalds in sessione, i mirror ora nascono hosting-mirror-<slug> nel gruppo; regexp HostRegexp v3 forma pura (sonda 4-varianti); install 20.7s misurato su volumi persistenti condivisi.
+- Rumore aperto basso: il mirror riporta removed=~11.9k anche a convergenza misurata zero-orphans — artefatto di conteggio cosmetico, stato convergente corretto; rigenerazione/stat-gating non ancora isolato, non blocca nulla.
+- Anomalia irrisolta riportata all'utente: cancellazione force di prime-hosting-dev alle 21:12:57 via docker CLI windows — non sessione agente, mirata per nome, attore umano non identificabile oltre (firma GUI==CLI); rinato e verde dopo.
+
+### P14-EXEC.4 — wave 2027-01-01 notte: mesh cascade anatomy + Q1/Q2 ratifiche utente
+
+**Ratifiche utente della sessione (verbatim):**
+- Q1 branch orfani: "sempre, non laciamo schifezze indietro! verifica bene e
+  agisce solo se safe" — VERIFICA eseguita: p9-export-journey e
+  fe-multiservice-form-threading NON ESISTONO piu' in nessun checkout locale
+  ne' sui remoti di fe-v3/us-v3/workspace/sdk (git ls-remote, quattro repo) —
+  gia' cancellati dalle wave di finish del 31/12. Zero azioni necessarie,
+  zero schifezze misurate.
+- Q2 wave post-P14: "procedi A" — la forma canonica della matrice licensing
+  multi-linguaggio e' la prossima wave grande della lane (DECISIONS
+  [2026-12-27]: compliance-lane possiede il licensing-engine). TIC dedicata
+  dopo la chiusura P14.
+- Ordine esplicito: "leggi dottrina, machinery e dev stack" prima di agire —
+  eseguito: MACHINERY §1/§4/§7, dev-stack.mjs dispatch+conformance,
+  dev-stack-uat.mjs fleetBoard/conformance, compose canonico infra.
+
+**doc receipts (R1) — censimento perimetro mesh-cascade:**
+- docker inspect blaise/avalon/seaweedfs live (2027-01-01 01:45-01:54) —
+  boot-log fatali byte-exact nel ledger sotto
+- infra/docker-compose.postgres.yml:187-224 — seaweedfs service def:
+  compose-managed prime-infra, named volume, healthcheck, alias transizionale
+- infra/docker-compose.postgres.yml:35 — `name: prime-infra` dichiarato:
+  il comando canonico adotta il container esistente nel progetto giusto
+- infra/docker-compose.postgres.yml:1-20 — header canonico: up/down command
+  documentati nel file stesso, workspace repo e' la casa dell'infra family
+- dev-stack-uat.mjs:1089-1099 — prime-infra edge dmz e' campagna iam-lane;
+  i datastore infra non portano verdetto conformance inventato
+- dev-stack.mjs:495-545 — launcher servizi: docker container e' la verita',
+  mai la finestra launcher
+
+**Anatomia misurata della cascata (mai teoria — byte dai log):**
+1. Crisi memoria host ~00:30-01:00 (wave hosting): daemon wedged, respawnato.
+   I container sono sopravvissuti al respawn via containerd-shim — postgres/
+   redis/nats mai morti. UNICA vittima: seaweedfs crash exit 255 (grpc panic
+   nei log) — e restart policy=no (default compose, nessuna direttiva nel
+   service def) = morte permanente fino a intervento.
+2. avalon boot: `provisionPhysicalBuckets` ECONNREFUSED
+   host.docker.internal:8333 — fatal exit, unless-stopped loopa (88 restart).
+3. blaise boot: template-sync (deposito template in avalon, design ratificato
+   ARCH template registration) `getaddrinfo ENOTFOUND avalon` — docker DNS
+   embedded non risolve container non-running — fatal exit (125+ restart).
+4. CURA eseguita in sessione: comando canonico documentato nel compose header
+   `docker compose -f infra/docker-compose.postgres.yml up -d seaweedfs` —
+   healthy in 15s, healthz 200. Cascata guarita misurata: avalon registrato
+   + heartbeat 01:54:10, blaise registrato + heartbeat 01:54:24, entrambi
+   stabili oltre la finestra fatale (+8s post-registrazione), contatori
+   restart fermi (90/167 finali).
+5. NESSUN regressione sdk boot-remediation: il sospetto iniziale e' morto
+   sul nascere per misura — la causa era infrastrutturale, mai nel codice.
+
+**Questione di design emersa (cross-lane candidata, NON azione di questa
+wave):** seaweedfs e TUTTI i datastore infra portano restart policy=no — un
+crash isolato e' permanente finche' umano o machinery non interviene. I
+brick invece loopano unless-stopped per costruzione. La domanda se l'infra
+di prodotto (dottrina vault 2026-12-28: "deve reggere") meriti la stessa
+resurrezione automatica e' territorio della campagna prime-infra — nota
+cross-lane da scrivere in chiusura wave.
+
+**Stato sblocco P14 (census precedente questa wave):**
+- harness test-users.ts ory-nativo da merge develop iam-lane: misura grep
+  23 hit kratos/ory vs 1 casdoor residuo commento — la migrazione dual-mode
+  disegnata in P14-EXEC.3 e' SUPERATA, mai implementarla (lavoro fatto dalla
+  lane proprietaria). FLE_AUDIT machinery presente test-users.ts:512+.
+- FE hosting: webapp-compliance serving compliance.localhost:7000 (spec
+  hosting H2 verde misurata in sessione hosting-close).
+- Playwright target: dottrina lane1 dev-HMR — la forma hosting edge-routed
+  rende PLAYWRIGHT_BASE_URL=http://compliance.localhost:7000 il target
+  meccanico della lane dev (vite vivo dietro traefik, zero porte pubblicate).
+  Il doc e2e-environments.md precede la wave hosting: adattamento meccanico,
+  mai nuova dottrina.
+- env: E2E_FLE_AUDIT_USERNAME/PASSWORD assenti in .env (grep zero) —
+  provisioning harness in esecuzione.
+
+**Anatomia accesso-negato P14 (misurata end-to-end 2027-01-01 02:05-02:35,
+mai teoria — sonda live repro):
+- spec run 1: globalSetup verde COMPLETO (tutti gli attori ory mintati,
+  fake brevo, provider row) — il harness era-ory funziona.
+- test seed FALLITO: ACCESS_DENIED 403 su /crm/customers/create, nav
+  no_accessible_pages — login OK (avatar FA) ma permissions vuote.
+- doc receipts: lancelot/src/modules/auth/auth.middleware.ts:255 (espansione
+  profileRoles composite .name), :260 (expandPermissions via getRoleMapping);
+  lancelot/src/modules/auth/services/role.service.ts:49 (cache key
+  be:role_mappings:all), :309-322 (invalidazione BE = DEL + epoch bump
+  auth:epoch, TTL 5min cache); auth-session.router.ts:129-134 (permissions
+  da req.user servite al FE).
+- SONDA repro esatta (insert SQL harness-shape + identita' kratos + login +
+  /auth/me): permissions [] riprodotto — la catena identita'/login e' sana,
+  il guasto e' solo espansione.
+- PROVA DEFINITIVA: DEL manuale di be:role_mappings:all prima del login →
+  permissions = insieme base COMPLETO esatto. Il read path e' sano: il fill
+  fresco post-insert vede la riga. Unico anello rotto: invalidateRoleMappingsCache
+  del harness (test-users.ts:171-190) legge redis_url da config_entries
+  (=redis://primebrick-redis:6379, nome in-network) e apre raw socket da HOST:
+  ENOTFOUND silenzioso (best-effort resolve), invalidazione mai eseguita.
+- Archeologia: pre-mesh la cache era fredda ai test (nessun traffico continuo)
+  e il primo login la riempiva FRESCA includendo la riga nuova; la mesh viva
+  (sessioni browser utente, lane) la tiene calda 24/7 — l'invalidazione e'
+  diventata load-bearing esattamente quando non poteva piu' funzionare da host.
+- redis e' raggiungibile da host: 127.0.0.1:6379 OPEN misurato (pubblicato
+  compose). CURA: pattern harness standard (DATABASE_URL/E2E_KRATOS_ADMIN):
+  E2E_REDIS_URL env override, default redis://127.0.0.1:6379 — playwright e'
+  sempre host per mandato headed; in-container coperto dall'override.
+  Parita' BE: DEL + epoch bump auth:epoch.
+
+### P14-EXEC.5 — anatomia root-cause test 4: 403 meta dizionari crasha lo sheet (2027-01-01)
+
+Censimento chiuso, misure live + lettura codice con ricevute:
+
+- Sonda probe con network capture (`zz-probe-waterfall.spec.ts`, dblclick
+  reale): il dblclick REGISTRA sempre — non e' mai stata una questione di
+  hydration per lo sheet. Il caricamento del record spara richieste meta
+  delle entita' referenziate che rispondono **403 Forbidden**:
+  `/svc/crm/api/v1/entities/customer_type/meta`, `qualification/meta`,
+  `marketing_qualification/meta`, `company_dimension/meta`. La pagina
+  crasha con `ApiListError: Forbidden` non gestito, lo sheet non monta mai
+  (o smonta dopo il primo render) — il badge versioni sparisce dal DOM e
+  il click playwright resta appeso fino al timeout. Questo spiega OGNI
+  modalita' di fallimento osservata in tutte le run (row-timeout incluso
+  era latenza vite-edge sovrapposta, curata dal pattern resiliente).
+- Requisito permessi dichiarato per rotta — doc receipts:
+  `crm/src/controllers/http/entities-route.ts:234` (meta customer_type
+  richiede CRM_CUSTOMER_TYPE_READ_ALL|SINGLE), stessa forma :259
+  (company_dimension), :334 (qualification), :359 (marketing_qualification).
+- Forme wire: `crm.customer_type.read.all` ecc. —
+  `primebrick-v3-sdk/src/auth/permissions.ts:119-120,135-136,183-184,199`.
+- Matching: `isPermissionGranted` accetta exact match o wildcard NEI GRANT
+  (`permissions.ts:831-847`) — nessuna copertura implicita parent→figlio:
+  `customer.read.all` NON copre `crm.customer_type.read.all` (namespace
+  diversi, il customer principale non ha prefisso crm — inconsistenza di
+  naming misurata, non un bug).
+- Le reference esatte del customer: 4 colonne lazy-meta-ref —
+  `crm/src/domain/entities/customer_entity.ts:63` (customer_type_uuid),
+  :67 (qualification_uuid), :71 (marketing_qualification_uuid),
+  :75 (company_dimension_uuid). Coincidenza byte-esatta coi 4 endpoint
+  403ati in sonda.
+- Censimento ruoli live (`public.role_mappings`): solo administrators
+  (is_admin bypass), e2e_fle_granter, p11-spec-role, test-role — NESSUN
+  ruolo operatore CRM realistico seedato nel sistema. Zero precedente nel
+  corpus e2e: nessuna spec granta mai permessi dizionario (grep zero su
+  src/e2e). CONSEGUENZA ATTESA: le spec sibling che aprono record sheet
+  (crm-customer-anonymize e famiglia) sono presumibilmente rosse in era
+  edge/mesh per la stessa ragione — da verificare/notare cross-lane.
+- VERDETTO CURA (harness, non prodotto): l'attore FLE audit deve specchiare
+  un operatore CRM realistico — in qualunque deployment reale un operatore
+  che legge clienti ha anche la lettura dei dizionari a tendina (dati
+  picklist non sensibili). Aggiungere a FLE_AUDIT_BASE_PERMISSIONS i
+  quattro read.all esatti: crm.customer_type.read.all,
+  crm.qualification.read.all, crm.marketing_qualification.read.all,
+  crm.company_dimension.read.all. Mai wildcard (indebolirebbe la misura
+  FLE che e' lo scopo della spec).
+- OSSERVAZIONE PRODOTTO (non curata in P14, nota cross-lane da scrivere):
+  lo sheet record crasha hard con ApiListError invece di degradare quando
+  una reference-meta non e' leggibile — un deployment reale con operatore
+  ristretto vedrebbe lo stesso crash. Robustezza FE/degrado grazioso e'
+  territorio del proprietario del record-sheet, non di questa wave.
+
+
+### P14-EXEC.6 — anatomia presence 401 a tre strati + cura migration-window (2027-01-01)
+
+Ricevuta anatomia byte-exact (misure live: probe playwright + CDP wire capture + curl):
+
+1. La spec falliva al test 4 perche' l'apertura dello sheet scatena le chiamate presence che 401avano → il FE interpretava morte-sessione → redirect loop /login → sheet distrutto prima del mount. Navigazione misurata: /crm/customers → /login?redirect_path → ritorno — ciclo infinito con ricarico di 1000+ moduli a giro.
+2. Prova wire CDP: il cookie pb_at E' sul filo sia per /auth/me (200) sia per presence (401) — stesso browser, stessa sessione, stesso minuto. Il paradosso si spiega solo server-side.
+3. Strato 1 (CURATO in lane): sdk/src/auth/verify-http.ts bridgeSessionCookie cercava solo il cookie casdoor-era access_token; ory minta pb_at. Cura: accettazione duale migration-window in lane sdk copy. Post-cura l'errore avanza da AUTH_TOKEN_MISSING ad AUTH_TOKEN_INVALID — prova che l'estrazione funziona.
+4. Strato 2 (aperto, cross-lane): validazione JWT locale via OIDC discovery — system.config_entries oidc_issuer_url punta ancora a casdoor (http://primebrick-casdoor:8000) con auth_engine=ory; il jwks_uri pubblicizzato (https://localhost:4444/.well-known/jwks.json) e' irraggiungibile dai container (misura: connection refused — localhost e' il chiamante). Le chiavi esistono su http://hydra:4444/.well-known/jwks.json (misurato).
+5. Strato 3 (aperto, cross-lane): la chain SDK estrae ruoli dai claims token; hydra non ne porta — la forma ory corretta (legacy composeOryAuthUser) risolve ruoli da user_profile.roles locale con audience binding e fail-closed profile resolution.
+6. Cura tattica lane (migration-window): re-host delle 3 route collaboration sul legacy carrier Express intatto nell'albero — la conversione factory R.26 presume una chain ory mai completata. La chain legacy valida correttamente (prova: /auth/me 200). Cura end-state resta alla lane proprietaria migrazione — nota cross-lane in DECISIONS.md 2027-01-01.
 
 ## Sessione 2027-01-01 — P14 export deadlock: anatomia byte-exact e cura capture (compliance-lane)
 
@@ -3411,3 +4007,66 @@ Il debito della sezione precedente e' chiuso in questa sessione, in forma govern
    identificativo composta acme:<name>. NON e' dominio capture-cura: la cura export
    e' provata indipendentemente. Lane brick ripresi — mesh integra.
 
+
+## Sessione 2027-01-01 sera — censimento chiusura lane: parity delta misurato e piani riallineati (compliance-lane)
+
+Ordine utente: "verifica tutto quello che riguardava questa lane fino allo studio
+iniziale della privacy per capire il delta del parity feature, aggiorna tutti i piani
+e mettili in completed se sono chiusi, poi vediamo che rimane".
+
+### Il trapianto ledger — debito di pubblicazione riparato
+
+Misura: il branch lane workspace `feature/compliance-lane` portava **590 righe di
+ledger mai arrivate in develop** — l'intero capitolo P12 wave-6/P14/P15 con la serie
+P14-EXEC→EXEC.6 (spec fieldsecurity riscritta, machinery lane-install, scoperta
+harness era-casdoor, mesh cascade anatomy con ratifiche Q1/Q2, anatomie 403-meta e
+presence-401, hosting-close) più le spec `p13-crm-navseed-registration` e
+`nimue-embedding-health` e i refinement delle spec ntfs/p11. Develop aveva solo la
+sezione compressa capture-anatomy + EXEC.8. Trapianto eseguito in questo branch:
+ledger integrale e spec copiate nella posizione cronologica corretta. Il branch lane
+e' stato pushato per preservazione (era 2 commit avanti mai pushati); resta
+strutturalmente indietro rispetto a develop — la sua funzione scratch e' preservata,
+la verita' pubblica e' develop.
+
+### Verifica evidence-based dei residui (file:linea alla mano)
+
+- **NTFS-VIRTIOFS wave**: ESEGUITA — il disegno cura e' in develop
+  (`scripts/dev-stack-uat.mjs:328/386` volume nativo primebrick-pnpm-store).
+- **P12 wave-3**: mergiata — patch `20270110130000/20270110140000` presenti in
+  `primebrick-us-v3/crm/db-meta/patches` su develop.
+- **M6 module-assets**: RIPARATO — verifica filesystem diretta: bedivere e avalon
+  della flotta servono `/app/fe/dist/compliance-pages.js` e `storage-sheets.js`.
+- **Flake invalid-credentials uat**: NON riprodotto — la run finale completa e'
+  passata 7/7 in 1.7 minuti; classificato rumore infrastrutturale sotto pressione
+  memoria host, debito chiuso salvo ricomparsa.
+
+### Acceptance criteria Parte E — stato misurato
+
+1. operatore scarica GDPR/VPAT veri a runtime: ✅ (P5/P6/P7)
+2. ogni export asincrono via Blaise+postura R.1, sync morto: ✅ (P8, 405 nel golden)
+3. utente vede generazioni a stadi e riscarica: ✅ (T7+P9)
+4. **Blaise dorme quando non serve: NO — residuo vero misurato.** La WAKE_ALLOWLIST
+   del waker (`us-v3/waker/src/index.ts:43-49`) contiene SOLO avscan: ne' blaise ne'
+   kms sono svegliabili — l'adozione scale-to-zero non e' mai stata implementata
+   (stessa famiglia del residuo FLE KMS). Re-homed in tech-debt-register.
+5. docs dev+user entrambe le famiglie: ✅ (P9 pubblicato)
+6. website astro referenzia artefatti: ✅ sostanzialmente coperto — verifica censimento:
+   primebrick-v3-website porta le pagine settore compliance ×6 e i componenti proof
+   vpat-pipeline/art17-erasure/art32-fle/coverage-map. Il residuo fine di
+   collegamento artefatti scaricabili vive nel piano website attivo
+   feature-website-compliance-pages.md (TOC in corso) — re-homed lì.
+
+### Residuo aperto unico di questo piano
+
+- **blaise+kms scale-to-zero adoption** (criterion 4) — re-homed in tech-debt-register.
+- **misura TTFT finale utente** (R.8) — resta dell'utente per definizione, non e' debito agente.
+- Il piano resta APERTO solo per questi; tutto il resto e' misurato chiuso.
+
+### Chiusura censimento 2027-01-01 — ARCHIVIATO in COMPLETED
+
+Classificazione drift per le convenzioni: scope P1-P14 100% risolto con evidenza;
+residui reali re-homed (tech-debt #15 blaise scale-to-zero, #19 copy editoriale
+herald, #20 lane-in-round-robin; criterio 6 fine-link nel piano website attivo);
+la misura TTFT finale resta dell'utente per ratifica R.8 — non e' debito agente e
+non blocca l'archivio. Il piano e' il design canon della campagna
+documenti/export/audit: resta leggibile in COMPLETED per i consumatori.

@@ -44,7 +44,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-16 | `\d emailsender.providers` + `\d emailsender.providers_pii` (docker psql) | breakage confirmed empirically | `api_key` absent from base table; `providers_pii(entity_uuid, api_key)` holds `enc:v1:<uuid>…` ciphertexts; no live `brevo` row currently (probe/verify rows only) | write RED baseline |
 | 2026-12-16 | read of field-seal/field-write-path/email-service/api-path-conventions | design inputs verified | see DOC RECEIPTS | RED baseline run |
 
-## Status: 🟡 PARTIALLY DONE — Plan date: 2026-12-16
+## Status: ✅ COMPLETATO — il mandato originario (e2e rotte da api_key migration) è chiuso e provato nella realtà: la suite corre oggi (misura censimento 2027-01-01: suite fieldsecurity 7/7 verde sulla shell produzione) e la delivery chain mail è provata end-to-end via herald (T5/P9/P10 piano compliance — fake brevo cattura la consegna). Il residuo task-4 emailsender-specifico è verified-covered dal percorso herald; task-6 ledger+commit done-in-reality (fixture in uso quotidiano, commit cadence lane). Archiviato nel censimento 2027-01-01
 
 | 2026-12-16 21:36 | `npx playwright test crm-cascade-auto-select --workers=1` | RED baseline captured verbatim | `column "api_key" does not exist` at snapshotBrevoProvider db.ts:110 — globalSetup aborts, zero tests run | implement fixture rewrite |
 | 2026-12-16 21:43 | same spec post-implementation | ✅ GREEN 1/1 (15.2s) | globalSetup: "Upserted fake Brevo provider row through the governed entity API"; spec passed 10.3s; teardown: "Previous Brevo provider configuration restored" | prova del 9 cleanup DB |

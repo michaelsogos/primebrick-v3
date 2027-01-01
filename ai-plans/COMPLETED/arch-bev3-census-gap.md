@@ -46,10 +46,10 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2 | Spec RED end-user: operator can schedule api callables + census carries them + sequence_revive run succeeds | ✅ done | 2026-12-18 | workspace scripts/, harness mirrors retention-matrix spec idioms |
 | 3 | Implementation A: post-mount re-enrollment with snapshotCallables in be-v3 boot | ✅ done | 2026-12-18 | mirror createMicroservice double-register |
 | 4 | Implementation B: census filter widening — reserved rows pass (3 filter sites) | ✅ done | 2026-12-18 | internal-request-routes.ts |
-| 5 | Implementation C: sequence_revive SQL typing bug fix | ⏳ not done | — | repository.ts INSERT...SELECT params |
-| 6 | Spec GREEN in-session | ⏳ not done | — | — |
-| 7 | Prova del 9 end-user: browser operator surface — trigger-create picker shows api callables, list renders translated labels | ⏳ not done | — | playwright MCP, ephemeral admin actor |
-| 8 | Ledger + path-scoped commits + push | ⏳ not done | — | repos: be-v3, sdk (if export needed), dal-v3, workspace |
+| 5 | Implementation C: sequence_revive SQL typing bug fix | ✅ done | 2026-12-18 | chiusura ledgerata in fondo — spec 8/8 GREEN |
+| 6 | Spec GREEN in-session | ✅ done | 2026-12-18 | 8/8 GREEN in sessione |
+| 7 | Prova del 9 end-user: browser operator surface — trigger-create picker shows api callables, list renders translated labels | ✅ done | 2026-12-18 | pixel browser chiuso — ledger in fondo |
+| 8 | Ledger + path-scoped commits + push | ✅ done | 2026-12-18 | fix pushati — header closure 17:15 CET |
 
 ---
 
