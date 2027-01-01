@@ -3147,3 +3147,59 @@ Censimento completo: sì.
       E3bc wire-truth è fossile era-casdoor (login fabric in-container morto)
       — candidata alla riscrittura harness o al ritiro, la copertura convict
       ora vive nella spec di questa wave.
+
+
+---
+
+## TIC — batch fix explorer 2027-01-01 sera (feedback utente su convict arc merged)
+
+**Trigger**: feedback utente post-merge convict-row arc. Batch misto: bug veri + ordini colonna + domande. Censimento chiuso con ricevute.
+
+### Bug misurati live (browser reale, admin, drivex.localhost)
+
+| # | Fatto misurato | Ricevuta |
+|---|---|---|
+| B1 | **Security sheet crash BigInt**: RPC `files_object_security` risponde 200 con JSON valido, ma il render crasha `TypeError: Cannot mix BigInt and other types` in ExplorerSecuritySheet.svelte — la hand-rolled `formatBytes` locale fa aritmetica number-letterali su `size_bytes` bigint-wire (extjson) → render morto → "Caricamento…" eterno. PAGEERROR misurato in sonda | `ExplorerSecuritySheet.svelte:82-89` (formatBytes hand-rolled, copia illegale del helper canonico `ui/utils/format-bytes.ts`); `$effect(()=>{void load()})` senza catch — qualsiasi throw = loading eterno |
+| B2 | **Notifica rescan = ERRORE falso**: `impact: convicted>0 ? 'HIGH'` — HIGH renderizza come errore destructive (`app-errors.ts:56` "HIGH: standard error toast.error/destructive"). La quarantena è lo STATO atteso di un mismatch, non un fallimento dell'operazione — la riscansione è RIUSCITA | `ExplorerPage.svelte:508-511` |
+| B3 | **Anatomia filled rotta**: la ratifica 2026-12-28 "stroke bianco e fill colore" non è MAI stata implementata — `DynamicIcon.svelte:223` passa solo `fill=currentColor` al root svg: TUTTI i subpath (scudo+spunta+linea ban) vengono riempiti dello stesso colore, stroke resta currentColor → il glifo interno è un blob di fill-artifact su sfondo stesso colore = "il tick è strano" (verbatim utente). Misurato live: `fill="currentColor" stroke="currentColor"` nel DOM, shield-ban corretto come icona ma rendering corrotto | `DynamicIcon.svelte:223`; la mask machinery knockout esiste NELLO STESSO FILE per le composed (`:194-215`) — la cura riusa quella tecnica |
+| B4 | scan_state DB verità corretta: invalid+mime_mismatch+reason — il backend rescan risana giusto (misurato psql: `invalid_class:mime_mismatch, rescan_outcome:convicted`). L'icona DOM live è shield-ban — CORRETTA. Il "shield-question-mark" percepito nasce dalla sheet hand-rolled che mappa state error→question-mark e invalid→ellipsis (`ExplorerSecuritySheet.svelte` stateIcon hand-rolled, mai canonical) | psql live + DOM probe |
+
+### Ordini colonna (ratificati verbatim, esecuzione diretta)
+
+- `created_at` order 60 SENZA default_visible:false → noise non-arch — OFF default (`metas.ts:388`)
+- `versions_count` order 35 default-visible → noise (maggioranza file = 1 copia) — OFF default (`metas.ts:375`)
+- `mime` order 30 default-visible → "lasciamola ma non come default" — OFF default (`metas.ts:374`)
+- `size_bytes` type:"integer" kind:"calculated" — NON UOM: il machinery UOM ESISTE maturo in core (`MetaColumnUomKind` include `digital` con byte→petabyte Intl-sanctioned, `entity-meta.ts:400-420`, prop `uom` su MetaColumn `:831`) — la colonna va dichiarata uom-digital invece di integer nudo
+
+### Domande utente — risposte da censimento (in chat, mai nel piano)
+
+1. **versioni vs version audit**: versions_count = copie fisiche byte (righe object_versions — re-upload stessa key crea versione nuova); audit = trail compliance chi-ha-fatto-cosa sui METADATI (audit entity machinery). Macchine diverse.
+2. **icone file-type**: NON esiste machinery oggi — l'albero usa solo folder icons, la preview usa file-question-mark per unknown. Lucide ha la famiglia file-* (file-text/file-image/file-spreadsheet/file-archive…) — la colonna virtuale sortable con icona tipo è costruibile su mime.
+3. **conformity/anomaly**: bedivere HA la superficie security_anomaly (entities-route + anomaly-report nats) — la federazione nel pannello è pezzo cross-lane da disegnare (security-lane territory).
+
+### Design pendente ratifica utente
+
+- rename-cure per mismatch (funzione rename explorer + cura mismatch) — da disegnare
+- conformity/compliance panel actions (risolvi/ignora segnalazione) — da disegnare con security-lane
+
+**censimento completo: sì**
+
+
+### LEDGER — batch fix explorer 2027-01-01 sera (spec-explorer-batch-fix 4/4 GREEN)
+
+**RED 0/4 misurato pre-fix** (imbragatura non-vacua): SC1 sheet stuck+bigint crash, SC2 notifica intestata "Errore"+nessuna auto-apertura, SC3 strokes inherit/inherit (anatomia mai implementata), SC4 created/versioni/tipo visibili di default.
+
+**Implementato**:
+1. **B1 sheet BigInt crash** — `ExplorerSecuritySheet.svelte`: hand-rolled formatBytes morta (copia illegale), canonical `formatBytes` da @primebrick/ui; coercizione Number() al confine extjson su versions rows/keep_versions (dottrina 2026-12-24); try/catch — il pannello non può MAI più restare su Caricamento eterno, ogni fallimento cade in loadError visibile.
+2. **B2 notifica rescan** — `ExplorerPage.svelte`: impact MEDIUM (avviso) per convicted>0, NONE altrimenti — la quarantena è uno STATO non un errore (verbatim utente). Ordine verbatim: riscansione singola apre lo sheet di sicurezza da sola (`securityRow` dopo invalidate).
+3. **B3 anatomia filled** — `DynamicIcon.svelte`: implementata la ratifica 2026-12-28 mai scritta — filled carica i node tuples, primo nodo corpo fill+stroke currentColor, nodi interni stroke bianco fill none. Misurato DOM: strokes ["currentColor","white"].
+4. **Sheet canonical icons** — invalid=shield-ban rosso filled (era ellipsis ambra hand-rolled divergente), mappa allineata a fileSecurityBadge avalon.
+5. **Colonne default** — metas.ts: created_at/versions_count/mime default_visible:false.
+6. **Vocabolario sheet** — patch 20270101180000 (layer.l2_format_validation + result.invalid, 7 lingue); status quarantena umanizzato via chiavi seeded; motivo conviction composto dagli stessi fatti/vocabolario del tooltip riga, raw machine detail come secondario.
+7. **Trappola imparata**: l'indice unico translations è PARZIALE (where deleted_at is null) — ON CONFLICT (key,language) non inferibile, la forma canonica è ON CONFLICT DO NOTHING. primebrick-db sign per registrare la patch in MANIFEST (chiave dev-micha, copia effimera in /tmp container rimossa).
+
+**GREEN 4/4 misurato** + svelte-check 0/0 (nella chain di boot). Spec: `scripts/spec-explorer-batch-fix.test.mjs`. Prove: `out/proof-batch-table.png`, `out/proof-batch-security-sheet.png`.
+
+**INCIDENTE CROSS-LANE #2 (misurato)**: la security-lane ha ricreato webapp-security alle 18:36 con machinery PRE-LEGGE (legacy-catchall, zero slot-law) — la nascita vecchia-forma ha ucciso webapp-drivex come già fatto dalla iam-lane oggi. Ricreato col machinery nuovo. Il rischio strutturale resta finché le lane non integrano develop.
+
+**Debito/nota**: vite predev chain lenta su virtiofs (svelte-check intero repo ad ogni boot hosting — minuti); il boot chain rebuilda ui dist dai sorgenti mirror da solo (prepare hooks) — la rebuild manuale in-container è belt-and-braces non più necessaria.
