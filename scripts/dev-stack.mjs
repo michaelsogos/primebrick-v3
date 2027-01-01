@@ -70,7 +70,7 @@ const SERVICES = [
       image: 'primebrick-lancelot:dev',
       container: 'primebrick-lancelot-dev',
       network: 'primebrick-infra-net',
-      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
+      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw'], ['primebrick-brickstate-lancelot', '/var/lib/primebrick/brick-state', 'rw']],
       env: {
         DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
@@ -93,7 +93,7 @@ const SERVICES = [
       image: 'primebrick-herald:dev',
       container: 'primebrick-herald-dev',
       network: 'primebrick-infra-net',
-      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
+      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw'], ['primebrick-brickstate-herald', '/var/lib/primebrick/brick-state', 'rw']],
       env: {
         DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         // Migration-key trust is a property of the TARGET DATABASE, not of
@@ -117,7 +117,7 @@ const SERVICES = [
       image: 'primebrick-nimue:dev',
       container: 'primebrick-nimue-dev',
       network: 'primebrick-infra-net',
-      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
+      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw'], ['primebrick-brickstate-nimue', '/var/lib/primebrick/brick-state', 'rw']],
       env: {
         DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
@@ -133,7 +133,7 @@ const SERVICES = [
       image: 'primebrick-kay:dev',
       container: 'primebrick-kay-dev',
       network: 'primebrick-infra-net',
-      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
+      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw'], ['primebrick-brickstate-kay', '/var/lib/primebrick/brick-state', 'rw']],
       env: {
         DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
@@ -155,7 +155,7 @@ const SERVICES = [
       image: 'primebrick-chancellor:dev',
       container: 'primebrick-chancellor-dev',
       network: 'primebrick-infra-net',
-      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
+      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw'], ['primebrick-brickstate-chancellor', '/var/lib/primebrick/brick-state', 'rw']],
       env: {
         DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         // Migration-key trust is a property of the TARGET DATABASE, not of
@@ -186,7 +186,7 @@ const SERVICES = [
       image: 'primebrick-crm:dev',
       container: 'primebrick-crm-dev',
       network: 'primebrick-infra-net',
-      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
+      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw'], ['primebrick-brickstate-crm', '/var/lib/primebrick/brick-state', 'rw']],
       env: {
         DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
@@ -202,7 +202,7 @@ const SERVICES = [
       image: 'primebrick-avalon:dev',
       container: 'primebrick-avalon-dev',
       network: 'primebrick-infra-net',
-      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
+      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw'], ['primebrick-brickstate-avalon', '/var/lib/primebrick/brick-state', 'rw']],
       env: {
         DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
@@ -218,7 +218,7 @@ const SERVICES = [
       image: 'primebrick-blaise:dev',
       container: 'primebrick-blaise-dev',
       network: 'primebrick-infra-net',
-      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
+      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw'], ['primebrick-brickstate-blaise', '/var/lib/primebrick/brick-state', 'rw']],
       env: {
         DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
@@ -239,7 +239,7 @@ const SERVICES = [
       image: 'primebrick-bedivere:dev',
       container: 'primebrick-bedivere-dev',
       network: 'primebrick-infra-net',
-      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
+      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw'], ['primebrick-brickstate-bedivere', '/var/lib/primebrick/brick-state', 'rw']],
       env: {
         DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
@@ -264,7 +264,7 @@ const SERVICES = [
       container: 'primebrick-galahad',
       network: 'primebrick-infra-net',
       persist: true,
-      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
+      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw'], ['primebrick-brickstate-galahad', '/var/lib/primebrick/brick-state', 'rw']],
       env: {
         DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         KMS_FIXTURE: '1',

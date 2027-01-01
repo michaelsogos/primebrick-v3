@@ -475,6 +475,16 @@ function containerShape(name) {
   try { return JSON.parse(raw)[0]; } catch { return null; }
 }
 
+// ─── wave-6 brickstate — the per-module private volume ────────────────────
+// arch-module-certification §2.6: the runtime private key "vive SOLO nel volume
+// di deployment di quella installazione". The volume is per-MODULE-per-
+// installation, never per-container: replicas of one module (lane instances
+// AND the UAT instance — same mesh, same installation) mount the SAME volume
+// and share the one module identity (§2.7 scale-up doctrine). The path inside
+// the container is a platform constant of the sdk contract.
+const BRICKSTATE_CONTAINER_PATH = '/var/lib/primebrick/brick-state';
+const brickstateVolume = (module) => `primebrick-brickstate-${module}`;
+
 function shapeConforming(ins, brick, tag) {
   if (!ins) return false;
   // Hostname parlante = forma convergente (instance-pin fabric 2026-12-28): un
@@ -488,6 +498,12 @@ function shapeConforming(ins, brick, tag) {
   if (group !== GROUP_UAT) return false;
   const binds = (ins.Mounts ?? []).filter((m) => m.Type === 'bind');
   if (binds.length) return false;
+  // wave-6: the brickstate volume is part of the converged shape — a container
+  // without it (pre-wave fleet) is NON-conforming and the reconciliation
+  // recreates it with the volume. Same migration-by-construction doctrine as
+  // the hostname pin above: the fleet migrates, never hand surgery.
+  const stateVol = (ins.Mounts ?? []).find((m) => m.Type === 'volume' && m.Destination === BRICKSTATE_CONTAINER_PATH);
+  if (!stateVol || stateVol.Name !== brickstateVolume(brick.name)) return false;
   const policy = ins.HostConfig?.RestartPolicy?.Name;
   if (policy !== 'unless-stopped' && policy !== 'always') return false;
   const ports = ins.HostConfig?.PortBindings ?? {};
@@ -522,6 +538,10 @@ function reconcileBrick(brick, tag, log) {
     '--restart', 'unless-stopped',
     '--label', `com.docker.compose.project=${GROUP_UAT}`,
     '--network', NETWORK,
+    // wave-6: the module private volume — docker auto-creates the named volume
+    // at first mount, zero provisioning. Isolation is physical construction:
+    // no other module ever mounts this volume.
+    '-v', `${brickstateVolume(name)}:${BRICKSTATE_CONTAINER_PATH}`,
     '-e', `DATABASE_URL=${DB_URL}`,
     '-e', 'PRIMEBRICK_MIGRATION_TRUST=dev',
     '-e', `PRIMEBRICK_ADVERTISE_URL=http://${name}:${brick.port}`,
@@ -804,6 +824,12 @@ export async function cmdLane(brickName, slug) {
     '--label', `com.docker.compose.project=${GROUP_DEV}`,
     '--network', NETWORK,
     '-v', `${laneRoot}:${vroot}:rw`,
+    // wave-6: the module private volume — language-neutral, keyed on the
+    // MODULE name never on the container instance: lane replicas and the UAT
+    // instance of one module share the one identity (§2.7 scale-up doctrine,
+    // same mesh = same installation). Central in the run args, never in the
+    // language profiles: no language may forget it.
+    '-v', `${brickstateVolume(brickName)}:${BRICKSTATE_CONTAINER_PATH}`,
     ...boot.extraDockerArgs,
     '-e', `DATABASE_URL=${DB_URL}`,
     '-e', 'PRIMEBRICK_MIGRATION_TRUST=dev',
