@@ -1159,6 +1159,58 @@ manual chain reproduction produces byte-perfect case-1 output. First measure run
 reported unknown-adapter on ALL cases — infrastructure anomaly (missing
 TESTBOX_SKIP_COPY/TESTBOX_LANE env in the manual spawn, the runner inside
 provisions differently); re-measure with the spec-exact env in flight.
+**GO-W08 TIC (2027-01-01) — dal shell pgx live, batch C primo taglio.**
+
+Census-closure — fonti lette con ricevute:
+- wave plan: piano :646 (GO-W08 scope write-modes-runtime/read-path/dal-error)
+- batch C ledger :1033 — write-modes-runtime 13, read-path 17, migrations 11,
+  sequence-runtime 9, ref-display-joins 7; admission pgx GIA ratificata (:1033)
+  — nessuna domanda utente necessaria (R5)
+- golden write-path/vectors.json — 10 casi; extraction "real Repository
+  execution on live PG (fixture schema)", masking posizionale volatile
+  (<uuid-N>/<ts-N> first-appearance order), bigint tagged descriptors
+- tools/write-fixture.ts:1-295 — contratto scenario: arrange.sql verbatim +
+  op{kind:add/update/delete/restore,payload,actor,matchBy?}; outcome
+  {kind,result|error,tables} entity rows + audit rows ordered deterministically
+- fixture entity write-fixture.ts:37-73 — write_items schema fabric_spec_write:
+  id bigint surrogate key, uuid unique, name varchar(255), email unique
+  nullable, description nullable, audit fields CREATED/UPDATED at+by+version,
+  soft-delete deleted_at/by, AuditTrail ON
+- harness/run.ts:299-345 — DATABASE_URL plumbing: env o
+  ../primebrick-dal-v3/.env (contract §6.7), docker target --network host:
+  loopback nel container = l'host, nessuna riscrittura
+- primebrick-dal-v3/.env — DATABASE_URL=postgres://primebrick:primebrick_dev@
+  127.0.0.1:5432/primebrick_dal_test — PG vivo misurato: container
+  prime-infra-postgres running (docker inspect 2027-01-01)
+- rs precedent: harness/testees/rs/write-path.rs:1-45 — thin adapter over REAL
+  executor, fixture scaffolding mirrors write-fixture contractually, authoring
+  form macro-derived meta mai inventory hand-written
+- reference TS: primebrick-dal-v3/src/repository/repository.ts 6062 righe —
+  madre; il sottoinsieme misurato dalle superfici e' l'executor write
+  (add/update/delete/restore con audit semantics, OCC version, soft delete,
+  sequence key generation, audit trail row emission) + read path
+- caso canonico golden write-path add/happy-path: insert con id sequence, uuid
+  server-generated, audit populated, version 1, audit row INSERT in
+  write_items_audit
+
+Censimento completo: sì per il perimetro write-path; read-path/write-modes
+saranno censiti per-superficie durante l'implementazione (stessa wave).
+
+DESIGN GO-W08:
+1. scope wave: write-path 10 + write-modes-runtime 13 + read-path 17 = 40 casi
+   + i 2 casi deferred schema-domain connection/* (live-PG per contratto —
+   atterrano qui). migrations resta GO-W09 per il piano (dipende da W08).
+2. pgx/v5 v5.9.2 MIT nel go.mod di dal-go — admission ratificata batch :1033,
+   pin exact per dottrina; il wiring connection pool+vtype mapping vive in
+   dal-go come modulo shell separato dagli artifact offline (zero-dep intatto
+   per il piano offline: il modulo pgx e' importato SOLO dal package shell —
+   attenzione go modules: singolo modulo, la dipendenza entra nel go.mod e il
+   zero-dep verdict A1 della spec offline va emendato onestamente).
+3. testee adapter write-path.go/write-modes.go/read-path.go nel composite;
+   fixture scaffolding portato ex-novo dal contratto write-fixture (mai
+   copiato — testee-protocol), meta derivata dalla macchina GO-W05 authoring.
+4. masking volatile runner-side (gia' esistente nel runner, mai nel testee).
+
 **GO-W06 CHIUSA (2027-01-01) — spec 23/23 GREEN eseguita in sessione:**
 provisioning 4/4, moduli 3/3, chain B1/B2 verdi (10 step pinned), dieci
 superfici conformi + non-regressioni ext-json 45/45 e meta-derivation 66/66,
