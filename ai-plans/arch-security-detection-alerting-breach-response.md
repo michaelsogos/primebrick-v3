@@ -4131,3 +4131,33 @@ check-standards che la uccideva, build in corsa al momento del ledger.
 Lane sdk re-integrata su develop post-cura (integrate security-lane —
 nota: il tool vuole il nome esplicito, i worktree condividono il
 namespace branch: audit vedeva 4 branch aperti).
+
+### LEDGER 2027-01-01 notte 3 — INTEGRATE DEVELOP post-cura, mondo hosting v2 misurato
+
+Direttiva utente verbatim: INTEGRATE DEVELOP + leggere MACHINERY/DEV-STACK.
+- Integrazione eseguita col comando governato su tutti i repo lane:
+  fe-v3 +11 commit (la rivoluzione hosting compliance-lane: adapter-node
+  5.5.8 production-shape sostituisce adapter-auto, Dockerfile target uat,
+  harness e2e dual-mode era-ory, vite container-shape + lane-pin plugin),
+  us-v3 +2, workspace +8 — zero divergenza ovunque, pushati.
+- MACHINERY v2 assorbita: naming webapp-<slug>/webapp, hosting uat command,
+  gate chain FUORI dal build immagine (misura forense memory-starvation),
+  spec-hosting.spec.mjs H1-H12 da eseguire in sessione mai eredita'.
+- DEV-STACK letto: la via UAT canonica e' dev-stack.mjs start --uat
+  (dispatch a cmdUatStart) — i launcher improvisati delle sessioni scorse
+  erano fuori dottrina. Rebuild rilanciato governed detached: preflight
+  rifiuto onesto su debris typedoc del build15 morto (api-reference.mdx
+  rigenerato nel checkout macchina — restore, zero authored), poi via.
+- spec-hosting.spec.mjs H1-H12: 12/12 PASS misurato in sessione — il nuovo
+  contratto hosting regge: webapp UAT production-shape dietro edge
+  (asset hashati, api 200 via traefik, zero porte pubblicate), dev mutex
+  in mano compliance-lane (webapp-compliance — non interferisco: il mio
+  e2e browser non e' in necessita', vitest copre il modulo).
+- Gap §6 CHIUSO dal machinery: lane-install <slug> esiste — host-side
+  windows-shape junction, i brick leggono via virtiofs. Eseguito
+  lane-install security (49s, fingerprint sha256:f58b60c6 applicato) —
+  deps fe-v3 rinfrescate post-merge (adapter-node dentro).
+- vitest verifica stato integrato: con vitest.lane.config.ts (la config
+  governata lane — shima $env/dynamic/public) 5/5 verde. Nota: la config
+  default ora fallisce il load del test per il virtual module — la via
+  lane e' la lane config, documentarla.
