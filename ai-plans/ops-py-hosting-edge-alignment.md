@@ -1,6 +1,6 @@
 # ops-py-hosting-edge-alignment — integrate develop + allineamento hosting edge (py-lane)
 
-## Status: 🟠 WIP — Plan date: 2027-01-01
+## Status: ✅ CHIUSO — Plan date: 2027-01-01
 
 ## Scope (doc-first receipts)
 
@@ -41,9 +41,9 @@ Ricevute lette in sessione:
 | 2 | pulizia ref morto py-release-3.0.4 + allineamento checkout lane ×7 | ✅ |
 | 3 | workspace machine checkout → detached origin/develop tip (d545415e) — INTEGRATE DEVELOP nella forma che il machinery prescrive | ✅ |
 | 4 | cura fe-v3 + v3-core machine checkout a fotocopia pulita | ✅ dirty=0 entrambi |
-| 5 | hosting uat rebuild production-shape su develop tip | 🟠 build in corso |
-| 6 | prova del 9 end-user: shell produzione via uat.localhost:7000 attraverso edge | ⬜ |
-| 7 | ledger + report | ⬜ |
+| 5 | hosting uat rebuild production-shape su develop tip — build 273s verde, immagine primebrick-fe:uat, webapp ricreato nel gruppo prime-hosting | ✅ |
+| 6 | prova del 9 end-user: GET / 200 (49kb), zero bootstrap vite dev, asset immutable produzione, /api/v1/openapi.json 200 via edge — misurato col nome reale come il browser | ✅ |
+| 7 | ledger + report | ✅ |
 
 ## Note oneste
 
