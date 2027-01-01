@@ -9,6 +9,13 @@ import { test, describe } from 'bun:test';
 import assert from 'node:assert';
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+
+function canonical(repoDir, path) {
+  try {
+    return execFileSync('git', ['show', `origin/develop:${path}`], { cwd: repoDir, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
+  } catch { return readFileSync(`${repoDir}/${path}`, 'utf8'); }
+}
 
 const sh = (cmd) => {
   try { return execSync(cmd, { encoding: 'utf8', timeout: 60000 }).trim(); }
@@ -22,7 +29,7 @@ describe('ntfs-store-alignment — lo store pnpm delle build vive su volume nati
   test('S1 — nessuna invocazione di build punta lo store sul path host bind-mounted', () => {
     const offenders = [];
     for (const [name, file] of [['dev-stack-uat', UAT], ['deploy-service', DEPLOY]]) {
-      const src = readFileSync(file, 'utf8');
+      const src = canonical(...[['dev-stack-uat', 'D:/git/primebrick/primebrick-workspace', 'scripts/dev-stack-uat.mjs'], ['deploy-service', 'D:/git/primebrick/primebrick-us-v3', 'scripts/deploy-service.mjs']].find(([n]) => n === name).slice(1));
       const lines = src.split('\n');
       lines.forEach((line, i) => {
         if (/npm_config_store_dir=\$\{(vroot|virtiofsRoot)\}/.test(line) && !line.trim().startsWith('//')) {
@@ -35,7 +42,7 @@ describe('ntfs-store-alignment — lo store pnpm delle build vive su volume nati
   });
 
   test('S2 — la catena monta il named volume primebrick-pnpm-store', () => {
-    const src = readFileSync(UAT, 'utf8');
+    const src = canonical('D:/git/primebrick/primebrick-workspace', 'scripts/dev-stack-uat.mjs');
     assert.ok(/primebrick-pnpm-store/.test(src),
       'dev-stack-uat.mjs non monta il named volume — la cura dev-fleet (dev-stack.mjs:310) non e' + "'stata estesa alla catena UAT");
   });
@@ -46,14 +53,20 @@ describe('ntfs-store-alignment — lo store pnpm delle build vive su volume nati
     // niente seed monolitico 11GB: la copia host conteneva ogni lane/esperimento
     // storico — la cache accresce pigra e SNELLA ad ogni build. Il contratto e'
     // la scrivibilita' nativa, non la pre-pienezza.
-    const probe = sh('docker run --rm -v primebrick-pnpm-store:/store alpine sh -c "mkdir -p /store/.probe && echo ok > /store/.probe/w && cat /store/.probe/w && rm -rf /store/.probe"');
+    // execFileSync con argv esplicito — il quoting cmd.exe mangia gli sh -c annidati
+    let probe;
+    try {
+      probe = execFileSync('docker', ['run', '--rm', '-v', 'primebrick-pnpm-store:/store', 'alpine', 'sh', '-c',
+        'mkdir -p /store/.probe && echo ok > /store/.probe/w && cat /store/.probe/w && rm -rf /store/.probe'],
+        { encoding: 'utf8', timeout: 90000 }).trim();
+    } catch (e) { probe = `ERROR: ${e.message.slice(0, 200)}`; }
     assert.equal(probe, 'ok', `volume non scrivibile/leggibile nativamente: ${probe}`);
   });
 
   test('S4 — dentro la buildbox lo store risolve nel volume nativo, mai nel bind host', () => {
     // prova strutturale: il path dello store in-container deve essere coperto
     // da un mount di tipo volume — verificabile dichiarativamente nella sorgente
-    const src = readFileSync(UAT, 'utf8');
+    const src = canonical('D:/git/primebrick/primebrick-workspace', 'scripts/dev-stack-uat.mjs');
     const mnt = src.match(/primebrick-pnpm-store[^'"]*/);
     assert.ok(mnt, 'mount del volume non trovato nella sorgente');
     // e il store-dir env deve puntare al mount, non a ${vroot}

@@ -68,7 +68,7 @@ Aree esplicite citate dall'utente:
 - slice 4: reports/exports (VPAT + evidence pack)
 - slice 5: DR/RTO/RPO posture + reminders
 
-## Status: ⚪ SEED — da aprire dopo la chiusura di B2 — Plan date: 2026-12-18
+## Status: ⚪ SEED — B2 chiuso 2026-12-18, il seed è APRIBILE — parziale assorbimento misurato 2027-01-01: la domanda 1 (dove vive) è RISPOSTA per ratifica D1-A — la conformity surface vive in bedivere e la prima pagina compliance center ESISTE (P6 piano compliance: spec 7/7 + prova browser + in develop, con KPI/checklist/download GDPR+VPAT). Restano aperti della visione: workflow eventi con stati (preso in carico/N.A./risolto), drill-down evidence pages, DR/RTO/RPO posture + reminders, rotation countdown, sezione antivirus/quarantena — Plan date: 2026-12-18, riallineato censimento 2027-01-01
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|

@@ -65,7 +65,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-23 11:25 UTC | customer_entity.ts:118-131 FLE + conformity-center ⚪ SEED + assenza piani backup/DR in ai-plans | ✅ stato censito | grep + status line plan | report + sintesi chat |
 | 2026-12-23 11:30 UTC | scrittura piano + report chat italiano + commit/push workspace | ✅ done | questo file + report in chat + commit plan() path-scoped | decisioni utente |
 
-## Status: 🟢 DONE — analisi consegnata in chat; decisioni utente pendenti — Plan date: 2026-12-23 11:30 UTC / 12:30 CET
+## Status: ✅ COMPLETATO — analisi consegnata in chat (deliverable chiuso); le tre decisioni di programma della Part E sono re-homed in tech-debt-register #21/#22/#23 come decisioni utente aperte (censimento chiusura lane 2027-01-01) — archiviato
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|

@@ -1,6 +1,6 @@
 # Field security — role-level field masking orthogonal to permissions
 
-## Status: ⚪ TODO — Plan date: 2026-11-03 14:00 UTC / 15:00 CET
+## Status: ✅ VERIFIED COVERED — superseded dal piano esecutivo `feature-field-security-fle.md` (COMPLETED): le parti B2/B3 (superfici masking + request-time mechanics) sono state assorbite come design canon nel piano FLE e implementate in M1-M10; la parte B1 è SUPERSEDED per direttiva utente 2026-12-11 (permission namespace). Classificato covered nel censimento 2027-01-01 — archiviato
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
