@@ -2980,3 +2980,60 @@ censimento completo: si'.
 - **Prova del 9 browser reale su drivex.localhost:7000, zero iniezione pin: 6/6 XHR avalon servite da avalon-drivex (lane=6 fleet=0 absent=0)** — explorer caricato, azione rescan presente in pagina. Evidenza: scripts/out/prova9-lane-coherence.png.
 - Debito dichiarato LC4-fleet-side: la semantica del gateway flotta (hostname nudo, preferenza inerte per costruzione) diventa misurabile end-user al prossimo rebuild flotta UAT — non asserita vacuamente nella spec.
 - Typecheck lancelot: zero errori in proxy-service; residui in secret-vault/certification-verifier/telemetry sono artefatto di dist sdk lane stantio post-integrate (file mai toccati da questa wave) — rumore noto della classe integrate-deps, ledgered nel gap machinery §6.
+
+---
+
+## WAVE 2027-01-01 — selected-chrome app-level: bordo gradiente SX + wash solo-inner-left + tree spacing sidebar
+
+### TIC — ordine utente verbatim (binding)
+
+"avevo chiesto di cambiare il CSS del SELECTED state delle poover e navigations a livello APP.
+mettendo un bordo GRADIENTE a SX di 3px e una sfumatura gradiente leggera come sfondo ma SOLO a SX
+INNER rispetto al bordo, ma non su TOP, RIGHT, BOTTOM. inoltre sembra che gli item diano condensed
+nell TREE, dovrebbero avere padding e marging come in APP SIDEBAR !"
+
+### DOC RECEIPTS
+| doc:line | what it says | how it applies |
+|---|---|---|
+| `primebrick-v3-ui/src/lib/components/menu-row-chrome.ts:12,49,65` | i tre token selected (dropdown/aria-selected/sidebar-active) compongono `border-left-primary-gradient` + `shadow-selected-primary` | UNICO punto di intervento condiviso per popover+navigazioni — il cambio token copre tutte le superfici |
+| `primebrick-fe-v3/src/app.css:127-134` | `@utility border-left-primary-gradient`: border-left 3px gradient sky→indigo, fill SOLIDO `--background` | il bordo 3px esiste gia' — manca la sfumatura inner-left: si aggiunge come layer background orizzontale padding-box |
+| `primebrick-fe-v3/src/app.css:283-289` | `@utility shadow-selected-primary`: outer xs + `inset 3px 3px 8px -3px sky` + `inset -3px -3px 8px -3px indigo` | gli inset sono esattamente la contaminazione TOP/RIGHT/BOTTOM vietata — si rimuovono dai token menu-row (sostituiti da shadow-xs); tabs/choicebox (full-border, `app.css:120` variant) restano invariati fuori scope |
+| raggio consumatori left-variant (rg ui+fe) | solo menu-row-chrome.ts usa `border-left-primary-gradient`; tabs-list:115 e choicebox-item:90 usano `border-primary-gradient` full | il wash nella utility left colpisce ESATTAMENTE popover+navigazioni, nient'altro |
+| `primebrick-fe-v3/src/lib/components/explorer-page/ExplorerTreeFolder.svelte:40` + `ExplorerPage.svelte:144` + `ExplorerSharedFolder.svelte:41` | chrome righe tree: `px-1 py-0.5` — condensed | il padding va alle metriche sidebar |
+| `primebrick-fe-v3/src/lib/components/ui/sidebar/sidebar-menu-button.svelte:18-34` | sidebar item: `p-2` + `h-8` (32px) + icon size-4, lista `gap-1` (sidebar-menu.svelte:17) | metriche target: tree icon e' size-5 (20px — ratifica "icons exaggeratedly small") → `px-2 py-1.5` = 6+20+6 = 32px esatti come la sidebar |
+| `primebrick-v3-ui/src/lib/components/tree-view/tree-view-folder.svelte:52-56` | la riga tree e' un button `gap-1` + classe chrome consumer merged | il padding si cambia solo nel chrome consumer, zero intervento al primitivo |
+
+**census-closure: si.** Precedente compliant check (R3): i token menu-row sono la forma ratificata condivisa — compliant: si, si evolve il contenuto mai la struttura.
+
+### Design TOC (trascritto — zero analisi aperta)
+1. `app.css border-left-primary-gradient`: aggiunto layer wash `linear-gradient(to right, rgba(56,189,248,.14), rgba(129,140,248,.10) 35%, transparent 70%) padding-box` SOPRA il fill solido — sfumatura leggera solo-inner-left per costruzione (traslucida: legge light e dark).
+2. `menu-row-chrome.ts` tre token: `shadow-selected-primary` → `shadow-xs` — muoiono gli inset top/right/bottom sulle righe menu; tabs/choicebox mai toccati.
+3. Tree chrome (3 file explorer): `px-1 py-0.5` → `px-2 py-1.5` — altezza riga 32px identica alla sidebar con icone size-5 dentro per costruzione.
+4. SPEC `scripts/drive-explorer-selected-chrome.test.mjs` browser-real edge lane — computed styles, mai screenshot-only:
+   - C1 sidebar active: border-left 3px, top/right/bottom 0px, box-shadow SENZA inset, background-image primo layer `to right`
+   - C2 popover selected (combo-select aperto): stesso contratto sul item selezionato
+   - C3 tree selected: stesso contratto + altezza riga 32px±1 + padding-inline >= 8px
+   - C4 non-selezionati: nessun bordo sinistro (border-left-width 0 o transparent) — la selezione non reflowa perche' la base porta border transparent
+5. Prova del 9: screenshot sidebar+tree+popover su drivex.localhost:7000 come admin.
+
+| # | task | status |
+|---|---|---|
+| SC1 | spec RED eseguita in sessione | ⏳ |
+| SC2 | implementazione utility+token+tree chrome | ⏳ |
+| SC3 | spec GREEN in sessione | ⏳ |
+| SC4 | prova del 9 screenshot + ledger + commit + push | ⏳ |
+
+### EXECUTION LEDGER — selected-chrome wave (2027-01-01 sera, sessione unica)
+
+- RED onesta misurata 1/4: C1 sidebar inset=true wash assente; C2 popover idem; C3 tree height 24px padL 4px (condensed misurato, la lamentela utente in numeri); C4 PASS — imbragatura non-vacua.
+- Implementazione: (1) `app.css border-left-primary-gradient` — layer wash `to right` rgb(56 189 248/.14)→rgb(129 140 248/.1) 35%→transparent 70% padding-box SOPRA il fill — sfumatura solo-inner-left per costruzione, traslucida legge light+dark; (2) tre token menu-row-chrome `shadow-selected-primary`→`shadow-xs` — inset top/right/bottom morti sulle righe menu, tabs/choicebox (full-border) mai toccati fuori scope; (3) tree chrome 3 file `px-1 py-0.5`→`px-2 py-1.5` — altezza riga 32px esatti come sidebar (6+20icon+6) per costruzione.
+- Propagazione container: hosting sync drivex (copied 11930, 183s — il volume era al pre-integrate) + build ui in-container (svelte-package verde) — dottrina install/build in-container rispettata.
+- **GREEN 4/4 in sessione**: C1 sidebar left=3px t/r/b=0 inset=false layers=3 wash-first; C2 popover (app-launcher aria-selected) identico; C3 tree height=32.0px padL/R=8px esatti; C4 inactive pulita.
+- Gates: svelte-check 0 errori 0 warning in-container.
+- **Prova del 9 catturata** (`out/proof9-chrome-explorer.png` + `proof9-chrome-popover.png` browser reale attore efimero): il launcher aperto mostra Avalon/Area personale/Spazio personale col bordo gradiente sx e la sfumatura inner-left leggera, zero contaminazione altri lati; tree respira a metriche sidebar.
+- Nota onesta: il wash a .14 alpha e' volutamente LEGGERO (verbatim utente "sfumatura gradiente leggera") — visibile ma tenue; se l'utente lo vuole piu' presente e' una riga di alpha.
+
+| SC1 | spec RED eseguita in sessione | ✅ 1/4 non-vacua |
+| SC2 | implementazione utility+token+tree chrome | ✅ |
+| SC3 | spec GREEN in sessione | ✅ 4/4 |
+| SC4 | prova del 9 + ledger + commit + push | ✅ screenshot catturati |
