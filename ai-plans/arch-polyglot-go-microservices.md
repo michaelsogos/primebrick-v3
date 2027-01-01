@@ -1159,6 +1159,26 @@ manual chain reproduction produces byte-perfect case-1 output. First measure run
 reported unknown-adapter on ALL cases — infrastructure anomaly (missing
 TESTBOX_SKIP_COPY/TESTBOX_LANE env in the manual spawn, the runner inside
 provisions differently); re-measure with the spec-exact env in flight.
+**GO-W08 avanzamento sessione 4 (2027-01-01) — due superfici live verdi, committato:**
+
+- write-path **10/10** + schema-domain **13/13** (i 2 connection/* deferred GO-W06 atterrati).
+- `livepool.go` in dal-go: pool pgx con session setup reference-esatto (search_path dedup
+  first-occurrence schemas+public, SET uniti "; ", timeout ms raw, app_name escaped) —
+  la canonicalizzazione è server-side, SHOW la rilegge (30000 → "30s").
+- chain dal-go GREEN 10/10 con arch-lint esteso alla chiusura pgx documentata in chain.sh.
+- CONTINUAZIONE — prossima sessione, in ordine:
+  1. write-modes-runtime (13 casi): censire golden/write-modes-runtime/vectors.json +
+     tools/write-modes-fixture.ts + testee ts write-modes-testee.ts. Estende writeexec.go:
+     writeMode "only"/write-once freeze/bulk? — NON censuato ancora, il perimetro esatto
+     va letto dai casi. Adapter write-modes-runtime.go nel testee (stesso fixture pattern).
+  2. read-path (17 casi): censire read-testee.ts/read-fixture + golden — read executor
+     readexec.go nuovo (findAll/findOne hydration, filtri, pagination?).
+  3. Spec wave completa GREEN + matrix surgery byte-surgical (write-path, write-modes-runtime,
+     read-path nuove superfici; schema-domain 11→13) + oracle update + finish governato.
+- Attenzione: update executor non implementa la conflict-CTE unique (cammino non misurato
+  da write-path — verificare se write-modes lo esercita prima di estendere).
+- Testee composite go.mod/go.sum ora portano pgx transitivamente — committato.
+
 **GO-W08 write-path VERDE 10/10 (2027-01-01 sessione 3) — primo piano live della lane:**
 
 - `writeexec.go` in dal-go (~1100 righe): port fedele dell'executor write del reference
