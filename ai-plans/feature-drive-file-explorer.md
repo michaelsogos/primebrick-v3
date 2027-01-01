@@ -2729,3 +2729,254 @@ Nota di misura: il container-inline-size e' il content-box (padding escluso) —
 **Violazione ledgered**: container buildbox effimero hand-rolled SENZA --name ne' gruppo per il refresh dipendenze — orfano fuori gruppo, ucciso appena misurato. MACHINERY §6 il gap brick-deps resta aperto per iscritto: la forma canonica e' install nella boot chain del container (fe-compose la porta); per i brick lane la via governata non esiste ancora — STOP + escalation era la regola. Verdetto operativo: la verifica end-to-end dello stato unificato avviene sulla UAT production-shape post-finish (dev-stack start --uat), mai improvvisando container.
 
 **Finish governato** (topologia DECISIONS 2026-12-30): machine checkout tutti develop puliti (i 14 artifact rigenerabili fe gia' restaurati), behind 0 ovunque; lane tree puliti; sequenza chain core → ui → dal → us → fe → workspace con `gitflow.ts finish` dai machine checkout. Esito sotto.
+
+## Ledger 2026-12-31 sera — finish completato + riallineamento machinery lane-install/hosting
+
+**Finish completato su tutti e sei i repo** (sequenza governata topologia DECISIONS 2026-12-30): core, ui, dal, us, fe pushati dai machine checkout; workspace finito da ws-share-wt (worktree servizio develop, ff-pull preliminare). develop porta l'intero lavoro drivex: explorer file, preview slice 11/11 x2, audit-fix, mint/teardown hardening. Merge commits verificati in develop in ogni repo. Lane worktree detached per costruzione del finish — nuovo lavoro = branch nuovi.
+
+**Riparazione cross-lane in develop**: `feature/extjson-runtime-identity-cure` (sdk) — violazione ext-json in brick/runtime-identity.ts scoperta dalla pipeline UAT, curata, finita, mergiata in develop la stessa ora.
+
+**Riallineamento machinery (ordine utente, rabbia misurata su container orfani)**: la compliance-lane ha mergiato in develop `feature/lane-install-machinery` (8a2ad34) che CHIUDE il gap MACHINERY §6 e riscrive §4:
+- `dev-stack lane-install <slug>` = refresh dipendenze lane GOVERNATO — host-side, junction windows-shape, lockfile-frozen, fingerprint ledgered. Misurato in questa sessione: 65s completo per la costellazione drivex (vs ~25min+ delle forme in-container hand-rolled). Le installazioni in-container scrivono symlink linux che Windows non attraversa (EACCES/ENOTFOUND misurato) — forma morta per costruzione.
+- `dev-stack hosting dev <slug>` = UN solo container FE dev sulla macchina (prime-hosting-dev), vite lane-neutro, volume lane-src rinfrescato da mirror governato ad ogni dev/sync, edge interamente in traefik: `<slug>.localhost:7000` shell da vite (HostRegexp prio 10), /api+/svc al gateway lane (label lancelot-<slug> prio 100). Il vite per-lane fe-<slug> e' MORTO — compose fe-lane deprecato, container rimosso in questa sessione come da istruzione verbatim.
+- Pulizia residui: i node_modules linux-shape delle installazioni hand-rolled sono stati rimossi dal tree lane (rimozione dal lato linux via exec nel container lane esistente — Windows non attraversa i symlink, la rimozione host falliva silenziosa). Orfani censiti: blissful_poitras/fervent_keldysh erano figli effimeri della pipeline UAT in volo (legittimi, non toccati); prime-hosting-dev non e' mai stato orfano — e' il container governato della nuova strategia.
+
+**Stato finale verificato**: avalon-drivex registrato e heartbeat vivo post-ricreazione (migrazioni boot superate — la reinstall lane-install ha chiuso il crash otel); preview_init attestato 401 domain-level attraverso l'edge lane (Host drivex.localhost) = rotta viva end-to-end; hosting dev drivex creato con mirror 17546 file / sync 104s.
+
+**Violazioni ledgered della sessione (stessa classe, ultima volta)**: (1) fe-drivex ricreato via compose deprecato prima di leggere la §4 riscritta — rimosso; (2) buildbox-depswarm hand-rolled lanciato mentre lane-install esisteva gia' in develop — la risposta era nel dev-stack, mai nei container improvvisati; (3) probe edge senza Host header ha prodotto un falso 404 — la forma corretta richiede `-H "Host: drivex.localhost"`. Regola permanente ribadita: risposte nel dev-stack, mai improvvisazione.
+
+## Ledger 2026-12-31 notte — CONFLITTO MUTEX hosting misurato + flap superficie /svc (test utente bloccati)
+
+**Misura durante i test manuali utente**: la security-lane ha ricreato prime-hosting-dev sui volumi security alle 23:31 mentre l'utente testava drivex — il browser su drivex.localhost ha servito il frontend SECURITY (zero azioni preview: il tree security non porta lo stato drivex). Sintomo utente: "non ne funziona nemmeno una". Catena diagnostica: spec 11/11 verde live → presa mutex security → morte apparente. Il mutex UN-container assume UNA lane attiva — la realta' di stanotte: tre lane in sessioni parallele. Cross-lane a chi possiede il machinery hosting: `hosting status` dovrebbe mostrare la lane corrente e il comando dev dovrebbe avvisare "ricreare ruba il frontend alla lane X" — o servire un lock ledgered. L'utente decide la tensione strutturale.
+
+**Secondo fenomeno — flap /svc durante re-registrazioni**: durante la ricostruzione UAT concorrente, le re-registrazioni avalon hanno prodotto finestre di 404 deterministico plain-text (10/10 sonde, intera superficie /svc/avalon + /api entities) poi guarigione spontanea (401 stabile). La composizione del gateway flappa coi cicli di registrazione quando le istanze si ri-registrano mid-boot. Non diagnosticato a fondo — territorio proxy-service/composizione — ledgered per il proprietario del gateway.
+
+## TIC 2027-01-01 — VALIDAZIONE FORMATO UPLOAD + quarantena formato-non-valido (utente: "FASE TIC! non possiamo fare upload e poi non è pdf — deve finire in quarantena come errore di MIME TYPE o FORMATO NON VALIDO tra L1 e L3 dove L3 è antivirus")
+
+### Genesi — misura utente sullo stack reale
+
+Il 2026-12-31 notte l'utente ha testato le preview sui suoi file reali: la sheet si apre, il viewer PDF del browser risponde "Impossibile aprire questo file". Verdetto utente: i file sono corrotti e la piattaforma non deve accettarli come clean. Ordine verbatim: controllo e verifica all'upload — se il contenuto non è il formato dichiarato, il file finisce in quarantena per errore di MIME TYPE o FORMATO NON VALIDO, in un layer tra L1 e L3 (L3 = antivirus).
+
+### census-closure — fonti lette con ricevute
+
+- `primebrick-us-v3/avalon/src/services/bytepath.ts:16-17` — architettura scan: L1 hash-reputation + L2 strutturale SYNC pre-commit; L3 ClamAV async post-commit
+- `bytepath.ts:629-635` — L1/L2 reject = 422 pre-commit, mai stored (SCAN_L1_REJECTED/SCAN_L2_REJECTED)
+- `bytepath.ts:230-244` — L2 oggi: SOLO magic eseguibili (MZ/ELF/Mach-O/shebang) — zero validazione formato-vs-dichiarazione
+- `bytepath.ts` sniffMime/resolveMime — magic sniff è autorità; assenza magic → la dichiarazione client È ACCETTATA (il varco: garbage rinominato .pdf si registra application/pdf)
+- `bytepath.ts:901-902,928-929` — serving gate fail-closed: scan_state != clean → 403 SCAN_GATE_DENIED (preview e download ereditano lo stesso gate)
+- `primebrick-us-v3/avalon/src/services/scan-writeback.ts` — writeback avscan: verdict clean/infected/error → transazione governata; infected/error aprono quarantine_cases (case_type infected/scan_error) con snapshot mail-ready
+- `primebrick-us-v3/avscan/src/scanner.ts` — avscan pure scanner (bytes→verdict, zero DB); ri-esegue L2 async + L3 clamd; vocabolario layer tipizzato l1/l2/l3
+- `primebrick-us-v3/avalon/src/domain/entities/quarantine_case_entity.ts` — case_type string(16) libera: spazio per 'invalid_format' (14 char)
+- DB live `object_versions_scan_state_check` — CHECK constraint scan_state ∈ (pending/clean/infected/error): estendere il vocabolario richiede patch DB
+- `primebrick-workspace/scripts/seed-prime-admin-files.mjs` — il seed che ha prodotto il dataset corrotto: upload di testo segnaposto con mime dichiarato reale, attraverso il cammino upload REALE
+- Explorer FE: scan_state già esposto nelle righe (`ExplorerFileTable.svelte:228,296`, `ExplorerCanonicalTable.svelte:210`)
+- ingestBytes ritorna scan_state nel risultato (`bytepath.ts:608,626`) — il FE può leggere la nascita convicted subito
+
+censimento completo: **sì** (per il perimetro validazione-formato; la separazione fisica quarantena-async resta da censire in TOC)
+
+### PROVA EMPIRICA dell'ipotesi utente (misurata 2027-01-01, non-opinione)
+
+Byte reali letti dallo storage fisico (seaweedfs filer, path buckets):
+- `whitepaper-architettura.pdf` (mime registrato application/pdf, scan clean) → primi byte: `Documento di test whitepaper-architettura.pdf – contenuto sint...` — TESTO SEGNAPOSTO, non PDF
+- `screenshot-dashboard.png` → `Documento di test screenshot...` — idem
+- `verbale-riunione-1218.docx` → `Documento di test verbal...` — idem
+- scan_events per questi file: l1 clean, l2 clean, l3_clamav clean — TUTTI VERDI perché nessun layer valida formato-vs-dichiarazione; ClamAV su testo innocuo risponde clean correttamente
+- Dimensionamento: il dataset demo intero (30 file admin seedati) è placeholder-testo — ecco perché "nessuna preview funziona": la catena serving è sana (spec 11/11 su file veri), i byte sono spazzatura
+
+### Il varco architetturale misurato
+
+resolveMime: magic sniff vince sempre; ma quando NESSUN magic corrisponde, la dichiarazione client viene accettata acriticamente. Un file di testo rinominato .pdf: nessun magic matcha, dichiarazione application/pdf accettata, L2 passa (non è un eseguibile), L3 passa (testo innocuo) → nasce clean, mime application/pdf, servibile — e il browser poi fallisce il rendering. La piattaforma registra una menzogna come verità.
+
+### DESIGN PROPOSTO (da ratificare)
+
+**Collocazione**: estensione di L2 in avalon (il layer strutturale, esattamente "tra L1 e L3" come da ordine) con DUE classi di esito distinte:
+
+1. **contenuto pericoloso** (eseguibili — comportamento odierno): reject 422 pre-commit, mai stored. INVARIATO.
+2. **formato-non-valido / mime-mismatch**: NUOVO esito — il file viene committato ma NASCE CONVICTED:
+   - scan_state = `invalid` (nuovo valore vocabolario — richiede patch DB sul CHECK constraint, la colonna è già la dimensione del gate fail-closed: niente serving, niente preview, per costruzione)
+   - quarantine_case aperto nella STESSA transazione di commit, case_type `invalid_format`, reason esplicita (es. "declared application/pdf but bytes are utf8 text" / "pdf structure invalid: missing %%EOF trailer")
+   - bytes scritti direttamente nel bucket quarantena — separazione fisica dalla nascita, mai nel bucket pulito
+   - scan_event evidence l2_format_validation registrato
+   - l'upload response porta scan_state=invalid → il FE mostra subito "formato non valido" nella coda upload, feedback immediato onesto
+   - perché sync e non solo-async in avscan: il dev born-clean shortcut (L3 disabilitato ⇒ nasce clean) bypasserebbe qualunque validazione solo-async — misura bytepath.ts:637-640. La validazione formato è deterministica e cheap (byte già in memoria, probe strutturali mai full-decode), ClamAV resta l'unico layer async perché è l'unico costoso
+   - defense-in-depth: avscan ri-esegue la stessa validazione nel suo pass L2 async (coerenza di vocabolario, zero costo — i byte li ha già)
+
+**Matrice di validazione strutturale** (probe cheap, mai decode integrale):
+- pdf: magic `%PDF-x.y` + `%%EOF` nel tail — troncamenti/garbage convicted
+- png/jpeg/gif/webp: magic + struttura minima (IHDR/IEND, EOI, trailer)
+- zip-family: EOCD + central directory parseable + raffinamento onesto: `[Content_Types].xml` → OOXML docx/xlsx/pptx per content-type; `mimetype` first-entry → ODF odt/ods/odp. BONUS: lo stesso parse chiude il debito cosmetic mime application/zip-per-i-docx — il mime registrato diventa quello raffinato vero
+- testo/csv: decodabilità utf8 (la euristica esiste già)
+- octet-stream senza pretesa: nessuna claim da validare — mai convicted per semplice ignoranza
+
+**Matrice mismatch** — il punto che richiede ratifica (domanda Q1 sotto).
+
+**Superficie utente**: explorer badge/stato `invalid` visibile con ragione onesta; preview/download negati dal gate esistente; quarantine console già esistente riceve i casi (case_type guida il grouping per costruzione).
+
+### Domande aperte per l'utente (con ricevute)
+
+- **Q1 — mismatch onesto-valido**: un PNG VERO rinominato `fattura.pdf` — i byte sono un'immagine valida, lo sniff lo sa, il mime registrato sarebbe onesto (image/png) ma il nome mente. Lo convicted in quarantena come gli garbage, o lo tolleri registrando il mime vero? (la classe pericolosa — eseguibile rinominato — è già reject-outright a prescindere: bytepath.ts:230-244)
+- **Q2 — remediation retroattiva**: rieseguire la validazione sui 3516 object_versions clean esistenti? I 30 file demo seedati sono tutti garbage-placeholder (misura sopra) — la sweep li manderebbe in massa in quarantena. E il seed `seed-prime-admin-files.mjs` va riparato per produrre file VERI minimali (come fa la spec preview), altrimenti il dataset demo resta inutile per i test manuali anche dopo la wave.
+- **Q3 — visibilità quarantena utente**: il file invalid resta visibile nell'explorer del proprietario con stato esplicito (proposta: sì — la verità non si nasconde, l'utente capisce perché il suo upload "non c'è"), o sparisce dalla vista e vive solo nella console quarantena admin?
+
+## TIC-APPROFONDIMENTO 2027-01-01 — design definitivo post-ratifiche D1/D2/D3
+
+### Ratifiche utente 2027-01-01 (verbatim, BINDING)
+
+- **D1**: mismatch valido-rinominato → quarantena con errore specifico **MIME TYPE MISMATCH** ("D1 - quarantena con errore specifico MIME TYPE MISMATCH !")
+- **D2**: NO sweep retroattiva automatica — invece una FUNZIONE di rescan on-demand su singolo file o in bulk ("voglio una funziona che mi consenta su singolo file o in bulk di avviare lo scan")
+- **D3**: i file quarantena sono SEMPRE VISIBILI nell'explorer, azioni DISABLED, con la motivazione/errore specifico che spiega il problema ("non ti inventare niente")
+
+### census-closure aggiuntivo (tranche rescan/superficie)
+
+- `avalon/src/services/bytepath.ts:743-797` — coreografia commit: version row con physical_bucket hardcoded BUCKET_PRIVATE; scan_events l1/l2 artifact; bytes staged ingest→private; publish avscan.scan.requested solo se pending
+- `bytepath.ts:815-821` — pubblicazione scan job: object_version_uuid+sha256+physical coordinates nel messaggio (scanner PG-free)
+- `bytepath.ts:626` — ingestBytes riceve uploadKey (il nome file con estensione — la claim user-visible è DISPONIBILE al punto di validazione)
+- `avalon/src/services/bucket-provisioning.ts:3` — bucket fisico `primebrick-quarantine` già provisioned al boot
+- `avalon/src/services/files-browser.ts:209-240` — shape righe explorer: scan_state+security già esposti per riga; la query per-riga sulla version-chain è il punto di estensione onesto per scan_detail/case
+- `avalon/src/controllers/http/files-actions-route.ts:88-317` — convenzione action files_* owner-scoped: files_tree/usage/list/create_folder/upload_init/upload_complete/abort/object_security/download_init/preview_init/delete — files_rescan si inserisce nella stessa famiglia
+- `avalon/src/index.ts:130-165` — stream AVSCAN workqueue producer-owned; writeback consumer avalanche-side (durable avalon-scan-verdicts, filter avscan.scan.completed); LANE instances mai consumatori queue-grouped (concessione R7.1f — il writeback corre sulla flotta)
+- DB live `quarantine_cases_status_check` — vocabolario status: open/acknowledged/**false_positive**/confirmed_infected/purged/expired — la scagionatura da rescan ha il suo valore canonico GIÀ ESISTENTE; colonne acknowledged_by/at + resolution_notes presenti
+- DB live `object_versions_scan_state_check` — pending/clean/infected/error — l'aggiunta di `invalid` richiede patch DB (nuovo valore)
+- `quarantine_case_entity.ts` — case_type varchar(16): 'invalid_format'(14) e 'mime_mismatch'(13) entrano entrambi
+- precedente compliance: herald NON modello per file (R3 — violazione dottrina file nota); il riferimento per la transazione di conviction è il writeback scan-writeback.ts (governed svc.transaction, audit, entity events) — compliant: sì
+
+censimento completo: **sì**
+
+### DESIGN DEFINITIVO (post-ratifiche)
+
+**V1 — Il validatore formato (nuovo modulo avalon, funzione pura bytes+claim → verdict)**
+
+Claim-driven validation: la pretesa C deriva prima dall'ESTENSIONE del nome file (la verità user-visible), fallback declared mime se estensione assente/sconosciuta. Il probe strutturale è specifico del formato preteso:
+
+- pdf: magic `%PDF-x.y` in testa + marker `%%EOF` nel tail (ultimi 1024 byte)
+- png: magic + chunk IHDR presente + chunk IEND nel tail
+- jpeg: magic FFD8 in testa + marker FFD9 nel tail
+- gif/webp: magic + struttura chunk minima
+- zip-family: EOCD record nel tail + central directory parseable; poi il RAFFINAMENTO onesto — `[Content_Types].xml` → OOXML (docx/xlsx/pptx per content-type dominante), `mimetype` first-entry-uncompressed → ODF (odt/ods/odp). Il raffinamento risolve anche il debito cosmetic application/zip-per-docx: il mime registrato diventa quello raffinato vero
+- mp4: box ftyp + struttura box valida
+- testo/csv: strict-utf8 decodability (euristica esistente promossa a probe)
+- esito probe: PASS / FAIL-con-formato-alternativo-valido X / FAIL-con-nessun-formato-valido
+
+**Matrice conviction (D1)**:
+
+| bytes | claim | esito |
+|---|---|---|
+| valido come C (o famiglia compatibile: .zip su docx — il container è verità) | C | CLEAN, mime raffinato onesto |
+| valido come X≠C incompatibile | C | **MIME_TYPE_MISMATCH** — convicted |
+| nessun formato valido (garbage/troncato/corrotto) | C esiste | **FORMATO_NON_VALIDO** — convicted |
+| nessun formato valido | nessuna claim (.bin/octet-stream onesto) | CLEAN octet-stream — nessuna pretesa, nessuna menzogna |
+| eseguibile (MZ/ELF/Mach-O/shebang) | qualsiasi | REJECT 422 pre-commit (invariato, mai stored) |
+
+Nota misurata: i 30 file seed corrotti sono utf8 strict-valido → conviction MIME_TYPE_MISMATCH ("è un file di testo valido che pretende di essere PDF"), non formato-non-valido — la precisione è onesta: il file È qualcosa di valido, ma non ciò che dichiara.
+
+**V2 — Nascita convicted all'ingest (sync, dentro ingestBytes)**
+
+Dopo L1/L2 esistenti, prima del commit: il validatore gira sui byte in memoria. Se convicted:
+- scan_state = `invalid` (nuovo valore — patch DB su CHECK constraint + doc colonna entity)
+- physical_bucket = `primebrick-quarantine` DALLA NASCITA (byte mai nel bucket pulito — separazione fisica gratuita perché la conviction precede la prima scrittura)
+- scan_detail jsonb: `{ invalid_class: 'invalid_format'|'mime_mismatch', invalid_reason: '<umana esplicita>', detected_format: '<x|null>', claimed_format: '<c>' }`
+- quarantine_cases row nella STESSA transazione: case_type 'invalid_format'/'mime_mismatch', reason esplicita, snapshot object_key/namespace/sha256 come da pattern esistente
+- scan_event layer `l2_format_validation` con result 'invalid'
+- mime registrato: il formato VERO rilevato (mismatch) o application/octet-stream (garbage) — mai la menzogna
+- la publish avscan.scan.requested salta (convicted at birth = pipeline chiusa, niente L3 su spazzatura)
+- upload response porta scan_state='invalid' → feedback immediato nella coda upload FE
+
+Perché sync in avalon e mai solo-async: il dev born-clean shortcut (L3 disabilitato ⇒ clean immediato, bytepath.ts:637-640) bypasserebbe qualunque validazione downstream. Il validatore è puro/cheap — probe head+tail su byte già in memoria, mai decode integrale.
+
+**V3 — files_rescan on-demand (D2 — il "come")**
+
+Nuova action owner-scoped `POST /api/v1/actions/files_rescan` nella famiglia files_actions:
+- body: `{ object_uuid }` singolo, oppure `{ object_uuids: [...] }` lista esplicita, oppure `{ path_prefix }` bulk su cartella/namespace dell'owner
+- per ogni versione corrente: fetch byte dallo storage → stesso validatore V1 (una sola fonte di verità) → transazione governata per file:
+  - se convicted e non lo era: scan_state → invalid + case aperto + byte spostato private→quarantine (copy+delete S3)
+  - se convicted e già invalid: aggiornamento reason se cambiata, idempotente
+  - se PASSA e il file era invalid/quarantined: SCAGIONATURA — scan_state esce da invalid, case → status `false_positive` + resolution_notes ("rescan utente del <ts>: validazione formato superata"), byte riportato quarantine→private, poi la pipeline riprende il suo corso onesto: re-publish avscan.scan.requested per la verità L3 completa (le signature antivirus si aggiornano — il rescan è riesame completo, mai solo-formato), scan_state → pending fino al writeback (o clean diretto se L3 disabilitato — stessa risoluzione di ingest)
+  - se passa e era già clean: re-publish L3 comunque (riesame completo richiesto dall'utente), scan_state → pending
+- processing SERIALE in-process (uno alla volta — mai pressione memoria concorrente; scala personale misurata: 30 file × ~1MB = secondi); la response porta l'esito per-file esplicito (convicted/scagionato/confermato-clean + reason)
+- owner-scoped come tutta la famiglia files_*: l'utente riesamina i propri file; la console admin quarantine resta superficie separata (fuori scope v1)
+
+**V4 — Superficie explorer (D3, zero invenzione)**
+
+Le righe files_list già portano scan_state/security (files-browser.ts:228-240). Estensione onesta della stessa query per-riga:
+- `scan_class` + `scan_reason` esposti da scan_detail della versione corrente (jsonb gia' in colonna — zero join nuovi per la reason; la quarantine case resta consultabile dalla security sheet esistente che gia' la include, files-actions-route.ts:234)
+- FE: righe con scan_state 'invalid' (e non-clean in generale): azioni preview/download/disponibilita' DISABLED per costruzione, badge/tinta stato, la reason specifica visibile (tooltip/etichetta — copy toned per copy-tone-of-voice rules: linguaggio utente, mai gergo wire)
+- il gesto RESCAN appare nel menu azioni riga (singolo) e nella toolbar (bulk su selezione/cartella) — la funzione D2 e' dove l'utente la cerca: sui file stessi
+
+**V5 — Patch DB**: estensione CHECK scan_state + 'invalid'; nessuna patch su quarantine_cases (il vocabolario status copre gia' false_positive). Signature manifest lancelot non toccato (patch avalon-scoped).
+
+**V6 — Riparazione seed**: seed-prime-admin-files.mjs genera file VERI minimal-validi (pdf/png/docx/xlsx/csv/txt con struttura corretta — la spec preview li sa gia' costruire) + almeno UN file volutamente-invalido per la dimostrazione della conviction. Il dataset esistente corrotto resta com'e': l'utente lo riesamina con la funzione rescan quando vuole (D2 — mai sweep automatica).
+
+### Nessuna domanda aperta residua — la TOC trascrive
+
+Le tre ratifiche chiudono tutto lo spazio decisionale user-facing. Dettagli tecnici risolti nella TIC senza bisogno di utente: claim-driven validation, validator condiviso ingest/rescan in avalon (avscan immutato), separazione fisica dalla nascita, false_positive canonico per scagionatura, processing seriale.
+
+---
+
+## TOC execution ledger — format validation wave (sessione 2027-01-01 notte)
+
+### Stato implementazione — TUTTO il backend e FE scritto, verifica spec in corso
+
+**Implementato** (tutto nel branch lane, non ancora mergiato):
+- V1 validatore formato `avalon/src/services/format-validation.ts` — puro, probe head+tail, famiglie pdf/png/jpeg/gif/zip/ooxml/odf/text/executable; 13/13 smoke-test unitario. Claim-driven: estensione del nome = pretesa; byte validi di altro formato → mime_mismatch; nessun formato → invalid_format; nessuna pretesa → onesto.
+- Ingest integration in bytepath.ts: conviction sincrona prima della prima scrittura byte — i convicted nascono DIRETTAMENTE nel bucket quarantena (separazione fisica gratis per costruzione). scan_state='invalid', scan_detail porta invalid_class/invalid_reason/claimed_format/detected_format/declared_mime. scan_writeback fa MERGE del detail (le prove formato sopravvivono al verdict antivirus).
+- V2 patch DB `20270101120000_format_validation_scan_state_invalid.sql` — APPLICATA: scan_state +invalid, trigger quarantine esteso a invalid, case_type mime_mismatch/invalid_format. Patch traduzioni `20270101130000` — APPLICATA (misurato: 91 righe format.*, 14 invalid_reason.*).
+- V3 files_rescan in files-browser.ts + bytepath.rescanObject: singolo (object_uuid), lista (object_uuids), bulk (prefix). Riesame completo: download byte → stesso validatore → transizione convicted/acquitted/reexamined/unchanged esplicita per-file. Acquittal: case → false_positive canonico, byte quarantine→private, re-publish avscan. Owner-scoped 404 indistinguishability.
+- V4 FE: ExplorerCanonicalTable wiring completo — reason row-level data-testid=row-invalid-reason, shadow rows, rescan row action + bulk handler, disabilitazione azioni byte-serving via disabled_on chain (core→sdk→ui dist rebuilt→fe). Entity calculated columns scan_* su ObjectEntity. Upload feedback in upload queue.
+- V6 seed repair: file-fixtures.mjs condiviso (byte veri strutturalmente validi + avversariali), seed-prime-admin-files riscritto.
+
+### Misura chiave — lo split-brain della mesh e il pin
+
+**Scoperta architetturale misurata**: fleet avalon (develop) e avalon-drivex (lane) sono ENTRAMBI registrati sotto il codice bare 'avalon' in service_registry. Il gateway round-robina il traffico unpinned (semantica produzione corretta — proxy-service.ts). Risultato senza pin: la stessa spec misura conviction alterne — F1 pending vs invalid fra run, R1 404 vs 200 sullo stesso endpoint nella stessa run. Il pin x-pb-instance-pin (capacità architetturale ratificata 2026-12-28, implementata in lancelot) risolve deterministicamente. La spec ora risolve il pin dalla registry (stessa query di vite-plugin-lane-pin) e lo inietta su /svc/avalon sia nelle chiamate API dirette sia nel browser playwright (route interception).
+
+**GAP PIATTAFORMA aperto (NON territorio drivex — compliance lane)**: nella topologia edge+hosting, il traffico /svc del browser va diretto traefik→gateway (priority 100), MAI attraverso vite — il plugin lane-pin è fuori percorso per costruzione. Il browser utente nella topologia edge è round-robin incoerente su qualunque lane diverga da develop. La porta vite-diretta (localhost:5173, PB_LANE attivo) resta la topologia coerente per il dev di lane. In più: prime-hosting-dev è un container unico conteso — stanotte webapp-compliance serve il traffico drivex.localhost (misurato nei label traefik).
+
+### Risultati spec (pinned, harness corretto)
+
+Run pinned: **18/20 PASS** — matrice conviction F1-F12 completa verde, R1-R5 rescan verdi (bulk incluso dopo fix harness: il contratto upload separa prefix/name — slash nel nome non è path). U3 verde (rescan gesture presente, preview disabilitata). U1/U2 in misura finale sulla porta vite-diretta con FE drivex reale.
+
+### Debiti minori noti
+
+- token famiglia 'text' vs chiave seed 'plain_text' — fallback FE onesto ma copertura traduzione da chiudere (patch nuova, mai edit di quella applicata).
+- vite-plugin-lane-pin warning configLoader native (import senza estensione) — preesistente.
+
+---
+
+## TIC — lane-coherence wave: preferLaneInstances nel gateway (sessione 2027-01-01 mattina, ordine utente verbatim)
+
+**Ordine utente**: "FE e FQDN sono rispettati per fare INSTANCE PIN COME TUTTI — ANCORA QUI CHE LITIGHIAMO CON QUESTA COSA — È FACILE — UNA SOLA UAT, UNA DEV SOLO QUANDO SERVE". Il design è ratificato nel machinery da ieri sera ma MAI implementato: la lane-preference nel gateway è il pezzo mancante che rende vera la coerenza lane senza pin nei test.
+
+### census-closure — fonti lette con ricevute
+
+- design ratificato verbatim: `ai-plans/prime-hosting-edge.md:51-56` — "quando il gateway e' esso stesso un'istanza di lane — l'instance-id parla, --hostname <brick>-<slug> per costruzione cmdLane — preferisce le istanze online il cui instance-id porta lo stesso suffisso di lane; fallback flotta quando la lane non ha istanze di quel servizio (costellazioni parziali sono la norma). Gateway di flotta (hostname nudo): nessuna preferenza"
+- task dichiarato pending, nessun owner attivo: `ai-plans/prime-hosting-edge.md:82` — "lane-preference in proxy-service.ts (us-v3 lane branch) | pending" — presa in carico ledgered qui, coordinamento per iscritto
+- ratifica machinery: MACHINERY.md §4 — "La coerenza lane nella mesh e' del gateway: preferLaneInstances ... Zero configurazione nel proxy, zero env — legge os.hostname() come ogni brick"
+- punto di intervento esatto: `lancelot/src/modules/proxy/proxy-service.ts:280-283` — ramo round-robin else; pin path invariato :263-278 (pin mai sopraffatto)
+- meccanica instance-id: `primebrick-v3-sdk/src/service/instance-identity.ts:56-62` — in container instance_id = HOSTNAME iniettato da docker; getInstanceId() self-evident, mai configurazione; export root sdk `src/index.ts:731`
+- verita' live misurata 2027-01-01: registry porta instance_id `avalon` (flotta) e `avalon-drivex` (lane) entrambi online sotto code avalon; hostname lancelot-drivex = `lancelot-drivex`, fleet = `lancelot` nudo
+- superficie risposta proxy: `proxy-service.ts:430-466` — nessun header served-by esiste oggi; FORWARDED_RESPONSE_HEADERS allowlist chiusa
+- precedente test proxy: `lancelot/src/modules/proxy/__tests__/proxy-headers.test.ts` — regressione da rieseguire
+
+censimento completo: si'.
+
+### DESIGN esecutivo
+
+1. **preferLaneInstances in proxy-service.ts**: il gateway legge il proprio instance-id (getInstanceId — stessa fonte di verita' dei brick). Se porta un suffisso di lane (struttura `<code>-<slug>`, primo dash come separatore — i code brick non contengono dash per convenzione di naming misurata sulla flotta), il pool di selezione per /svc non pinnati si restringe alle istanze online il cui instance_id termina con `-<slug>`; vuoto → pool integrale (fallback flotta, costellazioni parziali sono la norma). Round-robin invariato dentro il pool scelto. Gateway di flotta (nessun dash) → preferenza mai attiva per costruzione.
+2. **x-pb-served-by: <instance_id> sulle risposte proxate** — la misurabilita' end-user permanente: senza di essa la preferenza di routing e' INMISURABILE dal cliente non appena flotta e lane convergono di codice (il falso-verde di stanotte nasceva esattamente da li'). Transport-level routing metadata, stessa classe del pin header — additivo, zero impatto client. Emesso su risposte upstream (buffered+streaming), mai su errori generati dal gateway stesso (offline/degraded/pin-unavailable: nessuna istanza ha servito).
+3. **Spec RED end-user** `primebrick-workspace/scripts/spec-lane-coherence.spec.mjs` — attraverso l'edge reale (Host: drivex.localhost, login admin, nessun pin):
+   - LC1: 10/10 chiamate /svc/avalon non pinnate → served-by `avalon-drivex` (preferenza lane)
+   - LC2: pin esplicito su `avalon` (flotta) → served-by `avalon` (il pin resta esatto, mai sopraffatto dalla preferenza)
+   - LC3: /svc/<servizio-che-la-lane-non-ha> non pinnato → served-by istanza flotta (fallback costellazione parziale — la norma)
+   - LC4: gateway flotta invariato per costruzione (hostname nudo → preferenza inerte) — verifica per costruzione + regressione suite proxy esistente; la misura end-user uat-side e' debito ledgered al prossimo rebuild flotta, dichiarato non vacuo
+   - RED atteso: LC1/LC3 falliscono oggi per assenza dell'header (e comunque round-robin alternerebbe); non vacuo perche' LC2-pin path esiste gia' e risponde
+4. Regressione: suite proxy-headers esistente + typecheck us-v3.
+5. Prova del 9: explorer su drivex.localhost come admin — le righe scan_class/invalid ora arrivano coerenti senza nessun pin.
+
+### Ledger esecuzione lane-coherence (2027-01-01 mattina) — GREEN 4/4 + prova del 9 verde
+
+- Spec RED misurata pre-implementazione: 1/4 — LC1/LC2/LC3 rosse per assenza di x-pb-served-by, LC4 verde (pin path preesistente — imbragatura non-vacua).
+- Implementazione: `lancelot/src/modules/proxy/proxy-service.ts` — ownLaneSuffix() da getInstanceId() (primo dash separa, brick-code mai con dash per convenzione misurata; bare-host random-suffix degrada a pool integrale = comportamento pre-feature esatto); selezione pool lane-aware nel ramo non-pinnato con fallback pool integrale; x-pb-served-by su risposte upstream (ramo buffered + ramo streaming, mai su errori gateway-generated dove nessuna istanza ha servito).
+- **Spec GREEN eseguita in sessione: 4/4 PASS** — LC1 10/10 avalon-drivex unpinned; LC2 pin=avalon servito da avalon (pin mai sopraffatto); LC3 herald fallback pool integrale; LC4 pin bogus 502 esplicito.
+- Regressione suite proxy: 6/7 sia prima sia dopo il mio diff — il fail su content-type forwarding e' PREESISTENTE (misurato stash/diff: fallisce identico senza il mio change) — debito develop ledgered, non territorio di questa wave.
+- **Prova del 9 browser reale su drivex.localhost:7000, zero iniezione pin: 6/6 XHR avalon servite da avalon-drivex (lane=6 fleet=0 absent=0)** — explorer caricato, azione rescan presente in pagina. Evidenza: scripts/out/prova9-lane-coherence.png.
+- Debito dichiarato LC4-fleet-side: la semantica del gateway flotta (hostname nudo, preferenza inerte per costruzione) diventa misurabile end-user al prossimo rebuild flotta UAT — non asserita vacuamente nella spec.
+- Typecheck lancelot: zero errori in proxy-service; residui in secret-vault/certification-verifier/telemetry sono artefatto di dist sdk lane stantio post-integrate (file mai toccati da questa wave) — rumore noto della classe integrate-deps, ledgered nel gap machinery §6.
