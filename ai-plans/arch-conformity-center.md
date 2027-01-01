@@ -818,3 +818,48 @@ Implementation plan (governed):
 2. herald product-defaults: two rules security_anomaly_high / security_anomaly_critical, channel email, config_ref sec_it_email, language fixed en-US, template security_anomaly_raised, variables drilled from entity_diff.after.evidence
 3. herald seed patch: security_anomaly_raised template MJML all-languages? precedent per-language rows
 4. spec C3: provoke anomaly via C1 mechanics (audit table break) -> measure sender_log row with fake brevo guard
+
+
+## WAVE C3 — GREEN in sessione (2027-01-01 sera, security lane)
+
+Spec bedivere-conformity-center-slice-c3.test.mjs: RED 13 misurato e committato
+(8d83f640) -> implementazione -> GREEN 18/18 in sessione.
+
+Implementazione:
+- herald/src/modules/rules/product-defaults.ts: due regole product-default
+  security_anomaly_high + security_anomaly_critical (grammatica filter chiusa
+  senza operatore in — due regole per il precedente quarantine D3), wildcard
+  events.bedivere.security_anomaly.> auto-censito per costruzione
+  (create-microservice.ts:1214 — entityDecls auto-declare, nessuna
+  dichiarazione manuale necessaria), recipients config_ref sec_it_email,
+  language fixed en-US, filter action=create + severity eq.
+- herald/db-meta/patches/20270101220000_seed_security_anomaly_template.sql:
+  template security_anomaly_raised, 7 lingue canon, blocco evidenza
+  condizionale handlebars {{#if error_code}}, generato macchina (temp/c3-gen).
+  MANIFEST ri-firmato dev-micha (64 patch).
+
+Verifica empirica GREEN 18/18: catena misurata end-to-end — insert entity API
+-> evento automatico -> trigger wildcard -> herald.notify -> render ->
+trasporto -> sender_log. Prova negativa LOW verde (il filtro discrimina).
+Recipient materiale about@primebrick.dev (sec_it_email dev).
+
+Finding di percorso (tutti risolti in sessione):
+1. CHAIN PROVATA VIVA SU ANOMALIE REALI: nel boot intermedio (regole senza
+   template) il mesh ha sparato alert CRITICAL/HIGH reali finiti in loud-refusal
+   "Template not found" — il disegno anti-falso-verde ha morso correttamente;
+   48 righe failed documentano la finestra pre-template.
+2. host.docker.internal: herald vive in container — 127.0.0.1 nel provider
+   api_endpoint punta al container stesso, mai all host. Il precedente
+   herald-s1/s2 con 127.0.0.1 NON puo funzionare in questo mesh (misurato
+   probe2: transport mai raggiunto). La spec C3 usa host.docker.internal
+   (risolve 192.168.65.254) + bind 0.0.0.0 — F3 trasporto verde.
+   DEBITO CROSS-LANE: le spec herald-s1/s2/baptism vanno allineate.
+3. Falso negativo harness: substring(1 for 4000) troncava prima dei fatti
+   interpolati (head MJML ~7KB — content presente a pos 7826+, misurato
+   probe3). Lettura a lunghezza piena.
+4. Provider repoint: la riga brevo e singleton per costruzione — PUT con
+   uuid+version (precedente herald-baptism), non POST (409) ne PATCH (405).
+
+Verifiche collaterali: standards clean su herald/src, typecheck verde,
+provider di flotta ripristinato dal guard (endpoint reale + ciphertext),
+zero residui probe nel registro.

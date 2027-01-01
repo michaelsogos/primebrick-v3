@@ -94,9 +94,13 @@ async function startFakeBrevo() {
       res.writeHead(200).end("{}");
     }
   });
-  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  // 0.0.0.0 + host.docker.internal: herald vive in un container docker —
+  // 127.0.0.1 dentro il container è il container stesso, mai l'host (misurato
+  // probe2: trasporto mai raggiunto, righe failed). host.docker.internal
+  // risolve 192.168.65.254 dal container — verificato live.
+  await new Promise((r) => server.listen(0, "0.0.0.0", r));
   const port = server.address().port;
-  return { port, url: `http://127.0.0.1:${port}`, received, close: () => new Promise((r) => server.close(r)) };
+  return { port, url: `http://host.docker.internal:${port}`, received, close: () => new Promise((r) => server.close(r)) };
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Poll finché la query non produce righe o scade la finestra. */
@@ -121,20 +125,26 @@ test("SLICE-C WAVE C3 — l'allarme email automatico sulle anomalie critiche", {
     const adminToken = await loginActor({ username: admin.username, password: admin.password });
   check("F0", "admin effimero autenticato attraverso il gateway reale", !!adminToken);
 
-  // ── repoint del singleton di flotta al fake trasporto — PATCH governata:
-  //    la riga brevo è unica per costruzione (409 misurato su POST), il guard
-  //    ripristina endpoint+ciphertext della stessa uuid a fine run ──
-  const singletonUuid = psql(`SELECT uuid FROM herald.providers WHERE provider='brevo' AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1`);
-  check("F0a", "singleton brevo di flotta censito", singletonUuid.length === 36, `uuid=${singletonUuid}`);
-  const providerWrite = await apiJson(adminToken, "PATCH", `/svc/herald/api/v1/entities/provider/${singletonUuid}`, {
+  // ── repoint del singleton di flotta al fake trasporto — PUT governata con
+  //    uuid+version (upsert posture del precedente herald-baptism: la riga
+  //    brevo è unica per costruzione, mai duplicarla); il guard ripristina
+  //    endpoint+ciphertext della stessa uuid a fine run ──
+  const providerList = await apiJson(adminToken, "GET", "/svc/herald/api/v1/entities/provider/list?limit=10");
+  const singleton = (providerList.json?.rows ?? []).find((r) => r.provider === "brevo");
+  check("F0a", "singleton brevo di flotta censito", !!singleton, `rows=${(providerList.json?.rows ?? []).length}`);
+  const providerWrite = await apiJson(adminToken, "PUT", `/svc/herald/api/v1/entities/provider/${singleton.uuid}`, {
     entity: {
+      uuid: singleton.uuid,
+      version: singleton.version,
+      provider: "brevo",
+      api_key: "fake",
       api_endpoint: fake.url,
       from_email: "c3-e2e@primebrick.local",
       from_name: "Primebrick C3 E2E",
     },
   });
   check("F0b", "provider ripuntato al fake trasporto attraverso la entity API governata",
-    providerWrite.status === 200 || providerWrite.status === 204,
+    providerWrite.status === 200,
     `status=${providerWrite.status} body=${providerWrite.text.slice(0, 200)}`);
 
   // ── G1: le regole product-default esistono armate ──
@@ -147,7 +157,7 @@ test("SLICE-C WAVE C3 — l'allarme email automatico sulle anomalie critiche", {
     !!highRule && highRule.includes("events.bedivere.security_anomaly.>") && highRule.includes("|email|security_anomaly_raised|"),
     highRule ? highRule.slice(0, 160) : "missing");
   check("G1c", "recipients materializzati const verso la mailbox dev (config sec_it_email risolta)",
-    !!highRule && highRule.includes("about@primebrick.dev") && highRule.includes('"kind":"const"'),
+    !!highRule && highRule.includes("about@primebrick.dev") && /"kind":\s*"const"/.test(highRule),
     highRule ? highRule.slice(-120) : "missing");
 
   // ── G2: i trigger compilati vivono nel piano job governato ──
@@ -188,10 +198,21 @@ test("SLICE-C WAVE C3 — l'allarme email automatico sulle anomalie critiche", {
     wrCrit.status >= 200 && wrCrit.status < 300 && !!critUuid, `status=${wrCrit.status}`);
 
   // ── la mail deve atterrare nel piano terminale entro la finestra ──
+  // corpo letto a lunghezza piena: l'head boilerplate MJML consuma ~7KB —
+  // un substring(1 for 4000) tronca PRIMA dei fatti interpolati (misurato
+  // probe3: AUDIT_WRITE_FAILURE a posizione 7826) — falso negativo harness
   const logHit = await pollSql(
-    `SELECT recipients::text || '§' || substring(interpolated_sent_message from 1 for 4000) FROM herald.sender_log WHERE interpolated_sent_message LIKE '%${MARKER}%' ORDER BY created_at DESC LIMIT 1`,
+    `SELECT recipients::text || '§' || interpolated_sent_message FROM herald.sender_log WHERE interpolated_sent_message LIKE '%${MARKER}%' ORDER BY sent_at DESC LIMIT 1`,
     WINDOW_MS,
   );
+  if (!logHit) {
+    // diagnostica anti-cleanup: scarica ogni riga della finestra prima che il
+    // finally la rimuova — l'evidenza sopravvive nell'output della run
+    const dump = psql(`SELECT status || '|' || substring(coalesce(error_message,'-') from 1 for 90) FROM herald.sender_log WHERE sent_at > now() - interval '3 minutes' ORDER BY sent_at DESC LIMIT 6`);
+    console.log(`  [diag] sender_log window rows: ${dump || "(none)"}`);
+    const jr = psql(`SELECT substring(t.filter::text from 'CRITICAL|HIGH') || ':' || r.status FROM chancellor.job_runs r JOIN chancellor.job_triggers t ON t.uuid=r.trigger_uuid WHERE t.event_subject='events.bedivere.security_anomaly.>' AND r.created_at > now() - interval '3 minutes' LIMIT 6`);
+    console.log(`  [diag] job_runs window: ${jr || "(none)"}`);
+  }
   check("F1b", "sender_log porta la mail terminale col marker dell'anomalia entro la finestra",
     logHit.length > 0, logHit ? "atterrata" : `nessuna riga in ${WINDOW_MS / 1000}s`);
   check("F1c", "il recipient è la mailbox del security team dev",
