@@ -147,8 +147,83 @@ disordine è sistemico, la cura è questa dottrina adottata per iscritto.
 | harness/run.ts:56-75 + build-compliance.ts:64-90 | dispatch per estensione file, comparison centralizzata; PY_TESTEES registration pattern | mirror esatto per .cs — additivita verificata nel codice, non inventata |
 | probe sessione: golden/ext-json/vectors.json | struttura ser/des/neg families (non flat cases); neg error_prefix include `SyntaxError:` ma il runner compara dal marker | il testee cs riporta error text verbatim — il judgment resta runner-side per costruzione |
 
+
+## TIC wave-2u — wave ampia tre meccanismi bounded (char-literal / truthiness-bool / comparator-sign)
+
+### DOC RECEIPTS (questa wave)
+| doc:line | cosa dice | come si applica |
+|---|---|---|
+| `primebrick-dal-v3/src/schema-diff/schema-type-normalize.ts:106-141` | `ch === "'"` — in TS `src[i]` e' string(length-1) e il confronto e' stringa-stringa | in C# `str[i]` e' CHAR per costruzione del linguaggio — il literal singolo-carattere nel confronto equality deve emettere come char literal |
+| probe CS0019 (SchemaTypeNormalize.cs:223/231/235 +3) | `== char vs string` x6 — posizioni tutte in schema-type-normalize | meccanismo 1: equality binaria con operando char-typed (element access su receiver string) e literal stringa length-1 → charlit |
+| probe CS0019 (Repository.cs:1298/2727) | `&& bool vs bool?` x4 — specimen 1298: `meta.columns.MapGetOrNull(pk.sqlName)!?.usePostgresIdentity` in posizione booleana | la verita' reference: `usePostgresIdentity?: boolean` opzionale — TS truthiness accetta undefined come falsy |
+| `primebrick-v3-polyglot-converter/src/convert-expr.ts:3910-3945` | il canale sort esiste — il comparatore passa per convertExpr verbatim | meccanismo 3 bounded al canale sort: corpo lambda sottrazione numerica → Math.Sign |
+| probe CS0266 (RamIndex.cs:320) | comparator double-vs-int: `rows.Sort((a,b)=>...)` il corpo sottrazione e' double in C# ma Comparison<T> vuole int | Math.Sign della differenza e' il mirror esatto della semantica segno del comparatore JS |
+
+### CENSUS CLOSURE
+Censimento completo: SI per i tre perimetri bounded. Ampiezze misurate dal probe log post-2t:
+char x6, truthiness-bool x4, comparator x3 posizioni (errori x2-6 con duplicati).
+ESCLUSI per design-territory (ledgered, mai specimen-chasing): int<->uint FNV hash (fisica >>> 0),
+versions[i] double-array (mixed numerics), nullable-flow read-once (~156, design wave separata).
+
+### DESIGN
+1. **char-literal**: nel canale equality binaria (convert-expr.ts:1091 isEq/isNeq) — se un operando
+   e' ElementAccessExpression su receiver checker-proven string e l'altro e' string literal di
+   lunghezza 1 → il literal emette come `{kind:"charlit"}` (IR esistente). Direzione sia left che right.
+2. **truthiness-bool**: in posizione booleana (operandi &&/||/!, condizioni if/ternary) — se il tipo
+   reference dell'operando e' l'unione boolean|undefined (checker-proven) → wrap `(x == true)`.
+   Bounded: solo unioni boolean pure — numeri/stringhe in posizione booleana restano territorio
+   della design wave nullable (fisica falsy piu' larga).
+3. **comparator-sign**: nel canale sort — dopo la conversione del comparatore, se il corpo lambda
+   e' una sottrazione binaria → riscrivere come `Math.Sign(corpo)`. Bounded al canale sort, mai
+   rewrite generale delle sottrazioni.
+
+## CENSUS nullable-flow frontier (wave-2t in-flight, read-only — seme prossima design wave)
+
+Frontiera misurata post-2s: CS8600x38 + CS8602x34 + CS8605x24 + CS8604x20 + CS8629x16 + CS8603x12 + CS8601x12 = ~156/410 errori — oltre un terzo del totale, UNA radice di design.
+
+Fisica misurata (probe log + Repository.cs:1129 + reference repository.ts:1400-1412):
+- il reference legge `s.sez` due volte nella stessa espressione composta e TypeScript narrowing
+  sulla property access prova il non-null alla seconda lettura;
+- il mirror emette `row.GetOrNull("sez")` DUE VOLTE — due invocazioni di metodo distinte —
+  e la flow-analysis C# non puo' restringere attraverso invocazioni ripetute (ognuna potrebbe
+  restituire un valore diverso — la semantica C# e' corretta, e' il mirror che degrada);
+- il mirror onesto e' la LETTURA-UNA-VOLTA-IN-LOCALE: temporaneo `var sez = row.GetOrNull("sez")`
+  seguito dagli usi — una variabile locale E' restringibile dalla flow-analysis C#.
+- posizioni dominate: Repository.cs:1129 x14+x14 (sequence ctx), :904/:886/:858 (x2+x2 ciascuna).
+
+Design wave necessaria: introduzione di temporanei read-once quando un accesso ripetuto
+compare dentro una guardia null composta. NON iniziata in wave-2t (una wave alla volta,
+attribuzione pulita).
+
+## TIC wave-2t — rest-parameter marshalling ai call-site (famiglia CS1503 ×6 albero-vs-lista)
+
+### DOC RECEIPTS (questa wave)
+| doc:line | cosa dice | come si applica |
+|---|---|---|
+| `primebrick-dal-v3/src/repository/repository.ts:197-206` | `auditEntityId(...records: Array<Record<string,unknown>|undefined>)` — UNICA funzione variadica del reference (censimento grep integrale su repository/crypto/query/audit: zero altre) | il parametro rest e' una lista nel mirror — la tipizzazione mirror e' GIA' corretta |
+| `primebrick-dal-v3/src/repository/repository.ts:2434,3854,4031,4195,4331` | 5 call-site, tutti a argomenti nudi posizionali (`auditEntityId(insertedRecord)`, `auditEntityId(updated, oldRecord)`...) — ZERO uso spread misurato | il mirror deve raccogliere gli argomenti al/dopo la posizione rest in una collezione |
+| `primebrick-v3-polyglot-converter/src/convert-expr.ts:6211-6214` | commento esistente: "rest parameters misalign the positional mapping — Never project across a rest boundary" — il converter CONOSCE i rest-param e si ritira, ma nessun canale marshal-la | il meccanismo mancante e' esattamente il marshalling, non la proiezione |
+| `primebrick-v3-polyglot-converter/src/csharp-emit.ts:41,168` + `:spread` | IR gia' completo: `listinit` = `[a, b]` collection expression C# 12 target-typed; `spread` = `.. x` mirror esatto dello spread TS | zero lavoro IR/emittente — solo logica di conversione |
+| `primebrick-v3-dal-cs/Directory.Build.props:7` | LangVersion 14 — collection expressions piene | la forma `[a, b]` compila target-typed verso `List<ExtJsonObject?>` |
+| probe CS1503 positions (Repository.cs:1441,2167,2504,2665 + simili) | ×6 errori `ExtJsonObject`→`List<ExtJsonObject?>` tutti su `AuditEntityId(record)` | famiglia chiusa: una funzione, un meccanismo |
+
+### CENSUS CLOSURE
+Censimento completo: SI. Fonti: grep integrale rest-parameter nel reference (una sola funzione),
+tutti i 5 call-site letti, canale converter letto (projectStructurally convert-expr.ts:6190-6235 +
+call-site 4238/4241/4251), IR listinit/spread verificati, LangVersion verificata.
+
+### DESIGN
+In `projectStructurally`: quando il parametro alla posizione i e' rest (`isRestParameter()`),
+gli argomenti convertiti da i in poi si raccolgono in UN solo `listinit` — l'argomento in
+posizione rest diventa la collezione. Spread element TS (`...arr` come argomento) diventa
+`{kind:"spread"}` dentro la collezione. Zero argomenti dopo la posizione rest → `[]` vuota
+(target-typed compila). La proiezione posizionale per i parametri PRIMA del rest resta invariata.
+Fail-closed per costruzione: forma generalizzata a qualunque funzione variadica futura, mai
+specimen-chasing sul nome.
+
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
+| 2027-01-01 | wave-2t rest-marshalling CS1503x6 | ✅ probe 422->410 (-12 netti: famiglia rest morta x6 posizioni zero residui + cascate) | SPEC RED onesto via stash (AuditEntityId naked pre-fix), GREEN 3 oracoli, emissione `AuditEntityId([insertedRecord])` esatta | suite canonica in corso |
 |---|---|---|---|---|
 | 2026-12-17 | CS-W01 body engine — convert-expr core iniziato | 🔄 WIP lane-commit | convert-expr.ts: T1 expression isomorphism + T2 idiom table, total-or-loud (ConversionUnsupported → unresolved in coverage, mai approssimazioni). NON ancora wired nella generation. DIVERGENCE ANALYSIS registrata per il loop iterativo: (1) string indexing t[i] e' char in C# ma stringa-1-char in TS — i confronti servono type-directed char literals; (2) .length e' Count su List ma Length su string — emissione type-directed obbligatoria; (3) == su object e' reference equality in C# — i typeof pattern devono atterrare PRIMA che sopravviva qualsiasi confronto object-typed; (4) array pop serve il Count-dance idiom. PROSSIMA SESSIONE roadmap esatta: convert-stmt.ts + type-directed idioms via ts-morph typechecker, poi ordine conversione bottom-up: bigintWalk → extJsonParse → validateStrict closure-restructuring → Stringify fragment ledger + support types (ExtJsonObject ordinato, IntBox mutation, ExtJsonException, __MaterializeNative/__IsSafeInteger engine helpers) → wire-in generation → compile loop in container → coverage unresolved→0 → testee composite + harness → 45/45 → matrix + verify GREEN finale | lane aperte entrambe, tutto pushato |
 
