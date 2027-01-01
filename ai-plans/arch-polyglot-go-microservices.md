@@ -1159,6 +1159,59 @@ manual chain reproduction produces byte-perfect case-1 output. First measure run
 reported unknown-adapter on ALL cases — infrastructure anomaly (missing
 TESTBOX_SKIP_COPY/TESTBOX_LANE env in the manual spawn, the runner inside
 provisions differently); re-measure with the spec-exact env in flight.
+**GO-W08 executor census avanzato (2027-01-01 sessione 2) — perimetro e forme esatte:**
+
+PERIMETRO MISURATO (golden write-path/vectors.json, 10 casi):
+- add/happy-path (returned), add/empty-payload (ValidationError VALIDATION
+  "add: no columns to insert (all undefined?)"), add/unique-conflict-live
+  (ERR04, error name "error" — PG-raised via pg_raise nella conflict-CTE),
+  update/happy (matchBy uuid), update/stale-version (ERR01 "error:
+  Optimistic Concurrency Violation" — PG-raised), update/missing-version
+  (ERR02 MissingVersionError app-thrown "Auditable entity write requires a
+  'version' field; entity WriteItemEntity is auditable but no version was
+  provided."), update/no-fields (VALIDATION "update: no fields to update"),
+  delete/happy-soft, delete/record-vanished (ERR03 RecordVanishedError
+  app-thrown "Entity WriteItemEntity: record vanished — the row was deleted
+  by another writer between read and write."), restore/happy.
+- NESSUN caso esercita FLE/seq-bound/addMany — il port misurato e' il core
+  executor: insert/update/delete/restore singoli con audit+OCC+soft-delete.
+
+SEMANTICA ADD (repository.ts:2158-2470) — fatti port-relevant:
+- keys = payload keys con valore !== undefined; identity PK dropped salvo
+  esplicita; empty -> ValidationError.
+- audit stamp: created_at/updated_at -> clock_timestamp() INLINE nel SQL
+  (mai parametro); created_by/updated_by -> actor come parametro $n — solo
+  se la chiave non e' gia' nel payload.
+- conflict-CTE raise-mode: WITH ins AS (INSERT ... ON CONFLICT DO NOTHING
+  RETURNING ...), conflict AS (SELECT uuid/deleted_at/constraint-case/keys-
+  case FROM table WHERE or-predicates LIMIT 1), raised AS (pg_raise(ERR04|
+  ERR05, msg, jsonb detail)) SELECT ins.* WHERE NOT EXISTS raised.
+  pg_raise schema-qualified `public.pg_raise` nel reference; il fixture
+  installa la funzione nello schema fabric_spec_write — ATTENZIONE: verificare
+  come il reference risolve lo schema della funzione (probabilmente search_path).
+- inserted=undefined + reporting -> DuplicateRecordError "conflicting row
+  not identifiable" (caso non misurato nei 10).
+- audit write: options.audit.writeAudit FIRE-AND-FORGET (.catch logged) —
+  delta = calculateDelta({}, insertedRecord) completo, action INSERT,
+  version 1n bigint, changedAt DAL_NOW; schema della tabella audit =
+  meta.tableSchema dell'entita' (dottrina 2026-12-30 gia' nel reference).
+
+SEMANTICA UPDATE (repository.ts:3482-3560+) — fatti parziali censiti:
+- resolveMatchConditions(meta, updates, matchBy): le chiavi matchBy escono
+  dal payload update e diventano condizioni WHERE; restano i campi da settare.
+- OCC: extractVersion — il payload DEVE portare version per entita' auditabili
+  (missing -> ERR02); la versione attesa entra nella WHERE clause; la riga
+  aggiornata ha version incrementata.
+- audit stamp update: updated_at = DAL_NOW_SQL inline, updated_by = param.
+- DA CENSIRE la prossima sessione: resto di update (WHERE costruzione, OCC
+  raise mechanics ERR01, RETURNING), delete :3926-4097, restore :4097-4200,
+  resolveMatchConditions/extractVersion helper, buildReturningClause,
+  hydrateEntityRow, calculateDelta/applyWriteOnlyAuditDelta, auditEntityId.
+
+RIUSO CRITICO: sqlgen.go offline genera GIA' le forme SQL insert/update/
+delete byte-exact per i transcript (write-modes-runtime verde offline) —
+writeexec.go compone sopra quel vocabolario, non reinventa.
+
 **GO-W08 RED MISURATO + handoff implementazione (2027-01-01):**
 - spec scripts/go-live-pg-plane.spec.mjs scritta e RED misurato in sessione:
   firma esatta — A1/A2/A3 fail (moduli assenti), C-write-path 0/10 (unknown
