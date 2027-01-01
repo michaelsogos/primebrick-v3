@@ -1,20 +1,151 @@
 [
   {
-    "id": "probe-frontier-echo",
-    "description": "frontier chain spike \u2014 hydra jwt in, frontier id_token out; upstream is the probe echo service",
+    "id": "lane-public-auth-post",
+    "description": "pre-login auth flows — contract §3.1 (12 exact routes, POST only)",
     "upstream": {
-      "url": "http://primebrick-ory-echo:8080/",
+      "url": "http://lancelot-iam:3001/",
       "preserve_host": false
     },
     "match": {
-      "url": "http://localhost:4455/probe<.*>",
+      "url": "<^https?://[^/]+/api/v1/auth/(login|login-alert|logout|mfa/challenge/refresh|mfa/verify|refresh|webauthn/signin/begin|webauthn/signin/finish|welcome/complete|welcome/send-otp|welcome/verify|welcome/verify-otp)$>",
+      "methods": [
+        "POST"
+      ]
+    },
+    "authenticators": [
+      {
+        "handler": "noop"
+      }
+    ],
+    "authorizer": {
+      "handler": "allow"
+    },
+    "mutators": [
+      {
+        "handler": "noop"
+      }
+    ]
+  },
+  {
+    "id": "lane-public-discovery-get",
+    "description": "discovery, health, static public data — contract §3.2 (GET only)",
+    "upstream": {
+      "url": "http://lancelot-iam:3001/",
+      "preserve_host": false
+    },
+    "match": {
+      "url": "<^https?://[^/]+/(api/v1/auth/config|api/v1/health|api/v1/openapi.json|api/v1/openapi/aggregated.json|api/v1/system/password-policy|.well-known/oauth-authorization-server|.well-known/oauth-protected-resource/mcp)$>",
       "methods": [
         "GET"
       ]
     },
     "authenticators": [
       {
-        "handler": "jwt"
+        "handler": "noop"
+      }
+    ],
+    "authorizer": {
+      "handler": "allow"
+    },
+    "mutators": [
+      {
+        "handler": "noop"
+      }
+    ]
+  },
+  {
+    "id": "lane-public-translations-get",
+    "description": "public translations carry a language path parameter — contract §3.2",
+    "upstream": {
+      "url": "http://lancelot-iam:3001/",
+      "preserve_host": false
+    },
+    "match": {
+      "url": "<^https?://[^/]+/api/v1/system/translations/public/[^/]+$>",
+      "methods": [
+        "GET"
+      ]
+    },
+    "authenticators": [
+      {
+        "handler": "noop"
+      }
+    ],
+    "authorizer": {
+      "handler": "allow"
+    },
+    "mutators": [
+      {
+        "handler": "noop"
+      }
+    ]
+  },
+  {
+    "id": "lane-public-mcp-oauth",
+    "description": "MCP oauth machinery — contract §3.3 (protocol endpoints)",
+    "upstream": {
+      "url": "http://lancelot-iam:3001/",
+      "preserve_host": false
+    },
+    "match": {
+      "url": "<^https?://[^/]+/mcp/oauth/(authorize|callback|register|token|register/[^/]+)$>",
+      "methods": [
+        "GET",
+        "POST",
+        "DELETE"
+      ]
+    },
+    "authenticators": [
+      {
+        "handler": "noop"
+      }
+    ],
+    "authorizer": {
+      "handler": "allow"
+    },
+    "mutators": [
+      {
+        "handler": "noop"
+      }
+    ]
+  },
+  {
+    "id": "lane-authenticated-default",
+    "description": "authenticated-by-default — everything outside the public exception table. browser-user class: the pb_at cookie is introspected LIVE at the edge on every request (R-IAM-10), the upstream receives only the frontier attestation. machine-bearer joins in E3.2.",
+    "upstream": {
+      "url": "http://lancelot-iam:3001/",
+      "preserve_host": false
+    },
+    "match": {
+      "url": "<^https?://[^/]+/(?!api/v1/auth/(?:login|login-alert|logout|mfa/challenge/refresh|mfa/verify|refresh|webauthn/signin/begin|webauthn/signin/finish|welcome/complete|welcome/send-otp|welcome/verify|welcome/verify-otp|config)(?:/|$)|api/v1/(?:health|openapi.json|openapi/aggregated.json|system/password-policy)(?:/|$)|api/v1/system/translations/public/|.well-known/|mcp/oauth/).*$>",
+      "methods": [
+        "GET",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "OPTIONS",
+        "HEAD"
+      ]
+    },
+    "authenticators": [
+      {
+        "handler": "oauth2_introspection",
+        "config": {
+          "introspection_url": "http://primebrick-hydra:4445/admin/oauth2/introspect",
+          "token_from": {
+            "cookie": "pb_at"
+          }
+        }
+      },
+      {
+        "handler": "oauth2_introspection",
+        "config": {
+          "introspection_url": "http://primebrick-hydra:4445/admin/oauth2/introspect",
+          "token_from": {
+            "header": "Authorization"
+          }
+        }
       }
     ],
     "authorizer": {

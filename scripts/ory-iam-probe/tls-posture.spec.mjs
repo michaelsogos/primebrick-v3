@@ -28,7 +28,7 @@ function sh(cmd, args) {
 }
 
 function psql(conn, sql) {
-  return sh('docker', ['exec', 'primebrick-postgres-18', 'psql', conn, '-tA', '-c', sql]);
+  return sh('docker', ['exec', 'postgres', 'psql', conn, '-tA', '-c', sql]);
 }
 
 const BASE = 'user=primebrick password=primebrick_dev host=postgres dbname=primebrick';
@@ -82,7 +82,7 @@ check('pg_stat_ssl: polis sessions are TLS-encrypted (database testimony)', asyn
   // guaranteed boot-migration activity window. node-postgres diverges from
   // libpq: sslmode=require VERIFIES the cert (aliased to verify-full) — the
   // doctrine posture (encrypted, no CA verification) is sslmode=no-verify.
-  sh('docker', ['restart', 'primebrick-polis']);
+  sh('docker', ['restart', 'polis']);
   for (let i = 0; i < 12; i++) {
     await new Promise(r => setTimeout(r, 1500));
     try {

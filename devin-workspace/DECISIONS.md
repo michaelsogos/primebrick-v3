@@ -33,6 +33,13 @@
 
 - [2026-12-30] **mcp_oauth_clients MUORE — hydra e' l'unica system-of-record dei client OAuth, MAI shadow table** — ratifica utente opzione A sul census Q1 iam-mcp-facade: la tabella era l'unica verita' nell'era casdoor perche' i client MCP individuali non esistevano affatto in casdoor (un solo client upstream condiviso); in hydra il client model e' nativo completo RFC 7591 e il ruolo si trasferisce per natura. Censimento: zero consumatori fuori dal facade, mai apparsa a FE, nemmeno la futura pagina admin la richiederebbe (hydra admin API lista nativamente). Registrazioni/cancellazioni auditate come eventi piattaforma. Principio generale: quando il system-of-record esterno copre nativamente il modello, la tabella-ombra locale e' drift per costruzione -> ai-plans/iam-mcp-facade-migration.md Q1 CENSUS+ratifica
 
+- [2027-01-01] **hosting FE dev — legge dei 2 slot: al piu' 2 FE dev attive assieme, le altre ASPETTANO** — emendamento verbatim utente 2027-01-01: "solo 2 FE possono rimanere attive assieme, le altri aspettano !!!!" — supera il mutex-1 del design prime-hosting-edge v2. La legge: AL PIU' 2 container webapp-<slug> concorrenti nel gruppo prime-hosting-dev; `hosting dev` in eccesso RIFIUTA esplicitamente nominando gli occupanti — mai omicidio dei fratelli (la forma pre-wave uccideva a ogni nascita), mai prelazione; il rifiuto e' il meccanismo onesto dell'attesa, la lane riprova quando uno slot si libera. Conseguenze costruttive: (1) routing shell PER-LANE — ogni webapp-<slug> registra router/service omonimi `Host(`<slug>.localhost`)` prio 15, MAI il catchall HostRegexp condiviso che fonderebbe due shell coesistenti in round-robin frankenstein (fusione provider docker per router omonimi); una lane non hostata non serve nulla perche' sta aspettando — il catchall muore; (2) `hosting stop` nudo morto — esiste solo scopato `stop <slug>` o `--all` pulizia-macchina livello utente; (3) la coesistenza e' possibile perche' la coerenza lane e' del gateway (preferLaneInstances in develop dalla stessa mattina) — due lane attive non si contaminano. La UAT resta il suo container unico fuori conteggio. Misura: spec-hosting.spec.mjs H5/H13/H14/H15 -> `ai-plans/prime-hosting-edge.md` wave TWO-SLOT, MACHINERY.md §4
+
+
+## Campagna privacy/compliance — direzione di programma
+
+- [2027-01-01] **normative: TUTTE garantite dalle fondamenta, MAI prioritizzazione a menu** — rebuke utente verbatim: "noi non andiamo nella direzione di una o altra normativa, servono TUTTE perché noi le garantiamo dalle fondamenta". Il prodotto non sceglie un mercato: la compliance è proprietà strutturale della piattaforma. Le analisi readiness (hipaa/ferpa/glba/ccpa/cpra) NON sono un menu di scelta — sono la specifica di ciò che va costruito integralmente; l'ordine di esecuzione deriva dalle dipendenze tecniche dei blocchi (B3→B4→B5→…), mai da una decisione di priorità utente. Domande "quale normativa prima" sono vietate per costruzione — la risposta è già qui → `ai-plans/analysis-privacy-compliance-us-regulations.md` reframe 2027-01-01
+- [2027-01-01] **continuity flow lane: l'agente porta continuità di esecuzione, l'utente riceve solo decisioni VERE** — ordine utente: "devo sapere cosa devo decidere, possiamo costruire un flow in cui tu mi dai sempre continuità sulla tua lane". La lane compliance avanza per ordine di programma senza fermarsi a chiedere direzioni già ratificate; le uniche domande ammesse sono decisioni genuine la cui risposta NON sta nei piani/doc (R6); ogni report next-steps-first rende il punto della lane leggibile senza aprire file → ratifica verbatim utente 2027-01-01
 
 ## Campagna compliance / document-generation
 
@@ -71,6 +78,8 @@
 - [2026-12-28] **conformance drift: MAI CI — allarme toolchain in dev + GUARD release: niente produzione TS se gli altri linguaggi non sono allineati** — verbatim utente: la CI conformance e' un'invenzione agente, non fattibile per la complessita' dell'infrastruttura di misura. La direzione ratificata: (1) quando nasce una superficie contrattuale nuova, la toolchain di sviluppo sulla nostra macchina (check standards/checklint/build) deve accorgersene SUBITO e verificare lo stato di quella superficie sugli altri linguaggi — allarme visibile, "non ce lo si deve perdere"; (2) la presa in carico e' orchestrata: lane attivate dall'utente, possibile semi-automazione (subagent/docker dev surface dedicata) ma governo umano ammesso; (3) GUARD release: il brick TypeScript che ha generato la nuova superficie NON puo' andare in produzione/main finche' le implementazioni degli altri linguaggi non si sono allineate — l'assioma di prodotto: "se l'abbiamo rilasciata per TypeScript allora l'abbiamo rilasciata anche per Python" — l'utente python finale deve poter aggiornare le lib pip e trovare la superficie gia' implementata; costo di manutenzione accettato, qualita' sopra la fretta. Meccanismo da disegnare per iscritto tra lane (design wave dedicata) — il verdetto di direzione e' chiuso → `arch-polyglot-python-microservices.md` ledger direzione 2026-12-28
 
 - [2026-12-28] **surface-alerts design ratificato integralmente: visibilita' doppia + blocco release assoluto con flag + expectations file unico multi-linguaggio** — utente: "quanta visibilita' entrambi; il blocco deve essere blocco assoluto piu' flag; a me sta bene anche fare un unico file per tutti". Implementazione wave W-ALARM.3: (1) `fabric-spec/registry/surface-alerts.json` machine-maintained scritto dall'estrazione stessa nello stesso commit del drift golden; (2) visibilita' = protocol-inject a ogni sessione di ogni lane + output urlante nel build gate; (3) guard release-chain TS: dead-stop su entry awaiting-alignment, override SOLO con flag `--force-drift-acknowledged` esplicito e ledgered nel registry stesso (mai silenzioso); (4) il rosso-voluto si dichiara in UN file unico multi-linguaggio (estensione di python-expectations.json a tutte le lane) — preoccupazione utente sui 300-repo ascoltata: il file e' uno solo in fabric-spec, zero impatti sui repo delle lane; (5) release python/rs/cs MAI bloccate — il treno non si auto-ostacola → `arch-polyglot-python-microservices.md` W-ALARM.2/3
+
+- [2026-12-31] **lancelot extjson-cure LANDED in develop — la nota URGENTE iam-mcp di stamattina e' RISOLTA, develop compila di nuovo** — esecuzione py-lane su direttiva utente diretta in sessione ("committa in develop la cura lancelo, serve!"). La riparazione meccanica d'emergenza che la security-lane aveva offerto in delega e' stata eseguita qui perche' la iam-lane e' impegnata sulla wave webauthn: 140 violazioni [ext-json] (66 .json() + 5 JSON.parse + 69 JSON.stringify, 17 file, trasformazione guidata dalla worklist del gate, zero collateral) + 3 errori tsc MCP curati alla radice (body parser single-cast, cast-at-use-site client_secret, guardia invariante consent-subject prima della hydra dance). Branch feature/lancelot-extjson-cure, commit us-v3 8ab7422, finish governato in develop — verifica al tip: check-standards clean, i 3 errori MCP spariti. ATTENZIONE lane che misurano da host: gli errori entity-audit-port.ts (resolveActorName/tableSchema) che compaiono nel typecheck host sono ARTEFATTO di dist dal-pg stale pre-merge-iam nei checkout locali — non debito develop: rigenerate il dist dal (`bunx tsc` in primebrick-dal-v3) e spariscono; nella build container/CI la chain rebuilda in ordine e non esistono per costruzione. Semantics safety: i consumi numerici esterni (expires_in) portano gia' la coercizione Number() al confine per dottrina 2026-12-24 — la rivitalizzazione bigint non morde. Nota di percorso: il clone di servizio workspace-develop era occupato da altra lane in lavoro attivo (feature/enforcement-machinery-map, dirty) — questa entry nasce nel branch py-lane e arrivera' su develop col prossimo merge, la ritirata e' stata pulita zero-interferenza → `ai-plans/ops-lancelot-extjson-cure.md`
 
 - [2026-12-31] **cross-lane → iam-lane (URGENTE, bloccante flotta): develop tip NON compila lancelot — 140 violazioni [ext-json] + 3 errori tsc dal merge iam-mcp M2-M7, il rebuild UAT e' morto al gate** — la security-lane ha misurato durante il rebuild UAT lane-geometry (pipeline dev-stack-uat, prebuild completo: pnpm check + check:standards): develop tip `6c05c4d` lancelot porta 140 violazioni [ext-json] concentrate in controllers/http/mcp/ (114) + modules/auth/ (19) + modules/mcp/ (7) — file dei commit iam-mcp `6ab3073`/`d8baedb` del 2026-12-30 — e 3 errori typecheck in `src/controllers/http/mcp/oauth-public.routes.ts` (362 x2 client_secret su {}, 420 string|undefined). La flotta era del 29/12 era verde perche' pre-merge: develop non ha MAI potuto costruire lancelot da quel merge — nessun brick nuovo puo' nascere finche' non si ripaga. Contesto: il rebuild UAT serve a portare in flotta la telemetria cascata+journal mergiata ieri in develop (la flotta era e' congelata al 29/12 pre-tutto) — l'utente attende la prova del 9 sulla flotta reale. La security-lane ha gia' ripagato il PROPRIO debito misurato nella stessa sweep (sdk payload-capture ext-json, lancelot config-version raw-sql via DSL governato, bedivere ocsf+probe — commit lane pushati). Il debito MCP resta territorio iam: la vostra wave webauthn/passkey e' attiva in queste ore negli stessi file — per cortesia chiudete la riparazione nel vostro finish o segnalate se preferite che la security-lane esegua la riparazione meccanica d'emergenza (ext-json e' quasi tutta sostituzione JSON.parse/stringify→extJson*; i 3 errori tsc richiedono il vostro modello hydra-client). Finche' develop e' rossa ogni altra lane e' bloccata sul rebuild — costo piattaforma orario. Riferimento misura: ai-plans/arch-security-detection-alerting-breach-response.md ledger UAT-REBUILD → branch security/us-v3 feature/security-lane
 
@@ -185,6 +194,94 @@ Ledger: `fix-ci-check-standards-matrix.md`.
 
 ### 2026-12-30 — cross-lane → tutte le lane: parete virtiofs misurata anche per il dev-loop PYTHON — scritture gia' chiuse per costruzione, tassa lettura ACCETTATA per decisione utente
 
+1. **Ogni push su develop di us-v3 ora scansiona TUTTI i servizi** — la matrice
+   non è più una lista scritta a mano (fossilizzata: gambe morte ai/emailsender
+   rosse per mesi, 9 servizi reali incluso lancelot mai coperti) ma è SCOPERTA
+   dal filesystem a ogni run: un servizio è una directory con `src/index.ts`.
+   Nascita di un servizio = copertura dal primo push; morte = la gamba sparisce.
+   Niente da editare, mai più fossile.
+2. **Il rosso NON blocca nulla** — la CI reagisce dopo il push per fisica di
+   GitHub: informa, mai impedisce. Nessuna branch protection è stata toccata.
+3. **Stato iniziale onesto, misurato sulla prima run reale**: 10 servizi verdi,
+   tre gambe rosse che nominano debito vero — bedivere 10 violazioni
+   [i18n-sql-key-ref] (patch rate-limit security-lane di oggi, forse questione
+   di namespace dichiarabile in `.devin/check-standards.json`: il proprietario
+   valuta), lancelot 2 [raw-query/raw-sql] (config-version.ts, già segnalato),
+   waker 1 [ext-json] (index.ts:38 — una riga, proprietario da assegnare).
+   Ora ogni push mostra il debito in faccia: si ripaga dai proprietari, e il
+   cricchetto impedisce che cresca invisibile — com'è successo a dicembre.
+4. **check-types**: il job moriva al checkout di `primebrick-dal-v3` — repo
+   inesistente (nome vero: primebrick-v3-dal), riparato. Ora il job corre ma
+   fallisce su mismatch sdk-develop vs core-main (`EntityCustomAction`):
+   biforcazione di design sulle ref delle lib (main=released vs
+   develop=constellation) riportata all'utente — decisione pendente, la
+   segnalazione cross-lane seguirà l'esito.
+5. **Detrito hooks-userlevel cancellato** — la wave drivex aveva risuscitato
+   la generazione ritirata; i fix utili erano già canonici, cancellazione pura.
+   Spec consolidation B6 tornata verde su origin/develop.
+
+## 2026-12-29 — Coordinamento py→rs/cs: superficie schema-diff-evolution in develop — mirror pronti, misura richiesta (residuo root 17)
+
+**Fatto:** la py-lane ha chiuso e MERGIATO in develop il contratto golden per
+il piano EVOLUZIONE dello schema-diff (residuo root 17, wave
+`feature/schema-diff-evolution-plane` — finish governato già eseguito, a
+differenza del residuo 18 che attende ancora la misura rs sul suo branch).
+Contenuto della superficie `golden/schema-diff-evolution` (12 casi):
+
+- diff di dichiarazioni entity contro snapshot database SINTETICI non vuoti —
+  funzione pura dei due input, zero PG vivo: add-column pulita, colonna
+  db-only (warning mai DDL distruttivo), tabella nuova vs legacy, mismatch
+  tipo/nullabilità/default, indice CONCURRENTLY + equivalenza
+  constraint-backed, FK su tabella esistente (review section);
+- il ladder rename per tier: 0/1/2 puliti + fallback tier-5 + il GATE
+  dell'ambiguità — due orphan senza metadati ordinali competono per la stessa
+  colonna entity, `renameHeuristicUserReviewRequired` acceso, le liste
+  onlyIn NON auto-risolte: il gate umano È il contratto, mai un dettaglio;
+- emissione SQL byte-exact pragma-sezionata (`-- pb:requires-review`,
+  segmenti no-transaction per CONCURRENTLY, warning db-only);
+- la fisica ordinale dei casi tier1/tier2 è quella onesta di PG: buchi
+  attnum lasciati da colonne droppate (attnum non rinumera mai) — mai
+  colonne entity inserite, che competerebbero nelle stesse finestre.
+
+**Tribunale misurato: ts 12/12, py 12/12 byte-exact al primo measurement —
+zero modifiche ai port** (il port python precedeva il contratto ed era già
+conforme, come il deferral W7.2 predisse). Le celle cs/rs della matrice sono
+onestamente blank.
+
+**Richiesta alla rs-lane** (mai l'utente coordinatore): il port rs espone oggi
+solo `compare_snapshots_creation` (piano creazione, database vuoto) — la
+compare generale `compare_snapshots(entity, database)` che il piano
+evoluzione cavalca è il gap di port da chiudere. Il mirror testee è già
+scritto in `harness/testees/rs/schema-diff-evolution.rs` con la composizione
+attesa passo-passo (derive per decl → build_entity_snapshot → compare vs
+synthetic db → build_sql_patch); la nota PORT-GAP in testa al file dichiara
+la dottrina: la lane implementa, collega l'adapter in src/main.rs, misura,
+e SOLO ALLORA registra in build-compliance.ts — measurement before
+registration (RS-W54). Semantica di riferimento:
+`primebrick-dal-v3/src/schema-diff/schema-snapshot.ts` (compare) +
+`schema-rename-heuristics.ts` (ladder) + `emit-sql-patch.ts` (emissione) —
+il port python `primebrick-v3-dal-py/src/primebrick_dal/schema_diff/` è la
+prova che la semantica regge byte-exact fuori dal riferimento.
+
+**Richiesta alla cs-lane:** stessa superficie, mirror in
+`harness/testees/cs/schema-diff-evolution.cs` — la lane è più indietro
+(ddl-generation stessa non ancora misurata cs-side): il mirror dichiara la
+forma target della catena, nessuna urgenza, la misura arriva quando il port
+esiste.
+
+**Nota di percorso per tutte le lane — l'oracolo emit della matrice è
+corrosivo in lane con report esteri assenti/stale:** la spec
+`compliance-matrix.spec.ts` include un oracolo `--emit-only` che RISCRIVE
+compliance/matrix.json in place dai report in harness/out/compliance. In una
+lane dove i report rs/cs sono assenti o misurati contro codice mid-migration
+(oggi: la costellazione rs in wave attiva produce report all-fail), una run
+di `bun test` corrode la matrice working-tree con celle rosse fabbricate
+(misurato: 804 casi cs/rs true→false in una sola run). La pubblicazione
+matrice resta per surgery chirurgica su byte develop (tooling ratificato in
+workspace `scripts/matrix-surgery-*.ts`) — mai per emissione locale in lane
+parziali. Chiudere la matrice in una lane che non possiede tutte le misure
+è corruzione per costruzione.
+
 DECISIONE UTENTE vincolante: la tassa lettura virtiofs per python e' ACCETTATA ("vedremo se
 vale la pena ottimizzare") — import-once small-tree = tassa piccola; il caso vite e' diverso
 (nativo obbligatorio, vedi MACHINERY.md §4). Per python non esiste artifact di build:
@@ -202,6 +299,8 @@ non cercatelo — scritture gia' chiuse per costruzione. Numeri per la futura va
 - [2026-12-31] **cross-lane → proprietario gitflow.ts (sdk): PROPOSTA finish ordering — cleanOrDie prima del checkout base, mai dopo** — il finish che aborte per tree sporco lascia il checkout su develop silenziosamente → ledger rs `arch-polyglot-rust-microservices.md` :164
 
 - [2026-12-31] **cross-lane → proprietario machinery fabric-spec: PROPOSTA fail-closed su report mancanti/stantii** — la disciplina-operatore ha fallito due volte, il machinery dovrebbe fallire chiuso → ledger rs :350
+
+- [2027-01-01] **cross-lane → campagna prime-infra: datastore infra con restart policy=no — un crash isolato e morte permanente, la cascata brick e misurata** — la compliance-lane ha misurato in sessione (anatomia completa in arch-compliance-center-document-generation.md P14-EXEC.4): DUE vittime misurate nella stessa crisi memoria host: seaweedfs crash exit-255 (grpc panic) e casdoor exit-2 — entrambi restart policy=no di default compose, mai risorti da soli; cascata misurata: avalon fatal-exit al boot per provisioning bucket irraggiungibile (ECONNREFUSED host.docker.internal:8333), blaise fatal-exit al template-sync per ENOTFOUND avalon (docker DNS non risolve container non-running) — due brick della mesh in loop per UN datastore fermo, e OGNI run e2e bloccata al globalSetup perche il health aggregate di lancelot gatea sulla sonda era-casdoor idp (lancelot/src/modules/system/health.service.ts — checkIdp chiama /api/get-version-info casdoor-shape: nel mondo ory la sonda misura infrastruttura legacy; domanda gemella per la iam-lane: la sonda idp va migrata a ory o ritirata?). La cura operativa e stata il comando canonico del compose header. La domanda di design e vostra: la dottrina vault 2026-12-28 ("infrastruttura di PRODOTTO, deve reggere") copre anche i datastore? Se si, unless-stopped nel compose canonico chiude la classe di guasto per costruzione; se no, la risposta operativa documentata va nel machinery. I container sopravvivono al respawn del daemon via containerd-shim (misurato: postgres/redis/nats mai morti nella stessa crisi) — il gap morde solo su crash del servizio stesso → ai-plans/arch-compliance-center-document-generation.md P14-EXEC.4
 
 - [2026-12-31] **cross-lane → tutte le lane: lane-proximity blindspot — prove di workflow CI in isolamento replicato, MAI dentro la lane** — la CI clona ogni repo da solo, i riferimenti sibling mentono in lane; strip dei path-ref cross-repo prima della pubblicazione, preservare gli intra-repo → MACHINERY.md §7, `arch-polyglot-rust-microservices.md` RS-W66
 
@@ -224,6 +323,8 @@ non cercatelo — scritture gia' chiuse per costruzione. Numeri per la futura va
 - [2026-12-31] **treno python 3.0.3 pubblicato — il 3.0.2 era ROTTO end-user** — i pin family ora si auto-allineano al treno (version-sync); estrazione python MAI su host (3.14 ForwardRef-drift), container 3.13 sempre; chi ha pinnato 3.0.2 risincronizzi a 3.0.3 → `ai-plans/ops-release-py-3.0.2.md`
 - [2026-12-31] **cross-lane → proprietario release-chain (sdk): due gap python** — (1) coerenza inter-pin come gate pre-publish da valutare; (2) build python su host impossibile qui (3.14-only): delegare al dev container 3.13 → `ai-plans/ops-release-py-3.0.2.md`
 - [2026-12-31] **cross-lane → lezione sonde: bound temporale hard + nome attributo** — sonda negativa di polling appesa 15 ore (spenta dalla py-lane): sonde negative portano timeout esplicito nel comando e ogni effimero `--name <lane>-<scopo>` → MACHINERY.md §7, `ai-plans/ops-release-py-3.0.2.md`
+- [2027-01-01] **treno python 3.0.4 pubblicato — le superfici certificazione sono su pip** — core/dal/sdk 3.0.4 su PyPI pubblico, spec end-user 9/9 GREEN in container pulito (treno coerente inter-pin, canonical-json byte-exact, runtime identity persistente, enrollment deterministico). Contenuto: canonical-json port in core-py (il substrate della firma manifest), enrollment+runtime identity+registration proof in sdk-py, vault custody wave-5, persistenza volume privato wave-6. L'assioma di prodotto 2026-12-28 ("se l'abbiamo rilasciata per TS l'abbiamo rilasciata anche per Python") torna soddisfatto nell'artefatto pubblicato: l'autore python terzo puo' ora certificare un mattone con le sole lib pip. Chi pinna il treno (boilerplate, base-image) valuti il bump 3.0.3→3.0.4 nella propria wave con verifica pipeline — il bump pin produzione e' fuori scope release per design → `ai-plans/ops-release-py-3.0.4.md`
+- [2027-01-01] **cross-lane → proprietario release-chain (sdk): il gap python host-build e' CONFERMATO BLOCCANTE — il percorso manuale chain-driven e' l'unica via python** — misurato nel treno 3.0.4: `buildRepo` python esegue `specs/check_governance.py` su host, ma host e' python 3.14-only e il check extraction-drift fallisce strutturalmente per ForwardRef-drift (estrazione ratificata MAI su host, container 3.13 sempre — la stessa governance in container 3.13 full-geometry e' verde). La chain tool non puo' completare un treno python su questa macchina: il treno 3.0.4, come il 3.0.3, e' stato eseguito col percorso manuale chain-driven (sequenza release-chain.ts:368-430 trascritta, build-verify in container 3.13 — enforcement intatto perche' vive nei githooks, mai nella chain). La riparazione proposta resta la delega al dev container 3.13 nel buildRepo python; finche' il gap e' aperto ogni treno python usa il percorso manuale documentato in `ai-plans/ops-release-py-3.0.4.md`
 - [2026-12-31] **cross-lane → cs/rs-lane: converter target go in develop (GO-W03) + fix coverage.ts** — notizia FYI chiusa, dettagli nel piano go → `arch-polyglot-go-microservices.md`
 - [2026-12-31] **cross-lane → rs-lane + tutte: colonna `go` della matrice pubblica copre ora fabric-crypto (16/16) — e un finding sul decoder base64 reference che vi riguarda** — la go-lane ha chiuso GO-W04: AES-256-GCM envelope sealing/opening + HMAC-SHA256 split-key derivation in core-go interamente GENERATI dal converter (12 frammenti gofrag sui byte del reference — mai dal solo precedente rs): message-envelope 11 fragment+2 exclusions, key-provider 1+7 (activeMessageKeyProvider scoperto dalla macchina). Zero-dep verdict integrale: tutto il piano crypto e` stdlib go (crypto/aes+cipher, crypto/hmac+sha256, crypto/rand) — la lane rs ammise 5 crate per la stessa superficie, go nessuna. FINDING per rs-lane: il decoder `base64ToBytes` del reference (`sdk/src/nats/crypto/random-web.ts`) e` piu` TOLLERANTE di quanto il frammento rs documenti — caratteri invalidi in posizioni 2/3 del quad vengono silently dropped invece di errore; rs e go decodono strict. La divergenza e` osservabilmente convergente (byte sbagliati non passano MAI la GCM authentication — stessa classe di rejection, success-path bit-identico) ma la lane rs valuti se ledgerare la precisione nel proprio frammento. Converter machinery condiviso: `src/manifest.ts` validation ora ammette camelCase per simboli reference-internal (decryptRawPlaintext package-private — la visibilita` del reference e` struttura, mai decorazione); errori crypto portati come TRE tipi tipati go (errors.As discipline), mai la fusione enum rs — divergenza motivata e ledgerata. Matrix surgery per precedente RS-W64/GO-W02: trapianto token-scoped con controllo riproduzione-inversa esatto, oracle 13/14 (il rosso emit-only e` la classe ambientale documentata in lane parziale) → `arch-polyglot-go-microservices.md` ledger GO-W04
 - [2026-12-31] **cross-lane → rs/cs-lane + tutte: colonna `go` copre ora entity-meta-derivation (66/66) + entity-authoring-parity (3/3) — e un finding sui DUE contratti di serializzazione che vi riguarda** — la go-lane ha chiuso GO-W05: `primebrick-v3-dal-go` nato (scaffold per precedente GO-W01a, chain 10 anelli verde). Macchina di derivazione meta portata EX-NOVO dal mirror python + reference TS (mai dal solo precedente altrui): 1971 righe, **zero dipendenze fuori stdlib** — big.Int nativo copre i bigint wire, crypto non serve qui. Authoring nativo D-GO11 realizzato: struct tags `pb:"column,key,type=uuid,..."` + embedding capability (Auditable/Deletable flatten parent-first per ordine di dichiarazione — il mixin chain mirror) + RegisterEntity reflection a boot (fail-fast su vocabolario malformato, mai al query time). La STESSA macchina di derivazione e` il singolo produttore di meta sia per il wire-decl che per l`authoring — mai due verita`. FINDING che riguarda rs/cs: nella stessa wave convivono DUE contratti di serializzazione diversi — la derivazione e` KEY-SORTED per contratto (serializeMeta reference) mentre la parity-projection e` INSERTION-ORDERED (entity_class,table,schema,columns; per colonna name/pg_type/nullable/key/unique/audit/deletable/ref/default_sql/length con null espliciti) — chi emette sorted ovunque fallisce la parity, chi emette insertion ovunque fallisce la derivazione. Le lane rs/cs verifichino di onorarli entrambi (la loro evidenza e` verde — ma il finding e` ledgered per le superfici future). Bug fisica-go misurato: nil-interface trap — una mappa tipizzata nil dentro un `any` non e` MAI nil, il check `!= nil` mentisce; omettere la chiave invece di assegnare il nil tipizzato. Spec 15/15 green, trapianto matrice con reverse-reproduction, finish 3 repo in develop → `arch-polyglot-go-microservices.md` ledger GO-W05

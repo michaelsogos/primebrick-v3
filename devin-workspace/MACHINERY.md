@@ -55,25 +55,91 @@ si applica al boot: **mai `docker restart`**, che salta ricreazione e
 invalidazioni). Richiede la costellazione lane completa e l'immagine dev:
 `docker build --target dev -t primebrick-<brick>:dev <brickDir>`.
 
-## 4. Frontend di lane — vite in container, MAI sulla macchina
+## 4. Frontend — AL PIU' 2 hosting dev concorrenti, UN hosting UAT, tutto attraverso l'edge
 
-Ratifica 2026-12-29/30 (W-NATIVE): vite vive in un container su volume
-linux-nativo — il bind Windows/virtiofs wedge vite in p9_client_rpc, misurato.
+Ratifiche utente 2026-12-31 sera (ordini verbatim): **prime-hosting per FE UAT
+solo 1, prime-hosting-dev per FE DEV — tutto deve passare per traefik,
+nel machinery**; e il naming: **i container dev portano prefisso + SLUG come i
+brick, l'UAT e' un container solo, DNS/edge-routed — la porta non conta**.
+**Emendamento verbatim 2027-01-01: "solo 2 FE possono rimanere attive assieme,
+le altri aspettano !!!!"** — la legge dei 2 slot: AL PIU' 2 hosting dev
+concorrenti sulla macchina; la lane in eccesso e' RIFIUTATA esplicitamente e
+aspetta — mai omicidio dei fratelli, mai prelazione. La coesistenza e'
+possibile perche' la coerenza lane e' del gateway (preferLaneInstances,
+develop 2027-01-01): due lane attive non si contaminano. Il vite per-lane
+(`fe-<slug>`) resta morto: misurato in carico permanente di CPU/RAM per ogni
+lane anche inattiva — il costo e' esattamente perche' esiste la legge dei 2
+slot, e la sua ragione tecnica (proxy /api + iniezione pin) e' migrata nelle
+sedi oneste — l'edge instrada, il gateway preferisce le istanze della propria
+lane.
 
 ```
-cd primebrick-workspace
-LANE_SLUG=<slug> docker compose -f infra/docker-compose.fe-lane.yml up -d     # nascita
-docker compose -p prime-lane-fe -f infra/docker-compose.fe-lane.yml logs -f   # log
-docker compose -p prime-lane-fe -f infra/docker-compose.fe-lane.yml down      # morte
+dev-stack hosting dev <slug>   # crea/ricrea webapp-<slug> — rifiuta se 2 slot gia' occupati: la lane aspetta
+dev-stack hosting sync <slug>  # rinfresca il volume dal checkout Windows (edit mid-session)
+dev-stack hosting uat          # builda primebrick-fe:uat e crea/ricrea il container webapp
+dev-stack hosting status       # stato dei container hosting (dev + uat) e degli slot
+dev-stack hosting stop <slug>  # morte del webapp-<slug> di quella lane soltanto — libera uno slot
+dev-stack hosting stop --all   # rimuove TUTTI i webapp-* dev (pulizia macchina livello utente)
+dev-stack hosting hosts        # registra <lane>.localhost e uat.localhost nel file hosts — UAC solo se manca qualcosa
 ```
 
-- Il template serve ogni lane via interpolazione `LANE_SLUG` — mai copie
-  divergenti. Il compose È la forma governata: label di progetto incluse.
-- Prerequisito: volume nativo lane-src clonato una tantum (procedura
-  bootstrap in `arch-dynamic-port-fabric.md` W-NATIVE.3) e l'immagine
-  `primebrick-fe:dev` buildata dal checkout fe-v3.
-- Il container installa da solo al boot (chain nella compose):
-  l'install vive nel lifecycle, mai in container separati.
+La forma, in breve (design completo: ai-plans/prime-hosting-edge.md):
+
+- **DEV — AL PIU' 2 container** `webapp-<slug>` nel gruppo `prime-hosting-dev`,
+  uno per lane — la legge dei 2 slot e' enforcement di machinery nel comando
+  `hosting dev` (conteggio = esistenza nel gruppo, rifiuto che nomina gli
+  occupanti, zero disturbo), mai disciplina. La nascita non uccide alcun
+  fratello: si ricrea solo il proprio omonimo. `hosting stop` nudo e' morto —
+  sotto coesistenza sarebbe omicidio cross-lane; esiste solo scopato per slug
+  o `--all` esplicito. Il fossile `prime-hosting-dev` (v1) muore nella stessa
+  spazzata.
+- **UAT — UN solo container** `webapp` nel gruppo `prime-hosting`: la shell
+  PRODUZIONE (adapter-node, artifact buildato in-container dalla fotocopia
+  develop dei checkout macchina — mai bind mount, mai sorgenti di lane).
+  Il build assembly e' nel machinery: closure workspace trimmata (misurato:
+  `--frozen-lockfile` tollera gli importer assenti) + sdk per i tools della
+  chain. **La gate chain NON gira nel build immagine** — misura forense
+  2027-01-01: lint+install+vite contro 2GB RAM liberi host ha piantato il
+  daemon; i gate sono verdi nella lane sullo stesso contenuto prima del merge,
+  l'immagine compila la fotocopia onesta come i brick.
+- **Il browser parla solo con traefik**: dev su `<slug>.localhost:7000` —
+  routing PER-LANE: ogni webapp-<slug> registra router/service omonimi con
+  `Host(`<slug>.localhost`)` esatto priorita' 15 — MAI il catchall HostRegexp
+  condiviso, che sotto coesistenza fonderebbe le shell di due lane in un
+  round-robin frankenstein (stesso router-name = fusione del provider
+  docker). Una lane non hostata non serve nulla: sta aspettando, e il vuoto
+  e' la verita' onesta del suo stato. La priorita' 15 batte il catchall
+  legacy dei container pre-wave (10) durante la transizione; la shell UAT
+  (20) e i router api di lane (100) restano sopra. UAT su
+  `uat.localhost:7000` (shell production dal container webapp, /api+/svc al
+  gateway flotta lancelot — label uat-api nate in reconcileBrick).
+  Nessuna porta host pubblicata sui container hosting, mai.
+- **La risoluzione del nome e' parte del lifecycle**: Windows non risolve
+  `<lane>.localhost` ne' `uat.localhost` (misurato 2026-12-31 sera — edge
+  verde, browser cieco, errore DNS). `hosting hosts` scrive il blocco managed
+  nel file hosts di Windows verso 127.0.0.1; idempotente, si auto-eleva via
+  UAC solo quando qualcosa manca.
+- **Vite lane-neutro**: niente PB_LANE — il plugin pin degrada a no-op per
+  costruzione e muore la sua ragione d'esistere; /api+/svc non passano MAI
+  per vite perche' l'edge li instrada al gateway della lane. API_ORIGIN/
+  PB_BE_URL restano lane-aware (predev i18n fallback fetch — contratto
+  compose fe-lane ratificato), non sono proxy.
+- **La verita' git e' il checkout Windows della lane**: il volume nativo
+  lane-src e' un artefatto di runtime rinfrescato dal mirror governato a
+  ogni `hosting dev`/`sync` (sources only — node_modules resta negli shadow
+  volumi linux, .git non serve a vite). Edit Windows mid-session -> sync.
+- **La coerenza lane nella mesh** e' del gateway: `preferLaneInstances` in
+  us-v3 `lancelot/src/modules/proxy/proxy-service.ts` — un lancelot nato di
+  lane (hostname parlante `<brick>-<slug>`, instance-pin fabric) preferisce
+  le istanze online della propria lane per le chiamate `/svc` non pinnate,
+  cadendo sulla flotta se la lane non ne ha. Zero configurazione nel proxy,
+  zero env — legge os.hostname() come ogni brick.
+- **Il contratto e' misurato dalla spec** `scripts/spec-hosting.spec.mjs`
+  (H1-H15): naming, gruppi, shell dev/uat byte-distinte (dev-bootstrap vite
+  vs asset hashati produzione), api via edge, zero porte pubblicate,
+  risoluzione dei nomi, legge 2-slot end-to-end (riempimento, rifiuto del
+  terzo, attesa, re-entry, stop scopato), routing per-lane. Eseguirla in
+  sessione, mai eredita' fiduciaria.
 
 ## 5. Esecuzione test e spec — la dottrina dei due lane
 

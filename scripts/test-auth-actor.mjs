@@ -16,14 +16,56 @@
 import { randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 
-// vault-custody probe domicile (lane doctrine): the legacy primebrick-avalon-dev
-// shape is dead — the probe runs in the lane brick, which carries the workspace
-// mount + linux sdk deps + fabric network. Set BEFORE any vault-custody import.
+// vault-custody probe domicile (lane doctrine, ported from develop 2026-12-31):
+// the probe runs in the lane brick, which carries the workspace mount + linux
+// sdk deps + fabric network. Set BEFORE any vault-custody import.
 process.env.VAULT_PROBE_CONTAINER ??= 'blaise-compliance';
 process.env.VAULT_PROBE_WORKDIR ??= '/mnt/host/d/git/primebrick/_lanes/compliance/primebrick-us-v3/blaise';
 
-
-const BE_BASE = process.env.BE_BASE_URL ?? 'http://127.0.0.1:3001'; // 127.0.0.1 mai localhost: Docker desktop non forwarda IPv6 — localhost risolve ::1 a intermittenza e il fetch muore ECONNRESET
+// 127.0.0.1 mai localhost: Docker desktop non forwarda IPv6 — localhost risolve
+// ::1 a intermittenza e il fetch muore ECONNRESET (evoluzione develop).
+const BE_BASE = process.env.BE_BASE_URL ?? 'http://127.0.0.1:3001';
+// Lane-edge shape (drivex native lane, 2026-12-30): in a native lane the
+// stack is mesh-only — API traffic rides the edge (traefik → vite → lane
+// gateway) keyed on the Host header, and Windows never resolves *.localhost
+// for Node. BE_HOST_HEADER switches BE calls to a raw http.request carrier
+// with the explicit Host header — additive: unset preserves the direct-port
+// shape byte-identically.
+const BE_HOST_HEADER = process.env.BE_HOST_HEADER ?? null;
+import { request as httpRequest } from 'node:http';
+function beFetch(path, init = {}) {
+  if (!BE_HOST_HEADER) return fetch(`${BE_BASE}${path}`, init);
+  return new Promise((resolve, reject) => {
+    const url = new URL(`${BE_BASE}${path}`);
+    const req = httpRequest(
+      {
+        host: url.hostname,
+        port: url.port || 80,
+        path: url.pathname + url.search,
+        method: init.method ?? 'GET',
+        headers: { Host: BE_HOST_HEADER, ...(init.headers ?? {}) },
+        timeout: 15000,
+      },
+      (res) => {
+        const chunks = [];
+        res.on('data', (c) => chunks.push(c));
+        res.on('end', () => {
+          const body = Buffer.concat(chunks).toString('utf8');
+          resolve({
+            ok: res.statusCode >= 200 && res.statusCode < 300,
+            status: res.statusCode,
+            headers: { getSetCookie: () => res.headers['set-cookie'] ?? [] },
+            text: async () => body,
+            json: async () => JSON.parse(body),
+          });
+        });
+      },
+    );
+    req.on('error', reject);
+    if (init.body) req.write(init.body);
+    req.end();
+  });
+}
 const ACTOR_NAME = 'e2e_spec_admin';
 const ACTOR_DISPLAY = 'E2E Spec Admin';
 const ACTOR_EMAIL = `${ACTOR_NAME}@e2e.local`;
@@ -32,9 +74,20 @@ const ADMIN_ROLE = 'administrators';
 // RBAC denial proof is real because nothing in its expansion covers storage.*.
 const USER_ROLE = 'test-role';
 
-// ── psql over the dev container (same seam the S4.1 spec already uses) ──────
+// ── psql over the dev container ─────────────────────────────────────────────
+// The infra container names are fleet-volatile (measured 2026-12-28:
+// `primebrick-postgres-18` retired, `postgres` serving — same for redis) —
+// resolve the live one by name match, never hardcode. Env override wins.
+function resolveContainer(envVar, needle) {
+  if (process.env[envVar]) return process.env[envVar];
+  const r = spawnSync('docker', ['ps', '--format', '{{.Names}}'], { encoding: 'utf8', timeout: 10000 });
+  const names = (r.stdout ?? '').split('\n').filter(Boolean);
+  const found = names.find((n) => n === needle) ?? names.find((n) => n.includes(needle)) ?? names.find((n) => n.endsWith(needle));
+  if (!found) throw new Error(`[test-auth] no running container matching '${needle}' in the fleet`);
+  return found;
+}
 function psql(sql) {
-  const result = spawnSync('docker', ['exec', '-i', process.env.PG_CONTAINER ?? 'postgres', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-v', 'ON_ERROR_STOP=1', '-qAt'], {
+  const result = spawnSync('docker', ['exec', '-i', resolveContainer('PG_CONTAINER', 'postgres'), 'psql', '-U', 'primebrick', '-d', 'primebrick', '-v', 'ON_ERROR_STOP=1', '-qAt'], {
     input: sql,
     encoding: 'utf8',
     timeout: 15000,
@@ -203,13 +256,115 @@ export async function grantFieldsecurity(username, permissions) {
   // 3. link the actor to the granter role
   await linkUserToRole(cfg, FLE_GRANT_ROLE, `${cfg.org}/${username}`);
   // 4. flush the BE role-mapping cache so the expansion sees the new row now
-  spawnSync('docker', ['exec', 'redis', 'redis-cli', 'del', 'be:role_mappings:all'], { encoding: 'utf8', timeout: 10000 });
+  spawnSync('docker', ['exec', resolveContainer('REDIS_CONTAINER', 'redis'), 'redis-cli', 'del', 'be:role_mappings:all'], { encoding: 'utf8', timeout: 10000 });
 }
 
 /** Remove every trace of the granter role (mapping row + Casdoor role users). */
 export async function revokeFieldsecurityGrants() {
   psql(`DELETE FROM public.role_mappings WHERE idp_role = '${FLE_GRANT_ROLE}'`);
-  spawnSync('docker', ['exec', 'redis', 'redis-cli', 'del', 'be:role_mappings:all'], { encoding: 'utf8', timeout: 10000 });
+  spawnSync('docker', ['exec', resolveContainer('REDIS_CONTAINER', 'redis'), 'redis-cli', 'del', 'be:role_mappings:all'], { encoding: 'utf8', timeout: 10000 });
+}
+
+// ── Ory-era fixture machinery (census-ratified interim shape) ─────────────
+// Ratified interim: fixture creation rides the kratos admin API directly
+// because the product onboarding path still writes to casdoor — E4 migrates
+// fixture creation to product APIs (login-ory-chain.spec.ts:34-36, census
+// ratified in develop). Dual-mode by auth_engine config: the casdoor path
+// below stays byte-intact for pre-migration environments.
+const KRATOS_ADMIN = process.env.KRATOS_ADMIN ?? process.env.SPEC_KRATOS_ADMIN ?? 'http://127.0.0.1:4434';
+
+function readAuthEngine() {
+  const res = psql(`SELECT value FROM system.config_entries WHERE key = 'auth_engine' LIMIT 1`);
+  if (res.code !== 0) return null;
+  const v = res.stdout.split(String.fromCharCode(10))[0]?.trim();
+  return v || null;
+}
+
+async function kratosAdmin(path, init = {}) {
+  const res = await fetch(`${KRATOS_ADMIN}${path}`, {
+    ...init,
+    headers: { 'content-type': 'application/json', ...(init.headers ?? {}) },
+    signal: AbortSignal.timeout(10000),
+  });
+  const text = await res.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch { /* non-json */ }
+  return { status: res.status, json, text };
+}
+
+function compositeLoginId(org, username) {
+  return `${org}:${username}`;
+}
+
+/** Resolve the fixture org from the platform admin row — never hardcoded. */
+function resolveFixtureOrg() {
+  const res = psql(`SELECT idp_org FROM public.user_profiles WHERE idp_username = 'admin' AND deleted_at IS NULL LIMIT 1`);
+  const org = res.stdout.split(String.fromCharCode(10))[0]?.trim();
+  if (!org) throw new Error('[test-auth] fixture org unresolvable — admin row carries no idp_org');
+  return org;
+}
+
+/**
+ * Drop a leftover Ory-era actor: the user_profiles row carries idp_code =
+ * kratos identity uuid — the linkage home — so the kratos delete is exact,
+ * never a search. Tolerant by construction: missing pieces are fine.
+ */
+async function deleteOryActor(actorName) {
+  const rowRes = psql(`SELECT idp_code FROM public.user_profiles WHERE idp_username = '${actorName}'`);
+  const idpCode = rowRes.stdout.split(String.fromCharCode(10))[0]?.trim();
+  if (idpCode && idpCode.length > 10) {
+    await kratosAdmin(`/identities/${idpCode}`, { method: 'DELETE' }).catch(() => {});
+  }
+  psql(`DELETE FROM public.user_mfa_factors WHERE user_profile_uuid IN (SELECT uuid FROM public.user_profiles WHERE idp_username = '${actorName}')`);
+  psql(`DELETE FROM public.user_profiles WHERE idp_username = '${actorName}'`);
+}
+
+/**
+ * Mint the actor in kratos + mirror the user_profiles row — the canonical
+ * fixture shape of login-ory-chain.spec.ts:94-135 extended with the admin
+ * role shape censited in the iam-lane provisioning spec (object-shape roles
+ * jsonb + idp_is_admin family).
+ */
+async function mintOryActor({ actorName, email, password, isAdmin, display }) {
+  const org = resolveFixtureOrg();
+  const loginId = compositeLoginId(org, actorName);
+  const create = await kratosAdmin('/identities', {
+    method: 'POST',
+    body: JSON.stringify({
+      schema_id: 'default',
+      traits: {
+        login_id: loginId,
+        email,
+        org_code: org,
+        name: { first: 'E2E', last: actorName },
+      },
+      credentials: { password: { config: { password } } },
+    }),
+  });
+  if (create.status !== 201) {
+    throw new Error(`[test-auth] kratos identity creation failed: ${create.status} ${create.text.slice(0, 200)}`);
+  }
+  const identityId = create.json?.id;
+  if (!identityId) throw new Error('[test-auth] kratos creation answered 201 but carries no id — contract drift');
+
+  const rolesJson = isAdmin
+    ? JSON.stringify([{ name: ADMIN_ROLE, display_name: 'Administrators', owner: org }])
+    : '[]';
+  const insert = psql(`INSERT INTO public.user_profiles
+    (uuid, idp_code, email, display_name, idp_org, idp_username, avatar_color, avatar_initials,
+     idp_is_admin, idp_is_verified, idp_email_verified, roles, last_synced_at,
+     created_at, created_by, updated_at, updated_by, version,
+     auth_method_enforcer_dismissed, onboarding_completed)
+    VALUES (${sqlString(uuidV7())}, ${sqlString(identityId)}, ${sqlString(email)}, ${sqlString(display ?? ACTOR_DISPLAY)},
+     ${sqlString(org)}, ${sqlString(actorName)}, '#4f46e5', 'TA',
+     ${isAdmin ? 'true' : 'false'}, true, true, ${sqlString(rolesJson)}::jsonb, NOW(),
+     NOW(), 'e2e-setup', NOW(), 'e2e-setup', 1,
+     true, true)`);
+  if (insert.code !== 0) {
+    await kratosAdmin(`/identities/${identityId}`, { method: 'DELETE' }).catch(() => {});
+    throw new Error(`[test-auth] user_profiles insert failed (ory path): ${insert.stderr}`);
+  }
+  return { org, identityId };
 }
 
 /**
@@ -220,8 +375,19 @@ export async function revokeFieldsecurityGrants() {
  */
 export async function mintEphemeralAdminActor(actorName = ACTOR_NAME, opts = {}) {
   const email = opts.email ?? `${actorName}@e2e.local`;
-  const cfg = await loadIdpConfig();
   const password = `E2E-${randomBytes(12).toString('hex')}!`;
+
+  // Dual-mode (integrate-develop 2026-12-31): auth_engine=ory live in the
+  // shared data plane → the actor must exist in kratos or the login chain
+  // never sees it (401 AUTH_FAILED measured). Casdoor path below byte-intact
+  // for pre-migration environments.
+  if (readAuthEngine() === 'ory') {
+    await deleteOryActor(actorName);
+    await mintOryActor({ actorName, email, password, isAdmin: true });
+    return { username: actorName, password };
+  }
+
+  const cfg = await loadIdpConfig();
 
   // 1. Drop leftovers from a previous crashed run (Casdoor + profile + MFA).
   await deleteCasdoorUser(cfg, actorName);
@@ -288,7 +454,6 @@ export async function mintEphemeralAdminActor(actorName = ACTOR_NAME, opts = {})
  * holds zero storage permissions. Same drop-leftover-first semantics.
  */
 export async function mintEphemeralUserActor(actorName, opts = {}) {
-  const cfg = await loadIdpConfig();
   // the username is parameterizable because the be login rate limiter keys on
   // it (user_points per window) — a lockout spec that reuses a fixed name is
   // non-rerunnable inside the block window. Random suffixes keep every run a
@@ -303,6 +468,14 @@ export async function mintEphemeralUserActor(actorName, opts = {}) {
   const email = opts.email ?? `${name}@e2e.local`;
   const password = `E2E-${randomBytes(12).toString('hex')}!`;
 
+  // Dual-mode ory/casdoor — same fork as the admin mint above.
+  if (readAuthEngine() === 'ory') {
+    await deleteOryActor(name);
+    await mintOryActor({ actorName: name, email, password, isAdmin: false, display });
+    return { username: name, password };
+  }
+
+  const cfg = await loadIdpConfig();
   await deleteCasdoorUser(cfg, name);
   psql(`DELETE FROM public.user_mfa_factors WHERE user_profile_uuid IN (SELECT uuid FROM public.user_profiles WHERE idp_username = '${name}')`);
   psql(`DELETE FROM public.user_profiles WHERE idp_username = '${name}'`);
@@ -361,48 +534,47 @@ export async function mintEphemeralUserActor(actorName, opts = {}) {
  * suitable for `Authorization: Bearer`.
  */
 export async function loginActor({ username, password }) {
-  // Rate-limit calibration (direttiva utente 2026-12-28): the auth-public budget
-  // is dual-bucket — per-user AND per-IP (system.config_entries measured:
-  // ip 50pts/300s, user 5pts/300s, escalation block up to 42min) — and the IP
-  // is the machine-shared NAT identity 172.19.0.1, so EVERY lane's logins draw
-  // from one budget. A 429 is therefore fabric contention, never a product
-  // verdict: the calibrated harness answers with patience, not a crashed run.
-  // Retry budget is deliberately small — a spec that cannot log in after a
-  // full sliding window is measuring a hot machine and should fail honestly.
+  // Rate-limit calibration (direttiva utente 2026-12-28, ported from develop):
+  // the auth-public budget is dual-bucket — per-user AND per-IP — and the IP
+  // is the machine-shared NAT identity, so EVERY lane's logins draw from one
+  // budget. A 429 is therefore fabric contention, never a product verdict:
+  // the calibrated harness answers with patience, not a crashed run.
   const MAX_ATTEMPTS = 4;
+  let res = null;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-    const res = await fetch(`${BE_BASE}/api/v1/auth/login`, {
+    res = await beFetch(`/api/v1/auth/login`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ username, password }),
       signal: AbortSignal.timeout(10000),
     });
-    if (!res.ok) {
-      const body = await res.text().catch(() => '');
-      if (res.status === 429 && attempt < MAX_ATTEMPTS) {
-        // 70s step: longer than the refill cadence, short of the 300s window;
-        // the escalation penalty makes hammering suicidal, patience is the fix.
-        console.warn(`[test-auth] login 429 (attempt ${attempt}/${MAX_ATTEMPTS}) — fabric budget contention, waiting 70s before retry`);
-        await new Promise((r) => setTimeout(r, 70_000));
-        continue;
-      }
-      throw new Error(`[test-auth] login failed with ${res.status}: ${body.slice(0, 300)}`);
+    if (res.ok) break;
+    const body = await res.text().catch(() => '');
+    if (res.status === 429 && attempt < MAX_ATTEMPTS) {
+      // 70s step: longer than the refill cadence, short of the 300s window;
+      // the escalation penalty makes hammering suicidal, patience is the fix.
+      console.warn(`[test-auth] login 429 (attempt ${attempt}/${MAX_ATTEMPTS}) — fabric budget contention, waiting 70s before retry`);
+      await new Promise((r) => setTimeout(r, 70_000));
+      continue;
     }
-    return extractAccessToken(res);
+    throw new Error(`[test-auth] login failed with ${res.status}: ${body.slice(0, 300)}`);
   }
-  throw new Error('[test-auth] login still 429 after calibrated retries — the machine IP budget is hot, rerun later');
-}
-function extractAccessToken(res) {
+  if (!res.ok) throw new Error('[test-auth] login still 429 after calibrated retries — the machine IP budget is hot, rerun later');
   const cookies = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [];
   // The login response emits TWO access_token cookies: first a clearing one
   // (empty value, Expires 1970) then the real JWT — later wins. Take the last
   // non-empty value, never the first match.
+  // Dual-era extraction (integrate-develop 2026-12-31): the ory chain mints
+  // pb_at/pb_rt (D1 ratified — legacy names are gone), the casdoor chain
+  // mints access_token/refresh_token. Both are JWT strings; the returned
+  // token is era-neutral for consumers that send it as Bearer (read first
+  // by the ory middleware, auth.middleware.ts:105-108).
   const accessValues = cookies
-    .filter((c) => c.startsWith('access_token='))
-    .map((c) => c.slice('access_token='.length).split(';')[0])
+    .filter((c) => c.startsWith('access_token=') || c.startsWith('pb_at='))
+    .map((c) => c.slice(c.indexOf('=') + 1).split(';')[0])
     .filter((v) => v.length > 0);
   if (accessValues.length === 0) {
-    throw new Error('[test-auth] login succeeded but no non-empty access_token cookie — MFA challenge or contract drift');
+    throw new Error('[test-auth] login succeeded but no non-empty access_token/pb_at cookie — MFA challenge or contract drift');
   }
   return accessValues[accessValues.length - 1];
 }
@@ -412,15 +584,40 @@ function extractAccessToken(res) {
  * user_mfa_factors + user_profiles rows. Best-effort every step: a partially
  * destroyed actor must never block the spec's failure path.
  */
-export async function destroyEphemeralActor(username) {
+export async function destroyEphemeralActor(usernameOrActor) {
+  // caller-shape tolerance (measured 2026-12-31: several specs passed the
+  // minted actor OBJECT instead of the username string — the interpolation
+  // produced '[object Object]', every delete silently matched zero rows,
+  // and kratos+profile residue accumulated across green runs). Accept both
+  // shapes; refuse garbage loudly — a silent no-op teardown is a lie.
+  const username = typeof usernameOrActor === 'string' ? usernameOrActor : usernameOrActor?.username;
+  if (!username || typeof username !== 'string') {
+    console.warn(`[test-auth] destroyEphemeralActor: unusable actor reference — teardown skipped`, usernameOrActor);
+    return;
+  }
   const errors = [];
-  try {
-    const cfg = await loadIdpConfig();
-    await unlinkUserFromRole(cfg, ADMIN_ROLE, `${cfg.org}/${username}`).catch(() => {});
-    await unlinkUserFromRole(cfg, USER_ROLE, `${cfg.org}/${username}`).catch(() => {});
-    await deleteCasdoorUser(cfg, username);
-  } catch (err) {
-    errors.push(`casdoor cleanup: ${err.message}`);
+  // Ory-era teardown first when the engine is ory: the kratos identity must
+  // die too — its linkage (idp_code) is read before the profile row drops.
+  if (readAuthEngine() === 'ory') {
+    try {
+      await deleteOryActor(username);
+    } catch (err) {
+      errors.push(`ory cleanup: ${err.message}`);
+    }
+  }
+  // era-gate (integrate-develop 2026-12-31): in ory mode the actor was never
+  // minted in casdoor — the leg would only probe a dead plane and fail
+  // alarmingly on the vault-custody read (measured: blaise-compliance probe
+  // down -> misleading "partial cleanup" noise on every green run).
+  if (readAuthEngine() !== 'ory') {
+    try {
+      const cfg = await loadIdpConfig();
+      await unlinkUserFromRole(cfg, ADMIN_ROLE, `${cfg.org}/${username}`).catch(() => {});
+      await unlinkUserFromRole(cfg, USER_ROLE, `${cfg.org}/${username}`).catch(() => {});
+      await deleteCasdoorUser(cfg, username);
+    } catch (err) {
+      errors.push(`casdoor cleanup: ${err.message}`);
+    }
   }
   const mfa = psql(`DELETE FROM public.user_mfa_factors WHERE user_profile_uuid IN (SELECT uuid FROM public.user_profiles WHERE idp_username = ${sqlString(username)})`);
   if (mfa.code !== 0) errors.push(`mfa cleanup: ${mfa.stderr}`);
@@ -469,12 +666,12 @@ const enrolledSecrets = new Map();
 async function ensureTotpEnrolled(token) {
   if (enrolledSecrets.has(token)) return enrolledSecrets.get(token);
   const authHeaders = { 'content-type': 'application/json', authorization: `Bearer ${token}` };
-  const begin = await fetch(`${BE_BASE}/api/v1/auth/mfa/enroll/begin`, { method: 'POST', headers: authHeaders, body: '{}' });
+  const begin = await beFetch(`/api/v1/auth/mfa/enroll/begin`, { method: 'POST', headers: authHeaders, body: '{}' });
   const beginBody = await begin.json().catch(() => null);
   if (!begin.ok) throw new Error(`[test-auth] enroll/begin failed ${begin.status}: ${JSON.stringify(beginBody)?.slice(0, 200)}`);
   const secret = beginBody.secret;
   if (!secret) throw new Error('[test-auth] enroll/begin response carries no secret — contract drift');
-  const finish = await fetch(`${BE_BASE}/api/v1/auth/mfa/enroll/finish`, {
+  const finish = await beFetch(`/api/v1/auth/mfa/enroll/finish`, {
     method: 'POST', headers: authHeaders,
     body: JSON.stringify({ enrollment_token: beginBody.enrollment_token, passcode: totpNow(secret), label: 'spec-harness' }),
   });
@@ -495,7 +692,7 @@ async function ensureTotpEnrolled(token) {
 export async function mintStepUpToken(token, { action, target_resource }) {
   const secret = await ensureTotpEnrolled(token);
   const authHeaders = { 'content-type': 'application/json', authorization: `Bearer ${token}` };
-  const initiate = await fetch(`${BE_BASE}/api/v1/auth/mfa/step-up/initiate`, {
+  const initiate = await beFetch(`/api/v1/auth/mfa/step-up/initiate`, {
     method: 'POST', headers: authHeaders,
     body: JSON.stringify({ action, target_resource }),
   });
@@ -504,7 +701,7 @@ export async function mintStepUpToken(token, { action, target_resource }) {
   const factor = (initBody.available_factors ?? [])[0];
   const factorId = factor?.uuid ?? factor?.id ?? factor?.factor_id;
   if (!factorId) throw new Error(`[test-auth] step-up/initiate returned no usable factor: ${JSON.stringify(initBody)?.slice(0, 200)}`);
-  const verify = await fetch(`${BE_BASE}/api/v1/auth/mfa/step-up/verify`, {
+  const verify = await beFetch(`/api/v1/auth/mfa/step-up/verify`, {
     method: 'POST', headers: authHeaders,
     body: JSON.stringify({ mfa_challenge_token: initBody.mfa_challenge_token, factor_id: factorId, code: totpNow(secret) }),
   });

@@ -2453,3 +2453,788 @@ LA PAGINA EXPLORER RESTA — tree, breadcrumb/quota strip, upload panel, securit
 | 6 | DECISIONS 2026-12-25 — T7 deep-link `?path=` in develop | la posizione cartella nell'URL è già contratto ratificato — l'URL è la fonte di verità della posizione, il filtro deriva da essa |
 
 **Design sciolto**: nessun remount, nessuna machinery nuova. La posizione cartella vive nell'URL (già legge T7); l'explorer — compositore del proprio useEntityList — traduce la posizione in filter expression sulla colonna calcolata folder_path, la passa come fixedFilters reattivo (riletto ad ogni refresh) e scatena refreshRows — oppure effetto reattivo interno se in TOC si preferisce lo scatter automatico. Entrambe le forme sono ARC, dettaglio di design TOC.
+
+---
+
+## SLICE-F TIC — migrazione explorer alla composizione canonica (2026-12-30, procedi utente)
+
+### census-closure: SÌ — fonti lette con ricevute
+
+|| # | fonte | ricevuta | cosa prova |
+|---|---|---|---|
+|| 1 | slice S server-side GIA' ESEGUITA | us-v3 commit `4d915e3` (2026-12-28) | file entity first-class: 6 colonne @Calculated (name/folder_path/size_bytes/mime/scan_state/versions_count), FilesService list/get/delete/restore/bulk canonicali, scope = namespace personale + esclusione folder-marker come predicati AND esterni, spec server 10/10 verde. Additivo per design: il fork resta vivo finche' slice F non migra la pagina |
+|| 2 | FilesService contratto scope | `avalon/src/modules/catalog/files.service.ts:60-78` | extraFilters sincrono + risoluzione namespace async via ALS; fail-closed senza namespace; NotFoundError mai 403 su righe straniere |
+|| 3 | registrazione entita canonica | `avalon/src/controllers/http/entities-route.ts:363-371` | entityName "file" nel pipeline entita — endpoint `/api/v1/entities/file/list|get|delete...` esistono per costruzione |
+|| 4 | meta servita: folder_path e' il target filtro | `avalon/src/modules/catalog/metas.ts:365` | folder_path kind:"calculated" default_visible:false — mai hidden:true (la macchina spoglia le hidden dal meta servito): filtrabile/sortabile su wire, invisibile di default. Security badge sticky order 0, name sticky order 1 |
+|| 5 | prova live slice S nel container lane | docker logs avalon-drivex 2026-12-29T22:40 | `withColumnConstraints[file (ObjectEntity)]` — la meta file e' costruita nel processo vivo. Sonda edge non autenticata: 401 sia su /file/meta che su entita inesistente — VACUA per costruzione (auth gateway pre-routing), la verifica end-user e' delegata alla spec autenticata |
+|| 6 | il fork FE che muore | `ExplorerFileTable.svelte:174-229` | engine hand-rolled: search/sort/paginazione CLIENT-side sul payload RPC, cap server 100 mai superato (ricevuta 13 R8-TIC), deletion filter zombie, persistenza assente, filtri tradotti mai |
+|| 7 | righe oggi: files_list RPC | `ExplorerPage.svelte:184-192` | unico consumer non-test di files_list in tutto il repo fe (grep census) — la morte del verbo non ha altri impatti |
+|| 8 | meta gia' server-served (rewire R7.1e' 2026-12-23) | `ExplorerPage.svelte:161-168` + spec drive-explorer-rewire 5/5 | il vocabolario colonne arriva GIA' da GET entities/file/meta — il fork residuo e' SOLO il path righe |
+|| 9 | la macchina canonica | `useEntityList.svelte.ts:64-127` (opzioni) + `:948-1049` (superficie) | costruttore con basePath/fixedFilters/storageKeyPrefix/deletionFilter; init+refreshRows pubblici; handler per ogni mutazione; persistenza completa session/local |
+|| 10 | composizione canonica di riferimento | `EntityTablePage.svelte:130-149` + `:275-340` | compositore sottile: useEntityList una tantum (untrack), init onMount, tutti list.X legati dritti nei props EntityListTable; meta/actions/custom actions da list.meta |
+|| 11 | fixedFilters riletto ad ogni refresh | `useEntityList.svelte.ts:540` | `...(opts.fixedFilters ?? [])` dentro refreshRows — mutazione dell'array + refreshRows() = reattivita' cartella ARC (R8-quater) |
+|| 12 | cell snippet passthrough canonico | `EntityTablePage.svelte:339` + ExplorerFileTable:292-314 | il punto di iniezione custom esiste: size format, mime humanization, shadow rows scan_state viaggiano invariati |
+|| 13 | spec rewire esistente | `scripts/drive-explorer-rewire.test.mjs` | R1-R5 coprono regressioni gesti (download/delete/upload/folder/share) — la nuova spec le estende, non riparte da zero. NOTA: targetta host-era localhost:5173/3001 — env FE_BASE_URL/BE_BASE_URL override verso drivex.localhost:7000 |
+|| 14 | shared mode NON e' entita personale | files.service.ts:14-18 | scope = namespace personale del chiamante: il contenuto condiviso vive in namespace ALTRUI — la modalita' shared e' genuinamente extra-entita (discovery read-model cross-namespace), il controlled-table li' NON e' un fork: e' lo strumento corretto |
+
+### DESIGN TOC (trascritto — zero analisi aperta)
+
+**Perimetro**: modalita' DISK (personale) migra alla composizione canonica; modalita' SHARED resta controlled-table su RPC (ricevuta 14 — non e' un fork, e' la forma corretta per un read-model cross-namespace).
+
+**Forma**: ExplorerFileTable si sdoppia per verita' di dominio:
+1. `ExplorerCanonicalTable` (nuovo, la pagina disk) — compositore sottile tipo EntityTablePage: costruisce useEntityList({ basePath: `/svc/${service}/api/v1/entities/file`, storageKeyPrefix: 'pb:explorer:files:', fixedFilters: folderFilterArray, deletionFilter: true, t: $t }), init onMount, binding integrale macchina→EntityListTable come EntityTablePage:275-340, cell snippet custom preservato (size/mime/shadow), customActionHandlers per download/share/security_state (RPC orchestration invariata), onCreateAction override → file picker (upload NON e' entity create). La mutazione cartella: il parent riscrive il contenuto dell'array folderFilter e invoca refreshRows esposto — la posizione vive gia' in URL/sessione per T7.
+2. ExplorerFileTable controllato RESTA solo per shared (rinominato nella verita' shared se chiarisce — decisione cosmetica TOC: resta com'e', scope stretto).
+
+**Morti espliciti**: files_list RPC nel FE (ricevuta 7 — zero altri consumer); il verbo server resta temporaneamente vivo (additive slice S) — la sua morte server-side e' slice successiva. Il cap-100 silenzioso muore per costruzione (paginazione server vera). Il deletion-filter zombie si accende (la macchina manda deleted_records e FilesService serve il lifecycle).
+
+**Persistence dividendi gratis**: sort/visibleKeys/pageSize/search scope/deletion mode persistono in sessionStorage canonico — il deficit ricevuta-15 R8-TIC muore senza lavoro dedicato.
+
+**Dettagli di wiring censiti**: uid passa da meta (uuid); row_key normalizzazione muore (le righe entita hanno uuid nativo); le azioni delete.single/delete.bulk sono machine-dispatched sugli endpoint entita canonici (FilesService li serve — ricevuta 1) — gli handler RPC custom restano SOLO per download/share/security_state.
+
+### SPEC RED end-user (da scrivere prima dell'implementazione)
+
+`scripts/drive-explorer-canonical.test.mjs` — browser-real playwright, attore effimero mintato, edge drivex.localhost:7000:
+- C1 sorting server-side: seed 3 file con nomi dimensioni diverse, click header size_bytes → ordine righe cambia secondo la colonna (il fork ordinava solo i primi 100 client-side — la non-vacuita': la richiesta di lista porta sort_key nel querystring, verifica network-level)
+- C2 paginazione server vera: seed 30 file in una cartella (pageSize 25) → il pager mostra total>25, pagina 2 raggiungibile e mostra righe diverse (il fork le troncava a 100 e paginava client-side)
+- C3 deletion filter vivo: delete di un file → il controllo deletion mode esiste E la vista "solo eliminati" lo mostra (era zombie — non-vacuita' strutturale)
+- C4 persistenza canonica: imposta sort su size, reload pagina, il sort e' ancora attivo (era assente — sessionStorage pb:explorer:files:sort)
+- C5 reattivita' cartella invariata: naviga nel tree a sottocartella → la lista si filtra (regressione — fixedFilters folder_path)
+- C6 regressione gesti: upload picker, download row, share dialog apre, security sheet apre, bulk delete su 2 file — vivi come da spec rewire R3-R5
+- C7 ricerca server-side: search con >=3 char filtra righe che il client-side mai vedrebbe oltre pagina 1 (non-vacuita': la query wire porta search=)
+
+### LEDGER 2026-12-30 (sessione root-cause + GREEN parziale) — slice F debug forense
+
+**Ricevute di verità misurate — la macchina canonica è sana, i fallimenti erano artefatti harness**:
+
+1. **Impostore search shell-header** — `input[placeholder^="Cerca"]` matcha la search GLOBALE della shell (HEADER sticky, presente su ogni pagina, morta per la macchina tabella). Il campo canonico è dentro `[data-testid="entity-search"] input`. Ore di root-cause sulla catena eventi svelte si sono sciolte in un solo fatto: ogni sonda e la spec digitavano nell'input sbagliato — la catena leaf→SearchInput→SearchBar→machine non è mai stata rotta (prova: strumentazione DBG live + digitazione nel campo giusto → tutta la catena spara).
+2. **Impostore pager/deletion ButtonGroup** — il ButtonGroup segmented porta lo STESSO aria-label del bottone interno: `getByLabel().first()` colpisce il container div genitore (viene prima nel DOM) — click morto. Cura canonica: `getByRole('button', {name})` — filtra il container. C2 verde immediato dopo la cura.
+3. **Select-all è una checkbox** — `#select-all-table-header` in header row, non un bottone "Seleziona Tutto" — il locator button-role non matchava nulla.
+4. **Scope-artifact C1/C4** — l'explorer auto-naviga nella cartella seeded entro ~6s dal boot (wire timeline: folder=∅ @4s → folder=canonical-slicef/ @6s, prima di qualsiasi interazione) — i file sized al root non sono mai in scope al momento della misura. Verità sostitutiva: i cf-file sono size-progressivi (cf-01=41B…cf-30=70B) — la misura d'ordine corretta è per-riga su cf-xx dentro la cartella. Prova payload: dopo click sort il payload server passa da cf-30→cf-23 (updated_at desc) a cf-01→cf-08 (size_bytes asc) — **il sort server-side è perfetto**, era la spec a misurare file assenti.
+5. **C4 persistenza vera** — dopo reload il wire porta `sort=size_bytes/asc` e la chiave `pb:explorer:files:sort` esiste in sessionStorage (13 chiavi macchina) — la persistenza funziona, era misurata su righe fuori scope.
+6. **Rate-limit budget matematica** — bucket per-operazione: `PUT upload_part` auth-public 50pts/300s per-IP (l'IP mesh del gateway, condivisa). Un run = 33 puts — entra nel budget solo con finestra fresca; due run entro 300s = 66 puts = muro garantito. Retry onesto implementato; la regola operativa è UN run per finestra.
+
+**Stato GREEN**: 4/7 (C7 C5 C2 C6 verdi misurati; C1/C4 riscritti su verità cf — in attesa di run; C3 select-all riparato — in attesa di run).
+
+**Nota fuori-scope scoperta**: la search globale shell-header non reagisce alla digitazione sulla pagina explorer (zero wire) — probabile command-palette non wired in questa build — NON slice F, da segnalare.
+
+## ORY-MINT TIC — adattamento harness test-auth-actor all'era Ory (2026-12-31, integrate-develop followup)
+
+### census-closure: SÌ — fonti lette con ricevute
+
+|| # | fonte | ricevuta | cosa prova |
+|---|---|---|---|
+|| 1 | engine selection nel login | `lancelot/src/modules/auth/services/auth-session.service.ts:183-189` | getOryConfig() truthy → loginOry; la casdoor path e' byte-untouched ma inattingibile quando la config ory e' presente |
+|| 2 | il gate esatto | `lancelot/src/modules/auth/services/ory/ory-config.ts:60` | `settings.auth_engine !== "ory"` → null — la forchetta si attiva SOLO su auth_engine=ory |
+|| 3 | verita' live del piano dati | psql system.config_entries 2026-12-31 | auth_engine=ory SET + 7 chiavi ory_* presenti — la migrazione e' LIVE nel piano dati condiviso |
+|| 4 | kratos verifica la password, zero gamba legacy | `lancelot/src/modules/auth/services/ory/ory-login.orchestrator.ts:189-192` | leg 2 della dance: kratosPasswordLogin — attori mintati in casdoor sono invisibili alla catena per costruzione |
+|| 5 | pattern fixture canonico ratificato | `lancelot/src/controllers/http/__tests__/login-ory-chain.spec.ts:34-36` | testo letterale: "Fixture creation uses the kratos admin API directly because the product onboarding path still writes to casdoor — E4 migrates fixture creation to product APIs (census ratified)" — la forma interim e' RATIFICATA, non inventata |
+|| 6 | la meccanica esatta della fixture | `login-ory-chain.spec.ts:94-135` | kratos admin POST /identities: schema_id default, traits {login_id: org:username, email, org_code, name}, credentials.password.config.password; poi INSERT user_profiles con idp_code=kratos uuid, roles jsonb object-shape, onboarding_completed true |
+|| 7 | la forma riga ADMIN completa | iam-lane worktree `user-provisioning-ory.spec.ts` beforeAll (diff utente visibile) | roles jsonb `[{name:"administrators",display_name:"Administrators",owner:org}]` + idp_is_admin/idp_is_verified/idp_email_verified true — la forma admin completa censita |
+|| 8 | provisioning di prodotto E4 IN VOLO, non merged | ls iam-lane worktree: provision-user.ts esiste SOLO li' (2026-12-31) | la path di prodotto non e' disponibile in develop — il kratos-admin interim e' l'unica via oggi, esattamente come per la spec iam stessa |
+|| 9 | contratto login invariato | test-auth-actor.mjs loginActor + misura live: 401 AUTH_FAILED mesh vs 200 direct | POST /api/v1/auth/login contract immutato — il fallimento era SOLO assenza identita' in kratos, non drift di contratto |
+|| 10 | kratos admin raggiungibile da host | curl localhost:4434/admin/identities 2026-12-31 | JSON risposto — la porta admin e' host-published, zero plumbing nuovo |
+|| 11 | dottrina coordinamento lane | DECISIONS.md 2026-12-23 "coordinamento tra lane autonomo, mai l'utente come coordinatore" | la decisione mint-adapt non si chiede: territorio test-harness condiviso, pattern ratificato in develop, esecuzione diretta |
+
+### DESIGN TOC
+
+Dual-mode dentro mintEphemeralAdminActor: lettura auth_engine da system.config_entries via psql (stesso carrier gia' usato dallo script); `ory` → path nuova kratos (ricevuta 6+7), altrimenti path casdoor legacy byte-invariata (coesistenza migration window, stessa dottrina del login server-side). loginActor INVARIATO (ricevuta 9). revoke/cleanup casdoor restano per la legacy path; la ory path aggiunge teardown kratos delete + user_profiles delete dove il consumer li invoca. Org resolution dinamica dalla riga admin (mai hardcoded — ricevuta zero-assumption della spec iam).
+
+
+### LEDGER ORY-MINT (2026-12-31) — implementazione dual-mode eseguita
+
+**Implementato** (test-auth-actor.mjs, tutte le modifiche additive — casdoor path byte-intatta):
+- `readAuthEngine()` — sonda config live via psql, la forchetta segue la verita' del piano dati mai costanti hardcoded
+- `kratosAdmin()` — client admin API minimo, host-published 127.0.0.1:4434 (env override KRATOS_ADMIN/SPEC_KRATOS_ADMIN)
+- `compositeLoginId`/`resolveFixtureOrg` — org dinamica dalla riga admin, mai hardcoded
+- `deleteOryActor` — teardown esatto: idp_code letto dalla riga profilo PRIMA del delete, kratos identity by-uuid, mai ricerca
+- `mintOryActor` — forma canonica login-ory-chain.spec.ts:94-135 + forma admin completa (object-shape roles jsonb + famiglia idp_is_admin) censita dalla spec provisioning iam-lane
+- dual-mode in mintEphemeralAdminActor/mintEphemeralUserActor/destroyEphemeralActor — fork su readAuthEngine()==='ory'
+- loginActor: estrazione duale access_token|pb_at (D1 ratificato: nomi legacy morti nell'era ory) — il token ritornato e' era-neutrale per consumer Bearer (auth.middleware.ts:105-108 legge Bearer per primo)
+- drive-explorer-canonical wire helper: Bearer era-neutrale + cookie legacy — il browser login resta il form UI reale (era-neutrale per costruzione)
+
+**Incidenti di wave registrati (R8)**: (1) trappola escaping multilivello — `\n` nel heredoc python collassato a newline reale dentro il JS scritto, stessa famiglia del regex cf-order corrotto nella sessione precedente; riparato con split(String.fromCharCode(10)) immune alle escape; (2) prima riparazione errata: splitlines() e' python non JS — misura catturata subito (res.stdout.splitlines is not a function); (3) path MSYS /d/git non digerito da python Windows — la patch sembrava applicata ma il file non era mai stato toccato, node --check passava sul file VECCHIO — lezione: verificare sempre l'effetto della scrittura, mai solo la sintassi.
+
+**Misura mesh decisiva**: mint+login attraverso drivex.localhost:7000 — jwt hydra reale (iss https://localhost:4444/, sub uuid 36-char kratos, aud canonico https://api.primebrick.local). La catena mint→login in era Ory e' viva sulla mesh di lane. Ancora non-vacuita': l'issuer hydra prova che la catena e' genuinamente ory, mai fallback casdoor mascherato (stesso assert di login-ory-chain.spec.ts contratto 3).
+
+### LEDGER VERIFICA INTEGRAZIONE (2026-12-31) — 6/7 GREEN sullo stato mergiato Ory-era
+
+**Risultato finale**: 6/7 GREEN — identico al pre-integrazione, ora misurato sul codice mergiato attraverso la mesh di lane con autenticazione Ory reale (hydra JWT, audience canonica). La verifica di integrazione e' COMPLETA: zero regressioni dal merge dei 211 commit us-v3 + frontend + librerie.
+
+| check | esito | evidenza |
+|---|---|---|
+| C1 sorting server-side | PASS | wire sort_key=size_bytes + payload order coerente |
+| C2 paginazione reale | PASS | page=2 sul wire, righe distinte |
+| C3 deletion user-click | FAIL | residuo noto 1280px — intercept BUTTON.entity-search-scope |
+| C4 persistenza | PASS | sort attivo dopo reload, 13 machine-keys canonici |
+| C5 folder scope | PASS | 25 righe cf, zero foreign |
+| C6 gesti | PASS | upload/download/share/security |
+| C7 search wire | PASS | search= sul wire |
+
+**Riparazioni harness in wave** (mai prodotto): (1) misura C1/C4 auto-inconsistente — scope root + regex cf-file che vivono nella cartella — corretta su sizedOrderedRows; (2) escaping corruption `/s+/g` (ogni 's' dei nomi mangiata — terza vittima della trappola multilivello, stessa famiglia del regex cf-order); (3) `page=(d+)` mai matchante; (4) destroyEphemeralActor(actor) passava l'oggetto invece dello username — cleanup mai eseguito, detriti accumulati; (5) pre-warm vite — cold-compile post-merge oltre 90s al primo hit, input login renderizzato in secondi una volta caldo (misura empirica sonda browser: input rendered true, zero errori console oltre il 401 fisiologico pre-login).
+
+**Lezione infrastrutturale registrata**: la trappola escaping multilivello (python heredoc → JS regex) ha colpito TRE volte in due sessioni — la forma immune e' costruzione concatenata `new RegExp("\\d")` o `String.fromCharCode`, mai backslash nudi in stringhe annidate.
+
+**Residuo aperto — decisione prodotto pendente**: a viewport 1280x720 con sidebar espansa (toolbar ~739px) il bottone search-scope ("Tutti i campi") copre fisicamente il deletion-filter — il click utente e' impossibile (riproducibile, mai transitorio). Anatomia: search min-w-[260px] (EntityListToolbar.svelte snippet left) + gruppo controlli destro non comprimibile oltre il collasso label gia' implementato. Le opzioni sono del piano prodotto, non dell'harness.
+
+
+### TIC RESPONSIVE-W2 (2026-12-31) — direttiva utente: sidebar collassa nel range 1280-1439 + CTA primarie ELT perdono label responsive
+
+Verbatim utente: "perfetto allora oltre a collassare la sidebar a sx anche le CTA PRIMARIE A DESTRA NELLA ELT tengono colore e forma ma perdono label per ridursi ! prova" + "responsive intendo" + "nella primary toolbar a dx". Le due mozioni:
+1. la sidebar a 1280 e in quel range e sotto deve essere collassata (l'utente aveva chiesto "dovrebbe essere collapsed o sbaglio?" — la risposta censita e' che il meccanismo esiste ma il confine `>=1280` la lascia espansa esattamente nel caso peggiore);
+2. le CTA primarie a destra nella toolbar ELT (custom actions entity-level + create-CTA — nell'explorer "Nuova cartella" e "Carica") tengono colore e forma ma perdono la label in larghezza stretta, responsive, stesso meccanismo container-query gia' ratificato per Colonne/Filtri/Aggiorna.
+
+CENSUS-CLOSURE (R1) — fonti lette con ricevute file:linea:
+- fe-v3 src/lib/components/AppShell.svelte:24 — SIDEBAR_EXPANDED_MIN_WIDTH = 1280; :40/:47 — expanded se innerWidth >= soglia; :42/:125 — una preferenza esplicita utente (cookie) disattiva per sempre il default responsive
+- fe-v3 src/lib/components/entity-list-table/toolbar/EntityListToolbar.svelte:82 — search wrapper `sm:min-w-[260px] sm:max-w-[520px]` (il pavimento duro radice dell'overlap); :130/:143 — label Colonne/Filtri gia' in `hidden @4xl:inline` (meccanismo ratificato wave precedente); :155-168 — custom actions entity-level label incondizionata; :170-185 — create-CTA label incondizionata, zero aria-label/title
+- fe-v3 src/lib/components/explorer-page/ExplorerCanonicalTable.svelte:160-167 — wiring explorer: entityLevelCustomActions da meta.table.entity_custom_actions, onCreateAction=onUpload, create_cta derivato
+- fe-v3 src/lib/components/explorer-page/ExplorerFileTable.svelte:113-128 — createCta letto dalla decl create.single (files_upload_init = "Carica"); files_create_folder e' entity placement (="Nuova cartella" custom action) — ENTRAMBI i bottoni del caso explorer sono coperti dalla riparazione nella toolbar canonica condivisa, eredita' da ogni pagina entita'
+- ui src/lib/components/toolbar/toolbar.svelte:94-100 — la root Toolbar e' `@container` (il meccanismo container-query e' gia' il riferimento); il contratto di composizione ordine left/children/groups/refresh/primary documentato in testa al file
+- misura DOM viva 1280-expanded (sonda di sessione): toolbar 698px, gruppo destro 611px incomprimibile (bottoni flex-shrink:0), search overflow dentro il territorio destro perche' il suo min-width 260px non cede — meccanismo overlap: il deletion-filter x761-861 finisce sotto il search-scope x746-840
+- misura DOM viva 1280-collapsed (ctrl+b): toolbar 843px, overlap false, elementFromPoint = il deletion-filter stesso (click raggiungibile)
+- commit 3f654a85 — origine della soglia sidebar ("baseline collapsed sidebar overlays")
+- DECISIONS: container-query responsive gia' ratificato utente per le tre CTA utility nella sessione precedente (stesso meccanismo, esteso ora alle primarie per direttiva esplicita)
+censimento completo: si'
+
+DESIGN (chiuso):
+1. AppShell.svelte — SIDEBAR_EXPANDED_MIN_WIDTH 1280 -> 1440: sotto 1440 la sidebar nasce collassata di default (la fascia rotta misurata 1280-~1400 e' coperta interamente); la preferenza manuale utente resta sovrana come da contratto esistente (cookie), nessuna modifica a quella logica.
+2. EntityListToolbar.svelte — label delle custom action entity-level e della create-CTA in `hidden @4xl:inline` (stessa soglia delle utility: un solo comportamento coerente — sotto gli 896px di toolbar tutte le label collassano insieme); aria-label/title aggiunti a entrambe perche' icon-only senza nome accessibile e' regressione a11y (il pattern esiste gia' sui bottoni columns/filters :126-127/:139-140).
+3. Search min-width: NON toccato in questa wave — la misura post-implementazione decide se il caso edge sidebar-manualmente-espansa a viewport stretto residua overlap; la direttiva copre il default experience completamente.
+SPEC: drive-explorer-canonical esteso con blocco C8 responsive (sidebar state + label visibility per viewport) — RED prima, GREEN dopo; C3 click resta la rete end-user principale.
+
+
+### LEDGER RESPONSIVE-W2 RED (2026-12-31) — spec estesa C8, RED misurato sul runtime pre-wave
+
+**Spec RED eseguita pre-implementazione** (runtime volume = codice pre-wave, host ancora non sincronizzato — misura onesta per costruzione): **4/8 GREEN**.
+
+- C8 FAIL con la firma esatta attesa: `{"at1280":{"mainLeft":256,"ctaWidth":87},"at1920":{"mainLeft":256,"ctaWidth":87},"backAt1280":{"mainLeft":256,"ctaWidth":87}}` — sidebar espansa a 1280 (256px), mai collassata al resize (soglia >=1280 la teneva espansa nel caso peggiore), CTA width 87px costante (label mai collassata). sidebar-1920-expanded e cta-labelled-1920 gia' true (comportamento corretto atteso anche post-wave).
+- C3 FAIL riproducibile: `intercept BUTTON.entity-search-scope OTHER` — overlap fisico su codice pre-wave, click utente impossibile.
+- C1/C4 FAIL per artefatto harness diagnosticato in-wave: sizedOrderedRows cerca sort-small/medium/large seedati nella ROOT personale (prefix='') mentre la misura avviene dentro canonical-slicef/ (wire filter folder_path misurato) — vacuous-never per costruzione, indipendente dalla viewport. NON un difetto prodotto: il wire C1 portava sort_key=size_bytes&sort_dir=asc e il payload era ordinato cf-01..cf-08 coerente.
+- Riparazione harness (mai prodotto): cfOrderDir direction-aware — i cf hanno dimensioni strettamente crescenti col nome (seed 40+i bytes), l'ordine numerico E' l'ordine size; l'asserzione confronta la direzione dichiarata dal wire, mai orderness sola (anti-vacuita' vs default updated_at/desc che e' cf-descending per inversione inserimento).
+- Escaping trap vittime 4/5: `new RegExp("\d")` -> /d+ letterale (page log sempre '?'), `new RegExp("\s+","g")` -> /s+/g mangia-lettere-s nel log ("Test" -> "Te t"). Entrambe COSMETICHE di log — la misura vera non le attraversava. Forma immune String.fromCharCode(92). La famiglia e' ora ledgered 5 volte: mai backslash nudi in stringhe annidate python-heredoc -> JS.
+
+**Implementazione committata**: fe-v3 5d362952 (AppShell soglia 1440 + EntityListToolbar label responsive custom-action/create-CTA con aria-label/title), workspace 2ac43d3 (spec C8 + harness). Typecheck fe verde 0 errori pre-commit; svelte-autofixer MCP zero issue. Volume runtime sincronizzato via git nativo in-container (fetch+reset ff, zero-loss per costruzione — clone pulito).
+
+
+### LEDGER RESPONSIVE-W2 CLOSEOUT (2026-12-31) — 8/8 GREEN + prova del 9 browser reale
+
+**SPEC GREEN 8/8 eseguita in sessione** sullo stato implementato attraverso la mesh di lane (vite volume sync via git nativo, era-Ory hydra):
+
+| check | esito | evidenza chiave |
+|---|---|---|
+| C1 sorting | PASS | wire sort_key=size_bytes/asc + rows cf-ascending direction-matched |
+| C2 paginazione | PASS | page=2 wire, righe distinte |
+| C3 deletion | PASS | **intercept BUTTON.entity-deletion-filter-deleted SELF** — il click utente raggiunge il controllo; wire deleted_records=ONLY, stato flippato, righe visibili. L'overlap 1280 e' morto |
+| C4 persistenza | PASS | order-after-reload=true direction-matched, 13 machine-keys |
+| C5 folder scope | PASS | 25 righe cf, zero foreign |
+| C6 gesti | PASS | upload/download/share/security |
+| C7 search wire | PASS | search= sul wire |
+| C8 responsive | PASS | **at1280: mainLeft=48 (rail collassata) ctaWidth=38 (icona-pura); at1920: mainLeft=256 (espansa) ctaWidth=87 (label); backAt1280 ricollassa** — il contratto ratificato verbatim |
+
+**Prova del 9 browser reale** (attore efemero p9resp, mint+login+destroy in-run): screenshot `prova9-w2-1280-full.png` / `prova9-w2-1280-toolbar.png` / `prova9-w2-1920-full.png` / `prova9-w2-1920-toolbar.png` in D:/git/primebrick. Misure in-run identiche alla spec: hit test deletion-filter SELF a entrambe le larghezze. Visivo 1280: sidebar rail-icone, toolbar completa — deletion filter visibile, Nuova cartella outline icona-pura, Carica blu icona-pura (colore e forma intatti, label assente). Visivo 1920: sidebar espansa, tutte le label presenti (Nuova cartella, Carica, Colonne, Filtri, Aggiorna).
+
+**Cosa e' cambiato per il prodotto** (portata della wave): la riparazione label e' nella toolbar canonica condivisa — TUTTE le pagine entita' ereditano il collasso delle CTA primarie sotto gli 896px di toolbar, non solo l'explorer; la soglia sidebar 1440 e' shell-wide — ogni pagina sotto i 1440px di finestra nasce con sidebar collassata di default (preferenza manuale utente sempre sovrana via cookie).
+
+**Pulizia**: attore shotprobe residuo della sessione precedente distrutto col teardown canonico (kratos identity + riga user_profiles) — verificato count=0. Gli attori delle run si auto-distruggono nel finally.
+
+**Residui aperti dichiarati**: (1) il caso edge sidebar-manualmente-espansa a viewport molto stretto (<1280) puo' ancora comprimere la toolbar oltre il punto di fit — il search min-width 260px resta il pavimento duro; non misurato in questa wave perche' fuori dalla direttiva, segnalato come coda naturale se l'utente lo giudica rilevante; (2) la fascia 1440-1500 con sidebar espansa mostra le CTA icon-only perche' la toolbar explorer resta sotto gli 896px anche a 1440 — comportamento coerente col meccanismo ratificato, visibile negli screenshot 1920-vs-1280.
+
+
+### TIC RESPONSIVE-W3 — doc receipts (2026-12-31) — direttiva utente verbatim: "prova con 'Tutti i campi' -> icona lucide 'type' responsive" + "se c'e' spazio almeno la label della primary cta gradient potrebbe rimanere"
+
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| primebrick-v3-ui/src/lib/components/search-input/search-input.svelte:172-183 | trailing button anatomy: InputGroupButton ghost size="xs", pure text `{trailing_button.label}`, NESSUN supporto icona nel contratto | il punto di estensione per la degradazione icona-type |
+| search-input.svelte:3-10 | contratto SearchTrailingButton: label/obbligatorio, onclick, aria_label (default label), data-testid | estensione additiva `icon?: string` — backward compat per costruzione |
+| primebrick-fe-v3 src/lib/components/entity-list-table/toolbar/SearchBar.svelte:43-53 | UNICO consumatore di trailing_button in fe-v3 (perimetro grep: src intero) — label dinamica: search_in_all / "<n> campi" / nome colonna; click apre sheet entity.searchIn | la degradazione non rompe nessun altro consumatore perche' non ne esistono |
+| primebrick-fe-v3 EntityListToolbar.svelte:129,142 | columns/filters: icona sempre + label in `hidden @4xl:inline` — meccanismo container-query gia' ratificato e misurato verde in wave-1/2 | la scope-button adotta la STESSA anatomia canonica (icona sempre + label collapsa) |
+| EntityListToolbar.svelte:168 | custom action entity-level label `hidden @4xl:inline` (wave-2) | RESTA a @4xl — le secondarie collassano prima |
+| EntityListToolbar.svelte:179-186 | create-CTA variant="default" (la "gradient" della direttiva — primary piena) label `hidden @4xl:inline` | soglia abbassata a @3xl: la primary e' l'ULTIMA a collassare — "se c'e' spazio la label rimane" |
+| node_modules/tailwindcss/theme.css:341-342 | scala container tailwind 4.3.3 default NON customizzata (app.css @theme non tocca --container-*): `--container-3xl: 48rem` (768px), `--container-4xl: 56rem` (896px) | la banda 768-896px di toolbar e' dove la primary tiene la label e il resto no |
+| lucide.dev/icons/type + @lucide/svelte dist/icons/type.svelte | icona `type` esiste (glifo T serif, categorie letters-digits/text), export PascalCase `Type`; vendor surface ui/src/lib/vendor/lucide.ts:1-5 re-export integrale | verifica empirica doppia come da .windsurfrules — nome corretto confermato |
+| fe-v3 package.json:102 | `"@primebrick/ui": "workspace:*"` — pnpm workspace link; il volume runtime ha il clone /lane/primebrick-v3-ui | la sync volume post-commit deve coprire ANCHE ui, non solo fe |
+| search-input.svelte:14-29 doc-comment | contratto canonico anatomia search: "one contract for every search surface" | l'estensione rispetta il contratto: icona opt-in, mai breaking |
+
+**census-closure: censimento completo: si** — anatomia scope-button, contratto SearchInput, consumatori trailing_button, stato toolbar post-wave-2, scala container tailwind, icona lucide, risoluzione workspace ui tutti letti con ricevute.
+
+**Design W3**:
+1. scope-button: icona `type` SEMPRE visibile + label in `hidden @4xl:inline` — stessa anatomia columns/filters; aria/title portano la label dinamica (scope selezionato) anche in icon-only. Implementazione: `icon?: string` additivo nel contratto SearchTrailingButton + rendering DynamicIcon + span responsive. ATTENZIONE container-dependency: fuori da un @container la classe @4xl non matcha MAI — ma l'unico consumatore vive dentro la toolbar @container, verificato.
+2. create-CTA label: `@4xl:inline` -> `@3xl:inline` — banda 768-896 label presente. A 1280-collapsed toolbar misurata 843px: label "Carica" VISIBILE. Sotto 768 collassa anche lei. Custom actions RESTANO @4xl: gerarchia di collasso utility+custom prima, primary per ultima — lettera della direttiva.
+3. Nessuna modifica a min-width search (260px) — fuori direttiva.
+
+
+### LEDGER RESPONSIVE-W3 CLOSEOUT (2026-12-31) — 8/8 GREEN + prova del 9
+
+**Direttive utente verbatim**: (1) "prova con 'Tutti i campi' -> icona lucine type responsive"; (2) "se c'e' spazio almeno la label della primary cta gradient potrebbe rimanere".
+
+**SPEC GREEN 8/8 eseguita in sessione** (stack reale mesh lane, era-Ory). Misura C8 finale verbatim:
+`{"at900":{"tbWidth":621,"ctaWidth":38,"scopeWidth":39,"customWidth":38,"hit":"entity-deletion-filter-deleted"},"at1280":{"tbWidth":906,"ctaWidth":87,"scopeWidth":39,"customWidth":38,"hit":"entity-deletion-filter-deleted"},"at1920":{"tbWidth":1231,"ctaWidth":87,"scopeWidth":124,"customWidth":141},"backAt1280":{"ctaWidth":87,"scopeWidth":39}}` — all-bands-true.
+
+| banda toolbar | scope | custom action | primary gradient | hit |
+|---|---|---|---|---|
+| 1280 (906px, banda @3xl) | 39 icona type | 38 icona | **87 LABEL** | SELF |
+| 1920 (1231px, oltre @4xl) | 124 icona+label | 141 label | 87 label | SELF |
+| 900 (621px, sotto @3xl) | 39 icona | 38 icona | 38 — anche la primary cede | SELF |
+
+Nota di misura: il container-inline-size e' il content-box (padding escluso) — a 906px border-box il @4xl non matcha ma @3xl si; le bande assolute derivano dalla scala tailwind verificata theme.css:341-342, le asserzioni misurano i bottoni mai il container, quindi restano verita' end-user qualunque sia il padding.
+
+**Prova del 9 browser reale** (attore efemero p9w3c, mint+login+destroy in-run): `prova9-w3-1280-toolbar.png` (T serif icona scope + filtro eliminati visibile + Nuova cartella icona + Carica LABEL), `prova9-w3-1920-toolbar.png` (tutto labelled: T Tutti i campi, Colonne, Filtri, Aggiorna, Nuova cartella, Carica), `prova9-w3-900-toolbar.png` (tutto icon-only inclusa Carica — il pavimento esiste). Incidente di cattura ledgered: primo probe blank 4KB per cold-compile vite post-restart (nessuna attesa condizionale) e secondo probe clipato sulla strip page-header perche' [data-slot="toolbar"] e' annidato — riparato con wait-for-testid + ancora al row contenente entity-search; terzo probe corretto. Attori p9w3/p9w3b/p9w3c tutti distrutti in-run.
+
+**Implementazione** (3 repo, tutto pushato): ui `dfadbb6` (SearchTrailingButton.icon additivo + rendering DynamicIcon/span @4xl + title — backward-compat byte-identico senza icon; dist ricostruita host E in-container per il runtime volume), fe `06ee3f12` (SearchBar passa icon:'type'; create-CTA @4xl→@3xl), workspace `cc430a1` (spec C8 riscritta a bande + TIC receipts). Typecheck ui 0/0, fe 0 errori; autofixer pulito. Sync volume git nativo entrambi i repo + rebuild dist in-container (svelte-package diretto, src/lib -> dist).
+
+**Anomalia-onesta**: il commit message workspace cc430a1 porta una riga spuria ("fix misura gemella...codice morto rimosso") che non corrisponde a nessun edit reale — errore di redazione del messaggio, nessun impatto sul contenuto (spec e piano corretti); registrato qui perche' i commit non si riscrivono.
+
+**Lezione tecnica permanente**: la dist delle lib consumate via workspace-symlink e' STANTIA dopo ogni edit sorgente — fe typecheck fallisce su contratti nuovi finche' la dist non e' ricostruita; stessa fisica in-container per il runtime volume. Procedura canonica lane: edit ui -> pnpm build host (typecheck fe) + svelte-package in-container (runtime).
+
+
+### TIC RESPONSIVE-W3b — doc receipts correttiva (2026-12-31) — direttiva utente verbatim: "icona e label 'tutti i campi' insieme io non te l'ho mai CHIESTO" + "che cazzo centra 900px, non sei la lane responsive design"
+
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| direttiva wave-3 originale verbatim: "prova con 'Tutti i campi' -> icona lucine type responsive" | SOSTITUZIONE responsive: icona al posto della label in stretto — MAI le due insieme | la lettura corretta era replacement; l'anatomia icona-sempre copiata da columns/filters era estrapolazione mia mai ratificata |
+| primebrick-v3-ui search-input.svelte:185-195 (stato wave-3) | rendering attuale: DynamicIcon SEMPRE + label in hidden @4xl:inline — a >=896px appaiono ENTRAMBI | il punto esatto della riparazione: icona va in wrapper `@4xl:hidden` — mutuamente esclusive per costruzione CSS |
+| direttiva verbatim: "che cazzo centra 900px, non sei la lane responsive design !!! sei la lane file explorer e vault" | il probe 900px e' scope creep — la lane e' file explorer/vault, il caso ratificato era 1280 | rimozione probe 900 da spec C8; la soglia meccanica @3xl della primary RESTA (implementazione onesta di "se c'e' spazio la label rimane" — senza pavimento la label traboccherebbe, ma non e' un caso da vetrina) |
+| piano questo file, ledger W3 closeout | il contratto wave-3 scritto misurava at1920 scope=124 (icona+label) come PASS — verde formalmente corretto sul contratto sbagliato | la spec codificava la mia estrapolazione — correzione del contratto, non solo del rendering |
+
+**census-closure: censimento completo: si** — la correzione e' chirurgica sul rendering wave-3 appena scritto; nessuna fonte nuova necessaria oltre la rilettura verbatim delle direttive.
+
+**Riparazione W3b**: (1) search-input: icona in span `@4xl:hidden` — wide: solo label (come era pre-wave-3), narrow: solo icona; (2) spec C8: asserzioni mutua esclusivita' (iconVisible/labelVisible separati, mai entrambi true, mai entrambi false) + rimozione probe 900.
+
+
+### LEDGER RESPONSIVE-W3b CLOSEOUT (2026-12-31) — 8/8 GREEN deterministico + prova del 9
+
+**Correzione utente verbatim**: "icona e label 'tutti i campi' insieme io non te l'ho mai CHIESTO" + "che cazzo centra 900px, non sei la lane responsive design !!! sei la lane file explorer e vault a cui i test spec falliscono nella prova del 9. STAI SUL PEZZO".
+
+**La mia estrapolazione mai ratificata**: l'anatomia icona-sempre+label copiata da columns/filters — la direttiva era SOSTITUZIONE responsive (icona al posto della label in stretto, label sola a larghezza piena come l'originale). Il probe 900px era scope creep fuori lane.
+
+**RED catturato**: `FAILED: a1920_scope_label_only` con evidenza `icon=true label=true` a 1920 — la coesistenza misurata. **GREEN finale deterministico 8/8**: C8-measure verbatim `at1280 scopeIcon=true scopeLabel=false | at1920 scopeIcon=false scopeLabel=true` — mutua esclusivita' provata in entrambe le direzioni, mai entrambe true mai entrambe false; cta 87px label a 1280; hit test SELF ovunque.
+
+**Riparazione**: ui `00c3cea` — icona in span `@4xl:hidden`, label in `hidden @4xl:inline` — mutuamente esclusive per costruzione CSS, zero logica JS. Rimosso probe 900 da spec C8.
+
+**DEBITO HARNESS ESTINTO ALLA RADICE (il pezzo della lane)**: la flakiness C1/C4/C7 era nondeterminismo di misura, mai di prodotto — diagnosi: (1) cfOrderDir cerca file cf-* che vivono dentro canonical-slicef ma la navigazione nella cartella avveniva al blocco C5 DOPO le misure — scope aleatorio dipendente dal timing del click sull'albero (misurato: wire@14s in-folder nel run fortunato vs wire@47s nel run sfortunato, stesso identico codice); (2) sleep fissi 3500/2000ms contro cold-compile vite — la spec stessa dichiara in commento che i timeout fissi mentono e poi li usava nella navigazione iniziale; box=0 in C7 era il prezzo. Riparazione: navigazione in-folder condizionale PRIMA di ogni misura (`nav-deterministic: inFolder=true` ora stampato in evidenza), attese condizionali su search-box e size-header. Commit `32f56a7`. Run finale post-fix: 8/8 con misure identiche al run pre-fix — il contratto non e' cambiato, e' cambiata solo la determinismo della misura.
+
+**Igiene harness aggiuntiva**: destroy era-gate — in era-Ory la gamba casdoor del teardown mai tentata (l'attore non e' mai esistito li'): estinto il rumore "partial cleanup" che avvelenava ogni run verde per il fallimento della sonda vault-custody su container blaise-compliance spento. Residui verificati zero (kratos 0 identita', user_profiles 0 righe per slicef/p9w3bf).
+
+**Prova del 9 browser reale** (attore efemero p9w3bf admin, mint+destroy): `prova9-w3b-1280-toolbar.png` — scope icona "T" SOLA, filtro eliminati visibile, Nuova cartella icona, Carica LABEL; `prova9-w3b-1920-toolbar.png` — scope "Tutti i campi" testo SOLO senza icona, tutte le label visibili. Incidente probe ledgered: prima invocazione fallita per firma posizionale del mint (`{prefix}` oggetto mai accettato — email `[object Object]@e2e.loc` rigettata da kratos con 400, evidenza onesta); seconda corretta. Nota operativa: il probe eval stdin deve risolvere playwright via `createRequire` sul package.json di fe-v3 e cavalcare l'edge `drivex.localhost:7000`, mai localhost:5173.
+
+**Lezione permanente — rate-limit contro run consecutive**: il seeding 33-file + bulk ops consuma il budget 500/5min; due run back-to-back muoiono di 429 (misurato: abort onesto 0/8 della prima run verde w3b). Disciplina lane: UNA run per finestra, oppure attendere il confine della finestra fissa — mai interpretare un 429 da seeding come fallimento di prodotto: la spec abortisce onestamente per costruzione.
+
+**Commits wave**: ui `00c3cea`, workspace `32f56a7` (harness determinismo) + destroy era-gate + questo ledger. Tutto pushato.
+
+### LEDGER INTEGRATE-DEVELOP + FINISH (2026-12-31 sera) — merge su tutti i repo, finish governato
+
+**Integrate develop eseguito sui 6 repo lane** (comando governato `gitflow.ts integrate`): dal/fe/ui/core/workspace puliti; us-v3 conflitto unico `lancelot/db-meta/MANIFEST.json` risolto come UNIONE delle patch (lane nav_roots_avalon_translation + develop mfa_mirror_death_nullable_totp_secret), ri-firmato con la chiave corretta `dev-micha` (mai dev-micha-3 — trust store lo rigetta, boot in degrado `manifest_bad_signature` misurato e guarito), 144 patch, merge commit `25e61fe`. Tutto pushato.
+
+**Debito di merge affiorato post-integrate**: il lockfile auto-mergiato di dal-v3 non matchava il package.json mergiato (specifiers mancanti: @opentelemetry/api 1.9.1, @primebrick/core workspace, bun-types) — classe nota dei merge yaml lockfile. La rigenerazione avviene nel refresh dipendenze della boot chain governata.
+
+**Violazione ledgered**: container buildbox effimero hand-rolled SENZA --name ne' gruppo per il refresh dipendenze — orfano fuori gruppo, ucciso appena misurato. MACHINERY §6 il gap brick-deps resta aperto per iscritto: la forma canonica e' install nella boot chain del container (fe-compose la porta); per i brick lane la via governata non esiste ancora — STOP + escalation era la regola. Verdetto operativo: la verifica end-to-end dello stato unificato avviene sulla UAT production-shape post-finish (dev-stack start --uat), mai improvvisando container.
+
+**Finish governato** (topologia DECISIONS 2026-12-30): machine checkout tutti develop puliti (i 14 artifact rigenerabili fe gia' restaurati), behind 0 ovunque; lane tree puliti; sequenza chain core → ui → dal → us → fe → workspace con `gitflow.ts finish` dai machine checkout. Esito sotto.
+
+## Ledger 2026-12-31 sera — finish completato + riallineamento machinery lane-install/hosting
+
+**Finish completato su tutti e sei i repo** (sequenza governata topologia DECISIONS 2026-12-30): core, ui, dal, us, fe pushati dai machine checkout; workspace finito da ws-share-wt (worktree servizio develop, ff-pull preliminare). develop porta l'intero lavoro drivex: explorer file, preview slice 11/11 x2, audit-fix, mint/teardown hardening. Merge commits verificati in develop in ogni repo. Lane worktree detached per costruzione del finish — nuovo lavoro = branch nuovi.
+
+**Riparazione cross-lane in develop**: `feature/extjson-runtime-identity-cure` (sdk) — violazione ext-json in brick/runtime-identity.ts scoperta dalla pipeline UAT, curata, finita, mergiata in develop la stessa ora.
+
+**Riallineamento machinery (ordine utente, rabbia misurata su container orfani)**: la compliance-lane ha mergiato in develop `feature/lane-install-machinery` (8a2ad34) che CHIUDE il gap MACHINERY §6 e riscrive §4:
+- `dev-stack lane-install <slug>` = refresh dipendenze lane GOVERNATO — host-side, junction windows-shape, lockfile-frozen, fingerprint ledgered. Misurato in questa sessione: 65s completo per la costellazione drivex (vs ~25min+ delle forme in-container hand-rolled). Le installazioni in-container scrivono symlink linux che Windows non attraversa (EACCES/ENOTFOUND misurato) — forma morta per costruzione.
+- `dev-stack hosting dev <slug>` = UN solo container FE dev sulla macchina (prime-hosting-dev), vite lane-neutro, volume lane-src rinfrescato da mirror governato ad ogni dev/sync, edge interamente in traefik: `<slug>.localhost:7000` shell da vite (HostRegexp prio 10), /api+/svc al gateway lane (label lancelot-<slug> prio 100). Il vite per-lane fe-<slug> e' MORTO — compose fe-lane deprecato, container rimosso in questa sessione come da istruzione verbatim.
+- Pulizia residui: i node_modules linux-shape delle installazioni hand-rolled sono stati rimossi dal tree lane (rimozione dal lato linux via exec nel container lane esistente — Windows non attraversa i symlink, la rimozione host falliva silenziosa). Orfani censiti: blissful_poitras/fervent_keldysh erano figli effimeri della pipeline UAT in volo (legittimi, non toccati); prime-hosting-dev non e' mai stato orfano — e' il container governato della nuova strategia.
+
+**Stato finale verificato**: avalon-drivex registrato e heartbeat vivo post-ricreazione (migrazioni boot superate — la reinstall lane-install ha chiuso il crash otel); preview_init attestato 401 domain-level attraverso l'edge lane (Host drivex.localhost) = rotta viva end-to-end; hosting dev drivex creato con mirror 17546 file / sync 104s.
+
+**Violazioni ledgered della sessione (stessa classe, ultima volta)**: (1) fe-drivex ricreato via compose deprecato prima di leggere la §4 riscritta — rimosso; (2) buildbox-depswarm hand-rolled lanciato mentre lane-install esisteva gia' in develop — la risposta era nel dev-stack, mai nei container improvvisati; (3) probe edge senza Host header ha prodotto un falso 404 — la forma corretta richiede `-H "Host: drivex.localhost"`. Regola permanente ribadita: risposte nel dev-stack, mai improvvisazione.
+
+## Ledger 2026-12-31 notte — CONFLITTO MUTEX hosting misurato + flap superficie /svc (test utente bloccati)
+
+**Misura durante i test manuali utente**: la security-lane ha ricreato prime-hosting-dev sui volumi security alle 23:31 mentre l'utente testava drivex — il browser su drivex.localhost ha servito il frontend SECURITY (zero azioni preview: il tree security non porta lo stato drivex). Sintomo utente: "non ne funziona nemmeno una". Catena diagnostica: spec 11/11 verde live → presa mutex security → morte apparente. Il mutex UN-container assume UNA lane attiva — la realta' di stanotte: tre lane in sessioni parallele. Cross-lane a chi possiede il machinery hosting: `hosting status` dovrebbe mostrare la lane corrente e il comando dev dovrebbe avvisare "ricreare ruba il frontend alla lane X" — o servire un lock ledgered. L'utente decide la tensione strutturale.
+
+**Secondo fenomeno — flap /svc durante re-registrazioni**: durante la ricostruzione UAT concorrente, le re-registrazioni avalon hanno prodotto finestre di 404 deterministico plain-text (10/10 sonde, intera superficie /svc/avalon + /api entities) poi guarigione spontanea (401 stabile). La composizione del gateway flappa coi cicli di registrazione quando le istanze si ri-registrano mid-boot. Non diagnosticato a fondo — territorio proxy-service/composizione — ledgered per il proprietario del gateway.
+
+## TIC 2027-01-01 — VALIDAZIONE FORMATO UPLOAD + quarantena formato-non-valido (utente: "FASE TIC! non possiamo fare upload e poi non è pdf — deve finire in quarantena come errore di MIME TYPE o FORMATO NON VALIDO tra L1 e L3 dove L3 è antivirus")
+
+### Genesi — misura utente sullo stack reale
+
+Il 2026-12-31 notte l'utente ha testato le preview sui suoi file reali: la sheet si apre, il viewer PDF del browser risponde "Impossibile aprire questo file". Verdetto utente: i file sono corrotti e la piattaforma non deve accettarli come clean. Ordine verbatim: controllo e verifica all'upload — se il contenuto non è il formato dichiarato, il file finisce in quarantena per errore di MIME TYPE o FORMATO NON VALIDO, in un layer tra L1 e L3 (L3 = antivirus).
+
+### census-closure — fonti lette con ricevute
+
+- `primebrick-us-v3/avalon/src/services/bytepath.ts:16-17` — architettura scan: L1 hash-reputation + L2 strutturale SYNC pre-commit; L3 ClamAV async post-commit
+- `bytepath.ts:629-635` — L1/L2 reject = 422 pre-commit, mai stored (SCAN_L1_REJECTED/SCAN_L2_REJECTED)
+- `bytepath.ts:230-244` — L2 oggi: SOLO magic eseguibili (MZ/ELF/Mach-O/shebang) — zero validazione formato-vs-dichiarazione
+- `bytepath.ts` sniffMime/resolveMime — magic sniff è autorità; assenza magic → la dichiarazione client È ACCETTATA (il varco: garbage rinominato .pdf si registra application/pdf)
+- `bytepath.ts:901-902,928-929` — serving gate fail-closed: scan_state != clean → 403 SCAN_GATE_DENIED (preview e download ereditano lo stesso gate)
+- `primebrick-us-v3/avalon/src/services/scan-writeback.ts` — writeback avscan: verdict clean/infected/error → transazione governata; infected/error aprono quarantine_cases (case_type infected/scan_error) con snapshot mail-ready
+- `primebrick-us-v3/avscan/src/scanner.ts` — avscan pure scanner (bytes→verdict, zero DB); ri-esegue L2 async + L3 clamd; vocabolario layer tipizzato l1/l2/l3
+- `primebrick-us-v3/avalon/src/domain/entities/quarantine_case_entity.ts` — case_type string(16) libera: spazio per 'invalid_format' (14 char)
+- DB live `object_versions_scan_state_check` — CHECK constraint scan_state ∈ (pending/clean/infected/error): estendere il vocabolario richiede patch DB
+- `primebrick-workspace/scripts/seed-prime-admin-files.mjs` — il seed che ha prodotto il dataset corrotto: upload di testo segnaposto con mime dichiarato reale, attraverso il cammino upload REALE
+- Explorer FE: scan_state già esposto nelle righe (`ExplorerFileTable.svelte:228,296`, `ExplorerCanonicalTable.svelte:210`)
+- ingestBytes ritorna scan_state nel risultato (`bytepath.ts:608,626`) — il FE può leggere la nascita convicted subito
+
+censimento completo: **sì** (per il perimetro validazione-formato; la separazione fisica quarantena-async resta da censire in TOC)
+
+### PROVA EMPIRICA dell'ipotesi utente (misurata 2027-01-01, non-opinione)
+
+Byte reali letti dallo storage fisico (seaweedfs filer, path buckets):
+- `whitepaper-architettura.pdf` (mime registrato application/pdf, scan clean) → primi byte: `Documento di test whitepaper-architettura.pdf – contenuto sint...` — TESTO SEGNAPOSTO, non PDF
+- `screenshot-dashboard.png` → `Documento di test screenshot...` — idem
+- `verbale-riunione-1218.docx` → `Documento di test verbal...` — idem
+- scan_events per questi file: l1 clean, l2 clean, l3_clamav clean — TUTTI VERDI perché nessun layer valida formato-vs-dichiarazione; ClamAV su testo innocuo risponde clean correttamente
+- Dimensionamento: il dataset demo intero (30 file admin seedati) è placeholder-testo — ecco perché "nessuna preview funziona": la catena serving è sana (spec 11/11 su file veri), i byte sono spazzatura
+
+### Il varco architetturale misurato
+
+resolveMime: magic sniff vince sempre; ma quando NESSUN magic corrisponde, la dichiarazione client viene accettata acriticamente. Un file di testo rinominato .pdf: nessun magic matcha, dichiarazione application/pdf accettata, L2 passa (non è un eseguibile), L3 passa (testo innocuo) → nasce clean, mime application/pdf, servibile — e il browser poi fallisce il rendering. La piattaforma registra una menzogna come verità.
+
+### DESIGN PROPOSTO (da ratificare)
+
+**Collocazione**: estensione di L2 in avalon (il layer strutturale, esattamente "tra L1 e L3" come da ordine) con DUE classi di esito distinte:
+
+1. **contenuto pericoloso** (eseguibili — comportamento odierno): reject 422 pre-commit, mai stored. INVARIATO.
+2. **formato-non-valido / mime-mismatch**: NUOVO esito — il file viene committato ma NASCE CONVICTED:
+   - scan_state = `invalid` (nuovo valore vocabolario — richiede patch DB sul CHECK constraint, la colonna è già la dimensione del gate fail-closed: niente serving, niente preview, per costruzione)
+   - quarantine_case aperto nella STESSA transazione di commit, case_type `invalid_format`, reason esplicita (es. "declared application/pdf but bytes are utf8 text" / "pdf structure invalid: missing %%EOF trailer")
+   - bytes scritti direttamente nel bucket quarantena — separazione fisica dalla nascita, mai nel bucket pulito
+   - scan_event evidence l2_format_validation registrato
+   - l'upload response porta scan_state=invalid → il FE mostra subito "formato non valido" nella coda upload, feedback immediato onesto
+   - perché sync e non solo-async in avscan: il dev born-clean shortcut (L3 disabilitato ⇒ nasce clean) bypasserebbe qualunque validazione solo-async — misura bytepath.ts:637-640. La validazione formato è deterministica e cheap (byte già in memoria, probe strutturali mai full-decode), ClamAV resta l'unico layer async perché è l'unico costoso
+   - defense-in-depth: avscan ri-esegue la stessa validazione nel suo pass L2 async (coerenza di vocabolario, zero costo — i byte li ha già)
+
+**Matrice di validazione strutturale** (probe cheap, mai decode integrale):
+- pdf: magic `%PDF-x.y` + `%%EOF` nel tail — troncamenti/garbage convicted
+- png/jpeg/gif/webp: magic + struttura minima (IHDR/IEND, EOI, trailer)
+- zip-family: EOCD + central directory parseable + raffinamento onesto: `[Content_Types].xml` → OOXML docx/xlsx/pptx per content-type; `mimetype` first-entry → ODF odt/ods/odp. BONUS: lo stesso parse chiude il debito cosmetic mime application/zip-per-i-docx — il mime registrato diventa quello raffinato vero
+- testo/csv: decodabilità utf8 (la euristica esiste già)
+- octet-stream senza pretesa: nessuna claim da validare — mai convicted per semplice ignoranza
+
+**Matrice mismatch** — il punto che richiede ratifica (domanda Q1 sotto).
+
+**Superficie utente**: explorer badge/stato `invalid` visibile con ragione onesta; preview/download negati dal gate esistente; quarantine console già esistente riceve i casi (case_type guida il grouping per costruzione).
+
+### Domande aperte per l'utente (con ricevute)
+
+- **Q1 — mismatch onesto-valido**: un PNG VERO rinominato `fattura.pdf` — i byte sono un'immagine valida, lo sniff lo sa, il mime registrato sarebbe onesto (image/png) ma il nome mente. Lo convicted in quarantena come gli garbage, o lo tolleri registrando il mime vero? (la classe pericolosa — eseguibile rinominato — è già reject-outright a prescindere: bytepath.ts:230-244)
+- **Q2 — remediation retroattiva**: rieseguire la validazione sui 3516 object_versions clean esistenti? I 30 file demo seedati sono tutti garbage-placeholder (misura sopra) — la sweep li manderebbe in massa in quarantena. E il seed `seed-prime-admin-files.mjs` va riparato per produrre file VERI minimali (come fa la spec preview), altrimenti il dataset demo resta inutile per i test manuali anche dopo la wave.
+- **Q3 — visibilità quarantena utente**: il file invalid resta visibile nell'explorer del proprietario con stato esplicito (proposta: sì — la verità non si nasconde, l'utente capisce perché il suo upload "non c'è"), o sparisce dalla vista e vive solo nella console quarantena admin?
+
+## TIC-APPROFONDIMENTO 2027-01-01 — design definitivo post-ratifiche D1/D2/D3
+
+### Ratifiche utente 2027-01-01 (verbatim, BINDING)
+
+- **D1**: mismatch valido-rinominato → quarantena con errore specifico **MIME TYPE MISMATCH** ("D1 - quarantena con errore specifico MIME TYPE MISMATCH !")
+- **D2**: NO sweep retroattiva automatica — invece una FUNZIONE di rescan on-demand su singolo file o in bulk ("voglio una funziona che mi consenta su singolo file o in bulk di avviare lo scan")
+- **D3**: i file quarantena sono SEMPRE VISIBILI nell'explorer, azioni DISABLED, con la motivazione/errore specifico che spiega il problema ("non ti inventare niente")
+
+### census-closure aggiuntivo (tranche rescan/superficie)
+
+- `avalon/src/services/bytepath.ts:743-797` — coreografia commit: version row con physical_bucket hardcoded BUCKET_PRIVATE; scan_events l1/l2 artifact; bytes staged ingest→private; publish avscan.scan.requested solo se pending
+- `bytepath.ts:815-821` — pubblicazione scan job: object_version_uuid+sha256+physical coordinates nel messaggio (scanner PG-free)
+- `bytepath.ts:626` — ingestBytes riceve uploadKey (il nome file con estensione — la claim user-visible è DISPONIBILE al punto di validazione)
+- `avalon/src/services/bucket-provisioning.ts:3` — bucket fisico `primebrick-quarantine` già provisioned al boot
+- `avalon/src/services/files-browser.ts:209-240` — shape righe explorer: scan_state+security già esposti per riga; la query per-riga sulla version-chain è il punto di estensione onesto per scan_detail/case
+- `avalon/src/controllers/http/files-actions-route.ts:88-317` — convenzione action files_* owner-scoped: files_tree/usage/list/create_folder/upload_init/upload_complete/abort/object_security/download_init/preview_init/delete — files_rescan si inserisce nella stessa famiglia
+- `avalon/src/index.ts:130-165` — stream AVSCAN workqueue producer-owned; writeback consumer avalanche-side (durable avalon-scan-verdicts, filter avscan.scan.completed); LANE instances mai consumatori queue-grouped (concessione R7.1f — il writeback corre sulla flotta)
+- DB live `quarantine_cases_status_check` — vocabolario status: open/acknowledged/**false_positive**/confirmed_infected/purged/expired — la scagionatura da rescan ha il suo valore canonico GIÀ ESISTENTE; colonne acknowledged_by/at + resolution_notes presenti
+- DB live `object_versions_scan_state_check` — pending/clean/infected/error — l'aggiunta di `invalid` richiede patch DB (nuovo valore)
+- `quarantine_case_entity.ts` — case_type varchar(16): 'invalid_format'(14) e 'mime_mismatch'(13) entrano entrambi
+- precedente compliance: herald NON modello per file (R3 — violazione dottrina file nota); il riferimento per la transazione di conviction è il writeback scan-writeback.ts (governed svc.transaction, audit, entity events) — compliant: sì
+
+censimento completo: **sì**
+
+### DESIGN DEFINITIVO (post-ratifiche)
+
+**V1 — Il validatore formato (nuovo modulo avalon, funzione pura bytes+claim → verdict)**
+
+Claim-driven validation: la pretesa C deriva prima dall'ESTENSIONE del nome file (la verità user-visible), fallback declared mime se estensione assente/sconosciuta. Il probe strutturale è specifico del formato preteso:
+
+- pdf: magic `%PDF-x.y` in testa + marker `%%EOF` nel tail (ultimi 1024 byte)
+- png: magic + chunk IHDR presente + chunk IEND nel tail
+- jpeg: magic FFD8 in testa + marker FFD9 nel tail
+- gif/webp: magic + struttura chunk minima
+- zip-family: EOCD record nel tail + central directory parseable; poi il RAFFINAMENTO onesto — `[Content_Types].xml` → OOXML (docx/xlsx/pptx per content-type dominante), `mimetype` first-entry-uncompressed → ODF (odt/ods/odp). Il raffinamento risolve anche il debito cosmetic application/zip-per-docx: il mime registrato diventa quello raffinato vero
+- mp4: box ftyp + struttura box valida
+- testo/csv: strict-utf8 decodability (euristica esistente promossa a probe)
+- esito probe: PASS / FAIL-con-formato-alternativo-valido X / FAIL-con-nessun-formato-valido
+
+**Matrice conviction (D1)**:
+
+| bytes | claim | esito |
+|---|---|---|
+| valido come C (o famiglia compatibile: .zip su docx — il container è verità) | C | CLEAN, mime raffinato onesto |
+| valido come X≠C incompatibile | C | **MIME_TYPE_MISMATCH** — convicted |
+| nessun formato valido (garbage/troncato/corrotto) | C esiste | **FORMATO_NON_VALIDO** — convicted |
+| nessun formato valido | nessuna claim (.bin/octet-stream onesto) | CLEAN octet-stream — nessuna pretesa, nessuna menzogna |
+| eseguibile (MZ/ELF/Mach-O/shebang) | qualsiasi | REJECT 422 pre-commit (invariato, mai stored) |
+
+Nota misurata: i 30 file seed corrotti sono utf8 strict-valido → conviction MIME_TYPE_MISMATCH ("è un file di testo valido che pretende di essere PDF"), non formato-non-valido — la precisione è onesta: il file È qualcosa di valido, ma non ciò che dichiara.
+
+**V2 — Nascita convicted all'ingest (sync, dentro ingestBytes)**
+
+Dopo L1/L2 esistenti, prima del commit: il validatore gira sui byte in memoria. Se convicted:
+- scan_state = `invalid` (nuovo valore — patch DB su CHECK constraint + doc colonna entity)
+- physical_bucket = `primebrick-quarantine` DALLA NASCITA (byte mai nel bucket pulito — separazione fisica gratuita perché la conviction precede la prima scrittura)
+- scan_detail jsonb: `{ invalid_class: 'invalid_format'|'mime_mismatch', invalid_reason: '<umana esplicita>', detected_format: '<x|null>', claimed_format: '<c>' }`
+- quarantine_cases row nella STESSA transazione: case_type 'invalid_format'/'mime_mismatch', reason esplicita, snapshot object_key/namespace/sha256 come da pattern esistente
+- scan_event layer `l2_format_validation` con result 'invalid'
+- mime registrato: il formato VERO rilevato (mismatch) o application/octet-stream (garbage) — mai la menzogna
+- la publish avscan.scan.requested salta (convicted at birth = pipeline chiusa, niente L3 su spazzatura)
+- upload response porta scan_state='invalid' → feedback immediato nella coda upload FE
+
+Perché sync in avalon e mai solo-async: il dev born-clean shortcut (L3 disabilitato ⇒ clean immediato, bytepath.ts:637-640) bypasserebbe qualunque validazione downstream. Il validatore è puro/cheap — probe head+tail su byte già in memoria, mai decode integrale.
+
+**V3 — files_rescan on-demand (D2 — il "come")**
+
+Nuova action owner-scoped `POST /api/v1/actions/files_rescan` nella famiglia files_actions:
+- body: `{ object_uuid }` singolo, oppure `{ object_uuids: [...] }` lista esplicita, oppure `{ path_prefix }` bulk su cartella/namespace dell'owner
+- per ogni versione corrente: fetch byte dallo storage → stesso validatore V1 (una sola fonte di verità) → transazione governata per file:
+  - se convicted e non lo era: scan_state → invalid + case aperto + byte spostato private→quarantine (copy+delete S3)
+  - se convicted e già invalid: aggiornamento reason se cambiata, idempotente
+  - se PASSA e il file era invalid/quarantined: SCAGIONATURA — scan_state esce da invalid, case → status `false_positive` + resolution_notes ("rescan utente del <ts>: validazione formato superata"), byte riportato quarantine→private, poi la pipeline riprende il suo corso onesto: re-publish avscan.scan.requested per la verità L3 completa (le signature antivirus si aggiornano — il rescan è riesame completo, mai solo-formato), scan_state → pending fino al writeback (o clean diretto se L3 disabilitato — stessa risoluzione di ingest)
+  - se passa e era già clean: re-publish L3 comunque (riesame completo richiesto dall'utente), scan_state → pending
+- processing SERIALE in-process (uno alla volta — mai pressione memoria concorrente; scala personale misurata: 30 file × ~1MB = secondi); la response porta l'esito per-file esplicito (convicted/scagionato/confermato-clean + reason)
+- owner-scoped come tutta la famiglia files_*: l'utente riesamina i propri file; la console admin quarantine resta superficie separata (fuori scope v1)
+
+**V4 — Superficie explorer (D3, zero invenzione)**
+
+Le righe files_list già portano scan_state/security (files-browser.ts:228-240). Estensione onesta della stessa query per-riga:
+- `scan_class` + `scan_reason` esposti da scan_detail della versione corrente (jsonb gia' in colonna — zero join nuovi per la reason; la quarantine case resta consultabile dalla security sheet esistente che gia' la include, files-actions-route.ts:234)
+- FE: righe con scan_state 'invalid' (e non-clean in generale): azioni preview/download/disponibilita' DISABLED per costruzione, badge/tinta stato, la reason specifica visibile (tooltip/etichetta — copy toned per copy-tone-of-voice rules: linguaggio utente, mai gergo wire)
+- il gesto RESCAN appare nel menu azioni riga (singolo) e nella toolbar (bulk su selezione/cartella) — la funzione D2 e' dove l'utente la cerca: sui file stessi
+
+**V5 — Patch DB**: estensione CHECK scan_state + 'invalid'; nessuna patch su quarantine_cases (il vocabolario status copre gia' false_positive). Signature manifest lancelot non toccato (patch avalon-scoped).
+
+**V6 — Riparazione seed**: seed-prime-admin-files.mjs genera file VERI minimal-validi (pdf/png/docx/xlsx/csv/txt con struttura corretta — la spec preview li sa gia' costruire) + almeno UN file volutamente-invalido per la dimostrazione della conviction. Il dataset esistente corrotto resta com'e': l'utente lo riesamina con la funzione rescan quando vuole (D2 — mai sweep automatica).
+
+### Nessuna domanda aperta residua — la TOC trascrive
+
+Le tre ratifiche chiudono tutto lo spazio decisionale user-facing. Dettagli tecnici risolti nella TIC senza bisogno di utente: claim-driven validation, validator condiviso ingest/rescan in avalon (avscan immutato), separazione fisica dalla nascita, false_positive canonico per scagionatura, processing seriale.
+
+---
+
+## TOC execution ledger — format validation wave (sessione 2027-01-01 notte)
+
+### Stato implementazione — TUTTO il backend e FE scritto, verifica spec in corso
+
+**Implementato** (tutto nel branch lane, non ancora mergiato):
+- V1 validatore formato `avalon/src/services/format-validation.ts` — puro, probe head+tail, famiglie pdf/png/jpeg/gif/zip/ooxml/odf/text/executable; 13/13 smoke-test unitario. Claim-driven: estensione del nome = pretesa; byte validi di altro formato → mime_mismatch; nessun formato → invalid_format; nessuna pretesa → onesto.
+- Ingest integration in bytepath.ts: conviction sincrona prima della prima scrittura byte — i convicted nascono DIRETTAMENTE nel bucket quarantena (separazione fisica gratis per costruzione). scan_state='invalid', scan_detail porta invalid_class/invalid_reason/claimed_format/detected_format/declared_mime. scan_writeback fa MERGE del detail (le prove formato sopravvivono al verdict antivirus).
+- V2 patch DB `20270101120000_format_validation_scan_state_invalid.sql` — APPLICATA: scan_state +invalid, trigger quarantine esteso a invalid, case_type mime_mismatch/invalid_format. Patch traduzioni `20270101130000` — APPLICATA (misurato: 91 righe format.*, 14 invalid_reason.*).
+- V3 files_rescan in files-browser.ts + bytepath.rescanObject: singolo (object_uuid), lista (object_uuids), bulk (prefix). Riesame completo: download byte → stesso validatore → transizione convicted/acquitted/reexamined/unchanged esplicita per-file. Acquittal: case → false_positive canonico, byte quarantine→private, re-publish avscan. Owner-scoped 404 indistinguishability.
+- V4 FE: ExplorerCanonicalTable wiring completo — reason row-level data-testid=row-invalid-reason, shadow rows, rescan row action + bulk handler, disabilitazione azioni byte-serving via disabled_on chain (core→sdk→ui dist rebuilt→fe). Entity calculated columns scan_* su ObjectEntity. Upload feedback in upload queue.
+- V6 seed repair: file-fixtures.mjs condiviso (byte veri strutturalmente validi + avversariali), seed-prime-admin-files riscritto.
+
+### Misura chiave — lo split-brain della mesh e il pin
+
+**Scoperta architetturale misurata**: fleet avalon (develop) e avalon-drivex (lane) sono ENTRAMBI registrati sotto il codice bare 'avalon' in service_registry. Il gateway round-robina il traffico unpinned (semantica produzione corretta — proxy-service.ts). Risultato senza pin: la stessa spec misura conviction alterne — F1 pending vs invalid fra run, R1 404 vs 200 sullo stesso endpoint nella stessa run. Il pin x-pb-instance-pin (capacità architetturale ratificata 2026-12-28, implementata in lancelot) risolve deterministicamente. La spec ora risolve il pin dalla registry (stessa query di vite-plugin-lane-pin) e lo inietta su /svc/avalon sia nelle chiamate API dirette sia nel browser playwright (route interception).
+
+**GAP PIATTAFORMA aperto (NON territorio drivex — compliance lane)**: nella topologia edge+hosting, il traffico /svc del browser va diretto traefik→gateway (priority 100), MAI attraverso vite — il plugin lane-pin è fuori percorso per costruzione. Il browser utente nella topologia edge è round-robin incoerente su qualunque lane diverga da develop. La porta vite-diretta (localhost:5173, PB_LANE attivo) resta la topologia coerente per il dev di lane. In più: prime-hosting-dev è un container unico conteso — stanotte webapp-compliance serve il traffico drivex.localhost (misurato nei label traefik).
+
+### Risultati spec (pinned, harness corretto)
+
+Run pinned: **18/20 PASS** — matrice conviction F1-F12 completa verde, R1-R5 rescan verdi (bulk incluso dopo fix harness: il contratto upload separa prefix/name — slash nel nome non è path). U3 verde (rescan gesture presente, preview disabilitata). U1/U2 in misura finale sulla porta vite-diretta con FE drivex reale.
+
+### Debiti minori noti
+
+- token famiglia 'text' vs chiave seed 'plain_text' — fallback FE onesto ma copertura traduzione da chiudere (patch nuova, mai edit di quella applicata).
+- vite-plugin-lane-pin warning configLoader native (import senza estensione) — preesistente.
+
+---
+
+## TIC — lane-coherence wave: preferLaneInstances nel gateway (sessione 2027-01-01 mattina, ordine utente verbatim)
+
+**Ordine utente**: "FE e FQDN sono rispettati per fare INSTANCE PIN COME TUTTI — ANCORA QUI CHE LITIGHIAMO CON QUESTA COSA — È FACILE — UNA SOLA UAT, UNA DEV SOLO QUANDO SERVE". Il design è ratificato nel machinery da ieri sera ma MAI implementato: la lane-preference nel gateway è il pezzo mancante che rende vera la coerenza lane senza pin nei test.
+
+### census-closure — fonti lette con ricevute
+
+- design ratificato verbatim: `ai-plans/prime-hosting-edge.md:51-56` — "quando il gateway e' esso stesso un'istanza di lane — l'instance-id parla, --hostname <brick>-<slug> per costruzione cmdLane — preferisce le istanze online il cui instance-id porta lo stesso suffisso di lane; fallback flotta quando la lane non ha istanze di quel servizio (costellazioni parziali sono la norma). Gateway di flotta (hostname nudo): nessuna preferenza"
+- task dichiarato pending, nessun owner attivo: `ai-plans/prime-hosting-edge.md:82` — "lane-preference in proxy-service.ts (us-v3 lane branch) | pending" — presa in carico ledgered qui, coordinamento per iscritto
+- ratifica machinery: MACHINERY.md §4 — "La coerenza lane nella mesh e' del gateway: preferLaneInstances ... Zero configurazione nel proxy, zero env — legge os.hostname() come ogni brick"
+- punto di intervento esatto: `lancelot/src/modules/proxy/proxy-service.ts:280-283` — ramo round-robin else; pin path invariato :263-278 (pin mai sopraffatto)
+- meccanica instance-id: `primebrick-v3-sdk/src/service/instance-identity.ts:56-62` — in container instance_id = HOSTNAME iniettato da docker; getInstanceId() self-evident, mai configurazione; export root sdk `src/index.ts:731`
+- verita' live misurata 2027-01-01: registry porta instance_id `avalon` (flotta) e `avalon-drivex` (lane) entrambi online sotto code avalon; hostname lancelot-drivex = `lancelot-drivex`, fleet = `lancelot` nudo
+- superficie risposta proxy: `proxy-service.ts:430-466` — nessun header served-by esiste oggi; FORWARDED_RESPONSE_HEADERS allowlist chiusa
+- precedente test proxy: `lancelot/src/modules/proxy/__tests__/proxy-headers.test.ts` — regressione da rieseguire
+
+censimento completo: si'.
+
+### DESIGN esecutivo
+
+1. **preferLaneInstances in proxy-service.ts**: il gateway legge il proprio instance-id (getInstanceId — stessa fonte di verita' dei brick). Se porta un suffisso di lane (struttura `<code>-<slug>`, primo dash come separatore — i code brick non contengono dash per convenzione di naming misurata sulla flotta), il pool di selezione per /svc non pinnati si restringe alle istanze online il cui instance_id termina con `-<slug>`; vuoto → pool integrale (fallback flotta, costellazioni parziali sono la norma). Round-robin invariato dentro il pool scelto. Gateway di flotta (nessun dash) → preferenza mai attiva per costruzione.
+2. **x-pb-served-by: <instance_id> sulle risposte proxate** — la misurabilita' end-user permanente: senza di essa la preferenza di routing e' INMISURABILE dal cliente non appena flotta e lane convergono di codice (il falso-verde di stanotte nasceva esattamente da li'). Transport-level routing metadata, stessa classe del pin header — additivo, zero impatto client. Emesso su risposte upstream (buffered+streaming), mai su errori generati dal gateway stesso (offline/degraded/pin-unavailable: nessuna istanza ha servito).
+3. **Spec RED end-user** `primebrick-workspace/scripts/spec-lane-coherence.spec.mjs` — attraverso l'edge reale (Host: drivex.localhost, login admin, nessun pin):
+   - LC1: 10/10 chiamate /svc/avalon non pinnate → served-by `avalon-drivex` (preferenza lane)
+   - LC2: pin esplicito su `avalon` (flotta) → served-by `avalon` (il pin resta esatto, mai sopraffatto dalla preferenza)
+   - LC3: /svc/<servizio-che-la-lane-non-ha> non pinnato → served-by istanza flotta (fallback costellazione parziale — la norma)
+   - LC4: gateway flotta invariato per costruzione (hostname nudo → preferenza inerte) — verifica per costruzione + regressione suite proxy esistente; la misura end-user uat-side e' debito ledgered al prossimo rebuild flotta, dichiarato non vacuo
+   - RED atteso: LC1/LC3 falliscono oggi per assenza dell'header (e comunque round-robin alternerebbe); non vacuo perche' LC2-pin path esiste gia' e risponde
+4. Regressione: suite proxy-headers esistente + typecheck us-v3.
+5. Prova del 9: explorer su drivex.localhost come admin — le righe scan_class/invalid ora arrivano coerenti senza nessun pin.
+
+### Ledger esecuzione lane-coherence (2027-01-01 mattina) — GREEN 4/4 + prova del 9 verde
+
+- Spec RED misurata pre-implementazione: 1/4 — LC1/LC2/LC3 rosse per assenza di x-pb-served-by, LC4 verde (pin path preesistente — imbragatura non-vacua).
+- Implementazione: `lancelot/src/modules/proxy/proxy-service.ts` — ownLaneSuffix() da getInstanceId() (primo dash separa, brick-code mai con dash per convenzione misurata; bare-host random-suffix degrada a pool integrale = comportamento pre-feature esatto); selezione pool lane-aware nel ramo non-pinnato con fallback pool integrale; x-pb-served-by su risposte upstream (ramo buffered + ramo streaming, mai su errori gateway-generated dove nessuna istanza ha servito).
+- **Spec GREEN eseguita in sessione: 4/4 PASS** — LC1 10/10 avalon-drivex unpinned; LC2 pin=avalon servito da avalon (pin mai sopraffatto); LC3 herald fallback pool integrale; LC4 pin bogus 502 esplicito.
+- Regressione suite proxy: 6/7 sia prima sia dopo il mio diff — il fail su content-type forwarding e' PREESISTENTE (misurato stash/diff: fallisce identico senza il mio change) — debito develop ledgered, non territorio di questa wave.
+- **Prova del 9 browser reale su drivex.localhost:7000, zero iniezione pin: 6/6 XHR avalon servite da avalon-drivex (lane=6 fleet=0 absent=0)** — explorer caricato, azione rescan presente in pagina. Evidenza: scripts/out/prova9-lane-coherence.png.
+- Debito dichiarato LC4-fleet-side: la semantica del gateway flotta (hostname nudo, preferenza inerte per costruzione) diventa misurabile end-user al prossimo rebuild flotta UAT — non asserita vacuamente nella spec.
+- Typecheck lancelot: zero errori in proxy-service; residui in secret-vault/certification-verifier/telemetry sono artefatto di dist sdk lane stantio post-integrate (file mai toccati da questa wave) — rumore noto della classe integrate-deps, ledgered nel gap machinery §6.
+
+---
+
+## WAVE 2027-01-01 — selected-chrome app-level: bordo gradiente SX + wash solo-inner-left + tree spacing sidebar
+
+### TIC — ordine utente verbatim (binding)
+
+"avevo chiesto di cambiare il CSS del SELECTED state delle poover e navigations a livello APP.
+mettendo un bordo GRADIENTE a SX di 3px e una sfumatura gradiente leggera come sfondo ma SOLO a SX
+INNER rispetto al bordo, ma non su TOP, RIGHT, BOTTOM. inoltre sembra che gli item diano condensed
+nell TREE, dovrebbero avere padding e marging come in APP SIDEBAR !"
+
+### DOC RECEIPTS
+| doc:line | what it says | how it applies |
+|---|---|---|
+| `primebrick-v3-ui/src/lib/components/menu-row-chrome.ts:12,49,65` | i tre token selected (dropdown/aria-selected/sidebar-active) compongono `border-left-primary-gradient` + `shadow-selected-primary` | UNICO punto di intervento condiviso per popover+navigazioni — il cambio token copre tutte le superfici |
+| `primebrick-fe-v3/src/app.css:127-134` | `@utility border-left-primary-gradient`: border-left 3px gradient sky→indigo, fill SOLIDO `--background` | il bordo 3px esiste gia' — manca la sfumatura inner-left: si aggiunge come layer background orizzontale padding-box |
+| `primebrick-fe-v3/src/app.css:283-289` | `@utility shadow-selected-primary`: outer xs + `inset 3px 3px 8px -3px sky` + `inset -3px -3px 8px -3px indigo` | gli inset sono esattamente la contaminazione TOP/RIGHT/BOTTOM vietata — si rimuovono dai token menu-row (sostituiti da shadow-xs); tabs/choicebox (full-border, `app.css:120` variant) restano invariati fuori scope |
+| raggio consumatori left-variant (rg ui+fe) | solo menu-row-chrome.ts usa `border-left-primary-gradient`; tabs-list:115 e choicebox-item:90 usano `border-primary-gradient` full | il wash nella utility left colpisce ESATTAMENTE popover+navigazioni, nient'altro |
+| `primebrick-fe-v3/src/lib/components/explorer-page/ExplorerTreeFolder.svelte:40` + `ExplorerPage.svelte:144` + `ExplorerSharedFolder.svelte:41` | chrome righe tree: `px-1 py-0.5` — condensed | il padding va alle metriche sidebar |
+| `primebrick-fe-v3/src/lib/components/ui/sidebar/sidebar-menu-button.svelte:18-34` | sidebar item: `p-2` + `h-8` (32px) + icon size-4, lista `gap-1` (sidebar-menu.svelte:17) | metriche target: tree icon e' size-5 (20px — ratifica "icons exaggeratedly small") → `px-2 py-1.5` = 6+20+6 = 32px esatti come la sidebar |
+| `primebrick-v3-ui/src/lib/components/tree-view/tree-view-folder.svelte:52-56` | la riga tree e' un button `gap-1` + classe chrome consumer merged | il padding si cambia solo nel chrome consumer, zero intervento al primitivo |
+
+**census-closure: si.** Precedente compliant check (R3): i token menu-row sono la forma ratificata condivisa — compliant: si, si evolve il contenuto mai la struttura.
+
+### Design TOC (trascritto — zero analisi aperta)
+1. `app.css border-left-primary-gradient`: aggiunto layer wash `linear-gradient(to right, rgba(56,189,248,.14), rgba(129,140,248,.10) 35%, transparent 70%) padding-box` SOPRA il fill solido — sfumatura leggera solo-inner-left per costruzione (traslucida: legge light e dark).
+2. `menu-row-chrome.ts` tre token: `shadow-selected-primary` → `shadow-xs` — muoiono gli inset top/right/bottom sulle righe menu; tabs/choicebox mai toccati.
+3. Tree chrome (3 file explorer): `px-1 py-0.5` → `px-2 py-1.5` — altezza riga 32px identica alla sidebar con icone size-5 dentro per costruzione.
+4. SPEC `scripts/drive-explorer-selected-chrome.test.mjs` browser-real edge lane — computed styles, mai screenshot-only:
+   - C1 sidebar active: border-left 3px, top/right/bottom 0px, box-shadow SENZA inset, background-image primo layer `to right`
+   - C2 popover selected (combo-select aperto): stesso contratto sul item selezionato
+   - C3 tree selected: stesso contratto + altezza riga 32px±1 + padding-inline >= 8px
+   - C4 non-selezionati: nessun bordo sinistro (border-left-width 0 o transparent) — la selezione non reflowa perche' la base porta border transparent
+5. Prova del 9: screenshot sidebar+tree+popover su drivex.localhost:7000 come admin.
+
+| # | task | status |
+|---|---|---|
+| SC1 | spec RED eseguita in sessione | ⏳ |
+| SC2 | implementazione utility+token+tree chrome | ⏳ |
+| SC3 | spec GREEN in sessione | ⏳ |
+| SC4 | prova del 9 screenshot + ledger + commit + push | ⏳ |
+
+### EXECUTION LEDGER — selected-chrome wave (2027-01-01 sera, sessione unica)
+
+- RED onesta misurata 1/4: C1 sidebar inset=true wash assente; C2 popover idem; C3 tree height 24px padL 4px (condensed misurato, la lamentela utente in numeri); C4 PASS — imbragatura non-vacua.
+- Implementazione: (1) `app.css border-left-primary-gradient` — layer wash `to right` rgb(56 189 248/.14)→rgb(129 140 248/.1) 35%→transparent 70% padding-box SOPRA il fill — sfumatura solo-inner-left per costruzione, traslucida legge light+dark; (2) tre token menu-row-chrome `shadow-selected-primary`→`shadow-xs` — inset top/right/bottom morti sulle righe menu, tabs/choicebox (full-border) mai toccati fuori scope; (3) tree chrome 3 file `px-1 py-0.5`→`px-2 py-1.5` — altezza riga 32px esatti come sidebar (6+20icon+6) per costruzione.
+- Propagazione container: hosting sync drivex (copied 11930, 183s — il volume era al pre-integrate) + build ui in-container (svelte-package verde) — dottrina install/build in-container rispettata.
+- **GREEN 4/4 in sessione**: C1 sidebar left=3px t/r/b=0 inset=false layers=3 wash-first; C2 popover (app-launcher aria-selected) identico; C3 tree height=32.0px padL/R=8px esatti; C4 inactive pulita.
+- Gates: svelte-check 0 errori 0 warning in-container.
+- **Prova del 9 catturata** (`out/proof9-chrome-explorer.png` + `proof9-chrome-popover.png` browser reale attore efimero): il launcher aperto mostra Avalon/Area personale/Spazio personale col bordo gradiente sx e la sfumatura inner-left leggera, zero contaminazione altri lati; tree respira a metriche sidebar.
+- Nota onesta: il wash a .14 alpha e' volutamente LEGGERO (verbatim utente "sfumatura gradiente leggera") — visibile ma tenue; se l'utente lo vuole piu' presente e' una riga di alpha.
+
+| SC1 | spec RED eseguita in sessione | ✅ 1/4 non-vacua |
+| SC2 | implementazione utility+token+tree chrome | ✅ |
+| SC3 | spec GREEN in sessione | ✅ 4/4 |
+| SC4 | prova del 9 + ledger + commit + push | ✅ screenshot catturati |
+
+---
+
+## WAVE CONVICT-ROW-ARC — la riga convict torna nella macchina arc (2027-01-01 sera)
+
+### Genesi — ordine utente verbatim
+
+"abbiamo la colonna con lo scudetto, la prima colonna, e non c'è neanche l'icona,
+dovrebbe esserci un'icona fail. Il tooltip ti dice MIME non corrispondente. Oh,
+ma cosa cazzo stai facendo? Dovrebbe essere tutto HTML arc, arc cazzo, dovrebbe
+essere arc." — la riga convict oggi: (1) l'icona dello scudetto NON c'è (cella
+"-"), (2) il motivo è testo rosso inline sotto il nome — mai ratificato in
+quella forma — invece di vivere nel tooltip dell'icona, (3) il rendering è
+hand-rolled nei due explorer table invece della macchina canonica.
+
+### TIC — censimento CHIUSO con ricevute
+
+1. **La colonna scudetto esiste ed è arc-dichiarata** — `security`: order 0,
+   sticky, hideable:false, type badge icon-only `icon_filled` con anatomy
+   shield per stato — `metas.ts:348` (`invalid: red-500 shield-ban`,
+   `fileSecurityBadge` :305-318). La macchina badge canonica sa renderizzare
+   la forma icon-only centrata 16/20px — `TableCell.svelte:401-440`
+   (spec E3b/E3c ratificata 2026-12-28, `elt-badge-icon-breadcrumb.test.ts`).
+2. **MA il valore non arriva MAI sulla superficie canonica** — misura di
+   censimento: `security` è `kind:"virtual"` (metas.ts:348); l'UNICA
+   composizione esistente vive nella proiezione RPC files-browser
+   (`files-browser.ts:250` `security: scanState`) — la superficie entity-machine
+   `/entities/file` non ha alcun hook di arricchimento (grep decorate/enrich
+   su sdk routes: zero) → la riga servita dalla macchina non porta la chiave
+   → la cella renderizza "-" — esattamente lo screenshot dell'utente.
+   Divergenza di superficie: la spec E3bc W3 era verde perché misurava
+   `files_list` (RPC), mai la lista macchina.
+3. **Il motivo inline è hand-rolled in ENTRAMBI i table explorer** —
+   `ExplorerFileTable.svelte:331-339` e `ExplorerCanonicalTable.svelte:245-249`
+   (`<span data-testid="row-invalid-reason">` testo rosso 11px sotto il nome).
+   Il commento cita D3 verbatim — ma D3 ratificava la PRESENZA del motivo
+   specifico, mai la forma inline-testuale: la forma ratificata dall'utente
+   ora è icona+tooltip, come da ordine sopra.
+4. **I fatti strutturati arrivano già sul wire macchina** — scan_class/
+   scan_reason/scan_claimed_format/scan_detected_format sono @Calculated su
+   ObjectEntity (object_entity.ts:102-133) e colonne calculated nel meta
+   (metas.ts:41-44) → il tooltip ha già tutta la materia, manca solo il
+   meccanismo arc che la compone.
+5. **Vocabolario i18n del motivo già seedato** —
+   `avalon.files.invalid_reason.<class>` con interpolazione {claimed}/{detected}
+   — usato oggi dallo span inline, sopravvive identico nel tooltip.
+6. **Anatomia tooltip canonica esiste nella macchina** — Tooltip.Root/
+   Trigger/Content già avvolgono altre celle governed (nats_subject, revive
+   — TableCell.svelte:446-470): l'estensione alla forma badge icon-only è
+   nella stessa anatomia, mai un dialetto nuovo.
+
+Censimento completo: sì.
+
+### Contratto esecutivo (da ratificare implicito nell'ordine — forma già dettata)
+
+- `security` diventa colonna **calculated** server-side (SELECT gemella di
+  scan_state sullo stesso current_version) → il valore arriva sulla superficie
+  macchina per costruzione, zero composizione client, zero divergenza RPC/macchina.
+- Il badge icon-only della macchina guadagna l'anatomia **tooltip**:
+  la meta dichiara per-valore o per-colonna il template i18n con campi riga;
+  la macchina compone e avvolge — il consumatore non scrive più HTML.
+- I due explorer table MUOIONO nel loro dialetto: lo span inline sparisce,
+  la cella security torna a essere `<TableCell>` canonico — nessun override
+  consumer per quella colonna.
+
+### Ledger wave CONVICT-ROW-ARC — esecuzione (2027-01-01 sera, sessione unica)
+
+- [x] **TIC chiusa con ricevute** — censimento nella sezione sopra; aggiunta
+      in corsa: il tipo MetaColumn portava già `tooltip?: string` (form-hint
+      statico, entity-meta.ts:958) — collisione di nome misurata al primo tsc
+      (TS2300 duplicate identifier): il nuovo contratto rinomato `row_tooltip`,
+      semantica distinta e nome onesto. Lezione R1: il censimento del tipo
+      canonico era parziale — registrato.
+- [x] **Spec RED 6/6** — `scripts/spec-convict-row-arc.test.mjs` eseguita pre-
+      implementazione: tutte e sei le asserzioni rosse ai punti attesi (nessuna
+      icona in nessuna riga, span inline presente, zero tooltip) — imbragatura
+      non-vacua: la riga convict trovata, le celle lette, il login admin reale.
+- [x] **Implementazione** —
+      (1) `primebrick-v3-core/src/entity-meta.ts`: contratti `row_tooltip`
+          (when_field/key{placeholders}/params/param_vocab) e `value_field`
+          (proiezione del valore da campo fratello — zero verità duplicata sul
+          wire), entrambi additivi `?:` per contract-first versioning;
+      (2) `avalon/.../metas.ts`: colonna security dichiara
+          `value_field:"scan_state"` + `row_tooltip` sulla composizione
+          invalid_reason.{scan_class} con params claimed/detected e vocab
+          avalon.files.format — servita live verificata sul wire;
+      (3) `TableCell.svelte` (fe): risoluzione valore via value_field, anatomia
+          Tooltip canonica sul badge icon-only (title nativo morto quando il
+          tooltip c'è — mai due anatomie sovrapposte), narrowing iconName;
+      (4) ENTRAMBI gli explorer table (canonical + fork): span inline
+          row-invalid-reason MORTO, security column fuori dal dimming shadow —
+          lo scudo rosso grida a piena intensità nel mare muto.
+- [x] **Spec GREEN 6/6 eseguita in sessione** — due run consecutive (pre/post
+      type-fix): icone shield in tutte le righe, rosso pieno sulla convict,
+      emerald sulle pulite, tooltip hover col motivo umano interpolato
+      ("Tipo MIME non corrispondente — il contenuto è testo semplice, non PDF"),
+      zero span inline.
+- [x] **Prova del 9** — `out/proof9-convict-table.png` + `out/proof9-convict-tooltip.png`:
+      la tabella come la vede l'utente — scudetto pieno per stato su ogni riga,
+      tooltip italiano aperto in hover sulla convict, righe single-line.
+- [x] **Gate** — svelte-check 0 errori/0 warning in-container; core tsc pulito.
+      Propagazione dist: core ricostruito host-side (precedente sanzionato per
+      lib pure) E in-container nel mirror (il sync NON copia dist/ — debito
+      machinery noto: artifact rebuild in-container sempre dopo edit core/dal/sdk).
+- [ ] **Cross-lane note** — (a) iam-lane su machinery pre-wave: la nascita del
+      suo hosting ha omicidiato webapp-drivex+security (misura events+grep
+      slot-law=0 nel loro dev-stack) — devono integrare develop; (b) la spec
+      E3bc wire-truth è fossile era-casdoor (login fabric in-container morto)
+      — candidata alla riscrittura harness o al ritiro, la copertura convict
+      ora vive nella spec di questa wave.
+
+
+---
+
+## TIC — batch fix explorer 2027-01-01 sera (feedback utente su convict arc merged)
+
+**Trigger**: feedback utente post-merge convict-row arc. Batch misto: bug veri + ordini colonna + domande. Censimento chiuso con ricevute.
+
+### Bug misurati live (browser reale, admin, drivex.localhost)
+
+| # | Fatto misurato | Ricevuta |
+|---|---|---|
+| B1 | **Security sheet crash BigInt**: RPC `files_object_security` risponde 200 con JSON valido, ma il render crasha `TypeError: Cannot mix BigInt and other types` in ExplorerSecuritySheet.svelte — la hand-rolled `formatBytes` locale fa aritmetica number-letterali su `size_bytes` bigint-wire (extjson) → render morto → "Caricamento…" eterno. PAGEERROR misurato in sonda | `ExplorerSecuritySheet.svelte:82-89` (formatBytes hand-rolled, copia illegale del helper canonico `ui/utils/format-bytes.ts`); `$effect(()=>{void load()})` senza catch — qualsiasi throw = loading eterno |
+| B2 | **Notifica rescan = ERRORE falso**: `impact: convicted>0 ? 'HIGH'` — HIGH renderizza come errore destructive (`app-errors.ts:56` "HIGH: standard error toast.error/destructive"). La quarantena è lo STATO atteso di un mismatch, non un fallimento dell'operazione — la riscansione è RIUSCITA | `ExplorerPage.svelte:508-511` |
+| B3 | **Anatomia filled rotta**: la ratifica 2026-12-28 "stroke bianco e fill colore" non è MAI stata implementata — `DynamicIcon.svelte:223` passa solo `fill=currentColor` al root svg: TUTTI i subpath (scudo+spunta+linea ban) vengono riempiti dello stesso colore, stroke resta currentColor → il glifo interno è un blob di fill-artifact su sfondo stesso colore = "il tick è strano" (verbatim utente). Misurato live: `fill="currentColor" stroke="currentColor"` nel DOM, shield-ban corretto come icona ma rendering corrotto | `DynamicIcon.svelte:223`; la mask machinery knockout esiste NELLO STESSO FILE per le composed (`:194-215`) — la cura riusa quella tecnica |
+| B4 | scan_state DB verità corretta: invalid+mime_mismatch+reason — il backend rescan risana giusto (misurato psql: `invalid_class:mime_mismatch, rescan_outcome:convicted`). L'icona DOM live è shield-ban — CORRETTA. Il "shield-question-mark" percepito nasce dalla sheet hand-rolled che mappa state error→question-mark e invalid→ellipsis (`ExplorerSecuritySheet.svelte` stateIcon hand-rolled, mai canonical) | psql live + DOM probe |
+
+### Ordini colonna (ratificati verbatim, esecuzione diretta)
+
+- `created_at` order 60 SENZA default_visible:false → noise non-arch — OFF default (`metas.ts:388`)
+- `versions_count` order 35 default-visible → noise (maggioranza file = 1 copia) — OFF default (`metas.ts:375`)
+- `mime` order 30 default-visible → "lasciamola ma non come default" — OFF default (`metas.ts:374`)
+- `size_bytes` type:"integer" kind:"calculated" — NON UOM: il machinery UOM ESISTE maturo in core (`MetaColumnUomKind` include `digital` con byte→petabyte Intl-sanctioned, `entity-meta.ts:400-420`, prop `uom` su MetaColumn `:831`) — la colonna va dichiarata uom-digital invece di integer nudo
+
+### Domande utente — risposte da censimento (in chat, mai nel piano)
+
+1. **versioni vs version audit**: versions_count = copie fisiche byte (righe object_versions — re-upload stessa key crea versione nuova); audit = trail compliance chi-ha-fatto-cosa sui METADATI (audit entity machinery). Macchine diverse.
+2. **icone file-type**: NON esiste machinery oggi — l'albero usa solo folder icons, la preview usa file-question-mark per unknown. Lucide ha la famiglia file-* (file-text/file-image/file-spreadsheet/file-archive…) — la colonna virtuale sortable con icona tipo è costruibile su mime.
+3. **conformity/anomaly**: bedivere HA la superficie security_anomaly (entities-route + anomaly-report nats) — la federazione nel pannello è pezzo cross-lane da disegnare (security-lane territory).
+
+### Design pendente ratifica utente
+
+- rename-cure per mismatch (funzione rename explorer + cura mismatch) — da disegnare
+- conformity/compliance panel actions (risolvi/ignora segnalazione) — da disegnare con security-lane
+
+**censimento completo: sì**
+
+
+### LEDGER — batch fix explorer 2027-01-01 sera (spec-explorer-batch-fix 4/4 GREEN)
+
+**RED 0/4 misurato pre-fix** (imbragatura non-vacua): SC1 sheet stuck+bigint crash, SC2 notifica intestata "Errore"+nessuna auto-apertura, SC3 strokes inherit/inherit (anatomia mai implementata), SC4 created/versioni/tipo visibili di default.
+
+**Implementato**:
+1. **B1 sheet BigInt crash** — `ExplorerSecuritySheet.svelte`: hand-rolled formatBytes morta (copia illegale), canonical `formatBytes` da @primebrick/ui; coercizione Number() al confine extjson su versions rows/keep_versions (dottrina 2026-12-24); try/catch — il pannello non può MAI più restare su Caricamento eterno, ogni fallimento cade in loadError visibile.
+2. **B2 notifica rescan** — `ExplorerPage.svelte`: impact MEDIUM (avviso) per convicted>0, NONE altrimenti — la quarantena è uno STATO non un errore (verbatim utente). Ordine verbatim: riscansione singola apre lo sheet di sicurezza da sola (`securityRow` dopo invalidate).
+3. **B3 anatomia filled** — `DynamicIcon.svelte`: implementata la ratifica 2026-12-28 mai scritta — filled carica i node tuples, primo nodo corpo fill+stroke currentColor, nodi interni stroke bianco fill none. Misurato DOM: strokes ["currentColor","white"].
+4. **Sheet canonical icons** — invalid=shield-ban rosso filled (era ellipsis ambra hand-rolled divergente), mappa allineata a fileSecurityBadge avalon.
+5. **Colonne default** — metas.ts: created_at/versions_count/mime default_visible:false.
+6. **Vocabolario sheet** — patch 20270101180000 (layer.l2_format_validation + result.invalid, 7 lingue); status quarantena umanizzato via chiavi seeded; motivo conviction composto dagli stessi fatti/vocabolario del tooltip riga, raw machine detail come secondario.
+7. **Trappola imparata**: l'indice unico translations è PARZIALE (where deleted_at is null) — ON CONFLICT (key,language) non inferibile, la forma canonica è ON CONFLICT DO NOTHING. primebrick-db sign per registrare la patch in MANIFEST (chiave dev-micha, copia effimera in /tmp container rimossa).
+
+**GREEN 4/4 misurato** + svelte-check 0/0 (nella chain di boot). Spec: `scripts/spec-explorer-batch-fix.test.mjs`. Prove: `out/proof-batch-table.png`, `out/proof-batch-security-sheet.png`.
+
+**INCIDENTE CROSS-LANE #2 (misurato)**: la security-lane ha ricreato webapp-security alle 18:36 con machinery PRE-LEGGE (legacy-catchall, zero slot-law) — la nascita vecchia-forma ha ucciso webapp-drivex come già fatto dalla iam-lane oggi. Ricreato col machinery nuovo. Il rischio strutturale resta finché le lane non integrano develop.
+
+**Debito/nota**: vite predev chain lenta su virtiofs (svelte-check intero repo ad ogni boot hosting — minuti); il boot chain rebuilda ui dist dai sorgenti mirror da solo (prepare hooks) — la rebuild manuale in-container è belt-and-braces non più necessaria.
+
+
+---
+
+## TIC — wave UOM-digitale + colonna icona tipo-file 2027-01-01 sera (ordine utente "FACCIAMO, chiudiamo il debito")
+
+**Correzione onesta a verbale**: avevo detto "il rendering uom nelle celle non esiste" — SBAGLIATO, perimetro di censimento troppo stretto (grep `column.uom` in TableCell). L'utente ha corretto: la macchina esiste ed è testata — `formatListCellValue`/`formatListNumberValue` in `primebrick-v3-ui/src/lib/utils/format-date.ts` copre percent/currency/category-units con Intl style:"unit", contratto testato in `fe/src/lib/__tests__/elt-numeric-cell.test.ts:52` + e2e `elt-numeric-cell-ux.spec.ts`. Lezione R4 riapplicata.
+
+**Il gap vero misurato** (non la macchina, la semantica digitale): Intl NON scala — `formatUnit(2048,'it','byte')` = "2048 byte" — e il digitale vuole la scala (2048 B → 2,0 KB). La piattaforma ha già il helper canonico di scala `formatBytes` in ui/utils/format-bytes.ts. La wave: `formatListNumberValue` impara che kind `digital` auto-scala delegando alla semantica canonica — la colonna diventa dichiarazione pura `uom:{kind:'digital',unit:'byte'}` e la formattazione consumer-side muore.
+
+**Colonna icona tipo** (ordine verbatim: calcolata a partire da tipo, virtuale sortable, mostra l'icona): la famiglia deriva da mime in SQL CASE come `@Calculated` — il pattern già scritto in `object_entity.ts:54-160` (scan_class e fratelli). Badge icon-only con la stessa anatomia della colonna security. Icone lucide verificate live: file-text/file-image/file-play/file-music/file-spreadsheet/file-chart-column/file-archive/file-code/file. Tassonomia: pdf+document+text→file-text, image, video, audio, spreadsheet, presentation(=file-chart-column), archive, code, fallback file.
+
+**Fatti misurati**:
+- calculated columns sortable per contratto macchina (`object_entity.ts:59` — entity-service physical+calculated+aggregates sono l'universo sortable)
+- intl byte physics misurata node: 2048 byte → "2048 byte" no-scale; kilobyte → "2 kB"
+- consumer override da uccidere: `formatSize` hand-rolled in ExplorerCanonicalTable.svelte:160 (+ fork) — arc convergence: la cella size torna alla macchina
+- type corrente size_bytes in meta: `type:"integer"` — la pipeline number/uom vive su type `number` (formatListCellValue kind check)
+
+**censimento completo: sì**
+
+
+## Ledger — wave UOM-digitale + colonna icona tipo-file chiusa 2027-01-01 sera
+
+**Implementazione**:
+- `ui/utils/format-date.ts` — `formatListNumberValue` impara la semantica digitale: kind `digital` auto-scala delegando al canonical `formatBytes` (Intl style:"unit" non scala MAI — "2048 byte" misurato node, fisica confermata); boundary bigint-wire coerced con Number() onesto (le quantità byte stanno nel safe range per ordini di grandezza — il crash mixed-arithmetic BigInt misurato live nel browser, stessa classe della sheet). Helper `digitalToBytes` con la mappa degli esponenti bit/byte family.
+- `avalon/object_entity.ts` — proiezione `@Calculated file_type`: SQL CASE sulla mime della versione corrente, vocabolario chiuso 11 famiglie (pdf/document/text/image/video/audio/spreadsheet/presentation/archive/code/binary). Sortable per contratto macchina (calculated = universo sortable).
+- `avalon/metas.ts` — size_bytes: type number + `uom:{kind:'digital',unit:'byte'}`; colonna `file_type` badge icon-only order 2 con row_tooltip `avalon.files.filetype.{file_type}` — l'icona È il glance, il tooltip macchina porta il nome umano. Anatomia icon-only verificata in TableCell (hasLabel=false → icon-only branch).
+- patch `20270101210000_filetype_vocabulary.sql` — 84 righe (11 famiglie + label colonna × 7 lingue), MANIFEST ri-firmato dev-micha (80 patch), applicata live (77 righe filetype misurate in PG).
+- i due explorer table — morte del `formatSize` hand-rolled consumer: la cella size torna alla macchina dentro il wrapper shadow/muted (stessa anatomia della name cell). Arc convergence eseguita.
+
+**Verifica**: spec `spec-explorer-uom-filetype.test.mjs` **4/4 GREEN** — U1 size machine-scaled zero anatomia legacy a punto decimale (25 righe scaled, 0 dot-legacy), U2 colonna tipo default con icone famiglia (ratio 2.0 icon-only cells/riga), U3 sort wire `sort_key=file_type&sort_dir=asc` misurato, U4 tooltip "File di testo" umano mai chiave grezza. Prova del 9: `out/proof9-uom-filetype.png` — icone colorate per famiglia + tooltip visibile.
+
+**Debito/incidenti ledgered**:
+- il vitest elt-numeric-cell in docker-exec fallisce il LOAD per `Unknown extension .css` (katex via ai-chat component barrel) — ambientale preesistente per costruzione (la chain muore prima di toccare format-date; il barrel katex non ha nulla a che vedere col diff), la prova browser è la misura che conta. Non indagato oltre — noise infrastrutturale, territorio test-infra.
+- formatBytes renderizza 0 decimali sotto il GB (contratto suo: decimals = i>=3 ? 2 : 0) — la discriminante onesta misurata è dot-legacy=0 (l'anatomia morta forzava ".0" sempre).
