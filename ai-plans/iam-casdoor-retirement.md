@@ -7,6 +7,26 @@
 > (identita' migrata e mergiata), iam-mcp-facade-migration.md (facade MCP
 > migrato e mergiato — merge us-v3 9bfa36d).
 
+## 2027-01-01 notte — il gate che la lane non vede mai: prebuild check-standards
+
+**Terza trappola strutturale della convergenza** (dopo host:3001 e la frattura sdk):
+il boot di sviluppo dei brick di lane esegue `predev` (check:types + check:standards su
+src) ma NON la catena `prebuild` completa della production shape — che include
+check-standards **sui db-meta/patches** (i18n-language-literal, i18n-sql-*), db:check,
+generate:docs, generate:licenses. Risultato: la migrazione W3.5-C passava verde in lane
+da giorni mentre il gate di build avrebbe rifiutato 77 falsi positivi di scansione
+posizionale. Lezione: la verifica di lane non copre il gate di build — la prima UAT
+dopo ogni wave che tocca db-meta è la vera misura. La cura (checker esteso alla forma
+SELECT-from-VALUES) è in sdk develop; le violazioni ext-json vere (7 siti spec/vault)
+convertite al codec canonico — verificato vault-deposit 6/6 verde post-conversione.
+
+**Resurrezione del cadavere misurata**: casdoor è tornato su durante la sessione
+(container stoppato, qualcuno/qualcosa nella flotta pre-merge lo riavvia — waker escluso
+dalle evidenze di log). Conferma strutturale: finché il container esiste, la morte non
+è morte. `docker rm` è l'unica morte — il waker non può ricreare da zero (monta solo
+docker.sock, niente compose).
+
+
 ## 2027-01-01 sera — frattura di convergenza sdk: la lezione della costellazione
 
 **Finding critico**: la prima corsa UAT è fallita su TUTTI i brick con errore tipo
