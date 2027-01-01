@@ -3750,3 +3750,77 @@ mint+login+mutate prima del run completo.
 - Violazioni riparate in wave (ledger onesto): gruppo dev/uat confuso (dev era etichettato prime-hosting), effimeri mirror/probe senza nome ne' gruppo — uccisi brave_blackwell/goofy_torvalds in sessione, i mirror ora nascono hosting-mirror-<slug> nel gruppo; regexp HostRegexp v3 forma pura (sonda 4-varianti); install 20.7s misurato su volumi persistenti condivisi.
 - Rumore aperto basso: il mirror riporta removed=~11.9k anche a convergenza misurata zero-orphans — artefatto di conteggio cosmetico, stato convergente corretto; rigenerazione/stat-gating non ancora isolato, non blocca nulla.
 - Anomalia irrisolta riportata all'utente: cancellazione force di prime-hosting-dev alle 21:12:57 via docker CLI windows — non sessione agente, mirata per nome, attore umano non identificabile oltre (firma GUI==CLI); rinato e verde dopo.
+
+### P14-EXEC.4 — wave 2027-01-01 notte: mesh cascade anatomy + Q1/Q2 ratifiche utente
+
+**Ratifiche utente della sessione (verbatim):**
+- Q1 branch orfani: "sempre, non laciamo schifezze indietro! verifica bene e
+  agisce solo se safe" — VERIFICA eseguita: p9-export-journey e
+  fe-multiservice-form-threading NON ESISTONO piu' in nessun checkout locale
+  ne' sui remoti di fe-v3/us-v3/workspace/sdk (git ls-remote, quattro repo) —
+  gia' cancellati dalle wave di finish del 31/12. Zero azioni necessarie,
+  zero schifezze misurate.
+- Q2 wave post-P14: "procedi A" — la forma canonica della matrice licensing
+  multi-linguaggio e' la prossima wave grande della lane (DECISIONS
+  [2026-12-27]: compliance-lane possiede il licensing-engine). TIC dedicata
+  dopo la chiusura P14.
+- Ordine esplicito: "leggi dottrina, machinery e dev stack" prima di agire —
+  eseguito: MACHINERY §1/§4/§7, dev-stack.mjs dispatch+conformance,
+  dev-stack-uat.mjs fleetBoard/conformance, compose canonico infra.
+
+**doc receipts (R1) — censimento perimetro mesh-cascade:**
+- docker inspect blaise/avalon/seaweedfs live (2027-01-01 01:45-01:54) —
+  boot-log fatali byte-exact nel ledger sotto
+- infra/docker-compose.postgres.yml:187-224 — seaweedfs service def:
+  compose-managed prime-infra, named volume, healthcheck, alias transizionale
+- infra/docker-compose.postgres.yml:35 — `name: prime-infra` dichiarato:
+  il comando canonico adotta il container esistente nel progetto giusto
+- infra/docker-compose.postgres.yml:1-20 — header canonico: up/down command
+  documentati nel file stesso, workspace repo e' la casa dell'infra family
+- dev-stack-uat.mjs:1089-1099 — prime-infra edge dmz e' campagna iam-lane;
+  i datastore infra non portano verdetto conformance inventato
+- dev-stack.mjs:495-545 — launcher servizi: docker container e' la verita',
+  mai la finestra launcher
+
+**Anatomia misurata della cascata (mai teoria — byte dai log):**
+1. Crisi memoria host ~00:30-01:00 (wave hosting): daemon wedged, respawnato.
+   I container sono sopravvissuti al respawn via containerd-shim — postgres/
+   redis/nats mai morti. UNICA vittima: seaweedfs crash exit 255 (grpc panic
+   nei log) — e restart policy=no (default compose, nessuna direttiva nel
+   service def) = morte permanente fino a intervento.
+2. avalon boot: `provisionPhysicalBuckets` ECONNREFUSED
+   host.docker.internal:8333 — fatal exit, unless-stopped loopa (88 restart).
+3. blaise boot: template-sync (deposito template in avalon, design ratificato
+   ARCH template registration) `getaddrinfo ENOTFOUND avalon` — docker DNS
+   embedded non risolve container non-running — fatal exit (125+ restart).
+4. CURA eseguita in sessione: comando canonico documentato nel compose header
+   `docker compose -f infra/docker-compose.postgres.yml up -d seaweedfs` —
+   healthy in 15s, healthz 200. Cascata guarita misurata: avalon registrato
+   + heartbeat 01:54:10, blaise registrato + heartbeat 01:54:24, entrambi
+   stabili oltre la finestra fatale (+8s post-registrazione), contatori
+   restart fermi (90/167 finali).
+5. NESSUN regressione sdk boot-remediation: il sospetto iniziale e' morto
+   sul nascere per misura — la causa era infrastrutturale, mai nel codice.
+
+**Questione di design emersa (cross-lane candidata, NON azione di questa
+wave):** seaweedfs e TUTTI i datastore infra portano restart policy=no — un
+crash isolato e' permanente finche' umano o machinery non interviene. I
+brick invece loopano unless-stopped per costruzione. La domanda se l'infra
+di prodotto (dottrina vault 2026-12-28: "deve reggere") meriti la stessa
+resurrezione automatica e' territorio della campagna prime-infra — nota
+cross-lane da scrivere in chiusura wave.
+
+**Stato sblocco P14 (census precedente questa wave):**
+- harness test-users.ts ory-nativo da merge develop iam-lane: misura grep
+  23 hit kratos/ory vs 1 casdoor residuo commento — la migrazione dual-mode
+  disegnata in P14-EXEC.3 e' SUPERATA, mai implementarla (lavoro fatto dalla
+  lane proprietaria). FLE_AUDIT machinery presente test-users.ts:512+.
+- FE hosting: webapp-compliance serving compliance.localhost:7000 (spec
+  hosting H2 verde misurata in sessione hosting-close).
+- Playwright target: dottrina lane1 dev-HMR — la forma hosting edge-routed
+  rende PLAYWRIGHT_BASE_URL=http://compliance.localhost:7000 il target
+  meccanico della lane dev (vite vivo dietro traefik, zero porte pubblicate).
+  Il doc e2e-environments.md precede la wave hosting: adattamento meccanico,
+  mai nuova dottrina.
+- env: E2E_FLE_AUDIT_USERNAME/PASSWORD assenti in .env (grep zero) —
+  provisioning harness in esecuzione.
