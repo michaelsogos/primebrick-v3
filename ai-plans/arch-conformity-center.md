@@ -757,3 +757,18 @@ Il primo render ha morso: **404 sul chunk remoto**. Radice misurata, non teorizz
 ### Fixture igiene
 
 La fixture rossa visiva (browser-proof-probe) è stata rimossa; l'attore effimero mintato per il login non è servito (sessione dev persistente nel profilo browser) ed è stato distrutto; lo script temp di staging eliminato.
+
+---
+### 2027-01-01 — integrazione develop + verifica machinery: TROVATO GAP lane-coherence nella discovery
+
+Integrazione completata (tutti i repo a zero distanza). Verifica TWO-SLOT verde:
+router per-lane prio 100/15, legge 2-slot enforced, shell byte-distinte.
+MA gap misurato: `/api/v1/modules` discovery dipende solo dall'header
+`x-pb-instance-pin` — nel mondo nuovo nessuno lo inietta (vite-pin morto per
+design, traefik non può). Il browser di lane riceve il navdoc del fleet
+(sorted[0] alfabetico) — la leaf integrità sparisce dalla sidebar.
+proxy-service.ts ha la lane-preference (ownLaneSuffix) ma la discovery no:
+implementazione incompleta del design ratificato ("la coerenza diventa un
+problema interno al gateway"). Fix additivo in lane: stessa semantica
+ownLaneSuffix nella discovery, fallback identico quando la lane non ha
+istanze di quel codice. Cross-lane relevant — fluisce a develop.
