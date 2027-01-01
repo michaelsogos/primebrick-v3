@@ -3366,3 +3366,48 @@ La flotta canonica (immagini release da develop) resta NON CURATA finche' la cur
 integra: ogni export di ogni lane si impunta se il worker fleet lo prende. Per la misura
 di lane il fleet blaise e' stato messo in pausa (docker pause — reversibile) durante i run:
 DA RIPRENDERE a fine sessione. Integrazione = merge cura in develop + rebuild immagini.
+
+### P14-EXEC.8 — rilascio piattaforma: cura capture in develop + rebuild flotta (2027-01-01 sera, ordine utente diretto "integra e rilascia in develop per tutti")
+
+Il debito della sezione precedente e' chiuso in questa sessione, in forma governed:
+
+1. **Finish governato delle tre lane** (gitflow.ts finish, mai merge crudi): la cura
+   capture non era sola — i branch lane portavano solo lavoro verificato, quindi la
+   chiusura integrale era la forma corretta (dottrina "chiudere le feature appena
+   verificate"):
+   - sdk feature/compliance-lane → develop: capture cure ab33c92 + cookie bridge
+     dual-accept dd93a68 (verifiche sessioni precedenti, zero indietro).
+   - us-v3 feature/compliance-lane → develop: collaboration re-hosted legacy carrier
+     (presence cure migration-window, verificata live) — la lane-coherence d03ca75 era
+     gia' canonica in develop per costruzione del merge.
+   - fe-v3 feature/compliance-lane → develop: harness cures e816e222/d8a9e02f/e1211707.
+   Integrate-develop eseguiti prima nei due repo indietro (2 commit), zero conflitti.
+2. **Rebuild flotta selettivo catena export** — ordine utente vincolante: nimue RESTA
+   MORTO, escluso dalla pipeline. Brick ribuildati: lancelot crm avalon blaise herald.
+   Memoria host critica (0.6GB free Windows-side) mitigata: cleanup zombie playwright
+   (+1.2GB), misura dentro-VM docker 4.8GB disponibili — il picco build bun ci sta.
+3. **Prova del 9 eseguita — la cura e' MISURATA nella flotta production-shape**:
+   brick lane della catena in pausa per attribuzione certa, suite e2e contro la shell
+   produzione (uat.localhost — routing edge al lancelot di flotta). Misura nei log del
+   worker di flotta (docker logs blaise — il lane era in pausa, attribuzione per
+   costruzione): generazione completata in **888ms** — 398 righe renderizzate, deposito
+   avalon, document_ready pubblicato — contro il deadlock eterno pre-cura. Cinque
+   generazioni osservate tra 0.6s e 0.9s l'una. Il download presigned passa e il file
+   si scarica. LA CURA E' RILASCIATA E PROVATA.
+4. **Cura harness collaterale (branch feature/e2e-relogin-prodshape-race)**: il re-login
+   nella shell production-shape correva una race strutturale — la navigazione su /login
+   con sessione viva armava il guard in-app che vinceva la corsa contro la navigazione
+   stessa (boot produzione in millisecondi vs secondi del vite dev — la dev-edge la
+   mascherava). Cura: il wipe sessione non naviga affatto — la pagina e' gia'
+   sull'origine app, pulizia in place, goto finale cookieless immune al guard.
+   Verificata: la fase 5b (re-login + mutation) e' stata raggiunta e superata.
+5. **Debito aperto onesto — flake invalid-credentials intermittente in geometria uat**:
+   nella stessa geometria i test 1-3 passano con re-login ripetuti, poi un login
+   sporadico risponde 401 camuffato da invalid-credentials (mappa RFC7807 anti-
+   enumerazione — il wire non discrimina). Test 4 o 5 a seconda della run — non
+   deterministico, non riprodotto in lane-geometry (7/7 verdi ripetuti). L'anatomia
+   richiede sessione dedicata: candidati orchestrazione login nel lancelot di flotta
+   ricostruito (timing composizione sessione sotto pressione host) o risoluzione
+   identificativo composta acme:<name>. NON e' dominio capture-cura: la cura export
+   e' provata indipendentemente. Lane brick ripresi — mesh integra.
+
