@@ -1244,6 +1244,11 @@ idp_* death, W-INFRA promozione ory probe→canonico (prerequisito cross-lane
 py-lane per installer), W5 trasformazione installer + morte fisica container
 casdoor (acceso ad oggi, misurato docker ps) + colonna mirror death.
 
+**STATO 2027-01-01 sera: W3.5 COMPLETA — A/B/C/D tutte chiuse e verdi.**
+Prossima wave per l'orizzonte ratificato: W-INFRA (promozione ory
+probe→canonico, prerequisito cross-lane per l'installer) oppure W4 (config
+idp_* death) — la scelta spetta all'utente al prossimo via.
+
 ---
 
 ## W3.5-B TIC CLOSURE — census + design derivato (2027-01-01 notte, sessione coal-estimate)
@@ -1735,3 +1740,115 @@ lossy per design, publish provato due volte).
 
 Commit: us-v3 (implementazione+spec+migrazione firmata) + fe-v3 (dialog+
 wiring+cura gate) + workspace (questo ledger).
+
+## W3.5-D TIC CLOSURE (2027-01-02 — census-closure, doc receipts file:linea)
+
+### Doc receipts — letti questo turno
+- `iam-casdoor-retirement.md:819-826` — design W3.5-D ratificato: cek_envelope
+  discriminante rsa1:/sk1: definito ORA; enrollment finish deposita se vault
+  attivato; spec = keypair fabricata + activation row + enrollment + entry
+  atterrata + DECIFRATURA privkey in spec = prova end-user.
+- `iam-casdoor-retirement.md:724-741` — P1 correzione R9: rsa_pubkey plaintext
+  server-side per design; il server PUO' cifrare PER l'utente senza MAI
+  decifrare — deposito server-side possibile senza violare zero-knowledge.
+  Deposit PICCOLO: webcrypto RSA-OAEP+AES-GCM in lancelot, insert entity.
+- `avalon/src/domain/entities/user_vault_entry_entity.ts:28-77` — entries in
+  schema vault: owner_user_uuid/scope/entry_type/ciphertext/cek_envelope/
+  entry_revision; whole-document AEAD, zero plaintext content columns.
+- `avalon/src/domain/entities/user_key_entity.ts` — user_keys: rsa_pubkey
+  "plaintext by construction, needed by anyone wrapping FOR this user";
+  rsa_privkey_envelope/password_envelope opachi; status default 'active'.
+- `feature-user-vault-zeroknowledge.md` §3.3-3.4 — gerarchia chiavi ratificata:
+  CEK per entry (costo misurato rumore), RSA-4096 per sharing, wrapping browser.
+- `avalon/src/services/vault-spine.ts:222-232` — entriesCreate: entry_type
+  free-form string (NESSUN enum zod) — tipo nuovo `mfa_recovery` sicuro.
+- `lancelot/src/modules/auth/services/mfa.service.ts` enrollFinish — punto di
+  deposito: dopo TOTP success + mirror insert + W3.5-C flag clear, prima del
+  return; `entry.recovery_codes` plaintext in scope (in-memory enrollment).
+- `admin-mfa-reset-ory.spec.ts:261-274` — harness riusabile: playTotpEnrollment
+  ritorna { secret, codes } — codes da begin.body.recovery_codes (wire).
+- `blaise/src/index.ts:118-122` — precedente trasporto cross-servizio HTTP
+  diretto esiste, MA il design ratificato W3.5-D prescrive insert entity in
+  lancelot (R5: mai riaprire il deciso — la scelta era consapevole del dominio
+  avalon, il testo P1 cita le misure vault-spine).
+
+### Contratto di formato DEFINITO ORA (il browser non esiste — noi fissiamo i byte)
+- `cek_envelope` = `rsa1:` + base64(RSA-OAEP-SHA256(CEK)) — CEK 32 byte random;
+  `sk1:` riservato al wrap UK browser-side futuro. Il discriminante abilita la
+  rotazione precisa: le entry machine-deposited (rsa1:) sono rinnovabili dal
+  sistema, le copie utente (sk1:) MAI toccate.
+- `ciphertext` = `v1:` + base64(iv(12) ‖ ct ‖ tag(16)) AES-256-GCM del documento.
+- documento = JSON `{ v:1, name:"MFA recovery codes", codes:string[],
+  generated_at:ISO, source:"mfa_enrollment" }`.
+- `rsa_pubkey` in user_keys = base64 SPKI-DER RSA-4096 (importKey spki nativo
+  sia in browser che in bun/node — nessuna conversione PEM).
+- entry_type = `mfa_recovery`.
+- Rotazione: ad ogni enrollment finish, soft-delete delle sole righe owner+type
+  con cek_envelope rsa1: (lineage macchina), insert riga fresca revision 1.
+- Fallimento deposito NON fatale: la cerimonia custody ha gia' forzato la copia
+  fisica dei codici (retype echo) — il vault e' copia ridondante, log e via.
+- Attore audit = l'utente stesso (enrollment in contesto sessione) — onesto.
+
+### Misure preliminari ereditate dal TIC W3.5 (gia' eseguite, mai ripetute)
+- M4: RSA-OAEP sha256 4096 wrap + AES-256-GCM roundtrip OK; CEK wrapped 512B.
+- M3/M1/M2: coreografie enrollment/step-up provate nelle wave A/B/C verdi.
+
+censimento completo: si — nessuna domanda aperta, il design e' eseguibile.
+
+## W3.5-D LEDGER (2027-01-01 sera — vault deposit recovery codes)
+
+### Wave chiusa in questa sessione — spec 6/6 GREEN in sessione, timing reali
+- leg 1 enrollment TOTP utente vault-attivato (1023ms) ✓
+- leg 2 riga rsa1: atterrata in vault.entries (scope personal, type
+  mfa_recovery, revision 1) ✓
+- leg 3 decifratura con privkey nella spec: codici identici al wire ✓
+- leg 4 PROVA REGINA: un codice DECIFRATO DAL VAULT apre un login fresco
+  (902ms — cerimonia login reale completa) ✓
+- leg 5 controllo negativo: utente senza vault enrollment invariato, zero
+  righe ✓ (1368ms)
+- leg 6 rotazione: re-enrollment ritira la riga rsa1: precedente
+  (soft-delete), esattamente una corrente, decifra ai codici NUOVI ✓ (1685ms)
+
+### Prova esterna (fuori dal processo spec — vault.entries_audit)
+INSERT×2 + SOFT_DELETE×1 con changed_by_name = username della vittima —
+l'attribuzione audit vive dopo la riparazione substrato sotto.
+
+### Riparazione substrato eseguita nella wave (prerequisito bloccante)
+1. **domain guard**: il deposito moriva con `entity targets schema "vault"
+   outside declared domain [system, public, custom]` — il guardiano dal-pg
+   funzionava come progettato. Cura: `vault` aggiunto a OWNED_SCHEMAS di
+   lancelot (owned-schemas.ts) — dichiarazione deliberata e visibile, non
+   bypass. Le entity ref NON entrano in ENTITY_REGISTRY: il patch tooling
+   non deve mai reclamare tabelle del dominio avalon.
+2. **audit death silenziosa RIPARATA**: vault.entries_audit/user_keys_audit/
+   sequences_audit + avalon.share_links_audit mancavano di changed_by_name —
+   ogni insert audit moriva nel catch fire-and-forget (classe misurata
+   2026-12-30). Patch avalon 20270128180000_vault_audit_changed_by_name.sql
+   firmata dev-micha, applicata al boot di avalon-iam (40ms). Gap residuo
+   NOTO non nostro: blaise.sequences_audit — territorio compliance-lane.
+3. **avalon-iam nato**: la lane non aveva il proprio avalon — la migrazione
+   esigeva il brick. Ora la costellazione lane include avalon (proxy lane
+   coerente). DRIFT preesistente osservato al boot (non mio, ledgerato per
+   il proprietario avalon): avalon.s3_credentials_pii + avalon.crypto_keys
+   onlyInEntity — entity dichiarate senza tabelle fisiche.
+
+### Decisioni di formato prese nella wave (contratto byte — il browser futuro
+deve riprodurle esattamente, reference implementation in vault-deposit.ts)
+- documento vault in JSON PURO (mai ext-json): payload opaco self-contained,
+  nessun campo bigint-class — il client browser futuro non eredita coupling
+  di codec. Misura: leg 3 falliva con v:1n prima della cura.
+- cek_envelope rsa1: base64(RSA-OAEP-SHA256(CEK 32B)); ciphertext v1:
+  base64(iv12‖ct‖tag16) AES-256-GCM; rsa_pubkey base64 SPKI-DER RSA-4096.
+
+### Anatomia fallimenti di percorso (onesta R8)
+- spec scritta in path fantasma D:\d\git (raddoppio drive letter del write
+  tool) — rilevata al "no test files found", corretta, albero fantasma rimosso.
+- primo run: DATABASE_URL override errato (password host diversa) — la forma
+  canonica eredita il env del container (postgres:5432 in-network).
+- leg 3 bigint: v:1n vs v:1 — cura codec documento (sopra).
+
+### Contratto finale verificato
+Il server cifra PER l'utente senza MAI poter decifrare: RSA one-way per
+costruzione. Utenti senza vault attivato: zero impatto (UX invariata).
+Rotazione sicura per discriminante: righe rsa1: (lineage macchina) ritirate,
+copie utente future sk1: mai toccate per costruzione.
