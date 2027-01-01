@@ -173,11 +173,15 @@ try {
 check('H7', laneResolves, laneResolveDetail + (laneResolves ? '' : ' — cura: dev-stack hosting hosts'));
 
 // ── H8: il comando hosts del machinery esiste ed e' idempotente-verde ──
+// READONLY: la spec verifica e basta — l'elevazione e' atto umano singolo,
+// mai innescata da una run automatizzata (misura 2027-01-01: elevazioni
+// concorrenti spec+manuale hanno corrotto il file hosts della macchina).
 let hostsRc = -1;
 let hostsOut = '';
 try {
   hostsOut = execFileSync('node', ['scripts/dev-stack.mjs', 'hosting', 'hosts'], {
     encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], timeout: 30000, windowsHide: true,
+    env: { ...process.env, HOSTING_HOSTS_READONLY: '1' },
   });
   hostsRc = 0;
 } catch (e) {

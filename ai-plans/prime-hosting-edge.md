@@ -254,3 +254,41 @@ LEGGI DIO CANE! LEGGI!"
 | 7 | spec GREEN 12/12 in sessione | pending |
 | 8 | prova del 9 utente su uat.localhost | pending |
 | 9 | ledger+commit+push+merge+MACHINERY §4 | pending |
+
+
+## Ledger 2027-01-01 notte — forense memory starvation + cure di design
+
+- EMFILE host Windows: la copia asset di adapter-node muore deterministicamente
+  su `sun-snow.js` per il limite CRT 2048 handle (migliaia di icone lucide) —
+  artefatto host-only, in container linux il limite non esiste. Il build di
+  verifica della forma e' il docker build, mai l'host.
+- Il primo build docker e' morto a meta' per STARVATION DI MEMORIA, non per
+  difetto di design: chain sana fino a 382s (vite emission), poi il picco
+  install+lint(8GB heap)+vite contro 2GB RAM liberi host ha piantato il
+  daemon (backend 154 CPU-minuti di spin, host 2/31GB). Resurrezione:
+  kill backend, watchdog di Docker Desktop lo respawna, i container
+  tornano per restart policy — misurato autoguarigione completa.
+- CURA di design ratificata in Dockerfile: la gate chain NON gira nel build
+  immagine. I gate sullo stesso contenuto sono verdi nella lane prima del
+  merge — l'immagine compila la fotocopia onesta, come i brick compilano il
+  servizio senza ri-litigare i check. Layer install/build separati per cache.
+- lancelot flotta ricreato con label uat-api: router edge LIVE, misurato
+  GET uat.localhost/api/v1/health → 200 via traefik. shapeConforming ora
+  esige le label — la migrazione e' per costruzione a ogni uat start.
+- Migrazione dev zero-downtime eseguita: docker rename prime-hosting-dev →
+  webapp-compliance, edge verde misurato subito dopo (200).
+- INCIDENTE 2027-01-01: blocco managed del file hosts riscritto VUOTO —
+  due cmdHosts in corsa concorrente (manuale + spec H8 in parallelo)
+  condividevano i path temp fissi; il finally di una invocazione cancellava
+  il file entries mentre il processo elevato dell'altra lo leggeva dopo il
+  click UAC. Sintomo: compliance.localhost smette di risolvere a pochi
+  minuti da un H7 verde. CURE applicate a cmdHosts: path temp unici per
+  invocazione (pid+timestamp), write atomica (il nuovo hosts completo in
+  memoria, UN Set-Content — mai rimuovi-e-appendi che lascia mezzi stati),
+  timeout elevazione 120s -> 300s. Verifica pre-elevazione su copia del
+  file hosts: blocco completo con 11 entry in una write — la logica e'
+  stata provata prima di ri-elevare, zero fiducia cieca dopo il danno.
+- LEZIONE di processo: le spec che invocano comandi con effetti elevati
+  (H8 chiama cmdHosts) NON devono correre in parallelo con l'uso manuale
+  dello stesso comando — il check H8 e' leggere-e-verificare, l'elevazione
+  resta atto umano singolo.
