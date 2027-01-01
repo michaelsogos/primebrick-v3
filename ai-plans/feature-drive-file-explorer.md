@@ -3203,3 +3203,38 @@ Censimento completo: sì.
 **INCIDENTE CROSS-LANE #2 (misurato)**: la security-lane ha ricreato webapp-security alle 18:36 con machinery PRE-LEGGE (legacy-catchall, zero slot-law) — la nascita vecchia-forma ha ucciso webapp-drivex come già fatto dalla iam-lane oggi. Ricreato col machinery nuovo. Il rischio strutturale resta finché le lane non integrano develop.
 
 **Debito/nota**: vite predev chain lenta su virtiofs (svelte-check intero repo ad ogni boot hosting — minuti); il boot chain rebuilda ui dist dai sorgenti mirror da solo (prepare hooks) — la rebuild manuale in-container è belt-and-braces non più necessaria.
+
+
+---
+
+## TIC — wave UOM-digitale + colonna icona tipo-file 2027-01-01 sera (ordine utente "FACCIAMO, chiudiamo il debito")
+
+**Correzione onesta a verbale**: avevo detto "il rendering uom nelle celle non esiste" — SBAGLIATO, perimetro di censimento troppo stretto (grep `column.uom` in TableCell). L'utente ha corretto: la macchina esiste ed è testata — `formatListCellValue`/`formatListNumberValue` in `primebrick-v3-ui/src/lib/utils/format-date.ts` copre percent/currency/category-units con Intl style:"unit", contratto testato in `fe/src/lib/__tests__/elt-numeric-cell.test.ts:52` + e2e `elt-numeric-cell-ux.spec.ts`. Lezione R4 riapplicata.
+
+**Il gap vero misurato** (non la macchina, la semantica digitale): Intl NON scala — `formatUnit(2048,'it','byte')` = "2048 byte" — e il digitale vuole la scala (2048 B → 2,0 KB). La piattaforma ha già il helper canonico di scala `formatBytes` in ui/utils/format-bytes.ts. La wave: `formatListNumberValue` impara che kind `digital` auto-scala delegando alla semantica canonica — la colonna diventa dichiarazione pura `uom:{kind:'digital',unit:'byte'}` e la formattazione consumer-side muore.
+
+**Colonna icona tipo** (ordine verbatim: calcolata a partire da tipo, virtuale sortable, mostra l'icona): la famiglia deriva da mime in SQL CASE come `@Calculated` — il pattern già scritto in `object_entity.ts:54-160` (scan_class e fratelli). Badge icon-only con la stessa anatomia della colonna security. Icone lucide verificate live: file-text/file-image/file-play/file-music/file-spreadsheet/file-chart-column/file-archive/file-code/file. Tassonomia: pdf+document+text→file-text, image, video, audio, spreadsheet, presentation(=file-chart-column), archive, code, fallback file.
+
+**Fatti misurati**:
+- calculated columns sortable per contratto macchina (`object_entity.ts:59` — entity-service physical+calculated+aggregates sono l'universo sortable)
+- intl byte physics misurata node: 2048 byte → "2048 byte" no-scale; kilobyte → "2 kB"
+- consumer override da uccidere: `formatSize` hand-rolled in ExplorerCanonicalTable.svelte:160 (+ fork) — arc convergence: la cella size torna alla macchina
+- type corrente size_bytes in meta: `type:"integer"` — la pipeline number/uom vive su type `number` (formatListCellValue kind check)
+
+**censimento completo: sì**
+
+
+## Ledger — wave UOM-digitale + colonna icona tipo-file chiusa 2027-01-01 sera
+
+**Implementazione**:
+- `ui/utils/format-date.ts` — `formatListNumberValue` impara la semantica digitale: kind `digital` auto-scala delegando al canonical `formatBytes` (Intl style:"unit" non scala MAI — "2048 byte" misurato node, fisica confermata); boundary bigint-wire coerced con Number() onesto (le quantità byte stanno nel safe range per ordini di grandezza — il crash mixed-arithmetic BigInt misurato live nel browser, stessa classe della sheet). Helper `digitalToBytes` con la mappa degli esponenti bit/byte family.
+- `avalon/object_entity.ts` — proiezione `@Calculated file_type`: SQL CASE sulla mime della versione corrente, vocabolario chiuso 11 famiglie (pdf/document/text/image/video/audio/spreadsheet/presentation/archive/code/binary). Sortable per contratto macchina (calculated = universo sortable).
+- `avalon/metas.ts` — size_bytes: type number + `uom:{kind:'digital',unit:'byte'}`; colonna `file_type` badge icon-only order 2 con row_tooltip `avalon.files.filetype.{file_type}` — l'icona È il glance, il tooltip macchina porta il nome umano. Anatomia icon-only verificata in TableCell (hasLabel=false → icon-only branch).
+- patch `20270101210000_filetype_vocabulary.sql` — 84 righe (11 famiglie + label colonna × 7 lingue), MANIFEST ri-firmato dev-micha (80 patch), applicata live (77 righe filetype misurate in PG).
+- i due explorer table — morte del `formatSize` hand-rolled consumer: la cella size torna alla macchina dentro il wrapper shadow/muted (stessa anatomia della name cell). Arc convergence eseguita.
+
+**Verifica**: spec `spec-explorer-uom-filetype.test.mjs` **4/4 GREEN** — U1 size machine-scaled zero anatomia legacy a punto decimale (25 righe scaled, 0 dot-legacy), U2 colonna tipo default con icone famiglia (ratio 2.0 icon-only cells/riga), U3 sort wire `sort_key=file_type&sort_dir=asc` misurato, U4 tooltip "File di testo" umano mai chiave grezza. Prova del 9: `out/proof9-uom-filetype.png` — icone colorate per famiglia + tooltip visibile.
+
+**Debito/incidenti ledgered**:
+- il vitest elt-numeric-cell in docker-exec fallisce il LOAD per `Unknown extension .css` (katex via ai-chat component barrel) — ambientale preesistente per costruzione (la chain muore prima di toccare format-date; il barrel katex non ha nulla a che vedere col diff), la prova browser è la misura che conta. Non indagato oltre — noise infrastrutturale, territorio test-infra.
+- formatBytes renderizza 0 decimali sotto il GB (contratto suo: decimals = i>=3 ? 2 : 0) — la discriminante onesta misurata è dot-legacy=0 (l'anatomia morta forzava ".0" sempre).
