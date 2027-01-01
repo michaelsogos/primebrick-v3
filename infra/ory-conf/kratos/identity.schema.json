@@ -1,0 +1,56 @@
+{
+  "$id": "https://primebrick.dev/schemas/identity.schema.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Person",
+  "type": "object",
+  "properties": {
+    "traits": {
+      "type": "object",
+      "properties": {
+        "login_id": {
+          "type": "string",
+          "title": "Login identifier",
+          "minLength": 3,
+          "ory.sh/kratos": {
+            "credentials": {
+              "password": {
+                "identifier": true
+              },
+              "webauthn": {
+                "identifier": true
+              }
+            }
+          }
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "title": "E-Mail",
+          "minLength": 3
+        },
+        "org_code": {
+          "type": "string",
+          "title": "Organization code"
+        },
+        "name": {
+          "type": "object",
+          "properties": {
+            "first": {
+              "type": "string",
+              "title": "First name"
+            },
+            "last": {
+              "type": "string",
+              "title": "Last name"
+            }
+          }
+        }
+      },
+      "required": [
+        "login_id",
+        "email"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

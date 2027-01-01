@@ -12,3 +12,6 @@ temp/
 
 # machine-local devin config — never committed
 devin-workspace/config.local.json
+
+# ory dev secrets — generated once by seed-product-clients.mjs, NEVER committed
+scripts/ory-iam-probe/.ory-dev-secrets.json

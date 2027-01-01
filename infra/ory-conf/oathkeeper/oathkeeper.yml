@@ -1,0 +1,77 @@
+# Oathkeeper probe configuration — the replaceable edge module.
+# Doctrine: the id_token mutator emits STANDARD RS256 JWT (OIDC-pure, JWKS
+# endpoint) — the frontier contract is configuration, never proprietary
+# mechanism (R-IAM-3).
+
+serve:
+  proxy:
+    port: 4455
+    host: 0.0.0.0
+  api:
+    port: 4456
+    host: 0.0.0.0
+
+errors:
+  fallback:
+    - json
+
+log:
+  level: info
+  format: json
+
+authenticators:
+  anonymous:
+    enabled: true
+    config:
+      subject: guest
+  noop:
+    enabled: true
+  jwt:
+    enabled: true
+    config:
+      jwks_urls:
+        - http://primebrick-hydra:4444/.well-known/jwks.json
+      trusted_issuers:
+        - https://localhost:4444/
+  # Browser+machine authentication (R-IAM-10): LIVE hydra introspection per
+  # request — synced, never offline-only, no cache: revocation visible on the
+  # very next request. token_from is deliberately ABSENT here (measured
+  # 2026-12-29: per-rule config MERGES with the global — a global cookie
+  # location poisons every other chain entry into a oneOf schema violation,
+  # platform 500). The two credential locations ride the per-rule chain in
+  # access-rules.json: cookie pb_at (browser plane) then Authorization header
+  # (machine bearer).
+  oauth2_introspection:
+    enabled: true
+    config:
+      introspection_url: http://primebrick-hydra:4445/admin/oauth2/introspect
+
+authorizers:
+  allow:
+    enabled: true
+
+mutators:
+  noop:
+    enabled: true
+  id_token:
+    enabled: true
+    config:
+      issuer_url: http://oathkeeper:4455/
+      jwks_url: file:///keys/jwks.json
+      ttl: 1h
+      # R-IAM-7 point 3: the frontier token MUST carry the original token's
+      # audience (and scope) — the jwt authenticator copies ALL user-token
+      # claims into session.Extra (measured in authenticator_jwt.go:
+      # session.Extra = claims); the template re-emits them here.
+      # R3.3 (measured 2026-12-29): the oauth2_introspection world differs —
+      # introspection emits `scope` as a SPACE-SEPARATED STRING and never
+      # `scp` (the array exists only in the jwt-authenticator world, from
+      # hydra's raw token claims). The template covers both: scp array wins,
+      # else the scope string is split. `client_id` is emitted when present
+      # — it is the machine/person discrimination primitive (R3.2): a
+      # machine token carries sub == client_id, a user token never does.
+      claims: '{"aud": [{{ range $i, $a := .Extra.aud }}{{ if $i }},{{ end }}{{ printf "%q" $a }}{{ end }}], "scp": [{{ if index .Extra "scp" }}{{ range $i, $s := index .Extra "scp" }}{{ if $i }},{{ end }}{{ printf "%q" $s }}{{ end }}{{ else if ne (print (index .Extra "scope")) "" }}{{ range $i, $s := splitList " " (print (index .Extra "scope")) }}{{ if $i }},{{ end }}{{ printf "%q" $s }}{{ end }}{{ end }}]{{ if index .Extra "client_id" }}, "client_id": {{ printf "%q" (index .Extra "client_id") }}{{ end }}{{ if index .Extra "acr" }}, "acr": {{ printf "%q" (index .Extra "acr") }}{{ end }}{{ if index .Extra "amr" }}, "amr": [{{ range $i, $m := index .Extra "amr" }}{{ if $i }},{{ end }}{{ printf "%q" $m }}{{ end }}]{{ end }}}'
+
+access_rules:
+  repositories:
+    - file:///etc/config/oathkeeper/access-rules.json

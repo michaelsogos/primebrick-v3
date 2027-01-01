@@ -42,6 +42,7 @@ selfservice:
           id: localhost
           origins:
             - http://localhost:4499
+            - http://localhost:5173
   flows:
     error:
       ui_url: http://localhost:4499/error

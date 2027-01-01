@@ -38,5 +38,13 @@ serve:
 strategies:
   access_token: jwt
 
+# Token lifespans — user policy D4 ratified 2026-12-27 (plan :654-665):
+# AT 1h, RT 24h SLIDING (fosite resets the RT expiry at every refresh —
+# the cap bounds only silent sessions, never active ones). Key shape
+# verified against ory/hydra .schema/config.schema.json ttl section.
+ttl:
+  access_token: 1h
+  refresh_token: 24h
+
 log:
   level: info

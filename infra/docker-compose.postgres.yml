@@ -74,48 +74,6 @@ services:
           # name keeps resolving while consumers migrate; dies at grep-clean.
           - primebrick-postgres-18
 
-  casdoor:
-    image: casbin/casdoor:3.118.0
-    container_name: casdoor
-    environment:
-      driverName: postgres
-      # Indichiamo a Casdoor il DB target 'casdoor'
-      dataSourceName: "user=primebrick password=primebrick_dev host=postgres port=5432 sslmode=disable dbname=casdoor"
-      runmode: dev
-      httpport: "8000"
-      # Redis per Casdoor session storage. Uses the dockerized Redis service
-      # (Docker network name "redis"). The admin can point Primebrick BE to a
-      # different Redis via the `redis_url` config key in auth_configurations,
-      # but Casdoor always uses this one (Casdoor cannot be reconfigured at
-      # runtime — restart required to change redisEndpoint).
-      redisEndpoint: "redis:6379"
-    ports:
-      - "127.0.0.1:${CASDOOR_HOST_PORT:-8000}:8000"
-    volumes:
-      # Named volume for Casdoor static data (uploaded files, configs).
-      # Survives container restarts.
-      - primebrick_casdoor_data:/data
-      # Bind-mount app.conf from host so custom edits (origin=, originFrontend=)
-      # survive image upgrades. Env vars in this compose file still override
-      # DB-related keys at runtime.
-      - ./casdoor-conf/app.conf:/conf/app.conf
-    # Casdoor will create the database automatically if it doesn't exist
-    entrypoint: /bin/sh -c "./server --createDatabase=true"
-    depends_on:
-      postgres:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8000/.well-known/openid-configuration || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-    networks:
-      primebrick-infra-net:
-        aliases:
-          # transitional alias (arch-prime-infra rename brick) — the legacy
-          # name keeps resolving while consumers migrate; dies at grep-clean.
-          - primebrick-casdoor
-
   nats:
     image: nats:2.14.3
     container_name: nats
@@ -142,13 +100,12 @@ services:
   redis:
     # Redis 8.8.0 — tri-licensed (RSALv2 / SSPLv1 / AGPLv3).
     # Used by:
-    #   - Casdoor: session storage (redisEndpoint env var, always points here)
     #   - Primebrick BE: cache layer (redis_url in auth_configurations, admin-configurable)
     #
     # The BE's redis_url defaults to "redis://redis:6379" (this service) but the
     # admin can change it to an external Redis instance via the config API.
     # If redis_url is empty, the BE cache is disabled (best-effort — the system
-    # is fully valid without it). Casdoor always uses this service regardless.
+    # is fully valid without it).
     #
     # License note: Redis 8+ is AGPLv3 (OSI-approved, network copyleft). For
     # self-hosted internal use this is fine. Users who prefer BSD-licensed
@@ -187,7 +144,13 @@ services:
   seaweedfs:
     image: chrislusf/seaweedfs:4.56
     container_name: seaweedfs
-    command: "server -filer -s3 -ip=seaweedfs -dir=/data -volume.max=30 -master.volumeSizeLimitMB=20 -s3.port=8333 -s3.ip.bind=0.0.0.0 -s3.config=/etc/seaweedfs/s3.json"
+    labels:
+      - traefik.enable=true
+      - traefik.tcp.routers.s3.rule=HostSNI(`*`)
+      - traefik.tcp.routers.s3.entrypoints=s3
+      - traefik.tcp.routers.s3.tls.passthrough=true
+      - traefik.tcp.services.s3.loadbalancer.server.port=8443
+    command: "server -filer -s3 -ip=seaweedfs -dir=/data -volume.max=30 -master.volumeSizeLimitMB=20 -s3.port=8333 -s3.ip.bind=0.0.0.0 -s3.config=/etc/seaweedfs/s3.json -s3.port.https=8443 -s3.cert.file=/etc/seaweedfs/s3-cert.pem -s3.key.file=/etc/seaweedfs/s3-key.pem"
     ports:
       - "127.0.0.1:${S3_HOST_PORT:-8333}:8333"
       - "127.0.0.1:${SEAWEED_MASTER_HOST_PORT:-9333}:9333"
@@ -200,6 +163,8 @@ services:
       - primebrick_seaweedfs_data:/data
       - ./seaweedfs-conf/filer.toml:/etc/seaweedfs/filer.toml:ro
       - ./seaweedfs-conf/s3-config.json:/etc/seaweedfs/s3.json:ro
+      - ./seaweedfs-conf/s3-cert.pem:/etc/seaweedfs/s3-cert.pem:ro
+      - ./seaweedfs-conf/s3-key.pem:/etc/seaweedfs/s3-key.pem:ro
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8333/healthz >/dev/null || curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1:8333/ | grep -q 403"]
       interval: 5s
@@ -300,9 +265,6 @@ volumes:
   primebrick_pg18_data:
     # Fixed name so the volume is easy to spot and is not tied to the compose project prefix.
     name: primebrick_pg18_data
-  primebrick_casdoor_data:
-    # Named volume for Casdoor persistence across container restarts.
-    name: primebrick_casdoor_data
   primebrick_nats_data:
     # Named volume for NATS JetStream persistence across container restarts.
     name: primebrick_nats_data
