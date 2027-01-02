@@ -2060,3 +2060,38 @@ C. Verifica finale in-rete: health idp Ory verde, batteria 4 spec, W5 7/7 non-va
 D. Cleanup secondario ledgerato: polis/echo (fossili probe, zero referenze vive
    misurate), residui config era-casdoor (idp_client_secret, casdoor_mfa_type —
    territorio W4), installer mentions.
+
+### Frattura snapshot db-meta (2027-01-02, notte) — la quarta trappola strutturale
+
+**Sintomo**: UAT run falliva a lancelot prebuild con `snapshot-check: DRIFT —
+onlyInEntityColumns: ["mfa_reenroll_required"]` su public.user_profiles.
+
+**Root cause**: la wave W3.5-C ha committato la patch fisica (corretta,
+applicata, firmata) ma NON la rigenerazione degli artifact snapshot
+(snapshot-entities.json / snapshot-database.json / diff) che il flusso
+`primebrick-db compare` produce e che vanno committati insieme alla patch.
+Il gate `db:check` gira solo in prebuild production — mai in boot dev lane:
+stessa classe cieca di check-standards (terza trappola) e del sdk non
+converguto (prima). Lezione composta: la lane NON esegue MAI i gate di
+produzione — ogni wave che tocca db-meta o configurazione standards-sensitive
+deve eseguire localmente `pnpm check:standards && pnpm db:check` sul brick
+(host bun nativo, 2 minuti) PRIMA della convergenza, o la frattura si scopre
+solo in UAT a costo di ore.
+
+**Cura**: compare in-container nel brick lane — verdetto "no drift, no patch
+written" (lo schema fisico era integro, il debito era puro artifact). Commit
+lane 186c7eb, merge develop us-v3 7433ba3. Verifica host nativo sul checkout
+machine: snapshot-check clean. Sweep preventivo altri 9 brick: TUTTI clean —
+lancelot era l'unico.
+
+**Trappola processo parallela misurata**: pipeline uccisa dal reset della
+shell di sessione (i processi figli muoiono col turno) — rilancio detach
+nohup + lock stantio autopulito dalla pipeline. E: `docker restart` su brick
+lane NON vale come ricreazione (dev-watch puo' inchiodarsi in loop restart
+silenzioso — il brick boota discovery ma non binda mai la porta); la via
+governata resta `dev-stack lane <brick> <slug>` ricreazione.
+
+**Ottimizzazione key-costellazione valutata e scartata**: retag immagini
+K1→K2 per skip dei brick invariati — scartata per robustezza (premessa
+content-identity non verificabile al 100%, il rerun completo costa uguale
+perche' la pipeline e' sequenziale e a quel punto i brick non erano costruiti).
