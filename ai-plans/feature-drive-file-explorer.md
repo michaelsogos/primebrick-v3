@@ -3651,3 +3651,55 @@ la legge dei 2 slot); cura operativa: recreate governato hosting dev, la
 memoria riparte da baseline. Nota cross-lane onesta: lo slot security
 occupato da 19h non e' territorio drivex — segnalato all'utente, mai
 omicidio dei fratelli.
+
+### WAVE B4 — hint cure come INPUT-HINT + copy description: ordine verbatim 2027-01-02
+
+Ordini verbatim utente: (1) "la hint del rename e' una HINT di input! non
+un banner alert a parte!!! testo 'Il contenuto rilevato del file corrisponde
+a {format}', di solito sotto la input senza grafiche particolari se non
+quelle gia' previste"; (2) description dialog: "Puoi rinominare il file o
+cambiarne il tipo." al posto di "Cambia il nome del file e la sua
+estensione". RICEVUTE census-closure:
+- banner da rimuovere: ExplorerRenameDialog.svelte:241-250 — div amber
+  hand-styled border-amber/bg-amber con DynamicIcon, testid rename-cure-hint
+- machinery hint input: prime-field.svelte:62-67 (prop hint, marcata
+  @deprecated per help statico) e :144-146 — rendering `<p class="text-xs
+  text-muted-foreground">` sotto il controllo = esattamente "le grafiche
+  gia' previste" dell'ordine
+- dottrina confliggente: fe-v3/docs/ai/input-anatomy.md:87-112 — "Non-error
+  help NEVER renders as an inline line under the control" — la riconciliazione
+  onesta: la cure hint NON e' help statico, e' FEEDBACK DI STATO dinamico
+  del file (appare solo in stato mismatch, famiglia della riga errore) —
+  carve-out da documentare nella stessa doc (mandato = verbatim utente)
+- copy vocabolario: patch 20270102120000_b3_cure_hint_copy.sql — UPDATE su
+  avalon.translations chiave avalon.files.rename_cure_hint, 7 lingue,
+  placeholder {format}; description avalon.files.rename_dialog_description
+  INSERT nella stessa patch — mai editare patch shippata: nuova patch UPDATE
+- chiavi formato: patch 20270101130000 — avalon.files.format.<canon> umane
+  per lingua (it "testo semplice"/"PDF", en "PDF"/"Word document") — il
+  meccanismo interpolazione resta invariato, cambia solo la frase template
+- dialog markup: ExplorerRenameDialog.svelte:237 — Description presente,
+  testo da vocabolario; PrimeField wiring :254-270 (label+error+control)
+
+B4 esecuzione: spec RED misurata chirurgica (A3: no field wrapper/banner=1,
+A5: description vecchia — rete A1/A4/A6 verde; A2 rosso nel RED era il
+transitorio restart dev-watch della firma MANIFEST, tornato verde nel GREEN:
+conferma della lezione mai-misurare-durante-i-boot). Implementazione:
+(1) patch 20270102160000_b4_hint_input_copy.sql — UPDATE 7 lingue su
+rename_cure_hint ("Il contenuto rilevato del file corrisponde a {format}")
+e rename_dialog_description ("Puoi rinominare il file o cambiarne il
+tipo."), MANIFEST ri-firmato dev-micha (86 patch), applicata al boot
+verificata nel DB; (2) dialog: banner amber hand-rolled MORTO, la hint
+passa per PrimeField hint prop — la linea piana text-muted-foreground
+sotto il controllo, data-testid rename-filename-field sul wrapper;
+cureHintVisible/DynamicIcon dead rimossi; (3) riconciliazione dottrinale:
+input-anatomy.md carve-out "Dynamic-state feedback is NOT help" — il
+feedback di stato oggetto (presente solo nello stato, sparisce quando
+risolve) NON e' help statico: va inline sotto il controllo via hint prop,
+lo static-help resta tooltip-only; commento deprecation prime-field.svelte
+scopato coerente; (4) regressione rename riallineata: locator hint dal
+testid morto del banner alla forma machinery language-neutral
+([data-testid="rename-filename-field"] p.text-muted-foreground).
+Spec GREEN 6/6 in sessione: hint "Il contenuto rilevato del file
+corrisponde a testo semplice" sotto-il-controllo=true, linea-piana=true,
+banner=0; description esatta. check-standards fe pulito.

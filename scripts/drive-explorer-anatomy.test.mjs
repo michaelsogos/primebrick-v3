@@ -14,9 +14,15 @@
  *       l'ho mai chiesta": the header cells of the icon columns carry zero
  *       rendered glyphs (the sr-only label survives for assistive tech —
  *       that is not a rendered icon);
- *   A3  the mismatch cure hint is ONE short plain sentence — "UNA FRASE!
- *       SEMPLICE E CHIARA!": no em-dash construction, no separator
- *       flourishes, at most 100 chars of translated copy;
+ *   A3  the mismatch cure hint is an INPUT HINT — wave B4 ordine verbatim:
+ *       "la hint del rename è una HINT di input! non un banner alert a
+ *       parte! testo 'Il contenuto rilevato del file corrisponde a
+ *       {format}', di solito sotto la input senza grafiche particolari se
+ *       non quelle già previste": the hint renders as the plain machinery
+ *       hint line INSIDE the field wrapper, after the control in DOM
+ *       order, matching the "Il contenuto rilevato del file corrisponde a"
+ *       template with the human format name — and ZERO alert-banner
+ *       anatomy survives anywhere in the dialog (no tinted border/box);
  *   A4  the extension selector is uncrowded — "2 ICONE nello spazio di
  *       100px": the closed embedded trigger renders at most 2 glyphs
  *       (the file-type icon of the value + the dropdown caret) — the
@@ -27,7 +33,9 @@
  *       REAL wired label element (PrimeField machinery — never a bare
  *       span), the input text starts at least 8px off the border (the
  *       canonical px-3 = 12px of input-anatomy.md), and the dialog carries
- *       a description line under the title (the canonical Header anatomy).
+ *       a description line under the title reading exactly "Puoi rinominare
+ *       il file o cambiarne il tipo." (wave B4 ordine verbatim — replaces
+ *       "Cambia il nome del file e la sua estensione").
  *
  * RED expectation pre-wave-B3: every requirement fails on the merged B2
  * anatomy — the columns stretch, the headers carry DynamicIcon glyphs,
@@ -285,6 +293,7 @@ try {
           inputId: input.id,
           paddingLeft: pl,
           hasDescription: !!desc,
+          descText: (desc?.textContent ?? '').trim(),
           headerHtml: dlg.querySelector('[data-slot="dialog-header"]')?.innerHTML?.slice(0, 400) ?? 'no-header-slot',
           dlgHtmlHead: dlg.innerHTML.slice(0, 500),
         };
@@ -292,8 +301,9 @@ try {
       if (!anatomy) {
         check('A5', false, 'anatomia dialog non misurabile');
       } else {
-        check('A5', anatomy.wired && anatomy.paddingLeft >= 8 && anatomy.hasDescription,
-          `label reale wired al controllo=${anatomy.wired} (label trovate=${anatomy.labelCount}, input id="${anatomy.inputId}"), padding-left input=${anatomy.paddingLeft}px (canonico 12px, mai testo al bordo), description presente=${anatomy.hasDescription}${anatomy.hasDescription ? '' : ' — header slot dom: ' + anatomy.headerHtml.slice(0, 200)}`);
+        const descOk = anatomy.descText === 'Puoi rinominare il file o cambiarne il tipo.';
+        check('A5', anatomy.wired && anatomy.paddingLeft >= 8 && anatomy.hasDescription && descOk,
+          `label reale wired al controllo=${anatomy.wired} (label trovate=${anatomy.labelCount}, input id="${anatomy.inputId}"), padding-left input=${anatomy.paddingLeft}px (canonico 12px, mai testo al bordo), description="${anatomy.descText.slice(0, 70)}" esatta=${descOk} (wave B4 verbatim: "Puoi rinominare il file o cambiarne il tipo.")${anatomy.hasDescription ? '' : ' — header slot dom: ' + anatomy.headerHtml.slice(0, 200)}`);
       }
 
       // A4 — the uncrowded embedded trigger: glyphs inside the closed
@@ -322,22 +332,39 @@ try {
     }
   }
 
-  // A3 — the one-sentence cure hint on the convict (row-menu path — the
-  // data-driven probe makes the entry point irrelevant, wave B2 R6).
+  // A3 — the cure hint as INPUT HINT on the convict (wave B4): inside the
+  // field wrapper, after the control in DOM order, plain machinery line,
+  // zero alert-banner anatomy anywhere in the dialog.
   {
     const opened = await openRenameDialog('anat-convict.pdf');
     if (!opened) {
       check('A3', false, 'dialog mai aperta sulla convict');
     } else {
-      const hintUp = await until(async () => page.locator('[data-testid="rename-cure-hint"]').isVisible().catch(() => false), 10000);
-      if (!hintUp) {
-        check('A3', false, 'hint cura mai emerso sulla convict');
+      const measure = async () => page.evaluate(() => {
+        const dlg = document.querySelector('[data-testid="explorer-rename-dialog"]');
+        if (!dlg) return { error: 'no dialog' };
+        const banners = dlg.querySelectorAll('[class*="border-amber"], [class*="bg-amber"]').length;
+        const field = dlg.querySelector('[data-testid="rename-filename-field"]');
+        if (!field) return { error: 'no field wrapper', banners };
+        const control = field.querySelector('[data-testid="rename-filename-input"]') ?? field.querySelector('input');
+        const hintP = [...field.querySelectorAll('p')].find((p) => (p.textContent ?? '').toLowerCase().includes('contenuto rilevato'));
+        if (!hintP) return { error: 'no hint line inside field', banners, fieldHtml: field.innerHTML.slice(0, 300) };
+        const following = control ? Boolean(control.compareDocumentPosition(hintP) & Node.DOCUMENT_POSITION_FOLLOWING) : false;
+        const plain = hintP.tagName === 'P' && hintP.className.includes('text-muted-foreground') && !hintP.className.includes('border');
+        return { text: (hintP.textContent ?? '').trim(), following, plain, banners };
+      });
+      let probe = await measure();
+      const deadline = Date.now() + 10000;
+      while (probe.error && Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 350));
+        probe = await measure();
+      }
+      if (probe.error) {
+        check('A3', false, `hint input-form mai emerso: ${probe.error} — banner residui=${probe.banners ?? '?'}${probe.fieldHtml ? ' field dom: ' + probe.fieldHtml.slice(0, 160) : ''}`);
       } else {
-        const hintText = ((await page.locator('[data-testid="rename-cure-hint"]').textContent().catch(() => '')) ?? '').trim();
-        const hasDash = hintText.includes('—') || hintText.includes('--') || hintText.includes('–');
-        const shortEnough = hintText.length <= 100;
-        check('A3', !hasDash && shortEnough && hintText.length > 10,
-          `hint "${hintText.slice(0, 110)}" — len=${hintText.length}, dash=${hasDash} (atteso: una frase semplice, zero trattini, ≤ 100 chars)`);
+        const templateOk = /contenuto rilevato del file corrisponde a \S+/i.test(probe.text);
+        check('A3', templateOk && probe.following && probe.plain && probe.banners === 0,
+          `hint "${probe.text.slice(0, 110)}" — template=${templateOk}, sotto-il-controllo=${probe.following}, linea-piana-machinery=${probe.plain}, banner-nella-dialog=${probe.banners} (atteso: template nuovo, hint sotto la input, zero banner alert)`);
       }
       await page.keyboard.press('Escape');
       await page.locator('[data-testid="rename-cancel"]').click().catch(() => {});
