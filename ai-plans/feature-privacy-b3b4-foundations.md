@@ -870,3 +870,27 @@ Spec RED eseguibile della wave scan-engine (risultato END-USER: l'anomalia tipat
 
 Spazzata naming job-handler residuo (45 occorrenze censite, 3 repo) — esecuzione meccanica prima del finish della wave. Gating: nessuna dipendenza tecnica, ma chiusura dovuta.
 
+---
+
+## Ledger — M-DP.1 CHIUSO (2027-01-04): vocabolario + classificazione + graduation — spec 29/29 GREEN
+
+### Fondazione logistica (preliminare, risolta)
+
+Il checkout lane us-v3 era detached-head residuo puro (contenuto integralmente in develop, verificato `git merge-base --is-ancestor`) con artefatti di estrazione doc stale dell'era P11 — stash di assicurazione `p11-era-stale-extraction-artifacts-insurance` (rigenerabili per costruzione, zero perdita). Branch wave `feature/privacy-scan-engine` creato al tip esatto di develop (`cacce33`), zero commit indietro. Topologia lane chiarita: in us-v3 la lane lavora per branch-per-wave mergiati in develop, non lane-branch unico.
+
+### Deliverable (branch feature/privacy-scan-engine, pushato)
+
+- `bedivere/src/modules/data-protection/vocabulary.ts` (568 righe) — i 19 tipi ratificati come artefatto dichiarativo auto-testante: per tipo class (format/semantic), severity_weight 1-5, name_patterns strong/weak con matching snake-token-subsequence (`email` matcha `user_email`, MAI `username` perche' e' un token unico), pg_type_hints fisici (inet/macaddr), format_patterns con esempi conformance embedded positivi/negativi, mappatura normativa accurata (HIPAA safe-harbor numerata correttamente: email #6, IP #15, CF/SSN #7, nomi #1, device #13...), oblivion_relevant. classifyColumnStatic: precedenza dichiarato > vocab-strong > pg-hint > vocab-weak; specificita' = lunghezza pattern in token, pareggio → severita'. scanStringValue: batteria formato sola (le semantiche non scansionano MAI contenuto — onesta' strutturale enforced: format_patterns vuoto per class semantic). walkStringLeaves ricorsivo jsonb.
+- `bedivere/src/modules/data-protection/scan-state-machine.ts` (106 righe) — graduation fisica: CLEAN_SCANS_PER_LEVEL=64, rate=2^level cap SCAN_RATE_FLOOR=128, isteresi reset-1/1 al primo hit, confirmed_sensitive resta a rate 1 per sempre finche' irrisolto (ratificato: "il prezzo della verita'"), terminali assorbenti, shouldScan stateless FNV-1a hash(uuid) mod rate.
+- `bedivere/src/__tests__/data-protection-classification.test.ts` (313 righe, 29 test) — spec RED-first eseguita rossa (moduli assenti) poi verde: invarianti strutturali vocabolario, classificazione statica (products.name doctrine: bare name mai firing-grade), anti-sprawl discovery, multi-hit, camminamento jsonb, fisica graduation, campionamento deterministico.
+
+### Verifica
+
+- spec 29/29 GREEN, 337 expect, eseguita in sessione (bun test in lane, host — file puri zero deps esterne)
+- typecheck brick: 0 errori nei file data-protection; 1 errore preesistente in auth-ports-adapter.ts (passkey_policy) = artefatto noto dist-sdk-stale in lane (classe documentata DECISIONS.md 2026-12-31: i dist delle lib nei checkout lane sono stale vs develop, la chain container/CI rebuilda in ordine e non li vede) — FUORI scope wave, non toccato
+- curiosita' di processo onesta: il bcrypt di esempio iniziale era lungo 52 caratteri invece dei 53 esatti — il regex corretto ha smascherato l'esempio sbagliato, non viceversa; la self-testing vocabulary ha funzionato al primo uso (fix dell'esempio, mai del pattern)
+
+### Prossimo: M-DP.2 — opt-out via-B in dal-v3
+
+La contro-dichiarazione d'autore (motivazione obbligatoria) nella catena meta con enforcement anti-authoring — il pezzo che rende possibile lo stato terminale resolved-optout e la cura del caso products.name per ragioni sociali. Legge della wave: spec RED prima, sempre.
+
