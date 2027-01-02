@@ -1736,3 +1736,30 @@ Il deliverable didattico, alimentato dai fatti del batch: anatomia di una custom
 - AgenticPage è lane agentic attiva — mai toccata
 - la console resta byte-identical end-user a ogni passo — qualsiasi behavior change è STOP → utente
 
+
+## BATCH G — nimue embedding storm: saturazione CPU/RAM e morte del container (TIC 2027-01-02, utente: "risolvere! FASE TIC APPROFONDITA")
+
+### Censimento TIC — chiuso, con ricevute
+
+**Sintomo riferito dall'utente**: nimue (il brick AI nato dalla migrazione ai→nimue, arch-dynamic-port-fabric R.24) non parte più e satura memoria+CPU della macchina.
+
+**Stato misurato della flotta** (`dev-stack.mjs status`): nimue è l'unico brick DOWN della flotta UAT `prime-bricks`. Container `nimue` image `primebrick-nimue:uat-d188d57d2e76`, CMD `bun dist/index.js` (production-shape, nessun mount sorgenti), exit code **137** dopo 9 minuti di vita (StartedAt 14:51:14 → FinishedAt 15:00:14), OOMKilled=false, RestartCount=0.
+
+**Causa radice misurata — oscillazione multi-lane dell'ingestione docs-pack, PROVATA nel DB** (`nimue.docs_ingest_log`):
+- bedivere oscilla perfettamente tra DUE versioni di pack: 80 docs (flotta) ↔ 60 docs (lane), alternanza ogni 1-2 minuti: 14:54:14 80docs/98embed → 14:55:20 60docs/20deleted → 14:56:49 80docs/105embed → 14:57:00 60docs/20deleted → 14:58:49 80docs/105embed → 14:59:21 60docs/7embed+20deleted. Ogni passata 80-doc ri-embedda ~100 chunk perché la passata 60-doc li ha cancellati come stale.
+- registry proof: 4 istanze `bedivere` online contemporanee sullo STESSO code — `bedivere` (flotta), `bedivere-compliance`, `bedivere-iam`, `bedivere-security` (public.service_registry, base_url parlanti).
+- `backend` (lancelot) ri-ingestito ogni 30-80s sempre 0-embedded/782-unchanged — hash annunciato mai convergente (7 istanze lancelot tra flotta e lane annunciano sullo stesso subject), costo contenuto ma churn costante.
+
+**Meccanismo (ricevute codice)**:
+1. ogni brick re-registra `service.register` ad ogni tick heartbeat 30s (`primebrick-v3-sdk/src/service/service-registrar.ts:162` heartbeatIntervalMs 30000 + :368 "every interval tick also re-fires one single-shot registration"); il payload porta `docs_pack_hash` memoized per-process (:266).
+2. il subscriber nimue apre il pull tramite `DocsPackHashGate.tryBeginPull` keyed sul solo service code (`nimue/src/controllers/nats-sub/docs-pack-subscriber.ts:44-54`); il gate assume "identical instances of the same brick carrying the identical hash" (`docs-pack-hash-gate.ts:5-9`) — **assunzione FALSA nella flotta dev multi-lane**: le lane portano contenuto diverso sotto lo stesso code → hash diversi → il gate non converge mai (memorizza UN solo hash per servizio: due hash alternanti riaprono il gate all'infinito anche a contenuto identico).
+3. ogni ingestione esegue stale-delete scoped-per-repo (`docs-pack-ingest.ts:68-77`): la versione A cancella i doc della versione B come stale e viceversa → re-embed perpetuo.
+4. il modello attivo in flotta è `lmo3/multilingual-e5-large-instruct` q8 (~535MB int8, config misurata in nimue.config_entries) — inferenza CPU in-process transformers.js (`embedding-provider.ts:148` factory default), ~0.5s/chunk misurato dal log (570 chunk in 4.5min). Ogni ciclo di oscillazione bedivere = ~100 chunk ≈ 50s di CPU piena ogni ~2 minuti, per sempre.
+5. concorrenza non serializzata: il gate è per-servizio, quindi passate di servizi diversi corrono in parallelo; errore misurato nel log "Batch embedding error — Connection terminated due to connection timeout" (pool PG sotto pressione, cfr. `_poolUseCount: 770` nel log dev lane).
+6. morte: l'oscillazione non lascia mai il processo a riposo → la memoria WASM/arena di transformers.js cresce monotonicamente + pressione GC → SIGKILL (137) dopo ~9 minuti.
+
+**Contesto dottrinale riletto**: `nimue/docs/dev-guide/docs-kb.mdx` (pipeline canonica: "re-registration costs a fetch + hash compare, not a re-embed" — la realtà misurata viola il contratto), MACHINERY.md §1/§3 (tutto via dev-stack governato), decisione instance-pin 2026-12-28 (multi-istanza è capacità architetturale PERMANENTE — il fix deve convivere con istanze multiple, non negarle).
+
+**Censimento completo: sì** — fonti: docker logs nimue (99 righe integrali), nimue.docs_ingest_log (30gg), public.service_registry live, nimue.config_entries live, subscriber/hash-gate/ingest/reindexer/embedding-provider/service-registrar letti integralmente, docs-kb.mdx, piano arch-dynamic-port-fabric R.24+R.52.
+
+### Design fork presentato all'utente — IN ATTESA DI RATIFICA
