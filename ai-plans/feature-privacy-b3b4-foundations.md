@@ -635,3 +635,42 @@ SIAMO SU BUN". Due errori miei:
    con colonne sospette e' essa stessa un gap di visibilita' da segnalare;
    (c) bulk thin-events: rilettura bounded delle sole righe bulk.
 
+---
+
+## Ledger — WAVE collaterale: chancellor name-residue cleanup (2027-01-04, ordine utente diretto)
+
+### Ordine verbatim
+
+"se lo chiami ancora una volta job handler ti distruggo! cercalo ovunque e correggilo"
+
+### Census closure — residuo rename job-handler→chancellor (censimento completo: si, perimetro: src+docs di sdk/dal-v3/us-v3/workspace-scripts, lane checkouts compliance)
+
+Contesto: il rename e' gia' campagna governata CHIUSA — piano
+`job-handler-to-chancellor-rename.md`, spec battesimo
+`primebrick-workspace/scripts/chancellor-baptism.test.mjs` (B1-B6: runtime,
+schema, directory, census moduli). La spec NON copre il residuo testuale in
+commenti/docs — questo ordine chiude quel debito.
+
+Fatti di riferimento misurati:
+- il servizio si registra `serviceName: "chancellor"` (`us-v3/chancellor/src/index.ts:70`);
+- immagine docker reale `primebrick-chancellor:dev` (`primebrick-workspace/scripts/dev-stack.mjs:155-156`);
+- `chancellor/src/modules/jobs/job.meta.ts` ESISTE (il path nelle docs e' solo da riprefixare);
+- `system-triggers.ts` vive in `chancellor/src/services/system-triggers.ts`;
+- i subject NATS sono gia' `jobs.schedule.chancellor.*` — il piano wire e' pulito, il residuo e' solo testuale.
+
+### Classificazione delle 45 occorrenze (sdk 12, dal 2, us-v3 31)
+
+RESTANO (riferimento storico legittimo — il rename e' il loro soggetto):
+- spec della campagna stessa: chancellor-baptism/chancellor-s1/herald-s1/bev3-census-gap test.mjs;
+- sdk docs-gen/service-docs.ts:4 ("the three HISTORICAL generate-page-docs scripts");
+- sdk migration-degraded-drill.mdx evidenza storica :12/:159 (verifica del 2026-11-18 — fatto passato);
+- test fixtures arbitrari lancelot translations-find "job-Handler.*" (dato di validazione pattern, mai il servizio).
+
+SI CORREGGONO (residuo morto — il nome usato come se fosse VIVO):
+- sdk: entity-events.ts:8 (LA dichiarazione architetturale canonica "ONLY sanctioned consumer"), job-contract.ts:16, job-schedule.ts:44, nats-client.ts:148, entity-events.mdx:10, partition-maintenance-job.test.ts:105 (mock error string);
+- dal: entity-service.ts:1597, sequences.mdx:167;
+- us-v3: chancellor/docs/dev-guide/index.mdx (titolo+`primebrick-job`+corpo), chancellor service-routes.ts:2/26 (title openapi), docs/ai/dev-server.md:18/51 + lancelot copia, docs/ai/README.md:38, conventions.mdx:211, job-failure-budget.mdx:3/10, overview.mdx:30/55 (tabella servizi + mermaid), make-docs SKILL.md:13, boilerplate/index.ts:117, herald+kay database-patch-apply.ts:1 (commento copiato), herald notification_rule_entity/arming/product-defaults, lancelot collaboration.mdx:100, internal-request-routes.ts:60/167, role.service.ts:318, marker-persister.ts:5, nimue pages.ts:8/nav-declaration.ts:33;
+- openapi.json artifact: rigenerato o allineato dopo il fix della sorgente.
+
+VEICOLO: micro-wave `feature/chancellor-name-residue` off develop nei tre repo — zero behavior, solo commenti/docs; il debito era della campagna rename chiusa, non della wave B3/B4.
+
