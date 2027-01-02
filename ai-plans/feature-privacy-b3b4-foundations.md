@@ -586,3 +586,52 @@ zero machinery in DAL.
 8. **copertura polyglot una-tantum**: legge PG — copre brick di ogni
    linguaggio senza port, senza surface-alerts, senza release-guard.
 
+---
+
+## Ledger — ERRATA QUINTA: il batch muore, il canale a stream ESISTE GIA' (2027-01-02)
+
+### Il fallimento (R8) — batch-scan morto, censimento pigro ledgered
+
+Rebuke utente verbatim: "come ti ho detto i batch non servono a niente se cerchi
+a campione, allora non cercare proprio!!! HO DETTO ASYNC E NON HAI VISTO CHE
+SIAMO SU BUN". Due errori miei:
+1. **il batch e' campionamento temporale** — vede solo le righe che passano
+   sotto scansione, quando passano: scritture successive non viste fino al
+   prossimo giro. Campionare nel tempo = non cercare affatto. Morto.
+2. **non ho censito il canale che gia' esiste** — ho inventato uno scanner
+   di database mentre la piattaforma GIA' emette ogni scrittura sul bus.
+
+### Census closure — il canale stream (censimento completo: si)
+
+| # | domanda | verdetto misurato | ricevuta |
+|---|---|---|---|
+| 1 | esiste emissione eventi per scrittura? | SI — "Every governed svc write emits ONE EntityEvent per affected row on events.<service>.<entity>.<uuid> — emission is by-construction" | `primebrick-dal-v3/src/entity/events.ts:1-9` |
+| 2 | il payload porta i VALORI? | SI — single-row writes portano before/after/delta, "all three already computed by the repo write, zero extra queries" — after = la riga RETURNING completa (plaintext delle colonne non protette) | `primebrick-dal-v3/src/entity/events.ts:11-17` |
+| 3 | il write-path attende l'emissione? | NO — publish fire-and-forget con .catch, la scrittura non attende mai | `primebrick-dal-v3/src/repository/repository.ts:984` |
+| 4 | bulk ops? | thin events senza valori — il consumer ri-legge via svc.get (raro, bounded) | `primebrick-dal-v3/src/entity/events.ts:18-25` |
+| 5 | machine-door bedivere per le anomalie esiste? | SI — anomaly-report nats-sub in bedivere | `bedivere/src/controllers/nats-sub/anomaly-report.ts` |
+
+### DESIGN DEFINITIVO — rivelatore stream-fed, zero scritture nel write-path
+
+1. **il rivelatore e' un SUBSCRIBER NATS puro** — consuma lo stream di eventi
+   entity che la piattaforma emette gia' per costruzione (costo gia' pagato
+   per altri consumer: job trigger). Zero hook, zero porte, zero DAL, zero
+   write-path — nemmeno un byte aggiunto alla catena di scrittura;
+2. **copertura completa, mai campione**: ogni singola scrittura governata
+   emette — il rivelatore vede TUTTO in near-realtime (secondi), non esiste
+   concetto di scansione ne' di finestra;
+3. **la batteria pattern gira nel processo del rivelatore** — CPU regex fuori
+   da ogni brick di prodotto per costruzione fisica; input patologico/ReDoS
+   stallano al massimo il rivelatore, che e' il suo mestiere;
+4. **polyglot gratis**: l'envelope EntityEvent e' standard a prescindere dal
+   linguaggio del brick — UNA implementazione copre tutti i linguaggi;
+5. **valori gia' sul bus per contratto**: il rivelatore non aggiunge alcuna
+   esposizione — gli eventi after-image viaggiano gia' per i consumer esistenti;
+6. **emissione**: findings tipati al machine-door bedivere esistente;
+7. **residui onesti dichiarati**: (a) dato scritto prima della nascita del
+   rivelatore — dev risemina, installazioni prodotto nascono col rivelatore;
+   (b) entita' con events:false opt-out — il catalogo dichiara per entita'
+   chi streamma e chi no (denominatore onesto): un'entita' non-streammante
+   con colonne sospette e' essa stessa un gap di visibilita' da segnalare;
+   (c) bulk thin-events: rilettura bounded delle sole righe bulk.
+
