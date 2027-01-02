@@ -55,7 +55,11 @@ const token = await loginActorFabric({ username: 'admin', password: 'admin' });
   const security = columns.find((c) => c.key === 'security');
   check('W1a security type badge (convergenza, mai security_icon)', security?.type === 'badge', `type=${security?.type}`);
   check('W1b security order 0 sticky hideable:false', security?.order === 0 && security?.sticky === true && security?.hideable === false, `order=${security?.order} sticky=${security?.sticky} hideable=${security?.hideable}`);
-  check('W1c security header_label_hidden:true + icon shield', security?.header_label_hidden === true && security?.icon === 'shield', `hidden=${security?.header_label_hidden} icon=${security?.icon}`);
+  // wave B3 (ordine verbatim utente 2027-01-02): "Non serve icone nell'header!
+  // non l'ho mai chiesta!" — il glyph decorativo muore nella meta: la colonna
+  // icon-only e' un badge stretto, l'header e' aria pura. header_label_hidden
+  // resta (caption soppressa, sr-only per a11y); icon NON deve piu' esistere.
+  check('W1c security header_label_hidden:true e NESSUNA icona header (wave B3)', security?.header_label_hidden === true && security?.icon === undefined, `hidden=${security?.header_label_hidden} icon=${security?.icon}`);
   const secValues = security?.badge?.values ?? {};
   const secEntry = secValues.clean;
   check('W1d badge security icon-only: icona presente, nessuna label', !!secEntry?.icon && !secEntry?.label_key && !secEntry?.label_text, `clean=${JSON.stringify(secEntry)}`);

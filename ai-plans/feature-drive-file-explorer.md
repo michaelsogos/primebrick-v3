@@ -3406,3 +3406,186 @@ il crash-loop di un brick in tempesta non si auto-rompe; e i restart
 dev-watch alimentano la tempesta stessa. R3 e' fallito una volta per
 interferenza MIA (rebuild dist ui durante la misura — vite reload sotto i
 click): lezione — mai toccare il mirror mentre una spec browser-real misura.
+
+## 2027-01-02 — TIC WAVE B3 — correttiva anatomia canonica (ordini verbatim utente, screenshot vivo)
+
+Ordini verbatim utente 2027-01-02 (screenshot explorer+dialog sul vivo):
+1. "le colonne ICONE devono avere un MAX, non si possono estendere a caso
+   per riempire gli SPAZI! sia shield e file icone!" — security_state e
+   file_type larghezza fissa stretta, mai estensibili.
+2. "Non serve icone nell'header! non l'ho mai chiesta!" — gli header delle
+   colonne non portano icone.
+3. Hint mismatch troppo lunga e con la costruzione col dash — "UNA FRASE!
+   SEMPLICE E CHIARA!".
+4. "2 ICONE nello spazio di 100px" — il selettore estensione embedded
+   stipa icona+X-clear+chevron in ~100px.
+5. "il titolo non è un titolo, il testo dentro la text box inizia dal
+   bordo della text box — PrimeField e FormField te li sei persi" — la
+   dialog bypassa il machinery canonico dei campi.
+6. "anche una check degli standard per fare in modo che non farai mai più
+   il cazzo che c'hai voglia" — regola enforcement check-standards che
+   vieta per costruzione l'anatomia di campi hand-rolled nei consumer.
+
+### CENSUS CLOSURE — ricevute doc (file:linea)
+
+- prime-field canonico: `primebrick-v3-ui/src/lib/components/forms/prime-field.svelte:1-30`
+  — wrapper campo standalone (label+control+help+error), anatomy stacked/
+  inline, il control riceve `id` per il wiring label-for. Per NON-superforms
+  rows (config, sheet panel, quick form — la rename dialog è esattamente
+  questa classe). Export in `primebrick-v3-ui/src/lib/index.ts:163`.
+- dialog canonica di riferimento: `primebrick-fe-v3/src/lib/components/auth/MfaStepUpDialog.svelte:137-152`
+  — BorderedDialog severity="primary" tone="soft", Dialog.Header >
+  Dialog.Title + Dialog.Description, campi con Label+control space-y-2.
+- violazione misurata nella mia dialog: `primebrick-fe-v3/src/lib/components/explorer-page/ExplorerRenameDialog.svelte:232-290`
+  — label = span raw text-xs (non PrimeField), input dentro InputGroup
+  senza addon inline-start, niente Description, severity/tone default.
+- radice padding zero input: `primebrick-v3-ui/src/lib/components/input-group/input-group-input.svelte:15-22`
+  — InputGroup.Input è bg-transparent border-none SENZA padding proprio;
+  il padding arriva dagli addon: `input-group.svelte` root
+  `has-[>[data-align=inline-start]]:[&>input]:pl-1.5` — input nudo senza
+  addon = testo al bordo (esattamente lo screenshot utente).
+- anatomia canonica search ELT (il riferimento ratificato dall'utente):
+  `primebrick-fe-v3/src/lib/components/entity-list-table/toolbar/SearchBar.svelte:38-58`
+  — NON composizione raw: è `SearchInput` componente canonico ui con
+  `trailing_button` dentro il medesimo chrome. Internamente:
+  `primebrick-v3-ui/src/lib/components/search-input/search-input.svelte:108-130`
+  — InputGroup + InputGroupAddon(inline-start icona) + input + trailing:
+  il padding nasce dalla presenza dell'addon.
+- combo embedded trigger stipato: `primebrick-v3-ui/src/lib/components/combo-select/combo-select.svelte:863-877`
+  — embedded max-w-40 px-2.5 flex gap-2; contenuto trigger icona16+label+
+  Eraser X (`:1048-1057` single-mode clear) + ChevronDown (`:1075`) — in
+  ~100px sono 2 icone di troppo (verdetto utente #4).
+- header icon rendering: `primebrick-fe-v3/src/lib/components/entity-list-table/components/EntityListTableHeaderRow.svelte:96`
+  — `{#if col.icon}<DynamicIcon>` in header quando header_label_hidden,
+  icona = glyph-as-header per design core `primebrick-v3-core/src/entity-meta.ts:595-599`
+  — ma il verdetto utente #2 lo abroga per queste colonne: MAI icone in header.
+- meta colonne esploratore: `primebrick-us-v3/avalon/src/modules/catalog/metas.ts:379`
+  — file_type badge icon-only sticky order 1 con icon:"file" +
+  header_label_hidden (mie wave A); security_state nella stessa zona.
+- nessuna larghezza in meta: grep `width` su entity-meta.ts zero hit —
+  MetaColumn non ha hint di larghezza. L'anatomia stretta esiste già:
+  checkbox colonna selezione `TableRow.svelte:124` = `w-10 min-w-10 max-w-10`.
+- hint mismatch vocabulary: `primebrick-us-v3/avalon/db-meta/patches/20270101230000_rename_vocabulary.sql:50-56`
+  — copia 7 lingue con costruzione em-dash. Mai editare patch shippata:
+  precedente UPDATE copy `avalon/db-meta/patches/20270128120000_e3a_rename_files_personal_spazio_personale.sql`.
+- check-standards machinery: `primebrick-v3-sdk/tools/check-standards.ts:260`
+  LINE_RULES + `:375` GATED_LINE_RULES config-attivate via
+  `.devin/check-standards.json` (`:480` schema rules allowPaths/appliesTo);
+  precedente regole anatomia-scoped sheet-panel `:428-453`.
+- InputGroup nei consumer fe: grep mostra solo url-input/phone-input
+  (primitive composite in `src/lib/components/ui/`) + la MIA dialog — la
+  violazione è isolata, la regola la vieta per costruzione.
+
+censimento completo: sì (per i punti 1-5; il design della regola
+check-standards si completa leggendo l'anatomia rules prima dell'implementazione).
+
+### DESIGN B3 (da ratifica implicita degli ordini — nessuna domanda aperta)
+
+- B3.1 larghezza MAX colonne icone: MetaColumn non ha width — la crescita
+  onesta è nel machinery: le colonne dichiarate icon-only (`header_label_hidden`)
+  ricevono l'anatomia stretta fissa della colonna selezione (w-10/max-w-10
+  classe canonica esistente). Verifica in sede spec se serve vocabolario
+  esplicito: la variante minima onesta vince se copre il verdetto.
+- B3.2 header icone: rimozione `icon` dalle dichiarazioni meta delle due
+  colonne (o soppressione rendering header) — header vuoto, sr-only label
+  per a11y resta.
+- B3.3 hint: nuova patch UPDATE copy — una frase sola, zero dash, 7 lingue.
+- B3.4 combo embedded: lo Eraser muore nella variante embedded (contratto:
+  trailing compatto — il clear avviene dalle opzioni; la rename porta
+  "(nessuna estensione)" come opzione first-class nella dropdown).
+- B3.5 dialog conforme: PrimeField wrap (label canonica + control), input
+  con padding canonico, Title/Description anatomy come MfaStepUpDialog.
+- B3.6 regola check-standards anti hand-rolled anatomy.
+
+## 2027-01-02 — WAVE B3 ledger parziale — doc canonici letti (il rimprovero utente era GIUSTO)
+
+**FALLIMENTO REGISTRATO (R8)**: la wave B2 ha hand-rollato l'anatomia della
+dialog violando leggi che ESISTEVANO GIÀ — il rimprovero "leggi la doc e le
+spec, TUTTO GIA ARC" è corretto. Le doc canoniche lette ORA con ricevute:
+
+- `primebrick-fe-v3/docs/ai/form-field-standard.md` — LEGGE: "Never hand-roll
+  `<label>` + control markup. Every labeled field uses one of the two
+  sanctioned anatomies" — superforms FormField oppure PrimeField ovunque
+  altro ("config rows, dynamic meta rows, sheet quick-forms"). La rename
+  dialog è esattamente la classe coperta. Vietati esplicitamente: raw label,
+  span-captions come label, hint inline sotto il controllo.
+- `primebrick-fe-v3/docs/ai/pre-implementation-anatomy.md` — i SEI GATE
+  obbligatori: reference lock (consumatore canonico dichiarato + inventory),
+  contract read (docstring dei componenti nel file), allocation check,
+  E2E=product contract, visual gate screenshot, done=checklist firmata.
+  Applicati in questa wave: reference consumer = ChangePasswordDialog
+  (precedente piattaforma row-custom-action con input, citato in ARC TOC :793).
+- `primebrick-fe-v3/docs/ai/entity-confirm-dialogs.md` — anatomia dialog
+  entity ops: BorderedDialog severity meta-derived (chrome?.color), Title+
+  Description nel Dialog.Header, mai titoli custom per delete/restore.
+- `primebrick-fe-v3/docs/ai/input-anatomy.md` — misura canonica: text padding
+  px-3=12px da bordo sinistro, enforced by input-chrome.ts; "use InputGroup
+  only when the trailing element is a real inner button (text CTA like
+  search-in, protocol selector)" — la combo estensione è esattamente questa
+  classe d'uso legittima, ma la composizione vive nelle primitive.
+- `primebrick-fe-v3/docs/ai/copy-tone-of-voice.md` — copy = beneficio utente,
+  mai gergo macchina.
+- `primebrick-workspace/ai-plans/toc-drive-explorer-arc-rebuild.md:1030` —
+  prova E3b/E3c: colonna security misurata 40px esatti quando la caption
+  sparì — mai enforcement, era accidente di content-sizing; la wave A ha
+  aggiunto file_type e la auto-layout ha ridistribuito (63px/81px misurati
+  nel RED B3). La larghezza fissa w-10 (=40px, anatomia colonna checkbox
+  TableRow.svelte:124) È lo stato finale già ratificato visivamente.
+- `spec-e3bc-badge-breadcrumb.test.mjs` — spec wire canonica che misura
+  `icon shield` + header_label_hidden nella meta security: la rimozione
+  delle icone header (ordine 2027-01-02) EVOLVE il contratto — la spec
+  wire va aggiornata nella stessa wave (mai lasciata rossa).
+
+**Gap di enforcement misurato e chiuso**: le regole anatomy esistenti
+(panel-raw-label, panel-raw-input, panel-control-id in
+`primebrick-v3-sdk/tools/check-standards.ts:440-453`) sono scoped ai sheet
+panel — le dialog consumer erano scoperte: esattamente dove il peccato è
+nato. Nuova regola config-gated `no-raw-input-group` implementata e
+VERIFICATA end-to-end: sonda consumer spara, primitives layer esente
+(exemption strutturale in codice), machinery intatto. Incidentalmente
+riparato: asimmetria merge config/code allowPaths (wipe sistematico) e —
+lezione permanente — escape chain JSON→heredoc→python: `\b` è backspace
+in python, servono chr(92)+'b' o raw strings nei regex insert.
+
+**Debito wave-B scoperto dal checker**: ExplorerPage.svelte:503/510
+`String(row.name ?? '')` — 2 violazioni display-coerce MIE della wave B,
+da curare in questa wave con toDisplayString.
+
+### WAVE B3 incident — lockfile drift post-Ory (recovery ledgered, R8)
+
+Durante la verifica in-sessione il restart del container webapp-drivex ha
+esposto un drift strutturale: il boot chain (`pnpm install --frozen-lockfile`
+nel workspace assembly, fe-v3 Dockerfile:71) moriva perché il lockfile di
+`primebrick-workspace` portava ancora `casdoor-nodejs-sdk` mentre il merge
+Ory (iam-lane) lo ha rimosso da lancelot/package.json. La lane non aveva mai
+rigenerato il lockfile dopo l'integrazione — il container sopravviveva solo
+perché il processo vite era nato prima del drift. Meccanica aggravante
+misurata: la deps-cache di vite è IN-MEMORY nel processo — cancellare
+`.vite/deps` a runtime non invalida nulla, serve il restart del processo.
+Riparazione eseguita: rigenerazione `--lockfile-only` in container effimero
+nominato dalla stessa immagine fe:dev (mai node_modules host — metadati puri,
+precedente sanzionato in-container), full-fidelity 25 importer (i 3 membri
+machine-scope primebrick-v3-docs/fabric-spec/polyglot-converter assenti dalla
+lane presi dai checkout macchina). Il lockfile è git-truth committato nella
+wave. DEBITO STRUTTURALE per chi possiede il machinery: il lockfile workspace
+è cross-repo per costruzione — ogni merge che tocca un package.json di
+qualunque membro lo invalida silenziosamente; il gap documentato in
+MACHINERY §6 (nessun comando di refresh dipendenze lane) è ora misurato
+anche sulla superficie hosting, non solo sui brick.
+
+### WAVE B3 misure intermedie (sessione in corso)
+
+- anatomy spec: A1/A2/A3 GREEN misurati — colonne 40px esatti entrambe,
+  zero svg in entrambi gli header, hint corta una-frase emersa data-driven.
+  A4/A5 in chiusura: eraser embedded morto in ui (contratto docstring già
+  scritto, comportamento ora conforme) + testid dialog spostato sulla root
+  (BorderedDialog forwards restProps a Dialog.Content — il perimetro di
+  misura ora include l'header).
+- doc allineate: input-anatomy.md (embedded contract + filename-input +
+  regola), entity-meta-schema.md + core entity-meta.ts (header_label_hidden
+  = colonna stretta machine-owned, icone header = dottrina morta).
+- scoperta doc: il trailing-CTA contract di input-anatomy.md prescriveva
+  GIÀ eraser-solo-quando-funzionale — il combo-select violava la sua stessa
+  dottrina scritta; la cura è convergenza, non invenzione.
+- machinery tests no-raw-input-group 4/4 green in sdk (consumer flagged,
+  primitives exempt, composite clean, gated dormant senza config).
