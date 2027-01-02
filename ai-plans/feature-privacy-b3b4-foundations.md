@@ -741,3 +741,52 @@ Convergenza entita': il subject evento porta servizio+entita' (events.<svc>.<ent
 
 Floor-per-sempre (costo residuo minuscolo, mai cieco) vs true-zero-graduation (costo zero, cecita' totale accettata come decisione business auditata). Precedente piattaforma affine: failure-budget chancellor — regola intrinseca uniforme, mai config admin (concorda col vincolo utente: mai regola business).
 
+---
+
+## Ledger — RATIFICA utente 2027-01-04: scan-engine e' territorio compliance-lane, macchina a stati corretta, floor+true-zero entrambe gestite
+
+### Direttive verbatim utente (sintesi fedele con parole chiave)
+
+1. "manca il resolved opt-out per distinguerlo dal RESOLVED-PROTECTED e RESOLVED-EXEMPT" — TRE stati terminali distinti.
+2. "tu occupati della tua lane e fai un hand-off per la lane security a anomaly detection e per la lane file explorer per capire se rientra nella sheet panel" — hand-off da scrivere, scan-engine = territorio compliance-lane ("il motore di scan se vuoi chiamarlo cosi").
+3. "tutta l'entita' viene scansionata per i campi che arrivano via nats/evento, non tutto tutto ogni volta, e bedivere tramite i suoi meta decide cosa scansionare e cosa no (da cui anche l'exempt by ignore)" — la decisione di scansione e' PER-COLONNA dal metadata bedivere, sull'intero payload evento che arriva.
+4. "tutta l'entita' in un modo o nell'altro non e' piu' watching, determina la DISABILITAZIONE (soft delete?) del trigger, non la sua distruzione totale! spegniamo capisci?" — il trigger si SOSPENDE, mai si distrugge (il gate suspension esiste gia': chancellor triggers-engine.ts:236-241).
+5. "meccanismi di stop sui TIPI FORMATO: capiamolo, ma l'idea e' giusta — metadato bedivere, stato macchina dedicato" — statistical graduation ratificata come direzione.
+6. "meccanismo di stop sui TIPI SEMANTICI = author o SOC admin, ok" — solo dichiarativo, due attori.
+7. "il meccanismo che cerca in tutte le colonne e deve ricadere in uno tra TIPI SEMANTICI e FORMATO e' da definire" — la pipeline di classificazione e' design work della spec-phase.
+8. "floor o true zero: vorrei entrambe gestite nel modo corretto!" — NON una scelta esclusiva: entrambe, ognuna nel suo caso.
+
+### Macchina a stati colonna CORRETTA (6 stati, bedivere-owned metadata)
+
+Stati non-terminali:
+- WATCHING — iniziale: ogni evento valutato, batteria format su tutti i valori stringa della colonna.
+- SUSPECT-UNCONFIRMED — suspicion statica da vocabolario-nome (grado evidence debole, anomalia gia' aperta per i forti).
+- CONFIRMED-SENSITIVE — hit formato nel contenuto (grado evidence forte).
+- TRUSTED-CLEAN — graduation statistica SOLO tipi-formato: scan-rate decade a floor, isteresi reset a WATCHING/CONFIRMED al primo hit.
+
+Stati terminali dichiarati (TRE, distinti per attore e natura):
+- RESOLVED-PROTECTED — cura FSE: il valore sparisce fisicamente dallo stream (ricevuta fisica: field-write-path.ts:6 "secured columns NEVER enter the base").
+- RESOLVED-OPT-OUT — dichiarazione AUTORE nel codice (via-B, motivazione obbligatoria, statica a tempo di scrittura).
+- RESOLVED-EXEMPT — decisione ORGANIZZATIVA SOC-admin/operatore via IGNORA-con-motivo nel ciclo conformity (accountability auditata: chi, quando, perche').
+
+### Scan-decision matrix (cosa bedivere scansiona per evento — direttiva 3)
+
+Per ogni colonna dell'entita' nel payload evento, lo stato decide:
+- protected: ASSENTE dallo stream per costruzione — niente da scansionare, costo zero fisico.
+- opt-out/exempt: skip deterministico — mai scansionata (exempt-by-ignora entra qui come da direttiva).
+- watching/suspect/confirmed: scan pieno (ogni evento).
+- trusted-clean: scan campionato a floor (hash uuid evento, stateless).
+La batteria format corre su TUTTE le colonne stringa non-terminali indipendentemente dal nome — la discovery di format-type in colonne innocue e' la funzione anti-sprawl. Il layer semantico NON scansiona mai contenuto: la sua verita' e' il vocabolario statico sul nome colonna (catalogo).
+
+### Floor + true-zero: la gestione corretta di entrambe (direttiva 8)
+
+- TRUE-ZERO = sospensione trigger (soft, mai distruzione): SOLO quando TUTTE le colonne dell'entita' sono in stato terminale dichiarato (protected/opt-out/exempt). La cecita' e' una decisione FIRMATA (autore o admin), mai un incidente statistico.
+- FLOOR = statistical trust: finche' anche UNA sola colonna e' trusted-clean, il trigger resta vivo e gli eventi fluiscono — il floor ha bisogno del flusso per esistere. Costo residuo minuscolo, mai ciechi.
+- Entita' interamente trusted-clean: il trigger NON si spegne mai — il costo floor per sempre e' il prezzo onesto del mai-dichiarato. Chi vuole zero-cost DEVE dichiarare: questa e' la pressione corretta del sistema.
+- REVIVAL (il perche' dello spegnere-soft): catalog refresh rileva shape-change dell'entita' (colonna nuova, esonero rimosso, protezione rimossa) -> colonne tornano watching -> trigger riabilitato. La sospensione morbida e' esattamente cio' che rende il rientro automatico possibile.
+
+### Hand-off da scrivere (direttiva 2)
+
+- security-lane: tassonomia a tre risoluzioni + evidence-grade + richiesta reason-mandatory su IGNORA per tipi data-protection + proposta verification-hook (gia' in entry precedente).
+- drivex-lane: domanda — la postura privacy per-oggetto rientra nella sheet panel in costruzione? Semantica UNICA watching/resolved/exempt quando la detection file-content arrivera'.
+
