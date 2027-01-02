@@ -522,3 +522,67 @@ Punti del design:
    dichiarata (denominatore onesto, precedente VPAT) copre l'onesta'
    epistemica: il catalogo dichiara "sensed since <data>" per ogni store.
 
+---
+
+## Ledger — ERRATA QUARTA: detection attiva riscritta (2027-01-02, rebuke utente)
+
+### Il fallimento (R8) — design sincrono morto, analisi pigra ledgered
+
+Rebuke utente verbatim: "e' perfetto ma analisi pigra, come sempre, la tua!
+implicazioni a livello performance! dato che non e' un GUARD ma una ANOMALY
+DETECTION e cazzo da gli i nomi giusti — ma che cazzo di GUARD e' se non blocca
+niente! NON DEVE ESSERE IMPATTANTE SULLA CATENA WRITE PATH! pertanto TOTALMENTE
+ASYNC EVAL E RESPONSE A BEDIVERE per l'anomaly detection! non un motore di
+pattern in DAL, no di sicuro!"
+
+Tre errori miei, ledgered:
+1. **naming sbagliato**: "guard" implica blocco — questa e' anomaly detection,
+   non blocca NULLA. Il componente e' un RIVELATORE nella tassonomia di
+   piattaforma (stessa famiglia dei rivelatori security-lane).
+2. **analisi performance pigra**: "microsecondi, negligibile" era hand-waving.
+   La fisica onesta del design sincrono (MORTO):
+   - batteria regex per valore: 20-40 pattern x 0.5-5us = 20-200us per valore
+     stringa tipico — ma il costo scala con la LUNGHEZZA del payload: corpi
+     messaggio da KB rendono il costo millisecondi PER SCRITTURA;
+   - il brick e' single-threaded (Bun event loop): lavoro CPU sincrono nel
+     write-path non rallenta la scrittura — STALLA TUTTE le richieste
+     concorrenti del brick per la sua durata;
+   - regex su input controllato dall'esterno = superficie ReDoS nel path
+     critico — backtracking catastrofico blocca il brick intero. Non
+     performance: DISPONIBILITA'.
+3. **polyglot cieco**: un sensore in-DAL andrebbe reimplementato in OGNI DAL
+   di linguaggio (ts/py/rs/go/cs) — conformance-drift machinery, surface
+   alerts, release guard. Il rivelatore async che legge PG direttamente e'
+   implementato UNA volta e copre tutti i brick di qualunque linguaggio.
+
+### DESIGN detection attiva DEFINITIVO — rivelatore async at-rest
+
+Ratifica utente implicita nella direttiva: valutazione TOTALMENTE ASYNC,
+risposta a bedivere come anomaly detection, zero coupling write-path,
+zero machinery in DAL.
+
+1. **rivelatore at-rest incrementale**: worker che scansiona colonne non
+   protette in batch bounded — watermark incrementale (updated_at/keyset)
+   per il nuovo scritto + sweep iniziale a bassa priorita' per il preesistente;
+2. **zero impatto write-path per costruzione fisica**: nessun aggancio,
+   nessuna porta, il DAL resta vergine — il rivelatore legge il database
+   come qualsiasi consumer autorizzato, in processo separato;
+3. **budget controllato**: righe per batch, batch per minuto, statement
+   timeout — il costo PG/CPU e' una decisione operativa tunabile, mai una
+   sorpresa nel path critico;
+4. **zero value retention**: l'evidenza registrata e' tipo-match + locazione
+   + count + timestamp — MAI il valore. Il rivelatore non conserva plaintext:
+   ispeziona in memoria transiente, registra solo il verdetto tipato;
+5. **contenimento blast-radius**: input patologico/ReDoS stallano al massimo
+   il worker di scansione — il write-path della piattaforma non lo sa nemmeno;
+6. **emissione**: security_anomaly machine-door bedivere esistente — il
+   rivelatore e' un rivelatore nella tassonomia piattaforma, stesso contratto
+   dei rivelatori security-lane (anomaly_type registrato nella mappa sezione
+   nello stesso commit — dottrina conformity center);
+7. **latenza dichiarata onesta**: detection in minuti/ore invece che istantanea
+   — irrilevante per la classe igiene-compliance (non e' incident response);
+   il catalogo dichiara la freschezza ultima scansione per store (denominatore
+   onesto, dottrina VPAT);
+8. **copertura polyglot una-tantum**: legge PG — copre brick di ogni
+   linguaggio senza port, senza surface-alerts, senza release-guard.
+
