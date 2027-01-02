@@ -2013,3 +2013,133 @@ Registrata qui per tutte le lane: mai misurare il proprio lavoro da host:3001.
 **Watcher dev cieco su virtiofs**: il dev-watch non reagisce agli edit host
 (inotify non si propaga attraverso il bind NTFS — restart manuali osservati
 solo in ricreazione). Via governata: `dev-stack lane lancelot iam` ricrea.
+
+### W5 finale — convergenza completata, run UAT decisiva in corso (2027-01-01 notte)
+
+**Fratture di convergenza trovate e curate (lezione strutturale):**
+1. SDK lane commit c3aa701 (policy matrix) mai converguto — la lane compila contro il
+   proprio sdk, la flotta machine contro il sdk develop: verde in lane NON implica
+   compilabile in develop per la costellazione. Curato convergendo sdk 2b21bf6.
+2. check-standards gira solo in prebuild production (mai nel boot dev di lane) —
+   77 violazioni i18n-language-literal sulla patch W3.5-C: 70 falsi positivi da
+   forma INSERT..SELECT-from-VALUES non capita dal checker (cura: esteso il checker
+   sdk con derivazione ordinale dalla mappa alias.colonna della SELECT), 7 vere
+   violazioni ext-json in spec/servizi (convertite a extJsonStringify/Parse).
+   Patch applicata NON editabile (hash registrato) — la cura del checker era l'unica via.
+3. pg-init/init.sql ingoiato dal gitignore *.sql (regola anti-dump) — il compose
+   ory canonico era rotto su develop: file esisteva solo nel working tree di lane.
+   Cura: negazione chirurgica in .gitignore + commit. Lezione: asset versionati
+   invisibili a git sono morte silenziosa — verificare sempre git ls-files per
+   i file infrastrutturali nuovi.
+4. Artefatto resurrezione: infra/casdoor-conf/app.conf riapparso nel checkout
+   machine — il container casdoor bind-mounta quel path; docker/casdoor lo
+   rigenera allo start. Non e' una regressione git: morira' col container.
+
+**Convergenze eseguite:** us-v3 a79ebfb+9693321, workspace 01d5de63+67fab4f8,
+fe-v3 8dc119e7, sdk 2f1743e+2b21bf6. Cross-lane merge compliance benigno (1 riga
+DECISIONS.md) incorporato via ff.
+
+**Resurrezione casdoor misurata:** container stoppato riavviato (non ricreato) —
+attore non identificato con certezza (waker ha socket docker ma i log visibili
+non lo provano). Fisica confermata: solo docker rm e' morte, lo stop e' reversibile.
+
+**Spazzolatura preventiva flotta al checker riparato: 10/10 brick puliti.**
+
+**Sequenza finale pronta (gate: run UAT decisiva verde):**
+A. Promozione ory canonica — de-risked: DSN parity verificata (stessi database
+   postgres kratos/hydra, sslmode=require identico), identity.schema identico
+   netto line-ending, init.sql idempotente ora in develop. Continuita' dati
+   automatica: identita'/sessioni/client vivono in postgres, i volumi anonimi
+   sqlite sono vestigiali. Sequenza: rm -f hydra kratos oathkeeper (probe-era)
+   → compose up ory.yml → migrazioni no-op → health ready.
+B. Morte fisica casdoor: rm -f casdoor → volume rm primebrick_casdoor_data →
+   DROP DATABASE casdoor → rmi casbin/casdoor:3.118.0. Backup 9MB in custody
+   lane ops-backups/. Zero connessioni attive misurate (ri-verificare pre-drop).
+C. Verifica finale in-rete: health idp Ory verde, batteria 4 spec, W5 7/7 non-vacua
+   (leg 0: niente risponde al nome casdoor).
+D. Cleanup secondario ledgerato: polis/echo (fossili probe, zero referenze vive
+   misurate), residui config era-casdoor (idp_client_secret, casdoor_mfa_type —
+   territorio W4), installer mentions.
+
+### Frattura snapshot db-meta (2027-01-02, notte) — la quarta trappola strutturale
+
+**Sintomo**: UAT run falliva a lancelot prebuild con `snapshot-check: DRIFT —
+onlyInEntityColumns: ["mfa_reenroll_required"]` su public.user_profiles.
+
+**Root cause**: la wave W3.5-C ha committato la patch fisica (corretta,
+applicata, firmata) ma NON la rigenerazione degli artifact snapshot
+(snapshot-entities.json / snapshot-database.json / diff) che il flusso
+`primebrick-db compare` produce e che vanno committati insieme alla patch.
+Il gate `db:check` gira solo in prebuild production — mai in boot dev lane:
+stessa classe cieca di check-standards (terza trappola) e del sdk non
+converguto (prima). Lezione composta: la lane NON esegue MAI i gate di
+produzione — ogni wave che tocca db-meta o configurazione standards-sensitive
+deve eseguire localmente `pnpm check:standards && pnpm db:check` sul brick
+(host bun nativo, 2 minuti) PRIMA della convergenza, o la frattura si scopre
+solo in UAT a costo di ore.
+
+**Cura**: compare in-container nel brick lane — verdetto "no drift, no patch
+written" (lo schema fisico era integro, il debito era puro artifact). Commit
+lane 186c7eb, merge develop us-v3 7433ba3. Verifica host nativo sul checkout
+machine: snapshot-check clean. Sweep preventivo altri 9 brick: TUTTI clean —
+lancelot era l'unico.
+
+**Trappola processo parallela misurata**: pipeline uccisa dal reset della
+shell di sessione (i processi figli muoiono col turno) — rilancio detach
+nohup + lock stantio autopulito dalla pipeline. E: `docker restart` su brick
+lane NON vale come ricreazione (dev-watch puo' inchiodarsi in loop restart
+silenzioso — il brick boota discovery ma non binda mai la porta); la via
+governata resta `dev-stack lane <brick> <slug>` ricreazione.
+
+**Ottimizzazione key-costellazione valutata e scartata**: retag immagini
+K1→K2 per skip dei brick invariati — scartata per robustezza (premessa
+content-identity non verificabile al 100%, il rerun completo costa uguale
+perche' la pipeline e' sequenziale e a quel punto i brick non erano costruiti).
+
+### W5 ESEGUITA — morte fisica casdoor (2027-01-02, ore 15) — LA CAMPAGNA E' COMPLETA
+
+**Gate aperto**: UAT run 11 verde — 10/10 immagini production-shape costruite
+da develop post-escissione (chiave costellazione d188d57d2e76), riconciliazione
+completa, ogni container flotta machine ricreato. Health macchina pre-morte:
+`idp:{ok:true,type:"Ory"}` + db 18.4 + redis 8.8 + nats 2.14.
+
+**Sequenza eseguita** (runbook sezione B):
+1. pre-volo: backup 9MB in custody lane ops-backups/casdoor-db-final-20270101.sql.gz;
+   connessioni attive al db casdoor: 4, TUTTE dall'IP del container casdoor stesso
+   (172.19.0.44 — il proprio pool interno), zero consumatori esterni.
+2. `docker rm -f casdoor` — container rimosso (lo stop non era morte: il waker
+   riavvia i fermi; rm e' l'unica morte, misurato nella resurrezione del 01/01).
+3. `docker volume rm primebrick_casdoor_data` — volume rimosso.
+4. `DROP DATABASE casdoor` — database eliminato (verifica post: count=0 in pg_database).
+5. `docker rmi casbin/casdoor:3.118.0` — immagine cancellata.
+
+**Verifica post-mortem**:
+- zero tracce docker: nessun container/volume/immagine casdoor esiste piu';
+- zero riferimenti compose prime-infra che possano ricrearlo (grep infra/*.yml vuoto);
+- health flotta POST-morte invariata: `idp:{ok:true,type:"Ory"}` — niente dipendeva
+  piu' da casdoor, la morte e' stata un non-evento per la piattaforma (come deve essere).
+
+**Verifica finale end-user contro la flotta machine** (spec in-container lancelot-iam,
+SPEC_BASE_URL=http://lancelot:3001 in-rete — il target e' la flotta machine, non la lane):
+- login-ory-chain 3/3 verde
+- mfa-passkey-ory 7/7 verde (non-vacua — durate reali)
+- auth-policy-matrix 5/5 verde
+- w5-casdoor-retirement 7/7 verde non-vacua: leg 0 (niente risponde al nome casdoor)
+  ora letteralmente vero per assenza fisica, leg 2 login kratos 424ms reale
+- login-ory-mfa-stepup: primo run artefatto di invocazione mia (SPEC_KRATOS_PUBLIC
+  non passato — default localhost in-container = il container stesso); rerun con
+  contratto completo: 2/2 verde (420ms reale step-up MFA contro la flotta machine)
+- hosting uat ricostruito: `dev-stack hosting uat` — webapp production da fe-v3
+  develop tip (la pipeline UAT copre i brick, il FE e' passo machinery separato).
+
+**Prova del 9 browser**: uat.localhost:7000 → login admin/admin (org acme) →
+redirect alla shell autenticata → avalon spazio personale con dati reali (cartelle,
+file con stato scan, quota 12MB/10GB). Utente reale dentro il prodotto, casdoor
+fisicamente inesistente. v3.6.7, edge traefik, shell production adapter-node.
+
+**Residui ledgered post-morte** (non bloccano la chiusura, territorio wave future):
+- cleanup echo/polis (fossili probe inerti, zero referenze vive misurate)
+- residui config era-casdoor (idp_client_secret, casdoor_mfa_type — W4)
+- anomalia dati preesistente: doppia riga admin acme (admin@acme.local vs
+  admin@acme.local.it.com fossile casdoor-era senza ruoli) — da migrare/purgare
+- mentions installer era-casdoor: la trasformazione installer e' wave propria
