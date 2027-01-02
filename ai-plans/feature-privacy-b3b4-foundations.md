@@ -674,3 +674,41 @@ SI CORREGGONO (residuo morto — il nome usato come se fosse VIVO):
 
 VEICOLO: micro-wave `feature/chancellor-name-residue` off develop nei tre repo — zero behavior, solo commenti/docs; il debito era della campagna rename chiusa, non della wave B3/B4.
 
+---
+
+## Ledger — TIC riavviata per ordine utente (2027-01-04): censimento CHIUSO delle 6 domande architetturali detection-attiva
+
+### Ordine verbatim
+
+"CHI FA QUESTO??? CHI FA IL PUB e CHI IL SUB!!! CHI DECIDE DI SMETTERE DI GUARDARE E QUANDO SMETTE!!!! SCALABILITA? TRAFFICO? IMPATTO SULLE BRICK CHE DORMONO!!!!!!!" + "FASE TIC, RICOMINICA!!"
+
+### Census closure — fonti lette (censimento completo: si, perimetro: stream eventi entity, macchina trigger, tiering/waker, FLE write-path)
+
+| fonte | fatto misurato |
+|---|---|
+| `primebrick-dal-v3/src/repository/repository.ts:984` | emissione evento fire-and-forget: `.catch` attaccato, la scrittura non attende mai il publish |
+| `primebrick-v3-sdk/src/nats/entity-events.ts:1-25` | stream ENTITY_EVENTS durable JetStream, retention max_age+max_msgs_per_subject, discard-old FIFO — il publisher non puo' mai bloccare |
+| `primebrick-v3-sdk/docs/dev-guide/entity-events.mdx:10` | DOTTRINA: "the only sanctioned consumer — cross-service reactions are declared as job_triggers rows, never direct subscriptions in service code" (il doc porta ancora il nome era-rename — residuo in correzione nella wave parallela) |
+| `primebrick-us-v3/chancellor/src/services/triggers-engine.ts:391-397` | consumo = DURABLE PULL consumer, uno per subject bound; le repliche chancellor condividono il durable name e si dividono le consegne come una queue group — scala orizzontalmente per costruzione |
+| `triggers-engine.ts:370-373` | fan-out = risoluzione liveTriggers a delivery, isolata per trigger; un trigger in piu' = un filter-match in piu' per evento |
+| `triggers-engine.ts:236-241` | suspension gate: trigger sospeso e' sordo — zero dispatch, gli eventi continuano per gli altri; l'interruttore operativo esiste gia' |
+| `triggers-engine.ts:226-260` + `due-forwarder.ts:35-40` | il forward risolve la payload_map contro lo snapshot dell'evento; senza mappa il payload viaggia VERBATIM — il target riceve l'after-image coi valori |
+| `primebrick-dal-v3/src/crypto/field-write-path.ts:6` | FATTO FISICO DECISIVO: "the split partitions the payload: secured columns NEVER enter the base" — una colonna protetta FLE non entra MAI nella riga base, quindi il suo valore non puo' comparire nel payload evento per costruzione |
+| `ai-plans/arch-service-tiering.md:116-127` | tier ratificati: chancellor always-on (":121 se deve svegliare altri a orario, deve essere sveglio"); substrato PG/NATS/SeaweedFS always-on |
+| `arch-service-tiering.md:29` (citando nats-client.mdx:174-191) | consumer durable dormiente si riaggancia al risveglio e riprende da dove la coda era — i messaggi persistono durante il sonno |
+| `primebrick-us-v3/waker/src/index.ts:25-46` | waker: subject `system.wake.<token>` fire-and-forget, allowlist token→container hardcoded byte-level |
+| censimento `events: false`/`events: null` in us-v3 | ZERO entita' con emissione spenta — tutte le entita' emettono, il traffico eventi esiste gia' oggi indipendente dalla detection |
+
+### Le 6 risposte censite (sintesi — testo integrale in chat)
+
+1. PUB = ogni brick nella propria write-path DAL, gia' oggi, costo gia' pagato — detection aggiunge ZERO emissioni.
+2. SUB = chancellor, unico consumatore sanzionato per dottrina; la detection consuma ATTRAVERSO un trigger di sistema, mai subscription diretta.
+3. SMETTERE = (a) la cura spegne il DATO per costruzione (FLE fuori dalla riga base); (b) l'esonero spegne la VALUTAZIONE (skip derivato dal catalogo); (c) il resto non smette mai perche' guardare non e' un processo — e' valutazione-alla-ricezione, costo zero a scritture zero; (d) l'interruttore operativo esiste: suspension del trigger.
+4. SCALA = durable pull condiviso tra repliche + fan-out isolato per trigger; il costo cresce lineare con (eventi x trigger) come per TUTTA la macchina job.
+5. TRAFFICO = gli eventi fluiscono gia'; incremento detection = +1 forward +1 dispatch per evento matchato, pochi KB cadauno; nessuna misura di volume reale censita (onesta') — si misura alla nascita.
+6. DORMIENTI = publisher zero impatto; chancellor gia' always-on; bedivere = punto di coordinamento con security-lane (tier non censito nel loro piano) — la fisica JetStream permette entrambe le forme, latenza compliance-compatibile.
+
+### Fallimento ledgered (R8)
+
+Il design-stream presentato nel turno precedente era stato costruito SENZA questo censimento — l'utente ha correttamente imposto la ripartenza TIC. Le domande erano le domande del censimento: ora hanno ricevute.
+
