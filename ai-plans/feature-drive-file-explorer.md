@@ -3620,3 +3620,34 @@ colonne strette, badge nelle righe. Nota di misura: la run intermedia
 (security=0/file-type=1) era transitorio boot avalon — meta stantia servita
 durante il restart dev-watch, mai stato reale. Lezione R8: mai misurare
 durante il boot di un brick hot-reload, attendere la salute prima.
+
+### WAVE B3-ICONS-20 — icone filetype a 20px: ordine verbatim "20x20 anche sui file"
+
+Ordine verbatim utente 2027-01-02: "20x20 anche sui file!!!!" — le icone del
+tipo file nelle righe della tabella explorer devono essere 20x20 come lo
+shield, non 16. Ricevute censite (census-closure per lo scope):
+- rendering badge icon-only: TableCell.svelte:459 e :478 — `size={filled ? 20 : 16}`
+  due rami (tooltip e plain), lo shield e' 20 perche' icon_filled, filetype 16
+- consumer icon-only badge nel perimetro us-v3: SOLO avalon security+file_type
+  — chancellor job.meta.ts usa pill icon+label (17 icone/110 label_key),
+  crm/nimue zero icone nei badge: la cura non morde nessun altro consumer
+- doc stantia: entity-meta-schema.md dichiara "canonical size 24" mentre il
+  codice porta 16/20 — allineamento doc parte della cura
+- anatomia machine-canonical: la dimensione del badge icon-only e' proprieta'
+  della macchina ELT, mai dichiarata in meta — la cura e' nel machinery,
+  zero crescita di schema (nessun icon_size inventato)
+
+B3-ICONS-20 chiusura: spec RED misurata (A6: shield=20x20 filetype=16x16),
+cura nei due rami icon-only di TableCell.svelte — size 20 uniforme, la
+dimensione resta proprieta' della macchina ELT mai schema. Doc allineata
+(entity-meta-schema.md: la verita' e' 20 uniforme, il 24 dichiarato era
+stantio rispetto al codice 16/20). Spec GREEN 6/6 eseguita in sessione —
+DOM misurato shield=20x20 filetype=20x20. Prova del 9:
+out/proof9-b3fix-table.png rinfrescata — icone proporzionate, colonne
+strette, shield in header security. Incidente infrastrutturale sessione:
+vite dev in webapp-drivex cresciuto a 3.86GB RSS (pid unico, zero orfani —
+costo strutturale del module graph in memoria, la ragione per cui esiste
+la legge dei 2 slot); cura operativa: recreate governato hosting dev, la
+memoria riparte da baseline. Nota cross-lane onesta: lo slot security
+occupato da 19h non e' territorio drivex — segnalato all'utente, mai
+omicidio dei fratelli.
