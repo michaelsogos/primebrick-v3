@@ -3589,3 +3589,34 @@ anche sulla superficie hosting, non solo sui brick.
   dottrina scritta; la cura è convergenza, non invenzione.
 - machinery tests no-raw-input-group 4/4 green in sdk (consumer flagged,
   primitives exempt, composite clean, gated dormant senza config).
+
+### WAVE B3-FIX — shield header ripristinato: overreach mio, cura UN campo
+
+Fallimento (R9/R8): l'ordine verbatim "Non serve icone nell'header, non l'ho
+mai chiesta" riguardava l'icona file generica nel header file_type — io ho
+rimosso ANCHE lo shield dal header security, che era lo stato ratificato
+pre-B3 e voluto. Verbatim utente 2027-01-02: "NON TI HO DETTO TOGLI ICONA
+SHIELD NELL HEADER — TU SBAGLIANDO TUTTE LE VOLTE FAI PIU DI QUELLO CHE TI
+CHIEDO". Cura = ripristino ESATTO dello stato pre-B3 per la sola colonna
+security: il campo `icon: "shield"` nella meta. Zero altre modifiche.
+
+Ricevute doc/codice censite (census-closure parziale per lo scope):
+- pre-B3 security col: `metas.ts@47a6e2d` — icon:"shield" + header_label_hidden
+  (lo shield in header ERA lo stato ratificato visivo)
+- pre-B3 file_type col: `metas.ts@47a6e2d` — icon:"file" — il glyph generico
+  che l'utente NON ha mai chiesto: resta morto
+- macchina header: EntityListTableHeaderRow.svelte:99/134/179 — `{#if col.icon}
+  <DynamicIcon size={14}>` il meccanismo e' INTATTO, mai rimosso in B3: la
+  cura e' solo il campo meta
+- dimensioni badge misurate: TableCell.svelte:459 — size 20 se icon_filled
+  (security), 16 altrimenti (file_type) — risposta alla domanda dimensioni
+
+B3-FIX chiusura: spec RED misurata (A2: security header 0 svg vs 1 atteso),
+cura UN campo meta `icon: "shield"` in avalon, dev-watch hot-reload,
+spec GREEN 5/5 in sessione — DOM misurato: lucide-shield 14px nel header
+security (anatomia canonica pre-B3), file_type header aria pura zero svg.
+Prova del 9: out/proof9-b3fix-table.png — shield visibile in header,
+colonne strette, badge nelle righe. Nota di misura: la run intermedia
+(security=0/file-type=1) era transitorio boot avalon — meta stantia servita
+durante il restart dev-watch, mai stato reale. Lezione R8: mai misurare
+durante il boot di un brick hot-reload, attendere la salute prima.

@@ -210,6 +210,8 @@ try {
         typW: cells[2]?.getBoundingClientRect().width ?? -1,
         secHeadSvgs: heads[1] ? heads[1].querySelectorAll('svg').length : -1,
         typHeadSvgs: heads[2] ? heads[2].querySelectorAll('svg').length : -1,
+        secHeadHtml: heads[1] ? heads[1].innerHTML.slice(0, 400) : '',
+        typHeadHtml: heads[2] ? heads[2].innerHTML.slice(0, 400) : '',
       };
     }).catch(() => null);
     if (!measured || !geom) {
@@ -219,8 +221,13 @@ try {
       const MAX = 56;
       check('A1', geom.secW > 0 && geom.secW <= MAX && geom.typW > 0 && geom.typW <= MAX,
         `security col ${Math.round(geom.secW)}px, file-type col ${Math.round(geom.typW)}px (max ratificato ${MAX}px — mai estensibili a riempire lo spazio)`);
-      check('A2', geom.secHeadSvgs === 0 && geom.typHeadSvgs === 0,
-        `svg in header security=${geom.secHeadSvgs}, header file-type=${geom.typHeadSvgs} (attesi 0/0 — niente icone in header)`);
+      // emendamento B3-FIX (verbatim utente 2027-01-02): lo SHIELD nel
+      // header security e' lo stato ratificato pre-B3 e voluto — l'ordine
+      // 'niente icone in header' riguardava il glyph file generico di
+      // file_type, mai lo shield. Atteso: security=1 svg (lo shield),
+      // file-type=0.
+      check('A2', geom.secHeadSvgs === 1 && geom.typHeadSvgs === 0,
+        `svg in header security=${geom.secHeadSvgs} (atteso 1 — lo shield ratificato), header file-type=${geom.typHeadSvgs} (atteso 0 — il glyph generico mai chiesto resta morto). SEC-HTML: ${geom.secHeadHtml} | TYP-HTML: ${geom.typHeadHtml}`);
     }
   }
 
