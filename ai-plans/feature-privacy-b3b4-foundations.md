@@ -712,3 +712,32 @@ VEICOLO: micro-wave `feature/chancellor-name-residue` off develop nei tre repo �
 
 Il design-stream presentato nel turno precedente era stato costruito SENZA questo censimento — l'utente ha correttamente imposto la ripartenza TIC. Le domande erano le domande del censimento: ora hanno ricevute.
 
+---
+
+## Ledger — BRAINSTORM scan-graduation (2027-01-04, domanda utente): la biforcazione formato/semantica + macchina a stati colonna
+
+### Domanda utente verbatim (sintesi fedele)
+
+"Perche' scansionare PER SEMPRE una colonna che non conterra' mai dato sensibile? Serve una regola/metadata gestito da bedivere che a un certo punto smette di scansionare la colonna, fino a non scansionare piu' l'intera entita'. Impatta la remediation: RISOLTO = verifica subito (FSE o opt-out); IGNORA = la REASON e' importante, traccia le scelte di cui l'utente e' responsabile. L'utente NON deve mai gestire il non-scansionare se non tramite opt-out specifico, eccezione non regola. Esempi: campo Name di un PRODOTTO (non persona) — dopo quanto smettiamo? Campo temp_foo con 'Michael Sogos' ma anche 'Foo'/'Vattelapesca' — come smettiamo visto che e' rumore?"
+
+### L'insight tecnico decisivo (analisi, non ancora design ratificato)
+
+Il vocabolario dei 18 tipi si spacca in DUE CLASSI con fisica diversa:
+
+1. TIPI-FORMATO (email, ipv4/ipv6, phone, tax_identifier, iban, credenziali-pattern): il dato ha una FORMA riconoscibile. Il content-scan puo' CONFERMARE (valore matcha) e PULIRE statisticamente (mai match in N scritture). La statistica ha senso.
+2. TIPI-SEMANTICI (person_name, postal_address in parte, health, art.9, private_communication_content): il dato NON ha forma. "Michael Sogos" e "Acme Widget" sono stringhe indistinguibili — non esiste regex del nome di persona. Per questi tipi il content-scan non puo' MAI provare ne' confutare: la statistica e' priva di significato, la detection resta vocabolario-su-nome-colonna, e l'unica risoluzione e' DICHIARATIVA (protezione o esonero/autore).
+
+Conseguenza sui due esempi utente:
+- products.name: tipo semantico — la statistica non puo' mai graduarlo; le vie oneste sono (a) precisione del vocabolario (bare `name` = segnale debole vs first_name/last_name/full_name = forte) e (b) esonero d'autore con motivazione — che e' esattamente il caso d'uso per cui la via-B esiste.
+- temp_foo con 'Michael Sogos': irrilevabile-in-affidabile PER COSTRUZIONE come nome-persona; ma se contenesse una EMAIL o un IP quello e' tipo-formato e il content-scan lo vedrebbe — la copertura utile su colonne rumore esiste ed e' quella dei tipi-formato.
+
+### Macchina a stati colonna proposta (bedivere-owned metadata — come chiesto dall'utente)
+
+WATCHING (iniziale, scan pieno) -> CONFIRMED-SENSITIVE (hit formato) -> anomalia -> RESOLVED-PROTECTED (terminale fisico: FSE toglie il valore dallo stream, costo zero per sempre) | RESOLVED-EXEMPT (terminale dichiarativo: opt-out + motivazione, audit accountability) | TRUSTED-CLEAN (graduation statistica SOLO tipi-formato: decadimento frequenza con floor, mai zero — sampling stateless via hash uuid evento, isteresi: reset 1/1 a ogni hit).
+
+Convergenza entita': il subject evento porta servizio+entita' (events.<svc>.<entity>.<uuid>) — la graduation dell'intera entita' puo' togliere il forward stesso (costo trasporto zero) quando TUTTE le colonne sono terminali. TRUE-ZERO solo per verita' dichiarata; il floor statistico resta non-zero per costruzione epistemica (non puoi provare un negativo campionando).
+
+### Decisione genuina aperta per l'utente (brainstorm, non ancora posta formalmente)
+
+Floor-per-sempre (costo residuo minuscolo, mai cieco) vs true-zero-graduation (costo zero, cecita' totale accettata come decisione business auditata). Precedente piattaforma affine: failure-budget chancellor — regola intrinseca uniforme, mai config admin (concorda col vincolo utente: mai regola business).
+
