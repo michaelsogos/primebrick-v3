@@ -894,3 +894,28 @@ Il checkout lane us-v3 era detached-head residuo puro (contenuto integralmente i
 
 La contro-dichiarazione d'autore (motivazione obbligatoria) nella catena meta con enforcement anti-authoring — il pezzo che rende possibile lo stato terminale resolved-optout e la cura del caso products.name per ragioni sociali. Legge della wave: spec RED prima, sempre.
 
+---
+
+## Ledger — M-DP.2 census (2027-01-04): catena FLE misurata, design opt-out disegnato su ricevute
+
+### Census-closure M-DP.2 — fonti lette con ricevute
+
+- `primebrick-dal-v3/src/meta/entity-decorators.ts:1060-1077` — `@FieldSecured({hot,personal_data})`: il decoratore scrive `col.fieldSecured/securedHot/personalData` sulla registration colonna via `touchColumn`; personal_data esiste SOLO dentro FieldSecured (unico scrittore :1075) — drags the row into erasure chain (piece 9)
+- `primebrick-dal-v3/src/meta/entity-decorators.ts:1516-1524` — shape della registration columns: fieldSecured/securedHot/personalData/ownershipEdge come chiavi opzionali
+- `primebrick-dal-v3/src/meta/entity-decorators.ts:1783` — il merge deriva `entry.personalData` dalla registration; :1790 la derivazione intercetta le contraddizioni (cold+unique = boot error) — il punto dove vivono i gate costruttivi
+- `primebrick-dal-v3/src/meta/column-constraints.ts:823-830` — enforcement anti-authoring: `secured/hot/personal_data/ownership_edge` scritti a mano nel meta = boot error "derive from the declarations, never from authored meta"; NON golden-covered (verificato: zero hit in workspace fabric-spec/golden) ma la dottrina byte-preservation resta — il gate opt-out sara' ADDITIVO, mai mutazione del messaggio esistente
+- `primebrick-dal-v3/test/field-secured-meta.test.ts:1-180` — convenzioni spec: vitest (`pnpm test` = check:standards && vitest run, vitest.config.ts oxc legacy decorators), entita' fixture a module scope, negative-case entities DENTRO il blocco it (un decoratore che lancia romperebbe l'import del file), withColumnConstraints(baseMeta, Entity) produce il servito, i fatti FLE serviti si leggono via cast Record perche' MetaColumn in core non li dichiara (precedente verificato compliant: il meta e' wire format, i fatti derivati cavalcano come chiavi extra — nessun tipo core da estendere)
+- checkout lane dal-v3 era su `develop` diretto, 5 commit indietro — MAI editare su develop: branch wave creato da origin/develop tip
+
+### Design M-DP.2 — l'esonero d'autore (opt-out via-B), ogni punto ancorato a una ricevuta
+
+1. **`@PrivacyOptOut({ reason })`** — nuovo decoratore colonna in entity-decorators.ts, stessa macchina di touchColumn di FieldSecured. Nome scelto perche' il vocabolario copre piu' del dato personale stretto (credenziali, user_agent) — la dichiarazione e' "questa colonna non porta dato privacy-sensibile di alcun tipo", non solo "non e' dato personale GDPR".
+2. **Reason obbligatoria validata a tempo di decoratore** (import-time, il momento piu' precoce fisicamente possibile): non-vuota dopo trim, minimo 10 caratteri — il motivo e' il record di conformita' (ratifica utente 2027-01-04: "la REASON e' importante"), un motivo spazzatura e' peggio di nessuno.
+3. **Contraddizione costruttiva**: `@PrivacyOptOut` + `@FieldSecured` sulla stessa colonna = boot error alla derivazione (stessa sede del gate cold+unique, :1790) — una colonna non puo' essere contemporaneamente "sensibile da proteggere" e "non sensibile". Il caso personal_data e' assorbito perche' il marker vive solo dentro FieldSecured (:1075).
+4. **Fatto servito**: `privacy_opt_out: { reason }` come chiave extra sul MetaColumn servito — stesso pattern dell'iniezione secured/hot (column-constraints.ts zona iniezione phys derivati), snake_case per data-model-conventions, oggetto perche' la reason e' dato non flag.
+5. **Anti-authoring additivo**: gate NUOVO sibling a fianco di quello secured — hand-authoring di `privacy_opt_out` nel meta = boot error con messaggio proprio. Mai mutare il messaggio esistente (byte-preservation cross-linguaggio).
+6. **Conformita' polyglot**: il decoratore e' vocabolario authoring nuovo — la pressione di allineamento py/rs/go/cs passa per il machinery surface-alerts quando l'estrazione gira; nessuna deriva golden oggi perche' nessuna entita' census lo dichiara (fatto additivo opt-in: appare nel servito solo se dichiarato).
+7. **Scope onesto**: nessuna interazione con la erasure chain (piece 9) — l'opt-out risponde al sospetto della MACCHINA (scan engine), la catena oblio risponde alla dichiarazione personal_data dell'autore: due assi ortogonali, mai mescolati.
+
+censimento completo: si
+
