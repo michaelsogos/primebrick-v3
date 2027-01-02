@@ -790,3 +790,7 @@ La batteria format corre su TUTTE le colonne stringa non-terminali indipendentem
 - security-lane: tassonomia a tre risoluzioni + evidence-grade + richiesta reason-mandatory su IGNORA per tipi data-protection + proposta verification-hook (gia' in entry precedente).
 - drivex-lane: domanda — la postura privacy per-oggetto rientra nella sheet panel in costruzione? Semantica UNICA watching/resolved/exempt quando la detection file-content arrivera'.
 
+### Hand-off CONSEGNATO (2027-01-04)
+
+Branch feature/compliance-scan-handoff, commit aeee9272, merge develop 0f510484 (pushato, copia di servizio _platform/workspace-develop aggiornata — verificato grep count 1). Due entry: security-lane (tre risoluzioni distinte + evidence-grade + domanda reason-mandatory IGNORA) e drivex-lane (domanda sheet-fit postura privacy per-oggetto). Nota di percorso: branch name crosslane/* BLOCCATO dal vocabolario chiuso githooks (feature/release/hotfix soltanto) — i precedenti crosslane/* in storia sono pre-hardening; la forma governata oggi e' feature/compliance-*-handoff. Prima della spec-phase si esegue la spazzata naming job-handler residuo (censita, 45 occorrenze 3 repo — vedi ledger precedente).
+
