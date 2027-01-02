@@ -794,3 +794,49 @@ La batteria format corre su TUTTE le colonne stringa non-terminali indipendentem
 
 Branch feature/compliance-scan-handoff, commit aeee9272, merge develop 0f510484 (pushato, copia di servizio _platform/workspace-develop aggiornata — verificato grep count 1). Due entry: security-lane (tre risoluzioni distinte + evidence-grade + domanda reason-mandatory IGNORA) e drivex-lane (domanda sheet-fit postura privacy per-oggetto). Nota di percorso: branch name crosslane/* BLOCCATO dal vocabolario chiuso githooks (feature/release/hotfix soltanto) — i precedenti crosslane/* in storia sono pre-hardening; la forma governata oggi e' feature/compliance-*-handoff. Prima della spec-phase si esegue la spazzata naming job-handler residuo (censita, 45 occorrenze 3 repo — vedi ledger precedente).
 
+---
+
+## Ledger — TIC SCAN-ENGINE: census closure + design synthesis (2027-01-04, ordine "vai avanti, FASE TIC")
+
+### Census closure — fonti lette questa sessione (censimento completo: si, perimetro: payload evento, porta anomalie, macchina trigger, meta servito, bedivere esistente)
+
+| fonte | fatto misurato |
+|---|---|
+| `primebrick-dal-v3/src/entity/events.ts:1-30` | payload density by path: single-row writes portano before/after/delta COMPLETI (after = RETURNING, zero query extra); bulk ops (addMany/updateMany/...) emettono THIN events — before/after/delta null per contratto, ma ogni uuid ha il suo evento e `entities.batch` correla il gruppo. "Consumers that need state re-read via svc.get" |
+| `bedivere/src/controllers/nats-sub/anomaly-report.ts:1-90` | la porta macchina esiste: zod-validated, ANOMALY_TYPES vocabolario chiuso zod-enum (estensione = union member in codice + redeploy), evidence = "queryable references + dimensional non-PII snapshot — never user data copies, never filter values", dedup key (anomaly_type, ip, actor, subject) in finestra cooldown default 60min da config security_anomaly_dedup_minutes |
+| `chancellor/src/controllers/nats-sub/system-trigger-request.ts:1-50` | porta governata `jobs.ctl.triggers.materialize` (callNats req/reply): un servizio materializza SOLO job nella propria namespace `<svc>.`; il target fuori namespace deve essere callable dichiarato reale (census.callables). Esistono i verbi cascata retract/rearm |
+| `chancellor/src/services/system-triggers.ts:1-60,113-220` | reconcile materialize: row absent → insert; row SOFT-DELETED → SKIP MAI resurrect (la disabilitazione utente e' protezione); code-owned fields (event_subject/target_subject/run_as/payload_map/filter) drift-update delta-only; user-owned (schedule_spec/name) mai toccati. retractSystemJobs/rearmSystemJobs lifecyclano per chiave nella namespace del caller; esiste suspension-restore.ts per il restore su contract-change |
+| `primebrick-dal-v3/src/meta/column-constraints.ts:201-211,823-830` | il meta servito porta per colonna i fatti @FieldSecured: `secured:true, hot, personal_data` — e l'authoring manuale di questi fatti e' RIFIUTATO dall'enforcement ("derive from declarations, never from authored meta"): la verita' colonna e' macchina-leggibile da ogni brick, fonte esatta del catalogo federato |
+| `bedivere/src/modules/security/anomaly-section-map.ts:1-60` | la mappa instradamento esiste: sezione PRIVACY riservata, pattern righe-riservate per rivelatori futuri, LIVING_SECTIONS flip dichiarativo, fallback mai-nascondere-il-rosso (tipi verso sezioni non vive restano in security) |
+| `bedivere/src/modules/` ls | moduli esistenti: compliance (artifacts+custodia), security (anomalie/conformity/rate-limit), config-entries, shared — il motore scan nasce come modulo NUOVO senza collisioni |
+| `sdk/src/http/service-routes.ts:94-205` | la superficie meta entita' e' servita per brick (meta/list/export/get CRUD pattern) — il catalogo federato si costruisce leggendo il meta dei servizi vivi |
+
+### FATTI DI DESIGN CHE NE DERIVANO
+
+1. Il trigger-scan NON e' unico wildcard: e' UNA FAMIGLIA per-entita' — chiavi `bedivere.scan.<svc>.<entity>` nella namespace bedivere (l'unica lifeciclabile da bedivere per enforcement), binding event_subject `events.<svc>.<entity>.>`, target = callable dichiarato di bedivere stesso. La graduation entita' = retractSystemJobs (soft, mai distruzione — la dottrina reconcile SKIP-on-soft-deleted PROTEGGE la disabilitazione: il reconcile non resuscita, esattamente lo "spegniamo" ratificato); il revival = rearmSystemJobs quando il catalogo rileva shape-change.
+2. La verita' colonna (protected/personal_data/opt-out) NON si ricompone mai: si legge dal meta servito dei brick — stessa catena enforced delle dichiarazioni. L'opt-out via-B entrera' in questa catena come nuovo fatto dichiarativo servito (lavoro dal-v3 della wave).
+3. L'emissione anomalie del motore scan NON passa per la porta NATS: il motore vive DENTRO bedivere — scrive via SecurityAnomaliesService direttamente (la porta bedivere.anomaly.report serve i rivelatori ESTERNI nei brick). Dedup per costruzione: subject = `<entity>.<column>`, tipo = il tipo-dato specifico.
+4. Il gap bulk e' reale e va deciso lo scope (vedi sotto).
+
+### LA PIPELINE DI CLASSIFICAZIONE — il meccanismo "da definire" ora definito (design, pre-spec)
+
+Tre layer in cascata per ogni colonna di ogni entita':
+
+LAYER 1 — DICHIARATO (verita' macchina, mai euristica): secured/personal_data/opt-out dal meta servito. Se protetta → terminale, mai scansionata (fisicamente assente dallo stream). Se opt-out → skip eterno auditato.
+
+LAYER 2 — STATICO-VOCABOLARIO (nome colonna + pg_type): ogni tipo dei 18 porta name-pattern con tier di forza (forte: first_name/tax_code/email_address; debole: name/address/note nudi) + hint pg_type (inet ⇒ ip quasi-certamente). Producono SUSPECT-UNCONFIRMED tipato. Per i TIPI-SEMANTICI questo e' il MASSIMO grado di evidenza possibile — l'anomalia spara su questa base sola (il contenuto non potra' mai confermare un nome-persona). Per i tipi-formato il sospetto attende il layer 3.
+
+LAYER 3 — CONTENUTO (scan engine, solo tipi-formato): batteria regex sui valori stringa dell'after-image (JSON ricorsivo sulle foglie). Hit → CONFIRMED-SENSITIVE tipato (evidence forte). Clean-streak → alimenta la graduation TRUSTED-CLEAN.
+
+Regola di composizione: ogni verdetto porta UN tipo specifico o nessuno — mai "campo sensibile" generico; una colonna puo' ospitare piu' anomalie di tipo diverso (dedup per entita'+colonna+tipo). Precedenza evidence: content-confirmed > vocab-strong > vocab-weak.
+
+Scan-decision runtime per evento: stato colonna dal metadata bedivere (cache in-memory refreshata al catalog-refresh) → terminali skip, watching scan pieno, trusted-clean campionato hash(uuid) mod rate. La batteria gira su TUTTE le colonne stringa non-terminali indipendentemente dal nome — la discovery anti-sprawl.
+
+### PUNTO APERTO DI SCOPE (da reportare all'utente con raccomandazione)
+
+Gli eventi BULK sono thin (nessun valore). Coprirli richiede re-read cross-service coalesciato per batch (entities.batch correlation) — costo di integrazione: bedivere dovrebbe leggere entita' altrui via svc.get (RBAC machine-to-machine, volumi). Raccomandazione: v1 copre single-write + dichiara il gap nel catalogo (denominatore onesto, dottrina VPAT), re-read machinery in wave dedicata misurata. Import massivi = il vettore realistico di flood dati sensibili — il gap non e' cosmetico.
+
+### Prossimo passo
+
+Spec RED eseguibile della wave scan-engine (risultato END-USER: l'anomalia tipata appare nella dashboard; la colonna graduata smette di costare; il trigger si spegne soft) — poi implementazione per milestone.
+
