@@ -286,7 +286,7 @@ try {
         if (!dlgUp) {
           check('R3', false, 'il bottone cura non apre la dialog');
         } else {
-          const hint = page.locator('[data-testid="rename-cure-hint"]');
+          const hint = page.locator('[data-testid="rename-filename-field"] p.text-muted-foreground');
           const hintText = (await hint.textContent().catch(() => '')) ?? '';
           const lower = hintText.toLowerCase();
           const human = hintText.length > 10 && !lower.includes('magic') && !lower.includes('mime_mismatch') && !lower.includes('detected_format') && !lower.includes('avalon.files');
@@ -345,8 +345,8 @@ try {
     } else {
       // the hint may arrive async (the dialog probes the security state) —
       // polling is the honest condition, never a fixed sleep.
-      const hintUp = await until(async () => page.locator('[data-testid="rename-cure-hint"]').isVisible().catch(() => false), 10000);
-      const hintText = (await page.locator('[data-testid="rename-cure-hint"]').textContent().catch(() => '')) ?? '';
+      const hintUp = await until(async () => page.locator('[data-testid="rename-filename-field"] p.text-muted-foreground').isVisible().catch(() => false), 10000);
+      const hintText = (await page.locator('[data-testid="rename-filename-field"] p.text-muted-foreground').textContent().catch(() => '')) ?? '';
       const lower = hintText.toLowerCase();
       const human = hintText.length > 10 && !lower.includes('magic') && !lower.includes('mime_mismatch') && !lower.includes('detected_format') && !lower.includes('avalon.files');
       const dlgText = (await page.locator('[data-testid="explorer-rename-dialog"]').textContent().catch(() => '')) ?? '';
