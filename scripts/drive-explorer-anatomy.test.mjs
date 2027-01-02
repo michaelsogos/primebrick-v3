@@ -212,6 +212,10 @@ try {
         typHeadSvgs: heads[2] ? heads[2].querySelectorAll('svg').length : -1,
         secHeadHtml: heads[1] ? heads[1].innerHTML.slice(0, 400) : '',
         typHeadHtml: heads[2] ? heads[2].innerHTML.slice(0, 400) : '',
+        secIconW: (() => { const s = cells[1]?.querySelector('svg'); return s ? s.getBoundingClientRect().width : -1; })(),
+        secIconH: (() => { const s = cells[1]?.querySelector('svg'); return s ? s.getBoundingClientRect().height : -1; })(),
+        typIconW: (() => { const s = cells[2]?.querySelector('svg'); return s ? s.getBoundingClientRect().width : -1; })(),
+        typIconH: (() => { const s = cells[2]?.querySelector('svg'); return s ? s.getBoundingClientRect().height : -1; })(),
       };
     }).catch(() => null);
     if (!measured || !geom) {
@@ -226,6 +230,11 @@ try {
       // 'niente icone in header' riguardava il glyph file generico di
       // file_type, mai lo shield. Atteso: security=1 svg (lo shield),
       // file-type=0.
+      // A6 — dimensione icone nelle righe (verbatim utente 2027-01-02:
+      // '20x20 anche sui file'): shield E filetype entrambe 20x20 misurati
+      // nel DOM, mai 16.
+      check('A6', geom.secIconW === 20 && geom.secIconH === 20 && geom.typIconW === 20 && geom.typIconH === 20,
+        `icone riga: shield=${geom.secIconW}x${geom.secIconH}, filetype=${geom.typIconW}x${geom.typIconH} (attese 20x20 entrambe — verbatim utente: 20x20 anche sui file)`);
       check('A2', geom.secHeadSvgs === 1 && geom.typHeadSvgs === 0,
         `svg in header security=${geom.secHeadSvgs} (atteso 1 — lo shield ratificato), header file-type=${geom.typHeadSvgs} (atteso 0 — il glyph generico mai chiesto resta morto). SEC-HTML: ${geom.secHeadHtml} | TYP-HTML: ${geom.typHeadHtml}`);
     }
