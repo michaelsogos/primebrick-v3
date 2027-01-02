@@ -2095,3 +2095,51 @@ governata resta `dev-stack lane <brick> <slug>` ricreazione.
 K1→K2 per skip dei brick invariati — scartata per robustezza (premessa
 content-identity non verificabile al 100%, il rerun completo costa uguale
 perche' la pipeline e' sequenziale e a quel punto i brick non erano costruiti).
+
+### W5 ESEGUITA — morte fisica casdoor (2027-01-02, ore 15) — LA CAMPAGNA E' COMPLETA
+
+**Gate aperto**: UAT run 11 verde — 10/10 immagini production-shape costruite
+da develop post-escissione (chiave costellazione d188d57d2e76), riconciliazione
+completa, ogni container flotta machine ricreato. Health macchina pre-morte:
+`idp:{ok:true,type:"Ory"}` + db 18.4 + redis 8.8 + nats 2.14.
+
+**Sequenza eseguita** (runbook sezione B):
+1. pre-volo: backup 9MB in custody lane ops-backups/casdoor-db-final-20270101.sql.gz;
+   connessioni attive al db casdoor: 4, TUTTE dall'IP del container casdoor stesso
+   (172.19.0.44 — il proprio pool interno), zero consumatori esterni.
+2. `docker rm -f casdoor` — container rimosso (lo stop non era morte: il waker
+   riavvia i fermi; rm e' l'unica morte, misurato nella resurrezione del 01/01).
+3. `docker volume rm primebrick_casdoor_data` — volume rimosso.
+4. `DROP DATABASE casdoor` — database eliminato (verifica post: count=0 in pg_database).
+5. `docker rmi casbin/casdoor:3.118.0` — immagine cancellata.
+
+**Verifica post-mortem**:
+- zero tracce docker: nessun container/volume/immagine casdoor esiste piu';
+- zero riferimenti compose prime-infra che possano ricrearlo (grep infra/*.yml vuoto);
+- health flotta POST-morte invariata: `idp:{ok:true,type:"Ory"}` — niente dipendeva
+  piu' da casdoor, la morte e' stata un non-evento per la piattaforma (come deve essere).
+
+**Verifica finale end-user contro la flotta machine** (spec in-container lancelot-iam,
+SPEC_BASE_URL=http://lancelot:3001 in-rete — il target e' la flotta machine, non la lane):
+- login-ory-chain 3/3 verde
+- mfa-passkey-ory 7/7 verde (non-vacua — durate reali)
+- auth-policy-matrix 5/5 verde
+- w5-casdoor-retirement 7/7 verde non-vacua: leg 0 (niente risponde al nome casdoor)
+  ora letteralmente vero per assenza fisica, leg 2 login kratos 424ms reale
+- login-ory-mfa-stepup: primo run artefatto di invocazione mia (SPEC_KRATOS_PUBLIC
+  non passato — default localhost in-container = il container stesso); rerun con
+  contratto completo: 2/2 verde (420ms reale step-up MFA contro la flotta machine)
+- hosting uat ricostruito: `dev-stack hosting uat` — webapp production da fe-v3
+  develop tip (la pipeline UAT copre i brick, il FE e' passo machinery separato).
+
+**Prova del 9 browser**: uat.localhost:7000 → login admin/admin (org acme) →
+redirect alla shell autenticata → avalon spazio personale con dati reali (cartelle,
+file con stato scan, quota 12MB/10GB). Utente reale dentro il prodotto, casdoor
+fisicamente inesistente. v3.6.7, edge traefik, shell production adapter-node.
+
+**Residui ledgered post-morte** (non bloccano la chiusura, territorio wave future):
+- cleanup echo/polis (fossili probe inerti, zero referenze vive misurate)
+- residui config era-casdoor (idp_client_secret, casdoor_mfa_type — W4)
+- anomalia dati preesistente: doppia riga admin acme (admin@acme.local vs
+  admin@acme.local.it.com fossile casdoor-era senza ruoli) — da migrare/purgare
+- mentions installer era-casdoor: la trasformazione installer e' wave propria
