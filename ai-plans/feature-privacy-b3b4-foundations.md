@@ -919,3 +919,24 @@ La contro-dichiarazione d'autore (motivazione obbligatoria) nella catena meta co
 
 censimento completo: si
 
+---
+
+## Ledger — M-DP.2 CHIUSO (2027-01-04): @PrivacyOptOut in dal-v3 — spec 10/10 GREEN
+
+### Deliverable (primebrick-dal-v3, branch feature/privacy-scan-engine, pushato)
+
+- `src/meta/entity-decorators.ts` — `@PrivacyOptOut({ reason })`: registration colonna `privacyOptOut` (tipo :249-258), decoratore con validazione reason a tempo di decorazione — import-time, il momento fisico piu' precoce (trim, min 10 caratteri: il motivo E' il record di conformita', spazzatura e' peggio di nessuno); gate contraddizione alla derivazione: `@PrivacyOptOut + @FieldSecured` stessa colonna = boot error ("cannot be declared privacy-insensitive and protection-worthy at once"), stessa sede del gate cold+unique; il caso personal_data assorbito perche' il marker vive solo dentro FieldSecured.
+- `src/meta/column-constraints.ts` — iniezione servita `privacy_opt_out: { reason }` (oggetto: la reason e' dato, mai flag nudo) accanto ai fatti FLE; gate anti-authoring ADDITIVO sibling — il messaggio del gate secured esistente byte-preservato, zero mutazione.
+- `src/meta/entity-meta.ts` + `src/index.ts` — catena re-export (scoperta di percorso: il barrel pubblico pesca da entity-meta.js, NON da entity-decorators.js — il primo giro RED post-implementazione era il simbolo che non attraversava la catena, non la logica).
+- `test/privacy-optout-meta.test.ts` (163 righe, 10 test) — RED-first confermato (simbolo assente), poi GREEN 10/10 in sessione: registration, reason validation (mancante/vuota/corta), contraddizione FLE, servito derivato, anti-authoring, non-interferenza su colonne plain.
+
+### Verifica
+
+- spec 10/10 GREEN eseguita in sessione (vitest — il runner dal, diverso da bun test di us-v3)
+- regressione zero-delta PROVATA per stash flip-flop: i 9 rossi `@SequenceField` in test/column-constraints.test.ts esistono IDENTICI sul tip pulito di develop — debito preesistente develop, radice ambientale misurata: `Bun.CryptoHasher` (entity-decorators.ts:915) eseguito sotto node/vitest. NOTA PER LA PIATTAFORMA: develop di dal-v3 e' rossa per chiunque corra vitest su quel file — la frattura runtime (libreria Bun-only vs test node) e' territorio del proprietario dal, fuori scope wave, segnalata qui per visibilita'.
+- typecheck `tsc --noEmit` pulito
+
+### Stato wave scan-engine
+
+M-DP.1 ✅ (vocabolario/classificazione/graduation in bedivere) — M-DP.2 ✅ (opt-out via-B in dal) — prossimo M-DP.3: catalogo federato in bedivere che legge i meta serviti della flotta e compone la scan-decision per colonna (e' il consumatore vero dei fatti `secured`/`personal_data`/`privacy_opt_out` — la prova del 9 sulla flotta viva comincia li').
+
