@@ -840,3 +840,33 @@ Gli eventi BULK sono thin (nessun valore). Coprirli richiede re-read cross-servi
 
 Spec RED eseguibile della wave scan-engine (risultato END-USER: l'anomalia tipata appare nella dashboard; la colonna graduata smette di costare; il trigger si spegne soft) — poi implementazione per milestone.
 
+---
+
+## Ledger — RATIFICA scope bulk (2027-01-04, verbatim utente: "le bulk non sono sotto check del contenuto !")
+
+**Verdetto**: le scritture bulk (addMany/updateMany/deleteMany family — gli eventi thin) NON sono coperte dal content-scan. Non e' un gap temporaneo: e' il perimetro ratificato. Conseguenza vincolante di onesta': il catalogo dichiara il perimetro di copertura per costruzione — "il content-scan copre le scritture single-row; le scritture bulk non sono sotto controllo contenuto" — la legge del denominatore applicata alla detection stessa. Il re-read machinery non si costruisce, la domanda e' chiusa, mai riaprire (R5).
+
+## WAVE SCAN-ENGINE — struttura milestone (design consolidato pre-spec, 2027-01-04)
+
+### Anatomia deliverable
+
+- **Vocabolario** (`bedivere/src/modules/data-protection/vocabulary.ts`): i 18 tipi dichiarativi — per tipo: name-patterns tier strong/weak, batteria regex formato (solo tipi-formato), hint pg_type, mappatura normativa (GDPR/CPRA/HIPAA/GLBA/FERPA), peso severita'. Vocabolario chiuso, estensione per aggiunta.
+- **Entita' bedivere nuove** (dominio compliance-lane): `data_inventory_column` (proiezione federata colonne: service/entity/column/pg_type/fatti-dichiarati/classificazione — rigenerata mai mantenuta) + `data_protection_scan_state` (macchina a stati per colonna: state enum 7 valori, writes_seen/hits/consecutive_clean/scan_rate, last_hit_at, exemption actor+reason+timestamp). Auditable per dottrina.
+- **Modulo** `bedivere/src/modules/data-protection/`: scan-engine.service.ts (valutazione evento), catalog.service.ts (federazione meta dai servizi vivi), scan-state.service.ts (macchina a stati + graduation), trigger-lifecycle.service.ts (famiglia bedivere.scan.<svc>.<entity> — materialize/retract/rearm).
+- **Anomaly type**: UN tipo `UNPROTECTED_PII_FIELD` — il tipo-dato specifico viaggia in evidence tipato (mai esplosione enum a 18 membri); subject dedup = `<entity>.<column>`; severita' istanza dal peso del tipo. Registrazione in ANOMALY_SECTION_MAP → privacy nello stesso commit del rivelatore (dottrina mai-orfani onorata).
+- **dal-v3**: dichiarazione opt-out via-B nella catena meta (stessa enforcement di secured/personal_data — deriva da dichiarazione, mai authored) — la controparte tecnica che alimenta RESOLVED-OPT-OUT.
+- **Graduation**: costanti in codice con rationale (MAI config admin — ratificato): scan pieno le prime N scritture, decadimento a meta' ogni K consecutive-clean, floor 1/128, isteresi reset a 1/1 al primo hit. Sampling stateless hash(uuid) mod rate.
+
+### Milestone (ordine di costruzione, spec per milestone non big-bang)
+
+- **M-DP.1 — vocabolario + batteria + pipeline di classificazione pura**: funzioni pure classificazione (layer1/2/3 composition), spec unitaria su fixture colonne. Zero flotta.
+- **M-DP.2 — opt-out via-B in dal-v3**: la contro-dichiarazione d'autore con motivazione obbligatoria, servita nel meta, enforcement anti-authoring. Spec: meta servito la porta, authored-meta rifiutato.
+- **M-DP.3 — catalogo federato in bedivere**: entita' proiezione + federazione meta servizi vivi + refresh. Spec: il catalogo vede le colonne della flotta vera, dichiara il perimetro bulk-onesto.
+- **M-DP.4 — motore di scan end-to-end**: trigger family + callable + evaluation + scan-state + emissione anomalia. Spec end-user: scrittura di dato sensibile via API reale → anomalia tipata in security_anomalies; scrittura di dato pulito → niente; graduation dopo striscia pulita.
+- **M-DP.5 — lifecycle entita' (retract/rearm)**: convergenza entita' → trigger spento soft; shape-change → revival. Spec: entita' interamente risolta smette di inoltrare (verifica su job_triggers), colonna nuova riaccende.
+- **M-DP.6 — integrazione dashboard**: registrazione tipo in ANOMALY_TYPES + mappa sezione privacy + coordinamento verification-hook con security-lane (territorio loro — la forma si concorda quando misuriamo il loro hook point).
+
+### Debito pendente della lane (visibile, in coda)
+
+Spazzata naming job-handler residuo (45 occorrenze censite, 3 repo) — esecuzione meccanica prima del finish della wave. Gating: nessuna dipendenza tecnica, ma chiusura dovuta.
+
